@@ -1,56 +1,50 @@
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
-import type { SubmenuPlace } from './use-submenu-place'
+import type { SidebarSubmenuState } from './use-sidebar-submenu'
 
 interface SidebarSubmenuProps {
-  ref: RefObject<HTMLDivElement | null>
-  id: string
-  open: boolean
-  /** Where it is drawn. */
-  place: SubmenuPlace
-  /** Its name for assistive technology ("Mixing views"). */
+  submenu: SidebarSubmenuState
+  /** Its name ("Mixing views"). */
   label: string
-  /** Where the left arrow goes back to: the toggle that opened it. */
-  onBack: () => void
+  /** Its page is the last one, right above it; else it is a group of its own, titled. */
+  isUnderItsPage: boolean
+  isCollapsed: boolean
   children: ReactNode
 }
 
 /**
- * A sidebar row's submenu, drawn over the sidebar next to its row, so nothing
- * moves as it opens or closes: plain where it has free space, a bordered card
- * where it lies over other rows; beside a sidebar collapsed to icons it
- * reaches over the page. It opens with a light fade, and not at all with
- * reduced motion; closed, its rows are hidden and out of the tab order.
+ * A sidebar page's submenu: rows at the end of the sidebar's list, after every
+ * page, so that opening or closing it moves and covers none of them. Its rows
+ * never widen the sidebar (`contain`).
  */
 export function SidebarSubmenu({
-  ref,
-  id,
-  open,
-  place: { fits, ...style },
+  submenu: { id, open, toggleRef },
   label,
-  onBack,
+  isUnderItsPage,
+  isCollapsed,
   children,
 }: SidebarSubmenuProps) {
   return (
     <div
-      ref={ref}
       id={id}
+      hidden={!open}
       data-sidebar-submenu
-      data-open={open}
-      data-covers={!fits}
-      inert={!open}
-      style={style}
-      className="invisible absolute inset-x-1 z-20 overflow-y-auto overscroll-contain rounded-[10px] border border-transparent p-[3px] opacity-0 scrollbar-thin data-[covers=true]:border-line data-[covers=true]:bg-panel data-[covers=true]:shadow-popover data-[open=true]:visible data-[open=true]:opacity-100 motion-safe:data-[open=true]:transition-opacity motion-safe:data-[open=true]:duration-120 md:in-data-[collapsed=true]:right-auto md:in-data-[collapsed=true]:w-56 md:in-data-[collapsed=true]:border-line md:in-data-[collapsed=true]:bg-panel md:in-data-[collapsed=true]:shadow-popover"
+      role="group"
+      aria-label={label}
+      onKeyDown={(event) =>
+        moveInSubmenu(event, () => toggleRef.current?.focus())
+      }
+      className={`flex shrink-0 flex-col gap-0.5 [contain:inline-size] ${
+        isUnderItsPage ? 'mt-0.5' : 'mt-2 border-t border-line pt-2'
+      }`}
     >
-      <div
-        role="group"
-        aria-label={label}
-        onKeyDown={(event) => moveInSubmenu(event, onBack)}
-        className="flex flex-col gap-0.5"
-      >
-        {children}
-      </div>
+      {!isUnderItsPage && !isCollapsed && (
+        <h2 className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-fg md:px-2.5">
+          {label}
+        </h2>
+      )}
+      {children}
     </div>
   )
 }
