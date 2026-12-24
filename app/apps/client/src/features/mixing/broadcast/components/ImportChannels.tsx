@@ -15,7 +15,7 @@ export function ImportChannels({ channels }: Pick<MixSummary, 'channels'>) {
         {t('broadcast.import.channels', { count: channels.length })}
       </p>
       <ul
-        className="max-h-56 overflow-y-auto scrollbar-thin"
+        className="max-h-60 overflow-y-auto scrollbar-thin"
         data-testid="broadcast-import-channels"
         tabIndex={0}
       >

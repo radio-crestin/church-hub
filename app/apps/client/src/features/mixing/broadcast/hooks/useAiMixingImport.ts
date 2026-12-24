@@ -10,6 +10,9 @@ import { planText } from '../../utils/planText'
 import type { AiMixingFile, AiMixingLook, AiMixingPlan } from '../types'
 import { broadcastErrorText } from '../utils/broadcastErrorText'
 
+/** Long enough to look at the desk first; Changes undoes it after that. */
+const UNDO_SHOWN_MS = 12_000
+
 interface Import {
   files?: AiMixingFile[]
   fingerprint: string
@@ -46,6 +49,7 @@ export function useAiMixingImport(onImported: () => void) {
     run({ files, fingerprint: plan.fingerprint }, ({ groupId }) => {
       const count = plan.brings.channels.length
       showToast(t('broadcast.import.done', { count }), 'success', {
+        duration: UNDO_SHOWN_MS,
         action: {
           label: t('changes.undo'),
           onClick: () => undo.mutate({ target: { groupId } }),
