@@ -469,6 +469,21 @@
     "changed": "Previews now show {{name}}",
     "error": "Couldn’t change the preview screen. Try again."
   },
+  "quickScreenEdit": {
+    "title": "Edit screen",
+    "edit": "Edit {{name}}",
+    "shared": "This theme is also used by: {{names}}. Changes you make here show there too.",
+    "notAllowed": "You don’t have permission to change the theme this slide uses.",
+    "deckSlide": "This slide has a design of its own, made in the presentation. The screen’s theme doesn’t change it.",
+    "loadError": "Couldn’t open the screen. Close this and try again.",
+    "saveError": "Couldn’t save. Your changes are still here. Try again.",
+    "discard": {
+      "title": "Close without saving?",
+      "message": "Your changes will be lost.",
+      "confirm": "Discard changes",
+      "cancel": "Keep editing"
+    }
+  },
   "templates": {
     "bundled": {
       "classic": "Classic",
