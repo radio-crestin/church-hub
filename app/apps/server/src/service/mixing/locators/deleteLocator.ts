@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 
 import { deletedLocators } from './deletedLocators'
+import { emitLocatorChange } from './emitLocatorChange'
 import { getDatabase } from '../../../db'
 import { mixingLocators } from '../../../db/schema'
-import { emitMixingEvent } from '../mixingEvents'
 
 /** Removes a locator, kept a while for its Undo; false when there was none. */
 export function deleteLocator(id: number): boolean {
@@ -14,6 +14,6 @@ export function deleteLocator(id: number): boolean {
     .all()
   if (!row) return false
   deletedLocators.keep(row)
-  emitMixingEvent({ type: 'locators' })
+  emitLocatorChange(row)
   return true
 }

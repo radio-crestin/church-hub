@@ -13,7 +13,7 @@ import type { MixLocator } from '../types'
 import { formatClock } from '../utils/formatClock'
 import { restoreToast } from '../utils/restoreToast'
 
-/** Going back to a marker, renaming and removing one. Nothing asks to confirm: going back and removing each offer Undo. */
+/** Going back to a marker, writing its name or note, and removing one. Nothing asks to confirm: going back and removing each offer Undo. */
 export function useMarkerActions() {
   const { t, i18n } = useTranslation('mixing')
   const { showToast } = useToast()
@@ -50,10 +50,7 @@ export function useMarkerActions() {
     })
   }, 'mixing-write')
 
-  const rename = useMixingMutation(
-    ({ id, name }: Pick<MixLocator, 'id' | 'name'>) =>
-      saveMixLocator({ id, name }),
-  )
+  const save = useMixingMutation(saveMixLocator, 'mixing-marker')
 
   const bringBack = useMixingMutation(undeleteMixLocator)
   const remove = useMixingMutation(async ({ id, name }: MixLocator) => {
@@ -68,7 +65,7 @@ export function useMarkerActions() {
         },
       },
     )
-  })
+  }, 'mixing-marker')
 
-  return { goBack, rename, remove }
+  return { goBack, save, remove }
 }
