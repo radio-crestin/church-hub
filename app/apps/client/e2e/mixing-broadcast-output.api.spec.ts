@@ -4,8 +4,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { killAndWait } from './helpers/kill-and-wait'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
-import { spawnTracked } from './helpers/spawn-tracked'
-import { TEST_FFMPEG } from './helpers/test-ffmpeg'
+import { readFeed } from './helpers/read-feed'
 
 /**
  * The broadcast mix's output to OBS (CH-299): Church Hub serves the mix as an
@@ -57,26 +56,6 @@ const feed = async (request: APIRequestContext, id: Feed['id']) =>
 
 const muted = (name: string) =>
   obs.inputs().find((input) => input.inputName === name)?.muted
-
-/** What OBS's Media Source does: reads the feed as an SRT caller. */
-function readFeed(port: number): void {
-  callers.push(
-    spawnTracked(
-      TEST_FFMPEG,
-      [
-        '-hide_banner',
-        '-loglevel',
-        'error',
-        '-i',
-        `srt://127.0.0.1:${port}?mode=caller&latency=120000`,
-        '-f',
-        'null',
-        '-',
-      ],
-      { stdio: 'ignore' },
-    ),
-  )
-}
 
 test.describe('Mixing: the broadcast mix goes to OBS', () => {
   test.beforeAll(async ({ request }) => {
@@ -176,7 +155,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     request,
   }) => {
     const mix = (await feed(request, 'mix')) as Feed
-    readFeed(mix.port)
+    callers.push(readFeed(mix.port))
     await expect
       .poll(async () => (await feed(request, 'mix'))?.state, {
         timeout: 15_000,
@@ -197,7 +176,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
         timeout: 15_000,
       })
       .toBe('listening')
-    readFeed(mix.port)
+    callers.push(readFeed(mix.port))
     await expect.poll(() => muted(MIX), { timeout: 20_000 }).toBe(false)
     expect(muted(BACKUP)).toBe(true)
   })

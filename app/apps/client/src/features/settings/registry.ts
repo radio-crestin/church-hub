@@ -345,6 +345,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
               'livestream:obsSettings.connection.title',
               'livestream:obsSettings.access.title',
               'livestream:obsSettings.steps.title',
+              'livestream:obsSettings.sound.title',
             ],
           },
           {

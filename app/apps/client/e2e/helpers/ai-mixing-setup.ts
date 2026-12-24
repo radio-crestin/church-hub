@@ -1,20 +1,16 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { TEST_USER_HOME } from '../../playwright.config'
-
-/** Where AI Mixing keeps its settings under the test server's home, by system. */
+/** Where AI Mixing keeps its settings under a home folder, by system. */
 const SETTINGS =
   process.platform === 'win32'
     ? 'AppData/Roaming'
     : process.platform === 'darwin'
       ? 'Library/Application Support'
       : '.config'
-export const AI_MIXING_FOLDER = join(
-  TEST_USER_HOME,
-  SETTINGS,
-  'io.bringes.ai-mixing',
-)
+/** The folder AI Mixing keeps its setup in, on a computer whose home is this. */
+export const aiMixingFolder = (home: string) =>
+  join(home, SETTINGS, 'io.bringes.ai-mixing')
 
 const insert = (id: string, effect: string, more: object = {}) => ({
   id,
@@ -65,7 +61,7 @@ export const aiMixingBroadcast = () => ({
         name: 'Vocal',
         source: 14,
         follow: 'console',
-        inserts: [insert('duck', 'bus-comp', { keyGroup: 0 })],
+        inserts: [insert('duck', 'ss-dynamics', { keyGroup: 0 })],
       },
     ],
     groups: [
@@ -73,7 +69,7 @@ export const aiMixingBroadcast = () => ({
       {
         name: 'Band',
         faderDb: -2,
-        inserts: [insert('duck', 'bus-comp', { keyGroup: 0 })],
+        inserts: [insert('duck', 'ss-dynamics', { keyGroup: 0 })],
       },
     ],
     fx: [{ name: 'Plate', faderDb: -4, inserts: [insert('plate', 'plate')] }],
@@ -127,24 +123,21 @@ export const aiMixingEngine = (card: object = {}) => ({
   ...card,
 })
 
-/** AI Mixing as set up on the test server's computer; what its files hold, to see they are only read. */
-export function installAiMixing(card: object = {}) {
-  mkdirSync(AI_MIXING_FOLDER, { recursive: true })
+/** AI Mixing as set up on the computer whose home this is; what its files hold, to see they are only read. */
+export function installAiMixing(home: string, card: object = {}) {
+  const folder = aiMixingFolder(home)
+  mkdirSync(folder, { recursive: true })
   const files = {
     'broadcast.json': JSON.stringify(aiMixingBroadcast()),
     'audio-engine.json': JSON.stringify(aiMixingEngine(card)),
   }
   for (const [name, text] of Object.entries(files)) {
-    writeFileSync(join(AI_MIXING_FOLDER, name), text)
+    writeFileSync(join(folder, name), text)
   }
   return {
     untouched: () =>
       Object.entries(files).every(
-        ([name, text]) =>
-          readFileSync(join(AI_MIXING_FOLDER, name), 'utf8') === text,
+        ([name, text]) => readFileSync(join(folder, name), 'utf8') === text,
       ),
   }
 }
-
-export const removeAiMixing = () =>
-  rmSync(AI_MIXING_FOLDER, { recursive: true, force: true })

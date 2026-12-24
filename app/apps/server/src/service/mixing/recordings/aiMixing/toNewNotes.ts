@@ -19,6 +19,7 @@ export function toNewNotes(source: SourceRecording): RecordingNote[] {
       by: note.by,
       agent: null,
       pausedForMs: note.pausedForMs ?? null,
+      marker: null,
       createdAt,
       editedAt: note.updatedAt ?? null,
     }

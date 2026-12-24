@@ -5,7 +5,8 @@
  * A spec starts it with startFakeAudioServer (fake-audio.ts) on the port the
  * test server looks at; the server takes it on at its first music command.
  *
- * Like the real one, it refuses to play a file that isn't there.
+ * Like the real one, it refuses to play a file that isn't there, and a WAV (a
+ * MIDI file's audio) lasts as long as it is; anything else, three minutes.
  *
  * GET /calls lists the commands it was sent, so a spec can count them, and
  * GET /polls how often it was asked for its state.
@@ -13,14 +14,16 @@
  * Usage: bun e2e/helpers/fake-audio-server.ts <port>
  */
 
-import { existsSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs'
 
 const TRACK_SECONDS = 180
+const WAV_HEADER_BYTES = 44
 
 const port = Number(process.argv[2])
 if (!port) throw new Error('usage: bun fake-audio-server.ts <port>')
 
 let currentFile: string | null = null
+let trackSeconds = TRACK_SECONDS
 let isPlaying = false
 let isMuted = false
 let volume = 50
@@ -31,9 +34,19 @@ let statePolls = 0
 
 const currentTime = () =>
   Math.min(
-    TRACK_SECONDS,
+    trackSeconds,
     offset + (isPlaying ? (Date.now() - startedAt) / 1000 : 0),
   )
+
+function secondsOf(path: string): number {
+  if (!path.endsWith('.wav') || !existsSync(path)) return TRACK_SECONDS
+  const header = Buffer.alloc(WAV_HEADER_BYTES)
+  const file = openSync(path, 'r')
+  readSync(file, header)
+  closeSync(file)
+  const bytesPerSecond = header.readUInt32LE(28)
+  return (statSync(path).size - WAV_HEADER_BYTES) / bytesPerSecond
+}
 
 function seekTo(time: number, playing: boolean) {
   offset = time
@@ -44,6 +57,7 @@ function seekTo(time: number, playing: boolean) {
 const actions: Record<string, (body: Record<string, unknown>) => void> = {
   '/play': (body) => {
     currentFile = String(body.path)
+    trackSeconds = secondsOf(currentFile)
     seekTo(0, true)
   },
   '/pause': () => seekTo(currentTime(), false),
@@ -72,9 +86,9 @@ Bun.serve({
     if (pathname === '/state') {
       statePolls++
       return Response.json({
-        is_playing: isPlaying && currentTime() < TRACK_SECONDS,
+        is_playing: isPlaying && currentTime() < trackSeconds,
         current_time: currentTime(),
-        duration: currentFile ? TRACK_SECONDS : 0,
+        duration: currentFile ? trackSeconds : 0,
         volume,
         is_muted: isMuted,
         current_file: currentFile,

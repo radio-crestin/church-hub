@@ -1,5 +1,6 @@
 import { obsConnection } from '../../livestream/obs/websocket-client'
 import { MixingConflictError } from '../console/mixingErrors'
+import { text } from '../planText/planText'
 
 /** What the camera sync needs from OBS: requests, and waiting for one event. */
 export interface ObsRequester {
@@ -19,6 +20,7 @@ export class ObsNotConnectedError extends MixingConflictError {
   constructor() {
     super(
       'OBS is not connected: connect it in Settings › Livestream › OBS (or obs_connect).',
+      text('obsSound.notConnected'),
     )
   }
 }

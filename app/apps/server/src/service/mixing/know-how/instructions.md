@@ -31,6 +31,7 @@ A session started as a Mix review (the person's prompt says what to listen to) f
 
 ## Changes and undo
 - Every write (yours, the operator's, the saved mixes') is in one change log: `osc_list_changes` shows who changed what (old → new); `osc_undo_change` puts one back. Undo newest first.
+- The person marks moments in Changes and writes what they heard there: `osc_list_markers`. Read them before you look for what to fix. One put while a recording ran is also among that recording's notes (`recording_list`), at its moment in the audio.
 - Snapshots and backups of the whole console are coming (not yet): before a big job, read `osc_get_state` so you can say what it was.
 - Saved mixes (the default mix, overrides per scene and per song) are the person's: a value one of them sets is written when its scene or song starts or ends, and stays as moved in between.
 

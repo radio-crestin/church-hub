@@ -23,6 +23,7 @@ A church's slug always has a hyphen and the platform's own paths are single word
 The base may carry a path prefix, so a route's address is `backendUrl(path, base)` or `` `${base}${path}` ``, never `new URL(path, base)`, which drops the `/api`.
 
 Every caller goes through it:
+- Feedback (`service/feedback/relayFeedback.ts`): the sidebar's Feedback button, `POST /feedback`.
 - Google sign-in: YouTube (`createYouTubeAuthUrl`, `GET /api/livestream/youtube/auth-url`, token refresh in `youtube/client.ts`), Drive backup (`backup/oauth`, `getDriveService.ts`), the cloud owner (`ownerSignIn.ts`, through the sync service URL).
 - Cloud sync (`getSyncServiceUrl`, `CHURCH_HUB_SYNC_URL` narrows it for tests).
 - The signaling relay for remote access and live translation (`getSignalingBaseUrl`, `CHURCH_HUB_SIGNALING_URL` narrows it for tests), the pairing code's `&relay=` and the listener link. Every peer also asks its relay which ICE servers to connect with (`GET /signal/:room/ice-servers`, churchhub-backend README "ICE servers"), so a TURN server is set on the backend alone.

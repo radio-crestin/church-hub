@@ -235,7 +235,7 @@ test.describe('Mixing: the Changes pane', () => {
     )
   })
 
-  test('the marker button puts a marker in the list; renamed, going back to it is one change you can undo; removed, it can come back', async ({
+  test('the marker button puts a marker in the list, open to write its note; renamed, going back to it is one change you can undo; removed, it can come back', async ({
     page,
     request,
   }) => {
@@ -261,12 +261,38 @@ test.describe('Mixing: the Changes pane', () => {
 
     const row = page.getByTestId(`mixing-log-marker-${id}`)
     await expect(row).toContainText(/Marker \d+/)
+    // It opens with the focus on its note, written at once; the list shows it.
+    const note = row.getByRole('textbox', { name: "The marker's note" })
+    await expect(note).toBeFocused()
+    await page.keyboard.type('The lectern mic rang')
+    await page.keyboard.press('Enter')
+    await expect(note).toHaveCount(0)
+    await expect(row).toContainText('The lectern mic rang')
+
     await row.getByTestId(`mixing-log-marker-${id}-open`).click()
+    // Escape leaves it as it was; leaving the field saves it.
+    await note.fill('Something else')
+    await note.press('Escape')
+    await expect(row).toContainText('The lectern mic rang')
+    await row.getByTestId(`mixing-log-marker-${id}-open`).click()
+    await note.fill('The lectern mic rang twice')
     const name = row.getByRole('textbox', { name: 'Marker name' })
     await name.fill('Sermon')
     await name.press('Enter')
     await expect(row).toContainText('Sermon')
+    await expect(row).toContainText('The lectern mic rang twice')
     await expect(name).toHaveCount(0)
+    // Agents read it.
+    const [newest] = await data<{ id: number; name: string; note: string }[]>(
+      request.post('/api/mixing/tools/osc_list_markers', {
+        data: { limit: 1 },
+      }),
+    )
+    expect(newest).toMatchObject({
+      id,
+      name: 'Sermon',
+      note: 'The lectern mic rang twice',
+    })
 
     await row.getByRole('button', { name: 'Go back to Sermon' }).click()
     await expect.poll(() => level(request, 11)).toBe(-18)
@@ -277,7 +303,7 @@ test.describe('Mixing: the Changes pane', () => {
     await row.getByTestId(`mixing-log-marker-${id}-remove`).click()
     await expect(row).toHaveCount(0)
     await toastUndo(page, /^Removed Sermon\.$/).click()
-    await expect(row).toBeVisible()
+    await expect(row).toContainText('The lectern mic rang twice')
   })
 
   test('the list is a line each: a tap opens who made it and selects its strip; no track, no filters, no explanation', async ({

@@ -172,7 +172,10 @@ export interface ScheduleItemMidi {
   /** Content hash of the stored file. */
   hash: string
   fileName: string
+  /** The length of the music with its repeats. */
   durationSeconds: number
+  /** How many times the file's tune plays. */
+  repeats: number
   /** The second each slide starts at, as synced; null = split evenly. */
   verseTimes: number[] | null
 }

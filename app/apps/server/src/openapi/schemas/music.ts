@@ -49,7 +49,14 @@ export const musicSchemas = {
         type: ['number', 'null'],
         description: 'Length in seconds',
       },
-      format: { type: 'string', enum: ['mp3', 'wav', 'ogg', 'm4a', 'flac'] },
+      format: {
+        type: 'string',
+        enum: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'midi'],
+      },
+      song: {
+        oneOf: [{ $ref: '#/components/schemas/LinkedSong' }, { type: 'null' }],
+        description: 'The song it plays, once a person confirmed it',
+      },
       fileSize: nullableInteger('Size in bytes'),
       lastModified: nullableInteger('File modification time (Unix ms)'),
       playCount: {

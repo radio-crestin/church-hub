@@ -15,7 +15,8 @@
     "kiosk": "Kiosk",
     "settings": "Setări",
     "admin": "Administrare",
-    "chat": "Mesaje"
+    "chat": "Mesaje",
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Restrânge",

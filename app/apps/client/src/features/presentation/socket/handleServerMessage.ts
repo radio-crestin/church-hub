@@ -15,6 +15,7 @@ import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueri
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
+import { songMusicKeys } from '~/features/song-music/service/songMusicKeys'
 import { refreshConsent } from '~/posthog'
 import { createLogger } from '~/utils/logger'
 import { applySongUpdated } from './applySongUpdated'
@@ -183,6 +184,10 @@ export function handleServerMessage(
       // The presentation runner moved on, started or stopped
       // (useScheduleAutomation).
       queryClient.setQueryData(['scheduleAutomation'], data.payload)
+      break
+    case 'song_show':
+      // The player's song went up, moved on or came down (useSongShow).
+      queryClient.setQueryData(songMusicKeys.show, data.payload)
       break
     case 'verse_loop_timer':
       // A verse slideshow's timer started, changed speed or stopped
