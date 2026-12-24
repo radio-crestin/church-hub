@@ -24,6 +24,7 @@
     "churches": "Biserici",
     "libraries": "Biblioteci distribuite",
     "curation": "Verificarea bibliotecii",
+    "storage": "Cereri de stocare",
     "backups": "Copii de rezervă în cloud",
     "audit": "Jurnal de audit",
     "openWebApp": "Deschide aplicația web",
@@ -49,6 +50,7 @@
     "accounts": "Conturi pentru copii de rezervă în cloud",
     "waiting": "Cântări de verificat",
     "featured": "Surse recomandate",
+    "storage": "Cereri de stocare",
     "recent": "Activitate recentă",
     "openAudit": "Deschide jurnalul de audit",
     "empty": "Activitatea recentă va apărea aici când cineva folosește panoul.",
@@ -173,6 +175,19 @@
     "remove": "Scoate {{name}}",
     "featuredLoadFailed": "Nu s-au putut încărca sursele recomandate. {{error}}",
     "saved": "Lista a fost salvată. Va fi disponibilă în aplicații în cel mult un minut."
+  },
+  "storage": {
+    "intro": "Bisericile de aici ne-au cerut spațiu de stocare pentru videourile transmisiunilor. Creează câte un bucket S3 pentru fiecare, trimite-le datele de acces, apoi marchează cererea ca rezolvată.",
+    "columns": {
+      "church": "Biserică",
+      "contact": "Contact",
+      "sent": "Trimisă"
+    },
+    "done": "Marchează ca rezolvată",
+    "marked": "Cererea bisericii {{church}} e rezolvată.",
+    "failed": "Nu s-a putut marca cererea ca rezolvată. {{error}}",
+    "none": "Cererile de stocare de la biserici vor apărea aici.",
+    "loadFailed": "Nu s-au putut încărca cererile de stocare. {{error}}"
   },
   "backups": {
     "viewLabel": "Liste de conturi pentru copii de rezervă în cloud",

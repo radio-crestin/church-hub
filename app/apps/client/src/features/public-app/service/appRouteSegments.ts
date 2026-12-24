@@ -34,4 +34,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'song',
   'watch',
   's',
+  'live',
+  'videos',
+  'embed',
 ])

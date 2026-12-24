@@ -7,10 +7,11 @@ import { churchesSection } from './page/sections/churches'
 import { curationSection } from './page/sections/curation'
 import { librariesSection } from './page/sections/libraries'
 import { overviewSection } from './page/sections/overview'
+import { storageSection } from './page/sections/storage'
 import { shellMarkup, shellScript } from './page/shell'
 import { adminStyles } from './page/styles'
 
-const SECTIONS = [overviewSection, churchesSection, librariesSection, curationSection, backupsSection, auditSection]
+const SECTIONS = [overviewSection, churchesSection, librariesSection, curationSection, storageSection, backupsSection, auditSection]
 
 /**
  * The admin panel's page: one static document (styles and script under a

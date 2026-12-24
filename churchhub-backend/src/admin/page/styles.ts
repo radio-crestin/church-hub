@@ -103,7 +103,7 @@ button.text-link{justify-self:start;padding:0;border:0;background:none;text-deco
 .detail .message:not(:empty){margin-top:4px}
 .list-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px}
 .list-foot .hint{flex:1}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .stat{display:grid;gap:2px;align-content:space-between;padding:12px 16px;background:var(--panel);color:inherit;text-decoration:none}
 .stat:hover{background:var(--hover)}
 .stat:focus-visible{outline-offset:-2px}
@@ -175,6 +175,7 @@ const phones = `
   .search{max-width:none;flex-basis:100%}
   .toolbar .hint{margin-left:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:last-child:nth-child(odd){grid-column:span 2}
   .opt{display:none}
   .data td.nowrap{white-space:normal}
   .phone-only{display:block!important}
