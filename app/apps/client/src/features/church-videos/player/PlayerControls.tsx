@@ -56,7 +56,10 @@ export function PlayerControls({
       : ([Play, 'player.play'] as const)
 
   return (
-    <div className="bg-black/55 px-3 pb-1.5 pt-1 sm:px-4">
+    <div
+      data-tooltip-side="top"
+      className="bg-black/55 px-3 pb-1.5 pt-1 sm:px-4"
+    >
       <SeekBar time={time} end={end} onSeek={actions.seek} />
       <div className="flex items-center gap-1">
         <PlayerButton

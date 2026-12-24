@@ -142,6 +142,8 @@ export function VideoPlayer({
           type="button"
           onClick={play}
           aria-label={t('player.playTitle', { title: video.title })}
+          // It covers the whole picture: a hint under it would be far off.
+          data-tooltip=""
           data-testid="player-start"
           className="absolute inset-0 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
         >

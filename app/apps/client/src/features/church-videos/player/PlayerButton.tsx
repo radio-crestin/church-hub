@@ -26,7 +26,6 @@ export function PlayerButton({
       onClick={onClick}
       aria-label={label}
       aria-pressed={pressed}
-      title={label}
       data-testid={testId}
       className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white touch:size-11 ${pressed === false ? 'opacity-60' : ''}`}
     >
