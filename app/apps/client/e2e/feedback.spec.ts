@@ -316,24 +316,24 @@ test.describe('Feedback', () => {
     expect(sent[0].route).toMatch(/^\/settings/)
   })
 
-  for (const { name, status, code, says } of [
+  for (const { name, status, answer, says } of [
     {
       name: 'the hub cannot be reached',
       status: 503,
-      code: 'service_unreachable',
+      answer: { error: 'service_unreachable' },
       says: /internet/,
     },
     {
       name: 'this network sent too much',
       status: 429,
-      code: 'rate_limited',
+      answer: { error: 'Too many requests', code: 'rate_limited' },
       says: /later|târziu/,
     },
   ]) {
     test(`when ${name}, it says so and keeps what was written`, async ({
       page,
     }) => {
-      await catchFeedback(page, { status, json: { error: 'No', code } })
+      await catchFeedback(page, { status, json: answer })
       await openSongs(page)
       const dialog = await openFeedback(page)
       await draw(page, dialog)

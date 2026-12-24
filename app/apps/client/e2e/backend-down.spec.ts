@@ -304,7 +304,7 @@ test.describe
         data: { message: 'e2e feedback' },
       })
       expect(feedback.status()).toBe(503)
-      expect((await feedback.json()).code).toBe('service_unreachable')
+      expect((await feedback.json()).error).toBe('service_unreachable')
 
       // The relay is down too: phones on the church Wi-Fi come in directly.
       await expect

@@ -1,3 +1,4 @@
+import { SERVICE_UNREACHABLE } from '~/features/backend-status'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import type { FeedbackPayload } from '../types'
 
@@ -10,17 +11,17 @@ export type FeedbackResult = 'sent' | 'rateLimited' | 'unreachable' | 'error'
 export async function submitFeedback(
   payload: FeedbackPayload,
 ): Promise<FeedbackResult> {
-  const { status, body } = await fetchJsonWithStatus<{ code?: string } | null>(
-    '/api/feedback',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      timeout: SUBMIT_TIMEOUT_MS,
-    },
-  )
+  const { status, body } = await fetchJsonWithStatus<{
+    error?: string
+    code?: string
+  } | null>('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeout: SUBMIT_TIMEOUT_MS,
+  })
   if (status === 201) return 'sent'
   if (body?.code === 'rate_limited') return 'rateLimited'
-  if (body?.code === 'service_unreachable') return 'unreachable'
+  if (body?.error === SERVICE_UNREACHABLE) return 'unreachable'
   return 'error'
 }
