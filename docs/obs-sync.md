@@ -52,7 +52,7 @@ A real OBS with no camera: add a Browser Source showing the flash page's link wi
 
 ## The OBS plugin
 
-AI Mixing's OBS plugin is not ported. It was an audio source ("AI Mixing broadcast mix") that read AI Mixing's own audio engine's broadcast mix from Windows shared memory, aligned a backup source and compensated the engine's lookahead. Church Hub has no such engine here, and the camera sync needs nothing beyond OBS's own audio sync offset and Render Delay filter. Broadcast processing on this computer (CH-299, CH-295) may bring it back.
+AI Mixing's OBS plugin is not ported. It was an audio source ("AI Mixing broadcast mix") that read AI Mixing's own audio engine's broadcast mix from Windows shared memory, aligned a backup source and compensated the engine's lookahead. Church Hub has no such engine here, and the camera sync needs nothing beyond OBS's own audio sync offset and Render Delay filter. Church Hub's own broadcast mix reaches OBS as two Media Sources; whether OBS plays it or AI Mixing's source is one setting ([broadcast-mix.md](broadcast-mix.md), "Whose sound OBS plays").
 
 ## Tests
 

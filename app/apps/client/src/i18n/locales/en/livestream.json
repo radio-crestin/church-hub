@@ -358,6 +358,24 @@
     "steps": {
       "title": "Set up OBS once"
     },
+    "sound": {
+      "title": "Sound in OBS",
+      "description": "Choose whose mix OBS plays on the stream.",
+      "ai-mixing": {
+        "title": "AI Mixing",
+        "caption": "OBS plays the sound from AI Mixing's own source."
+      },
+      "church-hub": {
+        "title": "Church Hub",
+        "caption": "OBS plays Church Hub's broadcast mix. AI Mixing's source stays in OBS, hidden, so you can switch back."
+      },
+      "live": "A service is live. You can switch once it ends.",
+      "connectFirst": "Connect OBS above to switch.",
+      "needsSetup": "To switch, you need the mixing setup permission.",
+      "broughtOver": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
+      "left": "What wasn't copied or works differently",
+      "open": "Open the broadcast mix"
+    },
     "cameraSync": {
       "title": "Camera sync",
       "description": "Line the cameras’ picture up with the mixer’s sound: a flash and beep test in Mixing measures each camera and sets OBS for you.",
