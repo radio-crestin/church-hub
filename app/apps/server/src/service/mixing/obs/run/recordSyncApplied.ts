@@ -14,13 +14,13 @@ const linedUp = ({ audio, other }: AppliedSettings): HeldSound[] =>
 
 /**
  * Keeps what Church Hub just set in OBS, and what it replaced, for undo; its sounds are kept in sync from now on.
- * `sounds`: an undo goes on with those of before.
+ * `sounds`: those, where they aren't the ones just lined up.
  */
 export function recordSyncApplied(
   what: string,
   before: SyncSettings,
   after: AppliedSettings,
-  sounds?: HeldSound[],
+  sounds: HeldSound[] = linedUp(after),
 ): SyncApplied {
   const state = syncState()
   const applied: SyncApplied = {
@@ -31,11 +31,7 @@ export function recordSyncApplied(
     soundsBefore: state.sounds ?? [],
   }
   state.applied = applied
-  state.sounds =
-    sounds?.map((sound) => {
-      const set = [after.audio, after.other].find((s) => s?.name === sound.name)
-      return set ? { ...sound, ...set, setMs: set.offsetMs } : sound
-    }) ?? linedUp(after)
+  state.sounds = sounds
   saveSyncState()
   return applied
 }
