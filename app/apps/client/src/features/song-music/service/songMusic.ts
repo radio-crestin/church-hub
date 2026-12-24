@@ -69,20 +69,23 @@ export function setFileTiming(
   return request(timingUrl(fileId), json('PUT', timing))
 }
 
-/** Plays the file from a second on, to set its times; false without sound. */
+/**
+ * Plays the file from a second on, to set its times; false without sound,
+ * null when it was stopped before it began.
+ */
 export async function playFileTiming(
   fileId: number,
   repeats: number,
   fromSeconds: number,
-): Promise<boolean> {
-  const { audible } = await request<{ audible: boolean }>(
-    `${timingUrl(fileId)}/play`,
-    {
-      ...json('POST', { repeats, fromSeconds }),
-      timeout: PLAY_TIMEOUT_MS,
-    },
-  )
-  return audible
+): Promise<boolean | null> {
+  const { audible, stopped } = await request<{
+    audible: boolean
+    stopped: boolean
+  }>(`${timingUrl(fileId)}/play`, {
+    ...json('POST', { repeats, fromSeconds }),
+    timeout: PLAY_TIMEOUT_MS,
+  })
+  return stopped ? null : audible
 }
 
 export function stopFileTiming(fileId: number): Promise<unknown> {

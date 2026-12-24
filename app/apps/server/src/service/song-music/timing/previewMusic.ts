@@ -20,38 +20,44 @@ async function repeatedAudio(
   return { ...audio, repeats, seconds: timing?.seconds ?? audio.seconds }
 }
 
-/** What the player plays now, when it is a preview of a song's music. */
-let playing: { fileId: number; path: string } | null = null
+/** The preview asked for last, playing or still being rendered. */
+let preview: { fileId: number; path: string } | null = null
+
+/** `stopped`: before its audio was ready; `silent`: there is no audio server. */
+export type PreviewResult = 'audible' | 'silent' | 'stopped'
 
 /**
  * Plays a file from a second on, to hear where its verses start. It plays in
  * place of the queue's track, with its tune repeated as the dialog says.
- * False when there is no audio server.
  */
 export async function playMusicPreview(
   file: MusicFile,
   repeats: number,
   fromSeconds: number,
-): Promise<boolean> {
-  const audio =
-    file.format === 'midi' ? await repeatedAudio(file, repeats) : null
-  const path = audio ? midiAudioPath(audio) : file.path
-  if (audio) await renderMidiAudio(audio)
+): Promise<PreviewResult> {
+  const asked = { fileId: file.id, path: file.path }
+  preview = asked
+  if (file.format === 'midi') {
+    const audio = await repeatedAudio(file, repeats)
+    asked.path = midiAudioPath(audio)
+    await renderMidiAudio(audio)
+    if (preview !== asked) return 'stopped'
+  }
   const audible = await playAudioFile(
-    path,
+    asked.path,
     file.song?.title ?? file.title ?? file.filename,
   )
-  playing = { fileId: file.id, path }
-  if (audible && fromSeconds > 0) {
+  if (!audible) return 'silent'
+  if (fromSeconds > 0) {
     await executeCommand({ type: 'seek', time: fromSeconds })
   }
-  return audible
+  return 'audible'
 }
 
-/** Stops the preview, if it is still what the player plays. */
+/** Stops the preview: one not ready yet never starts. */
 export async function stopMusicPreview(fileId: number): Promise<void> {
-  const isPlaying =
-    playing?.fileId === fileId && getCurrentTrack()?.path === playing.path
-  playing = null
+  if (preview?.fileId !== fileId) return
+  const isPlaying = getCurrentTrack()?.path === preview.path
+  preview = null
   if (isPlaying) await executeCommand({ type: 'stop' })
 }

@@ -124,12 +124,14 @@ export async function handleSongMusicRoutes(
     if (!isRepeats(repeats) || typeof fromSeconds !== 'number') {
       return respond(400, { error: 'repeats must be 1 to 20' })
     }
-    const audible = await playMusicPreview(
+    const result = await playMusicPreview(
       file,
       repeats,
       Math.max(0, fromSeconds),
     )
-    return respond(200, { data: { audible } })
+    return respond(200, {
+      data: { audible: result === 'audible', stopped: result === 'stopped' },
+    })
   }
 
   if (req.method === 'PUT') {

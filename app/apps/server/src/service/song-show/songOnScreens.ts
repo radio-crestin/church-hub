@@ -14,27 +14,19 @@ export function songOnScreens(songId: number): TemporarySongContent | null {
   return content.data.scheduleId === undefined ? content.data : null
 }
 
-/**
- * Puts a song's slide up. The one after another song's, while the operator
- * hides the screens, waits hidden too.
- */
+/** Puts a song's slide up, or where it waits hidden. */
 export function showSong(
   songId: number,
   slideIndex: number,
   presenterUserId: number | undefined,
-  { keepHidden }: { keepHidden: boolean },
+  { hidden }: { hidden: boolean },
 ): void {
-  const { isHidden, temporaryContent } = getPresentationState()
   const presented = presentTemporarySong({
     songId,
     slideIndex,
     presenterUserId,
   })
-  putOnScreens(
-    keepHidden && isHidden && temporaryContent
-      ? updatePresentationState({ isHidden: true })
-      : presented,
-  )
+  putOnScreens(hidden ? updatePresentationState({ isHidden: true }) : presented)
 }
 
 /** Moves the song on the screens to a slide, hidden or not. */

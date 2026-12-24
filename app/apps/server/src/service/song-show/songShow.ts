@@ -37,6 +37,8 @@ interface FollowedTrack {
   key: string
   song: LinkedSong | null
   times: number[]
+  /** The operator hid the screens before this track, which has no song. */
+  hidden: boolean
 }
 
 let state = OFF
@@ -84,27 +86,46 @@ function dueSlide(times: readonly number[]): number {
   return slideAtTime(times, getPlaybackSeconds() + LEAD_SECONDS)
 }
 
-/** Puts the song of the track that plays now up, once its times are known. */
-async function startTrack(current: CurrentTrack): Promise<void> {
-  const key = keyOf(current)
-  if (loading?.key === key) return
-  const load = { key }
-  loading = load
-  const times = await slideTimes(current)
-  if (loading !== load) return
-  loading = null
+/** What the operator hid stays hidden, song after song, until they show it. */
+function isHiddenByOperator(): boolean {
+  if (!track) return false
+  return track.song ? getPresentationState().isHidden : track.hidden
+}
 
-  const isFirst = track === null
+/**
+ * Puts the song of the track that plays now up, once its times are known.
+ * When they can't be read it ends, instead of following on unseen.
+ */
+async function startTrack(current: CurrentTrack): Promise<void> {
+  const load = { key: keyOf(current) }
+  if (loading?.key === load.key) return
+  loading = load
+  try {
+    const times = await slideTimes(current)
+    if (loading === load) putUp(current, times)
+  } catch (error) {
+    if (loading === load) {
+      turnOff('its slides could not be read', { clear: true })
+    }
+    throw error
+  }
+}
+
+function putUp(current: CurrentTrack, times: number[]): void {
+  const key = keyOf(current)
   const song = times.length > 0 ? current.song : null
+  const hidden = isHiddenByOperator()
   if (!song) {
     if (track?.song) clearScreens()
-    track = { key, song, times }
+    track = { key, song, times, hidden }
+    loading = null
     setState({ ...OFF, showing: true })
     return
   }
   const slideIndex = dueSlide(times)
-  showSong(song.id, slideIndex, presenterUserId, { keepHidden: !isFirst })
-  track = { key, song, times }
+  showSong(song.id, slideIndex, presenterUserId, { hidden })
+  track = { key, song, times, hidden }
+  loading = null
   setState({
     showing: true,
     song,
@@ -133,7 +154,6 @@ function tick(): void {
   if (!track || track.key !== keyOf(current)) {
     startTrack(current).catch((error) => {
       logger.error(`Could not show the song of ${current.path}: ${error}`)
-      turnOff('its slides could not be read', { clear: true })
     })
     return
   }
@@ -155,8 +175,8 @@ function tick(): void {
 
 /**
  * Puts the player's song on the screens at the slide its music has reached,
- * and follows it from there; again after a slide changed by hand. False when
- * no song is linked to what plays.
+ * and follows it from there; again after a slide changed by hand, still
+ * hidden if the operator hid it. False when no song is linked to what plays.
  */
 export async function showPlayerSong(
   userId: number | undefined,
@@ -165,7 +185,6 @@ export async function showPlayerSong(
   if (!current?.song) return false
   endScreenShareSession()
   presenterUserId = userId
-  track = null
   loading = null
   state = { ...state, showing: true }
   timer ??= setInterval(tick, TICK_MS)

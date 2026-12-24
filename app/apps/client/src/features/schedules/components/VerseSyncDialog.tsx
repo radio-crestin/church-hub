@@ -16,7 +16,7 @@ interface VerseSyncDialogProps {
   initialTimes: number[]
   durationSeconds: number
   /** Plays the music from a second on; false when nothing can be heard. */
-  play: (fromSeconds: number) => Promise<boolean>
+  play: (fromSeconds: number) => Promise<boolean | null>
   stop: () => Promise<unknown>
   onSave: (times: number[]) => Promise<unknown>
   onClose: () => void

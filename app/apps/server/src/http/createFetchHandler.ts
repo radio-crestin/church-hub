@@ -256,6 +256,7 @@ import {
   getScheduleById,
   getSchedules,
   markScheduleItemSung,
+  prepareScheduleMidi,
   type ReorderScheduleItemsInput,
   type ReplaceScheduleItemsInput,
   rebuildScheduleSearchIndex,
@@ -3035,6 +3036,8 @@ export function createFetchHandler(): (
         )
       }
 
+      // Opened: its music is ready by the time it runs.
+      prepareScheduleMidi(schedule.items)
       return handleCors(
         req,
         new Response(JSON.stringify({ data: schedule }), {

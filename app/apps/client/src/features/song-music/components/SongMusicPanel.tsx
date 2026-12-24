@@ -31,7 +31,7 @@ export function SongMusicPanel({
   onClose,
 }: SongMusicPanelProps) {
   const { t } = useTranslation('music')
-  const { data: files } = useSongMusic(songId)
+  const { data: files, isError } = useSongMusic(songId)
   const { link, unlink } = useSongLinks()
   const player = useServerAudioPlayer()
   const [isPicking, setPicking] = useState(false)
@@ -121,6 +121,11 @@ export function SongMusicPanel({
         )}
       </div>
 
+      {!isCollapsed && isError && !files && (
+        <p className="px-3.5 py-3 text-sm text-danger" role="alert">
+          {t('songs.panel.loadError')}
+        </p>
+      )}
       {!isCollapsed && files && (
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {files.length === 0 && (

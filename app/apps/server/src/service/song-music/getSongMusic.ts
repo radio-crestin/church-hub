@@ -6,6 +6,9 @@ import { getMusicTiming } from './timing/getMusicTiming'
 import type { SongMusicFile } from './types'
 import { getDatabase } from '../../db'
 import { musicFiles, songMusicLinks } from '../../db/schema'
+import { createLogger } from '../../utils/logger'
+
+const logger = createLogger('song-music')
 
 /** The library's files that play a song, then the ones that may. */
 export async function getSongMusic(songId: number): Promise<SongMusicFile[]> {
@@ -44,7 +47,11 @@ export async function getSongMusic(songId: number): Promise<SongMusicFile[]> {
     ...(await Promise.all(
       linked.map(async ({ file }) => ({
         ...describe(file),
-        timing: await getMusicTiming(file),
+        // A file moved or damaged on disk stays listed, to be taken off.
+        timing: await getMusicTiming(file).catch((error) => {
+          logger.warning(`No verse times for ${file.path}: ${error}`)
+          return null
+        }),
         suggestedBy: null,
       })),
     )),

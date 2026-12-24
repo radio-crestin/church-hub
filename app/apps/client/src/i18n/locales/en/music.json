@@ -164,6 +164,7 @@
       "close": "Close",
       "add": "Add music",
       "empty": "No music for this song yet.",
+      "loadError": "The music could not be loaded. Try again.",
       "possible": "Possible music",
       "play": "Play {{name}}",
       "pause": "Pause {{name}}",

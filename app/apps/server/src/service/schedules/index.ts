@@ -11,6 +11,7 @@ export {
 } from './getSchedules'
 export { markScheduleItemSung } from './markScheduleItemSung'
 export { midiAudioOf } from './midiAudioOf'
+export { prepareScheduleMidi } from './prepareScheduleMidi'
 export { removeItemFromSchedule } from './removeItemFromSchedule'
 export { reorderScheduleItems } from './reorderScheduleItems'
 export type {

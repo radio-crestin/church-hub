@@ -168,6 +168,7 @@
       "close": "Închide",
       "add": "Adaugă muzică",
       "empty": "Cântarea nu are încă muzică.",
+      "loadError": "Muzica nu s-a putut încărca. Încearcă din nou.",
       "possible": "Muzică posibilă",
       "play": "Redă {{name}}",
       "pause": "Pune pe pauză {{name}}",

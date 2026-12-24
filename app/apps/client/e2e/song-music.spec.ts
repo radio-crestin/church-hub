@@ -1,6 +1,13 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  globSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   type APIRequestContext,
   expect,
@@ -28,6 +35,9 @@ const titleOf = (number: number) => `${number} - Cântarea ${number}`
 const fileOf = (number: number) => `${number}cart.mid`
 const versesOf = (number: number) =>
   ['întâi', 'a doua', 'a treia'].map((verse) => `Strofa ${verse} din ${number}`)
+
+/** Where the test server, run from source, keeps the sound it made. */
+const MIDI_CACHE = fileURLToPath(new URL('../../../data/midi', import.meta.url))
 
 interface MusicFile {
   id: number
@@ -140,7 +150,7 @@ test.afterEach(async ({ page, request }) => {
 })
 
 const row = (page: Page, number: number) =>
-  page.getByTestId('music-track-row').filter({ hasText: fileOf(number) })
+  page.getByTestId('music-track-row').filter({ hasText: `${number}cart` })
 
 async function openFolder(page: Page) {
   await page.goto('/music')
@@ -336,7 +346,7 @@ test('stopping the song leaves the music, and something else on screen wins', as
   await page.getByTestId('song-show-stop').click()
   await expect.poll(() => onScreens(request)).toBeNull()
   await expect(page.getByTestId('music-play-pause')).toHaveAttribute(
-    'title',
+    'aria-label',
     'Pause',
   )
 
@@ -354,6 +364,100 @@ test('stopping the song leaves the music, and something else on screen wins', as
     '/api/presentation/state',
   )
   expect(state.temporaryContent.type).toBe('announcement')
+})
+
+test('what the operator hid stays hidden past a track without a song', async ({
+  page,
+  request,
+}) => {
+  const slides = [
+    [0, 1, 2],
+    [0, 1, 2],
+    [0, 1, 2],
+  ]
+  await linkAll(request, slides)
+  await api(
+    request,
+    'DELETE',
+    `/api/music/files/${fileId(872)}/songs/${songIds.get(872)}`,
+  )
+  await openFolder(page)
+  await row(page, 871).click()
+  await page.getByTestId('song-show-start').click()
+  await expect
+    .poll(() => onScreens(request))
+    .toMatchObject({ title: titleOf(871), hidden: false })
+  await api(request, 'POST', '/api/presentation/clear')
+
+  await row(page, 872).click()
+  await expect(page.getByTestId('song-show-none')).toBeVisible()
+  expect(await onScreens(request)).toBeNull()
+
+  await row(page, 873).click()
+  await expect
+    .poll(() => onScreens(request))
+    .toMatchObject({ title: titleOf(873), hidden: true })
+  // Followed again, from a slide chosen by hand: in time, and still hidden.
+  await musicReaches(page, 3)
+  await api(request, 'POST', '/api/music/song-show/show')
+  expect(await onScreens(request)).toMatchObject({ slide: 2, hidden: true })
+})
+
+test('a file gone from the disk stays listed and puts nothing on the screens', async ({
+  page,
+  request,
+}) => {
+  await linkAll(request, [
+    [0, 1, 2],
+    [0, 1, 2],
+    [0, 1, 2],
+  ])
+  const path = join(directory, fileOf(872))
+  rmSync(path)
+  try {
+    await openFolder(page)
+    await row(page, 872).click()
+    await expect(row(page, 872)).toHaveAttribute('data-current', 'true')
+    const shown = await request.post('/api/music/song-show/show')
+    expect(shown.ok()).toBe(false)
+    expect(await api(request, 'GET', '/api/music/song-show')).toMatchObject({
+      showing: false,
+    })
+    // The next track plays on its own: nobody asked for its song.
+    await row(page, 873).click()
+    await musicReaches(page, 1)
+    expect(await onScreens(request)).toBeNull()
+
+    await page.goto(`/songs/${songIds.get(872)}`)
+    await expect(page.getByTestId('song-music-row')).toContainText(fileOf(872))
+    await expect(page.getByTestId('song-music-unlink')).toBeVisible()
+  } finally {
+    writeFileSync(path, buildMidiFile(SECONDS))
+  }
+})
+
+test('a tune stopped before its sound is ready never plays', async ({
+  request,
+}) => {
+  await linkAll(request, [
+    [0, 1, 2],
+    [0, 1, 2],
+    [0, 1, 2],
+  ])
+  const url = `/api/music/files/${fileId(871)}/timing`
+  let answer: { audible: boolean; stopped: boolean } | null = null
+  // Twenty times over, its sound takes a while: stopped until it answers.
+  const playing = api<{ audible: boolean; stopped: boolean }>(
+    request,
+    'POST',
+    `${url}/play`,
+    { repeats: 20 },
+  ).then((data) => {
+    answer = data
+  })
+  while (!answer) await api(request, 'POST', `${url}/stop`)
+  await playing
+  expect(answer).toEqual({ audible: false, stopped: true })
 })
 
 test('verse times are corrected by ear and a short tune plays more times', async ({
@@ -472,6 +576,15 @@ test('a presentation keeps its MIDI and verse times, and can take the song’s f
   expect(await midiOf()).toMatchObject({
     fileName: fileOf(872),
     verseTimes: [0, 2, 7],
+  })
+
+  await test.step('its sound is ready again once it is opened', async () => {
+    const { hash } = (await midiOf()) as { hash: string }
+    const sounds = () => globSync(join(MIDI_CACHE, `${hash}-*.wav`))
+    await expect.poll(sounds).not.toHaveLength(0)
+    for (const sound of sounds()) rmSync(sound)
+    await midiOf()
+    await expect.poll(sounds).not.toHaveLength(0)
   })
   await request.delete(`/api/schedules/${schedule.id}`)
 })

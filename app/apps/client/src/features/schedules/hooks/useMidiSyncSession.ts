@@ -11,8 +11,11 @@ interface Options {
   durationSeconds: number
   /** The times the dialog opens with; another list starts it over. */
   initialTimes: number[]
-  /** Plays the music from a second on; false with no audio server. */
-  play: (fromSeconds: number) => Promise<boolean>
+  /**
+   * Plays the music from a second on; false with no audio server, null when
+   * it was stopped before it began.
+   */
+  play: (fromSeconds: number) => Promise<boolean | null>
   stop: () => Promise<unknown>
   /** No audio server: the clock still runs, the music is silent. */
   onSilent: () => void
@@ -83,6 +86,7 @@ export function useMidiSyncSession({
       setStarting(true)
       try {
         const audible = await play(from)
+        if (audible === null) return
         if (!audible) onSilent()
         zeroAt.current = performance.now() - from * 1000
         setPosition(from)

@@ -203,7 +203,13 @@ export const songMusicPaths = {
       responses: {
         '200': answer('Playing; not audible without an audio server', {
           type: 'object',
-          properties: { audible: { type: 'boolean' } },
+          properties: {
+            audible: { type: 'boolean' },
+            stopped: {
+              type: 'boolean',
+              description: 'Stopped before its audio was ready: never played',
+            },
+          },
         }),
         '400': badRequest,
         ...authErrors,
