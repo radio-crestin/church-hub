@@ -137,6 +137,7 @@ test.describe('Feedback', () => {
     expect(await pictureOf(dialog)).not.toBe(clean)
     await addNote(page, dialog, 'Bigger font here')
     await addNote(page, dialog, 'And a dark theme', 0.7)
+    const marked = await pictureOf(dialog)
     await dialog.getByTestId('feedback-notes').fill(' The list is too small ')
     await dialog.getByTestId('feedback-submit').click()
 
@@ -149,6 +150,11 @@ test.describe('Feedback', () => {
       route: '/songs',
       viewport: '1280x800',
     })
+    // What arrives is the marked-up picture, not the clean one.
+    const arrived = sent[0].picture as string
+    expect(await difference(page, arrived, marked)).toBeLessThan(
+      await difference(page, arrived, clean),
+    )
     expect(sent[0].email).toBeUndefined()
     await dialog.getByTestId('feedback-done').click()
     await expect(dialog).toHaveCount(0)
