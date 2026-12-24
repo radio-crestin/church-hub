@@ -3,7 +3,6 @@ import { checkChange } from './checkChange'
 import { getPreacherChannel } from './preacherChannel'
 import { readMixValues } from '../../console/readMixValues'
 import type { MixParamValue, MixValue } from '../../types'
-import { lockedKeys } from '../locks/lockedKeys'
 import { mixValueKey } from '../mixValueKey'
 import type { SkipReason, TrackedApply } from '../types'
 
@@ -15,8 +14,8 @@ export interface GuardedChange {
 }
 
 /**
- * Checks automation's or the assistant's changes against the operator's
- * locks and the safety limits (checkChange); a proposal a person applied
+ * Checks automation's or the assistant's changes against the
+ * safety limits (checkChange); a proposal a person applied
  * isn't held to the agent's pace. Throws as applyMix does for a
  * change the console doesn't have, or when it isn't connected.
  */
@@ -25,7 +24,6 @@ export async function guardChanges(
 ): Promise<GuardedChange[]> {
   const current = await readMixValues(input.changes)
   const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
-  const locked = lockedKeys(keys)
   const preacherChannel = getPreacherChannel()
   const paced = input.approved !== true
   const aiTooSoon = paced && input.source === 'ai' && aiSetTooSoon()
@@ -36,7 +34,6 @@ export async function guardChanges(
       change,
       source: input.source,
       current: now,
-      locked: locked.has(key),
       tooManyWrites: aiTooSoon || (paced && tooManyWrites(key)),
       preacherChannel,
       userRule: input.userRule === true,

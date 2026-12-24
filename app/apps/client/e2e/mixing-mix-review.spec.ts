@@ -185,6 +185,8 @@ test.describe('Mixing: the Mix review mode', () => {
     // Undo in Agent changes puts it back.
     await openAgentSection(page, 'changes')
     const changes = page.getByTestId('mixing-agent-changes')
+    // Opened, the line says what for.
+    await changes.locator('[data-testid$="-select"]').first().click()
     await expect(
       changes.getByText('Pan channel 5 a little to the left').first(),
     ).toBeVisible()

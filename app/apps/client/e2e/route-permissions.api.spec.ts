@@ -290,14 +290,6 @@ const MIXING: RouteCase[] = [
     need: 'mixing.control',
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/locks', need: 'mixing.view', safe: true },
-  {
-    method: 'POST',
-    path: '/api/mixing/locks/resume',
-    need: 'mixing.control',
-    body: { keys: ['e2e:none'] },
-    safe: true,
-  },
   {
     method: 'GET',
     path: '/api/mixing/safety',
