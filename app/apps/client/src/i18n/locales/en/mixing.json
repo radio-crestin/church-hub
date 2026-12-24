@@ -2486,7 +2486,7 @@
     "new": {
       "start": "New {{agent}} ({{shortcut}})",
       "choose": "Choose what to start",
-      "last": "Last used",
+      "withPlus": "Starts with +",
       "notInstalled": "Not installed",
       "missing": "{{agent}} isn't installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",

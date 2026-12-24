@@ -26,7 +26,7 @@ export function NewTerminalButtons({
   const last = lastAgent()
   const hint = (agent: TerminalAgent) => {
     if (isMissing(agent)) return t('terminals.new.notInstalled')
-    return agent === last ? t('terminals.new.last') : undefined
+    return agent === last ? t('terminals.new.withPlus') : undefined
   }
   return (
     <div className="flex shrink-0 items-center">

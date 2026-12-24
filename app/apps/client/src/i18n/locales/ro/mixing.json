@@ -2541,7 +2541,7 @@
     "new": {
       "start": "{{agent}} nou ({{shortcut}})",
       "choose": "Alegeți ce porniți",
-      "last": "Folosit ultima dată",
+      "withPlus": "Pornește cu +",
       "notInstalled": "Nu este instalat",
       "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
