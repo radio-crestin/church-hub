@@ -210,8 +210,24 @@ test.describe('Editing a screen from the preview', () => {
     await expect(clockOn(display)).toBeVisible()
     await expect(clockOn(otherDisplay)).toHaveCount(0)
 
+    // The screen moves to its copy: however long that takes to load, the
+    // editor stays open on it.
+    let loadCopy = () => {}
+    const copyMayLoad = new Promise<void>((resolve) => {
+      loadCopy = resolve
+    })
+    await page.route(/\/api\/slide-templates\/\d+$/, async (route) => {
+      const isCopy = !route.request().url().endsWith(`/${bundled.id}`)
+      if (isCopy && route.request().method() === 'GET') await copyMayLoad
+      await route.continue()
+    })
     await page.getByTestId('screen-editor-save').click()
+    await expect(page.getByTestId('screen-editor-saved')).toBeVisible()
     await expect(page.getByTestId('screen-editor-unsaved')).toHaveCount(0)
+    loadCopy()
+    await expect(page.getByTestId('screen-editor-subtitle')).toContainText(
+      screen.name,
+    )
     await expect(page.getByTestId('screen-editor-saved')).toBeVisible()
     const saved = await getScreen(request, screen.id)
     expect(saved.contentConfigs.song!.clockEnabled).toBe(true)

@@ -62,8 +62,12 @@ export function QuickScreenEditor({
       : null)
   const templateId =
     source?.kind === 'own' ? screen?.templateId : source?.templateId
-  const { data: template, isError: templateFailed } =
-    useSlideTemplate(templateId)
+  // Saving a built-in theme moves the screen to its copy: the editor stays
+  // while the copy loads, or it would start over.
+  const { data: template, isError: templateFailed } = useSlideTemplate(
+    templateId,
+    { keepPrevious: slide !== null },
+  )
 
   const isOwn = source?.kind === 'own'
   const drawn = useMemo(
