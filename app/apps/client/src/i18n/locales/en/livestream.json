@@ -163,6 +163,7 @@
       "title": "Connect OBS Studio",
       "install": "Install the free OBS Studio app on the computer you stream from. It sends your camera feed and the text from Church Hub to YouTube.",
       "connect": "In OBS, open Tools → WebSocket Server Settings and turn on the server. Use the password from the OBS settings in Church Hub to connect the two apps.",
+      "sound": "Church Hub then sets up OBS’s sound by itself. If OBS already has its own sound, it stays until you change it in the OBS settings.",
       "openSetup": "Open OBS settings",
       "download": "Download OBS Studio"
     },
@@ -360,18 +361,41 @@
     },
     "sound": {
       "title": "Sound in OBS",
-      "description": "Choose whose mix OBS plays on the stream.",
-      "ai-mixing": {
-        "title": "AI Mixing",
-        "caption": "OBS plays the sound from AI Mixing's own source."
-      },
+      "description": "Choose where OBS gets the stream’s sound. Only one is heard at a time.",
       "church-hub": {
         "title": "Church Hub",
-        "caption": "OBS plays Church Hub's broadcast mix. AI Mixing's source stays in OBS, hidden, so you can switch back."
+        "caption": "OBS plays Church Hub’s broadcast mix, with the mixer’s own sound as a backup."
       },
-      "live": "A service is live. You can switch once it ends.",
-      "connectFirst": "Connect OBS above to switch.",
-      "needsSetup": "To switch, you need the mixing setup permission.",
+      "mixer": {
+        "title": "Straight from the mixer",
+        "caption": "OBS takes the sound from the mixer by itself, without Church Hub’s mix."
+      },
+      "ai-mixing": {
+        "title": "AI Mixing",
+        "caption": "OBS plays the sound from AI Mixing’s own source."
+      },
+      "live": "A service is live. A change you choose now is made after it ends.",
+      "waiting": "The sound changes to “{{name}}” about a minute after the service ends.",
+      "keep": "Don’t change it",
+      "own": "OBS plays sound of its own now: {{names}}. It stays like this until you choose.",
+      "connectFirst": "Connect OBS above, and Church Hub sets its sound up.",
+      "needsSetup": "To change the sound, you need the mixing setup permission.",
+      "confirm": {
+        "title": "Change the sound in OBS?",
+        "message": "This is what changes in OBS. You can put it back as it was at any time.",
+        "confirm": "Change the sound",
+        "cancel": "Leave it as it is",
+        "addsMix": "Church Hub’s broadcast mix is added to every scene.",
+        "usesMixer": "The mixer’s input is used, or added if OBS doesn’t have one.",
+        "mutes": "Muted: {{names}}",
+        "hidesAiMixing": "AI Mixing’s source is hidden."
+      },
+      "putBack": {
+        "since": "Church Hub has set OBS’s sound since {{date}}.",
+        "action": "Put OBS back",
+        "title": "Put OBS back as it was?",
+        "message": "The sound, its delay and the cameras’ delays in OBS go back to how they were on {{date}}. What Church Hub added is removed."
+      },
       "broughtOver": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
       "left": "What wasn't copied or works differently",
       "open": "Open the broadcast mix"

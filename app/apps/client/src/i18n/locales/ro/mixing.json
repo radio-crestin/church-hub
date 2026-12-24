@@ -2491,13 +2491,17 @@
       }
     },
     "obsSound": {
-      "live": "O slujbă e în direct. Poți schimba după ce se termină.",
+      "live": "O slujbă e în direct. Încearcă din nou după ce se termină.",
       "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
       "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
       "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
-      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS."
+      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS.",
+      "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
+      "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
+      "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
+      "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc."
     }
   },
   "terminals": {

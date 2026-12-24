@@ -2437,13 +2437,17 @@
       }
     },
     "obsSound": {
-      "live": "A service is live. You can switch once it ends.",
+      "live": "A service is live. Try again after it ends.",
       "switching": "The sound is being switched already. Wait a moment.",
       "notConnected": "OBS isn't connected. Connect it, then try again.",
       "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
       "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
       "notHeard": "Church Hub's mix didn't reach OBS, so OBS keeps the sound it had. If AI Mixing is open, it may be holding the sound card. Close it, then try again.",
-      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first."
+      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first.",
+      "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
+      "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
+      "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
+      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back."
     }
   },
   "terminals": {
