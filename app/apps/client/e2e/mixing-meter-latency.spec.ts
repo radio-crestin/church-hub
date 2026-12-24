@@ -6,6 +6,7 @@ import {
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 
 /**
  * Meters and the EQ's analyser keep up with an X Air console (T-298), as X
@@ -159,7 +160,7 @@ test.describe('Mixing meters against an X Air console', () => {
     expect(later.perSecond).toBeGreaterThanOrEqual(16)
 
     // A view without meters unsubscribes: the console stops at once, not 10 s later.
-    await page.getByTestId('sidebar-mixing-view-recordings').click()
+    await openMixingView(page, 'recordings')
     await page.waitForTimeout(1000)
     const sent = emulator.sent.get('/meters/1')
     await page.waitForTimeout(1000)

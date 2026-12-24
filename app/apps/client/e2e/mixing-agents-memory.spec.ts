@@ -5,6 +5,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -193,7 +194,7 @@ test.describe('Mixing: memory and sound notes', () => {
     await expect(logged.getByRole('button')).toHaveCount(0)
 
     // Deleted in the Detail pane: gone everywhere.
-    await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await openMixingView(page, 'mixer')
     await page.getByTestId('mixing-strip-ch/13-select').click()
     await page.getByTestId(`${noteId}-delete`).click()
     await expect(page.getByTestId(noteId)).toHaveCount(0)
