@@ -1,5 +1,6 @@
 import {
   type APIRequestContext,
+  type APIResponse,
   expect,
   type Locator,
   type Page,
@@ -34,9 +35,7 @@ interface Template {
 
 const CLOCK = /\d{1,2}:\d{2}/
 
-async function data<T>(
-  response: Promise<Awaited<ReturnType<APIRequestContext['get']>>>,
-): Promise<T> {
+async function data<T>(response: Promise<APIResponse>): Promise<T> {
   const answered = await response
   expect(answered.ok(), `${answered.url()} ${answered.status()}`).toBeTruthy()
   return (await answered.json()).data as T
@@ -194,6 +193,9 @@ test.describe('Editing a screen from the preview', () => {
     )
     await expect(modal(page).getByTestId('slide-type-strip')).toHaveCount(0)
     await expect(modal(page).getByRole('tab')).toHaveCount(0)
+    await expect(
+      modal(page).getByTestId('screen-editor-whole-screen-settings'),
+    ).toHaveCount(0)
     // A built-in theme is copied for this screen: nobody else to warn about.
     await expect(page.getByTestId('quick-screen-edit-shared')).toHaveCount(0)
 
@@ -210,6 +212,7 @@ test.describe('Editing a screen from the preview', () => {
 
     await page.getByTestId('screen-editor-save').click()
     await expect(page.getByTestId('screen-editor-unsaved')).toHaveCount(0)
+    await expect(page.getByTestId('screen-editor-saved')).toBeVisible()
     const saved = await getScreen(request, screen.id)
     expect(saved.contentConfigs.song!.clockEnabled).toBe(true)
     expect(saved.templateId).not.toBe(bundled.id)

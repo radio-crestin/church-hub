@@ -34,7 +34,7 @@ interface ScreenEditorProps {
   backTo?: string
   /** The slide shown first (the song by default). */
   initialContentType?: ContentType
-  /** Only the slide shown first: no other slide type, no theme-wide design. */
+  /** Only the slide shown first: no other slide type, nothing they share. */
   onlyThisSlide?: boolean
   /**
    * Only this screen shows the unsaved design, not every screen on the
@@ -71,6 +71,7 @@ export function ScreenEditor({
   const { send } = useWebSocket()
   const lastEmitRef = useRef<number>(0)
   const savingRef = useRef(false)
+  const [isSaved, setIsSaved] = useState(false)
   // The right pane: the whole theme's design, or the chosen slide's own.
   const [pane, setPane] = useState<'design' | 'slide'>('slide')
 
@@ -144,6 +145,7 @@ export function ScreenEditor({
     try {
       await onSave(state.screen)
       actions.markClean()
+      setIsSaved(true)
     } finally {
       savingRef.current = false
     }
@@ -334,6 +336,16 @@ export function ScreenEditor({
               {t('screens.editor.unsavedChanges')}
             </span>
           )}
+          {/* In a modal: a toast would be under it */}
+          {backTo === undefined && (
+            <span
+              role="status"
+              data-testid="screen-editor-saved"
+              className="text-xs text-fg-hint"
+            >
+              {isSaved && !state.isDirty && t('quickScreenEdit.saved')}
+            </span>
+          )}
           <Button
             variant="primary"
             size="sm"
@@ -425,6 +437,7 @@ export function ScreenEditor({
             <ScreenEditorSidebar
               screen={state.screen}
               contentType={state.selectedContentType}
+              onlyThisSlide={onlyThisSlide}
               selectedElement={state.selectedElement}
               previewTexts={state.previewTexts[state.selectedContentType]}
               onSetPreviewText={(key, text) =>

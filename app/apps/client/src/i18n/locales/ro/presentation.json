@@ -476,9 +476,11 @@
     "title": "Editează ecranul",
     "edit": "Editează {{name}}",
     "shared": "Tema aceasta este folosită și de: {{names}}. Ce schimbi aici se schimbă și acolo.",
+    "otherTypesStay": "Celelalte tipuri de slide rămân cum sunt.",
     "notAllowed": "Nu ai dreptul să schimbi tema folosită de acest slide.",
     "deckSlide": "Acest slide are un aspect propriu, făcut în prezentare. Tema ecranului nu îl schimbă.",
     "loadError": "Ecranul nu s-a putut deschide. Închide fereastra și încearcă din nou.",
+    "saved": "Salvat",
     "saveError": "Nu s-a putut salva. Modificările tale sunt încă aici. Încearcă din nou.",
     "discard": {
       "title": "Închizi fără să salvezi?",
