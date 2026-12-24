@@ -13,6 +13,7 @@ import {
   expect,
   type Page,
   test,
+  type WebSocketRoute,
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
@@ -366,6 +367,43 @@ test('stopping the song leaves the music, and something else on screen wins', as
   expect(state.temporaryContent.type).toBe('announcement')
 })
 
+test('a song taken off while the connection was lost leaves the player too', async ({
+  page,
+  request,
+}) => {
+  await linkAll(request, [
+    [0, 1, 2],
+    [0, 1, 2],
+    [0, 1, 2],
+  ])
+  let down = false
+  let current: WebSocketRoute | null = null
+  await page.routeWebSocket(/\/ws(\?|$)/, (socket) => {
+    if (down) {
+      void socket.close({ code: 1011, reason: 'E2E: server away' })
+      return
+    }
+    current = socket
+    socket.connectToServer()
+  })
+  await openFolder(page)
+  await row(page, 871).click()
+  await page.getByTestId('song-show-start').click()
+  await expect(page.getByTestId('song-show')).toBeVisible()
+
+  down = true
+  await current!.close({ code: 1011, reason: 'E2E: server away' })
+  await api(request, 'POST', '/api/music/song-show/stop')
+  await expect.poll(() => onScreens(request)).toBeNull()
+  await expect(page.getByTestId('song-show')).toBeVisible()
+
+  // The back-off waits 10 s at most.
+  down = false
+  await expect(page.getByTestId('song-show')).toHaveCount(0, {
+    timeout: 20_000,
+  })
+})
+
 test('what the operator hid stays hidden past a track without a song', async ({
   page,
   request,
@@ -445,19 +483,15 @@ test('a tune stopped before its sound is ready never plays', async ({
     [0, 1, 2],
   ])
   const url = `/api/music/files/${fileId(871)}/timing`
-  let answer: { audible: boolean; stopped: boolean } | null = null
+  let answered = false
   // Twenty times over, its sound takes a while: stopped until it answers.
-  const playing = api<{ audible: boolean; stopped: boolean }>(
-    request,
-    'POST',
-    `${url}/play`,
-    { repeats: 20 },
-  ).then((data) => {
-    answer = data
-  })
-  while (!answer) await api(request, 'POST', `${url}/stop`)
-  await playing
-  expect(answer).toEqual({ audible: false, stopped: true })
+  const playing = api(request, 'POST', `${url}/play`, { repeats: 20 }).finally(
+    () => {
+      answered = true
+    },
+  )
+  while (!answered) await api(request, 'POST', `${url}/stop`)
+  expect(await playing).toEqual({ audible: false, stopped: true })
 })
 
 test('verse times are corrected by ear and a short tune plays more times', async ({
