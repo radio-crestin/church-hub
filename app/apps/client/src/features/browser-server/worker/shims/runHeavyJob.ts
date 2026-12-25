@@ -15,7 +15,7 @@ import { yieldToRequests } from '../../../../../../server/src/utils/requestPrior
 export async function runHeavyJob<Result>(
   job: HeavyJobName,
   task: unknown,
-  { onTell, onAsk }: HeavyJobOptions = {},
+  { onTell, onAsk, onRest }: HeavyJobOptions = {},
 ): Promise<Result> {
   const inTurn = async <T>(piece: () => T): Promise<T> => {
     await yieldToRequests()
@@ -26,7 +26,7 @@ export async function runHeavyJob<Result>(
     ask: async (question) => onAsk?.(question),
     rest: async () => {
       await yieldToRequests()
-      return { background: false, serviceInProgress: false }
+      return onRest?.() ?? { background: false, serviceInProgress: false }
     },
     write: inTurn,
     once: (_step, piece) =>

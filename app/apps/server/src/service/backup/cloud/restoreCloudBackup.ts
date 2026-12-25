@@ -12,9 +12,8 @@ import { cloudBackupRequest } from './cloudBackupRequest'
 import { getAccountKey } from './getAccountKey'
 import { runCloudJob } from './runCloudJob'
 import { createLogger } from '../../../utils/logger'
-import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../../bible'
+import { rebuildSearchIndexes } from '../../search-index/rebuildSearchIndexes'
 import { dismissResetFeature } from '../../secret-store/stored-secrets'
-import { rebuildSearchIndex as rebuildSongSearchIndex } from '../../songs'
 import { backupTempPath } from '../backupTempPath'
 import { importKeepingSignIns } from '../importKeepingSignIns'
 import { runBackupTask } from '../worker/runBackupTask'
@@ -132,8 +131,7 @@ export function restoreCloudBackup(backupId: string) {
         logger.error(`Cloud restore failed: ${result.message}`)
         throw new CloudBackupError('restore_failed', 500)
       }
-      rebuildSongSearchIndex()
-      rebuildBibleSearchIndex()
+      await rebuildSearchIndexes({ songs: true, bible: true })
       logger.info(`Cloud backup restored (${blobs.length} resource blobs)`)
       return { requiresRestart: result.requiresRestart }
     } finally {

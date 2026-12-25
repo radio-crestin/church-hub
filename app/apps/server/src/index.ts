@@ -134,6 +134,7 @@ import { getDatabasePath } from './utils/paths'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
 import { getServerPort } from './utils/serverPort'
+import { nameWork, watchStalls } from './utils/stallWatch'
 import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
@@ -544,11 +545,16 @@ async function startRealServer(): Promise<void> {
   serveOptions.fetch = function (req, server) {
     // A backup or an import may send nothing for minutes before it answers.
     if (isLongRunningRequest(req)) server.timeout(req, 0)
-    const answer = () =>
-      runAsRequest(() => handleRequest.call(this, req, server))
-    return maySave(req.method, new URL(req.url).pathname)
-      ? saveInTurn(answer)
-      : answer()
+    const { pathname } = new URL(req.url)
+    const answer = async () => {
+      const ended = nameWork(`${req.method} ${pathname}`)
+      try {
+        return await runAsRequest(() => handleRequest.call(this, req, server))
+      } finally {
+        ended()
+      }
+    }
+    return maySave(req.method, pathname) ? saveInTurn(answer) : answer()
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
@@ -566,6 +572,8 @@ async function startRealServer(): Promise<void> {
   registerRemoteAccessListener(remoteAccessListener.port as number)
   void applyRemoteAccess()
   startSharedScreens()
+
+  watchStalls()
 
   logTiming('bun_server_bind', t)
 
@@ -666,11 +674,11 @@ async function startRealServer(): Promise<void> {
 
   // Load the search vocabularies (the typo lookup, up to a second or two on
   // a large library) once the app is up, not on the boot screen, so the
-  // first search is already fast. The song library's part is built in steps,
-  // so a projection opening now is not held behind it.
+  // first search is already fast. All in steps, so a projection opening now
+  // is not held behind them.
   setTimeout(async () => {
     const warmupStart = performance.now()
-    warmupBibleSearchIndex()
+    await warmupBibleSearchIndex()
     await warmupSongsSearchIndex()
     logTiming('fts_warmup', warmupStart)
   }, 0)

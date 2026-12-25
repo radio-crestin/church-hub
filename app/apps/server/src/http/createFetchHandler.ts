@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import process from 'node:process'
-import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
 import { tellCloudAccountChange } from './tellCloudAccountChange'
@@ -134,7 +133,6 @@ import {
   upsertBackupConfig,
 } from '../service/backup'
 import {
-  type CreateTranslationInput,
   deleteTranslation,
   getAllTranslations,
   getBooksByTranslation,
@@ -144,8 +142,7 @@ import {
   getVerse,
   getVerseById,
   getVersesByChapter,
-  importBibleTranslation,
-  rebuildSearchIndex as rebuildBibleSearchIndex,
+  importBibleFromRequest,
   type SearchVersesInput,
   searchBible,
 } from '../service/bible'
@@ -177,14 +174,16 @@ import {
   rotateChatKey,
   rotateChatKeyIfMemberLeft,
 } from '../service/chat-keys'
-import { parsePptFile } from '../service/conversion'
+import { convertPpt } from '../service/conversion'
 import {
   getDatabaseInfo,
   type ImportOptions,
+  type ImportResult,
   importDatabase,
   performFactoryReset,
   selectiveImportDatabase,
 } from '../service/database'
+import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
   detectContentType,
   handleContentTypeChange,
@@ -267,7 +266,6 @@ import {
   prepareScheduleMidi,
   type ReorderScheduleItemsInput,
   type ReplaceScheduleItemsInput,
-  rebuildScheduleSearchIndex,
   removeItemFromSchedule,
   reorderScheduleItems,
   replaceScheduleItems,
@@ -287,6 +285,7 @@ import {
   type SaveSearchInput,
   saveSearch,
 } from '../service/search-history'
+import { rebuildSearchIndexes } from '../service/search-index/rebuildSearchIndexes'
 import { SecretDestinationChangedError } from '../service/secret-store'
 import {
   addBookmark,
@@ -311,10 +310,7 @@ import {
 } from '../service/song-history'
 import { isProxyAllowedUrl } from '../service/song-sources'
 import {
-  type BatchImportSongInput,
   backfillAlternateTitles,
-  batchImportSongs,
-  batchUpdateSearchIndex,
   clearSearchCache,
   cloneSongSlide,
   completeSongReplacement,
@@ -342,7 +338,6 @@ import {
   type ReorderCategoriesInput,
   type ReorderSongSlidesInput,
   type ReorderTagsInput,
-  rebuildSearchIndex,
   removeFromSearchIndex,
   reorderCategories,
   reorderSongSlides,
@@ -351,7 +346,6 @@ import {
   type SongFilters,
   searchSongs,
   setPrimarySong,
-  stampSourceHashes,
   type UpsertCategoryInput,
   type UpsertSongInput,
   type UpsertSongSlideInput,
@@ -363,7 +357,9 @@ import {
   upsertTag,
   validateCategoryInput,
   validateSongBackground,
+  warmUpLibraryVersionIndex,
 } from '../service/songs'
+import { importSongs } from '../service/songs/import/importSongs'
 import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
   countPendingChanges,
@@ -1440,9 +1436,14 @@ export function createFetchHandler(): (
       }
 
       // If options provided, use selective import; otherwise full import
-      const result = body.options
-        ? await selectiveImportDatabase(body.sourcePath, body.options)
-        : await importDatabase(body.sourcePath)
+      let result: ImportResult
+      try {
+        result = body.options
+          ? await selectiveImportDatabase(body.sourcePath, body.options)
+          : await importDatabase(body.sourcePath)
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
+      }
 
       if (!result.success) {
         return handleCors(
@@ -1493,7 +1494,12 @@ export function createFetchHandler(): (
         // No body or invalid JSON - use defaults
       }
 
-      const result = performFactoryReset(options)
+      let result: Awaited<ReturnType<typeof performFactoryReset>>
+      try {
+        result = await performFactoryReset(options)
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
+      }
       if (!result.success) {
         return handleCors(
           req,
@@ -1556,20 +1562,15 @@ export function createFetchHandler(): (
 
       try {
         const startTime = performance.now()
-        const rebuiltIndexes: string[] = []
-
-        if (rebuildSongs) {
-          rebuildSearchIndex()
-          rebuiltIndexes.push('songs')
+        const which = {
+          songs: rebuildSongs,
+          schedules: rebuildSchedules,
+          bible: rebuildBible,
         }
-        if (rebuildSchedules) {
-          rebuildScheduleSearchIndex()
-          rebuiltIndexes.push('schedules')
-        }
-        if (rebuildBible) {
-          rebuildBibleSearchIndex()
-          rebuiltIndexes.push('bible')
-        }
+        const rebuiltIndexes = Object.entries(which).flatMap(
+          ([name, chosen]) => (chosen ? name : []),
+        )
+        await rebuildSearchIndexes(which)
 
         const duration = performance.now() - startTime
 
@@ -1594,17 +1595,7 @@ export function createFetchHandler(): (
           ),
         )
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error)
-        return handleCors(
-          req,
-          new Response(
-            JSON.stringify({ error: `Search index rebuild failed: ${msg}` }),
-            {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -4534,7 +4525,7 @@ export function createFetchHandler(): (
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id))
       await loadVocabularyInSlices(SONGS_FTS_TABLE)
-      const results = searchSongs(
+      const results = await searchSongs(
         query,
         categoryIds && categoryIds.length > 0 ? categoryIds : undefined,
         50,
@@ -4759,7 +4750,7 @@ export function createFetchHandler(): (
         for (let i = 0; i < iterations; i++) {
           clearSearchCache()
           const start = performance.now()
-          const res = searchSongs(q)
+          const res = await searchSongs(q)
           times.push(performance.now() - start)
           resultCount = res.length
           topResult = res[0]?.title ?? null
@@ -4793,7 +4784,7 @@ export function createFetchHandler(): (
 
       try {
         const startTime = performance.now()
-        rebuildSearchIndex()
+        await rebuildSearchIndexes({ songs: true })
         const duration = performance.now() - startTime
 
         // biome-ignore lint/suspicious/noConsole: performance logging
@@ -4813,14 +4804,7 @@ export function createFetchHandler(): (
           ),
         )
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: `Rebuild failed: ${msg}` }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -5276,65 +5260,10 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const apiStart = performance.now()
-        const body = (await req.json()) as {
-          songs: BatchImportSongInput[]
-          categoryId?: number | null
-          overwriteDuplicates?: boolean
-          skipManuallyEdited?: boolean
-        }
-
-        if (!body.songs || !Array.isArray(body.songs)) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing songs array' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const importStart = performance.now()
-        const result = batchImportSongs(
-          // As a source's own sync adds them.
-          body.songs.map((song) =>
-            song.sourceId
-              ? fixSongLetters({ ...song, slides: song.slides ?? [] })
-              : song,
-          ),
-          body.categoryId,
-          body.overwriteDuplicates,
-          body.skipManuallyEdited,
-        )
-        stampSourceHashes(result.songIds)
-        const importTime = performance.now() - importStart
-
-        // Update search index for all imported songs in a single batch operation
-        const searchStart = performance.now()
-        batchUpdateSearchIndex(result.songIds)
-        const searchTime = performance.now() - searchStart
-
-        const totalTime = performance.now() - apiStart
-        // biome-ignore lint/suspicious/noConsole: performance logging
-        console.log(
-          `[INFO] [batch-import] [PERF] API total: ${totalTime.toFixed(2)}ms | Import: ${importTime.toFixed(0)}ms | Search index: ${searchTime.toFixed(0)}ms | Songs: ${body.songs.length}`,
-        )
-
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: result }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        const result = await importSongs(req)
+        return handleCors(req, Response.json({ data: result }, { status: 201 }))
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -5383,7 +5312,7 @@ export function createFetchHandler(): (
           )
         }
 
-        const results = matchCandidatesAgainstLibrary(body.candidates)
+        const results = await matchCandidatesAgainstLibrary(body.candidates)
 
         return handleCors(
           req,
@@ -5553,59 +5482,9 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const body = (await req.json()) as {
-          data: string
-          filename?: string
-        }
-
-        if (!body.data) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing PPT data' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        // Decode base64 to Buffer
-        const pptBuffer = Buffer.from(body.data, 'base64')
-
-        // Parse PPT directly
-        const result = await parsePptFile(pptBuffer, body.filename)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        return handleCors(
-          req,
-          new Response(
-            JSON.stringify({
-              data: {
-                title: result.title,
-                slides: result.slides,
-              },
-            }),
-            {
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'PPT parsing failed' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        return handleCors(req, Response.json({ data: await convertPpt(req) }))
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -5741,6 +5620,7 @@ export function createFetchHandler(): (
       const songId = parseInt(similarMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '5', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 5))
+      await warmUpLibraryVersionIndex()
       const suggestions = getSimilarSongs(songId, limit)
 
       return handleCors(
@@ -5763,11 +5643,12 @@ export function createFetchHandler(): (
       const songId = parseInt(sameThemeMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '8', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 8))
+      await warmUpLibraryVersionIndex()
 
       return handleCors(
         req,
         new Response(
-          JSON.stringify({ data: findSameThemeSongs(songId, limit) }),
+          JSON.stringify({ data: await findSameThemeSongs(songId, limit) }),
           { headers: { 'Content-Type': 'application/json' } },
         ),
       )
@@ -6362,56 +6243,13 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const body = (await req.json()) as CreateTranslationInput
-
-        if (
-          !body.name ||
-          !body.abbreviation ||
-          !body.language ||
-          !body.xmlContent
-        ) {
-          return handleCors(
-            req,
-            new Response(
-              JSON.stringify({
-                error:
-                  'Missing required fields: name, abbreviation, language, xmlContent',
-              }),
-              {
-                status: 400,
-                headers: { 'Content-Type': 'application/json' },
-              },
-            ),
-          )
-        }
-
-        const result = importBibleTranslation(body)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
+        const translation = await importBibleFromRequest(req)
         return handleCors(
           req,
-          new Response(JSON.stringify({ data: result.translation }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          Response.json({ data: translation }, { status: 201 }),
         )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -6709,7 +6547,7 @@ export function createFetchHandler(): (
         }
 
         await loadVocabularyInSlices(VERSES_FTS_TABLE)
-        const result = searchBible(input)
+        const result = await searchBible(input)
 
         return handleCors(
           req,

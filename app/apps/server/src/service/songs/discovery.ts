@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { getHiddenCategoryIds } from './categories'
 import { normalizeForIndex } from './search'
 import { findLibraryVersions } from './song-versions/findLibraryVersions'
+import { warmUpLibraryVersionIndex } from './song-versions/libraryVersionIndex'
 import { fillContentHashes } from './source-link/fillContentHashes'
 import type {
   DiscoveryCandidateInput,
@@ -12,8 +13,12 @@ import type {
 import { getDatabase } from '../../db'
 import { songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
+import { yieldToRequests } from '../../utils/requestPriority'
 
 const logger = createLogger('song-discovery')
+
+/** Songs compared with the whole library before other requests get their turn. */
+const MATCHED_PER_TURN = 10
 
 /** Below this fuzzy score a candidate is treated as genuinely new, not similar. */
 const SIMILAR_MIN_SCORE = 0.55
@@ -130,14 +135,22 @@ function hasExactName(
  * the whole batch, so the per-candidate cost of the two exact passes is a
  * couple of hash lookups regardless of library size.
  */
-export function matchCandidatesAgainstLibrary(
+export async function matchCandidatesAgainstLibrary(
   candidates: readonly DiscoveryCandidateInput[],
-): DiscoveryMatchResult[] {
+): Promise<DiscoveryMatchResult[]> {
   if (candidates.length === 0) return []
   try {
     const exact = createExactMatcher().match(candidates)
-    const rest = matchVersions(candidates.filter((c) => !exact.has(c.tempId)))
-    const versions = new Map(rest.map((result) => [result.tempId, result]))
+    const others = candidates.filter((c) => !exact.has(c.tempId))
+    const versions = new Map<string, DiscoveryMatchResult>()
+    if (others.length > 0) await warmUpLibraryVersionIndex()
+    for (let at = 0; at < others.length; at += MATCHED_PER_TURN) {
+      if (at > 0) await yieldToRequests()
+      const some = others.slice(at, at + MATCHED_PER_TURN)
+      for (const result of matchVersions(some)) {
+        versions.set(result.tempId, result)
+      }
+    }
     return candidates.map(
       ({ tempId }) =>
         (exact.get(tempId) ?? versions.get(tempId)) as DiscoveryMatchResult,

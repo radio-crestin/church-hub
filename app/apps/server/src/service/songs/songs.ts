@@ -738,7 +738,7 @@ export function compareSongContent(
  * - Manual title-lookup map (no UNIQUE constraint on title)
  * - Bulk slide deletion in single query
  * - Bulk slide insertion in chunks
- * Uses raw SQL for performance
+ * Uses raw SQL for performance. Throws when the write fails: nothing was added.
  */
 export function batchImportSongs(
   songsInput: BatchImportSongInput[],
@@ -757,13 +757,7 @@ export function batchImportSongs(
   const totalStart = performance.now()
   logger.info(`Starting batch import of ${songsInput.length} songs`)
 
-  try {
-    // Use transaction for atomic batch insert
-    // IMMEDIATE: the song updates' worker writes too; a deferred
-    // transaction that read first fails at once ("database is locked")
-    // when another connection wrote meanwhile, instead of waiting its turn.
-    rawDb.exec('BEGIN IMMEDIATE')
-
+  const importAll = rawDb.transaction(() => {
     // Title uniqueness is no longer enforced at the DB level. Preload existing
     // titles (lower-cased) so we can decide insert / update / skip per row.
     const existingByTitle = new Map<
@@ -998,7 +992,6 @@ export function batchImportSongs(
 
     addTagsByName(tagged)
 
-    rawDb.exec('COMMIT')
     const totalTime = performance.now() - totalStart
     logger.info(
       `[PERF] Batch import total: ${totalTime.toFixed(2)}ms | Phase1: ${phase1Time.toFixed(0)}ms | Phase2: ${phase2Time.toFixed(0)}ms | Phase3: ${phase3Time.toFixed(0)}ms`,
@@ -1006,12 +999,11 @@ export function batchImportSongs(
     logger.info(
       `Batch import completed: ${successCount} success, ${failedCount} failed, ${skippedCount} skipped`,
     )
-  } catch (error) {
-    rawDb.exec('ROLLBACK')
-    const msg = error instanceof Error ? error.message : String(error)
-    logger.error(`Batch import transaction failed: ${msg}`)
-    errors.push(`Transaction failed: ${msg}`)
-  }
+  })
+  // IMMEDIATE: a heavy job's process writes too; a deferred transaction that
+  // read first fails at once ("database is locked") when another connection
+  // wrote meanwhile, instead of waiting its turn.
+  importAll.immediate()
 
   return { successCount, failedCount, skippedCount, songIds, errors }
 }

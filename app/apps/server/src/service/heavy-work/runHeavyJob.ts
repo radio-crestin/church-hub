@@ -8,7 +8,6 @@ import { getRequestActor } from '../../db/actingUser'
 import { getRawDatabase } from '../../db/connection'
 import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
-import { serviceInProgress } from '../song-sources/updates/serviceInProgress'
 
 const logger = createLogger('heavy-work')
 
@@ -16,10 +15,7 @@ const logger = createLogger('heavy-work')
 const TRIES = 3
 const TRY_AGAIN_AFTER_MS = 500
 
-export interface HeavyJobOptions
-  extends Pick<HelperListener, 'onTell' | 'onAsk'> {
-  /** Nobody waits for it now: it gives way to a service (HeavyWork.rest). */
-  background?: () => boolean
+export interface HeavyJobOptions extends Partial<HelperListener> {
   /** Stops it for good: `runHeavyJob` rejects with the signal's reason. */
   signal?: AbortSignal
   /** Its helper waits this long for another such job (one that reads much to start). */
@@ -83,7 +79,7 @@ export async function runHeavyJob<Result>(
   task: unknown,
   options: HeavyJobOptions = {},
 ): Promise<Result> {
-  const { background = () => false, signal, keepMs } = options
+  const { signal, keepMs } = options
   const jobId = randomUUID()
   const actor = getRequestActor()
   const run: Run = {
@@ -108,11 +104,8 @@ export async function runHeavyJob<Result>(
         helper,
         { type: 'run', jobId, job, task, actor },
         {
+          onRest: () => ({ background: false, serviceInProgress: false }),
           ...options,
-          onRest: () => ({
-            background: background(),
-            serviceInProgress: serviceInProgress(),
-          }),
         },
       )
       run.helper = null

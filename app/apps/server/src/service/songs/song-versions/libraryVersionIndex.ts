@@ -48,10 +48,10 @@ const SONG_ROWS_SQL = `SELECT s.id, s.category_id, s.title,
 FROM songs s`
 
 /**
- * Songs read at a time: a few tens of ms each, and never the whole
- * library's lyrics in memory at once (that took hundreds of MB).
+ * Songs read at a time: about 10 ms each, and never the whole library's
+ * lyrics in memory at once (that took hundreds of MB).
  */
-const SONGS_PER_PAGE = 250
+const SONGS_PER_PAGE = 60
 
 const pageQuery = () =>
   getRawDatabase().query(
@@ -62,6 +62,8 @@ const pageQuery = () =>
 interface IndexBuild {
   index: LibraryVersionIndex
   lastId: number
+  /** The warm-up that reads it. */
+  done?: Promise<void>
 }
 
 let cached: LibraryVersionIndex | null = null
@@ -93,13 +95,20 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
  * in between be answered: built in one go it held every request for seconds
  * on a large library, the projection's first slide included (T-139). A song
  * saved meanwhile goes into the build, never throws it away: a first use
- * after that would build it in one go again.
+ * after that would build it in one go again. A request that needs the index
+ * waits for it here first.
  */
-export async function warmUpLibraryVersionIndex(): Promise<void> {
-  if (cached || warming) return
-  const start = performance.now()
+export function warmUpLibraryVersionIndex(): Promise<void> {
+  if (cached) return Promise.resolve()
+  if (warming?.done) return warming.done
   const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
   warming = build
+  build.done = readInSteps(build)
+  return build.done
+}
+
+async function readInSteps(build: IndexBuild): Promise<void> {
+  const start = performance.now()
   const page = pageQuery()
   // Until a first use finished it, or the whole library changed.
   while (warming === build) {
@@ -109,6 +118,8 @@ export async function warmUpLibraryVersionIndex(): Promise<void> {
     }
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
+  // Read anew since: that one is the one to wait for.
+  if (!cached) await warming?.done
 }
 
 /**

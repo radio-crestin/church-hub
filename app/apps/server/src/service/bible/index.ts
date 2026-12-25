@@ -8,12 +8,8 @@ export {
   getChaptersForBook,
   getNextBook,
 } from './books'
-// Import operations (OSIS format only)
-export {
-  detectBibleFormat,
-  importBibleTranslation,
-  parseBibleXml,
-} from './import'
+// Import operations
+export { importBibleFromRequest } from './import/importBible'
 // OSIS parser
 export { parseOsisXml } from './import-osis'
 // Search operations
@@ -23,7 +19,6 @@ export {
   rebuildSearchIndex,
   searchBible,
   searchByReference,
-  updateSearchIndex,
   warmupSearchIndex,
 } from './search'
 // Seed operations
@@ -51,7 +46,6 @@ export type {
   BibleVerseRecord,
   CreateTranslationInput,
   GetVersesInput,
-  ImportResult,
   OperationResult,
   ParsedBible,
   ParsedBook,

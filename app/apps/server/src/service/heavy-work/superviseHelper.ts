@@ -20,6 +20,7 @@ export type HelperEnd =
 export interface HelperListener {
   onTell?: (message: unknown) => void
   onAsk?: (question: unknown) => unknown
+  /** Whether it should give way to a service now (HeavyWork.rest). */
   onRest: () => { background: boolean; serviceInProgress: boolean }
 }
 

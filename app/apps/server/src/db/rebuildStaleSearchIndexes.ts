@@ -19,10 +19,10 @@ export function rebuildStaleSearchIndexes(
   // To stay fast on subsequent boots we skip the full rebuild when the
   // source-table row count already matches the FTS row count — a sub-
   // millisecond check that's correct for our content schemas (songs,
-  // schedules: one FTS row per source row; bible_verses: external-
-  // content FTS5 reports source count after a successful rebuild). A
-  // mismatch (fresh install, partial seed, schema drift) still
-  // triggers the full rebuild.
+  // schedules: one FTS row per source row; bible_verses: the index's own
+  // table of documents, as the external-content index itself counts the
+  // verses, indexed or not). A mismatch (fresh install, partial seed, an
+  // import stopped while it indexed) triggers the full rebuild.
   try {
     const rawDb = getRawDatabase()
     const count = (sql: string): number => {
@@ -56,7 +56,9 @@ export function rebuildStaleSearchIndexes(
       rebuildScheduleSearchIndex()
     }
     const versesCount = count('SELECT COUNT(*) AS c FROM bible_verses')
-    const versesFtsCount = count('SELECT COUNT(*) AS c FROM bible_verses_fts')
+    const versesFtsCount = count(
+      'SELECT COUNT(*) AS c FROM bible_verses_fts_docsize',
+    )
     if (versesFtsCount !== versesCount) {
       // biome-ignore lint/suspicious/noConsole: Startup timing logs
       console.log(
