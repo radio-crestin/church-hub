@@ -713,10 +713,10 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     },
     setMediaCursor: (cursor) => {
       mediaCursor = cursor
+      noteHeard()
     },
     setCursorLate: (ms) => {
       cursorLateMs = ms
-      noteHeard()
     },
     heard,
     devices,
