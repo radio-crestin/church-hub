@@ -1,6 +1,7 @@
 import {
   type BrowserContext,
   expect,
+  type Locator,
   type Page,
   test,
   type WebSocketRoute,
@@ -13,7 +14,7 @@ import { comparePictures, type Picture } from './helpers/compare-pictures'
  * and the Control Room are open side by side, both drawing the same live
  * slide, and their pictures, taken at the same moment and brought to one
  * size, must match: text size, line breaks, positions, colours, background,
- * clock, key, marked words and the next slide's strip. Checked on the projector sizes
+ * clock, key, song title, marked words and the next slide's strip. Checked on the projector sizes
  * churches have, one with other proportions than the screen's design and one
  * as Windows gives it at 125% scaling included. The screen's settings and the
  * presentation state are rewritten in the browser only, so nothing here
@@ -50,6 +51,7 @@ const LONG_SLIDES = [
 const PIXEL_RATIO = 2
 test.use({ deviceScaleFactor: PIXEL_RATIO })
 
+const SONG_TITLE = 'E2E Picture Song'
 const PLAIN_SONG = 1
 const CHORDED_SONG = 2
 const CHORDS = [0, 2, 4, 7, 10, 13, 17, 21].map((wordIndex, index) => ({
@@ -71,7 +73,7 @@ function song(currentSlideIndex: number, chorded = false) {
     type: 'song',
     data: {
       songId: chorded ? CHORDED_SONG : PLAIN_SONG,
-      title: 'E2E Picture Song',
+      title: SONG_TITLE,
       keyLine: 'Sol major',
       slides: LONG_SLIDES.map((lines, index) => ({
         id: index + 1,
@@ -141,7 +143,13 @@ interface Box {
 }
 
 /** The projector windows' sizes, in the pixels their page is laid out in. */
-const PROJECTORS: { name: string; size: Box; slides: typeof SLIDES }[] = [
+const PROJECTORS: {
+  name: string
+  size: Box
+  slides: typeof SLIDES
+  /** With the song's title turned on, in a box over the lyrics' own. */
+  titled?: boolean
+}[] = [
   { name: 'full-hd', size: { width: 1920, height: 1080 }, slides: SLIDES },
   {
     name: 'windows-at-125',
@@ -153,10 +161,16 @@ const PROJECTORS: { name: string; size: Box; slides: typeof SLIDES }[] = [
     size: { width: 1280, height: 800 },
     slides: SLIDES.slice(1, 4),
   },
+  {
+    name: 'full-hd, song title on',
+    size: { width: 1920, height: 1080 },
+    slides: SLIDES.slice(0, 4),
+    titled: true,
+  },
 ]
 
 /** Serves the screen with its clock, key, chords and next slide all on. */
-async function serveScreen(context: BrowserContext) {
+async function serveScreen(context: BrowserContext, titled = false) {
   await context.route(/\/api\/screens\/\d+$/, async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
     const response = await route.fetch()
@@ -168,6 +182,17 @@ async function serveScreen(context: BrowserContext) {
       screen.contentConfigs as Record<string, { clockEnabled?: boolean }>,
     )) {
       config.clockEnabled = true
+    }
+    if (titled) {
+      const { songTitle } = screen.contentConfigs.song
+      const edge = (value: number) => ({ enabled: true, value, unit: '%' })
+      songTitle.hidden = false
+      songTitle.constraints = {
+        top: edge(72),
+        right: edge(6),
+        bottom: edge(20),
+        left: edge(6),
+      }
     }
     await route.fulfill({ response, json: body })
   })
@@ -260,6 +285,30 @@ const inPicture = ({ x, y, width, height }: Picture['area']) => ({
   height: height * PIXEL_RATIO,
 })
 
+/**
+ * How far the song's words end above its title, in % of the picture's height:
+ * negative when they cover it, null when the title or the words are missing.
+ */
+function roomAboveTitle(picture: Locator) {
+  return picture.evaluate((root, title) => {
+    const lines = [
+      ...root.querySelectorAll('[data-line], [data-testid="chorded-text"]'),
+    ].filter((line) => getComputedStyle(line).visibility !== 'hidden')
+    const isTitle = (line: Element) => line.textContent?.trim() === title
+    const titleLine = lines.find(isTitle)
+    const words = lines.filter(
+      (line) =>
+        !isTitle(line) && /Căci Tu|Pe pământ|Amin/.test(line.textContent ?? ''),
+    )
+    if (!titleLine || words.length === 0) return null
+    const wordsEnd = Math.max(
+      ...words.map((line) => line.getBoundingClientRect().bottom),
+    )
+    const room = titleLine.getBoundingClientRect().top - wordsEnd
+    return (room / root.getBoundingClientRect().height) * 100
+  }, SONG_TITLE)
+}
+
 /** Both pictures, once neither page moves any more. */
 async function takePictures(
   projection: Page,
@@ -315,7 +364,7 @@ test.describe('The preview looks exactly like the projector', () => {
       test.setTimeout(90_000)
       let shown = projector.slides[0]
       await context.clock.setFixedTime(NOW)
-      await serveScreen(context)
+      await serveScreen(context, projector.titled)
       const push = await servePresentation(context, () => shown.content)
 
       const { data: screens } = await (await request.get('/api/screens')).json()
@@ -365,6 +414,19 @@ test.describe('The preview looks exactly like the projector', () => {
             `${slide.name}: share of pixels that differ`,
           )
           .toBeLessThan(MAX_DIFFERING)
+        if (!projector.titled) continue
+        for (const [where, picture] of [
+          ['projector', projection.locator('body')],
+          ['preview', control.getByTestId('live-preview')],
+        ] as const) {
+          // 0.5%: the last line's box is taller than its letters
+          expect
+            .soft(
+              await roomAboveTitle(picture),
+              `${slide.name}: the ${where}'s words end above the title`,
+            )
+            .toBeGreaterThan(-0.5)
+        }
       }
     })
   }
