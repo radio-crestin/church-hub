@@ -148,7 +148,7 @@ test.describe('The title line on a phone', () => {
         await expectOneLine(page, 'song-back', phone.width)
         await expectContrast(page, 'song-back')
         await expect(page.getByTestId('song-back')).toHaveAccessibleName(
-          'Înapoi',
+          'Înapoi la Cântări',
         )
         // The long title is cut short, its facts (the key) under it.
         const title = page.getByTestId('page-title')
