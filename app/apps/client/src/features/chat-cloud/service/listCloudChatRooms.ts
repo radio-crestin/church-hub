@@ -1,4 +1,5 @@
-import type { ChatRoom } from '~/features/chat/types'
+import type { ChatMessage, ChatRoom } from '~/features/chat/types'
+import { chatDeviceId } from '~/features/chat/utils/chatDeviceId'
 import { readCachedChatRooms } from './cachedChatRooms'
 import { readCloudChat } from './cloudChatStore'
 import { listCloudChatMessages } from './listCloudChatMessages'
@@ -18,7 +19,7 @@ const parseMarks = (marks: string) =>
 /**
  * The rooms with the PC off: those it listed last, and any its own
  * messages in the log name (by their newest name), with their newest message and
- * what is unread from others after this device's marks.
+ * what is unread after this device's marks.
  */
 export function listCloudChatRooms(
   marks: string,
@@ -34,6 +35,15 @@ export function listCloudChatRooms(
     if (entry.byPc && entry.roomName) names.set(entry.room, entry.roomName)
   if (names.size === 0) names.set(FIRST_ROOM.id, FIRST_ROOM.name)
   const read = parseMarks(marks)
+  const device = chatDeviceId()
+  // As the PC counts them (service/chat/listChatRooms): a person's message
+  // from another of their devices isn't own; one that names no device is.
+  const isOwn = (message: ChatMessage) =>
+    message.pending === true ||
+    (userUuid !== null &&
+      !message.guest &&
+      message.senderUuid === userUuid &&
+      (message.senderDevice ?? device) === device)
   return [...names]
     .sort(([a], [b]) => a - b)
     .map(([id, name]) => {
@@ -53,13 +63,11 @@ export function listCloudChatRooms(
               text: last.text,
               createdAt: last.createdAt,
               proposalId: null,
+              own: isOwn(last),
             }
           : null,
         unread: messages.filter(
-          (message) =>
-            message.id > mark &&
-            !message.pending &&
-            message.senderUuid !== userUuid,
+          (message) => message.id > mark && !isOwn(message),
         ).length,
       }
     })

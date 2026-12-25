@@ -1,14 +1,20 @@
 import { createHash } from 'node:crypto'
 
 import { createLogger } from '../../../utils/logger'
-import { midiFilePath } from '../../midi-audio/midiStore'
-import { readMidiDuration } from '../../midi-audio/readMidiDuration'
-import { runMidiJob } from '../../midi-audio/runMidiJob'
-import { verseStartTimes } from '../../midi-audio/verseStartTimes'
+import {
+  midiFilePath,
+  readMidiDuration,
+  runMidiJob,
+  verseStartTimes,
+  wholeFile,
+} from '../../midi-audio'
 import type { TimedSlide, VerseTiming } from '../../verse-timing'
 import { keepFoundTiming, type SongMusicLink } from '../songMusicLinks'
 
 const logger = createLogger('song-music')
+
+/** Goes up with the rules of finding: what older ones found is found again. */
+const RULES = 2
 
 /** What a link keeps: the timing found, and what it was found from. */
 interface KeptTiming {
@@ -31,7 +37,7 @@ async function findInNotes(
   repeats: number | null,
 ): Promise<VerseTiming | null> {
   const key = createHash('sha256')
-    .update(JSON.stringify([hash, slides, repeats]))
+    .update(JSON.stringify([RULES, hash, slides, repeats]))
     .digest('hex')
   const kept = link.foundTiming
     ? (JSON.parse(link.foundTiming) as KeptTiming)
@@ -71,11 +77,13 @@ export async function findMidiTiming(
 ): Promise<VerseTiming & { source: 'found' | 'even' }> {
   const found = await findInNotes(link, hash, slides, repeats)
   if (found) return { source: 'found', ...found }
-  const plays = repeats ?? 1
-  const seconds = readMidiDuration(midiFilePath(hash)) * plays
+  const { parts, seconds } = wholeFile(
+    hash,
+    readMidiDuration(midiFilePath(hash)),
+  )
   return {
     source: 'even',
-    repeats: plays,
+    parts,
     seconds,
     times: verseStartTimes(slides.length, seconds, null),
   }

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
+import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
 import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
@@ -179,6 +180,13 @@ export function handleServerMessage(
       if (data.payload.status !== 'running') {
         void queryClient.invalidateQueries({ queryKey: ['backup'] })
       }
+      break
+    case 'cloud_account_changed':
+      // Signed in or out of Church Hub Cloud, or connected to it, in any
+      // window: what each says of it (an invitation's form, the settings,
+      // the backups) reads again.
+      void queryClient.invalidateQueries({ queryKey: ['sync'] })
+      void queryClient.invalidateQueries({ queryKey: cloudBackupQueryKey })
       break
     case 'notifications_changed':
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })

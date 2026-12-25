@@ -4,17 +4,11 @@ import {
   BasicMIDI,
   type BasicSoundBank,
   SoundBankLoader,
-  SpessaSynthProcessor,
-  SpessaSynthSequencer,
 } from 'spessasynth_core'
 
+import { joinParts, SAMPLE_RATE } from './joinParts'
+import { renderUntil } from './renderUntil'
 import type { MidiJob } from './types'
-
-const SAMPLE_RATE = 44_100
-/** Between modulator and LFO updates: spessasynth recommends a small one. */
-const BLOCK_SIZE = 128
-/** Lets the last notes ring out. */
-const TAIL_SECONDS = 2
 
 function toArrayBuffer(bytes: Buffer): ArrayBuffer {
   return bytes.buffer.slice(
@@ -36,75 +30,27 @@ function soundBank(path: string): BasicSoundBank {
   return loaded.bank
 }
 
-/** The file played once, its last notes ringing out: left and right. */
-async function renderOnce(
-  midi: BasicMIDI,
-  bank: BasicSoundBank,
-): Promise<Float32Array[]> {
-  const synth = new SpessaSynthProcessor(SAMPLE_RATE, { eventsEnabled: false })
-  synth.soundBankManager.addSoundBank(bank, 'main')
-  await synth.ready
-  synth.setSystemParameter('autoAllocateVoices', true)
-
-  const sequencer = new SpessaSynthSequencer(synth)
-  sequencer.loadNewSongList([midi])
-  sequencer.play()
-
-  const samples = Math.ceil(SAMPLE_RATE * (midi.duration + TAIL_SECONDS))
-  const left = new Float32Array(samples)
-  const right = new Float32Array(samples)
-  for (let filled = 0; filled < samples; filled += BLOCK_SIZE) {
-    sequencer.processTick()
-    synth.process(left, right, filled, Math.min(BLOCK_SIZE, samples - filled))
-  }
-  return [left, right]
-}
-
 /**
- * One channel played again and again: each repeat starts exactly when the tune
- * ends, over the ringing of the one before. One that stops early fades out.
- */
-function repeatChannel(
-  once: Float32Array,
-  fileSeconds: number,
-  repeats: number,
-  seconds: number,
-): Float32Array {
-  const end = Math.round(seconds * SAMPLE_RATE)
-  const tail = TAIL_SECONDS * SAMPLE_RATE
-  const audio = new Float32Array(end + tail)
-  for (let repeat = 0; repeat < repeats; repeat++) {
-    const from = Math.round(repeat * fileSeconds * SAMPLE_RATE)
-    const count = Math.min(once.length, audio.length - from)
-    for (let i = 0; i < count; i++) {
-      audio[from + i] = (audio[from + i] as number) + (once[i] as number)
-    }
-  }
-  if (seconds < repeats * fileSeconds) {
-    for (let i = 0; i < tail; i++) {
-      audio[end + i] = (audio[end + i] as number) * (1 - i / tail)
-    }
-  }
-  return audio
-}
-
-/**
- * Renders a MIDI file to a stereo WAV with the SoundFont, its tune `repeats`
- * times. Written to a temporary file first, so a cached WAV is always
+ * Renders the parts of a MIDI file that play to a stereo WAV with the
+ * SoundFont. Written to a temporary file first, so a cached WAV is always
  * complete.
  */
 export async function renderMidiFile({
   midiPath,
   soundFontPath,
   outPath,
-  repeats,
-  seconds,
+  parts,
 }: Omit<Extract<MidiJob, { type: 'render' }>, 'type'>): Promise<void> {
   const midi = BasicMIDI.fromArrayBuffer(toArrayBuffer(readFileSync(midiPath)))
-  const once = await renderOnce(midi, soundBank(soundFontPath))
-  const channels = once.map((channel) =>
-    repeatChannel(channel, midi.duration, repeats, seconds),
-  )
+  const left = new Map<number, Float32Array>()
+  const right = new Map<number, Float32Array>()
+  for (const { to } of parts) {
+    if (left.has(to)) continue
+    const [l, r] = await renderUntil(midi, soundBank(soundFontPath), to)
+    left.set(to, l as Float32Array)
+    right.set(to, r as Float32Array)
+  }
+  const channels = [joinParts(parts, left), joinParts(parts, right)]
   const partial = `${outPath}.partial`
   writeFileSync(partial, new Uint8Array(audioToWav(channels, SAMPLE_RATE)))
   renameSync(partial, outPath)

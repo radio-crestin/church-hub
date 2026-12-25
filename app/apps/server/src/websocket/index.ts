@@ -744,6 +744,31 @@ export function broadcastSyncApplied(appliedCount: number) {
 }
 
 /**
+ * Church Hub Cloud's sign-in or connection changed. Nothing else: a page
+ * that shows it reads it again, from routes that check who asks.
+ */
+export type CloudAccountChangedMessage = {
+  type: 'cloud_account_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the cloud account changed; see CloudAccountChangedMessage. */
+export function broadcastCloudAccountChanged() {
+  const message = JSON.stringify({
+    type: 'cloud_account_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies CloudAccountChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * The proposals to the control room changed (one sent, answered or taken
  * back). Nothing else: a page that may see them reads them again from
  * GET /api/proposals, which checks who asks.

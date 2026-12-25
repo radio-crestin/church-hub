@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { BasicMIDI } from 'spessasynth_core'
 
-import type { MidiLyric, MidiMusic, MidiNote, MidiVoice } from './types'
+import type {
+  MidiLyric,
+  MidiMusic,
+  MidiNote,
+  MidiTempo,
+  MidiVoice,
+} from './types'
 
 const NOTE_ON = 0x90
 const NOTE_OFF = 0x80
@@ -45,7 +51,16 @@ function readVoices(midi: BasicMIDI): MidiVoice[] {
   })
 }
 
-/** What a MIDI file plays: each voice's notes, its words, its length. */
+function readTempos(midi: BasicMIDI): MidiTempo[] {
+  return midi.tempoChanges
+    .map(({ ticks, tempo }) => ({
+      start: midi.midiTicksToSeconds(ticks),
+      beatSeconds: 60 / tempo,
+    }))
+    .reverse()
+}
+
+/** What a MIDI file plays: each voice's notes, its words, tempo and length. */
 export function readMidiMusic(path: string): MidiMusic {
   const bytes = readFileSync(path)
   const midi = BasicMIDI.fromArrayBuffer(
@@ -53,6 +68,7 @@ export function readMidiMusic(path: string): MidiMusic {
   )
   return {
     duration: midi.duration,
+    tempos: readTempos(midi),
     voices: readVoices(midi),
     lyrics: readLyrics(midi),
   }

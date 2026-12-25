@@ -102,6 +102,7 @@ async function flushOutbox(
         name: item.name,
         sentAt: item.sentAt,
         sender: target.userUuid,
+        device: item.device,
       },
       current,
       { churchId: target.churchId, messageId: item.messageId },

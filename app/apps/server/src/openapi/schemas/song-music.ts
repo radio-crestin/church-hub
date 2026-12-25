@@ -23,6 +23,19 @@ export const songMusicSchemas = {
       reason,
     },
   },
+  PlayedParts: {
+    type: 'array',
+    description:
+      'What plays of the file, in order: a tune shorter than its song starts over for each verse, with the refrain where the song has it',
+    items: {
+      type: 'object',
+      properties: {
+        at: { type: 'number', description: 'The second it plays at' },
+        from: { type: 'number', description: 'From this second of the file' },
+        to: { type: 'number', description: 'To this second of the file' },
+      },
+    },
+  },
   MusicTiming: {
     type: 'object',
     description: "When each slide of a file's song shows while it plays",
@@ -33,13 +46,10 @@ export const songMusicSchemas = {
         description:
           'Set by a person, found in the notes, or split evenly across the slides',
       },
-      repeats: {
-        type: 'integer',
-        description: 'How many times the tune plays; 1 for other than MIDI',
-      },
+      parts: { $ref: '#/components/schemas/PlayedParts' },
       seconds: {
         type: 'number',
-        description: 'The length of the music with its repeats',
+        description: 'The length of the music, all its parts played',
       },
       times: { type: 'array', items: { type: 'number' } },
     },

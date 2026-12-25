@@ -10,9 +10,13 @@ import {
 } from '../service/midi-audio'
 import { getFileById } from '../service/music'
 import {
+  getRepeatedMidi,
   getScheduleItemById,
   midiAudioOf,
+  planRepeatedMidi,
   setScheduleItemMidi,
+  setScheduleItemMidiRepeated,
+  setScheduleItemMidiRepeatsVerses,
   setScheduleItemMidiVerseTimes,
 } from '../service/schedules'
 import { getMusicTiming, libraryMidiAudio } from '../service/song-music'
@@ -32,6 +36,7 @@ const MIDI_PATH = /^\/api\/schedules\/(\d+)\/items\/(\d+)\/midi(\/[a-z-]+)?$/
  * - PUT    …/items/:itemId/midi?name=  raw .mid body → the item's midi
  * - PUT    …/items/:itemId/midi/song-music  { fileId } the song's linked MIDI
  * - DELETE …/items/:itemId/midi
+ * - PUT    …/items/:itemId/midi/repeat-verses  { repeat } until the last slide
  * - PUT    …/items/:itemId/midi/verse-times  { verseTimes: number[] | null }
  * - POST   …/items/:itemId/midi/play   { fromSeconds? } plays it (to sync)
  * - POST   …/items/:itemId/midi/stop
@@ -71,6 +76,17 @@ export async function handleScheduleMidiRoutes(
     return respond(404, { error: 'Song item not found' })
   }
 
+  /** The item's MIDI as saved, its audio made now so it starts at once. */
+  const savedMidi = (): Response => {
+    const midi = getScheduleItemById(itemId)?.midi ?? null
+    if (midi) {
+      renderMidiAudio(midiAudioOf(midi)).catch((error) => {
+        logger.error(`Rendering MIDI ${midi.fileName} failed: ${error}`)
+      })
+    }
+    return respond(200, { data: midi })
+  }
+
   if (req.method === 'PUT' && action === '') {
     const bytes = new Uint8Array(await req.arrayBuffer())
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_MIDI_BYTES) {
@@ -84,20 +100,15 @@ export async function handleScheduleMidiRoutes(
       logger.warning(`Not a MIDI file: ${error}`)
       return respond(400, { error: 'Not a MIDI file' })
     }
-    const fileName = url.searchParams.get('name') || 'song.mid'
-    const midi = {
+    setScheduleItemMidi(scheduleId, itemId, {
       hash,
-      fileName,
+      fileName: url.searchParams.get('name') || 'song.mid',
       durationSeconds,
-      repeats: 1,
-      verseTimes: null,
-    }
-    setScheduleItemMidi(scheduleId, itemId, midi)
-    // Rendered now, so the run starts its music without waiting.
-    renderMidiAudio(midiAudioOf(midi)).catch((error) => {
-      logger.error(`Rendering MIDI ${fileName} failed: ${error}`)
+      repeated: item.songId
+        ? await planRepeatedMidi(hash, item.songId, { guess: false })
+        : null,
     })
-    return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
+    return savedMidi()
   }
 
   if (req.method === 'PUT' && action === '/song-music') {
@@ -108,19 +119,15 @@ export async function handleScheduleMidiRoutes(
     if (file?.format !== 'midi' || file.song?.id !== item.songId) {
       return respond(404, { error: "Not one of the song's MIDI files" })
     }
-    const audio = await libraryMidiAudio(file.path)
+    const { hash } = await libraryMidiAudio(file.path)
     const timing = await getMusicTiming(file)
     setScheduleItemMidi(scheduleId, itemId, {
-      hash: audio.hash,
+      hash,
       fileName: file.filename,
-      durationSeconds: audio.seconds,
-      repeats: audio.repeats,
-      verseTimes: timing?.source === 'even' ? null : (timing?.times ?? null),
+      durationSeconds: readMidiDuration(midiFilePath(hash)),
+      repeated: timing?.source === 'even' ? null : timing,
     })
-    renderMidiAudio(audio).catch((error) => {
-      logger.error(`Rendering MIDI ${file.filename} failed: ${error}`)
-    })
-    return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
+    return savedMidi()
   }
 
   if (req.method === 'DELETE' && action === '') {
@@ -130,6 +137,22 @@ export async function handleScheduleMidiRoutes(
   }
 
   if (!item.midi) return respond(404, { error: 'The item has no MIDI file' })
+
+  if (req.method === 'PUT' && action === '/repeat-verses') {
+    const body = (await req.json().catch(() => null)) as {
+      repeat?: unknown
+    } | null
+    if (typeof body?.repeat !== 'boolean') {
+      return respond(400, { error: 'repeat must be true or false' })
+    }
+    const planned =
+      body.repeat && item.songId && !getRepeatedMidi(itemId)
+        ? await planRepeatedMidi(item.midi.hash, item.songId, { guess: true })
+        : null
+    if (planned) setScheduleItemMidiRepeated(scheduleId, itemId, planned)
+    else setScheduleItemMidiRepeatsVerses(scheduleId, itemId, body.repeat)
+    return savedMidi()
+  }
 
   if (req.method === 'PUT' && action === '/verse-times') {
     const body = (await req.json().catch(() => null)) as {
@@ -150,8 +173,23 @@ export async function handleScheduleMidiRoutes(
         error: 'verseTimes must be rising seconds, or null',
       })
     }
-    setScheduleItemMidiVerseTimes(scheduleId, itemId, times as number[] | null)
-    return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
+    const verseTimes = times as number[] | null
+    const repeated = item.midi.repeatsVerses ? getRepeatedMidi(itemId) : null
+    if (!repeated) {
+      setScheduleItemMidiVerseTimes(scheduleId, itemId, verseTimes)
+    } else if (verseTimes) {
+      setScheduleItemMidiRepeated(scheduleId, itemId, {
+        ...repeated,
+        times: verseTimes,
+        source: 'ear',
+      })
+    } else {
+      const found = item.songId
+        ? await planRepeatedMidi(item.midi.hash, item.songId, { guess: true })
+        : null
+      if (found) setScheduleItemMidiRepeated(scheduleId, itemId, found)
+    }
+    return savedMidi()
   }
 
   if (req.method === 'POST' && action === '/play') {

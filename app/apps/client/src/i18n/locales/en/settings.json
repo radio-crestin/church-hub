@@ -1133,6 +1133,12 @@
       },
       "cloud": {
         "on": "Cloud backups are on",
+        "offer": {
+          "title": "Keep your church’s data safe",
+          "body": "Sign in with Google and Church Hub backs up your songs, programs and settings to the cloud every day, for free. If this computer breaks, you get them all back.",
+          "signIn": "Sign in with Google",
+          "notNow": "Not now"
+        },
         "off": {
           "title": "Cloud backups are off",
           "description": "Turn on backups and sign in with Google to back up your church’s data for free. Church Hub encrypts the backup on this computer before uploading it.",
@@ -2012,6 +2018,8 @@
       "title": "Join with a link",
       "description": "Open the link on a phone or in a browser from anywhere. The device stays connected to this church.",
       "notConnected": "First connect this computer to Church Hub Cloud. It stores the church’s songs so connected devices can see them even when this computer is off.",
+      "connectThere": "This church isn’t on Church Hub Cloud yet. Connect it on the church computer, in Settings › Church Hub Cloud, to create links that work from anywhere.",
+      "turnsOnWithLink": "You’re already signed in to Church Hub Cloud. Creating the link connects the church and keeps its songs there.",
       "connect": "Connect to Church Hub Cloud",
       "connecting": "Connecting…",
       "connectFailed": "Couldn’t connect to Church Hub Cloud ({{error}}).",

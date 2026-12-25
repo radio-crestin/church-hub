@@ -146,6 +146,8 @@
     "show": "Afișează cântarea",
     "stop": "Nu mai afișa cântarea",
     "followAgain": "Urmează din nou muzica",
+    "repeatVerses": "Repetă până la ultima strofă",
+    "repeatVersesHint": "Melodia se reia la fiecare strofă, cu refrenul la locul lui. Oprit: se cântă o singură dată.",
     "previous": "Anterior",
     "next": "Următor",
     "noSong": "Piesa nu are o cântare, așa că pe ecran nu e nimic.",
