@@ -255,26 +255,26 @@ test.describe('Back goes to the section’s own search', () => {
     const rows = page.locator('main [data-index]')
     await expect(rows.first()).toBeVisible()
     // Past the first page the list loads.
+    let index = 0
     await expect(async () => {
       await rows.last().scrollIntoViewIfNeeded()
-      expect(
-        Number(await rows.last().getAttribute('data-index')),
-      ).toBeGreaterThan(120)
+      index = Number(await rows.last().getAttribute('data-index'))
+      expect(index).toBeGreaterThan(120)
     }).toPass()
-    const row = rows.last()
-    const index = await row.getAttribute('data-index')
+    // One row from here on: the last one changes as the list goes on loading.
+    const row = page.locator(`main [data-index="${index}"]`)
+    const opened = await row.getByRole('heading', { level: 3 }).innerText()
     await row.click()
     await expect(page.getByTestId('song-back')).toBeVisible()
-    const opened = await title(page).innerText()
+    await expect(title(page)).toHaveText(opened)
 
     await openFromMenu(page, pc, 'bible')
     await expect(page).toHaveURL(/\/bible/)
     await openFromMenu(page, pc, 'songs')
     await expect(title(page)).toHaveText(opened)
     await page.goBack()
-    const kept = page.locator(`main [data-index="${index}"]`)
-    await expect(kept).toBeInViewport()
-    await expect(kept).toContainText(opened)
+    await expect(row).toBeInViewport()
+    await expect(row).toContainText(opened)
   })
 
   test('a song opened in a program goes back to it, and the arrow names it', async ({
