@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { useToast } from '~/ui/toast'
 import { TOUCH_HEIGHT } from './touchTarget'
+import { useBackupJob, useUnlessTold } from '../../progress'
 import { useCloudBackupAction, useCloudBackupError } from '../hooks'
 import { backUpToCloudNow } from '../service/cloudBackup'
 
@@ -16,13 +17,16 @@ export function CloudBackupNow({
   const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const explain = useCloudBackupError()
+  const unlessTold = useUnlessTold()
   const backUp = useCloudBackupAction(backUpToCloudNow)
+
+  const { running, isRunning } = useBackupJob()
+  const isBackingUp = backUp.isPending || isRunning('backup', 'cloud')
 
   const run = () =>
     backUp.mutate(undefined, {
-      onSuccess: () =>
-        showToast(t('sections.backup.cloud.toast.backedUp'), 'success'),
-      onError: (error) => showToast(explain(error), 'error'),
+      onError: (error) =>
+        unlessTold('backup', 'cloud', () => showToast(explain(error), 'error')),
     })
 
   return (
@@ -41,16 +45,16 @@ export function CloudBackupNow({
         size="sm"
         className={`mt-3 ${TOUCH_HEIGHT}`}
         onClick={run}
-        disabled={backUp.isPending}
+        disabled={running !== null || isBackingUp}
         data-testid="cloud-backup-now"
       >
-        {backUp.isPending ? (
+        {isBackingUp ? (
           <Loader2 strokeWidth={1.5} className="h-4 w-4 animate-spin" />
         ) : (
           <CloudUpload strokeWidth={1.5} className="h-4 w-4" />
         )}
         {t(
-          backUp.isPending
+          isBackingUp
             ? 'sections.backup.cloud.now.running'
             : 'sections.backup.cloud.now.button',
         )}

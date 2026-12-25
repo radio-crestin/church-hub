@@ -1,6 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { NotificationItem } from './NotificationItem'
@@ -46,12 +45,11 @@ export function NotificationPopUp() {
     markRead(next.id)
   }
 
-  // On the body: the sidebar's own layout must not move or clip it.
-  return createPortal(
+  return (
     <div
       role="status"
       data-testid="notification-popup"
-      className="fixed right-4 bottom-20 z-[9999] flex max-h-[70vh] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-[10px] border border-line bg-panel shadow-popover"
+      className="flex max-h-[70vh] flex-col overflow-y-auto rounded-[10px] border border-line bg-panel shadow-popover"
     >
       <NotificationItem
         notification={next}
@@ -68,7 +66,6 @@ export function NotificationPopUp() {
       >
         {t('seeAll')}
       </Link>
-    </div>,
-    document.body,
+    </div>
   )
 }

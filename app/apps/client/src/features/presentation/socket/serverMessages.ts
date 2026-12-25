@@ -1,4 +1,5 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
+import type { BackupJob } from '~/features/backup/progress/service/backupJob'
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
@@ -203,6 +204,7 @@ export type ServerMessageData =
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
   | { type: 'pong' }
+  | { type: 'backup_job'; payload: BackupJob }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
