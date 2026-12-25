@@ -44,7 +44,7 @@ export function ScreenSceneTemplates({ screen }: ScreenSceneTemplatesProps) {
         {scenes.map((scene) => (
           <div
             key={scene.obsSceneName}
-            className="grid items-center gap-2 sm:grid-cols-[10rem_1fr]"
+            className="grid items-center gap-2 @md:grid-cols-[10rem_minmax(0,1fr)]"
           >
             <span className="truncate text-sm text-fg-body">
               {scene.displayName || scene.obsSceneName}

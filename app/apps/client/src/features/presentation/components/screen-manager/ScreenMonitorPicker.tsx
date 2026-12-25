@@ -1,5 +1,5 @@
 import { ScanSearch } from 'lucide-react'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
@@ -34,6 +34,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
   const { t } = useTranslation(['settings', 'presentation'])
   const { data: monitors } = useMonitors()
   const upsertScreen = useUpsertScreen()
+  const labelId = useId()
 
   const options = useMemo(() => {
     const list = monitors ?? []
@@ -93,16 +94,16 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
         screen.monitorName)
 
   return (
-    <div className="py-2 space-y-2">
-      <div>
-        <p className="text-sm font-medium text-fg">
+    <div className="flex flex-col gap-2 py-3 @md:flex-row @md:items-center @md:justify-between @md:gap-6">
+      <div className="min-w-0">
+        <p id={labelId} className="text-sm font-medium text-fg">
           {t('presentation:screens.monitor.label')}
         </p>
         <p className="mt-0.5 text-xs text-fg-hint">
           {t('presentation:screens.monitor.description')}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1 @md:w-80 @md:shrink-0">
         <Select
           options={
             options.some((option) => option.value === value)
@@ -121,11 +122,13 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
           onChange={handleChange}
           testId="screen-monitor-picker"
           disabled={upsertScreen.isPending}
-          className="flex-1 min-w-48"
+          aria-labelledby={labelId}
+          className="min-w-0 flex-1"
         />
         <Button
           variant="ghost"
           size="sm"
+          className="shrink-0"
           onClick={() => identifyMonitors()}
           data-tooltip={t('presentation:screens.monitor.identifyTooltip')}
         >
