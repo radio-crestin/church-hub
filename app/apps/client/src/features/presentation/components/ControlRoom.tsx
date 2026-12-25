@@ -40,6 +40,11 @@ interface ControlRoomProps {
   /** The program whose step is on the screens: the phone's arrows walk it. */
   liveProgram: LiveProgramSteps | null
   /**
+   * Nothing is on the screens, but `liveProgram` is a queue with items: Next
+   * starts it, its list beside the preview showing with what.
+   */
+  queueWaits?: boolean
+  /**
    * The queue, or the program running, beside the preview (under it on a
    * phone): what the operator follows and steps through. It fills the column
    * and scrolls its own list.
@@ -51,6 +56,7 @@ interface ControlRoomProps {
 
 export function ControlRoom({
   liveProgram,
+  queueWaits = false,
   playlist,
   playlistTitle,
 }: ControlRoomProps) {
@@ -79,7 +85,9 @@ export function ControlRoom({
 
   // What the LIVE lamp reports, and when the controls are there: something is
   // on the projection right now. With nothing on it this page can't say what a
-  // Show or Next would bring up, so it offers neither. Stopping the content
+  // Show or Next would bring up, so it offers neither, but for a queue that
+  // waits: its Next is there (not on a phone, whose bar is gone then: a tap on
+  // the queue's item starts it). Stopping the content
   // leaves the screen unhidden with only the clock on it, which is not live.
   const isLive = !isHidden && hasContent
   // Prev/Next walk the live presentation, else the song or passage on screen.
@@ -203,10 +211,10 @@ export function ControlRoom({
                 <PreviewNavControls
                   onPrev={goPrev}
                   onNext={goNext}
-                  canPrev={canMove}
+                  canPrev={isLive ? canMove : !!liveProgram?.canNavigatePrev}
                   canNext={canMove}
                   isBusy={isMoving}
-                  showSteps={isLive}
+                  showSteps={isLive || queueWaits}
                   testIdPrefix="control-room"
                 />
               )
