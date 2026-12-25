@@ -1,13 +1,13 @@
 import { Link2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { churchOfDevice } from '~/features/phone-join/service/churchOfDevice'
 import type { JoinedDevice } from '~/features/phone-join/service/joinedDevice'
+import { nameOfJoinedChurch } from '~/features/phone-join/service/nameOfJoinedChurch'
 
 /** In place of the computer's address, on a phone an invite connected. */
 export function JoinedByInviteLine({ device }: { device: JoinedDevice }) {
   const { t } = useTranslation('settings')
-  const church = churchOfDevice(device)?.churchName ?? device.churchName
+  const church = nameOfJoinedChurch(device)
   return (
     <p
       data-testid="joined-by-invite"

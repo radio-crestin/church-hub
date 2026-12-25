@@ -1,4 +1,4 @@
-import { churchOfDevice } from '~/features/phone-join/service/churchOfDevice'
+import { nameOfJoinedChurch } from '~/features/phone-join/service/nameOfJoinedChurch'
 import { isTunnelAddress } from '~/service/api-url'
 import type { PhoneAccount } from '../types'
 
@@ -23,8 +23,7 @@ const isByInvite = ({ joined, apiUrl }: PhoneAccount) =>
 export function accountLabels(account: PhoneAccount, unnamed: string) {
   const { joined, apiUrl, userName } = account
   const place =
-    churchOfDevice(joined)?.churchName ??
-    joined?.churchName ??
+    nameOfJoinedChurch(joined) ??
     (isByInvite(account) ? unnamed : hostOf(apiUrl))
   return userName ? { title: userName, place } : { title: place, place: null }
 }

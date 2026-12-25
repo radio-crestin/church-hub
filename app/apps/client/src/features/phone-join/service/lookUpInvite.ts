@@ -1,7 +1,7 @@
 import { trustedBackendUrl } from '~/features/app-links/service/trustedBackendUrl'
 import { bindingOfJoinLink } from '~/features/public-app/service/bindingOfJoinLink'
 import type { ChurchBinding } from '~/features/public-app/service/churchBinding'
-import { HUB_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
+import { CURRENT_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
 import { DeviceRefusedError } from '~/features/public-app/service/fetchReadUrl'
 import type { JoinFailure } from '~/features/public-app/service/openChurchSession'
 import { parseJoinLink } from '~/features/public-app/service/parseJoinLink'
@@ -33,7 +33,7 @@ export async function lookUpInvite(
   if (!link) return failed('invalid')
   try {
     const church = await bindingOfJoinLink(trustedJoinLink(link))
-    const relayUrl = trustedBackendUrl(church.relayUrl) ?? HUB_BACKEND_URL
+    const relayUrl = trustedBackendUrl(church.relayUrl) ?? CURRENT_BACKEND_URL
     return { kind: 'found', church: { ...church, relayUrl } }
   } catch (error) {
     if (error instanceof DeviceRefusedError) return failed('refused')

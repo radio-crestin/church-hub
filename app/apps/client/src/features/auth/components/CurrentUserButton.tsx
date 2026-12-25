@@ -15,8 +15,11 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { hasChurchPc } from '~/features/app-runtime'
 import { DeviceAppearanceChoices } from '~/features/device-appearance'
 import { leavePhoneAccount } from '~/features/phone-accounts/service/leavePhoneAccount'
+import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
+import { nameOfJoinedChurch } from '~/features/phone-join/service/nameOfJoinedChurch'
 import { NewUserDialog } from '~/features/users/components/NewUserDialog'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import {
@@ -28,6 +31,7 @@ import {
 import type { LocalUser } from '~/features/users/types'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { usePermissions } from '~/provider/permissions-provider'
+import { getStoredApiUrl } from '~/service/api-url'
 import { captureActivity } from '~/utils/activity-logger'
 import { UserAvatar } from './UserAvatar'
 
@@ -41,6 +45,9 @@ interface CurrentUserButtonProps {
 // collapsed 80px icon rail yields a comfortable panel.
 const PANEL_MIN_WIDTH = 224 // 14rem, matches the sidebar's md:min-w-56
 const PANEL_GAP = 8 // space between the trigger and the panel
+
+// A group of the menu's rows, under a line; one with nothing to show has none.
+const MENU_GROUP = '-mx-1 mt-1 border-t border-line px-1 pt-1 empty:hidden'
 
 /**
  * Sidebar account button that opens a dropdown to switch between the local
@@ -95,6 +102,11 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
       setPairingId(null)
       return
     }
+    // On the phone's own copy of the church, only the invite's person signs in.
+    if (!hasChurchPc()) {
+      setAccounts([])
+      return
+    }
     let cancelled = false
     getLocalUsers()
       .then((list) => {
@@ -145,7 +157,9 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   if (!isAuthenticated) return null
 
   const displayName = userName ?? t('profile.user')
-  const roleLabel = isApp ? t('superAdmin') : t('profile.user')
+  // A phone that joined by an invite says of which church its person is.
+  const church = nameOfJoinedChurch(joinedDevice(getStoredApiUrl()))
+  const underName = church ?? (isApp ? t('superAdmin') : t('profile.user'))
 
   // Logout via fetch + a context refresh (re-read /api/auth/me) rather than a
   // top-level navigation to the sidecar, which the packaged desktop webview
@@ -245,18 +259,16 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
             <p className="truncate text-sm font-semibold text-fg">
               {displayName}
             </p>
-            <p className="truncate text-xs text-fg-hint">{roleLabel}</p>
+            <p className="truncate text-xs text-fg-hint">{underName}</p>
             {userEmail ? <UserEmail email={userEmail} /> : null}
           </div>
         </div>
-
-        <div className="-mx-1 my-1 h-px bg-line" />
 
         {selected ? (
           /* Inline password prompt for a protected account */
           <form
             onSubmit={handleSubmitPassword}
-            className="px-1.5 pb-1.5 pt-0.5"
+            className="-mx-1 mt-1 border-t border-line px-2.5 pb-1.5 pt-1.5"
           >
             <div className="mb-3 flex items-center gap-3">
               <UserAvatar
@@ -358,100 +370,102 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
         ) : (
           <>
             {/* Switch-user list */}
-            {accounts === null ? (
-              <div className="flex items-center justify-center py-3">
-                <Loader2 className="h-4 w-4 animate-spin text-fg-hint" />
-              </div>
-            ) : accounts.length > 0 ? (
-              <>
-                <p className="px-1.5 pb-1 pt-0.5 text-xs font-medium text-fg-hint">
-                  {t('switchUser')}
-                </p>
-                {error && (
-                  <p
-                    role="alert"
-                    className="px-1.5 pb-1 text-xs font-medium text-live"
-                  >
-                    {t('login.failed')}
+            <div className={MENU_GROUP}>
+              {accounts === null ? (
+                <div className="flex items-center justify-center py-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-fg-hint" />
+                </div>
+              ) : accounts.length > 0 ? (
+                <>
+                  <p className="px-1.5 pb-1 pt-0.5 text-xs font-medium text-fg-hint">
+                    {t('switchUser')}
                   </p>
-                )}
-                <ul className="max-h-64 space-y-0.5 overflow-y-auto scrollbar-thin">
-                  {accounts.map((user) => (
-                    <li key={user.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelect(user)}
-                        disabled={submitting}
-                        className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-body transition-colors hover:bg-hover disabled:opacity-60"
-                      >
-                        <UserAvatar
-                          name={user.name}
-                          isSuperAdmin={user.isSuperAdmin}
-                          size="xs"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate">{user.name}</span>
-                          {user.email ? <UserEmail email={user.email} /> : null}
-                        </span>
-                        {user.hasPassword ? (
-                          <Lock
-                            strokeWidth={1.75}
-                            className="h-3.5 w-3.5 shrink-0 text-fg-hint"
+                  {error && (
+                    <p
+                      role="alert"
+                      className="px-1.5 pb-1 text-xs font-medium text-live"
+                    >
+                      {t('login.failed')}
+                    </p>
+                  )}
+                  <ul className="max-h-64 space-y-0.5 overflow-y-auto scrollbar-thin">
+                    {accounts.map((user) => (
+                      <li key={user.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelect(user)}
+                          disabled={submitting}
+                          className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-body transition-colors hover:bg-hover disabled:opacity-60"
+                        >
+                          <UserAvatar
+                            name={user.name}
+                            isSuperAdmin={user.isSuperAdmin}
+                            size="xs"
                           />
-                        ) : null}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{user.name}</span>
+                            {user.email ? (
+                              <UserEmail email={user.email} />
+                            ) : null}
+                          </span>
+                          {user.hasPassword ? (
+                            <Lock
+                              strokeWidth={1.75}
+                              className="h-3.5 w-3.5 shrink-0 text-fg-hint"
+                            />
+                          ) : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
 
-            {isApp && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false)
-                  setAdding(true)
-                }}
-                data-testid="account-menu-add-user"
-                className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg"
-              >
-                <span
-                  aria-hidden
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-field"
+              {isApp && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    setAdding(true)
+                  }}
+                  data-testid="account-menu-add-user"
+                  className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg"
                 >
-                  <Plus strokeWidth={1.75} className="size-3" />
-                </span>
-                {t('settings:sections.users.addUser')}
-              </button>
-            )}
+                  <span
+                    aria-hidden
+                    className="flex size-5 shrink-0 items-center justify-center rounded-full bg-field"
+                  >
+                    <Plus strokeWidth={1.75} className="size-3" />
+                  </span>
+                  {t('settings:sections.users.addUser')}
+                </button>
+              )}
+            </div>
             <DeviceAppearanceChoices />
-            {(isApp || (accounts && accounts.length > 0)) && (
-              <div className="-mx-1 my-1 h-px bg-line" />
-            )}
+            <div className={MENU_GROUP}>
+              {/* The phone's other accounts, on its start screen. */}
+              {isMobile() && (
+                <button
+                  type="button"
+                  onClick={() => leavePhoneAccount()}
+                  data-testid="account-menu-change-account"
+                  className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg-body hover:bg-hover touch:min-h-11"
+                >
+                  <ArrowLeftRight strokeWidth={1.5} className="h-4 w-4" />
+                  {t('settings:sections.apiUrl.accounts.change')}
+                </button>
+              )}
 
-            {/* The phone's other accounts, on its start screen. */}
-            {isMobile() && (
+              {/* Log out */}
               <button
                 type="button"
-                onClick={() => leavePhoneAccount()}
-                data-testid="account-menu-change-account"
-                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg-body hover:bg-hover touch:min-h-11"
+                onClick={handleLogout}
+                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-danger hover:bg-hover"
               >
-                <ArrowLeftRight strokeWidth={1.5} className="h-4 w-4" />
-                {t('settings:sections.apiUrl.accounts.change')}
+                <LogOut strokeWidth={1.5} className="h-4 w-4" />
+                {t('logout')}
               </button>
-            )}
-
-            {/* Log out */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-danger hover:bg-hover"
-            >
-              <LogOut strokeWidth={1.5} className="h-4 w-4" />
-              {t('logout')}
-            </button>
+            </div>
           </>
         )}
       </div>
@@ -484,7 +498,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 {displayName}
               </span>
               <span className="truncate text-xs leading-4 text-fg-hint">
-                {roleLabel}
+                {underName}
               </span>
             </span>
             <ChevronsUpDown
