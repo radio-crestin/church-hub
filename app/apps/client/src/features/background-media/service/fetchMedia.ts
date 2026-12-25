@@ -1,6 +1,8 @@
 import { apiFetch } from '~/utils/apiFetch'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import { MediaProblemError, mediaProblemOf } from './MediaProblemError'
+import { readMediaParts } from './readMediaParts'
+import { readsBetterInParts } from './readsBetterInParts'
 import { resolveMediaUrl } from '../utils/resolveMediaUrl'
 
 /** A phone keeps the whole file in memory while it shows it. */
@@ -21,54 +23,81 @@ export async function fetchMedia(
   url: string,
   { signal, onProgress }: FetchMediaOptions,
 ): Promise<Blob> {
+  const { response, body } = await openMedia(url, { signal })
+  const size = Number(response.headers.get('Content-Length'))
+  if (size > MAX_BYTES) {
+    void body.cancel()
+    throw new MediaProblemError('too_large', `${size} bytes`)
+  }
+  const type = response.headers.get('Content-Type') ?? ''
+  const onRead = countProgress(size, onProgress)
+  if (readsBetterInParts(size)) {
+    void body.cancel()
+    const readPart = async (range: string, stop: AbortSignal) => {
+      const part = await openMedia(url, { signal: stop, range })
+      return readAll(part.body, { signal: stop, onRead })
+    }
+    return new Blob(await readMediaParts(size, readPart, signal), { type })
+  }
+  return new Blob(await readAll(body, { signal, onRead }), { type })
+}
+
+async function openMedia(
+  url: string,
+  { signal, range }: { signal: AbortSignal; range?: string },
+) {
   const response = await apiFetch(resolveMediaUrl(url), {
     credentials: 'include',
-    headers: url.startsWith('/') ? getAuthHeaders() : {},
+    headers: {
+      ...(url.startsWith('/') ? getAuthHeaders() : {}),
+      ...(range ? { Range: range } : {}),
+    },
     signal,
   }).catch((error: unknown) => {
     throw new MediaProblemError('offline', String(error))
   })
-  if (!response.ok || !response.body) {
-    void response.body?.cancel()
+  const { body } = response
+  if (!response.ok || !body || (range && response.status !== 206)) {
+    void body?.cancel()
     throw new MediaProblemError(
       mediaProblemOf(response.status),
       `HTTP ${response.status}`,
     )
   }
-  const size = Number(response.headers.get('Content-Length'))
-  if (size > MAX_BYTES) {
-    void response.body.cancel()
-    throw new MediaProblemError('too_large', `${size} bytes`)
+  return { response, body }
+}
+
+/** Tells by whole percents: a large file comes in thousands of pieces. */
+function countProgress(
+  size: number,
+  onProgress?: (fraction: number) => void,
+): (bytes: number) => void {
+  let read = 0
+  let told = 0
+  return (bytes) => {
+    read += bytes
+    if (size > 0 && read / size - told >= 0.01) {
+      told = read / size
+      onProgress?.(told)
+    }
   }
-  const type = response.headers.get('Content-Type') ?? ''
-  return new Blob(await readAll(response.body, size, { signal, onProgress }), {
-    type,
-  })
 }
 
 async function readAll(
   body: ReadableStream<Uint8Array>,
-  size: number,
-  { signal, onProgress }: FetchMediaOptions,
+  { signal, onRead }: { signal: AbortSignal; onRead: (bytes: number) => void },
 ): Promise<BlobPart[]> {
-  const parts: BlobPart[] = []
+  const pieces: BlobPart[] = []
   const reader = body.getReader()
   const stop = () => void reader.cancel()
   signal.addEventListener('abort', stop)
-  let read = 0
-  let told = 0
   try {
     for (;;) {
       const { done, value } = await reader.read()
       signal.throwIfAborted()
-      if (done) return parts
-      parts.push(value as BlobPart)
-      read += value.length
-      // By whole percents: a large file comes in thousands of pieces.
-      if (size > 0 && read / size - told >= 0.01) {
-        told = read / size
-        onProgress?.(told)
-      }
+      if (done) return pieces
+      pieces.push(value as BlobPart)
+      onRead(value.length)
     }
   } catch (error) {
     throw new MediaProblemError('offline', String(error))
