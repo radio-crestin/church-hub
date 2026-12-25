@@ -148,6 +148,17 @@ test('a backup started by hand shows its progress on every page, after a reload 
   await expect(popUp()).toHaveCount(0)
   await expect(projector.getByTestId('notification-popup')).toHaveCount(0)
   await projector.close()
+
+  // A phone opened minutes later finds it in the list, no pop-up in its way.
+  withDatabase(server.databasePath, (db) =>
+    db
+      .prepare('UPDATE notifications SET created_at = created_at - 120000')
+      .run(),
+  )
+  await page.evaluate(() => localStorage.removeItem('notifications-seen'))
+  await page.reload()
+  await expect(page.getByTestId('sidebar-notifications-dot')).toBeVisible(SLOW)
+  await expect(news()).toHaveCount(0)
 })
 
 test('a failed backup says what went wrong and is tried again from there', async () => {

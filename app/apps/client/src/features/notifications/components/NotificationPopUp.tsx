@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { NotificationItem } from './NotificationItem'
 import { useNotificationHistory } from '../hooks/useNotificationHistory'
 import { markSeen, useSeen } from '../seenNotifications'
+import { popsUpFor } from '../utils/popsUpFor'
 
 /** How long a new notification stays up. */
 const POP_UP_MS = 12_000
-/** Older news never pops up (a screen opened after days away, say). */
-const RECENT_MS = 24 * 60 * 60 * 1000
 
 /**
  * A new notification, once per screen, in the corner: then it waits on the
@@ -28,7 +27,7 @@ export function NotificationPopUp() {
           (n) =>
             n.readAt === null &&
             !seen.includes(n.id) &&
-            Date.now() - n.createdAt < RECENT_MS,
+            Date.now() - n.createdAt < popsUpFor(n),
         )
   const nextId = next?.id
   useEffect(() => {
