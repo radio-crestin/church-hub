@@ -704,6 +704,7 @@ dependencies = [
  "rodio",
  "serde",
  "serde_json",
+ "system-volume",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
@@ -5649,6 +5650,13 @@ dependencies = [
  "pkg-config",
  "toml 1.1.6+spec-1.1.0",
  "version-compare",
+]
+
+[[package]]
+name = "system-volume"
+version = "0.1.0"
+dependencies = [
+ "windows 0.62.2",
 ]
 
 [[package]]
