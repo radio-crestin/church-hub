@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { clickHeaderAction } from './helpers/actions-menu'
 import { pressNavigationShortcut } from './helpers/navigation-shortcut'
+import { showSungMarks } from './helpers/show-sung-marks'
 
 /**
  * The Programe panel on the Songs and Bible pages runs a program the same way
@@ -121,6 +122,12 @@ async function expectLiveStep(
 }
 
 test.describe('Programe panel presents and advances the program', () => {
+  let restoreSungMarks: () => Promise<void>
+  test.beforeEach(async ({ request }) => {
+    restoreSungMarks = await showSungMarks(request)
+  })
+  test.afterEach(() => restoreSungMarks())
+
   test('the song page runs the whole program across item boundaries, and its Next and Prev buttons walk it', async ({
     page,
     request,

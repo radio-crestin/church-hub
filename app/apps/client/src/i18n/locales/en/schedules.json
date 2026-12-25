@@ -1,4 +1,10 @@
 {
+  "settings": {
+    "sungMarks": {
+      "label": "Show a circle to tick beside each item",
+      "description": "Tick an item once it has been sung or read. What you ticked stays ticked while the circles are hidden."
+    }
+  },
   "title": "Presentations",
   "keyLine": {
     "missing": "No key"
