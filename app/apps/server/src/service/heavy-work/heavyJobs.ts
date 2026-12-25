@@ -30,6 +30,9 @@ export const HEAVY_JOBS = {
     import('../song-sources/updates/songUpdatesJob').then(
       (job) => job.songUpdatesJob,
     ),
+  /** Reads the songs of an export, with their slides. */
+  'songs-export': () =>
+    import('../songs/export/exportSongsJob').then((job) => job.exportSongsJob),
   /** Builds the songs a church publishes, shares or exports as files. */
   'song-files': () =>
     import('../song-sources/files/songFilesJob').then(

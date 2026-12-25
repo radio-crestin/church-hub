@@ -24,6 +24,7 @@ export {
   matchVersions,
   matchVersionsInTurns,
 } from './discovery'
+export { exportSongs } from './export/exportSongs'
 export {
   completeSongReplacement,
   type ReplaceSongReferencesResult,
@@ -74,7 +75,6 @@ export {
   DEFAULT_SONGS_PAGE_SIZE,
   deleteSong,
   deleteSongsByIds,
-  getAllSongsWithSlides,
   getSongById,
   getSongsPaginated,
   getSongWithSlides,

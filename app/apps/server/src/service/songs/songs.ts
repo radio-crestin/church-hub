@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import { addTagsByName } from './addTagsByName'
 import { getCategoryById } from './categories'
@@ -83,7 +83,7 @@ function insertSlidesBulkAll(
 /**
  * Converts database song record to API format
  */
-function toSong(record: typeof songs.$inferSelect): Song {
+export function toSong(record: typeof songs.$inferSelect): Song {
   return {
     id: record.id,
     uuid: record.uuid,
@@ -363,59 +363,6 @@ export function getSongWithSlides(id: number): SongWithSlides | null {
     slides,
     category,
     tags,
-  }
-}
-
-/**
- * Gets all songs with their slides (raw content) and categories, plus the
- * expanded presentation order with chorus insertions
- * Optionally filters by category ID
- */
-export function getAllSongsWithSlides(
-  categoryId?: number | null,
-): SongWithSlides[] {
-  try {
-    logger.debug(`Getting all songs with slides, categoryId: ${categoryId}`)
-
-    const db = getDatabase()
-
-    let records: (typeof songs.$inferSelect)[]
-    if (categoryId !== null && categoryId !== undefined) {
-      records = db
-        .select()
-        .from(songs)
-        .where(eq(songs.categoryId, categoryId))
-        .orderBy(asc(songs.title))
-        .all()
-    } else {
-      records = db.select().from(songs).orderBy(asc(songs.title)).all()
-    }
-
-    const tagsBySongId = getTagsBySongIds(records.map((r) => r.id))
-
-    return records.map((record) => {
-      const song = toSong(record)
-      const slides = getSlidesBySongId(song.id)
-      const category = song.categoryId ? getCategoryById(song.categoryId) : null
-
-      // Slides are served RAW (see getSongWithSlides); exports append their
-      // own "Amin!" where needed.
-
-      // Generate expanded presentation order (C1 V1 C1 V2 C1 V3 C2...)
-      const expandedPresentationOrder =
-        generateExpandedPresentationOrder(slides)
-
-      return {
-        ...song,
-        presentationOrder: expandedPresentationOrder || song.presentationOrder,
-        slides,
-        category,
-        tags: tagsBySongId.get(song.id) ?? [],
-      }
-    })
-  } catch (error) {
-    logger.error(`Failed to get all songs with slides: ${error}`)
-    return []
   }
 }
 
