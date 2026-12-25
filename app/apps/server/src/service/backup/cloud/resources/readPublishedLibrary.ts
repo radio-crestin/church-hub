@@ -11,13 +11,8 @@ import { logSafeError } from '../logSafeError'
 
 const logger = createLogger('backup')
 
-/** A source's published songs are read again after this long. */
-const CACHE_MS = 12 * 60 * 60 * 1000
-
 /** Published slides by source file name: the fingerprints a song may match. */
 export type PublishedLibrary = Map<string, Set<string>>
-
-let cached: { library: PublishedLibrary; readAt: number } | null = null
 
 /**
  * The built-in sources a backup compares songs against: all but a catalogue, or
@@ -49,7 +44,6 @@ function publicSources() {
  * the encrypted part.
  */
 export async function readPublishedLibrary(): Promise<PublishedLibrary> {
-  if (cached && Date.now() - cached.readAt < CACHE_MS) return cached.library
   const library: PublishedLibrary = new Map()
   for (const source of publicSources()) {
     try {
@@ -74,6 +68,5 @@ export async function readPublishedLibrary(): Promise<PublishedLibrary> {
       )
     }
   }
-  cached = { library, readAt: Date.now() }
   return library
 }

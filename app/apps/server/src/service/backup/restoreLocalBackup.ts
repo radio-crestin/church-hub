@@ -2,6 +2,8 @@ import { basename, dirname, isAbsolute, join } from 'node:path'
 
 import { isBackupFile } from './constants'
 import { getLocalBackupDir } from './localBackup'
+import { runBackupJob } from './progress/runBackupJob'
+import type { ReportBackupProgress } from './progress/types'
 import { createLogger } from '../../utils/logger'
 import { importDatabase } from '../database'
 import { restoreRecordingAudio } from '../mixing/recordings/backup/restoreRecordingAudio'
@@ -87,8 +89,25 @@ export async function restoreLocalBackup(
     }
   }
 
-  logger.info(`Restoring database from local backup: ${resolved.path}`)
-  const result = await importDatabase(resolved.path)
+  return runBackupJob<RestoreLocalBackupResult>(
+    { kind: 'restore', target: 'local', steps: { restoring: 60, audio: 40 } },
+    (report) => restoreFrom(resolved.path, report),
+    () => ({
+      success: false,
+      message: '',
+      requiresRestart: false,
+      error: 'busy',
+    }),
+  )
+}
+
+async function restoreFrom(
+  path: string,
+  report: ReportBackupProgress,
+): Promise<RestoreLocalBackupResult> {
+  logger.info(`Restoring database from local backup: ${path}`)
+  report('restoring')
+  const result = await importDatabase(path)
 
   if (!result.success) {
     logger.error(
@@ -98,7 +117,9 @@ export async function restoreLocalBackup(
     logger.info('Local restore completed')
     // The database is restored either way: audio that didn't come back is logged, not a failed restore.
     try {
-      await restoreRecordingAudio(dirname(resolved.path))
+      await restoreRecordingAudio(dirname(path), (done, total) =>
+        report('audio', { done, total }),
+      )
     } catch (error) {
       logger.error(`Recordings audio not restored: ${String(error)}`)
     }

@@ -8,6 +8,7 @@ import {
 } from '../../db/connection'
 import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
+import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../bible/search'
 import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
@@ -82,10 +83,13 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Properly handles WAL mode by serializing the source database
  * The song updates' worker, the other connection to it, is stopped meanwhile,
  * and so is cloud sync: a cycle under way belongs to the database it read.
+ * A backup's snapshot being read ends first (inDatabaseTurn).
  */
 export function importDatabase(sourcePath: string): Promise<ImportResult> {
   return withSongUpdatesPaused(() =>
-    withCloudSyncStopped(() => replaceDatabase(sourcePath)),
+    withCloudSyncStopped(() =>
+      inDatabaseTurn(() => replaceDatabase(sourcePath)),
+    ),
   )
 }
 
