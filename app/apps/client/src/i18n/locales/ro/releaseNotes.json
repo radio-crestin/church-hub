@@ -10,5 +10,16 @@
     "features": "Funcții",
     "bugFixes": "Erori corectate",
     "changes": "Modificări"
+  },
+  "whatsNew": {
+    "title": "Noutăți în Church Hub {{version}}",
+    "watch": "Vezi videoclipul",
+    "loadingVideo": "Se încarcă videoclipul",
+    "needsInternet": "Ai nevoie de internet pentru videoclip.",
+    "tryAgain": "Încearcă din nou",
+    "fullNotes": "Toate noutățile versiunii",
+    "done": "Am înțeles",
+    "close": "Închide",
+    "reopen": "Vezi ce e nou"
   }
 }

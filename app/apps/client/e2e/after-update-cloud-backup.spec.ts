@@ -43,7 +43,7 @@ async function startVersion(version: string) {
     CHURCH_HUB_BACKEND_URL: service.url,
     CHURCH_HUB_SYNC_URL: service.url,
   })
-  api = await server.adminRequest()
+  api = await server.adminRequest({ showsUpdate: true })
 }
 
 const afterUpdate = async () =>
@@ -60,6 +60,11 @@ async function openApp(
     viewport,
   })
   const page = await context.newPage()
+  // These versions have no "What's new" (whats-new.spec.ts), so the offer
+  // stands alone.
+  await page.route('https://api.github.com/**', (route) =>
+    route.fulfill({ status: 404, json: { message: 'Not Found' } }),
+  )
   await setAppLanguage(page, language)
   await page.goto('/settings/about')
   await expect(page.locator('main').first()).toBeVisible(SOON)

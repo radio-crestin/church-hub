@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-keyboard-inset"
+version = "0.1.0"
+description = "Ends the Android app above the on-screen keyboard"
+edition = "2021"
+links = "tauri-plugin-keyboard-inset"
+publish = false
+
+[dependencies]
+tauri = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
