@@ -86,6 +86,14 @@ test.describe('test:affected', () => {
     expect(specs.length).toBeLessThan(30)
   })
 
+  test("a page's loader brings in the page-speed spec beside its feature's own", () => {
+    const specs = affectedSpecs([
+      'app/apps/client/src/features/church-videos/loaders/warmVideosPage.ts',
+    ])
+    expect(specs).toContain(`${E2E}instant-pages.spec.ts`)
+    expect(specs).toContain(`${E2E}church-videos.spec.ts`)
+  })
+
   test('a changed spec runs itself', () => {
     expect(affectedSpecs([`${E2E}chat.spec.ts`])).toEqual([
       `${E2E}chat.spec.ts`,
