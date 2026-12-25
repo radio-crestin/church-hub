@@ -10,16 +10,12 @@ import { join } from 'node:path'
 
 import { Api } from './api'
 import { startInstalledApp } from './installed-app'
-import {
-  launchMeasuredBrowser,
-  type MeasuredWindow,
-  openWindow,
-  windowCounters,
-} from './measured-window'
+import { launchMeasuredBrowser, windowCounters } from './measured-window'
 import { openScreen } from './page-scripts'
 import { memoryMb, processTree } from './process-use'
 import { churchIds, copyChurch, fill } from './round'
 import { slideMover, songWithSlides } from './slides'
+import { type UnwatchedWindow, unwatchedWindows } from './unwatched-window'
 
 const WALK = [
   '/songs',
@@ -33,6 +29,7 @@ const WALK = [
   '/mixing',
   '/chat',
   '/settings/screens',
+  '/settings/themes',
   '/settings/about',
 ]
 const SLIDES_A_LAP = 10
@@ -54,15 +51,15 @@ const measured = await launchMeasuredBrowser(api)
 writeFileSync(out, '')
 try {
   const ids = await churchIds(api)
-  const control = await openWindow(measured, '/')
-  const projector = await openWindow(measured, `/screen/${ids.primary}`)
-  await control.page.bringToFront()
+  const openWindow = await unwatchedWindows(measured.browser, api)
+  const control = await openWindow('/')
+  const projector = await openWindow(`/screen/${ids.primary}`)
   await Bun.sleep(8000)
   const mover = await slideMover(api, await songWithSlides(api, 5))
   for (let lap = 1; lap <= Number(laps); lap++) {
     let openingMs = 0
     for (const path of WALK) {
-      const { contentMs } = await control.page.evaluate(openScreen, {
+      const { contentMs } = await control.evaluate(openScreen, {
         path: fill(path, ids),
         ready: null,
         quietMs: 200,
@@ -80,9 +77,7 @@ try {
       control: await held(control),
       projector: await held(projector),
       serverMb: Math.round(memoryMb(processTree(app.pid))),
-      browserMb: Math.round(
-        memoryMb((await measured.processes()).map((p) => p.id)),
-      ),
+      browserMb: byType(await measured.processes()),
     }
     appendFileSync(out, `${JSON.stringify(line)}\n`)
     process.stdout.write(`${JSON.stringify(line)}\n`)
@@ -93,7 +88,15 @@ try {
   rmSync(runDir, { recursive: true, force: true })
 }
 
-async function held(window: MeasuredWindow) {
+/** Memory of the browser's processes in MB, by what they are for. */
+function byType(processes: { type: string; id: number }[]) {
+  const total: Record<string, number> = {}
+  for (const { type, id } of processes)
+    total[type] = (total[type] ?? 0) + memoryMb([id])
+  return total
+}
+
+async function held(window: UnwatchedWindow) {
   const { heapMb, nodes, listeners } = await windowCounters(window, true)
   return { heapMb: Math.round(heapMb * 10) / 10, nodes, listeners }
 }

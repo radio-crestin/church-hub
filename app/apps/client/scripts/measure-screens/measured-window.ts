@@ -11,7 +11,7 @@ import { installProbe } from './page-scripts'
 import { USAGE_DATA_ANSWER_KEY } from '../../src/features/analytics/services/usageDataAnswerKey'
 
 /** A PC's window: a large laptop's. */
-const VIEWPORT = { width: 1440, height: 900 }
+export const VIEWPORT = { width: 1440, height: 900 }
 
 export interface MeasuredBrowser {
   browser: Browser
@@ -103,7 +103,10 @@ async function newDesktopWindow(browser: Browser, context: BrowserContext) {
 }
 
 /** The window's counters now, after a garbage collection when `collect`. */
-export async function windowCounters({ cdp }: MeasuredWindow, collect = false) {
+export async function windowCounters(
+  { cdp }: { cdp: Pick<CDPSession, 'send'> },
+  collect = false,
+) {
   if (collect) {
     await cdp.send('HeapProfiler.collectGarbage')
     await cdp.send('HeapProfiler.collectGarbage')
