@@ -6,8 +6,13 @@ export const NOTIFICATIONS_QUERY_KEY = ['notifications'] as const
  * - songs-synced: the song sync added or updated songs.
  * - songs-pending: songs waiting for the user's approval.
  * - app-update: a new version of the app.
+ * - backup: how a backup or a restore ended.
  */
-export type NotificationKind = 'songs-synced' | 'songs-pending' | 'app-update'
+export type NotificationKind =
+  | 'songs-synced'
+  | 'songs-pending'
+  | 'app-update'
+  | 'backup'
 
 /** One entry of the notifications history (GET /api/notifications). */
 export interface AppNotification {

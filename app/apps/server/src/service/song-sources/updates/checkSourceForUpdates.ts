@@ -104,13 +104,14 @@ interface Comparison extends SongUpdatesHooks {
  * Compares one part of a source with the library, a batch of songs at a
  * time: gives library songs back their source titles, links those that are
  * the source's, and keeps the songs the library lacks and those the source
- * changed. The songs read are let go batch by batch.
+ * changed. The songs read are let go batch by batch. Returns how many songs
+ * the part has.
  */
 async function comparePart(
   source: SongSource,
   part: SourcePart,
   comparison: Comparison,
-): Promise<void> {
+): Promise<number> {
   const reader = await part.open()
   const kept = keptLyricsBySong(source.id)
   const verdicts: DiscoveryMatchResult[] = []
@@ -151,6 +152,7 @@ async function comparePart(
     return song ? [{ songId, song, edited }] : []
   })
   saveChangedSongsOfPart(source.id, part.name, changed)
+  return reader.ids.length
 }
 
 /**
@@ -177,7 +179,8 @@ export async function checkSourceForUpdates(
   hooks: SongUpdatesHooks,
 ): Promise<SourceCheck> {
   adoptReplacedSources(source)
-  const { checksum, parts } = await readSourceParts(source)
+  const { checksum, parts, ...read } = await readSourceParts(source)
+  let songCount = read.songCount ?? previous?.songCount
   dropOtherParts(source.id, new Set(parts.map((part) => part.name)))
   const checked = readCheckedParts(source.id)
   const due = parts.filter(
@@ -193,6 +196,7 @@ export async function checkSourceForUpdates(
         ...previous,
         name: source.name,
         checksum,
+        songCount,
         checkedAt: Date.now(),
         error: undefined,
         httpStatus: undefined,
@@ -210,11 +214,13 @@ export async function checkSourceForUpdates(
     const matcher = createExactMatcher({ nameIsEnough: !source.catalogue })
     const fresh: string[] = []
     for (const [place, part] of due.entries()) {
-      await comparePart(source, part, {
+      const songsInPart = await comparePart(source, part, {
         ...hooks,
         matcher,
         known: force ? new Map() : knownSimilarOfPart(source.id, part.name),
       })
+      // A source in one piece doesn't say how many songs it has.
+      if (parts.length === 1) songCount = songsInPart
       fresh.push(...newSongsOfPart(source.id, part.name))
       const isLast = place === due.length - 1
       if (!isLast && fresh.length < SONGS_PER_WRITE) continue
@@ -233,6 +239,7 @@ export async function checkSourceForUpdates(
       sourceId: source.id,
       name: source.name,
       checksum: stoppedBy ? (previous?.checksum ?? '') : checksum,
+      songCount,
       ...countWaitingSongs(source),
       imported: synced.added.length,
       updated: synced.updated.length,

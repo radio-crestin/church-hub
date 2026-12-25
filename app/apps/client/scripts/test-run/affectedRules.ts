@@ -69,6 +69,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
+  // What a window that makes invitations knows of the Google sign-in, and
+  // what an update offers whoever isn't signed in.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/(access-links|cloud-devices|after-update|backup\/cloud)|server\/src\/(service\/(after-update|backup\/cloud|sync\/cloud)|routes\/(after-update|cloud-(sync|backup))|http\/tellCloudAccountChange))/,
+    specs:
+      /^(invitations-know|after-update|administrator-invite|invite-turns-on|lan-access-on|access-links|settings-cloud-page|church-hub-cloud|cloud-(backup|owner)|onboarding)/,
+  },
   // The player's song on the screens and a MIDI file's audio.
   {
     files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,
@@ -104,6 +112,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /mixing-obs-/,
   },
   {
+    files:
+      /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
+    specs:
+      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+  },
+  {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
     specs: /web-app-|instant-pages/,
   },
@@ -121,7 +135,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/(server\/(scripts\/(build-)?cantari-crestine|src\/service\/song-sources\/)|client\/src\/features\/song-discovery\/)/,
-    specs: /^cantari-crestine/,
+    specs: /^(cantari-crestine|song-libraries)/,
   },
   {
     files: /^app\/packages\/permissions\//,
@@ -138,6 +152,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
+  },
+  // The presentation page's specs are named after programs, not schedules.
+  {
+    files:
+      /^app\/apps\/client\/src\/(features\/schedules\/|hooks\/use(CenterPresentedOnPage|FollowPresentedScroll))/,
+    specs: /^(mobile-)?programs?-|^mobile-programs/,
   },
   {
     files:

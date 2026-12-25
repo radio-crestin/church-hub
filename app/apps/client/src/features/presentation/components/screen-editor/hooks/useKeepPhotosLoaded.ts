@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { reachedDirectly } from '~/features/background-media/service/reachedDirectly'
 import { resolveMediaUrl } from '~/features/background-media/utils/resolveMediaUrl'
-import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import type { ScreenWithConfigs } from '../../../types'
 
 /**
@@ -10,7 +10,7 @@ import type { ScreenWithConfigs } from '../../../types'
  * pictures are stills), and the browser lets go of one no longer drawn: each
  * change of slide type would load its 10 MB again before showing it.
  *
- * Over a tunnel a photo has a new `blob:` address each time it is drawn (see
+ * On a phone a photo has a new `blob:` address each time it is drawn (see
  * useMediaUrl), so there is nothing to keep.
  */
 export function useKeepPhotosLoaded(screen: ScreenWithConfigs | null) {
@@ -27,7 +27,7 @@ export function useKeepPhotosLoaded(screen: ScreenWithConfigs | null) {
   const photosRef = useRef(new Map<string, HTMLImageElement>())
 
   useEffect(() => {
-    if (isTunnelOpen()) return
+    if (!reachedDirectly()) return
     const photos = photosRef.current
     const wanted = new Set(JSON.parse(key) as string[])
     for (const url of photos.keys()) if (!wanted.has(url)) photos.delete(url)

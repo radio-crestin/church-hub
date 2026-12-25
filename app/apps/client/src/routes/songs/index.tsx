@@ -9,8 +9,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isPhoneDemo, isWebApp } from '~/config'
+import { arrivedThroughHistory } from '~/features/history-navigation'
 import { useFocusSearchEvent } from '~/features/keyboard-shortcuts/utils'
-import { getSongsLastVisited } from '~/features/navigation'
+import {
+  clearSectionLastVisited,
+  getSongsLastVisited,
+} from '~/features/navigation'
 import {
   OpenOnScreenButton,
   usePresentationState,
@@ -218,11 +222,14 @@ function SongsPage() {
         search: {
           q: lastVisited.searchQuery || searchQuery || undefined,
           selectedSongId: lastVisited.songId,
+          aiSearchId: aiSearchId ?? lastVisited.aiSearchId,
         },
         replace: true,
       })
+      // Back from a song: the list is now the page Songs reopens.
+      if (arrivedThroughHistory()) clearSectionLastVisited('songs')
     }
-  }, [navigate, router, searchQuery, fromSong])
+  }, [navigate, router, searchQuery, fromSong, aiSearchId])
 
   const handleSongClick = (songId: number) => {
     navigate({

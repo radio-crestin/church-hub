@@ -2,6 +2,7 @@ import { CloudBackupError } from './CloudBackupError'
 import type { CloudBackupFile } from './CloudBackupFile'
 import { cloudBackupRequest } from './cloudBackupRequest'
 import type { ResourceBlob } from './resources/buildResourceBlobs'
+import type { ReportBackupProgress } from '../progress/types'
 
 /** URLs asked for at a time, so none expires before its turn. */
 const BATCH = 8
@@ -56,6 +57,7 @@ export async function uploadBackupFiles(input: {
   blobs: ResourceBlob[]
   appVersion: string
   keyVersion: number
+  report: ReportBackupProgress
 }): Promise<CloudBackupFile> {
   const upload = await cloudBackupRequest<StartedUpload>(
     'POST',
@@ -69,6 +71,19 @@ export async function uploadBackupFiles(input: {
     },
   )
   const base = `/backup/uploads/${encodeURIComponent(upload.backupId)}`
+  const missing = new Set(upload.missingBlobs)
+  const total = input.blobs
+    .filter((blob) => missing.has(blob.hash))
+    .reduce(
+      (sum, blob) => sum + blob.sizeBytes,
+      input.userBytes + input.manifest.length,
+    )
+  let done = 0
+  const sent = (bytes: number) => {
+    done += bytes
+    input.report('uploading', { done, total, inBytes: true })
+  }
+  sent(0)
   try {
     const user = Bun.file(input.userPath)
     const partNumbers = Array.from(
@@ -81,7 +96,9 @@ export async function uploadBackupFiles(input: {
       }>('POST', `${base}/parts`, { partNumbers: batch })
       for (const part of parts) {
         const start = (part.partNumber - 1) * upload.partSize
-        await put(part.url, user.slice(start, start + upload.partSize))
+        const slice = user.slice(start, start + upload.partSize)
+        await put(part.url, slice)
+        sent(slice.size)
       }
     }
     const pathOf = new Map(input.blobs.map((blob) => [blob.hash, blob.path]))
@@ -95,6 +112,7 @@ export async function uploadBackupFiles(input: {
             ? new Blob([new Uint8Array(input.manifest)])
             : Bun.file(pathOf.get(file.name) as string)
         await put(file.url, body, file.headers)
+        sent(body.size)
       }
     }
     const backup = await cloudBackupRequest<CloudBackupFile>(

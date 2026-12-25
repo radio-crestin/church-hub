@@ -6,8 +6,14 @@ import {
   getQueueLength,
   insertIntoNowPlaying,
 } from './now-playing'
-import { playablePath, prepareNext } from './playablePath'
+import {
+  aimAtPassEnd,
+  followPassEnd,
+  getLastPass,
+  setPlayedParts,
+} from './playOnce'
 import { orderUpcoming } from './queue-order'
+import { type Playable, prepareNext, toPlayable } from './toPlayable'
 import {
   type CurrentTrack,
   type MusicPlayerCommand,
@@ -28,6 +34,7 @@ const SETTING_VOLUME = 'music_player_volume'
 const SETTING_QUEUE_ORDER = 'music_player_queue_order'
 const SETTING_CURRENT_INDEX = 'music_player_current_index'
 const SETTING_LOOP = 'music_player_loop'
+const SETTING_REPEAT_VERSES = 'music_player_repeat_verses'
 const SETTING_START_AT_ZERO_VOLUME = 'music_player_start_at_zero_volume'
 
 // Audio server URL (Tauri's embedded rodio audio server; the e2e suite points
@@ -77,6 +84,7 @@ let playerState: MusicPlayerState = {
   isMuted: false,
   queueOrder: 'in_order',
   loop: false,
+  repeatVerses: true,
   startAtZeroVolume: false,
   currentIndex: -1,
   queueLength: 0,
@@ -109,6 +117,10 @@ function updateState(partial: Partial<MusicPlayerState>): void {
     ...partial,
     updatedAt: Date.now(),
   }
+  followPassEnd(
+    playerState.isPlaying ? getPlaybackSeconds() : null,
+    endAfterPass,
+  )
   stateCallback?.(playerState)
   followPlayback()
 }
@@ -154,6 +166,10 @@ function persistPlayerSettings(): void {
     value: String(playerState.loop),
   })
   upsertSetting('app_settings', {
+    key: SETTING_REPEAT_VERSES,
+    value: String(playerState.repeatVerses),
+  })
+  upsertSetting('app_settings', {
     key: SETTING_START_AT_ZERO_VOLUME,
     value: String(playerState.startAtZeroVolume),
   })
@@ -164,6 +180,7 @@ function loadPersistedSettings(): {
   queueOrder: QueueOrder
   currentIndex: number
   loop: boolean
+  repeatVerses: boolean
   startAtZeroVolume: boolean
 } {
   const volumeSetting = getSetting('app_settings', SETTING_VOLUME)
@@ -186,6 +203,9 @@ function loadPersistedSettings(): {
     queueOrder,
     currentIndex,
     loop: isOn(SETTING_LOOP),
+    // On until someone turns it off.
+    repeatVerses:
+      getSetting('app_settings', SETTING_REPEAT_VERSES)?.value !== 'false',
     startAtZeroVolume: isOn(SETTING_START_AT_ZERO_VOLUME),
   }
 }
@@ -232,7 +252,10 @@ function startStatePolling(): void {
       updateState({
         isPlaying: isNowPlaying,
         currentTime: result.current_time,
-        duration: result.duration > 0 ? result.duration : playerState.duration,
+        duration:
+          result.duration > 0
+            ? (getLastPass()?.stopsAt ?? result.duration)
+            : playerState.duration,
       })
       await keepAudioServerVolume(result)
 
@@ -333,6 +356,7 @@ function restorePlayerState(): void {
     volume: persisted.startAtZeroVolume ? 0 : persisted.volume,
     queueOrder: persisted.queueOrder,
     loop: persisted.loop,
+    repeatVerses: persisted.repeatVerses,
     startAtZeroVolume: persisted.startAtZeroVolume,
   })
   refreshQueueState()
@@ -380,7 +404,16 @@ export function shutdownMusicPlayer(): void {
 
 async function seekTo(time: number): Promise<void> {
   await audioRequest('POST', '/seek', { time })
+  aimAtPassEnd(playerState.repeatVerses, time)
   updateState({ currentTime: time })
+}
+
+/** The tune played once and is not to start over: on to the next track. */
+async function endAfterPass(): Promise<void> {
+  startCount += 1
+  const start = startCount
+  await audioRequest('POST', '/stop')
+  if (start === startCount) await playNext()
 }
 
 /**
@@ -452,6 +485,7 @@ function trackOf(item: NowPlayingItem): CurrentTrack {
     artist: item.file.artist ?? undefined,
     album: item.file.album ?? undefined,
     duration: item.file.duration ?? undefined,
+    format: item.file.format,
     song: item.file.song,
   }
 }
@@ -491,22 +525,24 @@ async function playAtIndex(index: number): Promise<void> {
 async function loadLibraryFile(item: NowPlayingItem): Promise<boolean> {
   startCount += 1
   const start = startCount
-  let path: string | null = item.file.path
+  let playable: Playable | null = { path: item.file.path, parts: [] }
   if (item.file.format === 'midi') {
-    path = await prepareMidi(item)
+    playable = await prepareMidi(item)
     if (start !== startCount) return false
   }
   updateState({ isPreparing: false })
-  if (path) await loadAndPlayFile(path)
+  setPlayedParts(playable?.parts ?? [])
+  aimAtPassEnd(playerState.repeatVerses, 0)
+  if (playable) await loadAndPlayFile(playable.path)
   return true
 }
 
-/** The path of a MIDI file's audio; null (PLAY_FAILED) when it has none. */
-async function prepareMidi(item: NowPlayingItem): Promise<string | null> {
+/** A MIDI file's audio; null (PLAY_FAILED) when it has none. */
+async function prepareMidi(item: NowPlayingItem): Promise<Playable | null> {
   updateState({ isPlaying: false, isPreparing: true, error: null })
   await audioRequest('POST', '/stop')
   try {
-    return await playablePath(item.file)
+    return await toPlayable(item.file)
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
     console.error(LOG_PREFIX, `Cannot play ${item.file.path}:`, error)
@@ -581,6 +617,7 @@ export async function playAudioFile(
 ): Promise<boolean> {
   if (!(await ensureAudioServer('play_audio_file'))) return false
   startCount += 1
+  setPlayedParts([])
   updateState({
     isPreparing: false,
     currentIndex: -1,
@@ -679,6 +716,15 @@ export function setQueueOrder(order: QueueOrder): void {
 export function setLoop(loop: boolean): void {
   updateState({ loop })
   persistPlayerSettings()
+}
+
+/** Whether a linked MIDI tune plays again until its song's last verse. */
+export function setRepeatVerses(repeat: boolean): void {
+  aimAtPassEnd(repeat, getPlaybackSeconds())
+  updateState({ repeatVerses: repeat })
+  persistPlayerSettings()
+  // Its length changes with it, playing or paused.
+  followCommand()
 }
 
 /**

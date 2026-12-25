@@ -15,6 +15,7 @@
       "users": "Utilizatori",
       "songs": "Cântări",
       "bible": "Biblia",
+      "presentations": "Prezentări",
       "livestream": "Transmisiune live",
       "sidebar": "Bara laterală",
       "developer": "Dezvoltatori",
@@ -1031,13 +1032,10 @@
         "message": "Se va restaura copia de rezervă din {{date}}.",
         "warning": "Se vor înlocui datele actuale din Church Hub de pe acest calculator. Aplicația păstrează separat o copie de rezervă a bazei de date actuale.",
         "cancel": "Anulează",
-        "confirm": "Restaurează",
-        "restoring": "Se restaurează…"
+        "confirm": "Restaurează"
       },
       "toast": {
-        "backupSuccess": "Copie de rezervă încărcată în Google Drive",
         "backupFailed": "Nu s-a putut face copia de rezervă ({{error}}).",
-        "restoreSuccess": "Copia de rezervă a fost restaurată. Se reîncarcă…",
         "restoreFailed": "Nu s-a putut restaura copia de rezervă ({{error}}).",
         "reconnectNeeded": "Reconectează Google Drive și permite accesul pentru copiile de rezervă.",
         "configFailed": "Nu s-au putut salva setările pentru copiile de rezervă. Încearcă din nou.",
@@ -1046,7 +1044,6 @@
         "linkShown": "Copiază linkul de conectare și deschide-l într-o fereastră privată.",
         "deleteSuccess": "Copie de rezervă ștearsă",
         "deleteFailed": "Nu s-a putut șterge copia de rezervă ({{error}}).",
-        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou.",
         "checkFailed": "Copia de rezervă nu a trecut verificarea, așa că nu a fost păstrată. Încearcă din nou. Dacă tot nu merge, baza de date de pe acest calculator ar putea fi deteriorată."
       },
       "copyLink": "Copiază linkul",
@@ -1080,11 +1077,9 @@
         "pathSaved": "Folderul pentru copii de rezervă a fost salvat",
         "pathCleared": "Copiile de rezervă locale au fost oprite",
         "toast": {
-          "success": "Copie de rezervă locală creată",
           "failed": "Nu s-a putut face copia de rezervă locală. Verifică folderul și încearcă din nou.",
           "deleteSuccess": "Copie de rezervă locală ștearsă",
           "deleteFailed": "Nu s-a putut șterge copia de rezervă locală. Încearcă din nou.",
-          "restoreSuccess": "Copia de rezervă a fost restaurată. Se reîncarcă…",
           "restoreFailed": "Nu s-a putut restaura copia de rezervă. Încearcă din nou.",
           "restoreNeedsRestart": "Copia de rezervă a fost restaurată, dar baza de date nu s-a putut redeschide. Repornește aplicația."
         },
@@ -1106,8 +1101,7 @@
           "message": "Copia de rezervă din {{date}} va înlocui baza de date.",
           "warning": "Vei pierde modificările făcute de atunci. Church Hub păstrează separat o copie a bazei de date actuale în caz că restaurarea nu reușește.",
           "cancel": "Anulează",
-          "confirm": "Restaurează",
-          "restoring": "Se restaurează…"
+          "confirm": "Restaurează"
         }
       },
       "retention": {
@@ -1148,6 +1142,12 @@
       },
       "cloud": {
         "on": "Copiile de rezervă în cloud sunt pornite",
+        "offer": {
+          "title": "Păstrează datele bisericii în siguranță",
+          "body": "Conectează-te cu Google și Church Hub face gratuit, în fiecare zi, o copie în cloud a cântărilor, programelor și setărilor. Dacă se strică acest calculator, le recuperezi pe toate.",
+          "signIn": "Conectează-te cu Google",
+          "notNow": "Nu acum"
+        },
         "off": {
           "title": "Copiile de rezervă în cloud sunt oprite",
           "description": "Activează copiile de rezervă și conectează-te cu Google ca să salvezi gratuit datele bisericii. Church Hub criptează copia pe acest calculator înainte de a o încărca.",
@@ -1200,8 +1200,6 @@
           "confirm": "Șterge"
         },
         "toast": {
-          "backedUp": "Copie de rezervă salvată în Church Hub Cloud",
-          "restored": "Copia de rezervă a fost restaurată. Se reîncarcă…",
           "deleted": "Copie de rezervă ștearsă",
           "deletedAll": "Copiile de rezervă din cloud au fost șterse"
         },
@@ -1231,6 +1229,66 @@
       "cloudLink": {
         "title": "Copii de rezervă în cloud",
         "description": "Gestionează copiile de rezervă și sincronizarea din Church Hub Cloud."
+      },
+      "progress": {
+        "running": {
+          "backup": {
+            "cloud": "Se face copia în Church Hub Cloud",
+            "drive": "Se face copia în Google Drive",
+            "local": "Se face copia pe acest calculator"
+          },
+          "restore": {
+            "cloud": "Se restaurează copia din Church Hub Cloud",
+            "drive": "Se restaurează copia din Google Drive",
+            "local": "Se restaurează copia de pe acest calculator"
+          }
+        },
+        "done": {
+          "backup": {
+            "cloud": "Copie de rezervă salvată în Church Hub Cloud",
+            "drive": "Copie de rezervă salvată în Google Drive",
+            "local": "Copie de rezervă salvată pe acest calculator"
+          },
+          "restore": {
+            "cloud": "Copia din Church Hub Cloud a fost restaurată",
+            "drive": "Copia din Google Drive a fost restaurată",
+            "local": "Copia de pe acest calculator a fost restaurată"
+          }
+        },
+        "failed": {
+          "backup": {
+            "cloud": "Nu s-a putut face copia în Church Hub Cloud",
+            "drive": "Nu s-a putut face copia în Google Drive",
+            "local": "Nu s-a putut face copia pe acest calculator"
+          },
+          "restore": {
+            "cloud": "Nu s-a putut restaura copia din Church Hub Cloud",
+            "drive": "Nu s-a putut restaura copia din Google Drive",
+            "local": "Nu s-a putut restaura copia de pe acest calculator"
+          }
+        },
+        "step": {
+          "copying": "Se copiază datele",
+          "preparing": "Se pregătește copia",
+          "checking": "Se verifică copia",
+          "encrypting": "Se criptează copia",
+          "uploading": "Se încarcă",
+          "saving": "Se salvează fișierul",
+          "audio": "Se copiază înregistrările",
+          "downloading": "Se descarcă",
+          "unpacking": "Se deschide copia",
+          "restoring": "Se pun datele la loc"
+        },
+        "bytes": "{{doing}}: {{done}} din {{total}}",
+        "reason": {
+          "driveSpace": "Eliberează spațiu în Google Drive, apoi încearcă din nou.",
+          "drive": "Verifică dacă ești conectat la internet, apoi încearcă din nou.",
+          "local": "Verifică folderul pentru copii și spațiul liber de acolo, apoi încearcă din nou.",
+          "restore": "Datele tale au rămas neschimbate. Încearcă din nou din pagina pentru copii de rezervă.",
+          "audio": "Sunetul înregistrărilor nu s-a copiat. Verifică spațiul liber din folderul pentru copii."
+        },
+        "retry": "Încearcă din nou",
+        "open": "Deschide copiile"
       }
     },
     "churchHubCloud": {
@@ -1989,6 +2047,8 @@
       "title": "Alătură-te cu un link",
       "description": "Deschide linkul pe telefon sau în browser, de oriunde. Dispozitivul rămâne conectat la această biserică.",
       "notConnected": "Conectează mai întâi calculatorul la Church Hub Cloud. Acolo se păstrează cântările bisericii, ca să le poți vedea pe dispozitivele conectate chiar și când calculatorul e oprit.",
+      "connectThere": "Biserica nu este încă în Church Hub Cloud. Conecteaz-o pe calculatorul bisericii, din Setări › Church Hub Cloud, ca să creezi linkuri care funcționează de oriunde.",
+      "turnsOnWithLink": "Contul Church Hub Cloud e deja conectat. Când creezi linkul, se conectează și biserica, iar cântările ei se păstrează acolo.",
       "connect": "Conectează-te la Church Hub Cloud",
       "connecting": "Se conectează…",
       "connectFailed": "Nu s-a putut stabili conexiunea cu Church Hub Cloud ({{error}}).",

@@ -35,12 +35,11 @@ export function renderMidiAudio(audio: MidiAudio): Promise<string> {
     midiPath: midiFilePath(audio.hash),
     soundFontPath: SOUND_FONT_PATH,
     outPath,
-    repeats: audio.repeats,
-    seconds: audio.seconds,
+    parts: audio.parts,
   })
     .then(() => {
       logger.info(
-        `Rendered MIDI ${audio.hash.slice(0, 8)} (${audio.repeats}x) in ${Date.now() - started} ms`,
+        `Rendered MIDI ${audio.hash.slice(0, 8)} (${audio.parts.length}x) in ${Date.now() - started} ms`,
       )
       trimMidiAudioCache(outPath).catch((error) => {
         logger.warning(`Trimming the MIDI audio failed: ${error}`)

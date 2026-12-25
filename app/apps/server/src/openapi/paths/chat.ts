@@ -127,12 +127,17 @@ const room = {
           nullable: true,
           description: 'Set: a proposal’s card (`text` is its title)',
         },
+        own: {
+          type: 'boolean',
+          description:
+            'The reader’s own, sent from the device that asks: nothing to tell of',
+        },
       },
     },
     unread: {
       type: 'integer',
       description:
-        'Messages from others after the reader’s mark in `read` (with no mark: from the last 12 hours)',
+        'Messages after the reader’s mark in `read` (with no mark: from the last 12 hours), but those they sent from `device`',
     },
   },
 }
@@ -179,6 +184,14 @@ const textBody = (withName: boolean) => ({
             },
           }),
           text: { type: 'string', maxLength: 500, example: 'Ok' },
+          ...(!withName && {
+            device: {
+              type: 'string',
+              maxLength: 64,
+              description:
+                'The device it is sent from (its random id): there it is never unread, on the sender’s other devices it is',
+            },
+          }),
         },
       },
     },
@@ -343,7 +356,7 @@ export const chatPaths = {
       tags,
       summary: 'List the rooms',
       description:
-        'Every room, oldest first, each with its newest message and how many messages from others the reader hasn’t read on this device. Every user with `chat.use` sees all of them. When anything in the chat changes, pages receive `chat_changed` over the WebSocket (nothing in it) and ask again. Needs `chat.use`.',
+        'Every room, oldest first, each with its newest message and how many messages the reader hasn’t read on this device, but those they sent from it. Every user with `chat.use` sees all of them. When anything in the chat changes, pages receive `chat_changed` over the WebSocket (nothing in it) and ask again. Needs `chat.use`.',
       security,
       parameters: [
         {
@@ -354,10 +367,21 @@ export const chatPaths = {
           description:
             'The last message read in each room on this device, as `<room id>:<message id>` pairs (at most 200)',
         },
+        {
+          name: 'device',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', maxLength: 64 },
+          description:
+            'The device that asks: a random id it made. The reader’s messages sent from another device are then unread too; left out, none of their own is',
+        },
       ],
       responses: {
         '200': data('The rooms', { type: 'array', items: room }),
-        '400': { description: '`read` is not room:message pairs' },
+        '400': {
+          description:
+            '`read` is not room:message pairs, or `device` not an id',
+        },
         ...refused('chat.use'),
       },
     },
@@ -432,7 +456,10 @@ export const chatPaths = {
       requestBody: textBody(false),
       responses: {
         '201': data('Sent', message),
-        '400': { description: 'No text, or longer than 500 characters' },
+        '400': {
+          description:
+            'No text, longer than 500 characters, or `device` not an id',
+        },
         ...tooFast('More than 5 messages in 10 seconds from this user'),
         ...noRoom,
         ...refused('chat.use'),

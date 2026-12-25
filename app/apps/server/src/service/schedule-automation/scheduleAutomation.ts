@@ -4,6 +4,7 @@ import {
   itemMidiPosition,
   itemMidiStartedAt,
   startItemMidi,
+  withPlayedMidi,
 } from './itemMidiPlayback'
 import { forgetPresentationMusic, playMusicOnly } from './musicCue'
 import { midiStepTimes, nextMidiStep } from './nextMidiStep'
@@ -239,7 +240,12 @@ async function tick() {
   try {
     // Read again each step: an edit made while it runs is picked up.
     let schedule = getScheduleById(run.scheduleId)
-    let steps = schedule ? buildScheduleSteps(schedule.items) : []
+    let steps = schedule
+      ? buildScheduleSteps(schedule.items).map((step) => ({
+          ...step,
+          item: withPlayedMidi(step.item),
+        }))
+      : []
     if (!schedule || steps.length === 0) {
       stopScheduleAutomation('the presentation is gone or empty', {
         clear: true,

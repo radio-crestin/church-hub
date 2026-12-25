@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { reachedDirectly } from '~/features/background-media/service/reachedDirectly'
 import { CrossfadeScreenBackground } from './rendering/CrossfadeScreenBackground'
 import { ScreenBackground } from './rendering/ScreenBackground'
 import { ScreenContentLayers } from './rendering/ScreenContentLayers'
@@ -166,6 +167,7 @@ export function ScreenPreview({
           editPlaceholder={editPlaceholder}
           onMainTextEdit={onMainTextEdit}
           textVersion={textVersion}
+          mediaStills={(thumbnail || !playVideo) && !reachedDirectly()}
         />
       </div>
     </div>

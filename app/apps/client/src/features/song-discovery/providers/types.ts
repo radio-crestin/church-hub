@@ -23,6 +23,8 @@ export interface SongSource {
   categoryName: string
   format: SongSourceFormat
   url: string
+  /** How many songs it had when this version was made (SourceUpdate counts them since). */
+  songCount?: number
   homepage?: string
   license?: string
   /** What anyone may do with its songs, told in every language (`source.terms`). */

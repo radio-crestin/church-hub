@@ -6,7 +6,10 @@ import {
   useBackgroundMediaList,
   useDeleteBackgroundMedia,
 } from '~/features/background-media/hooks'
-import type { BackgroundMedia } from '~/features/background-media/service/types'
+import {
+  type BackgroundMedia,
+  MediaProblemError,
+} from '~/features/background-media/service'
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { useHasPermission } from '~/ui/PermissionGate'
@@ -18,7 +21,6 @@ import { GalleryItemCard } from './GalleryItemCard'
 import { GalleryPreviewModal } from './GalleryPreviewModal'
 import { GalleryUploadButton } from './GalleryUploadButton'
 import { useGalleryUpload } from '../hooks/useGalleryUpload'
-import { useLiveGalleryMediaId } from '../hooks/useLiveGalleryMediaId'
 import { usePresentGalleryItem } from '../hooks/usePresentGalleryItem'
 import type { GalleryFilter } from '../types'
 
@@ -34,12 +36,11 @@ export function GalleryPage() {
   const { showToast } = useToast()
   const canEdit = useHasPermission('displays.edit')
   const canPresent = useHasPermission('control_room.control')
-  const presentItem = usePresentGalleryItem()
-  const liveMediaId = useLiveGalleryMediaId()
+  const { present, stateOf } = usePresentGalleryItem()
   const {
     data: media = [],
     isLoading,
-    isError,
+    error,
     refetch,
   } = useBackgroundMediaList()
   const deleteMutation = useDeleteBackgroundMedia()
@@ -78,16 +79,32 @@ export function GalleryPage() {
   const renderContent = () => {
     if (isLoading) {
       return (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-fg-hint" />
+        <div
+          role="status"
+          data-testid="gallery-loading"
+          className="flex flex-col items-center gap-3 py-16 text-sm text-fg-hint"
+        >
+          <Loader2 className="size-8 animate-spin" aria-hidden="true" />
+          {t('loading')}
         </div>
       )
     }
 
-    if (isError) {
+    if (error) {
       return (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <p className="text-sm text-danger">{t('errors.loadFailed')}</p>
+        <div
+          role="alert"
+          data-testid="gallery-load-error"
+          className="flex flex-col items-center gap-3 py-16 text-center"
+        >
+          <p className="text-sm text-danger">
+            {t(
+              error instanceof MediaProblemError &&
+                error.problem === 'forbidden'
+                ? 'errors.forbidden'
+                : 'errors.offline',
+            )}
+          </p>
           <Button type="button" onClick={() => refetch()}>
             {t('common:buttons.retry')}
           </Button>
@@ -112,9 +129,9 @@ export function GalleryPage() {
           <GalleryItemCard
             key={item.id}
             media={item}
-            isLive={item.id === liveMediaId}
+            presentState={stateOf(item.id)}
             onPreview={() => setPreviewMedia(item)}
-            onPresent={canPresent ? () => presentItem(item) : undefined}
+            onPresent={canPresent ? () => present(item) : undefined}
             onDelete={canEdit ? () => setPendingDelete(item) : undefined}
           />
         ))}
@@ -156,7 +173,8 @@ export function GalleryPage() {
       <GalleryPreviewModal
         media={previewMedia}
         onClose={() => setPreviewMedia(null)}
-        onPresent={canPresent ? presentItem : undefined}
+        onPresent={canPresent ? present : undefined}
+        presentState={previewMedia ? stateOf(previewMedia.id) : 'idle'}
       />
 
       <ConfirmModal

@@ -1,4 +1,5 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
+import type { BackupJob } from '~/features/backup/progress/service/backupJob'
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
@@ -137,6 +138,12 @@ interface SyncAppliedMessage {
   }
 }
 
+/** Church Hub Cloud's sign-in or connection changed on the church computer. */
+interface CloudAccountChangedMessage {
+  type: 'cloud_account_changed'
+  payload: { updatedAt: number }
+}
+
 /** The sync service or the relay went down or came back (backend-status). */
 interface BackendStatusMessage {
   type: 'backend_status'
@@ -182,6 +189,7 @@ export type ServerMessageData =
   | SidebarNavigationMessage
   | ScreenSizesMessage
   | SyncAppliedMessage
+  | CloudAccountChangedMessage
   | BackendStatusMessage
   | LibraryLoadingMessage
   | LibraryProgressMessage
@@ -203,6 +211,7 @@ export type ServerMessageData =
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
   | { type: 'pong' }
+  | { type: 'backup_job'; payload: BackupJob }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }

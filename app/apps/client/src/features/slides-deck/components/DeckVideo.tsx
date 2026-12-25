@@ -53,7 +53,7 @@ export function DeckVideo({
   if (unavailable || (src && failed === src)) {
     return (
       <div className="relative h-full w-full">
-        <MediaUnavailable kind="video" />
+        <MediaUnavailable kind="video" problem={unavailable ?? 'unsupported'} />
       </div>
     )
   }

@@ -22,9 +22,9 @@ import {
  * A Church Hub super admin on the web app (an account on the backend's
  * admin allowlist): signed in from the church menu, the sidebar has Admin,
  * the app's page with every church on the service (not only their own),
- * the shared libraries and a link to the admin panel online; they open any
- * church in the app as its super admin, which the church sees in its
- * devices and the admin audit log records. Anyone else gets no Admin, the
+ * the shared libraries (Church Hub's own first) and a link to the admin
+ * panel online; they open any church in the app as its super admin, which
+ * the church sees in its devices and the admin audit log records. Anyone else gets no Admin, the
  * page tells them it is admins' only, and the backend refuses their calls.
  * Against the self-hosted backend, Google and the bucket stood in for.
  */
@@ -236,6 +236,13 @@ test.describe
 
       // The admin panel: signed in already, by the web app's session.
       await openAdminPage(page)
+      // The shared libraries start with the ones Church Hub offers every app.
+      await page.getByTestId('super-admin-tab-libraries').click()
+      await expect(page.getByTestId('shared-library')).toContainText([
+        /^Resurse Creștine.*Church Hub · 25[.,]967 /,
+        /^BCEV Băicoi/,
+        /^Cântări Creștine/,
+      ])
       const panelUrl = await page
         .getByTestId('admin-panel-link')
         .getAttribute('href')
@@ -248,6 +255,13 @@ test.describe
         await menu.click()
         await expect(menu).toHaveAttribute('aria-expanded', 'true')
       }
+      await openNav()
+      await page.locator('[data-section="libraries"]').click()
+      await expect(page.locator('#libraryRows tr')).toContainText([
+        'Resurse Creștine',
+        'BCEV Băicoi',
+        'Cântări Creștine',
+      ])
 
       // Back to the web app: still signed in, as the admin.
       await openNav()

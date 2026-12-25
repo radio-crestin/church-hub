@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ChordVersionPicker } from '~/features/chord-versions'
+import { usePageBack, usePageBefore } from '~/features/history-navigation'
 import { usePageShortcutEvent } from '~/features/keyboard-shortcuts/utils'
 import { useCanUseMusic } from '~/features/music/hooks/useCanUseMusic'
 import {
@@ -117,7 +118,6 @@ import {
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
-import { usePhoneBack } from '~/hooks/usePhoneBack'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
@@ -258,29 +258,43 @@ function SongEditorPage({
 
   // The app's reset shortcut goes back to the song list from here too.
   useEffect(() => {
-    if (reset) navigate({ to: '/songs', search: { reset, fromSong: true } })
+    if (reset) {
+      navigate({
+        to: '/songs',
+        search: { reset, fromSong: true },
+        replace: true,
+      })
+    }
   }, [reset, navigate])
 
-  const backToList = useCallback(
-    () => navigate({ to: '/songs', search: { q } }),
+  // Closing the editor leaves nothing of it in the history, so Back never
+  // reopens it.
+  const openList = useCallback(
+    () => navigate({ to: '/songs', search: { q }, replace: true }),
     [navigate, q],
   )
-  // Closing the editor returns to the page it was opened from (the song, the
-  // list) rather than adding one, so a phone's Back never reopens it.
-  const backToSong = usePhoneBack(
-    useCallback(
-      () =>
-        navigate({ to: '/songs/$songId', params: { songId }, search: { q } }),
-      [navigate, songId, q],
-    ),
-  )
+  const { goBack } = usePageBack({ name: '', open: openList })
+  const isPhone = useIsPhone()
+  const openedFromSong = usePageBefore()?.pathname === `/songs/${songId}`
+  // To the song; on a phone, to the page the editor was opened from.
+  const backToSong = useCallback(() => {
+    if (isPhone || openedFromSong) goBack()
+    else {
+      navigate({
+        to: '/songs/$songId',
+        params: { songId },
+        search: { q },
+        replace: true,
+      })
+    }
+  }, [isPhone, openedFromSong, goBack, navigate, songId, q])
 
   return (
     <PagePermissionGuard permission={isNew ? 'songs.create' : 'songs.edit'}>
       <SongEditor
         songId={id}
         initialMode={mode}
-        onClose={isNew ? backToList : backToSong}
+        onClose={isNew ? goBack : backToSong}
         onCreated={(id) =>
           navigate({
             to: '/songs/$songId',
@@ -289,7 +303,7 @@ function SongEditorPage({
             replace: true,
           })
         }
-        onDeleted={backToList}
+        onDeleted={openList}
       />
     </PagePermissionGuard>
   )
@@ -340,6 +354,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       navigate({
         to: '/songs',
         search: { reset, fromSong: true },
+        replace: true,
       })
     }
   }, [reset, navigate])
@@ -516,6 +531,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     navigate({
       to: '/songs',
       search: { fromSong: true, q: searchQuery || undefined },
+      replace: true,
     })
   }, [navigate, searchQuery])
 
@@ -535,9 +551,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       setSongsLastVisited({
         songId: numericId,
         searchQuery: searchQuery || undefined,
+        aiSearchId,
       })
     }
-  }, [song, isLoading, numericId, searchQuery])
+  }, [song, isLoading, numericId, searchQuery, aiSearchId])
 
   // Get the currently presented slide index from presentation state
   const presentedSlideIndex =
@@ -641,12 +658,15 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         selectedSongId: numericId,
         aiSearchId: aiSearchId || undefined,
       },
+      replace: true,
     })
   }, [navigate, searchQuery, numericId, aiSearchId])
-  // A phone goes back where the song was opened from (the list, a program, a
-  // search); the list it returns to still highlights this song, the one last
-  // visited.
-  const handleGoBack = usePhoneBack(backToList)
+  // Back goes where the song was opened from (the list, a program, a verse);
+  // the list still highlights this song, the one last visited.
+  const { destination: backDestination, goBack: handleGoBack } = usePageBack({
+    name: tSidebar('navigation.songs'),
+    open: backToList,
+  })
 
   const handlePrevSlide = useCallback(async () => {
     // Walking a program: step back through the program's own running order, so
@@ -837,32 +857,24 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     classicKeyboard,
   )
 
-  const handleBookmarkSongClick = useCallback(
-    (bookmark: { songId: number }) => {
+  // Another song takes this one's place in the history: Back from it goes to
+  // the song search (or the program) too, not through every song opened.
+  const openOtherSong = useCallback(
+    (otherSongId: number) => {
       navigate({
         to: '/songs/$songId',
-        params: { songId: String(bookmark.songId) },
-        search: { q: searchQuery || undefined },
+        params: { songId: String(otherSongId) },
+        search: { q: searchQuery || undefined, aiSearchId },
+        replace: true,
       })
     },
-    [navigate, searchQuery],
+    [navigate, searchQuery, aiSearchId],
   )
 
   const handleAddAllBookmarksToSchedule = useCallback(() => {
     setBookmarkSongIds(bookmarks.map((b) => b.songId))
     setShowAddBookmarksToScheduleModal(true)
   }, [bookmarks])
-
-  const handleScheduleSongClick = useCallback(
-    (targetSongId: number) => {
-      navigate({
-        to: '/songs/$songId',
-        params: { songId: String(targetSongId) },
-        search: { q: searchQuery || undefined },
-      })
-    },
-    [navigate, searchQuery],
-  )
 
   // Another song on the screen: the header offers the way to it.
   const songOnScreen = getSongOnScreen(presentationState)
@@ -1004,7 +1016,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       collapsed: !bookmarksOpen,
       render: () => (
         <SongBookmarksPanel
-          onSelectSong={handleBookmarkSongClick}
+          onSelectSong={(bookmark) => openOtherSong(bookmark.songId)}
           onAddAllToSchedule={
             bookmarks.length > 0 ? handleAddAllBookmarksToSchedule : undefined
           }
@@ -1026,7 +1038,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       render: () => (
         <SchedulePanel
           activeSongId={song.id}
-          onSelectSong={handleScheduleSongClick}
+          onSelectSong={openOtherSong}
           onSelectPassage={handleSchedulePassageClick}
           onOpenSchedule={handleOpenSchedule}
           // Marcaje sits right above this panel here too, so a song can be
@@ -1328,7 +1340,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       <PageHeader
         back={
           <BackButton
-            destination={tSidebar('navigation.songs')}
+            destination={backDestination}
             onClick={handleGoBack}
             escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
             compactOnPhone
@@ -1391,7 +1403,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             {otherSongOnScreen && (
               <OpenOnScreenButton
                 itemLabel={otherSongOnScreen.title}
-                onOpen={() => handleScheduleSongClick(otherSongOnScreen.songId)}
+                onOpen={() => openOtherSong(otherSongOnScreen.songId)}
                 testId="song-open-on-screen"
               />
             )}

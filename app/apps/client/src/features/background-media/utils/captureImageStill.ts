@@ -4,12 +4,10 @@ import { shrinkImage } from './shrinkImage'
 const logger = createLogger('app:background-media')
 
 /**
- * The URL of a small copy of an image. Some images can be shown but not
- * fetched: a `blob:` one (the web app's content policy) and one a church's
- * bucket serves without CORS headers. Those are shown as they are.
+ * The URL of a small copy of an image. One that can be shown but not fetched
+ * (a bucket that serves it without CORS headers) is shown as it is.
  */
 export async function captureImageStill(src: string): Promise<string> {
-  if (src.startsWith('blob:')) return src
   try {
     return URL.createObjectURL(await shrinkImage(src))
   } catch (error) {
