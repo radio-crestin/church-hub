@@ -25,7 +25,7 @@ export async function finishRecording(
   const active = activeRecordings.get(id)
   if (!active) return getRecording(id)
   activeRecordings.delete(id)
-  endTimeline(id)
+  await endTimeline(id)
   const recording = getRecording(id)
   const now = Date.now()
   if (active.pausedAt !== null) closePauseNote(id, now - active.pausedAt)

@@ -1,5 +1,6 @@
 import { deleteExpiredChatLinks } from './deleteChatLink'
 import { deleteOldChatMessages } from './deleteOldChatMessages'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('chat')
@@ -15,6 +16,7 @@ function cleanUp(): void {
 
 /** Drops messages older than 30 days and expired guest links, at start and then daily. */
 export function startChatCleanup(): void {
-  cleanUp()
-  setInterval(cleanUp, DAILY_MS)
+  const run = () => void saveInBackground(cleanUp)
+  run()
+  setInterval(run, DAILY_MS)
 }
