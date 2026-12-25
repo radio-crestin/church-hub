@@ -18,7 +18,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
-import { buildMidiFile } from './helpers/midi-file'
+import { buildHymnFile, buildMidiFile } from './helpers/midi-file'
 import { stopMusic } from './helpers/stop-music'
 
 /**
@@ -26,7 +26,8 @@ import { stopMusic } from './helpers/stop-music'
  * by number and title and a person confirms, changes or removes each, from
  * the music and from the song; the player shows its song on the screens, the
  * slides in time with the music, track after track; the times are corrected
- * by ear; a presentation takes the song's own MIDI file.
+ * by ear; a tune plays again until the song's last verse, or once; a
+ * presentation takes the song's own MIDI file.
  */
 
 const SECONDS = 9
@@ -508,7 +509,7 @@ test('verse times are corrected by ear and a short tune plays more times', async
       await api<{
         timing: {
           source: string
-          repeats: number
+          parts: unknown[]
           seconds: number
           times: number[]
         }
@@ -537,8 +538,10 @@ test('verse times are corrected by ear and a short tune plays more times', async
     await expect(dialog.getByTestId('music-timing-repeats')).toHaveText('3')
     await dialog.getByTestId('schedule-midi-sync-save').click()
     await expect(dialog).toHaveCount(0)
-    expect(await timing()).toMatchObject({ repeats: 3 })
-    expect((await timing()).seconds).toBeCloseTo(3 * SECONDS, 0)
+    expect((await timing()).parts).toHaveLength(3)
+    // And the two breaths between them.
+    expect((await timing()).seconds).toBeGreaterThan(3 * SECONDS + 1)
+    expect((await timing()).seconds).toBeLessThan(3 * SECONDS + 2.5)
     await expect(page.getByTestId('song-music-row')).toContainText(
       'played 3 times',
     )
@@ -619,5 +622,111 @@ test('a presentation keeps its MIDI and verse times, and can take the song’s f
     fileName: fileOf(872),
     verseTimes: [0, 2, 7],
   })
+
+  await test.step('it plays until the last verse, or once, each with its times', async () => {
+    const repeats = page.getByTestId('schedule-item-midi-repeats')
+    const times = page.getByTestId('schedule-item-midi-sync-state')
+    await expect(repeats).toBeChecked()
+    await expect(times).toHaveText('Verses synced to the music')
+    await repeats.click()
+    await expect(repeats).not.toBeChecked()
+    await expect(times).toHaveText('Verses spaced evenly across the music')
+    expect(await midiOf()).toMatchObject({
+      repeatsVerses: false,
+      verseTimes: null,
+    })
+    await repeats.click()
+    await expect(repeats).toBeChecked()
+    await expect(times).toHaveText('Verses synced to the music')
+    expect(await midiOf()).toMatchObject({ verseTimes: [0, 2, 7] })
+  })
   await request.delete(`/api/schedules/${schedule.id}`)
+})
+
+test('a tune plays again until the last verse, or just once', async ({
+  page,
+  request,
+}) => {
+  // Two verses with their refrain, in real time, then one, twice.
+  test.setTimeout(120_000)
+  const file = join(directory, '874cart.mid')
+  writeFileSync(file, buildHymnFile([8, 8, 6, 6], 2))
+  const title = '874 - Cu refren'
+  const song = await api<{ id: number }>(request, 'POST', '/api/songs', {
+    title,
+    categoryId,
+    slides: [
+      ['V1', 'Cântăm cu bucurie azi<br>Slăvim pe Domnul nostru azi'],
+      ['C1', 'Aleluia, Doamne<br>Aleluia, Doamne'],
+      ['V2', 'Cântăm cu bucurie ieri<br>Slăvim pe Domnul nostru ieri'],
+      ['V3', 'Cântăm cu bucurie iar<br>Slăvim pe Domnul nostru iar'],
+    ].map(([label, content], sortOrder) => ({ label, content, sortOrder })),
+  })
+  songIds.set(874, song.id)
+  await api(request, 'POST', `/api/music/folders/${folderId}/sync`)
+  const all = await api<MusicFile[]>(
+    request,
+    'GET',
+    `/api/music/files?folderId=${folderId}`,
+  )
+  const hymn = all.find((other) => other.filename === '874cart.mid')!
+  await api(request, 'POST', '/api/music/song-links', {
+    links: [{ fileId: hymn.id, songId: song.id }],
+  })
+
+  const hymnRow = page
+    .getByTestId('music-track-row')
+    .filter({ hasText: '874cart' })
+  const repeats = page.getByTestId('music-repeat-verses')
+  const secondsLong = async () =>
+    Number(await page.getByTestId('music-progress').getAttribute('max'))
+  /** Plays it with its song on the screens; the slides seen until it ends. */
+  const slidesOf = async (onSlide?: (slide: number) => Promise<void>) => {
+    await hymnRow.click()
+    await page.getByTestId('song-show-start').click()
+    const seen: number[] = []
+    await expect
+      .poll(
+        async () => {
+          const shown = await onScreens(request)
+          if (shown?.title === title && seen.at(-1) !== shown.slide) {
+            seen.push(shown.slide)
+            await onSlide?.(shown.slide)
+          }
+          return seen.length > 0 && shown?.title !== title
+        },
+        { timeout: 45_000, intervals: [100] },
+      )
+      .toBe(true)
+    return seen
+  }
+
+  await page.goto('/music')
+  await page.getByRole('button', { name: /E2E MIDI/ }).click()
+  await test.step('turned off as the second verse plays, it ends with its refrain', async () => {
+    const seen = await slidesOf(async (slide) => {
+      if (slide === 1) {
+        await expect(repeats).toBeChecked()
+        expect(await secondsLong()).toBeGreaterThan(24)
+      }
+      if (slide !== 2) return
+      // Its slide goes up a moment before it is sung.
+      await musicReaches(page, 10)
+      await repeats.click()
+    })
+    expect(seen).toEqual([0, 1, 2, 3])
+  })
+  await test.step('off, the tune plays once: one verse and its refrain', async () => {
+    await page.reload()
+    const seen = await slidesOf(async (slide) => {
+      if (slide !== 1) return
+      await expect(repeats).not.toBeChecked()
+      expect(await secondsLong()).toBeLessThan(9)
+    })
+    expect(seen).toEqual([0, 1])
+  })
+  // The switch is the server's: the other specs start with it on.
+  await hymnRow.click()
+  await repeats.click()
+  await expect(repeats).toBeChecked()
 })
