@@ -4,7 +4,6 @@ import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import { type S3StorageInput, toS3StorageView } from '../service/s3-storage'
 import {
-  buildBundleFiles,
   cancelSongUpdates,
   checkSongSources,
   deleteLinkSource,
@@ -27,6 +26,7 @@ import {
   readSourceSongs,
   recountSourceSongs,
   resolveChangedSongs,
+  runSongFilesTask,
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
@@ -39,7 +39,6 @@ import {
   upsertLinkSource,
   upsertPublication,
   upsertS3Storage,
-  zipBundleFiles,
 } from '../service/song-sources'
 import { getCategoryById } from '../service/songs'
 import { churchPageUrl } from '../service/sync/cloud/church-profile/churchPageUrl'
@@ -336,11 +335,11 @@ export async function handleSongSourceRoutes(
     const categoryId = Number(url.searchParams.get('categoryId'))
     const categoryName = getCategoryById(categoryId)?.name
     if (!categoryName) return respond(404, { error: 'Category not found' })
-    const bundle = buildBundleFiles(categoryId, {
-      name: categoryName,
+    const file = await runSongFilesTask({
+      type: 'export',
+      categoryId,
       categoryName,
     })
-    const file = await zipBundleFiles(bundle)
     return handleCors(
       req,
       new Response(file.slice(), {

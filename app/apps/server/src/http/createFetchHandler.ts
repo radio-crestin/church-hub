@@ -183,6 +183,7 @@ import {
   performFactoryReset,
   selectiveImportDatabase,
 } from '../service/database'
+import { HeavyJobStoppedError } from '../service/heavy-work/errors'
 import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
   detectContentType,
@@ -8206,7 +8207,11 @@ export function createFetchHandler(): (
   }
 
   return (req: Request, server: FetchServer) => {
-    const response = route(req, server)
+    // Work that hung or crashed fails its own request, which may be tried again.
+    const response = route(req, server).catch((error) => {
+      if (!(error instanceof HeavyJobStoppedError)) throw error
+      return handleCors(req, heavyJobFailureResponse(error))
+    })
     // A request that may have changed synced data wakes the sync scheduler,
     // on the church PC and in a browser alike.
     if (!READ_ONLY_METHODS.has(req.method)) {
