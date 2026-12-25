@@ -6,19 +6,25 @@
  */
 import './shims/globals'
 
+import { isWebApp } from '~/config'
 import { answerDurably } from './answerDurably'
 import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
 import { DatabaseHeldError, releaseStorage, type Storage } from './database'
 import { startDemoStandIns } from './demo/startDemoStandIns'
 import { fillLibrary, stopFillingLibrary } from './fillLibrary'
 import { forgetChurchFiles } from './forgetChurchFiles'
-import { needsChurchPc, needsChurchPcInDemo } from './pcOnlyRoutes'
+import {
+  needsChurchPc,
+  needsChurchPcInDemo,
+  needsChurchPcOnPhone,
+} from './pcOnlyRoutes'
 import type {
   BootMessage,
   ConnectMessage,
   ForgetMessage,
   MeshReceiveMessage,
   PrefetchMessage,
+  SendUnsentMessage,
   ServerEvent,
   ShownMessage,
   StartMessage,
@@ -34,8 +40,12 @@ import {
 } from '../../../../../server/src/service/live-sync'
 import { startMixing } from '../../../../../server/src/service/mixing'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
-import { cloudSyncSettled } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
+import {
+  cloudSyncSettled,
+  runCloudSyncCycle,
+} from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
+import { hasPendingChanges } from '../../../../../server/src/service/sync/hasPendingChanges'
 import { stopSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
@@ -57,6 +67,12 @@ const pageShown = new Promise<void>((resolve) => {
   pageIsShown = resolve
 })
 
+/** The routes only the church PC can do, by where this server runs. */
+function refusedRoutes(mode: StartMessage['mode']) {
+  if (mode === 'demo') return needsChurchPcInDemo
+  return mode === 'church' && !isWebApp ? needsChurchPcOnPhone : needsChurchPc
+}
+
 async function start(message: StartMessage): Promise<void> {
   // The browser's other tabs of this database hear what its page hears.
   const tabs = message.tabs ? await serveTabs(message.tabs) : null
@@ -76,7 +92,7 @@ async function start(message: StartMessage): Promise<void> {
     target = workerTarget(
       createFetchHandler(),
       (answer) => answerDurably(booted.storage, answer),
-      isDemo ? needsChurchPcInDemo : needsChurchPc,
+      refusedRoutes(message.mode),
       isDemo ? startDemoStandIns() : undefined,
     )
     session = createTunnelSession(post, target)
@@ -153,6 +169,17 @@ async function stop(): Promise<void> {
   post({ type: 'stopped' })
 }
 
+/**
+ * Sends what was edited here and not sent yet, in a cycle of its own.
+ * Nothing: it is done at once, even while the church's first copy, which
+ * takes a slow phone a minute, is still coming in.
+ */
+async function sendUnsent(): Promise<void> {
+  if (!hasPendingChanges()) return post({ type: 'sent', done: true })
+  const { success } = await runCloudSyncCycle({ waitsItsTurn: true })
+  post({ type: 'sent', done: success })
+}
+
 async function prefetch(): Promise<void> {
   try {
     await prefetchChurchStart()
@@ -171,6 +198,7 @@ self.onmessage = (
     | ForgetMessage
     | PrefetchMessage
     | MeshReceiveMessage
+    | SendUnsentMessage
     | ShownMessage
     | StopMessage
     | string
@@ -183,6 +211,7 @@ self.onmessage = (
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
+  else if (event.data.type === 'sendUnsent') void sendUnsent()
   else if (event.data.type === 'shown') pageIsShown()
   else if (event.data.type === 'stop') void stop()
 }

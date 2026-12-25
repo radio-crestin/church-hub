@@ -9,7 +9,7 @@ import {
 } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
-import { EmptyState } from '~/ui/page'
+import { EmptyState, PageShellContext } from '~/ui/page'
 import { ROUTING_FX_SECTIONS } from './routingFxSections'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixerTag } from '../../mixers/components/MixerTag'
@@ -32,6 +32,23 @@ export function RoutingFxView() {
     ROUTING_FX_SECTIONS.find((candidate) => candidate.key === part) ??
     ROUTING_FX_SECTIONS[0]
   const { Panel } = entry
+  const consoleTag = (
+    <MixerTag kind="console" name={status?.console?.name} showName />
+  )
+  // A phone's section is a page of its own: its top bar has the way back.
+  const shell = isWide
+    ? null
+    : {
+        back: (
+          <BackButton
+            destination={t('sidebar:mixingViews.console')}
+            onClick={() =>
+              navigate({ to: '/mixing', search: { view: 'console' } })
+            }
+            testId="mixing-routing-fx-back"
+          />
+        ),
+      }
 
   return (
     <SettingsShell
@@ -57,34 +74,25 @@ export function RoutingFxView() {
       railLabel={t('routingFx.label')}
       testId="mixing-routing-fx"
     >
-      <div className="mb-4 md:hidden">
-        <BackButton
-          destination={t('sidebar:mixingViews.console')}
-          onClick={() =>
-            navigate({ to: '/mixing', search: { view: 'console' } })
-          }
-          testId="mixing-routing-fx-back"
-          className="-ml-2"
-        />
-      </div>
-      <SettingsSubpage
-        title={t(`routingFx.sections.${entry.key}`)}
-        actions={
-          <MixerTag kind="console" name={status?.console?.name} showName />
-        }
-        testId={`mixing-routing-fx-${entry.key}`}
-      >
-        {isConnected ? (
-          <Panel />
-        ) : (
-          <EmptyState
-            icon={Unplug}
-            title={t('routingFx.offline')}
-            panel
-            testId="mixing-routing-fx-offline"
-          />
-        )}
-      </SettingsSubpage>
+      <PageShellContext.Provider value={shell}>
+        <SettingsSubpage
+          title={t(`routingFx.sections.${entry.key}`)}
+          meta={!isWide && consoleTag}
+          actions={isWide && consoleTag}
+          testId={`mixing-routing-fx-${entry.key}`}
+        >
+          {isConnected ? (
+            <Panel />
+          ) : (
+            <EmptyState
+              icon={Unplug}
+              title={t('routingFx.offline')}
+              panel
+              testId="mixing-routing-fx-offline"
+            />
+          )}
+        </SettingsSubpage>
+      </PageShellContext.Provider>
     </SettingsShell>
   )
 }

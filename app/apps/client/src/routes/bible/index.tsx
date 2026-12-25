@@ -68,6 +68,7 @@ import {
   useCanSeeScreen,
   useClearSlide,
   useNavigateTemporary,
+  useOpenOnScreenItem,
   usePresentationState,
   usePresentTemporaryBible,
   useShowSlide,
@@ -97,7 +98,7 @@ import {
   useScheduleFlatNavigation,
   useSelectedScheduleId,
 } from '~/features/schedules'
-import { useLibraryLoading } from '~/features/sync'
+import { LibraryStuck, useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   SIDE_PANEL_MAX_WIDTH,
@@ -1883,7 +1884,14 @@ function BiblePage() {
     onSelect: handleAddCurrentVerseToProgram,
     testId: 'bible-add-to-schedule',
   }
+  const openOnScreen = verseOnScreen && {
+    itemLabel: `${verseOnScreen.bookName} ${verseOnScreen.chapter}:${verseOnScreen.verseIndex + 1}`,
+    onOpen: handleOpenVerseOnScreen,
+    testId: 'bible-open-on-screen',
+  }
+  const openOnScreenItem = useOpenOnScreenItem(openOnScreen)
   const bibleActionItems: ActionMenuItem[] = [
+    ...(isPhone ? openOnScreenItem : []),
     ...(canAddToProgram ? [addToProgramAction] : []),
     // Panels only form movable columns on a large screen; on a phone they are
     // a plain stack, so there is nothing to rearrange.
@@ -1900,23 +1908,17 @@ function BiblePage() {
                 destination={backDestination}
                 onClick={handleGoBack}
                 escapeGoesBack={keyboardShortcutsEnabled && !isPresentingBible}
-                compactOnPhone
                 testId="bible-back"
               />
             )
           }
           title={bibleLocationName(currentLocation, locationNames)}
-          oneLineOnPhone
           // In the song page's order: what is on screen, the
           // bookmark, the ⋯ menu, then proposing a change.
           actions={
             <>
-              {verseOnScreen && (
-                <OpenOnScreenButton
-                  itemLabel={`${verseOnScreen.bookName} ${verseOnScreen.chapter}:${verseOnScreen.verseIndex + 1}`}
-                  onOpen={handleOpenVerseOnScreen}
-                  testId="bible-open-on-screen"
-                />
+              {openOnScreen && !isPhone && (
+                <OpenOnScreenButton {...openOnScreen} />
               )}
               <HeaderBookmarkButton
                 isBookmarked={isCurrentVerseBookmarked}
@@ -1946,6 +1948,8 @@ function BiblePage() {
               strokeWidth={1}
             />
           </div>
+        ) : libraryLoading.bible && libraryLoading.isStuck ? (
+          <LibraryStuck />
         ) : libraryLoading.bible ? (
           // A browser's first start: the Bible downloads behind the app.
           <div

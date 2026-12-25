@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { InPhoneTopBarContext } from '~/ui/layout/in-phone-top-bar'
 import { MixerPickerPanel } from './MixerPickerPanel'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { consoleTitle } from '../../utils/consoleTitle'
@@ -20,6 +21,8 @@ interface MixerPickerProps {
  */
 export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   const { t } = useTranslation('mixing')
+  // On a phone, the line under the page's name.
+  const inTopBar = useContext(InPhoneTopBarContext)
   const { status } = useMixingConsole()
   const { data: mixers } = useMixers()
   const [isOpen, setIsOpen] = useState(false)
@@ -62,7 +65,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   }, [isOpen])
 
   return (
-    <div ref={rootRef} className="relative min-w-0 max-md:-order-2">
+    <div ref={rootRef} className="relative min-w-0">
       <button
         ref={triggerRef}
         type="button"
@@ -73,16 +76,25 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
         aria-label={t('bar.consoleLabel', { name, state: t(`state.${state}`) })}
         data-testid="mixing-console-badge"
         data-state={state}
-        className="flex h-8 min-w-0 max-w-96 items-center gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:max-w-56"
+        className={`flex min-w-0 items-center focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+          inTopBar
+            ? // The bar's whole height takes the tap, the page's name too.
+              'relative h-4 max-w-full gap-1.5 rounded-sm text-xs text-fg-hint after:absolute after:inset-x-0 after:-top-[31px] after:h-14'
+            : 'h-8 max-w-96 gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover'
+        }`}
       >
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${state === 'connected' ? 'bg-ok' : 'bg-fg-hint'}`}
         />
-        <span className="max-w-48 shrink-0 truncate font-medium max-md:shrink">
+        <span
+          className={
+            inTopBar ? 'truncate' : 'max-w-48 shrink-0 truncate font-medium'
+          }
+        >
           {name}
         </span>
-        {connected?.kind === 'practice' && (
+        {connected?.kind === 'practice' && !inTopBar && (
           <span className="shrink-0 rounded-[5px] bg-field px-1.5 text-xs text-fg-hint">
             {t('bar.practice')}
           </span>

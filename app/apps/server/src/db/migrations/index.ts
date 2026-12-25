@@ -13,6 +13,7 @@ import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addGalleryMediaNames } from './add-gallery-media-names'
+import { addJoinedEdits } from './add-joined-edits'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -57,6 +58,7 @@ import { addScheduleItemMidiRepeated } from './add-schedule-item-midi-repeated'
 import { addScheduleItemSung } from './add-schedule-item-sung'
 import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
+import { addScreenMonitorNames } from './add-screen-monitor-names'
 import { addScreenOpenOnStartup } from './add-screen-open-on-startup'
 import { addScreenShowChords } from './add-screen-show-chords'
 import { addSlideTemplates } from './add-slide-templates'
@@ -326,6 +328,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_screen_monitor',
     'Running add screen monitor_name migration',
     () => addScreenMonitor(rawDb),
+  )
+  // One or more of them (CH-385): monitor_names, a list.
+  runStep(
+    'add_screen_monitor_names',
+    'Turning the screens’ monitor into a list',
+    () => addScreenMonitorNames(rawDb),
   )
 
   // show_chords on screens: chords above the lyrics, per screen. Before
@@ -773,6 +781,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
+  )
+  runStep('add_joined_edits', 'Running add joined edits migration', () =>
+    addJoinedEdits(rawDb),
   )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync

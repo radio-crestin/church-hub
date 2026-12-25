@@ -353,7 +353,8 @@ test('in a very short window the no-mixer button can still be reached', async ({
     const open = page.getByTestId('mixing-open-setup')
     await expect(open).toBeVisible()
     // By the wheel, as a user would: what can't scroll there stays cut off.
-    await page.mouse.move(700, 200)
+    // Clear of the corner where a notification may pop up.
+    await page.mouse.move(500, 200)
     await expect(async () => {
       await page.mouse.wheel(0, 120)
       await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
@@ -456,10 +457,15 @@ test.describe('on a phone', () => {
       await expect(async () => {
         const above = await boxOf(page.getByTestId('mixing-control-bar'))
         const [bar, back] = [await boxOf(tabs), await boxOf(way)]
+        const words = await boxOf(
+          page.getByTestId(`mixing-setup-${section}`).locator('p').first(),
+        )
         expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        // The way back is the first thing under them, not behind them.
-        expect(back.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
-        expect(back.y - bottom(bar), section).toBeLessThanOrEqual(24)
+        // The way back is in the phone's top bar; the page's own words are the
+        // first thing under the tabs, not behind them.
+        expect(bottom(back), section).toBeLessThanOrEqual(above.y)
+        expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
+        expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 10_000 })
     }
   })

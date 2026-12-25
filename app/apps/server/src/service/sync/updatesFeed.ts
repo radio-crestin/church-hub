@@ -5,7 +5,14 @@ export interface SyncUpdateEntry {
   entityType: string
   entityUuid: string
   localId: number | null
-  changeKind: 'added' | 'updated' | 'removed' | 'conflict' | 'rejected'
+  /** `two_versions`: both devices' versions are kept, to choose from. */
+  changeKind:
+    | 'added'
+    | 'updated'
+    | 'removed'
+    | 'conflict'
+    | 'two_versions'
+    | 'rejected'
   title: string
   /** Device the change was made on, when the library file carried it. */
   sourceDevice: string | null

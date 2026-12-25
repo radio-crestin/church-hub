@@ -257,8 +257,8 @@ test.describe("Settings › Screens puts the screen's theme first", () => {
       .filter({ hasText: 'HDMI-1' })
       .click()
     await expect
-      .poll(async () => (await readScreen(request, screen.id)).monitorName)
-      .toBe('HDMI-1')
+      .poll(async () => (await readScreen(request, screen.id)).monitorNames)
+      .toEqual(['HDMI-1'])
     await expect(picker).toContainText('HDMI-1')
   })
 
@@ -308,7 +308,7 @@ test.describe("Settings › Screens puts the screen's theme first", () => {
     await expect(notice).toHaveCount(0)
   })
 
-  test('the theme list and the editor draw a slide once it comes into view', async ({
+  test('the theme list and the editor draw a slide once it comes into view, and the list its others while idle', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 360 })
@@ -321,6 +321,10 @@ test.describe("Settings › Screens puts the screen's theme first", () => {
     await expect(themesDrawn.last()).toHaveText('')
     await themesDrawn.last().scrollIntoViewIfNeeded()
     await expect(themesDrawn.last()).toHaveText(/\S/)
+    // Those skipped over follow while the app is idle, so that scrolling back
+    // to them never waits for a whole row to be drawn.
+    for (const theme of await themesDrawn.all())
+      await expect(theme).toHaveText(/\S/)
     await page.keyboard.press('Escape')
 
     await card.getByTestId('screen-edit-theme').click()

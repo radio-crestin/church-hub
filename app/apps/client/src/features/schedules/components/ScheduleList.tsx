@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useWaitingCounts } from '~/features/program-proposals'
-import { useSyncUpdatesMap } from '~/features/sync'
+import { EmptyLibraryPage, useSyncUpdatesMap } from '~/features/sync'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { ScheduleCard } from './ScheduleCard'
@@ -89,15 +89,17 @@ export function ScheduleList({
           ))}
         </div>
       ) : displaySchedules.length === 0 ? (
-        <EmptyState
-          icon={CalendarDays}
-          title={
-            isSearching
-              ? t('search.noResults', { query: searchQuery })
-              : t('noSchedules')
-          }
-          hint={isSearching ? undefined : t('noSchedulesDescription')}
-        />
+        <EmptyLibraryPage>
+          <EmptyState
+            icon={CalendarDays}
+            title={
+              isSearching
+                ? t('search.noResults', { query: searchQuery })
+                : t('noSchedules')
+            }
+            hint={isSearching ? undefined : t('noSchedulesDescription')}
+          />
+        </EmptyLibraryPage>
       ) : (
         <div className="grid grid-cols-1 gap-3">
           {isSearching && (

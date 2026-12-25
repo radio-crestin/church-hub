@@ -1623,6 +1623,31 @@ export function broadcastMusicState(state: MusicPlayerStateMessage['payload']) {
   }
 }
 
+export type MusicVolumeMessage = {
+  type: 'music_volume'
+  payload: { volume: number }
+}
+
+/**
+ * The music's volume as it moves, on its own: a drag of the slider sends many
+ * and the whole state carries the queue.
+ */
+export function broadcastMusicVolume(volume: number) {
+  const message = JSON.stringify({
+    type: 'music_volume',
+    payload: { volume },
+  } satisfies MusicVolumeMessage)
+
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
 // ============================================================================
 // LIVE TRANSLATION MESSAGE TYPES
 // ============================================================================

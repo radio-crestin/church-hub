@@ -2,12 +2,14 @@ import { Loader2, MonitorUp, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ScreenLinkModal } from '~/features/screen-links'
 import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
+import { FullWindowPage } from '~/ui/layout/FullWindowPage'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
@@ -25,11 +27,9 @@ import {
   useUpsertScreen,
 } from '../../hooks'
 import type { Screen, ScreenType, ScreenWithConfigs } from '../../types'
-import {
-  closeDisplayWindow,
-  getFrontendUrl,
-} from '../../utils/openDisplayWindow'
+import { getFrontendUrl } from '../../utils/openDisplayWindow'
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
+import { closeDisplayWindow } from '../../utils/screenWindows'
 import { ScreenEditor } from '../screen-editor'
 import { SharedThemeNotice } from '../screen-editor/SharedThemeNotice'
 
@@ -202,7 +202,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Full-screen editor mode
   if (editingScreenId && editingScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-app">
+      <FullWindowPage>
         <ScreenEditor
           screen={editingScreen}
           previewOnScreenId={
@@ -218,7 +218,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />
-      </div>
+      </FullWindowPage>
     )
   }
 
@@ -234,7 +234,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
             className="gap-2"
           >
             <Plus size={16} strokeWidth={1.5} />
-            {t('settings:sections.screens.addScreen')}
+            <span className={PHONE_BAR_LABEL}>
+              {t('settings:sections.screens.addScreen')}
+            </span>
           </Button>
         }
       />
@@ -252,9 +254,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
               onExport={() => setExportScreen(selected)}
               onCopyUrl={() => handleCopyUrl(selected)}
               onShowElsewhere={() => setLinkScreen(selected)}
-              // The church PC shares screens: the web app has none to send.
+              // The church PC shares screens: nothing else has one to send.
               onShareLive={
-                isWebApp ? undefined : () => setShareScreen(selected)
+                hasPcTools() ? () => setShareScreen(selected) : undefined
               }
               onDuplicate={() => handleDuplicate(selected)}
               onDelete={() => handleDelete(selected)}
@@ -394,12 +396,12 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           screenName={linkScreen.name}
           onClose={() => setLinkScreen(null)}
           onShareLive={
-            isWebApp
-              ? undefined
-              : () => {
+            hasPcTools()
+              ? () => {
                   setLinkScreen(null)
                   setShareScreen(linkScreen)
                 }
+              : undefined
           }
         />
       )}

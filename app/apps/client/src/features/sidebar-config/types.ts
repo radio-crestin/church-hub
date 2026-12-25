@@ -163,8 +163,9 @@ export interface BuiltInItemDefinition {
   /**
    * Runs on the church PC (its OBS, speakers, audio input): the web app
    * shows it when connected to the PC, else what it needs (PcOnlyPageGate).
+   * `phone`: only the phone app needs the PC for it (isPhoneWithoutPc).
    */
-  pcOnly?: boolean
+  pcOnly?: boolean | 'phone'
 }
 
 /**

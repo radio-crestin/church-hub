@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
 
 import { getAppRuntime } from '~/features/app-runtime/service/appRuntime'
-import { useServerAudioPlayer } from '~/features/music/hooks'
+import { usePlayingTime, useServerAudioPlayer } from '~/features/music/hooks'
 import { sampleHymnUrl } from '~/features/music/sampleHymns'
 
 /** How far the sound may drift from the player's clock before it seeks. */
 const DRIFT_SECONDS = 1.5
+const FADE_STEP_MS = 30
 
 /**
  * A moment of silence (a WAV of 1 ms), played on the visitor's first tap, so
@@ -35,6 +36,7 @@ export function DemoMusicSound() {
  */
 function DemoMusicAudio() {
   const { state } = useServerAudioPlayer()
+  const playingTime = usePlayingTime()
   const audioRef = useRef<HTMLAudioElement>(null)
   const filename = state.currentTrack?.filename
   const src = filename ? sampleHymnUrl(filename) : null
@@ -68,25 +70,36 @@ function DemoMusicAudio() {
       return
     }
     if (audio.getAttribute('src') !== src) audio.src = src
-    if (Math.abs(audio.currentTime - state.currentTime) > DRIFT_SECONDS) {
-      audio.currentTime = state.currentTime
+    if (Math.abs(audio.currentTime - playingTime) > DRIFT_SECONDS) {
+      audio.currentTime = playingTime
     }
-    if (state.isPlaying && audio.paused) {
+    const isHeard = state.isPlaying || state.isStopping
+    if (isHeard && audio.paused) {
       audio.play().catch((error: unknown) => {
         // biome-ignore lint/suspicious/noConsole: why the demo stays silent
         console.warn('[demo-music] The browser did not play the hymn:', error)
       })
-    } else if (!state.isPlaying && !audio.paused) {
+    } else if (!isHeard && !audio.paused) {
       audio.pause()
     }
-  }, [src, state.isPlaying, state.currentTime])
+  }, [src, state.isPlaying, state.isStopping, playingTime])
 
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    audio.volume = Math.min(1, Math.max(0, state.volume / 100))
+    const volume = Math.min(1, Math.max(0, state.volume / 100))
+    audio.volume = volume
     audio.muted = state.isMuted
-  }, [state.volume, state.isMuted])
+    if (!state.isStopping) return
+    // Fades out as the desktop's player does (tauri/src/audio/fader.rs).
+    const startedAt = performance.now()
+    const fading = setInterval(() => {
+      const passed = (performance.now() - startedAt) / 1000
+      const left = Math.max(0, 1 - passed / state.stopFadeSeconds)
+      audio.volume = volume * left * left
+    }, FADE_STEP_MS)
+    return () => clearInterval(fading)
+  }, [state.volume, state.isMuted, state.isStopping, state.stopFadeSeconds])
 
   return <audio ref={audioRef} preload="auto" data-testid="demo-music-sound" />
 }

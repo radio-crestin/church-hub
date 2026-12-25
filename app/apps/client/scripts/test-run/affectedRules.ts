@@ -66,6 +66,20 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // Two devices' edits of one song or program, joined.
+  {
+    files:
+      /^app\/apps\/(server\/src\/(service\/sync\/(join-edits|mergeLibraries|applyRemoteChanges)|routes\/other-versions)|client\/src\/features\/sync\/other-versions)/,
+    specs: /^(joined-edits|phone-without-pc|sync|cloud-sync)\./,
+    addsToNames: true,
+  },
+  // The phone app joined by an invite, with the church computer off and on.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/(phone-(join|accounts|start)|app-runtime|public-app)|server\/src\/service\/cloud-bibles)\//,
+    specs: /^(phone-without-pc|phone-accounts|app-join-by-invite)\./,
+    addsToNames: true,
+  },
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
@@ -108,7 +122,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // A phone's keyboard: the bars it hides and the fields it covers.
   {
     files:
-      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|expected-keyboard-height|raises-keyboard|app-layout)/,
+      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|follow-taps|expected-keyboard-height|raises-keyboard|app-layout)/,
     specs:
       /^phone-(keyboard|live-bar)|chat-composer-pinned|song-text-editor-phone/,
   },
@@ -130,7 +144,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
     specs:
-      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+      /^(back-to-search|reopen-last-page|phone-top-bar|bible-song-layout|instant-pages)\./,
+  },
+  // The bars around every page.
+  {
+    files: /^app\/apps\/client\/src\/ui\/(layout|page)\//,
+    specs:
+      /^(phone-top-bar|phone-tabs-menu|phone-start|bible-song-layout|mobile-songs)\./,
   },
   // What a page opened from the sidebar shows in its first frame.
   {
@@ -141,7 +161,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
-    specs: /web-app-|instant-pages/,
+    specs: /web-app-|instant-pages|phone-without-pc/,
   },
   { files: /^app\/apps\/landing\//, specs: /landing-/ },
   {

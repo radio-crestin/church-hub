@@ -1,4 +1,5 @@
 import type { ScreenBackgroundConfig } from '~/features/presentation/types'
+import type { OtherVersion } from '~/features/sync/other-versions/otherVersions'
 
 export interface ChordMapping {
   wordIndex: number
@@ -123,6 +124,8 @@ export interface SongWithSlides extends Song {
   slides: SongSlide[]
   category: SongCategory | null
   tags: SongTag[]
+  /** Kept when two devices changed the same part (features/sync/other-versions). */
+  otherVersions?: OtherVersion[]
 }
 
 /** A slide as an editor holds it: `id` is a string until the slide is saved. */

@@ -1,8 +1,9 @@
 import { ArrowLeft, ChevronLeft } from 'lucide-react'
+import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsPhone } from '~/hooks/useIsPhone'
 import { KeyboardShortcutBadge } from '../kbd'
+import { InPhoneTopBarContext } from '../layout/in-phone-top-bar'
 
 interface BackButtonProps {
   /**
@@ -13,8 +14,6 @@ interface BackButtonProps {
   onClick: () => void
   /** Shows the Esc keycap: only where Esc goes back too. */
   escapeGoesBack?: boolean
-  /** On a phone, a bare chevron at the title's start, its page only read out. */
-  compactOnPhone?: boolean
   testId?: string
   className?: string
 }
@@ -22,30 +21,30 @@ interface BackButtonProps {
 /**
  * The way back to the parent page, top-left of a page header: an arrow and the
  * page it leads to, read as "Back to …" by screen readers and in its tooltip.
+ * In a phone's top bar it is a bare chevron.
  */
 export function BackButton({
   destination,
   onClick,
   escapeGoesBack,
-  compactOnPhone,
   testId,
   className = '',
 }: BackButtonProps) {
   const { t } = useTranslation('common')
-  const isPhone = useIsPhone()
+  const inPhoneTopBar = useContext(InPhoneTopBarContext)
   const name = destination
     ? t('backButton.to', { name: destination })
     : t('backButton.back')
-  if (compactOnPhone && isPhone) {
+  if (inPhoneTopBar) {
     return (
       <button
         type="button"
         onClick={onClick}
         aria-label={name}
         data-testid={testId}
-        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg transition-colors active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-fg transition-colors active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
       >
-        <ChevronLeft size={24} strokeWidth={1.75} />
+        <ChevronLeft size={24} strokeWidth={1.6} />
       </button>
     )
   }

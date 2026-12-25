@@ -1,7 +1,8 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
 import { NotificationItem } from './NotificationItem'
 import { useNotificationHistory } from '../hooks/useNotificationHistory'
 import { markSeen, useSeen } from '../seenNotifications'
@@ -16,7 +17,7 @@ const POP_UP_MS = 12_000
  */
 export function NotificationPopUp() {
   const { t } = useTranslation('notifications')
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const { notifications, markRead } = useNotificationHistory()
   const seen = useSeen()
 

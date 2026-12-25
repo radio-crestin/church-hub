@@ -60,6 +60,7 @@ import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handleObsSyncPageRoute } from '../routes/obs-sync-page'
+import { handleOtherVersionsRoutes } from '../routes/other-versions'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
 import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
@@ -364,6 +365,7 @@ import {
   upsertTag,
   validateCategoryInput,
   validateSongBackground,
+  warmUpLibraryVersionIndex,
 } from '../service/songs'
 import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
@@ -380,6 +382,7 @@ import {
   signOutUserDevices,
   upsertSyncConfig,
 } from '../service/sync'
+import { keptVersionsOf } from '../service/sync/join-edits'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
@@ -3099,9 +3102,15 @@ export function createFetchHandler(): (
       prepareScheduleMidi(schedule.items)
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: schedule }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: {
+              ...schedule,
+              otherVersions: keptVersionsOf('schedule', id),
+            },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -3595,6 +3604,23 @@ export function createFetchHandler(): (
               status: 400,
               headers: { 'Content-Type': 'application/json' },
             }),
+          )
+        }
+
+        const { monitorNames } = body
+        if (
+          monitorNames !== undefined &&
+          !(
+            Array.isArray(monitorNames) &&
+            monitorNames.every((name) => typeof name === 'string' && name)
+          )
+        ) {
+          return handleCors(
+            req,
+            new Response(
+              JSON.stringify({ error: 'monitorNames must be a list of names' }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } },
+            ),
           )
         }
 
@@ -5104,9 +5130,12 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: song }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: { ...song, otherVersions: keptVersionsOf('song', id) },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -5384,6 +5413,7 @@ export function createFetchHandler(): (
           )
         }
 
+        await warmUpLibraryVersionIndex()
         const results = matchCandidatesAgainstLibrary(body.candidates)
 
         return handleCors(
@@ -5742,6 +5772,7 @@ export function createFetchHandler(): (
       const songId = parseInt(similarMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '5', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 5))
+      await warmUpLibraryVersionIndex()
       const suggestions = getSimilarSongs(songId, limit)
 
       return handleCors(
@@ -5765,6 +5796,7 @@ export function createFetchHandler(): (
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '8', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 8))
 
+      await warmUpLibraryVersionIndex()
       return handleCors(
         req,
         new Response(
@@ -8204,6 +8236,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (songHistoryResponse) return songHistoryResponse
+
+    // The versions kept of a song or program two devices changed
+    const otherVersionsResponse = await handleOtherVersionsRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (otherVersionsResponse) return otherVersionsResponse
 
     // Each user's own chord versions of a song, and their picks
     const chordVersionResponse = await handleChordVersionRoutes(

@@ -219,6 +219,14 @@ test.describe('Mixing: the Sunday playbooks', () => {
     await expect(page).toHaveURL(/view=agents/)
     await expect(notice).toHaveCount(0)
 
+    // So does Answer over another chat, on the same page.
+    await page.evaluate(() =>
+      localStorage.setItem('church-hub-terminal-selected', 'another'),
+    )
+    await page.reload()
+    await notice.getByTestId('mixing-agent-waiting-answer').click()
+    await expect(notice).toHaveCount(0)
+
     // My own words answer it; they go to the agent as my next message.
     await card
       .getByTestId('mixing-conversation-own-answer')

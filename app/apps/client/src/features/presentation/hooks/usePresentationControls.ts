@@ -286,6 +286,7 @@ export function useClearTemporaryContent() {
 
 export function usePresentTemporaryAnnouncement() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporaryAnnouncement,
@@ -296,11 +297,13 @@ export function usePresentTemporaryAnnouncement() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
 export function usePresentTemporaryBiblePassage() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporaryBiblePassage,
@@ -311,11 +314,13 @@ export function usePresentTemporaryBiblePassage() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
 export function usePresentTemporaryVerseteTineri() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporaryVerseteTineri,
@@ -326,11 +331,13 @@ export function usePresentTemporaryVerseteTineri() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
 export function usePresentTemporaryScene() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporaryScene,
@@ -341,6 +348,7 @@ export function usePresentTemporaryScene() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 

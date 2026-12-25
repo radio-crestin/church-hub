@@ -43,7 +43,7 @@ export const mediaOpenApiPaths = {
     post: {
       summary: 'Put a file in the church’s media',
       description:
-        'Any device holding displays.edit (the church server holds all). The file goes to the church’s secret prefix as media/<sha256>, one object per content, listed by id in media/index.json. Already there: listed at once ({ media }). Otherwise: a presigned PUT of exactly that file ({ upload }); after the PUT, call again with the same body, and the stored object is checked (length, type, first bytes) and listed. Only the church server names its files (id); any other device gets a new id. Types: JPEG, PNG, WebP, GIF, MP4, WebM. Limits: 50 MiB per image, SYNC_MEDIA_MAX_FILE_BYTES per video (default 512 MiB), SYNC_MEDIA_MAX_BYTES per church (default 2 GiB, each content counted once).',
+        'Any device holding displays.edit (the church server holds all). The file goes to the church’s secret prefix as media/<sha256>, one object per content, listed by id in media/index.json. Already there: listed at once ({ media }). Otherwise: a presigned PUT of exactly that file ({ upload }), to a private place outside that prefix; after the PUT, call again with the same body, and the stored object is checked (length, type, first bytes), moved into the media and listed. Only the church server names its files (id); any other device gets a new id. Types: JPEG, PNG, WebP, GIF, MP4, WebM. Limits: 50 MiB per image, SYNC_MEDIA_MAX_FILE_BYTES per video (default 512 MiB), SYNC_MEDIA_MAX_BYTES per church (default 2 GiB, each content counted once).',
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       requestBody: {

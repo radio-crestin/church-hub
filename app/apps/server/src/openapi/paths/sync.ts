@@ -56,9 +56,16 @@ const syncUpdateEntrySchema = {
     },
     changeKind: {
       type: 'string',
-      enum: ['added', 'updated', 'removed', 'conflict', 'rejected'],
+      enum: [
+        'added',
+        'updated',
+        'removed',
+        'conflict',
+        'two_versions',
+        'rejected',
+      ],
       description:
-        'conflict: a local edit lost to a newer one; rejected: a local change the sync service refused (its author lacks the permission), put back as the church has it.',
+        'conflict: a local edit lost to a newer one; two_versions: the same part was changed on two devices, the newest shows and the other is kept (`otherVersions`); rejected: a local change the sync service refused (its author lacks the permission), put back as the church has it.',
     },
     title: { type: 'string' },
     sourceDevice: {
@@ -106,6 +113,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       church: { type: 'boolean' },
                       songs: { type: 'boolean' },
                       bible: { type: 'boolean' },
+                      isStuck: {
+                        type: 'boolean',
+                        description:
+                          'The last try got nowhere (no internet); it is tried again by itself.',
+                      },
                     },
                   },
                 },
@@ -607,7 +619,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       readUrl: {
                         type: 'string',
                         description:
-                          'Public, unlisted bucket path the library is read from.',
+                          'Unlisted bucket path the whole library is read from; told to this computer only.',
                       },
                     },
                   },
@@ -798,7 +810,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       deviceId: { type: 'string' },
                       token: { type: 'string' },
                       churchId: { type: 'string' },
-                      readUrl: { type: 'string' },
+                      readUrl: {
+                        type: 'string',
+                        description:
+                          'The church’s own read path; told to this computer only.',
+                      },
                       joinUrl: {
                         type: 'string',
                         description:
@@ -836,7 +852,8 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       ],
       responses: {
         '200': {
-          description: 'Revoked; the new read path',
+          description:
+            'Revoked; the church’s new read path (told to this computer only)',
           content: {
             'application/json': {
               schema: {

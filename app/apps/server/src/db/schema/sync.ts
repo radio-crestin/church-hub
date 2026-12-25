@@ -189,6 +189,8 @@ export const cloudSync = sqliteTable('cloud_sync', {
   serverToken: text('server_token').notNull(),
   seq: integer('seq').notNull().default(0),
   headEtag: text('head_etag'),
+  /** What its user may read of the church, as head.json last named it (null: the PC, or not read yet). */
+  readView: text('read_view'),
   /** The Google account owning the church (T-172); null for a guest church. */
   ownerEmail: text('owner_email'),
   /** The church's profile as its owner set it (null: not named yet). */
@@ -198,6 +200,8 @@ export const cloudSync = sqliteTable('cloud_sync', {
   churchCountry: text('church_country'),
   /** Its public page's address: `<web app>/<slug>`. */
   churchSlug: text('church_slug'),
+  /** The address the service gave it, named or not, for the links this PC makes (null: not heard yet). */
+  churchAddress: text('church_address'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -218,6 +222,36 @@ export const syncVersions = sqliteTable(
     entityUuid: text('entity_uuid').notNull(),
     version: integer('version').notNull(),
     deleted: integer('deleted', { mode: 'boolean' }).notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)
+
+/**
+ * How a song or program was before its first edit here not yet sent, as
+ * the JSON of its library row: what both sides started from when another
+ * device changed it too (service/sync/join-edits). Written by triggers
+ * (add-joined-edits).
+ */
+export const syncEditBases = sqliteTable(
+  'sync_edit_bases',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    data: text('data').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)
+
+/**
+ * The versions kept with a song or program whose same part two devices
+ * changed (join-edits' OtherVersion, a JSON list): synced with the row.
+ */
+export const syncOtherVersions = sqliteTable(
+  'sync_other_versions',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    versions: text('versions').notNull(),
   },
   (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
 )

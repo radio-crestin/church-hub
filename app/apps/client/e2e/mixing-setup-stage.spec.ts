@@ -272,10 +272,8 @@ test.describe('Mixing setup: stage', () => {
     const { keys } = await sharedChannel(request, created)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/mixing?view=settings&section=stage')
-    const header = page
-      .getByTestId('mixing-setup-stage')
-      .getByTestId('page-header')
-    const line = await header.locator('p').boundingBox()
+    const about = page.getByTestId('mixing-setup-stage').locator('p').first()
+    const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-stage-add-mic').boundingBox()
     if (!line || !add) throw new Error('nothing drawn')
     expect(add.y).toBeGreaterThanOrEqual(line.y + line.height)

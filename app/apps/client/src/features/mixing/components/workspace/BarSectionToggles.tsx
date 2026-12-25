@@ -1,11 +1,9 @@
-import { ListFilter, VolumeX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { BarIconButton } from './BarIconButton'
+import { SECTION_ICONS } from './barIcons'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { BAR_SECTIONS, barSectionsSetting } from '../../utils/mixingSettings'
-
-const ICONS = { muteGroups: VolumeX, spill: ListFilter }
 
 /** Show or hide the Mixer view's mute groups and Spill buttons in the bar, beside the panes' toggles. */
 export function BarSectionToggles() {
@@ -14,7 +12,7 @@ export function BarSectionToggles() {
   return (
     <>
       {BAR_SECTIONS.map((section) => {
-        const Icon = ICONS[section]
+        const Icon = SECTION_ICONS[section]
         return (
           <BarIconButton
             key={section}

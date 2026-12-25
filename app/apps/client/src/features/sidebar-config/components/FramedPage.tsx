@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import type { CustomPageMenuItem } from '../types'
 import { frameSandbox } from '../utils/frameSandbox'
@@ -25,7 +26,7 @@ export function FramedPage({ page, openLabel, onOpen }: FramedPageProps) {
             className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >
             <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-            {openLabel}
+            <span className={PHONE_BAR_LABEL}>{openLabel}</span>
           </button>
         }
       />

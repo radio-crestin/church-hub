@@ -2,13 +2,15 @@ import { Eraser, EyeOff, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ShareButton } from '~/features/shared-links'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
 import { ContentTypeButton } from './ContentTypeButton'
 import { ControlRoomClock } from './ControlRoomClock'
+import { ControlRoomPhoneMenu } from './ControlRoomPhoneMenu'
 import { LivePreview } from './LivePreview'
 import { OpenScreenMenu } from './OpenScreenMenu'
 import { PhoneSlideControls } from './PhoneSlideControls'
@@ -55,6 +57,7 @@ export function ControlRoom({
   const { t } = useTranslation(['presentation', 'common'])
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
   const isPhone = !useMediaQuery('(min-width: 1024px)')
+  const hasPhoneTopBar = useIsPhone()
   const { goNext, goPrev, isMoving } = useMoveLive(liveProgram)
   // Who only follows the screens (Worship team) sees them without controls.
   const canPresent = useCanPresent()
@@ -94,14 +97,21 @@ export function ControlRoom({
     <div className="flex flex-col h-full gap-4">
       <PageHeader
         title={t('presentation:controlRoom.title')}
-        // Sharing a screen is the church PC's: the web app can't capture or
+        // Sharing a screen is the church PC's: nothing else can capture or
         // send one
         actions={
-          <div className="flex items-center gap-2">
-            <OpenScreenMenu />
-            {!isWebApp && <ShareButton testId="control-room-share-live" />}
-            {!isWebApp && canPresent && <ScreenShareButton />}
-          </div>
+          hasPhoneTopBar ? (
+            <>
+              <OpenScreenMenu />
+              {hasPcTools() && <ControlRoomPhoneMenu />}
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <OpenScreenMenu />
+              {hasPcTools() && <ShareButton testId="control-room-share-live" />}
+              {hasPcTools() && canPresent && <ScreenShareButton />}
+            </div>
+          )
         }
       />
 

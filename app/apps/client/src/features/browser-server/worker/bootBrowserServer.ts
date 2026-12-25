@@ -1,3 +1,4 @@
+import { addDeviceAccount } from './addDeviceAccount'
 import {
   hasDatabaseFile,
   openDatabaseFile,
@@ -6,7 +7,7 @@ import {
   saveToFile,
   useDatabaseFile,
 } from './database'
-import { BIBLE_FIXTURES } from './fillLibrary'
+import { BIBLE_TOPICS } from './fillBible'
 import { markSongLibraryPending, setSongLibraryWrite } from './fillSongLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
 import { adoptLegacyDatabase } from './legacyPool'
@@ -26,9 +27,13 @@ import { initializeDatabase } from '../../../../../server/src/db'
 import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildStaleSearchIndexes'
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
-import { updateCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
+import {
+  getCloudIdentity,
+  updateCloudIdentity,
+} from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { setFirstReadApply } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
+import { updateDeviceName } from '../../../../../server/src/service/sync/syncStateStore'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
 /**
@@ -38,8 +43,11 @@ import { setBootReady } from '../../../../../server/src/utils/bootState'
  */
 const GUEST_FIXTURES = [FIRST_SONGS]
 
-/** Downloads what a church's first start reads (its seed fixtures) ahead of it. */
-export const prefetchChurchStart = () => prefetchFixtures(BIBLE_FIXTURES)
+/**
+ * Downloads what a church's first start reads (its seed fixtures) ahead of
+ * it; its Bibles are its own, read once it is known (fillBible).
+ */
+export const prefetchChurchStart = () => prefetchFixtures([BIBLE_TOPICS])
 
 function databaseFile(start: StartMessage): string {
   return start.mode === 'church'
@@ -56,6 +64,25 @@ function databaseFile(start: StartMessage): string {
  */
 const opensBeforeSync = (church: ChurchConnection) =>
   Boolean(church.account) && !church.founded
+
+/**
+ * Signs the kept database in with the device it starts for. Joined again
+ * with a new link, or as another of the church's people, it is another
+ * device: it reads the church at its own address, whole again and with its
+ * own user's rights (a view no head names), whom the page signs in before
+ * that read brings their row.
+ */
+async function signInOnChurch(church: ChurchConnection): Promise<void> {
+  const before = await getCloudIdentity()
+  const { deviceId, token: serverToken, readUrl, account } = church
+  const isAnotherDevice = before?.deviceId !== deviceId
+  await updateCloudIdentity({
+    serverToken,
+    deviceId,
+    ...(isAnotherDevice && { readUrl, headEtag: null, readView: '' }),
+  })
+  if (isAnotherDevice && account) addDeviceAccount(account)
+}
 
 /**
  * Starts the server's database in this browser: opens it from OPFS (where
@@ -86,13 +113,7 @@ export async function bootBrowserServer(
   if (opened) {
     // A new PC's seeds are none of the church's: never added, never sent.
     if (opened.before) dropReseededRows(opened.before)
-    if (start.mode === 'church') {
-      // Joined again with a new link: its token from now on.
-      await updateCloudIdentity({
-        serverToken: start.church.token,
-        deviceId: start.church.deviceId,
-      })
-    }
+    if (start.mode === 'church') await signInOnChurch(start.church)
   } else {
     useDatabaseFile(storage, null)
     if (start.mode !== 'church') await loadFixtures(GUEST_FIXTURES)
@@ -119,6 +140,10 @@ export async function bootBrowserServer(
   }
 
   rebuildStaleSearchIndexes()
+  // A browser has no hostname: its versions are told by whose they are.
+  if (start.mode === 'church' && start.church.account) {
+    updateDeviceName(start.church.account.user.name)
+  }
   // A church's slide outlives a reload: the live stream brings it up to date.
   if (start.mode === 'church') stopStalePresentation()
   // A guest's stops with a new start, not when a tab takes the server over.

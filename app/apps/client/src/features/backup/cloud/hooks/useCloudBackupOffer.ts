@@ -6,13 +6,13 @@ import { useCloudBackupStatus } from './useCloudBackupQueries'
 
 /**
  * Whether to offer the cloud backups (CloudBackupOffer): this computer can
- * have them and isn't signed in to them. A sign-in while they are offered
- * is confirmed, and `onSignedIn` called.
+ * have them and isn't signed in to them; `isPending` until that is known. A
+ * sign-in while they are offered is confirmed, and `onSignedIn` called.
  */
 export function useCloudBackupOffer(enabled: boolean, onSignedIn: () => void) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
-  const { data: status } = useCloudBackupStatus(enabled)
+  const { data: status, isLoading } = useCloudBackupStatus(enabled)
   const isOffered = enabled && status?.available === true && !status.signedIn
   const isSignedIn = status?.signedIn === true
   const wasOffered = useRef(false)
@@ -25,5 +25,5 @@ export function useCloudBackupOffer(enabled: boolean, onSignedIn: () => void) {
     onSignedIn()
   }, [isOffered, isSignedIn, onSignedIn, showToast, t])
 
-  return isOffered
+  return { isOffered, isPending: isLoading }
 }
