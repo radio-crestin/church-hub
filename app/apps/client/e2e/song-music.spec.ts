@@ -630,10 +630,11 @@ test('a presentation keeps its MIDI and verse times, and can take the song’s f
     await expect(times).toHaveText('Verses synced to the music')
     await repeats.click()
     await expect(repeats).not.toBeChecked()
-    await expect(times).toHaveText('Verses spaced evenly across the music')
+    await expect(times).toHaveText('Verse times found in the music')
+    // The file holds the three verses: they stay where they are sung.
     expect(await midiOf()).toMatchObject({
       repeatsVerses: false,
-      verseTimes: null,
+      verseTimes: [0, 2, 7],
     })
     await repeats.click()
     await expect(repeats).toBeChecked()
@@ -703,6 +704,14 @@ test('a tune plays again until the last verse, or just once', async ({
 
   await page.goto('/music')
   await page.getByRole('button', { name: /E2E MIDI/ }).click()
+  // The queue and the switch are the server's: an earlier test may have left
+  // tracks that would play on after this one, or a failed try the switch off.
+  await hymnRow.click()
+  await repeats.waitFor()
+  if (!(await repeats.isChecked())) await repeats.click()
+  await expect(repeats).toBeChecked()
+  await page.getByTestId('music-clear-queue').click()
+  await expect(page.getByTestId('music-queue-item')).toHaveCount(0)
   await test.step('turned off as the second verse plays, it ends with its refrain', async () => {
     const seen = await slidesOf(async (slide) => {
       if (slide === 1) {
