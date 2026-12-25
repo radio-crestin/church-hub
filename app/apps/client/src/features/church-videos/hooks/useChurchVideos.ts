@@ -17,19 +17,30 @@ import {
 /** Read again when a livestream starts, ends or gets its address (applyLivestreamMessage). */
 export const CHURCH_VIDEOS_KEY = ['church-videos'] as const
 
-/** The church isn't on Church Hub Cloud, so nothing of it is on the hub. */
-const isCloudOff = (error: Error | null) => error?.message === 'cloud_sync_off'
+/**
+ * A page of the church's videos; null while the church isn't on Church Hub
+ * Cloud, so nothing of it is on the hub: an answer to keep, not a failure.
+ */
+async function readVideos(before?: number): Promise<ChurchVideos | null> {
+  try {
+    return await getChurchVideos(before)
+  } catch (error) {
+    if ((error as Error).message === 'cloud_sync_off') return null
+    throw error
+  }
+}
+
+const videosOf = (pages: (ChurchVideos | null)[]) =>
+  pages.flatMap((page) => page?.videos ?? [])
 
 export const churchVideosQuery = () =>
   infiniteQueryOptions({
     queryKey: CHURCH_VIDEOS_KEY,
-    queryFn: ({ pageParam }) => getChurchVideos(pageParam),
+    queryFn: ({ pageParam }) => readVideos(pageParam),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last, all) =>
-      last.hasOlder
-        ? all.flatMap(({ videos }) => videos).at(-1)?.startedAt
-        : undefined,
-    retry: (failures, error) => failures < 2 && !isCloudOff(error),
+      last?.hasOlder ? videosOf(all).at(-1)?.startedAt : undefined,
+    retry: 2,
   })
 
 /** The church's videos on the hub, its secret page and its storage request. */
@@ -37,19 +48,17 @@ export function useChurchVideos() {
   const { data, error, isPending, ...older } = useInfiniteQuery(
     churchVideosQuery(),
   )
+  const newest = data?.pages[0]
   return {
-    videos: data && {
-      ...data.pages[0],
-      videos: data.pages.flatMap(({ videos }) => videos),
-    },
+    videos: newest ? { ...newest, videos: videosOf(data.pages) } : undefined,
     older: older.hasNextPage && {
       show: () => void older.fetchNextPage(),
       isLoading: older.isFetchingNextPage,
       hasFailed: older.isFetchNextPageError,
     },
     isPending,
-    cloudOff: isCloudOff(error),
-    error: data || isCloudOff(error) ? null : error,
+    cloudOff: newest === null,
+    error: data ? null : error,
   }
 }
 
@@ -62,7 +71,7 @@ export function useChurchVideoActions() {
       (data) =>
         data && {
           ...data,
-          pages: data.pages.map((page) => ({ ...page, ...update(page) })),
+          pages: data.pages.map((page) => page && { ...page, ...update(page) }),
         },
     )
   return {
