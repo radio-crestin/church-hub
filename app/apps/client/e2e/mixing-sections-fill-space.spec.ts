@@ -357,7 +357,8 @@ test('in a very short window the no-mixer button can still be reached', async ({
     const open = page.getByTestId('mixing-open-setup')
     await expect(open).toBeVisible()
     // By the wheel, as a user would: what can't scroll there stays cut off.
-    await page.mouse.move(700, 200)
+    // Clear of the corner where a notification may pop up.
+    await page.mouse.move(500, 200)
     await expect(async () => {
       await page.mouse.wheel(0, 120)
       await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })

@@ -155,6 +155,8 @@ export interface ServerPlayerState extends MusicSettings {
   queue: QueueItemSummary[]
   /** 'play_failed': the computer could not play the current track. */
   error: 'play_failed' | null
+  /** When a track was last counted as played: the lists' play counts are then out of date. */
+  playCountedAt: number
   updatedAt: number
 }
 

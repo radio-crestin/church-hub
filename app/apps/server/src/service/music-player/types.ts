@@ -63,6 +63,8 @@ export interface MusicPlayerState extends MusicSettings {
   queue: QueueItemSummary[]
   /** PLAY_FAILED: the audio server could not play the current track. */
   error: typeof PLAY_FAILED | null
+  /** When a track was last counted as played (epoch ms): the lists' play counts are then out of date. */
+  playCountedAt: number
   updatedAt: number
 }
 

@@ -86,7 +86,8 @@ let changedSongs: Set<number> | null = null
 
 /**
  * The index, built on first use (or at start-up) and kept up to date. A
- * first use during the warm-up reads only the songs it has not reached yet.
+ * first use during the warm-up reads only the songs it has not reached yet,
+ * all at once: a request waits for `awaitLibraryVersionIndex` first.
  */
 export function getLibraryVersionIndex(): LibraryVersionIndex {
   if (cached) return cached

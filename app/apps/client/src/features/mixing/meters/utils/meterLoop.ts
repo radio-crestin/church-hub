@@ -5,31 +5,64 @@ const SETTLE_MS = BALLISTICS_SETTLE_MS + 250
 
 type Draw = (now: number) => void
 
+/**
+ * How long the loop waits after it drew bars: on most displays they are then
+ * drawn on every second frame, 30 times a second. The consoles send levels 20
+ * times a second and the bars ease between them, so more frames look the same
+ * and cost twice as much: a mixer has a hundred meters.
+ */
+const BAR_WAIT_MS = 20
+
 const draws = new Set<Draw>()
+const barDraws = new Set<Draw>()
+let barsDrawn = 0
+let wait = 0
 let frame = 0
 let lastWake = 0
 
 function tick(now: number): void {
+  frame = 0
   for (const draw of draws) draw(now)
-  const settling = now - lastWake < SETTLE_MS
-  frame = draws.size > 0 && settling ? requestAnimationFrame(tick) : 0
+  if (now - barsDrawn > BAR_WAIT_MS) {
+    barsDrawn = now
+    for (const draw of barDraws) draw(now)
+  }
+  if (now - lastWake >= SETTLE_MS) return
+  // Only bars: no frame is asked for until they are due, so the page rests.
+  if (draws.size > 0) requestFrame()
+  else if (barDraws.size > 0)
+    wait = window.setTimeout(requestFrame, BAR_WAIT_MS)
+}
+
+function requestFrame(): void {
+  clearTimeout(wait)
+  wait = 0
+  if (!frame) frame = requestAnimationFrame(tick)
 }
 
 /**
- * One animation loop for every meter on the page, at the display's frame
- * rate. It runs only while frames arrive (and a few seconds after, while
- * meters fall back), never idle.
+ * One animation loop for every meter on the page. It runs only while frames
+ * arrive (and a few seconds after, while meters fall back), never idle.
  */
 export function wakeMeterLoop(): void {
   lastWake = performance.now()
-  if (!frame && draws.size > 0) frame = requestAnimationFrame(tick)
+  if (!wait && (draws.size > 0 || barDraws.size > 0)) requestFrame()
 }
 
-/** Draws on every frame of the loop; returns the unsubscribe. */
+/** Draws on every frame the display shows; returns the unsubscribe. */
 export function addMeterDraw(draw: Draw): () => void {
-  draws.add(draw)
-  if (!frame) frame = requestAnimationFrame(tick)
+  return addDraw(draws, draw)
+}
+
+/** Draws when bars are due (BAR_WAIT_MS); returns the unsubscribe. */
+export function addBarDraw(draw: Draw): () => void {
+  return addDraw(barDraws, draw)
+}
+
+function addDraw(to: Set<Draw>, draw: Draw): () => void {
+  to.add(draw)
+  requestFrame()
   return () => {
-    draws.delete(draw)
+    to.delete(draw)
   }
 }

@@ -1,6 +1,7 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
+import { usePathname } from '~/hooks/usePathname'
 import { useKioskSettings } from '../../features/kiosk'
 import { hideAllCustomPageWebviews } from '../../features/sidebar-config'
 import { useOpenSongsSection } from '../../features/songs/hooks'
@@ -17,7 +18,7 @@ const isPlainClick = (e?: React.MouseEvent<HTMLAnchorElement>) =>
  * chapter or program last open there.
  */
 export function useSidebarItemClick() {
-  const location = useLocation()
+  const pathname = usePathname()
   const navigate = useNavigate()
   const { data: kioskSettings } = useKioskSettings()
   const openSongsSection = useOpenSongsSection()
@@ -32,7 +33,7 @@ export function useSidebarItemClick() {
       if (
         destinationPath === '/songs' &&
         isPlainClick(e) &&
-        openSongsSection(location.pathname)
+        openSongsSection(pathname)
       ) {
         e?.preventDefault()
         return
@@ -49,6 +50,6 @@ export function useSidebarItemClick() {
         }
       }
     },
-    [kioskSettings, navigate, openSongsSection, location.pathname],
+    [kioskSettings, navigate, openSongsSection, pathname],
   )
 }

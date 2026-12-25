@@ -62,6 +62,37 @@ test('the page draws its thumbnails from small stills, never the files; a broken
   expect(files).toEqual([])
 })
 
+test('a thumbnail once loaded stays one picture, however often the page is opened again', async ({
+  page,
+  request,
+}) => {
+  const media = await uploadMedia(
+    request,
+    largePhoto(20),
+    'image/jpeg',
+    'large.jpg',
+  )
+  await page.goto('/gallery')
+  const still = card(page, media).getByTestId('background-media-still')
+  await expect(still).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
+  const picture = await still.evaluate(
+    (image) => (image as HTMLImageElement).src,
+  )
+
+  await page.locator('aside a[href="/songs"]').first().click()
+  await expect(still).toHaveCount(0)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('HeapProfiler.collectGarbage')
+
+  // Were it let go of, each visit would decode and keep another copy of it.
+  const isStillLoaded = await page.evaluate((src) => {
+    const again = new Image()
+    again.src = src
+    return again.complete
+  }, picture)
+  expect(isStillLoaded).toBe(true)
+})
+
 test('the gallery says it is loading; when the church PC doesn’t answer it says so, and Try again brings the list', async ({
   page,
 }) => {

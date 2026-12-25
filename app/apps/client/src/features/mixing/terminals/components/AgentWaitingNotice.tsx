@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
 import { MixerTag } from '../../mixers/components/MixerTag'
-import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
+import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
+import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
 import { useTerminals } from '../hooks/useTerminals'
 import { openTerminal } from '../openTerminal'
 
@@ -21,13 +22,13 @@ export function AgentWaitingNotice() {
   const { hasAnyPermission } = usePermissions()
   const canWatch = hasAnyPermission(TERMINAL_VIEW_PERMISSIONS)
   const list = useTerminals(canWatch)
-  const location = useLocation()
   const navigate = useNavigate()
   const [later, setLater] = useState<string[]>([])
-  const onAgents =
-    location.pathname === '/mixing' &&
-    (location.search as { view?: string }).view === 'agents'
-  const shown = localStorage.getItem(SELECTED_TERMINAL_KEY)
+  const onAgents = useLocation({
+    select: ({ pathname, search }) =>
+      pathname === '/mixing' && (search as { view?: string }).view === 'agents',
+  })
+  const shown = useSelectedTerminal()
   const terminal = (list.data?.terminals ?? [])
     .filter(
       (candidate) =>

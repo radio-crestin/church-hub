@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { getAppRuntime } from '~/features/app-runtime/service/appRuntime'
-import { useServerAudioPlayer } from '~/features/music/hooks'
+import { usePlayingTime, useServerAudioPlayer } from '~/features/music/hooks'
 import { sampleHymnUrl } from '~/features/music/sampleHymns'
 
 /** How far the sound may drift from the player's clock before it seeks. */
@@ -36,6 +36,7 @@ export function DemoMusicSound() {
  */
 function DemoMusicAudio() {
   const { state } = useServerAudioPlayer()
+  const playingTime = usePlayingTime()
   const audioRef = useRef<HTMLAudioElement>(null)
   const filename = state.currentTrack?.filename
   const src = filename ? sampleHymnUrl(filename) : null
@@ -69,8 +70,8 @@ function DemoMusicAudio() {
       return
     }
     if (audio.getAttribute('src') !== src) audio.src = src
-    if (Math.abs(audio.currentTime - state.currentTime) > DRIFT_SECONDS) {
-      audio.currentTime = state.currentTime
+    if (Math.abs(audio.currentTime - playingTime) > DRIFT_SECONDS) {
+      audio.currentTime = playingTime
     }
     const isHeard = state.isPlaying || state.isStopping
     if (isHeard && audio.paused) {
@@ -81,7 +82,7 @@ function DemoMusicAudio() {
     } else if (!isHeard && !audio.paused) {
       audio.pause()
     }
-  }, [src, state.isPlaying, state.isStopping, state.currentTime])
+  }, [src, state.isPlaying, state.isStopping, playingTime])
 
   useEffect(() => {
     const audio = audioRef.current
