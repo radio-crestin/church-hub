@@ -12,6 +12,7 @@ export {
   type OwnerSignInIntent,
   signOutOfChurchHubCloud,
 } from './cloud/service'
+export { EmptyLibraryPage } from './components/EmptyLibraryPage'
 export { LibraryLoadingIndicator } from './components/LibraryLoadingIndicator'
 export { LibraryStuck } from './components/LibraryStuck'
 export { SyncSettingsSection } from './components/SyncSettingsSection'

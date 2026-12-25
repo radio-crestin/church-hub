@@ -10,6 +10,7 @@ import {
   type BackgroundMedia,
   MediaProblemError,
 } from '~/features/background-media/service'
+import { EmptyLibraryPage } from '~/features/sync'
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { useHasPermission } from '~/ui/PermissionGate'
@@ -114,12 +115,14 @@ export function GalleryPage() {
 
     if (items.length === 0) {
       return (
-        <EmptyState
-          icon={Images}
-          title={t(`empty.${filter}`)}
-          hint={t('empty.hint')}
-          testId="gallery-empty"
-        />
+        <EmptyLibraryPage>
+          <EmptyState
+            icon={Images}
+            title={t(`empty.${filter}`)}
+            hint={t('empty.hint')}
+            testId="gallery-empty"
+          />
+        </EmptyLibraryPage>
       )
     }
 

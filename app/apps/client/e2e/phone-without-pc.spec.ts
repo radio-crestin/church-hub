@@ -258,6 +258,8 @@ test.describe
     let deviceId = ''
     /** Another person's: they may edit the programs. */
     let leaderInvite = ''
+    /** Of someone who may open every page of the church's library. */
+    let readerInvite = ''
     let program = { id: 0, uuid: '' }
     let phone: BrowserContext
     let app: Page
@@ -355,6 +357,25 @@ test.describe
         ),
       )
       leaderInvite = `${HUB}${leaderUrl.pathname}${leaderUrl.hash}`
+      const reader = await api.post('/api/users', {
+        data: {
+          name: 'E2E Reader',
+          permissions: [
+            'songs.view',
+            'bible.view',
+            'programs.view',
+            'displays.view',
+          ],
+        },
+      })
+      const readerUrl = new URL(
+        await mintDevice(
+          api,
+          (await reader.json()).data.user.id,
+          'E2E reader phone',
+        ),
+      )
+      readerInvite = `${HUB}${readerUrl.pathname}${readerUrl.hash}`
       await syncPc(api)
       const get = async (path: string) =>
         (await (await api.get(path)).json()).data
@@ -927,9 +948,9 @@ test.describe
       const stuck = newApp.getByTestId('library-stuck')
       try {
         isLibraryCut = true
-        await tapAppLink(newApp, invite)
+        await tapAppLink(newApp, readerInvite)
         await expectRuntime(newApp, 'browser')
-        for (const page of ['/bible', '/songs']) {
+        for (const page of ['/bible', '/schedules', '/gallery', '/songs']) {
           await newApp.goto(page)
           await expect(stuck).toContainText("Can't sync right now", {
             timeout: 60_000,
@@ -944,6 +965,10 @@ test.describe
           .getByRole('heading', { level: 3 })
         await expect(songs.first()).toBeVisible({ timeout: 240_000 })
         await expect(stuck).toHaveCount(0)
+        await newApp.goto('/schedules')
+        await expect(
+          newApp.getByRole('main').getByText(PROGRAM).first(),
+        ).toBeVisible({ timeout: 240_000 })
         await newApp.goto('/bible')
         const get = async (path: string) =>
           (await pageApi(newApp, 'GET', path)).json?.data

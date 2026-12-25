@@ -130,6 +130,10 @@
     "back": "Back",
     "to": "Back to {{name}}"
   },
+  "libraryArriving": {
+    "title": "Syncing church library…",
+    "hint": "It appears here as it syncs. You can keep using the app."
+  },
   "libraryStuck": {
     "title": "Can't sync right now",
     "hint": "Check this device's internet connection. The app also tries again by itself."
