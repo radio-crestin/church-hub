@@ -2,8 +2,11 @@ import { saveSyncState, syncState } from '../run/syncState'
 
 /** The least time the card is watched before its rate is believed; the longer it goes on, the better it is known. */
 const LEARN_MS = 3 * 60_000
-/** More than any card runs off, in ms per ms, and the blocks' own unevenness: beyond it, another feed began. */
-const FASTEST = 1e-3
+/**
+ * More than any card runs off, in ms per ms, and the blocks' own unevenness: beyond it, another feed began, or sound was
+ * lost on the way here.
+ */
+const FASTEST = 3e-4
 const UNEVEN_MS = 5
 
 /** What the audio process says of the card's clock: how far it ran ahead since `run` began. */
