@@ -47,7 +47,9 @@ At start-up, the app first tries the computer's address. When that doesn't answe
 1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; every 2 s on the legacy relay), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
 2. One data channel then carries all of the app's traffic:
    - every request (`fetch`) and WebSocket to the computer's address;
-   - media loaded by URL, which arrives as blob URLs (`useMediaUrl`).
+   - media loaded by URL, which arrives as blob URLs (`useMediaUrl`). A file comes in small parts, as fast as the connection takes them and with other traffic going between them, and stops when the page no longer shows it (`tunnelProtocol`'s `stream`). Phone apps from before that still get it whole, up to 64 MiB.
+
+   Thumbnails never load the files: the computer draws a small still of each gallery file once with FFmpeg and keeps it (`GET /api/media/backgrounds/:id/still`). On the church Wi-Fi the phone app fetches media the same way, signed in: an `<img>` or `<video>` there is not, and iOS and Android refuse plain http.
 3. On the computer, the tunnel replays that traffic on a loopback listener of its own. The server counts those requests as coming from a device elsewhere, never from the computer itself. The phone signs in with its own account, like any LAN device. It gets no passwordless login, no pairing codes and no localhost-only routes.
 
 Only STUN is used for now (Google's public servers). Two networks that both block direct connections, such as some strict corporate Wi-Fi, would need a TURN server, which isn't set up.

@@ -72,7 +72,7 @@ export function ControlRoom({
   const hasContent = hasScreenContent(state)
 
   // Hide covers what is on the projection, as Escape does.
-  const handleHide = () => clearSlide.mutateAsync()
+  const handleHide = () => clearSlide.mutate()
 
   // What the LIVE lamp reports, and when the controls are there: something is
   // on the projection right now. With nothing on it this page can't say what a

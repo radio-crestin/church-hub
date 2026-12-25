@@ -1,6 +1,5 @@
 import { useIsNearView } from '~/hooks/useIsNearView'
 import { MediaStill } from './MediaStill'
-import { useMediaUrl } from '../hooks/useMediaUrl'
 import type { BackgroundMedia } from '../service'
 
 interface BackgroundMediaThumbnailProps {
@@ -18,15 +17,13 @@ export function BackgroundMediaThumbnail({
 
   return (
     <span ref={frameRef} className="relative block h-full w-full">
-      {isNear && <LoadedThumbnail media={media} />}
+      {isNear && (
+        <MediaStill
+          kind={media.kind}
+          url={media.url}
+          testId="background-media-still"
+        />
+      )}
     </span>
-  )
-}
-
-function LoadedThumbnail({ media }: BackgroundMediaThumbnailProps) {
-  const { src } = useMediaUrl(media.url)
-  if (!src) return null
-  return (
-    <MediaStill kind={media.kind} src={src} testId="background-media-still" />
   )
 }

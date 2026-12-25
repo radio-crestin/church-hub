@@ -120,6 +120,7 @@ import {
   deleteBackup,
   deleteLocalBackup,
   getBackupConfig,
+  getBackupJob,
   getBackupStatus,
   inspectBackup,
   listBackups,
@@ -277,6 +278,7 @@ import {
   updateScheduleSlide,
   upsertSchedule,
 } from '../service/schedules'
+import { SHOW_SUNG_MARKS_SETTING } from '../service/schedules/sungMarksSetting'
 import { endScreenShareSession } from '../service/screen-share'
 import {
   deleteSearch,
@@ -981,6 +983,8 @@ export function createFetchHandler(): (
       //    which pages it lists) → readable by any authenticated user.
       //  - selected/default bible translation: needed to render the Bible
       //    page → gated by `bible.view`, not `settings.view`.
+      //  - presentations_show_sung_marks: how a presentation's items are
+      //    listed → gated by `programs.view`.
       const isSidebarConfig =
         table === 'app_settings' && key === 'sidebar_configuration'
       const isBibleSelection =
@@ -997,6 +1001,9 @@ export function createFetchHandler(): (
         // Readable by any authenticated user.
       } else if (isBibleSelection) {
         const permError = checkPermission('bible.view')
+        if (permError) return permError
+      } else if (table === 'app_settings' && key === SHOW_SUNG_MARKS_SETTING) {
+        const permError = checkPermission('programs.view')
         if (permError) return permError
       } else {
         const permError = checkPermission('settings.view')
@@ -1682,6 +1689,20 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: status }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/backup/job - The backup or restore under way, or the last one
+    // since the server started; every device of who may back up shows it
+    if (req.method === 'GET' && url.pathname === '/api/backup/job') {
+      const denied = checkPermission('settings.edit')
+      if (denied) return denied
+      return handleCors(
+        req,
+        Response.json(
+          { data: { job: getBackupJob() } },
+          { headers: { 'Cache-Control': 'no-store' } },
+        ),
       )
     }
 

@@ -15,6 +15,7 @@
       "users": "Users",
       "songs": "Songs",
       "bible": "Bible",
+      "presentations": "Presentations",
       "livestream": "Livestream",
       "sidebar": "Sidebar",
       "developer": "Developer",
@@ -1025,13 +1026,10 @@
         "message": "This restores the backup from {{date}}.",
         "warning": "This replaces the current Church Hub data on this computer. The app keeps a separate backup of your current database.",
         "cancel": "Cancel",
-        "confirm": "Restore",
-        "restoring": "Restoring…"
+        "confirm": "Restore"
       },
       "toast": {
-        "backupSuccess": "Backup uploaded to Google Drive",
         "backupFailed": "Couldn’t back up the data ({{error}}).",
-        "restoreSuccess": "Backup restored. Reloading…",
         "restoreFailed": "Couldn’t restore the backup ({{error}}).",
         "reconnectNeeded": "Reconnect Google Drive and grant access for backups.",
         "configFailed": "Couldn’t save backup settings. Try again.",
@@ -1040,7 +1038,6 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
         "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
@@ -1074,11 +1071,9 @@
         "pathSaved": "Backup folder saved",
         "pathCleared": "Local backups turned off",
         "toast": {
-          "success": "Local backup created",
           "failed": "Couldn’t make the local backup. Check the folder and try again.",
           "deleteSuccess": "Local backup deleted",
           "deleteFailed": "Couldn’t delete the local backup. Try again.",
-          "restoreSuccess": "Backup restored. Reloading…",
           "restoreFailed": "Couldn’t restore the backup. Try again.",
           "restoreNeedsRestart": "The backup was restored, but the database couldn’t reopen. Restart the app."
         },
@@ -1100,8 +1095,7 @@
           "message": "The database will be replaced with the copy made on {{date}}.",
           "warning": "Changes made since then will be lost. Church Hub keeps a separate copy of the current database in case the restore fails.",
           "cancel": "Cancel",
-          "confirm": "Restore",
-          "restoring": "Restoring…"
+          "confirm": "Restore"
         }
       },
       "retention": {
@@ -1198,8 +1192,6 @@
           "confirm": "Delete"
         },
         "toast": {
-          "backedUp": "Backed up to Church Hub Cloud",
-          "restored": "Backup restored. Reloading…",
           "deleted": "Backup deleted",
           "deletedAll": "Cloud backups deleted"
         },
@@ -1229,6 +1221,66 @@
       "cloudLink": {
         "title": "Cloud backups",
         "description": "Manage backups and sync in Church Hub Cloud."
+      },
+      "progress": {
+        "running": {
+          "backup": {
+            "cloud": "Backing up to Church Hub Cloud",
+            "drive": "Backing up to Google Drive",
+            "local": "Backing up on this computer"
+          },
+          "restore": {
+            "cloud": "Restoring from Church Hub Cloud",
+            "drive": "Restoring from Google Drive",
+            "local": "Restoring a backup from this computer"
+          }
+        },
+        "done": {
+          "backup": {
+            "cloud": "Backed up to Church Hub Cloud",
+            "drive": "Backed up to Google Drive",
+            "local": "Backed up on this computer"
+          },
+          "restore": {
+            "cloud": "Backup restored from Church Hub Cloud",
+            "drive": "Backup restored from Google Drive",
+            "local": "Backup restored from this computer"
+          }
+        },
+        "failed": {
+          "backup": {
+            "cloud": "Couldn’t back up to Church Hub Cloud",
+            "drive": "Couldn’t back up to Google Drive",
+            "local": "Couldn’t back up on this computer"
+          },
+          "restore": {
+            "cloud": "Couldn’t restore from Church Hub Cloud",
+            "drive": "Couldn’t restore from Google Drive",
+            "local": "Couldn’t restore the backup from this computer"
+          }
+        },
+        "step": {
+          "copying": "Copying the data",
+          "preparing": "Preparing the copy",
+          "checking": "Checking the copy",
+          "encrypting": "Encrypting the copy",
+          "uploading": "Uploading",
+          "saving": "Saving the file",
+          "audio": "Copying the recordings",
+          "downloading": "Downloading",
+          "unpacking": "Opening the backup",
+          "restoring": "Putting the data back"
+        },
+        "bytes": "{{doing}}: {{done}} of {{total}}",
+        "reason": {
+          "driveSpace": "Free up space in Google Drive, then try again.",
+          "drive": "Check the internet connection, then try again.",
+          "local": "Check the backup folder and the free space on it, then try again.",
+          "restore": "Your data hasn’t changed. Try again from the Backup page.",
+          "audio": "The recordings’ audio wasn’t copied. Check the free space in the backup folder."
+        },
+        "retry": "Try again",
+        "open": "Open Backup"
       }
     },
     "churchHubCloud": {

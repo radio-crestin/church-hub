@@ -29,6 +29,52 @@ const backupOperationError = {
   },
 }
 
+const backupJob = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', example: 'backup:local:1791280000000' },
+    kind: { type: 'string', enum: ['backup', 'restore'] },
+    target: { type: 'string', enum: ['cloud', 'drive', 'local'] },
+    scheduled: { type: 'boolean' },
+    status: { type: 'string', enum: ['running', 'done', 'failed'] },
+    step: {
+      type: 'string',
+      enum: [
+        'copying',
+        'preparing',
+        'checking',
+        'encrypting',
+        'uploading',
+        'saving',
+        'audio',
+        'downloading',
+        'unpacking',
+        'restoring',
+      ],
+    },
+    percent: { type: 'integer', minimum: 0, maximum: 100 },
+    bytes: {
+      type: 'object',
+      description: "The step's own bytes, when it knows them",
+      properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+    },
+    error: {
+      type: 'string',
+      description: 'Why it failed: a code (`busy`, `quota_exceeded`, …)',
+    },
+    errorDetails: {
+      type: 'object',
+      additionalProperties: { type: 'number' },
+    },
+    audioFailed: {
+      type: 'boolean',
+      description: "The backup was saved, but not the recordings' audio",
+    },
+    startedAt: { type: 'integer' },
+    finishedAt: { type: 'integer', nullable: true },
+  },
+}
+
 export const backupPaths: Record<string, Record<string, unknown>> = {
   '/api/backup/google/connect': {
     get: {
@@ -588,6 +634,33 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
           },
         },
         '403': localhostError,
+      },
+    },
+  },
+  '/api/backup/job': {
+    get: {
+      tags: ['Backup'],
+      summary: 'The backup or restore under way',
+      description:
+        'The backup or restore the server is doing now (to Church Hub Cloud, Google Drive or this computer; started by hand or by the schedule), or the last one since it started; null before any. One runs at a time: another asked for meanwhile is refused as `busy`. The websocket sends the same as `backup_job` while it goes on. Needs `settings.edit`; any device may read it.',
+      responses: {
+        '200': {
+          description: 'The job',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: { job: { ...backupJob, nullable: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
       },
     },
   },

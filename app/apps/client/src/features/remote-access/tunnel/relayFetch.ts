@@ -1,6 +1,5 @@
-import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
-
 import { isMobile, isTauri } from '~/config'
+import { phoneFetch } from '~/utils/phoneFetch'
 
 /** A relay that doesn't answer within this is taken as down. */
 const RELAY_TIMEOUT_MS = 10_000
@@ -19,6 +18,6 @@ export function relayFetch(url: string, init?: RequestInit): Promise<Response> {
     signal: init?.signal ?? AbortSignal.timeout(RELAY_TIMEOUT_MS),
   }
   return isTauri() && isMobile()
-    ? tauriFetch(url, withDeadline)
+    ? phoneFetch(url, withDeadline)
     : window.fetch(url, withDeadline)
 }

@@ -119,6 +119,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /mixing-obs-/,
   },
   {
+    files:
+      /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
+    specs:
+      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+  },
+  {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
     specs: /web-app-|instant-pages/,
   },
@@ -153,6 +159,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
+  },
+  // The presentation page's specs are named after programs, not schedules.
+  {
+    files:
+      /^app\/apps\/client\/src\/(features\/schedules\/|hooks\/use(CenterPresentedOnPage|FollowPresentedScroll))/,
+    specs: /^(mobile-)?programs?-|^mobile-programs/,
   },
   {
     files:

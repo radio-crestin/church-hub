@@ -3,6 +3,7 @@ import type { BackgroundMediaKind } from '~/features/background-media/service/ty
 import { getStoredUserToken } from '~/service/api-url'
 import { apiFetch } from '~/utils/apiFetch'
 import { createLogger } from '~/utils/logger'
+import { PresentError, presentProblemOf } from './PresentError'
 import type {
   PresentationState,
   PresentTemporaryAnnouncementInput,
@@ -40,6 +41,38 @@ function getHeaders(contentType?: string): Record<string, string> {
     }
   }
   return headers
+}
+
+/** The church PC answers in milliseconds: past this it isn't there. */
+const ANSWER_MS = 8000
+
+/**
+ * Changes what the screens show, and answers their new state. Throws a
+ * PresentError saying why they didn't change.
+ */
+async function changeScreens(
+  path: string,
+  body?: object,
+): Promise<PresentationState> {
+  logger.info(`POST /api/presentation/${path}`)
+  const response = await apiFetch(`${getApiUrl()}/api/presentation/${path}`, {
+    method: 'POST',
+    headers: getHeaders(body && 'application/json'),
+    body: body && JSON.stringify(body),
+    credentials: 'include',
+    signal: AbortSignal.timeout(ANSWER_MS),
+  }).catch((error: unknown) => {
+    throw new PresentError('offline', String(error))
+  })
+  if (!response.ok) {
+    logger.error(`/api/presentation/${path} failed: ${response.status}`)
+    throw new PresentError(
+      presentProblemOf(response.status),
+      `HTTP ${response.status}`,
+    )
+  }
+  const result = await response.json()
+  return result.data
 }
 
 /**
@@ -110,43 +143,15 @@ export async function stopPresentation(): Promise<PresentationState> {
 /**
  * Clears/hides the current slide
  */
-export async function clearSlide(): Promise<PresentationState> {
-  logger.info('POST /api/presentation/clear')
-  const response = await apiFetch(`${getApiUrl()}/api/presentation/clear`, {
-    method: 'POST',
-    headers: getHeaders(),
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    logger.error(`Failed to clear slide: ${response.status}`)
-    throw new Error('Failed to clear slide')
-  }
-
-  const result = await response.json()
-  logger.debug('Slide cleared', result.data?.updatedAt)
-  return result.data
+export function clearSlide(): Promise<PresentationState> {
+  return changeScreens('clear')
 }
 
 /**
  * Shows the last displayed slide
  */
-export async function showSlide(): Promise<PresentationState> {
-  logger.info('POST /api/presentation/show')
-  const response = await apiFetch(`${getApiUrl()}/api/presentation/show`, {
-    method: 'POST',
-    headers: getHeaders(),
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    logger.error(`Failed to show slide: ${response.status}`)
-    throw new Error('Failed to show slide')
-  }
-
-  const result = await response.json()
-  logger.debug('Slide shown', result.data?.updatedAt)
-  return result.data
+export function showSlide(): Promise<PresentationState> {
+  return changeScreens('show')
 }
 
 /**
@@ -183,55 +188,19 @@ export async function navigateQueueSlide(
 /**
  * Present a Bible verse temporarily (bypasses queue)
  */
-export async function presentTemporaryBible(
+export function presentTemporaryBible(
   input: PresentTemporaryBibleInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-bible', input.reference)
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-bible`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(`Failed to present temporary Bible: ${response.status}`)
-    throw new Error('Failed to present temporary Bible verse')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary Bible presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-bible', input)
 }
 
 /**
  * Present a song temporarily (bypasses queue)
  */
-export async function presentTemporarySong(
+export function presentTemporarySong(
   input: PresentTemporarySongInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-song', input.songId)
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-song`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(`Failed to present temporary song: ${response.status}`)
-    throw new Error('Failed to present temporary song')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary song presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-song', input)
 }
 
 /**
@@ -271,25 +240,8 @@ export async function navigateTemporary(input: {
 /**
  * Clear temporary content
  */
-export async function clearTemporaryContent(): Promise<PresentationState> {
-  logger.info('POST /api/presentation/clear-temporary')
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/clear-temporary`,
-    {
-      method: 'POST',
-      headers: getHeaders(),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(`Failed to clear temporary content: ${response.status}`)
-    throw new Error('Failed to clear temporary content')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary content cleared', result.data?.updatedAt)
-  return result.data
+export function clearTemporaryContent(): Promise<PresentationState> {
+  return changeScreens('clear-temporary')
 }
 
 /**
@@ -405,24 +357,12 @@ export async function presentTemporaryScene(
 }
 
 /** Puts a gallery image or video full screen on the displays. */
-export async function presentGalleryMedia(input: {
+export function presentGalleryMedia({
+  kind,
+  mediaId,
+}: {
   kind: BackgroundMediaKind
   mediaId: string
 }): Promise<PresentationState> {
-  const endpoint = `/api/presentation/temporary-${input.kind}`
-  logger.info(`POST ${endpoint}`, input.mediaId)
-  const response = await apiFetch(`${getApiUrl()}${endpoint}`, {
-    method: 'POST',
-    headers: getHeaders('application/json'),
-    body: JSON.stringify({ mediaId: input.mediaId }),
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    logger.error(`Failed to present gallery ${input.kind}: ${response.status}`)
-    throw new Error(`Failed to present gallery ${input.kind}`)
-  }
-
-  const result = await response.json()
-  return result.data
+  return changeScreens(`temporary-${kind}`, { mediaId })
 }
