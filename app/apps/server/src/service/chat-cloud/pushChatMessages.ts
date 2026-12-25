@@ -42,6 +42,7 @@ function payloadOf(message: UnsentChatMessage): CloudChatPayload {
     sentAt: message.createdAt,
     ...(message.guest && { guest: true }),
     sender: message.senderId === null ? null : getUserUuid(message.senderId),
+    ...(message.senderDevice && { device: message.senderDevice }),
   }
 }
 

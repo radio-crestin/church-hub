@@ -8,6 +8,7 @@ import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
+import { addChatSenderDevice } from './add-chat-sender-device'
 import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
@@ -113,6 +114,7 @@ import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
+import { songTitleKeyInReferenceColor } from './song-title-key-in-reference-color'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
@@ -868,6 +870,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
     moveAmenBottomRight(rawDb),
   )
 
+  // The song's title and key in the Bible reference's colour, the stage's
+  // title at the bottom, on the templates still holding the old defaults.
+  runStep(
+    'song_title_key_in_reference_color',
+    "Giving the song title and key the reference's colour",
+    () => songTitleKeyInReferenceColor(rawDb),
+  )
+
   // Song typos are found through the songs_fts vocabulary now (T-128).
   runStep('drop_songs_trigram_index', 'Dropping the songs trigram index', () =>
     dropSongsTrigramIndex(rawDb),
@@ -904,6 +914,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The chat's bridge to the church's encrypted cloud log (CH-246).
   runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
     addChatCloudLog(rawDb),
+  )
+  // The device each chat message was sent from (CH-392).
+  runStep('add_chat_sender_device', 'Adding the device to chat messages', () =>
+    addChatSenderDevice(rawDb),
   )
   // What the worship team proposes to change in a program, kept 30 days.
   runStep('add_program_proposals', 'Adding program proposals', () =>

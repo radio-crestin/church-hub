@@ -9,6 +9,8 @@ export interface CloudChatEntry {
   sentAt: number
   /** Who sent it, as the backend knows them (or the PC names); null: the PC's own app, or a guest. */
   senderUuid: string | null
+  /** The device it was sent from, when its sender's app says. */
+  device?: string
   guest: boolean
   /** Written by the PC (the log names no user): only its room names are taken. */
   byPc: boolean
@@ -29,6 +31,8 @@ export interface CloudChatOutboxItem {
   text: string
   name: string
   sentAt: number
+  /** This device (none on one kept from an older version). */
+  device?: string
 }
 
 /** What this device knows of the church's cloud chat. */
