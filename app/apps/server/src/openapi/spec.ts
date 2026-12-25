@@ -5,6 +5,7 @@
 import { responses, securitySchemes } from './components'
 import {
   accessLinkPaths,
+  afterUpdatePaths,
   analyticsPaths,
   authPaths,
   backgroundMediaPaths,
@@ -294,6 +295,7 @@ export const openApiSpec = {
     ...screenLinkPaths,
     ...sharedScreenPaths,
     ...accessLinkPaths,
+    ...afterUpdatePaths,
     ...liveTranslationPaths,
     ...mixingPaths,
     ...mixingChangesPaths,

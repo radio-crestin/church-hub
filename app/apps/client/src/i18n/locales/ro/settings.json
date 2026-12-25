@@ -1148,6 +1148,12 @@
       },
       "cloud": {
         "on": "Copiile de rezervă în cloud sunt pornite",
+        "offer": {
+          "title": "Păstrează datele bisericii în siguranță",
+          "body": "Conectează-te cu Google și Church Hub face gratuit, în fiecare zi, o copie în cloud a cântărilor, programelor și setărilor. Dacă se strică acest calculator, le recuperezi pe toate.",
+          "signIn": "Conectează-te cu Google",
+          "notNow": "Nu acum"
+        },
         "off": {
           "title": "Copiile de rezervă în cloud sunt oprite",
           "description": "Activează copiile de rezervă și conectează-te cu Google ca să salvezi gratuit datele bisericii. Church Hub criptează copia pe acest calculator înainte de a o încărca.",

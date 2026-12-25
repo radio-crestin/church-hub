@@ -1,4 +1,5 @@
 export { accessLinkPaths } from './access-links'
+export { afterUpdatePaths } from './after-update'
 export { analyticsPaths } from './analytics'
 export { authPaths } from './auth'
 export { backgroundMediaPaths } from './background-media'

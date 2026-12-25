@@ -1140,6 +1140,12 @@
       },
       "cloud": {
         "on": "Cloud backups are on",
+        "offer": {
+          "title": "Keep your church’s data safe",
+          "body": "Sign in with Google and Church Hub backs up your songs, programs and settings to the cloud every day, for free. If this computer breaks, you get them all back.",
+          "signIn": "Sign in with Google",
+          "notNow": "Not now"
+        },
         "off": {
           "title": "Cloud backups are off",
           "description": "Turn on backups and sign in with Google to back up your church’s data for free. Church Hub encrypts the backup on this computer before uploading it.",
