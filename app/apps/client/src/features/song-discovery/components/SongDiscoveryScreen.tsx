@@ -12,6 +12,7 @@ import { CollectionFilter } from './CollectionFilter'
 import { DiscoveryHeader } from './DiscoveryHeader'
 import { SongChecklist } from './SongChecklist'
 import { SongLibraries } from './SongLibraries'
+import { SongSyncStopped } from './SongSyncStopped'
 import { SourceChecklist } from './SourceChecklist'
 import { StagedSongPanel } from './StagedSongPanel'
 import {
@@ -180,6 +181,8 @@ export function SongDiscoveryScreen({
         checkedAt={state?.finishedAt ?? null}
         onCheckAgain={checkAgain}
       />
+
+      <SongSyncStopped />
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <aside className="flex min-h-0 w-full flex-col gap-3 lg:w-96 lg:shrink-0">

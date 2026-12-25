@@ -1,3 +1,4 @@
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 import { fetcher } from '../../../utils/fetcher'
 import type {
   AIBibleSearchResponse,
@@ -29,14 +30,16 @@ export async function getTranslationById(
 export async function importTranslation(
   input: CreateTranslationInput,
 ): Promise<BibleTranslation> {
-  const response = await fetcher<{ data: BibleTranslation }>(
-    '/api/bible/translations',
-    {
-      method: 'POST',
-      body: JSON.stringify(input),
-    },
-  )
-  return response.data
+  const { data, error } = await fetcher<{
+    data?: BibleTranslation
+    error?: string
+  }>('/api/bible/translations', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    timeout: HEAVY_JOB_TIMEOUT_MS,
+  })
+  if (!data) throw new Error(error ?? 'No answer')
+  return data
 }
 
 export async function deleteTranslation(id: number): Promise<void> {

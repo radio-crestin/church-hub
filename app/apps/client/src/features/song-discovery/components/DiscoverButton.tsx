@@ -2,8 +2,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { Download, Loader2, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useToast } from '~/ui/toast'
 import { useSongUpdates } from '../hooks/useSongUpdates'
+import { useSyncNow } from '../hooks/useSyncNow'
 
 /**
  * Header entry point to the discovery screen, a plain secondary button. When
@@ -13,17 +13,8 @@ import { useSongUpdates } from '../hooks/useSongUpdates'
 export function DiscoverButton() {
   const { t } = useTranslation('songDiscovery')
   const navigate = useNavigate()
-  const { showToast } = useToast()
-  const { pendingCount, syncPending, isSyncing, isRunning } = useSongUpdates()
-
-  const syncNow = async () => {
-    try {
-      await syncPending()
-      showToast(t('notification.syncDone', { count: pendingCount }), 'success')
-    } catch (error) {
-      showToast(t('notification.syncFailed', { error: String(error) }), 'error')
-    }
-  }
+  const { pendingCount } = useSongUpdates()
+  const { syncNow, isSyncing, isBusy } = useSyncNow()
 
   return (
     <div className="inline-flex shrink-0 items-center gap-1.5">
@@ -43,8 +34,8 @@ export function DiscoverButton() {
       {pendingCount > 0 && (
         <button
           type="button"
-          onClick={() => void syncNow()}
-          disabled={isSyncing || isRunning}
+          onClick={() => void syncNow(pendingCount)}
+          disabled={isBusy}
           data-testid="discover-sync-pending"
           data-tooltip={t('button.syncPending', { count: pendingCount })}
           aria-label={t('button.syncPending', { count: pendingCount })}

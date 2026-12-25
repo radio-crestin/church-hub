@@ -1,4 +1,5 @@
 import { getApiUrl } from '~/config'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import type { ParsedPptx } from './parsePptx'
 
 /**
@@ -43,7 +44,7 @@ export async function parsePptViaServer(
     const errorData = (await response.json().catch(() => ({}))) as {
       error?: string
     }
-    throw new Error(errorData.error || 'PPT parsing failed')
+    throw new Error(heavyJobErrorText(errorData.error || 'PPT parsing failed'))
   }
 
   const result = (await response.json()) as {

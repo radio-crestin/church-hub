@@ -34,10 +34,12 @@ export interface SongSyncProgress {
 /** The song updates: the last run's results and whether one is running. */
 export interface SongUpdatesState {
   running: boolean
+  /** What runs saves what the user chose, rather than checks the sources. */
+  syncing: boolean
   /** How many of the songs waiting for approval are synced, while they are. */
   progress: SongSyncProgress | null
-  /** The last run stopped before its end (it hung or crashed, again and again): it can be tried again. */
-  stopped: boolean
+  /** What the last run did when it stopped before its end (it hung or crashed, again and again): it can be tried again. */
+  stopped: SongUpdatesTask['type'] | null
   /** Sync without approval: add new songs and updates on their own. */
   autoUpdate: boolean
   /** The sources the church turned off (see offSources). */

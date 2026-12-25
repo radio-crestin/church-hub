@@ -17,6 +17,7 @@ const logger = createLogger('song-updates')
 type RunOptions = Partial<SongUpdatesRun>
 
 interface Run {
+  type: SongUpdatesTask['type']
   done: Promise<SongUpdatesOutcome>
   /** Stops the job; what it saved so far stays. */
   stop: AbortController
@@ -28,7 +29,8 @@ interface Run {
 let current: Run | null = null
 /** What was asked for while a run ran: it runs right after. */
 let queued: RunOptions | null = null
-let lastRunStopped = false
+/** What the last run did, when it stopped before its end. */
+let stopped: SongUpdatesTask['type'] | null = null
 
 /** Two requests as one: forced if either is, every source if either asks. */
 function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
@@ -45,8 +47,9 @@ function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
 /** What GET /api/song-sources/updates tells of the run. */
 export const songUpdatesRunState = () => ({
   running: current !== null,
+  syncing: current !== null && current.type !== 'check',
   progress: current?.progress ?? null,
-  stopped: lastRunStopped,
+  stopped,
 })
 
 type Task = SongUpdatesTask extends infer T
@@ -62,13 +65,14 @@ type Task = SongUpdatesTask extends infer T
  */
 function start(task: Task, background = false): Run {
   const run: Run = {
+    type: task.type,
     done: Promise.resolve('done'),
     stop: new AbortController(),
     background,
     progress: null,
   }
   current = run
-  lastRunStopped = false
+  stopped = null
   const hear = (news: SongUpdatesNews) => {
     if (news.type === 'progress') {
       run.progress = { done: news.done, total: news.total }
@@ -94,7 +98,7 @@ function start(task: Task, background = false): Run {
     .catch((error): SongUpdatesOutcome => {
       if (run.stop.signal.aborted) return 'done'
       logger.error(`The song sync stopped before its end: ${error}`)
-      lastRunStopped = true
+      stopped = task.type
       return 'failed'
     })
     .finally(() => {

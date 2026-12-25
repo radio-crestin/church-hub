@@ -1,4 +1,5 @@
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 
 interface ApiResponse<T> {
   data?: T
@@ -25,6 +26,7 @@ export async function rebuildSearchIndexes(
     ApiResponse<{ success: boolean; duration: number; indexes: string[] }>
   >('/api/database/rebuild-search-indexes', {
     method: 'POST',
+    timeout: HEAVY_JOB_TIMEOUT_MS,
     body: options ? JSON.stringify(options) : undefined,
   })
 

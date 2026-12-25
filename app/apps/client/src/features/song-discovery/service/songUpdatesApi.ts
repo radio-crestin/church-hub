@@ -53,6 +53,12 @@ export interface SongSyncData {
 /** GET /api/song-sources/updates */
 export interface SongUpdatesState {
   running: boolean
+  /** What runs saves what the user chose, rather than checks the sources. */
+  syncing: boolean
+  /** How many of the songs waiting for approval are synced, while they are. */
+  progress: { done: number; total: number } | null
+  /** What the last run did when it stopped before its end: it can be tried again. */
+  stopped: 'check' | 'sync-waiting' | 'resolve-changed' | null
   autoUpdate: boolean
   /** The sources turned off: not checked, nothing synced from them. */
   offSourceIds: string[]
@@ -78,7 +84,7 @@ async function call(url: string, method = 'GET', body?: unknown) {
 /** Each source's last check for new songs, done by the server. */
 export const getSongUpdates = () => call('/api/song-sources/updates')
 
-/** Checks the sources again now (in the server's worker thread). */
+/** Checks the sources again now (in a process of its own on the server). */
 export const runSongUpdates = (options: {
   force?: boolean
   sourceIds?: string[]
@@ -97,7 +103,10 @@ export const setSourceSync = (sourceId: string, enabled: boolean) =>
 export const cancelSongUpdates = () =>
   call('/api/song-sources/updates/cancel', 'POST')
 
-/** Syncs the songs waiting for approval: new songs and updates. */
+/**
+ * Syncs the songs waiting for approval: new songs and updates. Answered
+ * within seconds: a long one goes on (`syncing`), as does the next.
+ */
 export const syncPendingSongs = () =>
   call('/api/song-sources/updates/sync', 'POST')
 

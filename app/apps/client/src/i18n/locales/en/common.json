@@ -79,7 +79,8 @@
     "contactAdmin": "If you think this is a mistake, contact your administrator.",
     "connectionLostTitle": "Connection lost",
     "connectionLost": "Church Hub couldn't connect. Check your network and try again.",
-    "serviceUnreachable": "Church Hub’s online service isn’t responding. Try again later."
+    "serviceUnreachable": "Church Hub’s online service isn’t responding. Try again later.",
+    "heavyJobStopped": "This stopped before it finished. The rest of Church Hub isn’t affected. Try again."
   },
   "theme": {
     "system": "Device theme",
