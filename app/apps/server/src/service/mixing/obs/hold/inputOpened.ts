@@ -35,6 +35,8 @@ export async function noteObsStart(obs: ObsRequester): Promise<void> {
   const at = Date.now() - upMs
   // Only the connection was gone: the count goes on.
   if (obsStart && Math.abs(obsStart.at - at) < SAME_START_MS) return
+  // Another OBS, running since before that one: what was opened there is not its own.
+  if (obsStart && at < obsStart.at) syncState().inputsOpened = {}
   obsStart = openedAt(at)
 }
 

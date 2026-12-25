@@ -30,6 +30,8 @@ export interface FakeObsSync {
   setCursorLate: (ms: number) => void
   /** How long it says it has been running, to a client that connects from now on. */
   setUpMs: (ms: number) => void
+  /** Tells its clients that this input was made just now, by hand. */
+  tellMade: (inputName: string) => void
   /** The room's sounds the stream heard, each time they changed: a microphone, the mixer, Church Hub's mix once it plays. */
   heard: { at: number; names: string[] }[]
   /** The computer's sound devices, as OBS offers them to an input. */
@@ -727,6 +729,14 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     },
     setUpMs: (ms) => {
       upMs = ms
+    },
+    tellMade: (inputName) => {
+      const { inputKind } = input({ inputName })
+      for (const ws of server.clients)
+        send(ws, OP.Event, {
+          eventType: 'InputCreated',
+          eventData: { inputName, inputKind },
+        })
     },
     heard,
     devices,

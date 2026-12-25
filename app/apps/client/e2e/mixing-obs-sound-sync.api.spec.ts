@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
 import {
   connectMixAndObs,
+  connectObs,
   MIX,
   mixInObs,
   mixingTool,
@@ -129,8 +130,12 @@ async function mixDelay(request: APIRequestContext, behindMs: number) {
 test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
   test.beforeAll(async ({ request }) => {
     obs = await startFakeObsSync()
-    obs.setUpMs(UP_MS)
     disconnect = await connectMixAndObs(request, obs)
+    // First another computer's OBS, started now, where an input of the same name was made: none of this one's.
+    obs.tellMade(MIXER)
+    await mixingTool(request, 'obs_status')
+    obs.setUpMs(UP_MS)
+    await connectObs(request, obs)
     await mixingTool(request, 'broadcast_enable', { enabled: true })
   })
 
