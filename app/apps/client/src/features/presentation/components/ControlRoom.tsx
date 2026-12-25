@@ -221,13 +221,11 @@ export function ControlRoom({
         <PhoneSlideControls
           testId="control-room-phone"
           keepsTabBar
-          onlyWhileLive
           onPrev={goPrev}
           onNext={goNext}
           canPrev={canMove}
           canNext={canMove}
           isNavigating={isMoving}
-          isLive={isLive}
           onHide={handleHide}
           isHiding={clearSlide.isPending}
         />

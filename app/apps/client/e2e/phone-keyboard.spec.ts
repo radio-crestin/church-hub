@@ -1,4 +1,10 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import {
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import {
@@ -234,6 +240,34 @@ for (const [where, setKeyboard] of Object.entries(KEYBOARDS)) {
     await page.context().close()
   })
 }
+
+test('with nothing on the screens only the tab bar is back after the keyboard, and the live bar coming keeps the newest message in view', async ({
+  browser,
+  request,
+}) => {
+  const page = await openChat(browser)
+  const strip = page.getByTestId('mobile-live-strip')
+  const tabs = page.getByTestId('mobile-tab-bar')
+  const topOf = async (bar: Locator) => (await bar.boundingBox())!.y
+  const setKeyboard = Object.values(KEYBOARDS)[0]
+
+  await page.getByTestId('chat-input').tap()
+  await setKeyboard(page, KEYBOARD_PX)
+  await request.post('/api/presentation/clear')
+  await expect(strip).toHaveCount(0)
+  await expectBoxAbove(page, PHONE.height - KEYBOARD_PX)
+
+  await setKeyboard(page, 0)
+  await expect(tabs).toBeVisible()
+  await expect(strip).toHaveCount(0)
+  await expectBoxAbove(page, await topOf(tabs))
+
+  await request.post('/api/presentation/temporary-song', {
+    data: { songId, slideIndex: 0 },
+  })
+  await expect(strip).toBeVisible()
+  await expectBoxAbove(page, await topOf(strip))
+})
 
 test('on an iPhone the room for the keyboard is there from the tap, as tall as its keyboard was last time', async ({
   browser,
