@@ -120,10 +120,19 @@ test.describe('Mixing: Routing & FX › Effects', () => {
       // X AIR Edit picks the delay's first mode, ST, by its index (from M,
       // index 2). A report within a second of Church Hub's own write of M
       // is that write's echo (OwnWrites), so the move is made again until
-      // the log shows it.
+      // the log shows it. Made again, it is two moves in a row, which the log
+      // gathers in one row that opens.
+      const gathered = changes
+        .getByTestId('mixing-change-group-toggle')
+        .filter({ hasText: 'Effect 3' })
       await expect(async () => {
         otherApp.send('/fx/3/par/03', 2)
         otherApp.send('/fx/3/par/03', 0)
+        await expect(changes).toContainText(/M → ST|changes on Effect 3/, {
+          timeout: 1_000,
+        })
+        const listed = await changes.getByText('M → ST').count()
+        if (!listed) await gathered.first().click({ timeout: 1_000 })
         await expect(changes).toContainText('M → ST', { timeout: 1_000 })
       }).toPass({ timeout: 10_000 })
       await expect(mode).toHaveValue('ST')
