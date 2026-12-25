@@ -19,11 +19,7 @@ export function LibraryStuck() {
       hint={t('libraryStuck.hint')}
       testId="library-stuck"
       action={
-        <Button
-          variant="secondary"
-          className="mt-2 max-md:h-11"
-          onClick={startOverWithoutPc}
-        >
+        <Button size="lg" className="mt-2" onClick={startOverWithoutPc}>
           {t('buttons.retry')}
         </Button>
       }
