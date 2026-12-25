@@ -18,6 +18,7 @@ import { playerStateQuery } from '~/features/music/hooks/playerStateQuery'
 import { applyMusicState } from '~/features/music/service/applyMusicState'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
+import { applyMovingBackground } from '~/features/slide-templates/moving-backgrounds/hooks/useMovingBackground'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
 import { songMusicKeys } from '~/features/song-music/service/songMusicKeys'
 import { refreshConsent } from '~/posthog'
@@ -117,6 +118,9 @@ export function handleServerMessage(
       break
     case 'slide_template_updated':
       void reloadQueries(queryClient, slideTemplatesQueryKey)
+      break
+    case 'moving_background':
+      applyMovingBackground(queryClient, data.payload)
       break
     case 'bible_topics_updated':
       // A topic's or a passage's template changed on another computer

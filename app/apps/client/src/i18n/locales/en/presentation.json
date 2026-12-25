@@ -529,9 +529,42 @@
       "video_ocean_horizon": "Ocean horizon · video",
       "video_golden_clouds": "Golden clouds · video",
       "video_forest_light": "Forest light · video",
-      "video_blue_particles": "Blue particles · video"
+      "video_blue_particles": "Blue particles · video",
+      "moving_golden_lights": "Golden lights",
+      "moving_winter_night": "Winter night",
+      "moving_evergreen": "Evergreen",
+      "moving_first_light": "First light",
+      "moving_fresh_morning": "Fresh morning",
+      "moving_spring_folds": "Spring folds",
+      "moving_warm_glow": "Warm glow",
+      "moving_flowing_red": "Flowing red",
+      "moving_warm_wind": "Warm wind",
+      "moving_honey_light": "Honey light",
+      "moving_golden_folds": "Golden folds",
+      "moving_amber_dusk": "Amber dusk",
+      "moving_calm_blue": "Calm blue",
+      "moving_soft_teal": "Soft teal",
+      "moving_quiet_violet": "Quiet violet",
+      "moving_silver_silk": "Silver silk"
     },
     "bundledBadge": "Built-in",
+    "groups": {
+      "own": "Your themes",
+      "builtIn": "Built-in themes",
+      "christmas": "Christmas",
+      "easter": "Easter",
+      "pentecost": "Pentecost",
+      "harvest": "Harvest",
+      "any": "Any Sunday"
+    },
+    "moving": {
+      "downloading": "Downloading {{percent}}%",
+      "ready": "On the church computer",
+      "failed": "Download failed",
+      "download": "Download",
+      "tryAgain": "Try again",
+      "failedToast": "The moving background couldn’t be downloaded. Until it is, a still picture shows instead. Check the internet connection and try again."
+    },
     "sample": {
       "reference": "John 3:16",
       "verse": "For God so loved the world, that he gave his only begotten Son."
