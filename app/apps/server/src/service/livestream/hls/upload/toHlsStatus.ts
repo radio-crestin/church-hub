@@ -9,6 +9,8 @@ export function toHlsStatus(
     state: upload.done ? 'done' : upload.endedAt ? 'finishing' : 'live',
     folder: upload.session.folder,
     hlsUrl: upload.session.hlsUrl ?? (upload.playlist ? upload.hlsUrl : null),
+    watchUrl: upload.session.watchUrl ?? null,
+    watchProblem: upload.session.watchProblem ?? null,
     eventsUrl: upload.bucket.publicUrl('metadata/events.jsonl'),
     hasVideo: upload.playlist !== null,
     segmentsUploaded: upload.uploaded,

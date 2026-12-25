@@ -7,6 +7,11 @@ import { offerStoreApp } from './features/app-banner/offerStoreApp'
 import { captureInstallPrompt } from './features/app-install/service/captureInstallPrompt'
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
+import {
+  isEmbedPage,
+  type VideoPageAddress,
+  videoPageAddress,
+} from './features/church-videos/service/videoPageAddress'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
@@ -38,7 +43,8 @@ import { installTooltips } from './ui/tooltip'
  * the page shows, keeps it working offline and updates it in the
  * background. A song's link opens its public page (or the song, on a
  * device of its church); a shared screen's
- * link, that screen live; a church's address (`/<slug>`) opens the
+ * link, that screen live; a livestream's address (`/live/<id>`), its
+ * video; a church's address (`/<slug>`) opens the
  * church's page. Signing in and choosing a church happen in the app's
  * church menu; `?signin` signs in (Google, when signed out) and opens it;
  * `/login`, where Google sends the sign-in back, draws nothing and goes on
@@ -57,8 +63,9 @@ takeChatKeysOfPage()
 
 const BASE = import.meta.env.BASE_URL
 
-// The demo installs nothing: it is a page inside another.
-if (!isDemoPage()) {
+// The demo and an embedded video install nothing: each is a page inside
+// another.
+if (!isDemoPage() && !isEmbedPage()) {
   void registerServiceWorkerWhenIdle()
   // The browser's offer to install, for the sidebar's Install dialog.
   captureInstallPrompt()
@@ -67,9 +74,10 @@ if (!isDemoPage()) {
 offerStoreApp()
 
 /** Shows a page of the web app's own: no church server behind it. */
-async function renderPage(page: React.ReactNode) {
+async function renderPage(page: React.ReactNode, addTexts?: () => void) {
   followSystemTheme()
   await initPublicI18n()
+  addTexts?.()
   hideLoadingScreen()
   const root = document.getElementById('app')
   if (!root) return
@@ -189,8 +197,18 @@ async function startApp(): Promise<void> {
   return renderPage(<WebAppNoticePage notice={notice} />)
 }
 
+/** A livestream's video, its embed, or all of a church's by its secret link. */
+async function showVideoPage(address: VideoPageAddress): Promise<void> {
+  const { addVideoTexts, videoPage } = await import(
+    './features/church-videos/public/openVideoPage'
+  )
+  return renderPage(videoPage(address), addVideoTexts)
+}
+
 void (async () => {
   if (isDemoPage()) return startDemoPage()
+  const video = videoPageAddress(new URL(window.location.href))
+  if (video) return showVideoPage(video)
   // A shared screen's link (T-3028): that screen live, nothing else.
   const watch = parseWatchUrl(new URL(window.location.href))
   if (watch) {

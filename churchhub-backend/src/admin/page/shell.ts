@@ -6,6 +6,7 @@ export const NAV: { name: string; icon: IconName }[] = [
   { name: 'churches', icon: 'churches' },
   { name: 'libraries', icon: 'libraries' },
   { name: 'curation', icon: 'curation' },
+  { name: 'storage', icon: 'storage' },
   { name: 'feedback', icon: 'feedback' },
   { name: 'backups', icon: 'backups' },
   { name: 'audit', icon: 'audit' },

@@ -5,6 +5,8 @@ const IDLE: HlsUploadStatus = {
   state: 'idle',
   folder: null,
   hlsUrl: null,
+  watchUrl: null,
+  watchProblem: null,
   eventsUrl: null,
   hasVideo: false,
   segmentsUploaded: 0,

@@ -28,6 +28,7 @@ export type BuiltInMenuItemId =
   | 'schedules'
   | 'gallery'
   | 'livestream'
+  | 'videos'
   | 'music'
   | 'song_key'
   | 'live_translation'

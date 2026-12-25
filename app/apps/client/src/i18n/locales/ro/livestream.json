@@ -495,14 +495,20 @@
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
       "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
       "preview": "Adresa transmisiunii",
-      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod scurt.",
+      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod pe care nu-l poate ghici nimeni.",
       "test": "Testează conexiunea",
       "testing": "Se testează…",
       "testOk": "Conexiunea funcționează",
       "testFailed": "Nu s-a putut testa conexiunea ({{error}}). Verifică setările bucketului.",
       "save": "Salvează",
       "saved": "Setările HLS și S3 au fost salvate",
-      "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou."
+      "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
+      "watchPage": {
+        "ready": "Conexiunea funcționează, iar paginile de vizionare pot reda din acest bucket.",
+        "not_public": "Conexiunea funcționează, dar adresa publică nu deschide fișierele, așa că paginile de vizionare nu le pot reda. Permite citirea publică a bucketului sau verifică adresa publică.",
+        "no_cors": "Conexiunea funcționează, dar paginile de vizionare nu pot reda din acest bucket. Church Hub nu a putut adăuga regula CORS: permite GET de la {{origin}} în setările CORS ale bucketului.",
+        "lists_files": "Conexiunea funcționează, dar oricine poate vedea lista fișierelor din bucket, așa că adresa unui video duce la toate celelalte. Oprește listarea publică și păstrează citirea publică."
+      }
     },
     "lastStream": {
       "title": "Ultima transmisiune",

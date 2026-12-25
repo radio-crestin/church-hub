@@ -8,7 +8,7 @@ import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
-import { HlsLivePanel } from '../hls'
+import { WatchPageCard } from '../hls'
 import { useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
@@ -38,7 +38,7 @@ export function LiveStreamPage() {
 
       <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
         <BroadcastInfo />
-        <HlsLivePanel />
+        <WatchPageCard />
 
         {showScenes && <SceneGrid />}
       </div>

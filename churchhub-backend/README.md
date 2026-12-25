@@ -30,6 +30,7 @@ This worker provides a stateless OAuth flow using:
 | `/feedback` | POST | What people send with the app's Feedback button: a message, a marked-up picture, or both. Kept privately, read in the admin panel (see [Feedback](#feedback-feedback)) |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
+| `/videos/:id`, `/videos/:id/events`, `/video-page/events` | GET | A church's livestream videos: one by its id, and the secret page of them all, live (see below); documented at `/sync/openapi.json`. The events are Node runtime only, 503 on the Worker |
 | `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
@@ -494,6 +495,39 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   Both are rate-limited like the public pages, and refuse an unknown
   address like a bad token (401).
 
+## Livestream videos (`/sync/churches/:id/videos`, `/videos/*`, `/video-page/*`)
+
+Where each of a church's livestreams can be watched, live and afterwards.
+The hub keeps their addresses, never video: it plays from the church's own
+S3 storage. Code: `src/churchVideos/`, routes in
+`src/routes/churchVideos.ts`; the whole picture is in
+`docs/livestream-hub.md` (Watch pages).
+
+- **The church** (`livestream.use`): its PC publishes a video, new or
+  changed (`PUT …/videos/:videoId`, 32 hex characters the PC makes); its
+  devices list them, remove one, make or replace the secret page's link
+  (`POST …/video-page`) and turn it off. A video removed never comes back
+  under its id; the list holds the newest 2000, or fewer when their titles
+  and addresses are long (768 KB in all).
+- **Anyone** with a video's id reads that one video, rate-limited per IP
+  and never cached, without the church id. The secret page takes its token
+  as `Authorization: Bearer vp_…`; a replaced one is refused at once and
+  the pages it opened are told to close. At most 500 are open at once.
+- **Never a whole list at once**: the secret page and the church's devices
+  get the newest 60 videos (or 32 KB), then the older ones on request
+  (`?before=<startedAt>`). Calls that read a church's list have their own
+  limit per IP (`VIDEO_LISTS_RATE_LIMIT_PER_MINUTE`). A page that stops
+  reading is sent nothing more once 30 changes wait for it; when it reads
+  again it ends, and opens anew as things are.
+- **Storage requests** (`POST …/storage-request`): a church without S3
+  storage asks for some. The admin panel lists the ones waiting; a new one
+  is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
+- **Where it is**: `church-videos/` in the private state bucket, sealed:
+  each church's list, and each video on its own under its id, so a visitor
+  costs one small read however many videos the church has; plus a pointer
+  per page token, under the token's SHA-256. Open pages get each change
+  whole and read nothing again.
+
 ## Feedback (`/feedback`)
 
 `src/routes/feedback.ts` and `src/feedback/`. The app's server passes on what
@@ -729,6 +763,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base, and better-auth's `<base>/accounts/callback/*`) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
+| `VIDEO_LISTS_RATE_LIMIT_PER_MINUTE` | Livestream videos: calls per IP that read a church's whole list, the secret page's openings among them (default 120) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
 | `CHAT_CHURCH_RATE_LIMIT_PER_MINUTE` | Chat log: messages per church (default 120, `CHAT_CHURCH_APPENDS_PER_MINUTE`) |
