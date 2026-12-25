@@ -6,7 +6,7 @@ import { buildMidiFile } from '../../client/e2e/helpers/midi-file'
 const TUNE_SECONDS = 4
 
 /**
- * Links a MIDI file to a song and plays it: its worker thread finds the
+ * Links a MIDI file to a song and plays it: its helper process finds the
  * verses' times and renders the sound with the embedded SoundFont. True when
  * the audio in `dataDir` is the tune's length and isn't silent.
  */

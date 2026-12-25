@@ -34,7 +34,7 @@ const WRITE = /^\s*(insert|update|delete|replace)\b/i
  * Makes the change-tracking triggers stamp who made each change: each write
  * first sets `sync_state.acting_user` to the user its request acts for (null
  * outside a request: the server itself), in the same transaction. The row is
- * shared by every connection (a worker thread has its own), so the value is
+ * shared by every connection (a helper process has its own), so the value is
  * written with the write's own lock held, never cached.
  */
 export function stampActingUser(db: Database): void {

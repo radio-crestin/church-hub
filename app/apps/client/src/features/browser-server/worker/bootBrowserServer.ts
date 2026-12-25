@@ -27,7 +27,7 @@ import { rebuildStaleSearchIndexes } from '../../../../../server/src/db/rebuildS
 import { stopStalePresentation } from '../../../../../server/src/service/live-sync'
 import { stopPresentation } from '../../../../../server/src/service/presentation'
 import { updateCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
-import { setFirstReadApply } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
+import { setFirstReadApply } from '../../../../../server/src/service/sync/cloud/round/syncRound'
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 

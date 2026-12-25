@@ -1,6 +1,7 @@
 import { runOnce } from './runOnce'
 import { connectDatabase } from '../../../db'
-import type { FromHelper, HeavyWork } from '../types'
+import { HeavyJobError } from '../errors'
+import type { FromHelper, HeavyWork, ToHelper } from '../types'
 
 /** A piece written to the database that takes longer is stuck. */
 const WRITE_LIMIT_MS = 10_000
@@ -12,17 +13,18 @@ type Question =
 
 /** What a job asks of the server, as messages to it, and the way back. */
 export function createWork(tell: (message: FromHelper) => void) {
-  const waiting = new Map<number, (value: unknown) => void>()
+  const waiting = new Map<number, PromiseWithResolvers<unknown>>()
   let lastId = 0
   let jobId = ''
   let connected = false
 
-  const ask = (question: Question) =>
-    new Promise<unknown>((resolve) => {
-      lastId++
-      waiting.set(lastId, resolve)
-      tell({ ...question, id: lastId })
-    })
+  const ask = (question: Question) => {
+    const answered = Promise.withResolvers<unknown>()
+    lastId++
+    waiting.set(lastId, answered)
+    tell({ ...question, id: lastId })
+    return answered.promise
+  }
 
   const work: HeavyWork = {
     tell: (message) => tell({ type: 'tell', message }),
@@ -43,9 +45,11 @@ export function createWork(tell: (message: FromHelper) => void) {
 
   return {
     work,
-    answer(id: number, value: unknown) {
-      waiting.get(id)?.(value)
+    answer({ id, value, failure }: Extract<ToHelper, { type: 'answer' }>) {
+      const answered = waiting.get(id)
       waiting.delete(id)
+      if (failure) answered?.reject(new HeavyJobError(failure))
+      else answered?.resolve(value)
     },
     startJob(id: string) {
       jobId = id

@@ -1,5 +1,5 @@
 import { getRecordingAnalysis } from './getRecordingAnalysis'
-import { runAnalysisJob } from './runAnalysisJob'
+import { runAnalysis } from './runAnalysis'
 import { trackFiles } from './trackFiles'
 import { upsertRecordingAnalysis } from './upsertRecordingAnalysis'
 import type { Recording } from '../types'
@@ -21,7 +21,7 @@ export function finishedRecordingPeaks(recording: Recording): Promise<Peaks> {
   if (cached) return Promise.resolve(cached)
   const running = reading.get(recording.id)
   if (running) return running
-  const read = runAnalysisJob({
+  const read = runAnalysis({
     kind: 'peaks',
     tracks: trackFiles(recording),
     bins: PEAK_BINS,

@@ -1,8 +1,9 @@
 import type { CloudIdentity } from './cloudIdentityStore'
 import { fetchRemoteChanges } from './fetchRemoteChanges'
+import type { RoundLimits } from './round/types'
 import type { RejectedChange } from './types'
 import { createLogger } from '../../../utils/logger'
-import { applyRemoteChanges } from '../applyRemoteChanges'
+import { type ApplyOptions, applyRemoteChanges } from '../applyRemoteChanges'
 import { COLLECTION_BY_TYPE, collectionOf } from '../libraryCollections'
 import { dirtyKey } from '../mergeLibraries'
 import type { ApplyOp, LibraryFile } from '../types'
@@ -20,8 +21,10 @@ export async function rollBackRejected(
   identity: CloudIdentity,
   rejected: RejectedChange[],
   local: LibraryFile,
+  { limits, ...apply }: ApplyOptions & { limits: RoundLimits | null },
 ): Promise<number> {
-  const church = (await fetchRemoteChanges(identity, { whole: true }))?.library
+  const church = (await fetchRemoteChanges(identity, { whole: true, limits }))
+    ?.library
   const ops: ApplyOp[] = rejected.map(({ type, uuid, permission }) => {
     const { key, titleOf } = COLLECTION_BY_TYPE[type]
     const theirs = church
@@ -41,5 +44,5 @@ export async function rollBackRejected(
       detail: permission,
     }
   })
-  return (await applyRemoteChanges(ops)).reportedCount
+  return (await applyRemoteChanges(ops, apply)).reportedCount
 }

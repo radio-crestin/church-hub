@@ -1,6 +1,6 @@
 import { getRecordingAnalysis } from './getRecordingAnalysis'
 import { isFinished } from './isFinished'
-import { runAnalysisJob } from './runAnalysisJob'
+import { runAnalysis } from './runAnalysis'
 import { soundWord } from './soundWord'
 import { summarizeAnalysis } from './summarizeAnalysis'
 import { trackFiles } from './trackFiles'
@@ -20,7 +20,7 @@ export interface AnalyzeOptions {
 
 /**
  * A recording analysed: every track's levels, tone and findings, the sections with signal (the loudest marked) and
- * the mix's loudness over time. Read in a worker; a finished recording's answer is cached by what was asked, one in
+ * the mix's loudness over time. Read in a helper; a finished recording's answer is cached by what was asked, one in
  * progress is read again each time.
  */
 export async function analyzeRecording(
@@ -41,7 +41,7 @@ export async function analyzeRecording(
     ? getRecordingAnalysis<RecordingAnalysis>(id, key)
     : null
   if (!analysis) {
-    const read = await runAnalysisJob(
+    const read = await runAnalysis(
       { kind: 'analyze', tracks: trackFiles(recording), fromMs, toMs, points },
       signal,
     )

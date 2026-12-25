@@ -6,18 +6,13 @@ import os from 'node:os'
 import { createWork } from './createWork'
 import { closeDatabase } from '../../../db'
 import { runAsRequest, setRequestActor } from '../../../db/actingUser'
+import { saveThrough } from '../../../db/writeTurns'
+import { holdKeys } from '../../secret-store/keyRing'
+import { asFailure } from '../asFailure'
 import { HEAVY_JOBS } from '../heavyJobs'
-import type { FromHelper, HeavyJobFailure, ToHelper } from '../types'
+import type { FromHelper, ToHelper } from '../types'
 
 const tell = (message: FromHelper) => process.send?.(message)
-
-function asFailure(error: unknown): HeavyJobFailure {
-  if (!(error instanceof Error)) {
-    return { name: 'Error', message: String(error), details: {} }
-  }
-  const { name, message } = error
-  return { name, message, details: { ...error } }
-}
 
 /** The computer's other programs go first, the server with the slides too. */
 function givesWay(): void {
@@ -35,15 +30,18 @@ function givesWay(): void {
 export async function runAsHelper(): Promise<never> {
   givesWay()
   const { work, answer, startJob } = createWork(tell)
+  saveThrough(work.write)
 
   const run = async ({
     jobId,
     job,
     task,
     actor,
+    keys,
   }: Extract<ToHelper, { type: 'run' }>) => {
     try {
       const perform = await HEAVY_JOBS[job]()
+      holdKeys(keys)
       startJob(jobId)
       const result = await runAsRequest(async () => {
         setRequestActor(actor)
@@ -56,7 +54,7 @@ export async function runAsHelper(): Promise<never> {
   }
   process.on('message', (message: ToHelper) => {
     if (message.type === 'run') void run(message)
-    else answer(message.id, message.value)
+    else answer(message)
   })
   await new Promise<void>((resolve) => {
     process.on('disconnect', resolve)

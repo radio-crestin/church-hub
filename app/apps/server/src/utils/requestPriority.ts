@@ -81,12 +81,12 @@ const SLICE_MS = 120
 export async function inSlices<T>(
   items: readonly T[],
   each: (item: T) => void,
-  slice: (run: () => void) => void = (run) => run(),
+  slice: (run: () => void) => void | Promise<void> = (run) => run(),
 ): Promise<void> {
   let next = 0
   while (next < items.length) {
     if (next > 0) await yieldToRequests()
-    slice(() => {
+    await slice(() => {
       const until = performance.now() + SLICE_MS
       do each(items[next++] as T)
       while (next < items.length && performance.now() < until)

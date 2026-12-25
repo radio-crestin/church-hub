@@ -8,6 +8,7 @@ import { getRequestActor } from '../../db/actingUser'
 import { getRawDatabase } from '../../db/connection'
 import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
+import { heldKeys } from '../secret-store/keyRing'
 
 const logger = createLogger('heavy-work')
 
@@ -102,7 +103,7 @@ export async function runHeavyJob<Result>(
       run.pid = helper.pid
       const end = await superviseHelper(
         helper,
-        { type: 'run', jobId, job, task, actor },
+        { type: 'run', jobId, job, task, actor, keys: heldKeys() },
         {
           onRest: () => ({ background: false, serviceInProgress: false }),
           ...options,

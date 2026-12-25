@@ -1,4 +1,5 @@
 import type { HEAVY_JOBS } from './heavyJobs'
+import type { HeldKeys } from '../secret-store/keyRing'
 
 export type HeavyJobName = keyof typeof HEAVY_JOBS
 
@@ -6,7 +7,7 @@ export type HeavyJobName = keyof typeof HEAVY_JOBS
 export interface HeavyWork {
   /** Tells the server how far it is, or anything its caller listens to. */
   tell(message: unknown): void
-  /** Asks its caller something, and waits for the answer. */
+  /** Asks its caller something, and waits for the answer (or its error). */
   ask(question: unknown): Promise<unknown>
   /**
    * Between two pieces of work: a job in the background learns whether it
@@ -39,7 +40,7 @@ export type HeavyJob<Task, Result> = (
 export interface HeavyJobFailure {
   name: string
   message: string
-  /** The error's own fields (a status, a code). */
+  /** The error's own plain fields (a status, a code). */
   details: Record<string, unknown>
 }
 
@@ -51,8 +52,10 @@ export type ToHelper =
       task: unknown
       /** Whose changes the job makes (db/actingUser). */
       actor: string | null
+      /** The server's data keys, to read and save secrets with. */
+      keys: HeldKeys
     }
-  | { type: 'answer'; id: number; value: unknown }
+  | { type: 'answer'; id: number; value: unknown; failure?: HeavyJobFailure }
 
 export type FromHelper =
   | { type: 'ready' }

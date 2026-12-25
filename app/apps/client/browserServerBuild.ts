@@ -62,6 +62,7 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'db/fixtures/readFixtureFile.ts': shim('readFixtureFile.ts'),
   'service/sync/cloud/getInstallation.ts': shim('installation.ts'),
   'service/sync/cloud/gzipJsonBody.ts': shim('gzipJsonBody.ts'),
+  'service/sync/cloud/round/roundLimits.ts': shim('roundLimits.ts'),
   'service/slide-templates/theme-backgrounds/serveThemeBackground.ts': shim(
     'serveThemeBackground.ts',
   ),

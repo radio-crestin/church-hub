@@ -62,16 +62,25 @@ export async function saveInTurn<T>(answer: () => T | Promise<T>): Promise<T> {
   }
 }
 
+type SaveInTurn = <T>(write: () => T) => Promise<T>
+
+let turnsElsewhere: SaveInTurn | null = null
+
+/** In a heavy job's process: its turns are the server's to give (HeavyWork.write). */
+export function saveThrough(save: SaveInTurn): void {
+  turnsElsewhere = save
+}
+
 let lastInBackground: Promise<unknown> = Promise.resolve()
 
 /**
- * Saves something from the background (a timer, a device's message, a
- * reply), in the order asked and never while a heavy job writes: written
+ * Saves something from the background (a timer, a device's message, a sync), in the order asked and never while a heavy job writes: written
  * right away, it would hold the server, and the slides, until the job is
  * done. For what must be read back at once, or only its last value counts,
  * keep it in memory and use writeSoon.
  */
 export function saveInBackground<T>(write: () => T): Promise<T> {
+  if (turnsElsewhere) return turnsElsewhere(write)
   const saved = lastInBackground.then(() => saveInTurn(write))
   lastInBackground = saved.catch(() => {})
   return saved

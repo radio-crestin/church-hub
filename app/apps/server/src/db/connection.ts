@@ -234,7 +234,7 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
 /**
  * Opens the app database, already set up by the server's initializeDatabase,
- * from a worker thread: its own connection, no backup and no migrations.
+ * from a helper process (service/heavy-work): its own connection, no backup and no migrations.
  */
 export function connectDatabase(): void {
   sqlite = new Database(DATABASE_PATH)

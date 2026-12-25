@@ -5,7 +5,7 @@ import { createLogger } from '../../../utils/logger'
 import {
   midiFilePath,
   readMidiDuration,
-  runMidiJob,
+  runMidiTask,
   verseStartTimes,
   wholeFile,
 } from '../../midi-audio'
@@ -48,7 +48,7 @@ async function findInNotes(
   const running = finding.get(key)
   if (running) return running
   const started = Date.now()
-  const job = runMidiJob({
+  const job = runMidiTask({
     type: 'find-verse-times',
     midiPath: midiFilePath(hash),
     slides,

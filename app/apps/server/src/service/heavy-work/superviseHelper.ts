@@ -1,3 +1,4 @@
+import { asFailure } from './asFailure'
 import type { Helper } from './startHelper'
 import type { FromHelper, HeavyJobFailure, ToHelper } from './types'
 import { takeWriteTurn } from '../../db/writeTurns'
@@ -51,11 +52,14 @@ export function superviseHelper(
     within(limitMs)
     helper.send({ type: 'answer', id, value: null })
   }
-  const answer = async (id: number, value: unknown) => {
-    const settled = await value
+  const answer = async (id: number, find: () => unknown) => {
+    const answered = await Promise.try(find).then(
+      (value) => ({ value }),
+      (error) => ({ value: null, failure: asFailure(error) }),
+    )
     if (ended) return
     within(QUIET_LIMIT_MS)
-    helper.send({ type: 'answer', id, value: settled })
+    helper.send({ type: 'answer', id, ...answered })
   }
 
   return new Promise<HelperEnd>((resolve) => {
@@ -87,10 +91,10 @@ export function superviseHelper(
           return within(message.ms)
         case 'rest':
           deadline = Number.POSITIVE_INFINITY
-          return void answer(message.id, onRest())
+          return void answer(message.id, onRest)
         case 'ask':
           deadline = Number.POSITIVE_INFINITY
-          return void answer(message.id, onAsk?.(message.question))
+          return void answer(message.id, () => onAsk?.(message.question))
         case 'write':
           deadline = Number.POSITIVE_INFINITY
           return void writesUntil(message.id, message.limitMs)

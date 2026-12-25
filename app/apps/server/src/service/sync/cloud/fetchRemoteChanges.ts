@@ -4,6 +4,8 @@ import type { ObjectRef } from './objectRef'
 import { ObjectGoneError, readGzip } from './readGzip'
 import { readNoticedSegment } from './readNoticedSegment'
 import { refreshReadUrl } from './refreshReadUrl'
+import { RoundTooLarge } from './round/RoundTooLarge'
+import type { RoundLimits } from './round/types'
 import { segmentsSince } from './segmentsSince'
 import type { EntityVersion, Head, Segment, Snapshot } from './types'
 import { createLogger } from '../../../utils/logger'
@@ -80,10 +82,18 @@ export async function fetchRemoteChanges(
   {
     whole = false,
     notice = null,
-  }: { whole?: boolean; notice?: ChangeNotice | null } = {},
+    limits = null,
+  }: {
+    whole?: boolean
+    notice?: ChangeNotice | null
+    /** Throws RoundTooLarge past them, before it reads what is. */
+    limits?: RoundLimits | null
+  } = {},
 ): Promise<RemoteChanges | null> {
   const since = whole ? 0 : identity.seq
-  const noticed = whole ? null : await readNoticedSegment(identity, notice)
+  const noticed = whole
+    ? null
+    : await readNoticedSegment(identity, notice, limits?.bytes)
   const { head, etag } = noticed
     ? {
         head: {
@@ -105,7 +115,10 @@ export async function fetchRemoteChanges(
   const delta = since > 0 ? segmentsSince(head, since) : null
   if (delta) {
     try {
-      const changes = await readChanges(identity, null, delta, noticed)
+      const changes = await readChanges(identity, null, delta, {
+        noticed,
+        limits,
+      })
       return { ...changes, seq: head.seq, headEtag: etag }
     } catch (error) {
       // Pruned since head.json was read: the snapshot has it all.
@@ -120,7 +133,7 @@ export async function fetchRemoteChanges(
     identity,
     fromSnapshot ? snapshot : null,
     head.segments.filter((ref) => ref.seq > after),
-    noticed,
+    { noticed, limits },
   )
   return { ...changes, seq: head.seq, headEtag: etag }
 }
@@ -133,8 +146,19 @@ async function readChanges(
   identity: CloudIdentity,
   snapshot: ObjectRef | null,
   segments: ObjectRef[],
-  noticed: (ObjectRef & { segment: Segment }) | null,
+  {
+    noticed,
+    limits,
+  }: {
+    noticed: (ObjectRef & { segment: Segment }) | null
+    limits: RoundLimits | null
+  },
 ): Promise<Omit<RemoteChanges, 'seq' | 'headEtag'>> {
+  if (limits && (snapshot || segments.length > limits.segments)) {
+    throw new RoundTooLarge(
+      snapshot ? 'a snapshot' : `${segments.length} segments`,
+    )
+  }
   const rows = new Map(
     LIBRARY_COLLECTIONS.map(({ key }) => [
       key,
@@ -163,7 +187,7 @@ async function readChanges(
     const segment =
       noticed?.seq === ref.seq
         ? noticed.segment
-        : await readGzip<Segment>(identity.readUrl, ref.key)
+        : await readGzip<Segment>(identity.readUrl, ref.key, limits?.bytes)
     if (segment.seq !== ref.seq) {
       throw new Error(`${ref.key} holds seq ${segment.seq}, not ${ref.seq}`)
     }

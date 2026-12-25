@@ -30,6 +30,21 @@ export const HEAVY_JOBS = {
     import('../song-sources/updates/songUpdatesJob').then(
       (job) => job.songUpdatesJob,
     ),
+  /** A large exchange with the church's cloud library. */
+  'cloud-sync-round': () =>
+    import('../sync/cloud/round/cloudSyncRoundJob').then(
+      (job) => job.cloudSyncRoundJob,
+    ),
+  /** A sync with the library file on Google Drive. */
+  'drive-sync': () =>
+    import('../sync/drive/driveSyncJob').then((job) => job.driveSyncJob),
+  /** Renders a MIDI file to audio, or finds its verses' times. */
+  midi: () => import('../midi-audio/midiJob').then((job) => job.midiJob),
+  /** Reads a recording's tracks: levels, waveforms, pictures of its sound. */
+  'mixer-analysis': () =>
+    import('../mixing/recordings/analysis/analysisJob').then(
+      (job) => job.analysisJob,
+    ),
   /** Writes the search indexes again. */
   'search-index': () =>
     import('../search-index/searchIndexJob').then((job) => job.searchIndexJob),

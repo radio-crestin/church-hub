@@ -1,11 +1,9 @@
 import { MAX_SLIDES_PER_SONG, MAX_SYNC_UPDATES } from './constants'
-import { getLatestPendingSeq } from './getLatestPendingSeq'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
 import { insertSongSlides } from './records/insertSongSlides'
 import { writeSchedulePlayback } from './records/writeSchedulePlayback'
-import { withTriggersSuppressed } from './syncStateStore'
 import type {
   ApplyOp,
   LibraryCategory,
@@ -13,8 +11,10 @@ import type {
   LibrarySchedule,
   LibrarySong,
 } from './types'
+import { writeUntracked } from './writeUntracked'
 import type { SQLQueryBindings } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { inSlices, yieldToRequests } from '../../utils/requestPriority'
 import { chatMemberIds } from '../chat-keys/chatMemberIds'
@@ -340,12 +340,27 @@ export interface ApplyResult {
   reportedCount: number
 }
 
+export interface ApplyOptions {
+  /**
+   * The newest edit made here that the merge saw (getLatestPendingSeq, read
+   * before the local rows): a row edited after it keeps the edit.
+   */
+  since: number
+  /**
+   * Runs in the last transaction (where the reads got to): never before the
+   * rows.
+   */
+  commit?: () => void
+  /** Hears the songs each piece wrote or removed, once it is saved. */
+  onSongs?: (songIds: number[]) => void
+}
+
 const pendingKey = (entityType: string, uuid: string) => `${entityType}:${uuid}`
 
 /**
- * The rows edited on this device since the apply started (queued after
- * `since`): the merge never saw those edits, so they stay as they are and
- * go out with the next cycle, never overwritten by an older remote row.
+ * The rows edited on this device after `since`: the merge never saw those
+ * edits, so they stay as they are and go out with the next cycle, never
+ * overwritten by an older remote row.
  */
 function editedSince(since: number): Set<string> {
   const rows = getRawDatabase()
@@ -365,18 +380,16 @@ function editedSince(since: number): Set<string> {
  * (a church's whole library on a first join) runs in slices, a transaction
  * each and its rows indexed for search, letting the app's requests in
  * between (requestPriority): a row edited here meanwhile keeps the edit.
- * One that fits a slice is one transaction, as before. `commit` runs in
- * the last transaction (where the reads got to): never before the rows.
  * A user or role changed elsewhere that took `chat.use` from someone (or
  * deactivated them) makes a new chat key generation, as it would here.
  */
 export async function applyRemoteChanges(
   ops: ApplyOp[],
-  commit: () => void = () => {},
+  { since, commit = () => {}, onSongs }: ApplyOptions,
 ): Promise<ApplyResult> {
   const db = getRawDatabase()
   if (ops.length === 0) {
-    db.transaction(commit)()
+    await saveInBackground(() => db.transaction(commit).immediate())
     return { appliedCount: 0, reportedCount: 0 }
   }
 
@@ -385,11 +398,11 @@ export async function applyRemoteChanges(
   )
     ? chatMemberIds()
     : null
-  const startedAt = getLatestPendingSeq()
   let appliedCount = 0
   let reportedCount = 0
   let edited = new Set<string>()
   const sliceSongs: number[] = []
+  const removedSongs: number[] = []
   const groupPrimaryFixups: LibraryGroup[] = []
 
   /** Writes `op`; its local id, or undefined when it is left out. */
@@ -400,7 +413,10 @@ export async function applyRemoteChanges(
     if (op.op === 'delete') {
       localId = idByUuid(table, op.uuid, uuidColumn)
       if (localId !== null) {
-        if (op.entityType === 'song') removeFromSearchIndex(localId)
+        if (op.entityType === 'song') {
+          removeFromSearchIndex(localId)
+          removedSongs.push(localId)
+        }
         if (op.entityType === 'schedule') {
           removeFromScheduleSearchIndex(localId)
         }
@@ -503,26 +519,24 @@ export async function applyRemoteChanges(
     commit()
   }
 
-  // The triggers' flag set and cleared inside the transaction: another
-  // connection (the PC's workers) never sees it on, and a slice is one
-  // commit.
-  const inTransaction = (run: () => void) =>
-    db.transaction(() => withTriggersSuppressed(run))()
-
   let slices = 0
-  await inSlices(ops, applyOp, (run) => {
+  await inSlices(ops, applyOp, async (run) => {
     slices++
-    edited = editedSince(startedAt)
-    inTransaction(() => {
+    await writeUntracked(() => {
+      // Read in the slice's own turn: nothing is edited until it is saved.
+      edited = editedSince(since)
       run()
       // Its songs' search index, in the same transaction: one commit.
-      writeSongsSearchIndex(sliceSongs.splice(0))
+      writeSongsSearchIndex(sliceSongs)
     })
+    onSongs?.([...sliceSongs.splice(0), ...removedSongs.splice(0)])
   })
   // A large apply lets the work waiting run before its last step too.
   if (slices > 1) await yieldToRequests()
-  inTransaction(finish)
-  if (chatMembers) rotateChatKeyIfMemberLeft(chatMembers)
+  await writeUntracked(finish)
+  if (chatMembers) {
+    await saveInBackground(() => rotateChatKeyIfMemberLeft(chatMembers))
+  }
 
   logger.info(`Applied ${appliedCount} remote change(s) from library sync`)
   return { appliedCount, reportedCount }

@@ -1,0 +1,210 @@
+import { RoundTooLarge } from './RoundTooLarge'
+import type { RoundLimits, RoundResult } from './types'
+import { getRawDatabase } from '../../../../db'
+import type { SyncEntityType } from '../../../../db/schema/sync'
+import { saveInBackground } from '../../../../db/writeTurns'
+import { createLogger } from '../../../../utils/logger'
+import { yieldToRequests } from '../../../../utils/requestPriority'
+import { adoptRemoteIdentities } from '../../adoptRemoteIdentities'
+import { type ApplyResult, applyRemoteChanges } from '../../applyRemoteChanges'
+import { TOMBSTONE_RETENTION_DAYS } from '../../constants'
+import { countPendingChanges } from '../../countPendingChanges'
+import { getChangeAuthors } from '../../getChangeAuthors'
+import { getLatestPendingSeq } from '../../getLatestPendingSeq'
+import { getPendingKeys } from '../../getPendingKeys'
+import { mergeLibraries } from '../../mergeLibraries'
+import { serializeLibrary } from '../../serializeLibrary'
+import { getSyncState } from '../../syncStateStore'
+import { buildPushChanges } from '../buildPushChanges'
+import { type CloudIdentity, saveReadCursor } from '../cloudIdentityStore'
+import type { ChangeNotice } from '../committedChanges'
+import { fetchRemoteChanges } from '../fetchRemoteChanges'
+import { keysToMerge } from '../keysToMerge'
+import { pushChanges } from '../pushChanges'
+import { rollBackRejected } from '../rollBackRejected'
+import { getSyncVersions, setSyncVersions } from '../syncVersionsStore'
+
+const logger = createLogger('sync')
+
+type ApplyWhere = (apply: () => Promise<ApplyResult>) => Promise<ApplyResult>
+let applyFirstRead: ApplyWhere = (apply) => apply()
+
+/**
+ * Where a first read of the church (its whole library) is written: a
+ * browser's server writes it in memory and saves it in one write
+ * (writeInMemory); the PC writes in place.
+ */
+export function setFirstReadApply(where: ApplyWhere): void {
+  applyFirstRead = where
+}
+
+export interface RoundOptions {
+  /** Kinds of rows the service doesn't take yet: they stay queued. */
+  heldBack: SyncEntityType[]
+  /** A write another device announced, read directly when it can be. */
+  notice?: ChangeNotice | null
+  signal?: AbortSignal
+  /** Throws RoundTooLarge past them; null: does it all, however large. */
+  limits?: RoundLimits | null
+  /** Hears the songs it wrote or removed, a piece at a time. */
+  onSongs?: (songIds: number[]) => void
+}
+
+/**
+ * One pull → merge → apply → push round against the church's bucket. It may
+ * be stopped at any moment and run again: what was read counts as read only
+ * once its rows are written, and an edit leaves the queue once it is sent.
+ */
+export async function syncRound(
+  identity: CloudIdentity,
+  { heldBack, notice = null, signal, limits = null, onSongs }: RoundOptions,
+): Promise<RoundResult> {
+  const cycleStartSeconds = Math.floor(Date.now() / 1000)
+  const keepSmall = (rows: number) => {
+    if (limits && rows > limits.rows) throw new RoundTooLarge(`${rows} rows`)
+  }
+  keepSmall(countPendingChanges().total)
+
+  const remote = await fetchRemoteChanges(identity, { notice, limits })
+  // A first read (the church's whole library, from its snapshot or every
+  // segment) is the device's own state of the church from now on.
+  const firstRead = identity.seq === 0
+  // A church's whole library takes seconds to parse and apply on a phone:
+  // the work waiting meanwhile (the page's requests, the live sync's
+  // slides) runs before the local rows are read and merged with it. Never
+  // after: an edit made between that read and the apply would be lost.
+  if (remote && (firstRead || remote.fromSnapshot)) await yieldToRequests()
+  const joining = remote?.fromSnapshot === true && firstRead
+  // A server joining a church that already has a library matches its own
+  // rows to the church's first, so nothing is duplicated.
+  if (joining && remote) {
+    await adoptRemoteIdentities(remote.library)
+  }
+  const sentUpTo = getLatestPendingSeq()
+  const dirtyKeys = getPendingKeys()
+  const hasTombstonesToPush = getRawDatabase()
+    .query<{ n: number }, []>(
+      `SELECT COUNT(*) AS n FROM sync_tombstones t
+        WHERE NOT EXISTS (SELECT 1 FROM sync_versions v
+          WHERE v.entity_type = t.entity_type
+            AND v.entity_uuid = t.entity_uuid AND v.deleted = 1)`,
+    )
+    .get()?.n
+  if (!remote && dirtyKeys.size === 0 && !hasTombstonesToPush) {
+    return { outcome: 'unchanged', applied: 0, pushed: false, reported: 0 }
+  }
+
+  keepSmall(
+    dirtyKeys.size + (hasTombstonesToPush ?? 0) + (remote?.versions.size ?? 0),
+  )
+
+  const state = getSyncState()
+  // A snapshot read by a server far behind is the whole church: every row
+  // is merged, so only what changed is news. Read for the first time, a
+  // row not edited here is taken as the church has it (keysToMerge).
+  const keys =
+    remote?.fromSnapshot && !firstRead
+      ? undefined
+      : keysToMerge(dirtyKeys, remote?.library ?? null, { firstRead })
+  const local = await serializeLibrary(
+    state.deviceId,
+    state.deviceName,
+    dirtyKeys,
+    keys,
+  )
+  const { merged, applyOps } = mergeLibraries(
+    local,
+    remote?.library ?? null,
+    dirtyKeys,
+    cycleStartSeconds,
+  )
+  // A first read of the church: the rows new here are no news (no "added
+  // on another device" for every song); an update or a conflict with this
+  // server's own rows still is. What was read, its versions and where the
+  // reads got to commit with the rows they describe: a server stopped
+  // midway reads them again.
+  const apply = () =>
+    applyRemoteChanges(
+      firstRead
+        ? applyOps.map((op) =>
+            op.changeKind === 'added' ? { ...op, silent: true } : op,
+          )
+        : applyOps,
+      {
+        since: sentUpTo,
+        commit: () => {
+          if (!remote) return
+          setSyncVersions(remote.versions)
+          saveReadCursor(remote.seq, remote.headEtag)
+        },
+        onSongs,
+      },
+    )
+  const { appliedCount, reportedCount } =
+    firstRead && applyOps.length > 0
+      ? await applyFirstRead(apply)
+      : await apply()
+  if (remote) {
+    identity.seq = remote.seq
+    identity.headEtag = remote.headEtag
+  }
+
+  // Only edits and deletions made here go up: none (a device that only
+  // reads, a first read), nothing to build, and no versions to read. Types
+  // the service doesn't take yet stay queued for one that does.
+  const changes = (
+    dirtyKeys.size > 0 || local.tombstones.length > 0
+      ? buildPushChanges(
+          merged,
+          local,
+          dirtyKeys,
+          applyOps,
+          getSyncVersions(keys),
+          getChangeAuthors(),
+        )
+      : []
+  ).filter((change) => !heldBack.includes(change.type))
+  if (changes.length > 0) {
+    const pushed = await pushChanges(identity, changes, signal)
+    if (pushed.outcome !== 'pushed') {
+      // Refused changes go back as the church has them; the next round
+      // sends the rest.
+      const rolledBack =
+        pushed.outcome === 'rejected'
+          ? await rollBackRejected(identity, pushed.rejected, local, {
+              since: sentUpTo,
+              limits,
+              onSongs,
+            })
+          : 0
+      return {
+        outcome: 'conflict',
+        applied: appliedCount,
+        pushed: false,
+        reported: reportedCount + rolledBack,
+      }
+    }
+    logger.info(`Published ${changes.length} change(s) to cloud sync`)
+  }
+
+  // Only what this round read and sent: an edit queued after, even in the
+  // same second, stays queued for the next round instead of being lost. A
+  // change left queued once sent goes out again, and would undo a newer
+  // one made elsewhere in the same second (a phone revoking a permission).
+  await saveInBackground(() => {
+    const db = getRawDatabase()
+    db.query(
+      `DELETE FROM sync_pending WHERE seq <= ?
+         AND entity_type NOT IN (SELECT value FROM json_each(?))`,
+    ).run(sentUpTo, JSON.stringify(heldBack))
+    db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
+      cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
+    )
+  })
+  return {
+    outcome: 'done',
+    applied: appliedCount,
+    pushed: changes.length > 0,
+    reported: reportedCount,
+  }
+}

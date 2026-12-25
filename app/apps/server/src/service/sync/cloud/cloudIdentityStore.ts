@@ -4,6 +4,7 @@ import { noteCloudTargetChange } from './cloudTargetChanges'
 import { clearSyncVersions } from './syncVersionsStore'
 import { getDatabase, getRawDatabase } from '../../../db'
 import { cloudSync } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import { wakeChatCloudBridge } from '../../chat-cloud/wakeChatCloudBridge'
 import { openSecret, sealSecret, secretPlaces } from '../../secret-store'
 
@@ -85,10 +86,13 @@ export async function updateCloudIdentity(
     >
   >,
 ): Promise<void> {
-  await getDatabase()
-    .update(cloudSync)
-    .set({ ...patch, ...sealSecrets(patch), updatedAt: new Date() })
-    .where(eq(cloudSync.id, 1))
+  await saveInBackground(() =>
+    getDatabase()
+      .update(cloudSync)
+      .set({ ...patch, ...sealSecrets(patch), updatedAt: new Date() })
+      .where(eq(cloudSync.id, 1))
+      .run(),
+  )
   if (patch.serverToken !== undefined) noteCloudTargetChange()
 }
 

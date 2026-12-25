@@ -400,7 +400,7 @@ async function main() {
   startFeaturedSourcesRefresh()
 
   // Check the song sources for new songs (and add them, when updating songs
-  // automatically) in a worker thread, a bit after start.
+  // automatically) in a helper process, a bit after start.
   startSongUpdates()
 
   // Drop notifications older than 60 days, now and daily.

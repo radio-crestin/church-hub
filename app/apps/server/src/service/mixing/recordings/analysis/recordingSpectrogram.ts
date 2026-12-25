@@ -1,5 +1,5 @@
 import { readWavInfo } from './readWavInfo'
-import { runAnalysisJob } from './runAnalysisJob'
+import { runAnalysis } from './runAnalysis'
 import type { SpectrogramPicture } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { getRecording } from '../getRecording'
@@ -26,7 +26,7 @@ export async function recordingSpectrogram(
       `Track ${index} of "${recording.name}" has no readable WAV (${path}).`,
     )
   }
-  const picture = await runAnalysisJob(
+  const picture = await runAnalysis(
     { kind: 'spectrogram', path, fromMs, toMs },
     signal,
   )
