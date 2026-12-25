@@ -34,7 +34,11 @@ export async function performFactoryReset(
   try {
     await runHeavyJob('factory-reset', options)
     if (includeSongs || includeBibles) {
-      await rebuildSearchIndexes({ songs: includeSongs, bible: includeBibles })
+      await rebuildSearchIndexes({
+        songs: includeSongs,
+        songsChanged: includeSongs,
+        bible: includeBibles,
+      })
     }
     const reset = ['screens', 'settings']
     if (includeBibles) reset.push('Bible translations')

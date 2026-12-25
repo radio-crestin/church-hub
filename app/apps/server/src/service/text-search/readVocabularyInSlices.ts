@@ -1,8 +1,8 @@
 import type { Vocabulary } from './types'
 import { getRawDatabase } from '../../db'
 
-/** Words read in one go: a few milliseconds, even on a phone. */
-const WORDS_PER_SLICE = 4000
+/** Words read in one go: about 10 ms in a library of 27,000 songs. */
+const WORDS_PER_SLICE = 1000
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 

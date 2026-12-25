@@ -1,3 +1,4 @@
+import { noticeSongIndexRebuilt } from './noticeSongIndexRebuilt'
 import { clearSearchCache, indexedSongWords } from './search'
 import { SONGS_FTS_TABLE } from './song-search/fetchSongCandidates'
 import {
@@ -6,10 +7,7 @@ import {
   warmUpLibraryVersionIndex,
 } from './song-versions/libraryVersionIndex'
 import { takeTurns } from '../../utils/takeTurns'
-import {
-  renewVocabulary,
-  updateVocabulary,
-} from '../text-search/vocabularyStore'
+import { updateVocabulary } from '../text-search/vocabularyStore'
 
 /** Songs taken in between two looks at the clock: a few milliseconds. */
 const SONGS_AT_ONCE = 5
@@ -24,14 +22,12 @@ let lastNoticed: Promise<void> = Promise.resolve()
 export async function noticeSongsIndexed(
   songIds: readonly number[] | 'all',
 ): Promise<void> {
-  clearSearchCache()
   if (songIds === 'all') {
     resetLibraryVersionIndex()
-    await renewVocabulary(SONGS_FTS_TABLE)
-    // Of searches made meanwhile, with the vocabulary before.
-    clearSearchCache()
+    await noticeSongIndexRebuilt()
     return warmUpLibraryVersionIndex()
   }
+  clearSearchCache()
   const noticed = lastNoticed.then(() => takeIn(songIds))
   lastNoticed = noticed.catch(() => {})
   return noticed

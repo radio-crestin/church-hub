@@ -59,7 +59,12 @@ export async function selectiveImportDatabase(
       await sealDatabaseSecrets(getRawDatabase(), { forgetUnreadable: true })
     }
     if (songs || schedules || bible) {
-      await rebuildSearchIndexes({ songs, schedules, bible })
+      await rebuildSearchIndexes({
+        songs,
+        songsChanged: songs,
+        schedules,
+        bible,
+      })
     }
     return {
       success: true,

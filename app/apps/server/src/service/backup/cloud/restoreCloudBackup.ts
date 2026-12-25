@@ -134,7 +134,11 @@ export function restoreCloudBackup(backupId: string) {
         logger.error(`Cloud restore failed: ${result.message}`)
         throw new CloudBackupError('restore_failed', 500)
       }
-      await rebuildSearchIndexes({ songs: true, bible: true })
+      await rebuildSearchIndexes({
+        songs: true,
+        songsChanged: true,
+        bible: true,
+      })
       logger.info(`Cloud backup restored (${blobs.length} resource blobs)`)
       return { requiresRestart: result.requiresRestart }
     } finally {
