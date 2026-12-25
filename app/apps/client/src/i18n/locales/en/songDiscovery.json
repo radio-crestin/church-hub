@@ -221,7 +221,7 @@
   },
   "libraries": {
     "title": "Song libraries",
-    "hint": "Church Hub checks the libraries that are on every day for new songs. Turn one off and it adds no more songs; the ones you already have stay.",
+    "hint": "Libraries that are on are checked for new songs every day. Turn one off and it adds no more songs; the ones you already have stay.",
     "included": "Included with Church Hub",
     "byLink": "Added by link",
     "songs_one": "{{count, number}} song",
