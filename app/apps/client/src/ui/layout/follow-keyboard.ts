@@ -2,6 +2,7 @@ import {
   expectedKeyboardHeight,
   rememberKeyboardHeight,
 } from './expected-keyboard-height'
+import { followTaps } from './follow-taps'
 import { raisesKeyboard } from './raises-keyboard'
 
 /** Above this zoom the visual viewport is smaller because of a pinch, not a keyboard. */
@@ -34,7 +35,11 @@ const SCROLL_REST_MS = 100
  * `data-keyboard-open` hides the phone's bottom bars for the field being
  * typed in: from the tap on the field, before the keyboard slides up, so they
  * never ride on it, until the keyboard is gone. The room for the keyboard is
- * made at the tap too, so the field is already where it will be. Returns the function that stops it.
+ * made at the tap too, so the field is already where it will be. When none
+ * comes they are back, but never under a finger: a button beside the field
+ * stays where it is until its tap is done.
+ *
+ * Returns the function that stops it.
  */
 export function followKeyboard(): () => void {
   const viewport = window.visualViewport
@@ -52,6 +57,8 @@ export function followKeyboard(): () => void {
   let fullWidth = 0
   let isOpen = false
   let wait: number | undefined
+  /** No keyboard after all, learnt in the middle of a tap. */
+  let isGivenUp = false
   let scrolled: number | undefined
   /** What the finger touched last. */
   let touched: Node | null = null
@@ -71,6 +78,7 @@ export function followKeyboard(): () => void {
   const stopWaiting = () => {
     window.clearTimeout(wait)
     wait = undefined
+    isGivenUp = false
   }
 
   // iOS scrolls the page to show the field; the app now ends above the
@@ -155,10 +163,18 @@ export function followKeyboard(): () => void {
   // No keyboard after all.
   const giveUp = () => {
     if (wait === undefined) return
+    if (taps.isTapping()) {
+      isGivenUp = true
+      return
+    }
     stopWaiting()
     cover(0)
     mark()
   }
+
+  const taps = followTaps(() => {
+    if (isGivenUp) giveUp()
+  })
 
   update()
   viewport.addEventListener('resize', update)
@@ -177,6 +193,7 @@ export function followKeyboard(): () => void {
     document.removeEventListener('focusin', onTap)
     document.removeEventListener('click', onTap)
     document.removeEventListener('focusout', giveUp)
+    taps.stop()
     stopWaiting()
     ruler.remove()
     root.style.removeProperty('--keyboard-height')
