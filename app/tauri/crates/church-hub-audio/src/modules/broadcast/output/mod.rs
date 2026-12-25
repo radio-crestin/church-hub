@@ -5,6 +5,7 @@ pub mod backup_leg;
 pub mod control;
 pub mod feed;
 pub mod feed_shared;
+pub mod mix_queue;
 pub mod output_thread;
 pub mod srt;
 pub mod switch;
@@ -17,7 +18,8 @@ use crate::registry::Ctx;
 use audio_io::{NodeId, StreamOptions, Tap, TapSource};
 use control::Control;
 use feed::Feed;
-use output_thread::{OutputThread, PRIME_BLOCKS};
+use mix_queue::{MixBlock, MixQueue, WAIT_FRAMES};
+use output_thread::OutputThread;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -36,6 +38,8 @@ pub struct OutputShared {
     pub since_ms: AtomicU64,
     pub failovers: AtomicU64,
     pub missed_blocks: AtomicU64,
+    /// How long after the card recorded it the mix plays, in frames (`MixQueue`).
+    pub mix_behind: AtomicU64,
 }
 
 pub struct Output {
@@ -62,7 +66,7 @@ pub struct Start<'a> {
 
 impl Output {
     /// Starts the output; the mix thread is to be given the returned queue (`Command::Output`).
-    pub fn start(ctx: &mut Ctx, s: Start) -> Result<(Output, rtrb::Producer<f32>), String> {
+    pub fn start(ctx: &mut Ctx, s: Start) -> Result<(Output, rtrb::Producer<MixBlock>), String> {
         // With no backup inputs the tap still paces the output on the card's clock; its leg is silence.
         let inputs: Vec<usize> = s
             .config
@@ -110,19 +114,20 @@ impl Output {
         reader: audio_io::TapReader,
         width: usize,
         backup_inputs: usize,
-    ) -> Result<(Arc<OutputShared>, Control, rtrb::Producer<f32>), String> {
+    ) -> Result<(Arc<OutputShared>, Control, rtrb::Producer<MixBlock>), String> {
         let shared = Arc::new(OutputShared::default());
         shared.hand.store(s.hand, Ordering::Relaxed);
         shared.leg.store(s.hand, Ordering::Relaxed);
+        shared.mix_behind.store(WAIT_FRAMES, Ordering::Relaxed);
         shared
             .since_ms
             .store(super::model::now_ms(), Ordering::Relaxed);
         let (feed, control) = Self::feed(s)?;
-        let (producer, consumer) = rtrb::RingBuffer::new((PRIME_BLOCKS + 2) * 2 * BLOCK);
+        let (producer, mix) = MixQueue::new();
         output_thread::spawn(OutputThread {
             reader,
             width,
-            mix: consumer,
+            mix,
             leg: backup_leg::BackupLeg::new(backup_inputs, s.target_lufs, s.rate as f32, BLOCK)?,
             switch: switch::Switch::new(s.rate as f32, s.hand),
             feed,
@@ -170,7 +175,7 @@ impl Output {
             Target::Obs => wav::HOLD.as_secs_f64() * 1000.0,
             _ => SRT_MS,
         };
-        let queue_ms = (PRIME_BLOCKS * BLOCK) as f64 * 1000.0 / self.rate as f64;
+        let queue_ms = s.mix_behind.load(Ordering::Relaxed) as f64 * 1000.0 / self.rate as f64;
         json!({
             "target": self.target,
             "mode": word(s.hand.load(Ordering::Relaxed)),
