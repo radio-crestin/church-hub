@@ -19,7 +19,7 @@ export function MusicSettings() {
     useServerAudioPlayer()
   const fadeId = useId()
   // Nothing is known, or can be changed, until the player has answered.
-  const disabled = !isConnected || state.updatedAt === 0
+  const disabled = !isConnected || !state.isReceived
 
   return (
     <SettingsSection title={t('settings.title')} testId="music-settings">

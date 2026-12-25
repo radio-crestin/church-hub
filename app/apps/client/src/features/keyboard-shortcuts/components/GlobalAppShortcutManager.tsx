@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useOBSScenes, useStreaming } from '~/features/livestream/hooks'
@@ -12,6 +12,7 @@ import {
   useSidebarItemShortcuts,
 } from '~/features/sidebar-config'
 import { useOpenSongsSection } from '~/features/songs/hooks'
+import { usePathname } from '~/hooks/usePathname'
 import { createLogger } from '~/utils/logger'
 import { useShortcutRecording } from '../context'
 import {
@@ -35,7 +36,7 @@ const logger = createLogger('keyboard-shortcuts:manager')
 
 export function GlobalAppShortcutManager() {
   const navigate = useNavigate()
-  const location = useLocation()
+  const pathname = usePathname()
   const { shortcuts, isLoading } = useAppShortcuts()
   const canUse = useShortcutPermissionCheck()
   // Keys for what the user may not do by hand are never held
@@ -197,7 +198,7 @@ export function GlobalAppShortcutManager() {
       await focusMainWindow()
 
       // Check if we're already on the target route (normalize trailing slashes)
-      const currentPath = location.pathname.replace(/\/$/, '')
+      const currentPath = pathname.replace(/\/$/, '')
       const normalizedRoute = route.replace(/\/$/, '')
       const isAlreadyOnRoute = currentPath === normalizedRoute
 
@@ -209,14 +210,11 @@ export function GlobalAppShortcutManager() {
         // Navigating to a different route with focus
         navigate({ to: route, search: { focus: true } })
         // Songs' own key reopens the song last open there, as its link does.
-      } else if (
-        normalizedRoute !== '/songs' ||
-        !openSongsSection(location.pathname)
-      ) {
+      } else if (normalizedRoute !== '/songs' || !openSongsSection(pathname)) {
         navigate({ to: route })
       }
     },
-    [navigate, location, openSongsSection],
+    [navigate, pathname, openSongsSection],
   )
 
   // A page-scoped key means whatever the OPEN page bound it to — and nothing
@@ -224,7 +222,7 @@ export function GlobalAppShortcutManager() {
   // and the selected verse on Bible, and pressing it on Settings does nothing.
   const handlePageShortcut = useCallback(
     (shortcut: string) => {
-      const currentPath = location.pathname.replace(/\/$/, '')
+      const currentPath = pathname.replace(/\/$/, '')
       const entry = pageShortcuts.find((candidate) => {
         if (candidate.shortcut !== shortcut) return false
         const route = candidate.route.replace(/\/$/, '')
@@ -232,7 +230,7 @@ export function GlobalAppShortcutManager() {
       })
       if (!entry) {
         logger.debug(
-          `Page shortcut ${shortcut} ignored: no page bound to it is open (${location.pathname})`,
+          `Page shortcut ${shortcut} ignored: no page bound to it is open (${pathname})`,
         )
         return
       }
@@ -249,7 +247,7 @@ export function GlobalAppShortcutManager() {
       }
       emitPageShortcutEvent(entry.pageId, entry.action)
     },
-    [location.pathname, pageShortcuts, navigateByShortcut],
+    [pathname, pageShortcuts, navigateByShortcut],
   )
 
   // Register keyboard shortcuts

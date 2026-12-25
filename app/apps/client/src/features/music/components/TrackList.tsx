@@ -4,6 +4,7 @@ import { SongSuggestionsBanner } from '~/features/song-music/components/SongSugg
 import { useTrackSongMenu } from '~/features/song-music/hooks/useTrackSongMenu'
 import { useTrackSongs } from '~/features/song-music/hooks/useTrackSongs'
 import { TRACK_GRID, TrackRow } from './TrackRow'
+import { TrackRows } from './TrackRows'
 import type { LibraryTrack } from '../types'
 
 interface TrackListProps {
@@ -43,10 +44,10 @@ export function TrackList({
         isBusy={songs.isBusy}
         onConfirmAll={() => songs.confirm([...songs.suggested.values()])}
       />
-      <div className="space-y-0.5" data-testid="music-track-list">
-        {tracks.map((track) => (
+      <TrackRows
+        tracks={tracks}
+        renderRow={(track) => (
           <TrackRow
-            key={track.playlistItemId ?? track.id}
             track={track}
             suggestion={songs.suggested.get(track.id)}
             isAnswering={songs.isBusy}
@@ -56,8 +57,8 @@ export function TrackList({
             isCurrent={track.id === currentFileId}
             {...rowProps}
           />
-        ))}
-      </div>
+        )}
+      />
       {songDialogs}
     </div>
   )

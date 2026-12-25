@@ -29,20 +29,26 @@ export function GainReductionMeter({
 }: GainReductionMeterProps) {
   // The bar follows the reduction as a positive depth (dB turned down).
   const bar = useRef(restingBallistics())
-  const ref = useMeterCanvas((ctx, width, height, now) => {
-    const gr =
-      levelsAge(now) < STALE_MS ? readGainReduction(stripId) : undefined
-    const reduction = device
-      ? (gr?.[device] ?? 0)
-      : Math.min(gr?.gate ?? 0, gr?.comp ?? 0)
-    follow(bar.current, -reduction - 90, now)
-    const depth = Math.min(RANGE_DB, bar.current.level + 90) / RANGE_DB
-    const colors = meterColors()
-    ctx.fillStyle = colors.field
-    ctx.fillRect(0, 0, width, height)
-    ctx.fillStyle = colors.clip
-    ctx.fillRect(0, 0, width, height * Math.max(0, depth))
-  })
+  const depth = () =>
+    Math.min(RANGE_DB, Math.max(0, bar.current.level + 90)) / RANGE_DB
+  const ref = useMeterCanvas(
+    (ctx, width, height) => {
+      const colors = meterColors()
+      ctx.fillStyle = colors.field
+      ctx.fillRect(0, 0, width, height)
+      ctx.fillStyle = colors.clip
+      ctx.fillRect(0, 0, width, height * depth())
+    },
+    (pixels, now) => {
+      const gr =
+        levelsAge(now) < STALE_MS ? readGainReduction(stripId) : undefined
+      const reduction = device
+        ? (gr?.[device] ?? 0)
+        : Math.min(gr?.gate ?? 0, gr?.comp ?? 0)
+      follow(bar.current, -reduction - 90, now)
+      return String(Math.round(pixels * depth()))
+    },
+  )
   return (
     <canvas
       ref={ref}

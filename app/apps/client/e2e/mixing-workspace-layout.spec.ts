@@ -48,6 +48,9 @@ async function dragTo(
   await page.mouse.move(to.x, to.y, { steps: 20 })
   await page.mouse.move(to.x, to.y, { steps: 5 })
   await page.mouse.up()
+  // dnd-kit ignores every click for 50 ms after a drop; the page's own timer,
+  // set after dnd-kit's, ends after it.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 50)))
 }
 
 async function usePracticeMixer(request: APIRequestContext) {

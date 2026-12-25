@@ -365,6 +365,7 @@ import {
   upsertTag,
   validateCategoryInput,
   validateSongBackground,
+  warmUpLibraryVersionIndex,
 } from '../service/songs'
 import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
@@ -5412,6 +5413,7 @@ export function createFetchHandler(): (
           )
         }
 
+        await warmUpLibraryVersionIndex()
         const results = matchCandidatesAgainstLibrary(body.candidates)
 
         return handleCors(
@@ -5770,6 +5772,7 @@ export function createFetchHandler(): (
       const songId = parseInt(similarMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '5', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 5))
+      await warmUpLibraryVersionIndex()
       const suggestions = getSimilarSongs(songId, limit)
 
       return handleCors(
@@ -5793,6 +5796,7 @@ export function createFetchHandler(): (
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '8', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 8))
 
+      await warmUpLibraryVersionIndex()
       return handleCors(
         req,
         new Response(

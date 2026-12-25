@@ -1,7 +1,8 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useChatUnreadCount } from '~/features/chat'
+import { usePathname } from '~/hooks/usePathname'
 import { CountBadge } from '~/ui/badge'
 import { useMobileTabs } from './use-mobile-tabs'
 import { useSidebarItemClick } from '../sidebar/use-sidebar-item-click'
@@ -20,7 +21,7 @@ const SHORT_LABEL_KEYS: Record<string, string> = {
  */
 export function MobileTabBar() {
   const { t } = useTranslation('sidebar')
-  const location = useLocation()
+  const pathname = usePathname()
   const tabs = useMobileTabs()
   const handleItemClick = useSidebarItemClick()
   const unreadMessages = useChatUnreadCount()
@@ -32,8 +33,7 @@ export function MobileTabBar() {
     >
       {tabs.map((item) => {
         const isActive =
-          location.pathname === item.to ||
-          location.pathname.startsWith(`${item.to}/`)
+          pathname === item.to || pathname.startsWith(`${item.to}/`)
         const Icon = item.icon
         return (
           <Link

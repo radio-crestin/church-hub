@@ -87,7 +87,7 @@ export function GalleryItemCard({
           <GalleryPresentButton
             onPresent={onPresent}
             state={presentState}
-            className={`shrink-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${presentState === 'idle' ? 'opacity-0' : ''}`}
+            className={`shrink-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${presentState === 'idle' ? 'opacity-0' : ''}`}
           />
         )}
       </div>

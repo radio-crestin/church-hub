@@ -90,6 +90,10 @@ const router = createRouter({
   // Pages' loaders only warm React Query's cache, which decides what is
   // fresh: the router keeps no preloaded result of its own.
   defaultPreloadStaleTime: 0,
+  // No page has a loading screen, so none has to stay up for half a second
+  // (the router's default): it only held back a page opened again while it
+  // still loaded, a song from the Songs tab right after the app starts.
+  defaultPendingMinMs: 0,
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
   // A mistyped or old address says so in the app's language, with a way out.

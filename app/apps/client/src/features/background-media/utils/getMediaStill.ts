@@ -18,8 +18,18 @@ const LOADS_AT_ONCE = 3
 /** A small picture: its URL, or a canvas to copy when it can't be a file. */
 export type MediaStillPicture = string | HTMLCanvasElement
 
+interface KeptStill {
+  picture: MediaStillPicture
+  /**
+   * The picture, loaded: while it is kept, every `<img>` of the same URL is
+   * this one picture to the browser. Otherwise each page opened again had its
+   * own, decoded and kept anew: 4 MB more with every visit to the Gallery.
+   */
+  loaded?: HTMLImageElement
+}
+
 /** The latest-used last (ids are content-unique). */
-const stills = new Map<string, MediaStillPicture>()
+const stills = new Map<string, KeptStill>()
 /** Asked for and not there yet, so no still is ever loaded twice at once. */
 const loads = new Map<string, Promise<MediaStillPicture>>()
 const queued = limitConcurrency(LOADS_AT_ONCE)
@@ -48,7 +58,7 @@ export async function getMediaStill(
   if (kept) {
     stills.delete(url)
     stills.set(url, kept)
-    return kept
+    return kept.picture
   }
 
   const running = loads.get(url)
@@ -65,12 +75,17 @@ export async function getMediaStill(
   }
 }
 
-function keepStill(url: string, still: MediaStillPicture) {
-  stills.set(url, still)
+function keepStill(url: string, picture: MediaStillPicture) {
+  const kept: KeptStill = { picture }
+  if (typeof picture === 'string') {
+    kept.loaded = new Image()
+    kept.loaded.src = picture
+  }
+  stills.set(url, kept)
   if (stills.size <= MAX_MEDIA_STILLS) return
-  const [oldUrl, old] = stills.entries().next().value as [
+  const [oldUrl, { picture: old }] = stills.entries().next().value as [
     string,
-    MediaStillPicture,
+    KeptStill,
   ]
   stills.delete(oldUrl)
   // Nothing to free for one shown as it is (captureImageStill): no blob.

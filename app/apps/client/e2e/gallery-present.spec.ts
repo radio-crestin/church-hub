@@ -54,7 +54,12 @@ test.describe('Present from the gallery', () => {
     await expect(card).not.toHaveAttribute('data-live')
 
     await card.hover()
-    await card.getByTestId('gallery-item-present').click()
+    const present = card.getByTestId('gallery-item-present')
+    // There at once: a fade on every card passing under the mouse made the
+    // list scroll at a third of its speed.
+    await expect(present).toHaveCSS('opacity', '1')
+    await expect(present).not.toHaveCSS('transition-property', /opacity/)
+    await present.click()
 
     await expect
       .poll(async () => presentationState(request))

@@ -70,6 +70,7 @@ export {
   refreshLibrarySong,
   takeChangedLibrarySongs,
   trackLibrarySongChanges,
+  warmUpLibraryVersionIndex,
 } from './song-versions/libraryVersionIndex'
 // Songs
 export {

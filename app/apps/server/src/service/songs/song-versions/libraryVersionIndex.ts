@@ -67,6 +67,8 @@ interface IndexBuild {
 let cached: LibraryVersionIndex | null = null
 /** The start-up warm-up's build, until it or a first use finishes it. */
 let warming: IndexBuild | null = null
+/** The warm-up under way: whoever needs the index waits for this one. */
+let warmUp: Promise<void> | null = null
 /** Bumped by every change to the library: what is derived from the index is stale once it moves. */
 let generation = 0
 /** Where a built index can be borrowed from instead of reading the library (see borrowLibraryVersionIndexFrom). */
@@ -76,7 +78,8 @@ let changedSongs: Set<number> | null = null
 
 /**
  * The index, built on first use (or at start-up) and kept up to date. A
- * first use during the warm-up reads only the songs it has not reached yet.
+ * first use during the warm-up reads only the songs it has not reached yet,
+ * all at once: a request waits for `warmUpLibraryVersionIndex` first.
  */
 export function getLibraryVersionIndex(): LibraryVersionIndex {
   if (cached) return cached
@@ -89,25 +92,34 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
 }
 
 /**
- * Builds the index at start-up in short steps, letting the requests waiting
- * in between be answered: built in one go it held every request for seconds
- * on a large library, the projection's first slide included (T-139). A song
- * saved meanwhile goes into the build, never throws it away: a first use
- * after that would build it in one go again.
+ * Builds the index in short steps, at start-up and before a request that
+ * needs it, letting the requests waiting in between be answered: built in
+ * one go it held every request for seconds on a large library, the
+ * projection's first slide included (T-139, T-390). A song saved meanwhile
+ * goes into the build, never throws it away: a first use after that would
+ * build it in one go again.
  */
-export async function warmUpLibraryVersionIndex(): Promise<void> {
-  if (cached || warming) return
-  const start = performance.now()
-  const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
-  warming = build
-  const page = pageQuery()
-  // Until a first use finished it, or the whole library changed.
-  while (warming === build) {
-    if (!readPage(build, page)) {
-      finish(build, start)
-      return
+export function warmUpLibraryVersionIndex(): Promise<void> {
+  if (cached) return Promise.resolve()
+  warmUp ??= buildInSteps().finally(() => {
+    warmUp = null
+  })
+  return warmUp
+}
+
+async function buildInSteps(): Promise<void> {
+  // From the start again when the whole library changed meanwhile.
+  while (!cached) {
+    const start = performance.now()
+    const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
+    warming = build
+    const page = pageQuery()
+    // Until it is whole, by this or by a first use that could not wait.
+    while (warming === build) {
+      if (readPage(build, page))
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      else finish(build, start)
     }
-    await new Promise((resolve) => setTimeout(resolve, 0))
   }
 }
 
