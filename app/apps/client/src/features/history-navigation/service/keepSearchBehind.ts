@@ -16,6 +16,8 @@ declare module '@tanstack/react-router' {
     searchBehind?: SearchPage
     /** This entry is such a search page: it never reopens the last page. */
     isSearchBehind?: true
+    /** The last chapter, reopened: its selected verse was not just found. */
+    isReopened?: true
   }
 }
 

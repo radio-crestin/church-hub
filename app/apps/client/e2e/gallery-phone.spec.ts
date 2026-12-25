@@ -216,11 +216,11 @@ test.describe('The gallery on a phone', () => {
     await app.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => liveMediaId(request)).toBeNull()
     await app.goto('/present')
-    await expect(
-      app.getByTestId('control-room-phone-live-thumbnail'),
-    ).toBeVisible()
-    await expect(app.getByTestId('control-room-phone-hide')).toHaveCount(0)
-    await expect(app.getByTestId('control-room-phone-project')).toHaveCount(0)
+    await expect(app.getByTestId('control-room-live')).toHaveAttribute(
+      'data-live',
+      'false',
+    )
+    await expect(app.getByTestId('control-room-phone-controls')).toHaveCount(0)
     await app.goto('/gallery')
     await show.click()
     await expect.poll(() => liveMediaId(request)).toBe(video.id)

@@ -78,20 +78,20 @@ test.describe('A program on a phone', () => {
     await onPhone(page)
     await page.goto(`/schedules/${scheduleId}`)
     const bar = page.getByTestId('schedule-phone-controls')
-    await expect(bar).toBeInViewport()
-    // The same bar as the song and Bible pages, the tab bar under it.
     await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
     await expect(page.getByTestId('schedule-phone-stage')).toHaveCount(0)
     await expect(page.getByTestId('live-preview')).toHaveCount(0)
-    // Nothing live: the empty screen; next starts the program.
-    await expect(
-      page.getByTestId('schedule-phone-live-thumbnail'),
-    ).toHaveAttribute('data-live', 'false')
-
+    // Nothing live: no bar (CH-393); a tap on a slide starts the program.
     const item = page.getByTestId('schedule-item').first()
+    await expect(item).toBeVisible()
+    await expect(bar).toHaveCount(0)
+
     await item.getByText(SONG_TITLE).click()
     await item.getByText('Strofa 1 rândul unu').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(0)
+    // The same bar as the song and Bible pages, the tab bar under it.
+    await expect(bar).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
     const thumbnail = page.getByTestId('schedule-phone-live-thumbnail')
     await expect(thumbnail).toBeVisible()
     await expect(thumbnail).toHaveAccessibleName('Deschide pagina Proiecție')
@@ -114,8 +114,6 @@ test.describe('A program on a phone', () => {
     await page.goBack()
     await page.getByTestId('schedule-phone-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-    await expect(
-      page.getByTestId('schedule-phone-live-thumbnail'),
-    ).toHaveAttribute('data-live', 'false')
+    await expect(bar).toHaveCount(0)
   })
 })
