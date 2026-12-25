@@ -23,6 +23,7 @@ const NOTHING_LOADED: ServerPlayerState = {
   currentTrack: null,
   queue: [],
   error: null,
+  playCountedAt: 0,
   updatedAt: 0,
 }
 

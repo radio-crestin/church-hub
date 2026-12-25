@@ -6,7 +6,8 @@
  * test server looks at; the server takes it on at its first music command.
  *
  * Like the real one, it refuses to play a file that isn't there, and a WAV (a
- * MIDI file's audio) lasts as long as it is; anything else, three minutes.
+ * MIDI file's audio) lasts as long as it is; anything else, three minutes. It
+ * takes a moment to answer /play, for the file to be opened.
  *
  * POST /windows-slider { level } moves Windows' volume as a person would.
  *
@@ -20,6 +21,7 @@ import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs'
 
 const TRACK_SECONDS = 180
 const WAV_HEADER_BYTES = 44
+const OPENS_FILE_MS = 150
 
 const port = Number(process.argv[2])
 if (!port) throw new Error('usage: bun fake-audio-server.ts <port>')
@@ -169,6 +171,7 @@ Bun.serve({
       )
     }
     action(body)
+    if (pathname === '/play') await Bun.sleep(OPENS_FILE_MS)
     return Response.json({ ok: true })
   },
 })

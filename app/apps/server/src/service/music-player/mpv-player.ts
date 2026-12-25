@@ -113,6 +113,7 @@ let playerState: MusicPlayerState = {
   currentTrack: null,
   queue: [],
   error: null,
+  playCountedAt: 0,
   updatedAt: Date.now(),
 }
 
@@ -660,6 +661,7 @@ async function playAtIndex(index: number): Promise<void> {
   if (!(await loadLibraryFile(item))) return
   followCommand()
   recordPlay(item.fileId)
+  updateState({ playCountedAt: Date.now() })
   refreshQueueState()
   prepareNext(
     getQueueItemAtIndex(index + 1) ??
