@@ -54,11 +54,14 @@ export {
 export { recountSourceSongs } from './updates/recountSourceSongs'
 export { resolveChangedSongs } from './updates/resolveChangedSongs'
 export {
+  startSongUpdates,
+  syncSourceInBackground,
+} from './updates/scheduleSongUpdates'
+export {
   cancelSongUpdates,
   runSongUpdatesInWorker,
-  startSongUpdates,
 } from './updates/songUpdatesRunner'
-export { setAutoUpdateSongs } from './updates/sourceUpdatesStore'
+export { setAutoUpdateSongs, setSourceOff } from './updates/sourceUpdatesStore'
 export { syncPendingSongs } from './updates/syncPendingSongs'
 export type {
   SongSyncData,

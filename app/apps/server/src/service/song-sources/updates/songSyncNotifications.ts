@@ -1,5 +1,7 @@
+import type { SyncedSongs } from './applySourcePending'
 import { readChangedSongs } from './changedSongsStore'
 import { songsToAdd } from './songsToAdd'
+import { getOffSourceIds } from './sourceUpdatesStore'
 import type { SongRef, SongSet, SourceSongChanges } from './types'
 import {
   deleteNotificationsOfKind,
@@ -7,13 +9,25 @@ import {
   upsertNotification,
 } from '../../notifications'
 import { listSongSources } from '../listSongSources'
+import type { SongSource } from '../types'
 
 /** A notification names this many songs per source and kind, then counts. */
 const MAX_NAMED = 100
 
-export function toSongSet(songs: SongRef[]): SongSet {
+function toSongSet(songs: SongRef[]): SongSet {
   return { count: songs.length, songs: songs.slice(0, MAX_NAMED) }
 }
+
+/** What a check synced from a source, as the notifications tell it. */
+export const toChanges = (
+  source: SongSource,
+  synced: SyncedSongs,
+): SourceSongChanges => ({
+  sourceId: source.id,
+  name: source.name,
+  added: toSongSet(synced.added),
+  updated: toSongSet(synced.updated),
+})
 
 const hasChanges = (s: SourceSongChanges) =>
   s.added.count > 0 || s.updated.count > 0
@@ -34,7 +48,9 @@ export function recordSyncedNotification(
 
 /** Each source's songs waiting for the user's approval. */
 function pendingChanges(): SourceSongChanges[] {
-  return listSongSources().map((source) => ({
+  const off = new Set(getOffSourceIds())
+  const sources = listSongSources().filter((source) => !off.has(source.id))
+  return sources.map((source) => ({
     sourceId: source.id,
     name: source.name,
     added: toSongSet(songsToAdd(source).map(({ title }) => ({ title }))),

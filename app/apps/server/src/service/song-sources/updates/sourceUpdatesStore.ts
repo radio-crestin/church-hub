@@ -3,6 +3,7 @@ import { getSetting, upsertSetting } from '../../settings'
 
 const UPDATES_KEY = 'song_sources_updates'
 const AUTO_UPDATE_KEY = 'song_sources_auto_update'
+const OFF_KEY = 'song_sources_off'
 
 /**
  * A check saved before new and similar songs were counted apart is checked
@@ -36,6 +37,24 @@ export function saveSourceUpdates(updates: SourceUpdate[]): void {
 /** Sync without approval; on unless the user turned it off. */
 export function getAutoUpdateSongs(): boolean {
   return getSetting('app_settings', AUTO_UPDATE_KEY)?.value !== 'false'
+}
+
+/**
+ * The sources the church turned off: never checked nor synced on their own,
+ * their songs still there in Song discovery. Every source is on until then,
+ * one an update of the app brings too.
+ */
+export function getOffSourceIds(): string[] {
+  const raw = getSetting('app_settings', OFF_KEY)?.value
+  return raw ? (JSON.parse(raw) as string[]) : []
+}
+
+export function setSourceOff(sourceId: string, off: boolean): void {
+  const others = getOffSourceIds().filter((id) => id !== sourceId)
+  upsertSetting('app_settings', {
+    key: OFF_KEY,
+    value: JSON.stringify(off ? [...others, sourceId] : others),
+  })
 }
 
 export function setAutoUpdateSongs(enabled: boolean): void {

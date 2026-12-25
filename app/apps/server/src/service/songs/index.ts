@@ -17,9 +17,11 @@ export {
 } from './categories'
 // Discovery (external-source import)
 export {
-  createLibraryMatcher,
+  createExactMatcher,
+  type ExactMatcher,
   keepNotInLibrary,
   matchCandidatesAgainstLibrary,
+  matchVersions,
 } from './discovery'
 export {
   completeSongReplacement,

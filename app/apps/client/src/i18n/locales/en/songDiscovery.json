@@ -68,6 +68,8 @@
     "enableLabel": "Sync new songs and updates automatically",
     "checkNow": "Check now",
     "enableHint": "When automatic sync is off, you can sync everything from the notification or review each change in “Download songs.”",
+    "sourcesLabel": "Sources to sync",
+    "sourcesHint": "A source you turn off is no longer checked and adds no more songs. The songs you already have stay.",
     "pendingCount_one": "{{count}} song to approve",
     "pendingCount_other": "{{count}} songs to approve"
   },

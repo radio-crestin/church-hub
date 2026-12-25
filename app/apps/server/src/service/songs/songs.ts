@@ -11,6 +11,7 @@ import {
   getGroupIdsForSongs,
 } from './song-groups'
 import { getSlidesBySongId, serializeStyleOverrides } from './song-slides'
+import { sourceSongUuid } from './source-link/sourceSongUuid'
 import { getTagsBySongId, getTagsBySongIds, setSongTags } from './tags'
 import type {
   BatchImportResult,
@@ -796,11 +797,18 @@ export function batchImportSongs(
         title, alternate_titles, category_id, source_filename,
         author, copyright, ccli, tempo, time_signature,
         theme, alt_theme, hymn_number, key_line, presentation_order,
-        source_id, source_song_id, created_at, updated_at
+        source_id, source_song_id, created_at, updated_at, uuid
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       RETURNING id
     `)
+    const uuidTaken = rawDb.query('SELECT 1 FROM songs WHERE uuid = ?')
+    /** A source's song has its own uuid (sourceSongUuid); '' gets a new one. */
+    const uuidOf = ({ sourceId, sourceSongId }: BatchImportSongInput) => {
+      if (!sourceId || !sourceSongId) return ''
+      const uuid = sourceSongUuid(sourceId, sourceSongId)
+      return uuidTaken.get(uuid) ? '' : uuid
+    }
 
     const updateSongStmt = rawDb.query(`
       UPDATE songs SET
@@ -905,6 +913,7 @@ export function batchImportSongs(
           input.sourceSongId ?? null,
           now,
           now,
+          uuidOf(input),
         ) as { id: number } | null
 
         if (result) {

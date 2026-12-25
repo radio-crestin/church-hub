@@ -5253,10 +5253,7 @@ export function createFetchHandler(): (
           body.overwriteDuplicates,
           body.skipManuallyEdited,
         )
-        const sourceIds = new Set(
-          body.songs.flatMap((song) => song.sourceId ?? []),
-        )
-        for (const sourceId of sourceIds) stampSourceHashes(sourceId)
+        stampSourceHashes(result.songIds)
         const importTime = performance.now() - importStart
 
         // Update search index for all imported songs in a single batch operation
