@@ -12,7 +12,10 @@ import {
   tone,
 } from './helpers/ai-mixing-recordings'
 import { setAppLanguage } from './helpers/app-language'
-import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * Bringing AI Mixing's recordings from the Import dialog (CH-383): found by
@@ -62,7 +65,11 @@ async function openList(page: Page, language: 'en' | 'ro') {
 
 test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
   test.beforeEach(({ request }) => forget(request))
-  test.afterAll(({ request }) => forget(request))
+  test.afterAll(async ({ request }) => {
+    await forget(request)
+    // Left connected, its channel names would move the next spec's import.
+    await resetPracticeMixer(request)
+  })
 
   test('are listed, brought and played, and one says what it lacks', async ({
     page,
