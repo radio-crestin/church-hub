@@ -9,6 +9,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
+
 /**
  * Importing a folder of stems as a recording (CH-292): recording_import_browse
  * lists the folder, recording_import_scan plans its tracks (a stereo stem as L
@@ -70,7 +75,9 @@ test.describe('Mixing: importing a folder of stems as a recording', () => {
   let folder = ''
   let recordingId = ''
 
-  test.beforeAll(() => {
+  test.beforeAll(async ({ request }) => {
+    // With a mixer connected, its channel names decide where the tracks go.
+    await resetPracticeMixer(request)
     folder = mkdtempSync(join(tmpdir(), 'church-hub-import-'))
     wav(join(folder, 'Sunday - 01 Kick.wav'), [0.5], 24_000)
     wav(join(folder, 'Sunday - 02 Snare.wav'), [0.25], 24_000)
@@ -244,5 +251,25 @@ test.describe('Mixing: importing a folder of stems as a recording', () => {
       data: { path: folder, tracks: [{ key: '1', channel: 99 }] },
     })
     expect(res.status()).toBe(400)
+  })
+
+  test('with a mixer connected, a track goes to the channel with its name', async ({
+    request,
+  }) => {
+    expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
+    try {
+      const plan = await tool<{
+        tracks: { name: string; channel: number; reason: { key: string } }[]
+      }>(request, 'recording_import_scan', { path: folder })
+      // The practice band has its keys on channels 11 and 12.
+      expect(
+        plan.tracks.slice(2).map((t) => [t.name, t.channel, t.reason.key]),
+      ).toEqual([
+        ['Keys L', 11, 'import.channelNamed'],
+        ['Keys R', 12, 'import.rightSide'],
+      ])
+    } finally {
+      await resetPracticeMixer(request)
+    }
   })
 })
