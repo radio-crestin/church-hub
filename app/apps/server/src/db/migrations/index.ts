@@ -57,6 +57,7 @@ import { addScheduleItemMidiRepeated } from './add-schedule-item-midi-repeated'
 import { addScheduleItemSung } from './add-schedule-item-sung'
 import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
+import { addScreenMonitorNames } from './add-screen-monitor-names'
 import { addScreenOpenOnStartup } from './add-screen-open-on-startup'
 import { addScreenShowChords } from './add-screen-show-chords'
 import { addSlideTemplates } from './add-slide-templates'
@@ -326,6 +327,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_screen_monitor',
     'Running add screen monitor_name migration',
     () => addScreenMonitor(rawDb),
+  )
+  // One or more of them (CH-385): monitor_names, a list.
+  runStep(
+    'add_screen_monitor_names',
+    'Turning the screens’ monitor into a list',
+    () => addScreenMonitorNames(rawDb),
   )
 
   // show_chords on screens: chords above the lyrics, per screen. Before

@@ -1633,6 +1633,7 @@
         "label": "Fereastra",
         "isOpen": "Acum e deschisă",
         "isClosed": "Acum e închisă",
+        "isWaiting": "Se deschide când monitorul e conectat",
         "open": "Deschide fereastra",
         "close": "Închide fereastra"
       },

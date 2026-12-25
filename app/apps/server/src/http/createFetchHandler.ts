@@ -3598,6 +3598,23 @@ export function createFetchHandler(): (
           )
         }
 
+        const { monitorNames } = body
+        if (
+          monitorNames !== undefined &&
+          !(
+            Array.isArray(monitorNames) &&
+            monitorNames.every((name) => typeof name === 'string' && name)
+          )
+        ) {
+          return handleCors(
+            req,
+            new Response(
+              JSON.stringify({ error: 'monitorNames must be a list of names' }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } },
+            ),
+          )
+        }
+
         const screen = upsertScreen(body)
 
         if (!screen) {
