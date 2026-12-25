@@ -98,6 +98,7 @@ async function readJohn3(page: Page) {
 
 async function expectBibleBooks(page: Page) {
   await expect(title(page)).toHaveText('Bible')
+  await expect(page.getByTestId('bible-search')).toBeInViewport()
   await expect(book(page, 'Ioan')).toBeVisible()
   await expect(page.getByTestId('bible-back')).toHaveCount(0)
 }

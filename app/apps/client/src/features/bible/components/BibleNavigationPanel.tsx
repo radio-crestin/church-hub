@@ -1,5 +1,12 @@
 import { BookOpen, Loader2, Search, SearchX, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
@@ -8,6 +15,7 @@ import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
 import { EmptyState } from '~/ui/page'
+import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
 import { isTouchScreen } from '~/utils/isTouchScreen'
@@ -450,6 +458,19 @@ export function BibleNavigationPanel({
     wasShowingSearchResultsRef.current = isShowingSearchResults
   }, [isTextSearchActive, state.level])
 
+  // Back from a chapter, the search and the list under it show from the top:
+  // on a phone the page itself scrolls, and would stay where the verses were.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const previousLevelRef = useRef(state.level)
+  useLayoutEffect(() => {
+    const leftVerses =
+      previousLevelRef.current === 'verses' && state.level !== 'verses'
+    previousLevelRef.current = state.level
+    if (leftVerses && panelRef.current) {
+      getScrollContainer(panelRef.current).scrollTop = 0
+    }
+  }, [state.level])
+
   // Get the current search results for keyboard navigation
   const currentSearchResults = isAISearchActive
     ? aiSearchResults
@@ -524,7 +545,10 @@ export function BibleNavigationPanel({
   }
 
   return (
-    <div className="flex flex-col lg:h-full bg-panel lg:rounded-xl lg:border lg:border-line">
+    <div
+      ref={panelRef}
+      className="flex flex-col lg:h-full bg-panel lg:rounded-xl lg:border lg:border-line"
+    >
       <div className="p-3 space-y-2 border-b border-line">
         <div className="flex gap-2">
           <div className="relative flex-1">
