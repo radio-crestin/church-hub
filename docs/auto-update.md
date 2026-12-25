@@ -44,6 +44,17 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    running version is the one that was installed, a toast says "Updated to
    vX". If it is not, the update did not land and the operator is told so,
    with a pointer to the logs. Either way the marker is removed.
+6. **What's new** — the first start of a new version opens a window with what
+   changed: a short list, a video and a link to the full notes. It opens only
+   on a start with nothing on air (no presentation, live stream or
+   recording), and again from Settings > About. The list is bundled with the
+   app, so it shows without internet too; the words and the videos also come
+   from the version's GitHub release: `church-hub-notes` in its body, and
+   `whats-new-{en,ro}.mp4` with their `.jpg` pictures in its files, which the
+   server passes on (`GET /api/whats-new/<version>/<file>`) and which load
+   only when someone plays them. An administrator whose church has
+   no cloud backups is first asked to sign in to them, in a window of its
+   own; "What's new" opens once that is answered.
 
 ## An Intel build on an Apple Silicon Mac
 
@@ -143,8 +154,12 @@ as a **pre-release** first, so its installers can be tried by hand; churches
 get it only once it is promoted.
 
 1. `scripts/release.sh <version>` on a branch: the version bump, merged as a PR.
-2. `scripts/release.sh tag`: makes the v<version> release as a pre-release
-   draft, then tags the merge commit on main. CI runs the gate, builds the
+   It needs the version's notes and "What's new" videos in English and Romanian
+   first; the `release-notes` skill (`.claude/skills/release-notes/SKILL.md`)
+   says how they are written, translated by Codex, and filmed.
+2. `scripts/release.sh tag`, on the computer that made the videos: makes the
+   v<version> release as a pre-release draft with the videos in it, then tags
+   the merge commit on main. CI runs the gate, builds the
    installers for every platform (macOS Apple Silicon and Intel, Windows,
    Linux), writes `latest.json` and publishes the release, keeping the
    pre-release flag.
@@ -157,7 +172,7 @@ get it only once it is promoted.
    `releases/latest/download/latest.json` now reports its version. Installed
    apps offer the update from then on. It then points the Homebrew cask at it
    ([macos-signing.md](macos-signing.md#homebrew)), and refuses to promote
-   while the macOS DMGs are still CI's unsigned ones.
+   while the macOS DMGs are still CI's unsigned ones or the videos are missing.
 
 A release never promoted stays a pre-release, and churches keep the previous
 Latest: that is what happened to v0.1.103 (CH-078). A tag pushed without

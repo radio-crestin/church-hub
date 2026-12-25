@@ -53,17 +53,15 @@ test.describe('The Bible on a phone', () => {
     await request.post('/api/presentation/clear-temporary').catch(() => {})
   })
 
-  test('no preview: the bottom bar shows the screen, live or not, with the controls', async ({
+  test('no preview: the bottom bar shows the screen, with the controls, while a verse is live', async ({
     page,
     request,
   }) => {
     await onPhone(page)
     await openGenesisOne(page)
-    // Nothing live: the bar with the empty screen, no preview.
+    // Nothing live: no bar (CH-393), no preview.
     await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
-    await expect(
-      page.getByTestId('bible-phone-live-thumbnail'),
-    ).toHaveAttribute('data-live', 'false')
+    await expect(page.getByTestId('bible-phone-controls')).toHaveCount(0)
     await expect(page.getByTestId('bible-phone-stage')).toHaveCount(0)
     await expect(page.getByTestId('live-preview')).toHaveCount(0)
 
@@ -100,9 +98,16 @@ test.describe('The Bible on a phone', () => {
 
     await page.getByTestId('bible-phone-hide').click()
     await expect.poll(() => presentedReference(request)).toBeNull()
-    await expect(thumbnail).toHaveAttribute('data-live', 'false')
-    // Hidden, the middle button shows the verse again.
-    await page.getByTestId('bible-phone-project').click()
+    // Hidden, the bar goes (CH-393), and stays away when the page is opened
+    // again; a tap on the verse shows it again.
+    await expect(bar).toHaveCount(0)
+    await page.getByTestId('mobile-tab-songs').click()
+    await expect(page).toHaveURL(/\/songs/)
+    await page.getByTestId('mobile-tab-bible').click()
+    await expect(page).toHaveURL(/verse=1&select=true/)
+    await expect(verses(page).getByText('La început, Dumnezeu')).toBeVisible()
+    await expect(bar).toHaveCount(0)
+    await verses(page).getByText('La început, Dumnezeu').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
 
     // The picture opens the control room.
@@ -122,9 +127,7 @@ test.describe('The Bible on a phone', () => {
       await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
       // The page hears it went live after the server says so: measured
       // before, the thumbnail still has the content button's room.
-      await expect(
-        page.getByTestId('bible-phone-live-thumbnail'),
-      ).toHaveAttribute('data-live', 'true')
+      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
       await expect(page.getByTestId('bible-phone-content')).toBeVisible()
 
       // Every target fits the screen, in order, none under 44 px.

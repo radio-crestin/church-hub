@@ -78,6 +78,7 @@ import {
   useSlideHighlights,
 } from '~/features/presentation/hooks/useSlideHighlights'
 import type { TopicVerseSource } from '~/features/presentation/types'
+import { hasScreenContent } from '~/features/presentation/utils/hasScreenContent'
 import {
   PROPOSALS_PANEL_ID,
   ProposeButton,
@@ -318,6 +319,9 @@ function BiblePage() {
   // Gone back to, the books stay: only an opened Bible reopens its chapter.
   const isSearchBehind = useLocation({
     select: ({ state }) => state.isSearchBehind === true,
+  })
+  const isReopened = useLocation({
+    select: ({ state }) => state.isReopened === true,
   })
   const hasNavigatedOnOpen = useRef(isSearchBehind || arrivedThroughHistory())
   // Track when user is browsing away from presented verse (disables sync)
@@ -1614,9 +1618,14 @@ function BiblePage() {
 
   const canNavigateVerses =
     isScheduleLive || (navigation.state.level === 'verses' && verses.length > 0)
-  const isLive = !(presentationState?.isHidden ?? true)
-  // The searched verse, not yet on the screens: the bar's middle button shows it.
+  const isLive =
+    !presentationState?.isHidden && hasScreenContent(presentationState)
+  // The searched verse, not yet on the screens: the bar's middle button shows
+  // it. With nothing on them only a verse just found has it: after Stop, or
+  // back in the last chapter, there is no bar, and a tap on the verse shows it.
+  const isJustFound = !!urlSelectOnly && !isReopened
   const showSearchedVerse =
+    (isLive || isJustFound) &&
     navigation.state.searchedIndex !== null &&
     navigation.state.searchedIndex !== navigation.state.presentedIndex
       ? {
@@ -1970,7 +1979,6 @@ function BiblePage() {
               onActiveTabChange={setPhoneTab}
               className="lg:flex-1 lg:min-h-0"
             />
-            {/* The bar, with the screen, is always there on a phone. */}
             {!isLargeScreen && (
               <PhoneSlideControls
                 testId="bible-phone"
@@ -1983,7 +1991,6 @@ function BiblePage() {
                 canPrev={canNavigateVerses}
                 canNext={canNavigateVerses}
                 isNavigating={false}
-                isLive={isLive}
                 onHide={handleHidePresentation}
                 isHiding={clearSlide.isPending}
                 project={showSearchedVerse}

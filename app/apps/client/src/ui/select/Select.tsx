@@ -31,6 +31,12 @@ export interface SelectProps<T extends SelectValue> {
   /** `lg` is a 44px trigger, for a control a page is built around. */
   size?: SelectSize
   className?: string
+  /**
+   * For a list that holds several choices: the ones ticked now, and the words
+   * for them on the trigger. `onChange` then gets the option to tick or untick,
+   * and the list stays open. `value` is unused.
+   */
+  several?: { values: readonly T[]; label: string }
   /** Offers an × on the trigger that empties the choice. */
   onClear?: () => void
   /** Offers "Create “…”" for a query matching no option; resolves to the new value. */
@@ -61,6 +67,7 @@ export function Select<T extends SelectValue>({
   searchable,
   size = 'md',
   className = '',
+  several,
   onClear,
   onCreate,
   createLabel,
@@ -89,7 +96,11 @@ export function Select<T extends SelectValue>({
   useCloseOnEscape(list.isOpen, () => close(true))
 
   const pick = async (index: number, refocus: boolean) => {
-    if (await list.commit(index)) close(refocus)
+    if (!several) {
+      if (await list.commit(index)) close(refocus)
+      // Tab moves on from the list; Enter, Space or a click tick a row.
+    } else if (refocus) await list.commit(index)
+    else close(false)
   }
 
   useEffect(() => {
@@ -123,7 +134,7 @@ export function Select<T extends SelectValue>({
         listId={listId}
         isOpen={list.isOpen}
         activeId={searchHasFocus || isPhone ? undefined : activeId}
-        label={chosen?.label}
+        label={several?.label ?? chosen?.label}
         icon={chosen?.icon}
         hint={chosen?.hint}
         placeholder={placeholder ?? t('picker.placeholder')}
@@ -131,7 +142,7 @@ export function Select<T extends SelectValue>({
         ariaLabel={ariaLabel}
         ariaLabelledBy={ariaLabelledBy}
         size={size}
-        value={value === null || value === undefined ? '' : String(value)}
+        value={several?.values.join() ?? String(value ?? '')}
         onToggle={() => (list.isOpen ? close(true) : list.open('', false))}
         onKeyDown={onKeyDown('trigger')}
         clearLabel={t('picker.clear')}
@@ -163,7 +174,8 @@ export function Select<T extends SelectValue>({
             label={ariaLabel}
             labelledBy={ariaLabelledBy}
             items={list.items}
-            value={value}
+            chosen={several?.values ?? [value]}
+            isMultiple={!!several}
             active={list.active}
             large={isPhone}
             createLabel={createLabel}

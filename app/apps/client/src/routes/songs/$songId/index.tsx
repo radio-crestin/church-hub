@@ -1501,8 +1501,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           canPrev={canNavigatePrev}
           canNext={canNavigateNext}
           isNavigating={navigateTemporary.isPending}
-          // With something else live, hide takes that off the screens.
-          isLive={isThisSongLive || isOtherLive}
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
           keepsTabBar

@@ -245,10 +245,8 @@ test.describe('A song on a phone', () => {
 
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-      // Nothing live: the bar stays, its screen empty.
-      await expect(
-        page.getByTestId('song-phone-live-thumbnail'),
-      ).toHaveAttribute('data-live', 'false')
+      // Nothing live: no bar (CH-393).
+      await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
     })
   }
 

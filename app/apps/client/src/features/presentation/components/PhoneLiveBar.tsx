@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { ContentTypeButton } from './ContentTypeButton'
 import { LiveThumbnailButton } from './LiveThumbnailButton'
 import { usePresentationState } from '../hooks/usePresentationState'
+import { hasScreenContent } from '../utils/hasScreenContent'
 
 /** One step button: what it does, whether it may, and whether it is busy. */
 export interface PhoneLiveStep {
@@ -20,7 +21,7 @@ export interface PhoneLiveStep {
 
 /** The button before previous: hide what is live, or show what waits (`project`). */
 export interface PhoneLiveVisibility {
-  hide: { onClick: () => void; can: boolean; busy: boolean }
+  hide: { onClick: () => void; busy: boolean }
   project?: { onClick: () => void; isPending: boolean }
 }
 
@@ -42,8 +43,9 @@ const SECONDARY = `${TARGET} bg-field text-fg active:bg-hover`
 const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
 
 /**
- * What the screens show, at the bottom of every phone page, in one row of
- * equal height: the screen (a tap opens the control room), the live
+ * What the screens show, at the bottom of every phone page. With nothing on
+ * them it is gone, or, while a slide waits to be shown, its Show alone. Else
+ * one row of equal height: the screen (a tap opens the control room), the live
  * content's icon (a tap opens it, its name spoken and shown as a tooltip),
  * then Stop, previous and next at the right, under the thumb. The screen's
  * size and place never change, whatever is beside it, on every page: its
@@ -56,17 +58,21 @@ export function PhoneLiveBar({
 }: PhoneLiveBarProps) {
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
-  const content = state && !state.isHidden ? state.temporaryContent : null
+  const isLive = !!state && !state.isHidden && hasScreenContent(state)
+  const waits = !!controls?.visibility.project
+  if (!isLive && !waits) return null
+
+  const content = isLive ? state.temporaryContent : null
   // A waiting slide's Show takes the row's free room, and previous and next
   // narrow to leave its word room on a 390 px phone.
-  const step = controls?.visibility.project ? 'w-12' : 'w-14 min-w-0 shrink'
+  const step = waits ? 'w-12' : 'w-14 min-w-0 shrink'
 
   return (
     <div
       data-testid={containerTestId}
       className="flex items-center gap-2 px-3 py-1 bg-panel border-t border-line"
     >
-      <LiveThumbnailButton testId={testId} isLive={!!content} />
+      {isLive && <LiveThumbnailButton testId={testId} />}
       {content && (
         <ContentTypeButton
           temporaryContent={content}
@@ -75,8 +81,10 @@ export function PhoneLiveBar({
         />
       )}
       {controls && (
+        <VisibilityButton testId={testId} visibility={controls.visibility} />
+      )}
+      {controls && isLive && (
         <>
-          <VisibilityButton testId={testId} visibility={controls.visibility} />
           <button
             type="button"
             onClick={() => !controls.prev.busy && controls.prev.go()}
@@ -138,16 +146,15 @@ function VisibilityButton({
       </button>
     )
   }
-  // Stop, in danger's rose (never the projector's red) while something can
-  // be taken off the screens; grey while nothing can.
+  // Stop, in danger's rose (never the projector's red).
   return (
     <button
       type="button"
       onClick={hide.onClick}
-      disabled={!hide.can || hide.busy}
+      disabled={hide.busy}
       aria-label={t('controls.hide')}
       data-testid={`${testId}-hide`}
-      className={`${TARGET} ml-auto w-12 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
+      className={`${TARGET} ml-auto w-12 bg-danger-tint text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
     >
       {hide.busy ? (
         <Loader2 size={20} strokeWidth={1.5} className="animate-spin" />

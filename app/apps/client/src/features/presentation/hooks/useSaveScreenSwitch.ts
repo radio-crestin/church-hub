@@ -4,7 +4,7 @@ import { useToast } from '~/ui/toast/useToast'
 import { useUpsertScreen } from './useUpsertScreen'
 import { createLogger } from '../../../utils/logger'
 import type { Screen } from '../types'
-import { setDisplayAlwaysOnTop } from '../utils/openDisplayWindow'
+import { setDisplayAlwaysOnTop } from '../utils/screenWindows'
 
 const logger = createLogger('app:screen')
 

@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
 import { useToast } from '~/ui/toast/useToast'
-import { useUpsertScreen } from '../../hooks'
+import { useMonitors, useUpsertScreen } from '../../hooks'
 import type { Screen } from '../../types'
+import { displaysFor } from '../../utils/screenDisplays'
 import {
   closeDisplayWindow,
   openDisplayWindow,
-} from '../../utils/openDisplayWindow'
+} from '../../utils/screenWindows'
 
 interface ScreenWindowRowProps {
   screen: Screen
@@ -19,8 +20,20 @@ export function ScreenWindowRow({ screen }: ScreenWindowRowProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const upsertScreen = useUpsertScreen()
+  const { data: monitors = [] } = useMonitors()
   const isOpen = screen.isActive
+  // Its monitors are all away, with only the operator's own left: opening it
+  // brings nothing up until one of them is back.
+  const isWaiting =
+    monitors.length > 0 &&
+    displaysFor(screen.monitorNames, {
+      monitors,
+      controlName: null,
+      primaryName: null,
+    }).length === 0
   const Icon = isOpen ? MonitorOff : Monitor
+
+  const status = isOpen ? (isWaiting ? 'isWaiting' : 'isOpen') : 'isClosed'
 
   // Open or close the window now (persisted through isActive).
   const toggleWindow = async () => {
@@ -33,6 +46,10 @@ export function ScreenWindowRow({ screen }: ScreenWindowRowProps) {
       })
       if (isOpen) await closeDisplayWindow(screen.id)
       else await openDisplayWindow({ ...screen, isActive: true })
+      if (!isOpen && isWaiting) {
+        showToast(t('sections.screens.window.isWaiting'), 'info')
+        return
+      }
       showToast(
         t(
           `sections.screens.toast.${isOpen ? 'windowClosed' : 'windowOpened'}`,
@@ -57,7 +74,7 @@ export function ScreenWindowRow({ screen }: ScreenWindowRowProps) {
           data-testid="screen-window-status"
           className="mt-0.5 text-xs text-fg-hint"
         >
-          {t(`sections.screens.window.${isOpen ? 'isOpen' : 'isClosed'}`)}
+          {t(`sections.screens.window.${status}`)}
         </p>
       </div>
       <Button

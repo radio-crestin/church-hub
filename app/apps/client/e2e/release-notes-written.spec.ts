@@ -1,10 +1,25 @@
 import { execFile, execFileSync } from 'node:child_process'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import {
+  captionsOf,
+  MADE_FROM_FILE,
+  RELEASE_FILES,
+} from '../scripts/whats-new/videoFiles'
 import { renderWrittenNotes } from '../src/features/release-notes/service/writtenNotesBlock'
 
 /**
@@ -13,6 +28,9 @@ import { renderWrittenNotes } from '../src/features/release-notes/service/writte
  * generate-changelog.ts puts them in the CHANGELOG.md section the release CI
  * copies into the GitHub release, and the app shows them on the updates page
  * (GitHub stood in by a route), which offers only newer versions.
+ *
+ * T-388: nor without the highlights and the two videos of its "What's new"
+ * window, which go on its GitHub release (whatsNew.ts).
  */
 
 const REPO_DIR = fileURLToPath(new URL('../../../..', import.meta.url))
@@ -63,6 +81,89 @@ test('release.sh refuses a version whose notes are not written; the updates page
   // release.sh runs on macOS and Linux.
   if (process.platform !== 'win32') await releaseShRefusesUnwrittenNotes()
   await updatesPageShowsWrittenNotes(page)
+})
+
+test('a version goes out only with its highlights and the videos made of them, in both languages', async () => {
+  test.skip(process.platform === 'win32', 'release.sh runs on macOS and Linux')
+  const dir = mkdtempSync(join(tmpdir(), 'whats-new-release-'))
+  const notesFile = join(dir, 'notes.json')
+  const ghCalls = join(dir, 'gh-calls')
+  const onRelease = join(dir, 'on-release')
+  writeFileSync(onRelease, 'latest.json\n')
+  // GitHub, stood in: keeps what it was asked and lists the release's files.
+  const gh = join(dir, 'gh')
+  writeFileSync(
+    gh,
+    `#!/bin/sh\necho "$@" >> '${ghCalls}'\ncat '${onRelease}'\n`,
+  )
+  chmodSync(gh, 0o755)
+  const env = {
+    ...process.env,
+    PATH: `${dir}:${process.env.PATH}`,
+    HOME: dir,
+    XDG_CACHE_HOME: join(dir, 'cache'),
+    CHURCH_HUB_WRITTEN_NOTES_FILE: notesFile,
+  }
+  const whatsNew = async (command: string) => {
+    const script = join(REPO_DIR, 'app/scripts/release/whatsNew.ts')
+    const { stderr } = await run('bun', [script, command, UNRELEASED_VERSION], {
+      env,
+      timeout: 60_000,
+    }).catch((error: { stderr: string }) => error)
+    return stderr
+  }
+  const write = (english: string[], romanian: string[], seconds?: number) => {
+    const inLanguage = (language: 'en' | 'ro', titles: string[]) => ({
+      ...WRITTEN[language],
+      highlights: titles.map((title) => ({ title, text: `${title}.` })),
+      ...(seconds && { videoSeconds: seconds }),
+    })
+    const notes = {
+      en: inLanguage('en', english),
+      ro: inLanguage('ro', romanian),
+    }
+    writeFileSync(notesFile, JSON.stringify({ [UNRELEASED_VERSION]: notes }))
+    return notes
+  }
+  const cache =
+    process.platform === 'darwin'
+      ? join(dir, 'Library/Caches')
+      : join(dir, 'cache')
+  const videos = join(cache, 'church-hub-dev/whats-new', UNRELEASED_VERSION)
+
+  try {
+    write([], [])
+    expect(await whatsNew('check')).toContain('needs 1 to 6 highlights')
+    write(['Songs', 'Music'], ['Cântări'])
+    expect(await whatsNew('check')).toContain(
+      '2 highlights in English and 1 in Romanian',
+    )
+    const notes = write(['Songs', 'Music'], ['Cântări', 'Muzică'], 40)
+    expect(await whatsNew('check')).toContain('its videos are not made')
+
+    mkdirSync(videos, { recursive: true })
+    for (const name of RELEASE_FILES) writeFileSync(join(videos, name), name)
+    writeFileSync(join(videos, MADE_FROM_FILE), captionsOf(notes))
+    expect(await whatsNew('check')).toBe('')
+
+    // The words changed since the videos were made: nothing goes up.
+    write(['Songs', 'Quick edit'], ['Cântări', 'Editare rapidă'], 40)
+    expect(await whatsNew('upload')).toContain('show older highlights')
+    expect(existsSync(ghCalls)).toBe(false)
+
+    write(['Songs', 'Music'], ['Cântări', 'Muzică'], 40)
+    expect(await whatsNew('upload')).toBe('')
+    const uploaded = readFileSync(ghCalls, 'utf8')
+    expect(uploaded).toContain(`release upload v${UNRELEASED_VERSION}`)
+    for (const name of RELEASE_FILES)
+      expect(uploaded).toContain(join(videos, name))
+
+    expect(await whatsNew('released')).toContain('lacks whats-new-en.mp4')
+    writeFileSync(onRelease, ['latest.json', ...RELEASE_FILES].join('\n'))
+    expect(await whatsNew('released')).toBe('')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 async function releaseShRefusesUnwrittenNotes() {

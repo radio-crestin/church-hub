@@ -27,11 +27,9 @@ import {
   useUpsertScreen,
 } from '../../hooks'
 import type { Screen, ScreenType, ScreenWithConfigs } from '../../types'
-import {
-  closeDisplayWindow,
-  getFrontendUrl,
-} from '../../utils/openDisplayWindow'
+import { getFrontendUrl } from '../../utils/openDisplayWindow'
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
+import { closeDisplayWindow } from '../../utils/screenWindows'
 import { ScreenEditor } from '../screen-editor'
 import { SharedThemeNotice } from '../screen-editor/SharedThemeNotice'
 

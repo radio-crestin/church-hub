@@ -3,10 +3,8 @@ import { useEffect, useRef } from 'react'
 import { usePresentationState } from './usePresentationState'
 import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
-import {
-  closeDisplayWindow,
-  opensDisplayWindows,
-} from '../utils/openDisplayWindow'
+import { opensDisplayWindows } from '../utils/openDisplayWindow'
+import { closeDisplayWindow } from '../utils/screenWindows'
 
 const logger = createLogger('app:screen')
 

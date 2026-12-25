@@ -568,10 +568,10 @@ export interface Screen {
   /** Draw a song's chords above its lyrics on this screen. */
   showChords: boolean
   /**
-   * Name of the monitor this screen projects onto, as the OS reports it, or
-   * null to open wherever the window lands.
+   * Names of the monitors this screen shows on, a window on each, as the OS
+   * reports them. Empty: one window, wherever it opens.
    */
-  monitorName: string | null
+  monitorNames: string[]
   /** The slide template this screen draws with. */
   templateId: number
   /** A running presentation restyles this screen with its own template. */
@@ -759,8 +759,8 @@ export interface UpsertScreenInput {
   openOnStartup?: boolean
   /** Chords above the lyrics of songs on this screen. */
   showChords?: boolean
-  /** Monitor to project onto, or null to open wherever the window lands. */
-  monitorName?: string | null
+  /** Monitors to show on, a window on each; empty opens one wherever it lands. */
+  monitorNames?: string[]
   /** Draw with this template (slide_templates.id). */
   templateId?: number
   followsPresentation?: boolean

@@ -257,8 +257,8 @@ test.describe("Settings › Screens puts the screen's theme first", () => {
       .filter({ hasText: 'HDMI-1' })
       .click()
     await expect
-      .poll(async () => (await readScreen(request, screen.id)).monitorName)
-      .toBe('HDMI-1')
+      .poll(async () => (await readScreen(request, screen.id)).monitorNames)
+      .toEqual(['HDMI-1'])
     await expect(picker).toContainText('HDMI-1')
   })
 
