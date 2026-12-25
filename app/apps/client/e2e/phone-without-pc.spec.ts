@@ -15,7 +15,7 @@ import { followSignIn } from './helpers/follow-sign-in'
 import { mintDevice } from './helpers/mint-device'
 import { openPhoneApp, tapAppLink } from './helpers/paired-phone'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi } from './helpers/web-app'
+import { findSong, pageApi, waitForChurchRead } from './helpers/web-app'
 import { USAGE_DATA_ANSWER_KEY } from '../src/features/analytics/services/usageDataAnswerKey'
 
 /**
@@ -601,7 +601,9 @@ test.describe
               | { id: number; title: string }[]
               | undefined
           )?.find(({ title }) => title === PROGRAM)?.id
-        await expect.poll(findProgram, { timeout: 240_000 }).toBeTruthy()
+        // A page opened anew while the church is still read reads it from the start.
+        await waitForChurchRead(leader)
+        expect(await findProgram()).toBeTruthy()
         const programPage = `/schedules/${program.uuid}`
         await leader.goto(programPage)
         await expect(leader.getByText(ON_THE_PHONE).first()).toBeVisible({
