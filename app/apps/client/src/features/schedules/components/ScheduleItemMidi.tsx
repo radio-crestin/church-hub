@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useCanUseMusic } from '~/features/music/hooks/useCanUseMusic'
 import { useSongMusic } from '~/features/song-music/hooks/useSongMusic'
+import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
 import { ScheduleMidiSyncModal } from './ScheduleMidiSyncModal'
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover'
@@ -18,11 +19,17 @@ interface ScheduleItemMidiProps {
 }
 
 const POPOVER_WIDTH = 280
+const TIMES_TEXT = {
+  ear: 'midi.synced',
+  found: 'midi.timesFound',
+  even: 'midi.splitEvenly',
+} as const
 
 /**
  * A song item's MIDI music, beside the item: use the song's own file from the
- * Music page or attach another, sync its verses by ear, or remove it. When the running presentation reaches the
- * item the music plays and each verse goes up at its time.
+ * Music page or attach another, repeat its tune until the last verse or play
+ * it once, sync its verses by ear, or remove it. When the running presentation
+ * reaches the item the music plays and each verse goes up at its time.
  */
 export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
   const { t } = useTranslation('schedules')
@@ -31,10 +38,8 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
   const [syncing, setSyncing] = useState(false)
   const { buttonRef, popoverRef, anchor, open, close } =
     useAnchoredPopover(POPOVER_WIDTH)
-  const { upload, attachSongFile, remove, setVerseTimes } = useScheduleItemMidi(
-    scheduleId,
-    item.id,
-  )
+  const { upload, attachSongFile, remove, setVerseTimes, setRepeatsVerses } =
+    useScheduleItemMidi(scheduleId, item.id)
   const midi = item.midi
   const canUseMusic = useCanUseMusic()
   const songMusic = useSongMusic(
@@ -65,6 +70,14 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
       showToast(t('midi.attached'), 'success')
     } catch {
       showToast(t('midi.notMidi'), 'error')
+    }
+  }
+
+  const onRepeatsVerses = async (repeat: boolean) => {
+    try {
+      await setRepeatsVerses.mutateAsync(repeat)
+    } catch {
+      showToast(t('midi.repeatFailed'), 'error')
     }
   }
 
@@ -134,10 +147,26 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
                 <p
                   className="text-fg-hint"
                   data-testid="schedule-item-midi-sync-state"
-                  data-synced={midi.verseTimes ? 'true' : 'false'}
+                  data-times={midi.timesSource}
                 >
-                  {midi.verseTimes ? t('midi.synced') : t('midi.splitEvenly')}
+                  {t(TIMES_TEXT[midi.timesSource])}
                 </p>
+              </div>
+            )}
+            {midi && (
+              <div className="mt-1">
+                <SwitchRow
+                  label={t('music:songs.repeatVerses')}
+                  description={t('music:songs.repeatVersesHint')}
+                  checked={
+                    setRepeatsVerses.isPending
+                      ? setRepeatsVerses.variables
+                      : midi.repeatsVerses
+                  }
+                  onCheckedChange={onRepeatsVerses}
+                  disabled={setRepeatsVerses.isPending}
+                  testId="schedule-item-midi-repeats"
+                />
               </div>
             )}
             {songFiles.length > 0 && (
@@ -181,7 +210,7 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
                   >
                     {t('midi.remove')}
                   </button>
-                  {midi.verseTimes && (
+                  {midi.timesSource === 'ear' && (
                     <button
                       type="button"
                       className={button}

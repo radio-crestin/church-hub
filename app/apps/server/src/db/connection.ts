@@ -9,6 +9,7 @@ import { getAppVersion } from './getAppVersion'
 import { type MigrationResult, runMigrations } from './migrations'
 import * as schema from './schema'
 import { Database } from 'bun:sqlite'
+import { noteUpdate } from '../service/after-update/noteUpdate'
 import { keepDataOnDowngrade, rememberAppVersion } from '../service/data-notice'
 import { loadDataKey } from '../service/secret-store'
 import {
@@ -184,7 +185,10 @@ export async function initializeDatabase(): Promise<InitializeResult> {
     // migrations touch it, then the versioned backup
     t = performance.now()
     const version = getAppVersion()
-    if (version) await keepDataOnDowngrade(DATABASE_PATH, version)
+    if (version) {
+      await keepDataOnDowngrade(DATABASE_PATH, version)
+      noteUpdate(version, existsSync(DATABASE_PATH))
+    }
     await createVersionBackup(DATABASE_PATH, version)
     logTiming('db_version_backup', t)
 

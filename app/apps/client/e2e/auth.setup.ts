@@ -51,6 +51,13 @@ setup('authenticate as super admin', async () => {
         data: { enabled: false },
       })
       expect(usageDataRes.ok()).toBeTruthy()
+      // A test database kept from an older version would offer the cloud
+      // backups in the bottom-right corner of every page (their own spec:
+      // after-update-cloud-backup, on a server of its own).
+      const afterUpdateRes = await chromium.delete(
+        '/api/after-update/cloud-backup',
+      )
+      expect(afterUpdateRes.ok()).toBeTruthy()
       // The church network reaches every suite server, as on an install
       // that has made a link before: specs of phones and screens on the
       // network meet their link, not the first-link question (T-286, whose

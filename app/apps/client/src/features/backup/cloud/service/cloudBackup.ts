@@ -91,8 +91,9 @@ export const getCloudBackupStatus = () =>
   call<CloudBackupStatus>('/api/backup/cloud/status', 'GET')
 
 /** The Google sign-in page to open; the server finishes the rest. */
-export const startCloudBackupSignIn = () =>
-  call<{ authUrl: string }>('/api/backup/cloud/sign-in', 'POST')
+/** `automatic`: once signed in, this computer backs up on its own too. */
+export const startCloudBackupSignIn = (automatic: boolean) =>
+  call<{ authUrl: string }>('/api/backup/cloud/sign-in', 'POST', { automatic })
 
 export const listCloudBackups = () =>
   call<{ backups: CloudBackupFile[]; usage: CloudBackupUsage }>(

@@ -269,6 +269,8 @@
     },
     "songOptions": {
       "title": "Song settings",
+      "showTitle": "Show the song title",
+      "showTitleDescription": "Shows the title on every slide of the song.",
       "displayKeyLine": "Show song key",
       "displayKeyLineDescription": "Shows the song key on the first slide.",
       "chordScale": "Chord size",

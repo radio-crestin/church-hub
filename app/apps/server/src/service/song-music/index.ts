@@ -15,4 +15,5 @@ export type {
   MusicTiming,
   SongMusicFile,
   SongSuggestion,
+  TimingSource,
 } from './types'

@@ -2,6 +2,7 @@ import { createLogger } from '../../utils/logger'
 import { renderMidiAudio } from '../midi-audio/renderMidiAudio'
 import type { AudioFormat } from '../music/types'
 import { libraryMidiAudio } from '../song-music/timing/libraryMidiAudio'
+import type { PlayedPart } from '../verse-timing'
 
 const logger = createLogger('music-player')
 
@@ -10,16 +11,23 @@ interface PlayableFile {
   format: AudioFormat
 }
 
-/** The file the audio server plays for one of the library's. */
-export async function playablePath(file: PlayableFile): Promise<string> {
-  if (file.format !== 'midi') return file.path
-  return renderMidiAudio(await libraryMidiAudio(file.path))
+/** What the audio server plays for a file of the library. */
+export interface Playable {
+  path: string
+  /** What plays of a MIDI file; none for other music. */
+  parts: PlayedPart[]
+}
+
+export async function toPlayable(file: PlayableFile): Promise<Playable> {
+  if (file.format !== 'midi') return { path: file.path, parts: [] }
+  const audio = await libraryMidiAudio(file.path)
+  return { path: await renderMidiAudio(audio), parts: audio.parts }
 }
 
 /** Makes the next track's audio while this one plays, so it starts at once. */
 export function prepareNext(next: { file: PlayableFile } | null): void {
   if (next?.file.format !== 'midi') return
-  playablePath(next.file).catch((error) => {
+  toPlayable(next.file).catch((error) => {
     logger.warning(`Could not prepare ${next.file.path}: ${error}`)
   })
 }

@@ -44,7 +44,7 @@ export async function getMusicTiming(
   if (!file.duration) return null
   return {
     source: 'even',
-    repeats: 1,
+    parts: [{ at: 0, from: 0, to: file.duration }],
     seconds: file.duration,
     times: verseStartTimes(slides.length, file.duration, null),
     ...byEar,

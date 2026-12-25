@@ -106,6 +106,10 @@ export function SlideTypeSettings({
   const bible = config as BibleContentConfig
   const song = config as SongContentConfig
   const screenShare = config as ScreenShareContentConfig
+  const isSong = contentType.startsWith('song')
+  // One title for all of the song's slides, kept on the `song` layout
+  const songLayout = screen.contentConfigs.song as SongContentConfig | undefined
+  const songTitle = songLayout?.songTitle
 
   return (
     <div data-testid="screen-editor-slide-type-settings">
@@ -172,16 +176,32 @@ export function SlideTypeSettings({
         />
       </SettingsSection>
 
-      {contentType === 'song' && (
+      {isSong && (
         <SettingsSection title={t('screens.songOptions.title')} icon={Music}>
-          <SwitchRow
-            label={t('screens.songOptions.displayKeyLine')}
-            description={t('screens.songOptions.displayKeyLineDescription')}
-            checked={song.displayKeyLine ?? true}
-            onCheckedChange={(checked) => update({ displayKeyLine: checked })}
-          />
+          {songLayout && songTitle && (
+            <SwitchRow
+              label={t('screens.songOptions.showTitle')}
+              description={t('screens.songOptions.showTitleDescription')}
+              checked={!songTitle.hidden}
+              onCheckedChange={(checked) =>
+                onUpdateContentConfig('song', {
+                  ...songLayout,
+                  songTitle: { ...songTitle, hidden: !checked },
+                })
+              }
+              testId="screen-editor-show-song-title"
+            />
+          )}
+          {contentType === 'song' && (
+            <SwitchRow
+              label={t('screens.songOptions.displayKeyLine')}
+              description={t('screens.songOptions.displayKeyLineDescription')}
+              checked={song.displayKeyLine ?? true}
+              onCheckedChange={(checked) => update({ displayKeyLine: checked })}
+            />
+          )}
           {/* Chords are the screen's own switch: a theme alone has none. */}
-          {isScreen && (
+          {contentType === 'song' && isScreen && (
             <SwitchRow
               label={t('settings:sections.screens.showChords.label')}
               description={t(
@@ -195,7 +215,7 @@ export function SlideTypeSettings({
               testId="screen-editor-show-chords"
             />
           )}
-          {(!isScreen || screen.showChords) && (
+          {contentType === 'song' && (!isScreen || screen.showChords) && (
             <ChordLookControls song={song} onChange={update} />
           )}
         </SettingsSection>
