@@ -4,6 +4,7 @@ import { getDriveAuth } from './driveAuthStore'
 import { runLocalBackup } from './localBackup'
 import { uploadBackup } from './uploadBackup'
 import { createLogger } from '../../utils/logger'
+import { serviceInProgress } from '../heavy-work/serviceInProgress'
 
 const logger = createLogger('backup')
 
@@ -67,6 +68,8 @@ export async function runScheduledBackupIfDue(): Promise<void> {
 export function startBackupScheduler(): void {
   if (timer) return
   timer = setInterval(() => {
+    // One that is due waits for the first check after the service.
+    if (serviceInProgress()) return
     void runScheduledBackupIfDue()
     // Church Hub Cloud keeps its own schedule (cloud/cloudBackupSchedule).
     void runScheduledCloudBackupIfDue()

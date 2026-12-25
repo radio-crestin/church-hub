@@ -1,4 +1,3 @@
-import { serviceInProgress } from './serviceInProgress'
 import type {
   SongSyncProgress,
   SongUpdatesNews,
@@ -9,6 +8,7 @@ import type {
 import { createLogger } from '../../../utils/logger'
 import { broadcastNotificationsChanged } from '../../../websocket'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
+import { serviceInProgress } from '../../heavy-work/serviceInProgress'
 import { type DiscoveryCandidateInput, matchVersionsInTurns } from '../../songs'
 import { noticeSongsIndexed } from '../../songs/noticeSongsIndexed'
 

@@ -15,7 +15,7 @@ export async function writeStream(
     for (;;) {
       const chunk = await reader?.read()
       if (!chunk || chunk.done) break
-      await file.write(chunk.value)
+      await file.appendFile(chunk.value)
       bytes += chunk.value.byteLength
     }
     return bytes

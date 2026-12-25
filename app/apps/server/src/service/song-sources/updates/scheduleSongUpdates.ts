@@ -1,8 +1,8 @@
 import { isOnline } from './isOnline'
-import { serviceInProgress } from './serviceInProgress'
 import { checkSongSources } from './songUpdatesRunner'
 import type { SongUpdatesOutcome } from './types'
 import { createLogger } from '../../../utils/logger'
+import { serviceInProgress } from '../../heavy-work/serviceInProgress'
 
 const logger = createLogger('song-updates')
 
