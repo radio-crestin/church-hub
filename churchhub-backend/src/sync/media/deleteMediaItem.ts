@@ -1,4 +1,3 @@
-import { churchPrefix } from '../churchPrefix'
 import type { ChurchState, SyncStore } from '../state/ChurchState'
 import { BUILT_IN_MEDIA_IDS } from './builtInMedia'
 import { updateMediaIndex } from './updateMediaIndex'
@@ -15,8 +14,7 @@ export async function deleteMediaItem(
   state: ChurchState,
   id: string
 ): Promise<void> {
-  const prefix = churchPrefix(state.id, state.pathSecret)
-  await updateMediaIndex(store.bucket, prefix, (index) => {
+  await updateMediaIndex(store.bucket, state, (index) => {
     const deletedAt = Math.floor(Date.now() / 1000)
     const entry = index.media[id]
     if (entry) {

@@ -36,7 +36,7 @@ What none of them reveals:
 **Opening a shared song in the app.** A device joined to the church that shared a song opens it in the app instead of the public page. The page gets `churchMatch = SHA-256("song-link-church:" + churchId + ":" + linkId)` and the device compares it with its own church id; nobody learns the church id from the page.
 
 ## The bucket
-- One public prefix per kind of capability: `churches/` (each church's own read path, its PC's) and `libraries/` (shares). Anonymous `GetObject` only, never `ListBucket`; everything else is private (states, backups, song links, owners).
+- One public prefix per kind of capability: `churches/` (each church's own read path, its PC's) and `libraries/` (shares). Anonymous `GetObject` only, never `ListBucket`; everything else is private (states, backups, song links, owners, and `uploads/`: a gallery upload's presigned URL points there, never at the church's read path, until the service has checked the file and moved it).
 - Objects named by content hash (snapshots, segments, shards, media) are immutable and cached a year: whoever read one keeps it, as they would a download. Names that change meaning (`head.json`, manifests, the catalog) are `no-cache` or cached a minute.
 
 ## Public content (extension point)

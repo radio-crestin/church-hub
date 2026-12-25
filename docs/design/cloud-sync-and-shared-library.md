@@ -81,6 +81,7 @@ churches/<churchId>-<pathSecret>/snap/<seq>-<nonce>.json.gz full library at seq 
 churches/<churchId>-<pathSecret>/log/<seq>-<nonce>.json.gz  one accepted write: its changes, versions and author
 churches/<churchId>-<pathSecret>/media/index.json        the church's media: { media: { <mediaId>: { hash, size, type } } } (T-215)
 churches/<churchId>-<pathSecret>/media/<sha256>          one media file, named by its content, cached forever
+uploads/<churchId>/media/<sha256>        private: an upload until it is checked and moved into the media above, so its presigned URL never tells the path secret
 libraries/<sourceId>/manifest.json     shared and curated libraries (T-120 format), public
 libraries/<sourceId>/shards/<hash>.json.gz   about 500 songs each, named by content hash, cached forever
 ```

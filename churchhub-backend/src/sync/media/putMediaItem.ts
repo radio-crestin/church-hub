@@ -9,8 +9,10 @@ import { findMediaType, type MediaType } from './mediaTypes'
 import { mediaUsage } from './mediaUsage'
 import type { MediaUploadRequest } from './parseMediaUpload'
 import { type MediaUpload, presignMediaUpload, UPLOAD_TTL_SECONDS } from './presignMediaUpload'
+import { stagedMediaKey } from './stagedMediaKey'
+import { takeStagedMedia } from './takeStagedMedia'
 import { updateMediaIndex } from './updateMediaIndex'
-import { verifyStoredMedia } from './verifyStoredMedia'
+import { verifyListedMedia, verifyNewMedia } from './verifyStoredMedia'
 
 export type ListedMedia = MediaEntry & { id: string }
 
@@ -83,7 +85,7 @@ function refuseOverQuota(index: MediaIndex, file: MediaUploadRequest, limits: Me
 
 /** A new upload beyond the church's limit of unlisted ones is refused (429). */
 function refuseTooManyPending(index: MediaIndex, file: MediaUploadRequest) {
-  const pending = Object.keys(index.pending)
+  const pending = Object.keys(index.pending).filter((hash) => !isListed(index, hash))
   if (!pending.includes(file.hash) && pending.length >= MAX_PENDING_UPLOADS) {
     throw new SyncError(429, 'too_many_uploads', 'Too many uploads in progress; try again later')
   }
@@ -95,9 +97,10 @@ const isListed = (index: MediaIndex, hash: string) =>
 /**
  * Puts one file in the church's media (`<prefix>/media/<sha256>`, listed in
  * media/index.json): already there, it is listed at once (each content
- * once); otherwise the caller gets a presigned upload and calls again,
- * when the stored object is checked and listed. The key comes from the
- * caller's church only. The church PC lists its files under its own ids;
+ * once); otherwise the caller gets a presigned upload, to a place of its own
+ * that says nothing of the church's path (stagedMediaKey), and calls again,
+ * when the object is checked, moved into the media and listed. The key comes
+ * from the caller's church only. The church PC lists its files under its own ids;
  * any other device's file gets a new one.
  */
 export async function putMediaItem(
@@ -120,11 +123,14 @@ export async function putMediaItem(
   refuseDeleted(index, file)
   refuseMismatch(index, file)
   const known = listedId(index, file)
-  const stored = await verifyStoredMedia(store, prefix, key, file, isListed(index, file.hash))
+  const stored = isListed(index, file.hash)
+    ? await verifyListedMedia(store, key, file)
+    : (await takeStagedMedia(store, state, file, key)) ||
+      (await verifyNewMedia(store, state, key, file))
   if (known && stored) return { media: { id: known, ...index.media[known] } }
   refuseOverQuota(index, file, limits)
   if (!stored) {
-    await updateMediaIndex(store.bucket, prefix, (latest) => {
+    await updateMediaIndex(store.bucket, state, (latest) => {
       refuseDeleted(latest, file)
       refuseOverQuota(latest, file, limits)
       refuseTooManyPending(latest, file)
@@ -134,15 +140,15 @@ export async function putMediaItem(
         expiresAt: Math.floor(Date.now() / 1000) + UPLOAD_TTL_SECONDS,
       }
     })
-    return { upload: await presignMediaUpload(store.bucket, prefix, file) }
+    const staged = stagedMediaKey(state.id, file.hash)
+    return { upload: await presignMediaUpload(store.bucket, staged, file) }
   }
 
-  const { result } = await updateMediaIndex(store.bucket, prefix, (latest) => {
+  const { result } = await updateMediaIndex(store.bucket, state, (latest) => {
     refuseDeleted(latest, file)
     const id = listedId(latest, file)
     if (id) return { id, ...latest.media[id] }
     refuseOverQuota(latest, file, limits)
-    delete latest.pending[file.hash]
     const entry: MediaEntry = {
       hash: file.hash,
       size: file.size,
