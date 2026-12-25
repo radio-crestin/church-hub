@@ -248,20 +248,28 @@ export const scheduleSchemas = {
     properties: {
       hash: { type: 'string', description: 'SHA-256 of the stored file' },
       fileName: { type: 'string' },
+      repeatsVerses: {
+        type: 'boolean',
+        description:
+          'The tune plays again until the last slide; false = once. The rest is of the way it plays now, each keeping its own verse times',
+      },
+      parts: { $ref: '#/components/schemas/PlayedParts' },
       durationSeconds: {
         type: 'number',
-        description: 'The length of the music with its repeats',
-      },
-      repeats: {
-        type: 'integer',
-        description: "How many times the file's tune plays",
+        description: 'The length of the music, all its parts played',
       },
       verseTimes: {
         type: 'array',
         items: { type: 'number' },
         nullable: true,
         description:
-          'The second each slide (choruses expanded) starts at, as synced; null = the song split evenly across its slides',
+          'The second each slide (choruses expanded) starts at; null = the song split evenly across its slides',
+      },
+      timesSource: {
+        type: 'string',
+        enum: ['ear', 'found', 'even'],
+        description:
+          "Set by a person, found in the file's notes, or split evenly",
       },
     },
   },

@@ -209,9 +209,13 @@ export interface ScheduleItem {
 export interface ScheduleItemMidi {
   hash: string
   fileName: string
+  /** The tune plays again until the last slide, instead of once. */
+  repeatsVerses: boolean
   durationSeconds: number
   /** The second each slide (choruses expanded) starts at; null = split evenly. */
   verseTimes: number[] | null
+  /** Set by ear, found from the file's notes, or split evenly. */
+  timesSource: 'ear' | 'found' | 'even'
 }
 
 /**
