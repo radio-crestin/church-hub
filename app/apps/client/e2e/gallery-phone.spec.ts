@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   type APIRequestContext,
   type Browser,
@@ -16,7 +17,7 @@ import {
 } from './helpers/background-media'
 import { lanBaseUrl } from './helpers/lan-address'
 import { largePhoto, largeVideo } from './helpers/large-media'
-import { openPairedPhone } from './helpers/paired-phone'
+import { ANDROID_UA, openPhoneApp } from './helpers/paired-phone'
 import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
 
@@ -43,8 +44,11 @@ test.use({
 
 /** The computer's address on the church Wi-Fi, out of reach from here. */
 const UNREACHABLE_COMPUTER = 'http://127.0.0.1:9'
-/** The church PC answers its own app within this while a phone downloads. */
-const PC_ANSWERS_MS = 1500
+/**
+ * The church PC answers its own app within this while a phone downloads:
+ * under 0.3 s as a rule, more on a busy test machine; it was over 12 s.
+ */
+const PC_ANSWERS_MS = 4000
 /** Over what one tunneled answer once held (64 MiB). */
 const LARGE_VIDEO_MIB = 70
 
@@ -75,13 +79,20 @@ async function addPhone(
 async function openGalleryOnPhone(
   browser: Browser,
   request: APIRequestContext,
-  { computer, permissions }: { computer: string; permissions?: string[] },
+  {
+    computer,
+    permissions,
+    userAgent,
+  }: { computer: string; permissions?: string[]; userAgent?: string },
 ) {
   const room = await setRemoteAccess(request, true)
-  const { phone, app } = await openPairedPhone(browser, {
-    token: await addPhone(request, permissions),
-    pairing: { relay: room.relay, room: room.secret },
-    computer,
+  const { phone, app } = await openPhoneApp(browser, {
+    pairing: {
+      token: await addPhone(request, permissions),
+      pairing: { relay: room.relay, room: room.secret },
+      computer,
+    },
+    userAgent,
   })
   await app.goto('/gallery')
   await expect(app.getByTestId('gallery-item').first()).toBeVisible({
@@ -100,6 +111,14 @@ async function expectPlaying(element: Locator, timeout: number) {
     })
     .toBeGreaterThan(0)
 }
+
+/** The bytes the player was given. */
+const playedSha256 = (video: Locator) =>
+  video.evaluate(async (v: HTMLVideoElement) => {
+    const bytes = await (await fetch(v.currentSrc)).arrayBuffer()
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    return [...hash].map((b) => b.toString(16).padStart(2, '0')).join('')
+  })
 
 async function liveMediaId(request: APIRequestContext) {
   const { data } = await (await request.get('/api/presentation/state')).json()
@@ -221,35 +240,51 @@ test.describe('The gallery on a phone', () => {
     await phone.close()
   })
 
-  test('on the church Wi-Fi: the thumbnails show, a video plays, and Show in the preview puts it on the screens', async ({
-    browser,
-    request,
-  }) => {
-    test.setTimeout(60_000)
-    const { phone, app } = await openGalleryOnPhone(browser, request, {
-      computer: lanBaseUrl(),
-    })
-    const errors: string[] = []
-    app.on('pageerror', (error) => errors.push(String(error)))
-    // Thumbnails are drawn once in view.
-    await card(app, video.id).scrollIntoViewIfNeeded()
-    await expect(
-      card(app, video.id).getByTestId('background-media-still'),
-    ).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
-    await card(app, video.id).getByRole('button').first().click()
-    const preview = app.getByTestId('gallery-preview-modal')
-    await expectPlaying(preview.locator('video'), 30_000)
-    const show = preview.getByTestId('gallery-preview-present')
-    await show.click()
-    await expect(show).toHaveText(label('gallery', 'preview.onScreen'))
-    expect(await liveMediaId(request)).toBe(video.id)
+  for (const [name, userAgent] of [
+    ['iPhone', undefined],
+    ['Android', ANDROID_UA],
+  ] as const) {
+    test(`on the church Wi-Fi, ${name}: the thumbnails show, a video plays, and Show in the preview puts it on the screens`, async ({
+      browser,
+      request,
+    }) => {
+      test.setTimeout(60_000)
+      const { phone, app } = await openGalleryOnPhone(browser, request, {
+        computer: lanBaseUrl(),
+        userAgent,
+      })
+      const errors: string[] = []
+      app.on('pageerror', (error) => errors.push(String(error)))
+      let parts = 0
+      app.on('request', (sent) => {
+        if (sent.url().endsWith(`/${video.id}`) && sent.headers().range) parts++
+      })
+      // Thumbnails are drawn once in view.
+      await card(app, video.id).scrollIntoViewIfNeeded()
+      await expect(
+        card(app, video.id).getByTestId('background-media-still'),
+      ).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
+      await card(app, video.id).getByRole('button').first().click()
+      const preview = app.getByTestId('gallery-preview-modal')
+      await expectPlaying(preview.locator('video'), 30_000)
+      // Whole and in order, however it was read.
+      expect(await playedSha256(preview.locator('video'))).toBe(
+        createHash('sha256').update(largeVideo(LARGE_VIDEO_MIB)).digest('hex'),
+      )
+      // Tauri gives an Android page one small piece at a time.
+      expect(parts > 1).toBe(name === 'Android')
+      const show = preview.getByTestId('gallery-preview-present')
+      await show.click()
+      await expect(show).toHaveText(label('gallery', 'preview.onScreen'))
+      expect(await liveMediaId(request)).toBe(video.id)
 
-    // Closed, it lets go of a download that is over without an error.
-    await app.getByTestId('gallery-preview-close').click()
-    await expect(preview).toBeHidden()
-    expect(errors.filter((e) => /resource id/.test(e))).toEqual([])
-    await phone.close()
-  })
+      // Closed, it lets go of a download that is over without an error.
+      await app.getByTestId('gallery-preview-close').click()
+      await expect(preview).toBeHidden()
+      expect(errors.filter((e) => /resource id/.test(e))).toEqual([])
+      await phone.close()
+    })
+  }
 
   test('what can’t work says why: one the phone can’t play, the church PC not answering, a file gone from it, an account that may not present', async ({
     browser,

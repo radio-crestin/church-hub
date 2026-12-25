@@ -4,6 +4,9 @@ import { JPEG_FIXTURE, WEBM_FIXTURE } from './background-media'
 
 const MIB = 1024 * 1024
 
+/** No two MiB of a file filled with it are alike, so parts put in the wrong order show. */
+const FILL = Buffer.from(Array.from({ length: 251 }, (_, i) => i))
+
 /** The 3 s WebM fixture made `mib` MiB large: an EBML Void element, which players skip, follows it. */
 export function largeVideo(mib: number): Buffer {
   const size = Buffer.alloc(8)
@@ -14,7 +17,7 @@ export function largeVideo(mib: number): Buffer {
     readFileSync(WEBM_FIXTURE),
     Buffer.from([0xec]),
     size,
-    Buffer.alloc(mib * MIB, 1),
+    Buffer.alloc(mib * MIB, FILL),
   ])
 }
 
