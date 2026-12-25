@@ -133,6 +133,8 @@ export interface ServerPlayerState extends MusicSettings {
   isMuted: boolean
   queueOrder: QueueOrder
   loop: boolean
+  /** A linked MIDI tune plays again until its song's last verse. */
+  repeatVerses: boolean
   startAtZeroVolume: boolean
   /** Whether the church computer's own volume can be followed. */
   canSyncSystemVolume: boolean
@@ -147,6 +149,7 @@ export interface ServerPlayerState extends MusicSettings {
     artist?: string
     album?: string
     duration?: number
+    format?: AudioFormat
     song?: LinkedSong | null
   } | null
   queue: QueueItemSummary[]

@@ -4,6 +4,7 @@ export { deleteSchedule } from './deleteSchedule'
 export { findScheduleByUuid } from './findScheduleByUuid'
 export { formatPassageReference } from './formatPassageReference'
 export { getQueueSchedule } from './getQueueSchedule'
+export { getRepeatedMidi } from './getRepeatedMidi'
 export {
   getScheduleById,
   getScheduleItemById,
@@ -11,6 +12,7 @@ export {
 } from './getSchedules'
 export { markScheduleItemSung } from './markScheduleItemSung'
 export { midiAudioOf } from './midiAudioOf'
+export { planRepeatedMidi } from './planRepeatedMidi'
 export { prepareScheduleMidi } from './prepareScheduleMidi'
 export { removeItemFromSchedule } from './removeItemFromSchedule'
 export { reorderScheduleItems } from './reorderScheduleItems'
@@ -36,6 +38,8 @@ export { setScheduleItemAdvance } from './setScheduleItemAdvance'
 export { setScheduleItemConfig } from './setScheduleItemConfig'
 export {
   setScheduleItemMidi,
+  setScheduleItemMidiRepeated,
+  setScheduleItemMidiRepeatsVerses,
   setScheduleItemMidiVerseTimes,
 } from './setScheduleItemMidi'
 export {

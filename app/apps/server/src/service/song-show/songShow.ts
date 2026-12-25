@@ -12,11 +12,13 @@ import { getFileById } from '../music'
 import {
   type CurrentTrack,
   getCurrentTrack,
+  getLastPass,
   getPlaybackSeconds,
 } from '../music-player'
 import { getPresentationState } from '../presentation/presentation-state'
 import { endScreenShareSession } from '../screen-share/session'
 import { getMusicTiming, getTimedSlides, type LinkedSong } from '../song-music'
+import { LAST_CHORD_SECONDS } from '../verse-timing'
 
 const logger = createLogger('song-show')
 
@@ -82,8 +84,16 @@ async function slideTimes(current: CurrentTrack): Promise<number[]> {
   return (await getMusicTiming(file))?.times ?? [0]
 }
 
+/** The slide the music is at; with a tune played once, never its next verse. */
 function dueSlide(times: readonly number[]): number {
-  return slideAtTime(times, getPlaybackSeconds() + LEAD_SECONDS)
+  const lastPass = getLastPass()
+  return slideAtTime(
+    times,
+    Math.min(
+      getPlaybackSeconds() + LEAD_SECONDS,
+      lastPass ? lastPass.ends - LAST_CHORD_SECONDS : Number.POSITIVE_INFINITY,
+    ),
+  )
 }
 
 /** What the operator hid stays hidden, song after song, until they show it. */
