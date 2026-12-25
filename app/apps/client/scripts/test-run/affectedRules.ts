@@ -130,6 +130,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
+  // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+    specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
+    addsToNames: true,
+  },
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
