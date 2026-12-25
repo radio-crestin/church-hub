@@ -46,6 +46,7 @@ import {
 import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
+import { startVideoPublisher } from './service/church-videos'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import {
   isLanAccessOn,
@@ -371,6 +372,9 @@ async function main() {
   // Webhooks and each livestream's metadata/events.jsonl hear what the
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
+  // Each livestream with video there gets its watch address on the hub.
+  // First, so it reads where a crash left them before the uploads resume.
+  startVideoPublisher()
   // Each livestream's HLS, subtitles and events go to the S3 bucket while
   // HLS & S3 is on.
   startHlsUploader()

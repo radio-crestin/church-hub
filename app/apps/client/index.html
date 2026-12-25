@@ -21,8 +21,10 @@
       // it never reads or writes what the web app keeps in this browser (its
       // church, session, settings), and starts fresh on every load, in the
       // ?lang= and ?theme= it is asked for (else the system's).
+      // A video's player inside another website (/embed/, features/church-videos)
+      // too: many browsers refuse a framed page its storage.
       (function () {
-        if (!/^\/demo(\/|$)/.test(window.location.pathname)) return;
+        if (!/^\/(demo(\/|$)|embed\/)/.test(window.location.pathname)) return;
         function memoryStorage(seed) {
           var items = new Map(Object.entries(seed));
           return {
@@ -54,8 +56,9 @@
     <script>
       // Projection and monitor-badge windows are pure black from the first
       // frame: the audience sees no flash and no app loading page.
-      // The landing page's demo too, on its screen page (features/demo).
-      window.__blackWindow = /^\/(screen\/|monitor-badge\/|demo\/screen\/?$)/.test(window.location.pathname);
+      // The landing page's demo too, on its screen page (features/demo), and a
+      // video's player inside another website (features/church-videos).
+      window.__blackWindow = /^\/(screen\/|monitor-badge\/|demo\/screen\/?$|embed\/)/.test(window.location.pathname);
       if (window.__blackWindow) {
         document.documentElement.style.backgroundColor = '#000000';
         document.body && (document.body.style.backgroundColor = '#000000');

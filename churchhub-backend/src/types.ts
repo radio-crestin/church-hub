@@ -27,6 +27,8 @@ export interface Bindings {
   SHARED_SCREENS_HUB?: SharedScreenHub
   /** Abuse guard for the shared screens: viewers per IP, writes per channel. */
   SHARED_SCREENS_RATE_LIMITER?: RateLimit
+  /** Abuse guard for the churches' videos: calls per IP that read a whole list (routes/churchVideos.ts). */
+  VIDEO_LISTS_RATE_LIMITER?: RateLimit
   /**
    * The churches' live presentation state (routes/live.ts), fanned out
    * through the shared screens' hub. Only the Node runtime has one (one per

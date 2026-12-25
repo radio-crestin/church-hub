@@ -1,3 +1,4 @@
+import { churchName } from './churchName'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import type { ChurchState, UserRecord } from '../state/ChurchState'
 import { isOwnedBy } from '../owner/isOwnedBy'
@@ -46,10 +47,9 @@ export function describeChurch(
   account: OwnerIdentity | null = null
 ): MemberChurch {
   const live = state.devices.filter((device) => device.revokedAt === null)
-  const server = live.find((device) => device.isServer)
   return {
     churchId: state.id,
-    name: state.profile?.name ?? server?.name ?? 'Church Hub',
+    name: churchName(state),
     slug: state.profile?.slug ?? null,
     city: state.profile?.city || null,
     country: state.profile?.country || null,
