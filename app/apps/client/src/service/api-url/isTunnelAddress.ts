@@ -6,8 +6,10 @@ import { WEB_APP_API_ORIGIN } from '~/config'
  * outside this window, so it is never shown or shared.
  */
 export function isTunnelAddress(url: string): boolean {
-  return (
-    URL.canParse(url) &&
-    new URL(url).hostname === new URL(WEB_APP_API_ORIGIN).hostname
-  )
+  try {
+    return new URL(url).hostname === new URL(WEB_APP_API_ORIGIN).hostname
+  } catch {
+    // Not an address yet: one being typed.
+    return false
+  }
 }

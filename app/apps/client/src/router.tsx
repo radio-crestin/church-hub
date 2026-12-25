@@ -493,7 +493,11 @@ async function runPhoneApp(): Promise<void> {
   // with (opened before it, though the demo can't tell: its storage is
   // its own): it starts on its own first page.
   const address = isPhoneDemo() ? null : await launchAddress()
-  if (address) router.history.replace(address)
+  if (address) {
+    router.history.replace(address)
+    // The address bar follows only later, and the start reads it next.
+    router.history.flush()
+  }
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
 }

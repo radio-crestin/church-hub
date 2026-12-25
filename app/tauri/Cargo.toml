@@ -125,6 +125,12 @@ tauri-plugin-notification = "2.8.1"
 tauri-plugin-barcode-scanner = "2"
 tauri-plugin-deep-link = "2"
 
+# The link that started the iPhone app (src/launch_link). The same
+# versions tao already builds.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6.4"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSObject", "NSSet", "NSString", "NSURL", "NSUserActivity"] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-keyboard-inset = { path = "../tauri-plugins/tauri-plugin-keyboard-inset" }
 
