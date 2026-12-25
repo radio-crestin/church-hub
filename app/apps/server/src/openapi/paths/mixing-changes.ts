@@ -355,6 +355,11 @@ export const mixingChangesPaths = {
         content: json({
           type: 'object',
           properties: {
+            fresh: {
+              type: 'boolean',
+              description:
+                "Forget first which of OBS's sounds were lined up with the cameras.",
+            },
             lateMs: {
               type: 'number',
               description:

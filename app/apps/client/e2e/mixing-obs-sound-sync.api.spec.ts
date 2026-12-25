@@ -137,6 +137,11 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     obs.setUpMs(UP_MS)
     await connectObs(request, obs)
     await mixingTool(request, 'broadcast_enable', { enabled: true })
+    // Another spec file lined up the sounds of its own stand-in.
+    const fresh = await request.post('/api/mixing/test/obs-sound-look', {
+      data: { fresh: true },
+    })
+    expect(fresh.ok(), await fresh.text()).toBe(true)
   })
 
   test.afterAll(async ({ request }) => {
