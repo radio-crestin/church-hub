@@ -11,7 +11,12 @@ const SAVE_AFTER_MS = 30
 /** How soon the writes try again, once the database was busy. */
 const TRY_AGAIN_MS = 60
 
-const waiting = new Map<string, () => void>()
+interface WaitingWrite {
+  write: () => void
+  onSaved?: () => void
+}
+
+const waiting = new Map<string, WaitingWrite>()
 let timer: ReturnType<typeof setTimeout> | null = null
 
 /**
@@ -19,11 +24,17 @@ let timer: ReturnType<typeof setTimeout> | null = null
  * last use) a moment later. Unlike any other write of the server's, it never
  * waits for the database: while another connection writes (a heavy job), it
  * tries again. A second write with the same `key` takes the first one's
- * place. It counts as made by whoever asked for it (actingUser).
+ * place. It counts as made by whoever asked for it (actingUser). Pages that
+ * show what it saves read it again only at `onSaved`: before, they would
+ * read the old one.
  */
-export function writeSoon(key: string, write: () => void): void {
+export function writeSoon(
+  key: string,
+  write: () => void,
+  onSaved?: () => void,
+): void {
   const asCaller = AsyncLocalStorage.snapshot()
-  waiting.set(key, () => asCaller(write))
+  waiting.set(key, { write: () => asCaller(write), onSaved })
   timer ??= setTimeout(saveWaiting, SAVE_AFTER_MS)
 }
 
@@ -31,8 +42,19 @@ export function writeSoon(key: string, write: () => void): void {
 export function saveWaitingWrites(): void {
   if (timer) clearTimeout(timer)
   timer = null
-  if (waiting.size > 0) getRawDatabase().transaction(runWaiting).immediate()
+  if (waiting.size > 0) tell(saveAll())
+}
+
+function saveAll(): WaitingWrite[] {
+  getRawDatabase().transaction(runWaiting).immediate()
+  const saved = [...waiting.values()]
   waiting.clear()
+  return saved
+}
+
+/** Once all is saved: `onSaved` may read it, or save something more. */
+function tell(saved: WaitingWrite[]): void {
+  for (const { onSaved } of saved) onSaved?.()
 }
 
 function saveWaiting(): void {
@@ -41,21 +63,22 @@ function saveWaiting(): void {
   const { timeout } = db.query('PRAGMA busy_timeout').get() as {
     timeout: number
   }
+  let saved: WaitingWrite[] = []
   db.run('PRAGMA busy_timeout = 0')
   try {
-    db.transaction(runWaiting).immediate()
-    waiting.clear()
+    saved = saveAll()
   } catch (error) {
     if (!isBusy(error)) logger.error(`Could not save, tried again: ${error}`)
     timer = setTimeout(saveWaiting, isBusy(error) ? TRY_AGAIN_MS : 5000)
   } finally {
     db.run(`PRAGMA busy_timeout = ${timeout}`)
   }
+  tell(saved)
 }
 
 /** One write that can't be saved never keeps the others from it. */
 function runWaiting(): void {
-  for (const [key, write] of waiting) {
+  for (const [key, { write }] of waiting) {
     try {
       write()
     } catch (error) {

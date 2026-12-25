@@ -666,8 +666,7 @@ async function playAtIndex(index: number): Promise<void> {
 
   if (!(await loadLibraryFile(item))) return
   followCommand()
-  recordPlay(item.fileId)
-  updateState({ playCountedAt: Date.now() })
+  recordPlay(item.fileId, () => updateState({ playCountedAt: Date.now() }))
   refreshQueueState()
   prepareNext(
     getQueueItemAtIndex(index + 1) ??

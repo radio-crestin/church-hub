@@ -164,17 +164,20 @@ let countedPresentations = 0
  */
 function countSongPresentation(songId: number): void {
   countedPresentations++
-  writeSoon(`song-presented-${countedPresentations}`, () => {
-    getDatabase()
-      .update(songs)
-      .set({
-        presentationCount: sql`${songs.presentationCount} + 1`,
-        lastPresentedAt: sql`(unixepoch())`,
-      })
-      .where(eq(songs.id, songId))
-      .run()
-    onSongPresentedCallback?.(songId)
-  })
+  writeSoon(
+    `song-presented-${countedPresentations}`,
+    () => {
+      getDatabase()
+        .update(songs)
+        .set({
+          presentationCount: sql`${songs.presentationCount} + 1`,
+          lastPresentedAt: sql`(unixepoch())`,
+        })
+        .where(eq(songs.id, songId))
+        .run()
+    },
+    () => onSongPresentedCallback?.(songId),
+  )
 }
 
 /**
