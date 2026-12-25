@@ -22,7 +22,8 @@ its page.
   scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection listens on a tap of its own and
   compares each microphone with its own quiet level.
 - **Output.** The mix leaves by one feed on `127.0.0.1`. The backup, made from one or two USB inputs so it doesn't
-  depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late. Either:
+  depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late: the mix
+  waits 40 to 50 ms for its blocks, and 10 ms more each time a minute has ten late ones, up to 100 ms. Either:
   - **OBS** (`target: obs`): Church Hub creates a Media Source over obs-websocket, "Church Hub · Broadcast mix", in
     every scene. Nothing is installed in OBS. Which other sounds it mutes: "Whose sound OBS plays" below. The feed is
     endless WAV (32-bit float, 48 kHz) over HTTP, `http://127.0.0.1:<port>/mix.wav`, made to be **always the same time

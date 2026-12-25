@@ -23,7 +23,7 @@ test.describe.configure({ mode: 'serial' })
 
 const MIXER = 'Mixer (X32 USB)'
 /** How much later the card's sound comes to the mix than to OBS (hold/estimateMix.ts). */
-const CARD_LATER_MS = 25
+const CARD_LATER_MS = 20
 /** How long OBS ran when Church Hub connected, and the slow card's clock: its sound slipped by 36 ms since. */
 const UP_MS = 60 * 60_000
 const SLOW_PPM = -10

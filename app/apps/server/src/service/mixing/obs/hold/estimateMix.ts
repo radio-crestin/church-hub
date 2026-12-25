@@ -11,9 +11,9 @@ import { setAudioOffset } from '../sync/setAudioOffset'
 
 /**
  * How much later than OBS Church Hub has the card's sound, in ms, which `feedDelay` leaves out: its recording buffer and
- * the mix's block. 6 to 41 ms in OBS 32, on a calm computer and on a busy one.
+ * the mix's block. 11 to 29 ms in OBS 32, on a calm computer and on a busy one.
  */
-export const CARD_LATER_MS = 25
+export const CARD_LATER_MS = 20
 
 /**
  * Church Hub's mix is new in this OBS, and the mixer's sound straight into it was already lined up with the cameras:
