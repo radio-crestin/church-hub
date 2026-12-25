@@ -22,12 +22,9 @@ export const mixerRoute: ObsSoundRoute = {
   start: async () => {
     const obs = obsRequester()
     const inventory = await readInventory(obs)
-    const has = pickStraight(
-      inventory,
-      await aiMixingNames(obs),
-      readObsSound().before,
-    )
-    const name = has?.name ?? (await makeStraight(obs, inventory))
+    const { before } = readObsSound()
+    const has = pickStraight(inventory, await aiMixingNames(obs), before)
+    const name = has?.name ?? (await makeStraight(obs, inventory, before))
     if (name === OBS_STRAIGHT) await addToScenes(obs, name)
     // OBS has no levels of one that isn't in the scene on program: the person's own, as it was.
     const silent =

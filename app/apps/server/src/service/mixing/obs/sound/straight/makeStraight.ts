@@ -1,5 +1,5 @@
 import { type ObsDevice, pickMixerDevice } from './pickMixerDevice'
-import { straightInputs } from './pickStraight'
+import { likeStraight } from './pickStraight'
 import { OBS_STRAIGHT } from '../../../broadcast/output/obsFeedNames'
 import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import { MixingConflictError } from '../../../console/mixingErrors'
@@ -10,6 +10,7 @@ import { syncState } from '../../run/syncState'
 import { setAudioOffset } from '../../sync/setAudioOffset'
 import type { ObsInventory } from '../../types'
 import { setMuted } from '../setMuted'
+import type { ObsBefore } from '../types'
 
 /** OBS's own capture of a sound device, on each system; the first one it has. */
 const CAPTURE_KINDS = [
@@ -59,8 +60,9 @@ async function captureKind(obs: ObsRequester): Promise<string> {
 export async function makeStraight(
   obs: ObsRequester,
   inventory: ObsInventory,
+  before: ObsBefore | null,
 ): Promise<string> {
-  const [like] = straightInputs(inventory)
+  const like = likeStraight(inventory, before)
   const kind = like?.kind ?? (await captureKind(obs))
   const inputSettings = like ? await readSettings(obs, like.name) : {}
   const { sceneItemId } = await obs.request<{ sceneItemId: number }>(

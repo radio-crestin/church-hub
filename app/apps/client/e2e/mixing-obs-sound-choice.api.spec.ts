@@ -240,8 +240,15 @@ test.describe('Mixing: where OBS gets its sound', () => {
     await look(request)
     expect((await sound(request)).waiting).toBe('mixer')
     expect(heardNow()).toEqual([MIX])
-    mixer.unplugged = false
+    // Its network is there before its sound card: tried again at the next look.
     await mixerOn()
+    await look(request)
+    expect(await sound(request)).toMatchObject({
+      waiting: 'mixer',
+      problem: { key: 'obsSound.mixerSilent' },
+    })
+    expect(heardNow()).toEqual([MIX])
+    mixer.unplugged = false
     await look(request)
     expect(heardNow()).toEqual([MIXER])
     expect((await sound(request)).waiting).toBeNull()
@@ -327,8 +334,11 @@ test.describe('Mixing: where OBS gets its sound', () => {
   test('put back: an OBS that played the mix already plays it again', async ({
     request,
   }) => {
-    const own = [input(MIXER), input(MIC)] as FakeInput[]
-    for (const each of own) each.muted = true
+    const own = [input(MIXER), input(MIC), input('Close-up')] as FakeInput[]
+    const [mixer, , closeUp] = own
+    mixer.muted = true
+    // A camera with a sound of its own, beside the mix as the microphone is.
+    closeUp.audio = true
     await mixingTool(request, 'broadcast_enable', { enabled: true })
     await mixingTool(request, 'broadcast_output', { target: 'obs' })
     await mix.play(request)
@@ -343,23 +353,29 @@ test.describe('Mixing: where OBS gets its sound', () => {
       mixingTool(request, 'obs_sound_put_back'),
       mix.play(request),
     ])
-    expect(heardNow()).toEqual([MIX])
-    expect(own.map(({ muted }) => muted)).toEqual([true, true])
+    await look(request)
+    expect(heardNow()).toEqual([MIX, MIC])
+    expect(own.map(({ muted }) => muted)).toEqual([true, false, false])
     expect(await sound(request)).toMatchObject({
       source: 'church-hub',
       setSince: null,
     })
     await mix.stop(request)
     await mixingTool(request, 'broadcast_output', { target: 'none' })
-    await expect.poll(heardNow).toEqual([MIXER])
-    for (const each of own) each.muted = false
+    await expect.poll(heardNow).toEqual([MIC, MIXER])
+    closeUp.audio = false
   })
 
   test('an input of the mixer in each scene: no scene is left silent', async ({
     request,
   }) => {
     const SECOND = 'Mixer 2 (X32 USB)'
-    obs.inputs.push({ ...(input(MIXER) as FakeInput), inputName: SECOND })
+    // Of another device, and the first in OBS's list.
+    obs.inputs.unshift({
+      ...(input(MIXER) as FakeInput),
+      inputName: SECOND,
+      settings: { device_id: 'an old card' },
+    })
     const inIntro = obs.scenes
       .get('Intro')
       ?.find(({ sourceName }) => sourceName === MIXER)
@@ -368,8 +384,10 @@ test.describe('Mixing: where OBS gets its sound', () => {
     await choose(request, 'mixer')
     for (const scene of ['Intro', 'Live']) {
       obs.show(scene)
-      expect(heardNow(), scene).toHaveLength(1)
+      expect(heardNow(), scene).toEqual([OURS])
     }
+    // Made like the one the stream heard as it was chosen.
+    expect(input(OURS)?.settings).toEqual(input(MIXER)?.settings)
     await mixingTool(request, 'obs_sound_put_back')
     expect(heardNow()).toEqual([MIC, MIXER])
     obs.show('Intro')

@@ -16,6 +16,24 @@ const covers = (one: ObsAudioInput, other: ObsAudioInput) =>
   (!other.global &&
     other.usedInScenes.every((scene) => one.usedInScenes.includes(scene)))
 
+/** OBS played it before Church Hub set its sound. */
+const playedBefore = ({ name }: ObsAudioInput, before: ObsBefore | null) =>
+  !!before?.sounds.some((sound) => sound.name === name && !sound.muted)
+
+const played = (input: ObsAudioInput, before: ObsBefore | null) =>
+  !input.muted || playedBefore(input, before)
+
+/** The one Church Hub's own is made like: heard before one that isn't, on program before one in another scene. */
+export function likeStraight(
+  inventory: ObsInventory,
+  before: ObsBefore | null,
+): ObsAudioInput | undefined {
+  const ranks = ['program', 'visible', 'hidden', 'unused']
+  const place = (input: ObsAudioInput) =>
+    ranks.indexOf(useRank(input)) + (played(input, before) ? 0 : ranks.length)
+  return straightInputs(inventory).sort((a, b) => place(a) - place(b))[0]
+}
+
 /**
  * The input that plays the sound straight from the mixer: of those in the scene on program, or that OBS played before
  * Church Hub set its sound (`before`), the one OBS plays now, else Church Hub's own, else the first. It is to be heard
@@ -27,19 +45,15 @@ export function pickStraight(
   aiMixing: ReadonlySet<string>,
   before: ObsBefore | null,
 ): ObsAudioInput | null {
-  const playedBefore = (name: string) =>
-    before?.sounds.some((sound) => sound.name === name && !sound.muted)
   const inputs = straightInputs(inventory).filter(
     ({ name }) => !aiMixing.has(name),
   )
-  const played = inputs.filter(
-    ({ name, muted }) => !muted || playedBefore(name),
-  )
+  const others = inputs.filter((input) => played(input, before))
   const usable = inputs.filter((input) => {
-    if (!played.every((other) => covers(input, other))) return false
+    if (!others.every((other) => covers(input, other))) return false
     const rank = useRank(input)
     return (
-      rank === 'program' || (rank === 'visible' && playedBefore(input.name))
+      rank === 'program' || (rank === 'visible' && playedBefore(input, before))
     )
   })
   return (
