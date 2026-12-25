@@ -32,6 +32,8 @@ export {
   useSyncUpdates,
   useSyncUpdatesMap,
 } from './hooks'
+export { OtherVersionNotice } from './other-versions/OtherVersionNotice'
+export type { OtherVersion } from './other-versions/otherVersions'
 export {
   ownerSessionElsewhere,
   type SyncChangeKind,

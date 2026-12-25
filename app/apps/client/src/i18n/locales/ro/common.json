@@ -97,7 +97,16 @@
     "updatedBadge": "Actualizat",
     "conflictBadge": "Înlocuit",
     "updatedTooltip": "Actualizat pe alt dispozitiv",
-    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea făcută aici."
+    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea făcută aici.",
+    "twoVersionsBadge": "Două versiuni",
+    "twoVersionsTooltip": "S-a schimbat și pe alt dispozitiv. Deschide ca să alegi versiunea pe care o vrei.",
+    "otherVersion": {
+      "title": "Sunt păstrate două versiuni",
+      "body": "Aceeași parte s-a schimbat pe două dispozitive. Acum vezi: {{shown}}. Cealaltă: {{other}}.",
+      "show": "Arată cealaltă versiune",
+      "keep": "Păstrează versiunea asta",
+      "error": "Nu a mers. Încearcă din nou."
+    }
   },
   "workspace": {
     "movePanel": "Trage „{{panel}}” la marginea altui panou.",

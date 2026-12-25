@@ -1537,6 +1537,7 @@
           "updated": "Updated",
           "removed": "Removed",
           "conflict": "Conflict",
+          "two_versions": "Two versions",
           "rejected": "Not allowed"
         },
         "entity": {

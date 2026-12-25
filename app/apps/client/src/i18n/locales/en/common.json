@@ -97,7 +97,16 @@
     "updatedBadge": "Updated",
     "conflictBadge": "Replaced",
     "updatedTooltip": "Updated on another device",
-    "conflictTooltip": "A newer version from another device replaced your edit here."
+    "conflictTooltip": "A newer version from another device replaced your edit here.",
+    "twoVersionsBadge": "Two versions",
+    "twoVersionsTooltip": "Also changed on another device. Open it to choose the version you want.",
+    "otherVersion": {
+      "title": "Two versions are kept",
+      "body": "The same part was changed on two devices. You see: {{shown}}. The other: {{other}}.",
+      "show": "Show the other one",
+      "keep": "Keep this one",
+      "error": "That didn’t work. Try again."
+    }
   },
   "workspace": {
     "movePanel": "Drag “{{panel}}” to another panel’s edge.",

@@ -13,6 +13,7 @@ import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addGalleryMediaNames } from './add-gallery-media-names'
+import { addJoinedEdits } from './add-joined-edits'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -773,6 +774,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
+  )
+  runStep('add_joined_edits', 'Running add joined edits migration', () =>
+    addJoinedEdits(rawDb),
   )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync

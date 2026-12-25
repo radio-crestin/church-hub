@@ -223,3 +223,33 @@ export const syncVersions = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
 )
+
+/**
+ * How a song or program was before its first edit here not yet sent, as
+ * the JSON of its library row: what both sides started from when another
+ * device changed it too (service/sync/join-edits). Written by triggers
+ * (add-joined-edits).
+ */
+export const syncEditBases = sqliteTable(
+  'sync_edit_bases',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    data: text('data').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)
+
+/**
+ * The versions kept with a song or program whose same part two devices
+ * changed (join-edits' OtherVersion, a JSON list): synced with the row.
+ */
+export const syncOtherVersions = sqliteTable(
+  'sync_other_versions',
+  {
+    entityType: text('entity_type').notNull(),
+    entityUuid: text('entity_uuid').notNull(),
+    versions: text('versions').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entityType, table.entityUuid] })],
+)

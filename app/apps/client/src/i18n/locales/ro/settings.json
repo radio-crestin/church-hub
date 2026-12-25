@@ -1563,6 +1563,7 @@
           "updated": "Modificat",
           "removed": "Șters",
           "conflict": "Conflict",
+          "two_versions": "Două versiuni",
           "rejected": "Nepermis"
         },
         "entity": {

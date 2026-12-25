@@ -1,5 +1,6 @@
 import type { EntityVersion } from './types'
 import { getRawDatabase } from '../../../db'
+import { clearEditBases } from '../join-edits/editBases'
 import { dirtyKey } from '../mergeLibraries'
 
 /**
@@ -75,4 +76,5 @@ export function forgetSyncVersions(keys: string[]): void {
 /** Forgets every version (the church was disconnected). */
 export function clearSyncVersions(): void {
   getRawDatabase().run('DELETE FROM sync_versions')
+  clearEditBases()
 }

@@ -30,6 +30,11 @@ import { TOMBSTONE_RETENTION_DAYS } from '../constants'
 import { getChangeAuthors } from '../getChangeAuthors'
 import { getLatestPendingSeq } from '../getLatestPendingSeq'
 import { getPendingKeys } from '../getPendingKeys'
+import {
+  editedSinceDeletedHere,
+  getEditBases,
+  settleEditBases,
+} from '../join-edits'
 import { dirtyKey, mergeLibraries } from '../mergeLibraries'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
@@ -150,6 +155,10 @@ async function syncRound(
     remote?.library ?? null,
     dirtyKeys,
     cycleStartSeconds,
+    {
+      bases: getEditBases(),
+      editedRemotely: editedSinceDeletedHere(remote?.versions),
+    },
   )
   // A first read of the church: the rows new here are no news (no "added
   // on another device" for every song); an update or a conflict with this
@@ -231,6 +240,7 @@ async function syncRound(
     `DELETE FROM sync_pending WHERE seq <= ?
        AND entity_type NOT IN (SELECT value FROM json_each(?))`,
   ).run(sentUpTo, JSON.stringify(heldBack))
+  settleEditBases(changes)
   db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
     cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
   )

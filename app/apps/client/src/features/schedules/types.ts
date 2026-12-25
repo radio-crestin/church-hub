@@ -1,4 +1,5 @@
 import type { SlideDeck } from '~/features/slides-deck/types'
+import type { OtherVersion } from '~/features/sync/other-versions/otherVersions'
 import type {
   ItemConfig,
   MediaItemType,
@@ -223,6 +224,8 @@ export interface ScheduleItemMidi {
  */
 export interface ScheduleWithItems extends Schedule {
   items: ScheduleItem[]
+  /** Kept when two devices changed the same part (features/sync/other-versions). */
+  otherVersions?: OtherVersion[]
 }
 
 /**
