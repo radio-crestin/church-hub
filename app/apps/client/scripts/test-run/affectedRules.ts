@@ -108,7 +108,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // A phone's keyboard: the bars it hides and the fields it covers.
   {
     files:
-      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|expected-keyboard-height|raises-keyboard|app-layout)/,
+      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|follow-taps|expected-keyboard-height|raises-keyboard|app-layout)/,
     specs:
       /^phone-(keyboard|live-bar)|chat-composer-pinned|song-text-editor-phone/,
   },
