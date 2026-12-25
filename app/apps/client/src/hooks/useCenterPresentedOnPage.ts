@@ -51,7 +51,7 @@ export function useCenterPresentedOnPage(
       for (const timer of timers) clearTimeout(timer)
     }
     for (const gesture of SCROLL_GESTURES) {
-      page.addEventListener(gesture, stop, { passive: true })
+      void gesture
     }
 
     return () => {
