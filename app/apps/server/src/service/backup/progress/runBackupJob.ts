@@ -66,10 +66,10 @@ export async function runBackupJob<T>(
     telling = undefined
     broadcastBackupJob(job)
   }
-  const finish = (outcome: Partial<BackupJob>) => {
+  const finish = async (outcome: Partial<BackupJob>) => {
     Object.assign(job, { ...outcome, bytes: undefined, finishedAt: Date.now() })
     tell()
-    recordBackupOutcome(job)
+    await recordBackupOutcome(job)
   }
   const report: ReportBackupProgress = (step, progress) => {
     const before = order
@@ -93,7 +93,7 @@ export async function runBackupJob<T>(
     const result = await work(report)
     const { success, error, audioError, requiresRestart } = (result ??
       {}) as JobResult
-    finish(
+    await finish(
       success === false
         ? {
             status: 'failed',
@@ -107,7 +107,7 @@ export async function runBackupJob<T>(
     // and the notifications keep it.
     const isCoded =
       error instanceof CloudBackupError || error instanceof BackupCheckError
-    finish({
+    await finish({
       status: 'failed',
       error: isCoded ? error.message : 'unknown',
       errorDetails:

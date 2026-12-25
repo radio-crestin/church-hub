@@ -15,6 +15,7 @@ import type {
 import { getDatabase } from '../../db'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { writeSoon } from '../../db/writeSoon'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
@@ -235,31 +236,31 @@ export async function createUser(
       : null
 
     // Insert user with token stored for QR code display
-    const inserted = db
-      .insert(users)
-      .values({
-        name: input.name,
-        token: sealSecret(token, secretPlaces.userToken(tokenHash)),
-        tokenHash,
-        isActive: true,
-        roleId: input.roleId ?? null,
-        passwordHash,
-        email: normalizeEmail(input.email),
-      })
-      .returning({ id: users.id })
-      .get()
-
-    // Insert custom permissions if provided
-    if (input.permissions && input.permissions.length > 0) {
-      for (const permission of input.permissions) {
-        db.insert(userPermissions)
+    const inserted = await saveInBackground(() =>
+      db.transaction((tx) => {
+        const added = tx
+          .insert(users)
           .values({
-            userId: inserted.id,
-            permission,
+            name: input.name,
+            token: sealSecret(token, secretPlaces.userToken(tokenHash)),
+            tokenHash,
+            isActive: true,
+            roleId: input.roleId ?? null,
+            passwordHash,
+            email: normalizeEmail(input.email),
           })
-          .run()
-      }
-    }
+          .returning({ id: users.id })
+          .get()
+
+        // Insert custom permissions if provided
+        for (const permission of input.permissions ?? []) {
+          tx.insert(userPermissions)
+            .values({ userId: added.id, permission })
+            .run()
+        }
+        return added
+      }),
+    )
 
     // Fetch the created user
     const user = getUserById(inserted.id)
@@ -739,13 +740,16 @@ export async function setUserPassword(
     const passwordHash =
       password && password.length > 0 ? await hashPassword(password) : null
 
-    db.update(users)
-      .set({
-        passwordHash,
-        updatedAt: sql`(unixepoch())` as unknown as Date,
-      })
-      .where(eq(users.id, userId))
-      .run()
+    await saveInBackground(() =>
+      db
+        .update(users)
+        .set({
+          passwordHash,
+          updatedAt: sql`(unixepoch())` as unknown as Date,
+        })
+        .where(eq(users.id, userId))
+        .run(),
+    )
 
     logger.info(
       `Password ${passwordHash ? 'set' : 'cleared'} for user: ${userId}`,

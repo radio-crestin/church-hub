@@ -11,6 +11,7 @@ import {
 import { cloudBackupRequest } from './cloudBackupRequest'
 import { getAccountKey } from './getAccountKey'
 import { runCloudJob } from './runCloudJob'
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
 import { rebuildSearchIndexes } from '../../search-index/rebuildSearchIndexes'
 import { dismissResetFeature } from '../../secret-store/stored-secrets'
@@ -125,8 +126,10 @@ export function restoreCloudBackup(backupId: string) {
       const result = await importKeepingSignIns(plainPath, (done, total) =>
         report('restoring', { done, total }),
       )
-      saveCloudBackupCredential(signedIn)
-      if (signedIn) dismissResetFeature('cloud-backup')
+      await saveInBackground(() => {
+        saveCloudBackupCredential(signedIn)
+        if (signedIn) dismissResetFeature('cloud-backup')
+      })
       if (!result.success) {
         logger.error(`Cloud restore failed: ${result.message}`)
         throw new CloudBackupError('restore_failed', 500)

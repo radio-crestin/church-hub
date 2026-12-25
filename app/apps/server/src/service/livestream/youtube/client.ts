@@ -4,6 +4,7 @@ import { parseGoogleAuthError, type YouTubeAuthError } from './errors'
 import { readYouTubeAuth, updateYouTubeAccessToken } from './youtubeAuthStore'
 import { getDatabase } from '../../../db'
 import { youtubeAuth } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import { broadcastYouTubeAuthStatus } from '../../../websocket'
 import { getBackendBaseUrl } from '../../backend'
 
@@ -63,7 +64,7 @@ export function getOAuth2Client(): OAuth2Client | null {
  */
 async function clearInvalidAuth(): Promise<void> {
   const db = getDatabase()
-  await db.delete(youtubeAuth)
+  await saveInBackground(() => db.delete(youtubeAuth))
   log('info', 'Cleared invalid YouTube authentication from database')
 }
 
