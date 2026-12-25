@@ -4,10 +4,12 @@ import { getCloudBackupStatus, listCloudBackups } from '../service/cloudBackup'
 
 export const cloudBackupQueryKey = ['backup', 'cloud'] as const
 
-export function useCloudBackupStatus() {
+/** `enabled`: false for whoever has no use for it (it is this computer's own). */
+export function useCloudBackupStatus(enabled = true) {
   return useQuery({
     queryKey: [...cloudBackupQueryKey, 'status'],
     queryFn: getCloudBackupStatus,
+    enabled,
   })
 }
 

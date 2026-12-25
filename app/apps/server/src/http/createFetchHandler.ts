@@ -3,6 +3,7 @@ import process from 'node:process'
 import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
+import { tellCloudAccountChange } from './tellCloudAccountChange'
 import { setRequestActor } from '../db/actingUser'
 import type { RequestContext } from '../middleware'
 import {
@@ -20,6 +21,10 @@ import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
 import { handleAccessLinkRoutes } from '../routes/access-links'
+import {
+  AFTER_UPDATE_PATH,
+  handleAfterUpdateRoutes,
+} from '../routes/after-update'
 import {
   handleAnalyticsConsentRead,
   handleAnalyticsRoutes,
@@ -1634,6 +1639,18 @@ export function createFetchHandler(): (
       if (noticeResponse) return handleCors(req, noticeResponse)
     }
 
+    // What the first start after an update shows an administrator here
+    // (routes/after-update.ts)
+    if (
+      url.pathname === AFTER_UPDATE_PATH ||
+      url.pathname.startsWith(`${AFTER_UPDATE_PATH}/`)
+    ) {
+      const guard = await localGuard('admin')
+      if (guard) return guard
+      const afterUpdateResponse = handleAfterUpdateRoutes(req, url)
+      if (afterUpdateResponse) return handleCors(req, afterUpdateResponse)
+    }
+
     // Church Hub Cloud backup (free, Google sign-in): this machine, and
     // each route's permission (routes/cloud-backup-permissions.ts)
     if (url.pathname.startsWith('/api/backup/cloud/')) {
@@ -1648,7 +1665,10 @@ export function createFetchHandler(): (
         )
       if (refused) return refused
       const cloudBackupResponse = await handleCloudBackupRoutes(req, url)
-      if (cloudBackupResponse) return handleCors(req, cloudBackupResponse)
+      if (cloudBackupResponse) {
+        tellCloudAccountChange(req, url, cloudBackupResponse)
+        return handleCors(req, cloudBackupResponse)
+      }
     }
 
     // GET /api/backup/status - Drive connection + auto-backup settings
@@ -2387,7 +2407,10 @@ export function createFetchHandler(): (
         checkAdmin,
         _context,
       )
-      if (cloudSyncResponse) return handleCors(req, cloudSyncResponse)
+      if (cloudSyncResponse) {
+        tellCloudAccountChange(req, url, cloudSyncResponse)
+        return handleCors(req, cloudSyncResponse)
+      }
     }
 
     // GET /api/users - List all users

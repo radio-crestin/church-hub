@@ -13,6 +13,7 @@ const defaultState: ServerPlayerState = {
   isMuted: false,
   queueOrder: 'in_order',
   loop: false,
+  repeatVerses: true,
   startAtZeroVolume: false,
   currentIndex: -1,
   queueLength: 0,
@@ -150,6 +151,13 @@ export function useServerAudioPlayer() {
     send({ type: 'music_loop', payload: { loop: !state?.loop } })
   }, [send, state?.loop])
 
+  const setRepeatVerses = useCallback(
+    (repeat: boolean) => {
+      send({ type: 'music_repeat_verses', payload: { repeat } })
+    },
+    [send],
+  )
+
   const setStartAtZeroVolume = useCallback(
     (enabled: boolean) => {
       send({ type: 'music_start_at_zero_volume', payload: { enabled } })
@@ -167,6 +175,7 @@ export function useServerAudioPlayer() {
         artist: state.currentTrack.artist,
         album: state.currentTrack.album,
         duration: state.currentTrack.duration,
+        format: state.currentTrack.format,
         song: state.currentTrack.song,
       }
     : null
@@ -197,6 +206,7 @@ export function useServerAudioPlayer() {
     clearQueue,
     setQueueOrder,
     toggleLoop,
+    setRepeatVerses,
     setStartAtZeroVolume,
   }
 }
