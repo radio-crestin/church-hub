@@ -23,6 +23,7 @@ import { applySongUpdated } from './applySongUpdated'
 import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
+import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
@@ -252,6 +253,9 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
       queryKey: ['settings', 'selected_bible_translations'],
     })
     void queryClient.refetchQueries({ queryKey: ['bible'] })
+  }
+  if (key === SHOW_SUNG_MARKS_SETTING) {
+    void queryClient.invalidateQueries({ queryKey: ['settings', key] })
   }
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({

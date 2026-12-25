@@ -1,13 +1,14 @@
-import { MonitorPlay, X } from 'lucide-react'
+import { Loader2, MonitorPlay, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMediaUrl } from '~/features/background-media/hooks/useMediaUrl'
 import type { BackgroundMedia } from '~/features/background-media/service/types'
 import { Button } from '~/ui/button'
 import { GalleryKindBadge } from './GalleryKindBadge'
 import { GalleryMediaMeta } from './GalleryMediaMeta'
 import { GalleryMediaName } from './GalleryMediaName'
+import { GalleryPreviewMedia } from './GalleryPreviewMedia'
+import type { GalleryPresentState } from '../types'
 
 interface GalleryPreviewModalProps {
   /** The file to show; null keeps the dialog closed */
@@ -15,16 +16,20 @@ interface GalleryPreviewModalProps {
   onClose: () => void
   /** Shown only for someone who may present (control_room.control) */
   onPresent?: (media: BackgroundMedia) => void
+  /** Whether the file is on its way to the screens, or there. */
+  presentState: GalleryPresentState
 }
 
 /**
  * The file at full size — a native dialog, so Esc closes it and the app's
- * page shortcuts stay out of the way while it is open.
+ * page shortcuts stay out of the way while it is open. Show leaves it open,
+ * to say when the file is on the screens.
  */
 export function GalleryPreviewModal({
   media,
   onClose,
   onPresent,
+  presentState,
 }: GalleryPreviewModalProps) {
   const { t } = useTranslation('gallery')
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -48,7 +53,7 @@ export function GalleryPreviewModal({
     }
   }
 
-  const src = useMediaUrl(media?.url).src ?? ''
+  const PresentIcon = presentState === 'pending' ? Loader2 : MonitorPlay
 
   return (
     <dialog
@@ -68,27 +73,37 @@ export function GalleryPreviewModal({
             <div className="flex min-w-0 items-center gap-2">
               <GalleryKindBadge kind={media.kind} />
               <GalleryMediaName media={media} className="text-white" />
-              <GalleryMediaMeta media={media} className="text-white/70" />
+              {/* On a phone the name takes the room; the card has the rest. */}
+              <GalleryMediaMeta
+                media={media}
+                className="text-white/70 max-sm:hidden"
+              />
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {onPresent && (
+              {onPresent ? (
                 <Button
                   type="button"
                   size="sm"
                   data-testid="gallery-preview-present"
-                  onClick={() => {
-                    onPresent(media)
-                    onClose()
-                  }}
-                  className="pointer-coarse:h-11"
+                  data-state={presentState}
+                  disabled={presentState === 'pending'}
+                  aria-pressed={presentState === 'live'}
+                  onClick={() => onPresent(media)}
+                  className={`pointer-coarse:h-11 ${presentState === 'live' ? 'bg-live-fill! hover:bg-live-fill/90!' : ''}`}
                 >
-                  <MonitorPlay
-                    className="size-4"
+                  <PresentIcon
+                    className={`size-4 ${presentState === 'pending' ? 'animate-spin' : ''}`}
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  {t('preview.present')}
+                  {presentState === 'live'
+                    ? t('preview.onScreen')
+                    : t('preview.present')}
                 </Button>
+              ) : (
+                <span className="text-xs text-white/70">
+                  {t('preview.cantPresent')}
+                </span>
               )}
               <button
                 type="button"
@@ -102,25 +117,7 @@ export function GalleryPreviewModal({
             </div>
           </div>
           <div className="flex items-center justify-center bg-black">
-            {media.kind === 'video' ? (
-              <video
-                key={media.id}
-                src={src}
-                controls
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="max-h-[75vh] w-full object-contain"
-              />
-            ) : (
-              <img
-                src={src}
-                alt=""
-                draggable={false}
-                className="max-h-[75vh] max-w-full object-contain"
-              />
-            )}
+            <GalleryPreviewMedia key={media.id} media={media} />
           </div>
         </div>
       )}

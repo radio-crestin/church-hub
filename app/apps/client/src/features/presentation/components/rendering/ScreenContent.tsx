@@ -1,6 +1,7 @@
 import { Book, Megaphone, Music, User } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
+import { MediaStill } from '~/features/background-media/components/MediaStill'
 import { DeckSlideRenderer } from '~/features/slides-deck/components/DeckSlideRenderer'
 import { ChordDiagram } from '~/features/songs/components/ChordDiagram'
 import { AnimatedText } from './AnimatedText'
@@ -79,6 +80,11 @@ export interface ScreenContentProps {
   /** A video item plays its sound here (a main display, not a preview). */
   videoSound?: boolean
   /**
+   * A full-screen image or video is a small still: a phone's thumbnail of
+   * the screen, where the file would first have to come over whole.
+   */
+  mediaStills?: boolean
+  /**
    * Drawn on a box of other proportions than the screen's (a phone): the
    * slide's text may grow to fill its box there, not only to the screen's
    * scale (`Math.min` of the two), so it is as large as the box allows.
@@ -102,6 +108,7 @@ export function ScreenContent({
   onMainTextEdit,
   textVersion,
   videoSound = false,
+  mediaStills = false,
   fitText = false,
 }: ScreenContentProps) {
   const [activeChord, setActiveChord] = useState<string | null>(null)
@@ -795,6 +802,14 @@ export function ScreenContent({
     )
   }
 
+  const videoUrl = contentData?.videoUrl
+  const imageUrl = contentData?.imageUrl
+  const galleryMedia = videoUrl
+    ? { kind: 'video' as const, url: videoUrl }
+    : imageUrl
+      ? { kind: 'image' as const, url: imageUrl }
+      : null
+
   return (
     <div
       className="relative"
@@ -814,7 +829,10 @@ export function ScreenContent({
       )}
       {/* First, so the content's text is drawn over it; the screen background
           belongs to the parent and stays below */}
-      {contentData?.videoUrl && (
+      {mediaStills && galleryMedia && isVisible && (
+        <MediaStill {...galleryMedia} fit="contain" testId="screen-still" />
+      )}
+      {!mediaStills && contentData?.videoUrl && (
         <ScreenVideo
           url={contentData.videoUrl}
           loop={contentData.videoLoop === true}
@@ -823,8 +841,8 @@ export function ScreenContent({
         />
       )}
       <ScreenImage
-        url={contentData?.imageUrl}
-        isVisible={isVisible && !!contentData?.imageUrl}
+        url={mediaStills ? undefined : contentData?.imageUrl}
+        isVisible={isVisible && !mediaStills && !!contentData?.imageUrl}
       />
       {renderMainText()}
       {renderContentText()}

@@ -35,14 +35,16 @@
     "localOnlyReason": {
       "file_too_large": "The file is too large for the church’s storage, so you can’t show it on a phone or in the web app.",
       "quota_exceeded": "The church’s storage is full, so you can’t show this file on a phone or in the web app."
-    }
+    },
+    "onScreen": "On the screens now"
   },
   "preview": {
     "close": "Close",
-    "present": "Show"
-  },
-  "present": {
-    "failed": "Couldn’t show the file on the screens. Try again."
+    "present": "Show",
+    "loading": "Loading…",
+    "loadingPercent": "Loading… {{percent}}%",
+    "onScreen": "On the screens",
+    "cantPresent": "Your account can’t show things on the screens"
   },
   "delete": {
     "confirmTitle": "Delete this file?",
@@ -57,6 +59,8 @@
     "hint": "You can upload JPG, PNG, WebP or GIF images. For videos that play on every platform, use MP4 (H.264) or WebM."
   },
   "errors": {
-    "loadFailed": "Couldn’t load the file list. Try again."
-  }
+    "offline": "The church computer isn’t answering. Check that it’s on, then try again.",
+    "forbidden": "Your account isn’t allowed to see the gallery."
+  },
+  "loading": "Loading the gallery…"
 }

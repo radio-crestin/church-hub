@@ -6,6 +6,8 @@ export interface SourceUpdate {
   name: string
   /** The source's checksum at the check ('' when it offers none). */
   checksum: string
+  /** How many songs it has; unknown until a check reads them. */
+  songCount?: number
   /** New songs the library lacks, waiting for the user's approval. */
   newCount: number
   /** Songs the library has under another title: for review in Song discovery. */
