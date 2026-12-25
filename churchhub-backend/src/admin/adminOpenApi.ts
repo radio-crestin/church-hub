@@ -94,7 +94,7 @@ export const adminOpenApiPaths = {
     }),
   },
   '/admin/api/directory/libraries': {
-    get: call('Every published shared library (listed and unlisted), 100 a page, with the church that shares it', {
+    get: call('The libraries Church Hub offers every app (on the first page), then every other published one (listed and unlisted), 100 a page, with the church that shares it', {
       parameters: [cursor],
       responses: { '200': ok('{ libraries, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
     }),

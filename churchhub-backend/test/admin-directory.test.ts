@@ -94,8 +94,10 @@ test('an admin lists every church, searchable by name or place', async () => {
   expect(byCity.body.churches.map((c) => c.name)).toEqual(['Biserica Harul'])
 })
 
-test('an admin lists every shared library', async () => {
+test('an admin lists every shared library, after the ones Church Hub offers every app', async () => {
   await publishLibrary('church-hub', 'Church Hub Library')
+  // One of ours published here too: as published, and not twice.
+  await publishLibrary('bcev-baicoi', 'BCEV Băicoi (published)')
   const listed = await read<{ libraries: { sourceId: string; name: string; songCount: number }[]; nextCursor: string | null }>(
     '/directory/libraries',
     await signedInAdmin()
@@ -103,6 +105,9 @@ test('an admin lists every shared library', async () => {
   expect(listed.status).toBe(200)
   expect(listed.body.nextCursor).toBeNull()
   expect(listed.body.libraries.map(({ sourceId, name, songCount }) => ({ sourceId, name, songCount }))).toEqual([
+    { sourceId: 'resurse-crestine', name: 'Resurse Creștine', songCount: 25967 },
+    { sourceId: 'bcev-baicoi', name: 'BCEV Băicoi (published)', songCount: 4 },
+    { sourceId: 'cantari-crestine', name: 'Cântări Creștine', songCount: 31410 },
     { sourceId: 'church-hub', name: 'Church Hub Library', songCount: 4 },
   ])
 })

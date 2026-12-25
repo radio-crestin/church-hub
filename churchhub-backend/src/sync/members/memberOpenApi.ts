@@ -208,7 +208,7 @@ export const memberOpenApiPaths = {
   '/sync/member/libraries': {
     get: {
       summary: 'Every shared song library, for a Church Hub super admin',
-      description: `${SUPER_ADMIN} Every published library under libraries/ (listed in the catalog or unlisted), a page of 100 at a time in id order: its manifest’s name, publisher, song count and last publish, and the church that shares it (null for Church Hub’s own).`,
+      description: `${SUPER_ADMIN} On the first page, the libraries Church Hub offers every app, with the song count they ship with until they are published here (updatedAt null). Then every other published library under libraries/ (listed in the catalog or unlisted), a page of 100 at a time in id order: its manifest’s name, publisher, song count and last publish, and the church that shares it (null for Church Hub’s own).`,
       security: [{ memberTicket: [] }, { adminTicket: [] }],
       parameters: [cursor],
       responses: {
