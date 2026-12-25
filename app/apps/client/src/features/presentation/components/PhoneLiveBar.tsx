@@ -43,10 +43,11 @@ const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
 
 /**
  * What the screens show, at the bottom of every phone page, in one row of
- * equal height: the screen (a tap opens the control room) as wide as the
- * row leaves it, the live content's icon (a tap opens it, its name spoken
- * and shown as a tooltip), then Stop, previous and next under the thumb.
- * The same row on every page, its own controls or the live strip.
+ * equal height: the screen (a tap opens the control room), the live
+ * content's icon (a tap opens it, its name spoken and shown as a tooltip),
+ * then Stop, previous and next at the right, under the thumb. The screen's
+ * size and place never change, whatever is beside it, on every page: its
+ * own controls or the live strip.
  */
 export function PhoneLiveBar({
   containerTestId,
@@ -56,21 +57,16 @@ export function PhoneLiveBar({
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
   const content = state && !state.isHidden ? state.temporaryContent : null
-  // A waiting verse's Show takes the free room from the screen, and
-  // previous and next narrow to leave its word room on a 390 px phone.
-  const showsWaiting = !!controls?.visibility.project
-  const step = showsWaiting ? 'w-12' : 'w-14'
+  // A waiting slide's Show takes the row's free room, and previous and next
+  // narrow to leave its word room on a 390 px phone.
+  const step = controls?.visibility.project ? 'w-12' : 'w-14 min-w-0 shrink'
 
   return (
     <div
       data-testid={containerTestId}
       className="flex items-center gap-2 px-3 py-1 bg-panel border-t border-line"
     >
-      <LiveThumbnailButton
-        testId={testId}
-        isLive={!!content}
-        wide={!showsWaiting}
-      />
+      <LiveThumbnailButton testId={testId} isLive={!!content} />
       {content && (
         <ContentTypeButton
           temporaryContent={content}
@@ -124,15 +120,19 @@ function VisibilityButton({
         disabled={project.isPending}
         aria-label={t('songs:preview.project')}
         data-testid={`${testId}-project`}
-        className={`${PRIMARY} @container min-w-12 flex-1 gap-1.5 px-3 text-sm font-medium`}
+        className={`${PRIMARY} @container min-w-12 flex-1 gap-1.5 px-2 text-sm font-medium`}
       >
         {project.isPending ? (
           <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
         ) : (
-          <MonitorUp size={18} strokeWidth={1.5} />
+          <MonitorUp
+            size={18}
+            strokeWidth={1.5}
+            className="@min-[4rem]:@max-[5.5rem]:hidden"
+          />
         )}
-        {/* Spoken only while the button is too narrow for icon and word. */}
-        <span className="@max-[5.5rem]:sr-only">
+        {/* Too narrow for both: the word alone, then the icon alone. */}
+        <span className="@max-[4rem]:sr-only">
           {t('songs:preview.project')}
         </span>
       </button>
@@ -147,7 +147,7 @@ function VisibilityButton({
       disabled={!hide.can || hide.busy}
       aria-label={t('controls.hide')}
       data-testid={`${testId}-hide`}
-      className={`${TARGET} w-12 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
+      className={`${TARGET} ml-auto w-12 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
     >
       {hide.busy ? (
         <Loader2 size={20} strokeWidth={1.5} className="animate-spin" />
