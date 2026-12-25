@@ -179,13 +179,22 @@ async function runEveryJob(round: string): Promise<OperatorReport> {
 
   const operator = await startOperator(server, api, shownSong)
   const seen = new Set<string>()
-  let lowest = Number.POSITIVE_INFINITY
+  const givesWay = new Map<number, Promise<void>>()
   let running = true
   const watch = (async () => {
     while (running) {
       for (const { job, pid } of await runningJobs(api)) {
         seen.add(job)
-        if (pid) lowest = Math.min(lowest, priorityOf(pid))
+        if (!pid || givesWay.has(pid)) continue
+        // Asked again: in its first instant it is still like any program.
+        givesWay.set(
+          pid,
+          expect
+            .poll(() => priorityOf(pid), {
+              message: `${job} gives way to the server on a busy computer`,
+            })
+            .toBeGreaterThan(getPriority()),
+        )
       }
       // Asked without a pause, it would be the heaviest work of a small computer.
       await new Promise((resolve) => setTimeout(resolve, 50))
@@ -203,9 +212,8 @@ async function runEveryJob(round: string): Promise<OperatorReport> {
       end.status === 'rejected' ? [`${nameOf(jobs[i]!)}: ${end.reason}`] : [],
     ),
   ).toEqual([])
-  expect(lowest, 'gives way to the server on a busy computer').toBeGreaterThan(
-    getPriority(),
-  )
+  expect(givesWay.size).toBeGreaterThan(0)
+  await Promise.all(givesWay.values())
   for (const job of jobs) {
     if (job.job)
       expect([...seen], 'ran in a process of its own').toContain(job.job)
