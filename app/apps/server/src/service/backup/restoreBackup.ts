@@ -76,7 +76,9 @@ async function restoreFromDrive(
 
     logger.info(`Downloaded backup ${fileId}, restoring database`)
     const signedIn = await getDriveAuth()
-    const result = await importKeepingSignIns(tempPath)
+    const result = await importKeepingSignIns(tempPath, (done, total) =>
+      report('restoring', { done, total }),
+    )
     if (signedIn) {
       await storeDriveAuth({
         ...signedIn,

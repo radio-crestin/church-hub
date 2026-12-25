@@ -63,15 +63,11 @@ function resolveSourcePath(
  * Replaces the live database with a backup sitting on disk.
  *
  * Delegates to `importDatabase`, the same whole-file swap the Drive restore
- * uses: it checkpoints and closes the current database, keeps a `.backup` copy
- * of it, copies the source over, and reinitialises in-process — rolling back to
- * that copy if the reinitialisation fails. Nothing is deleted row by row, so a
- * restore is all-or-nothing and a failed one leaves the operator where they
- * started.
- *
- * No temp file is involved, unlike the Drive path, because the source is already
- * a local file and copying it twice would only double the I/O on databases that
- * can run to hundreds of megabytes.
+ * uses: it copies the source next to the current database, closes that one
+ * and keeps it as `.backup`, puts the copy in its place and reinitialises
+ * in-process — rolling back to the kept one if the reinitialisation fails.
+ * Nothing is deleted row by row, so a restore is all-or-nothing and a failed
+ * one leaves the operator where they started.
  */
 export async function restoreLocalBackup(
   input: RestoreLocalBackupInput,
@@ -107,7 +103,9 @@ async function restoreFrom(
 ): Promise<RestoreLocalBackupResult> {
   logger.info(`Restoring database from local backup: ${path}`)
   report('restoring')
-  const result = await importDatabase(path)
+  const result = await importDatabase(path, (done, total) =>
+    report('restoring', { done, total }),
+  )
 
   if (!result.success) {
     logger.error(

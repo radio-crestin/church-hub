@@ -123,7 +123,9 @@ export function restoreCloudBackup(backupId: string) {
 
       report('restoring')
       const signedIn = readCloudBackupCredential()
-      const result = await importKeepingSignIns(plainPath)
+      const result = await importKeepingSignIns(plainPath, (done, total) =>
+        report('restoring', { done, total }),
+      )
       saveCloudBackupCredential(signedIn)
       if (signedIn) dismissResetFeature('cloud-backup')
       if (!result.success) {
