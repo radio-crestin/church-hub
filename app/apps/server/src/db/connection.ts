@@ -139,6 +139,8 @@ function applyPragmas(sqlite: Database): void {
   sqlite.run('PRAGMA mmap_size = 0')
   // NORMAL sync is safe with WAL and faster than FULL
   sqlite.run('PRAGMA synchronous = NORMAL')
+  // Once copied into the database, the journal starts again this small
+  sqlite.run('PRAGMA journal_size_limit = 1048576')
   // Allow readers to proceed without acquiring shared locks, so SELECT
   // queries never block writes and long writes never block reads
   sqlite.run('PRAGMA read_uncommitted = ON')
@@ -199,6 +201,9 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
     t = performance.now()
     applyPragmas(sqlite)
+    // Its journal is copied into the database by a helper (startCheckpoints),
+    // by this connection only at 64 MB: a save would wait for it
+    sqlite.run('PRAGMA wal_autocheckpoint = 16384')
     logTiming('sqlite_pragma', t)
 
     // Initialize Drizzle ORM with schema

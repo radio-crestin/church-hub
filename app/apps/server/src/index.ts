@@ -31,6 +31,7 @@ import process from 'node:process'
 
 import { closeDatabase, initializeDatabase } from './db'
 import { runAsRequest } from './db/actingUser'
+import { startCheckpoints } from './db/checkpoint/startCheckpoints'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
 import { saveWaitingWrites } from './db/writeSoon'
 import { maySave, saveInTurn } from './db/writeTurns'
@@ -415,6 +416,9 @@ async function main() {
 
   // Drop proposals past their service day, now and hourly.
   startProposalCleanup()
+
+  // Keep the database's journal small, apart from the server's own saves.
+  startCheckpoints()
 }
 
 /**
