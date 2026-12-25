@@ -1,8 +1,12 @@
+type Line = Array<() => void>
+
 let taken = false
-const line: Array<() => void> = []
+const line: Line = []
+/** What someone saves goes first: a page that opens never keeps it waiting. */
+const saves: Line = []
 
 function letNextIn() {
-  const next = line.shift()
+  const next = saves.shift() ?? line.shift()
   taken = next !== undefined
   if (!next) return
   next()
@@ -24,7 +28,11 @@ function takeRound(): boolean {
  * searches at once held a slide for six turns.
  */
 export function nextTurn(): Promise<void> {
-  const turn = new Promise<void>((resolve) => line.push(resolve))
+  return waitIn(line)
+}
+
+function waitIn(chosen: Line): Promise<void> {
+  const turn = new Promise<void>((resolve) => chosen.push(resolve))
   takeRound()
   return turn
 }
@@ -33,6 +41,6 @@ export function nextTurn(): Promise<void> {
  * For a request about to be answered: a page that opens asks for dozens of
  * things at once, and each begins in a turn of its own too.
  */
-export async function beginInTurn(): Promise<void> {
-  if (!takeRound()) await nextTurn()
+export async function beginInTurn(isSave: boolean): Promise<void> {
+  if (!takeRound()) await waitIn(isSave ? saves : line)
 }

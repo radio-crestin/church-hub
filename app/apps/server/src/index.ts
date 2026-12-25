@@ -135,8 +135,10 @@ import { getListenHost } from './utils/listenHost'
 import { setLogSink } from './utils/logger'
 import { beginInTurn } from './utils/nextTurn'
 import { getDatabasePath } from './utils/paths'
+import { peerAddress } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
+import { setRequestPeer } from './utils/request-peer'
 import { getServerPort } from './utils/serverPort'
 import { nameWork, watchStalls } from './utils/stallWatch'
 import {
@@ -556,6 +558,9 @@ async function startRealServer(): Promise<void> {
   serveOptions.fetch = function (req, server) {
     // A backup or an import may send nothing for minutes before it answers.
     if (isLongRunningRequest(req)) server.timeout(req, 0)
+    // Asked now: once its page is gone, a request that waited its turn has no
+    // address, and what only this machine may do would be refused.
+    setRequestPeer(req, peerAddress(req, server))
     const { pathname } = new URL(req.url)
     const answer = async () => {
       const ended = nameWork(`${req.method} ${pathname}`)
@@ -566,8 +571,9 @@ async function startRealServer(): Promise<void> {
       }
     }
     if (isSlideRequest(pathname)) return answer()
-    return beginInTurn().then(() =>
-      maySave(req.method) ? saveInTurn(answer) : answer(),
+    const isSave = maySave(req.method)
+    return beginInTurn(isSave).then(() =>
+      isSave ? saveInTurn(answer) : answer(),
     )
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
