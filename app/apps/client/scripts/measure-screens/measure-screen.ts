@@ -16,7 +16,8 @@ import type { Screen } from './screens'
 const NEUTRAL = '/settings/about'
 const QUIET_MS = 500
 const OPEN_CAP_MS = 12_000
-const SETTLE_MS = 1500
+/** What a screen still draws once it is open is done by then. */
+const SETTLE_MS = 4000
 const IDLE_MS = 5000
 /** Wheel notches, down then up, one every 50 ms. */
 const NOTCHES = 24
