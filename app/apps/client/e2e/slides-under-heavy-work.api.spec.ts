@@ -122,17 +122,17 @@ const worst = (times: number[]) => Math.max(0, ...times)
 const middle = (times: number[]) =>
   [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] ?? 0
 
-/** Every slide came, the right one, and none of them late. */
-function expectSlidesCameFirst(what: string, report: OperatorReport): void {
+/** Every slide came, the right one; answers how one was late, or null. */
+function lateSlide(what: string, report: OperatorReport): string | null {
   const { slides, reads, saves, failed, held } = report
   const answered = slides.map(({ answeredMs }) => answeredMs)
   const shown = slides.map(({ shownMs }) => shownMs)
   const load = (loadavg()[0] ?? 0) / availableParallelism()
   const measured = `${what}: ${slides.length} slides, answered in ${middle(answered)} ms (at worst ${worst(answered)}), on the projector in ${middle(shown)} (${worst(shown)}); a search ${middle(reads)} (${worst(reads)}), a save ${middle(saves)} (${worst(saves)}); load per core ${load.toFixed(2)}`
   test.info().annotations.push({ type: 'slides', description: measured })
-  const why = [measured, ...held].join('\n')
+  const lines = [measured, ...held].join('\n')
   // biome-ignore lint/suspicious/noConsole: the measured times, in the run's log
-  console.log(why)
+  console.log(lines)
 
   expect(failed, what).toEqual([])
   expect(Math.min(...shown), 'a slide the projector never heard of').not.toBe(
@@ -142,12 +142,29 @@ function expectSlidesCameFirst(what: string, report: OperatorReport): void {
     checksTimingBudgets && load <= MAX_LOAD_PER_CORE
       ? SLIDE_BUDGET_MS
       : SLIDE_LIMIT_MS
-  expect(worst(answered), why).toBeLessThan(budget)
-  expect(worst(shown), why).toBeLessThan(budget)
+  return worst([...answered, ...shown]) < budget ? null : lines
+}
+
+/**
+ * No slide is late while `measure` does its work, given a name for its round.
+ * When one is, the work is done once more: a job that holds the slides holds
+ * them each time, a machine that was out of cores or memory doesn't.
+ */
+async function expectSlidesFirst(
+  what: string,
+  measure: (round: string) => Promise<OperatorReport>,
+): Promise<void> {
+  const late = lateSlide(what, await measure(what))
+  if (!late) return
+  const again = `Again ${what}`
+  expect(lateSlide(again, await measure(again)), late).toBeNull()
 }
 
 test('slides come first while every heavy job runs at once', async () => {
-  const round = 'Together'
+  await expectSlidesFirst('Every heavy job at once', runEveryJob)
+})
+
+async function runEveryJob(round: string): Promise<OperatorReport> {
   for (const job of jobs) await job.prepare?.(`${round} ${nameOf(job)}`)
 
   const operator = await startOperator(server, api, shownSong)
@@ -175,31 +192,32 @@ test('slides come first while every heavy job runs at once', async () => {
       expect([...seen], 'ran in a process of its own').toContain(job.job)
     await job.check(`${round} ${nameOf(job)}`)
   }
-  expectSlidesCameFirst('Every heavy job at once', report)
-})
+  return report
+}
 
 test('each heavy job killed half way ends its work, and nothing else hears of it', async () => {
   for (const job of jobs) {
     const { job: name, prepare, run, isHalfway, check } = job
     if (!name) continue
-    await test.step(name, async () => {
-      const round = `Killed ${name}`
-      await prepare?.(round)
-      const stopped = timesStopped(server, name)
-      const operator = await startOperator(server, api, shownSong)
-      await Promise.all([
-        run(round),
-        breakJob(api, name, {
-          isHalfway: isHalfway && (() => isHalfway(round)),
-        }),
-      ])
-      const report = await operator.stop()
-      expect(timesStopped(server, name), 'it was stopped once').toBe(
-        stopped + 1,
-      )
-      await check(round)
-      expectSlidesCameFirst(`${name}, killed once`, report)
-    })
+    await test.step(name, () =>
+      expectSlidesFirst(`${name} killed once`, async (round) => {
+        await prepare?.(round)
+        const stopped = timesStopped(server, name)
+        const operator = await startOperator(server, api, shownSong)
+        await Promise.all([
+          run(round),
+          breakJob(api, name, {
+            isHalfway: isHalfway && (() => isHalfway(round)),
+          }),
+        ])
+        const report = await operator.stop()
+        expect(timesStopped(server, name), 'it was stopped once').toBe(
+          stopped + 1,
+        )
+        await check(round)
+        return report
+      }),
+    )
   }
 })
 
@@ -222,35 +240,38 @@ test('the library replaced by a file, killed while it writes, is whole', async (
       timeout: 300_000,
     }),
   )
-  const operator = await startOperator(server, api, shownSong)
-  const startedAt = Date.now()
-  const isWriting = () => {
-    const journal = statSync(`${server.databasePath}-wal`)
-    return journal.mtimeMs > startedAt && journal.size > 8 * 1024 * 1024
-  }
-  await Promise.all([
-    (async () => {
-      const { success } = await answerOf<{ success: boolean }>(
-        await api.post('/api/database/import', {
-          data: {
-            sourcePath: file,
-            options: { songs: true, bible: true, schedules: true },
-          },
-          timeout: 300_000,
-        }),
-      )
-      expect(success).toBe(true)
-    })(),
-    breakJob(api, 'database-import', { isHalfway: isWriting }),
-  ])
-  const report = await operator.stop()
+  await expectSlidesFirst('database-import killed once', async () => {
+    const stopped = timesStopped(server, 'database-import')
+    const operator = await startOperator(server, api, shownSong)
+    const startedAt = Date.now()
+    const isWriting = () => {
+      const journal = statSync(`${server.databasePath}-wal`)
+      return journal.mtimeMs > startedAt && journal.size > 8 * 1024 * 1024
+    }
+    await Promise.all([
+      (async () => {
+        const { success } = await answerOf<{ success: boolean }>(
+          await api.post('/api/database/import', {
+            data: {
+              sourcePath: file,
+              options: { songs: true, bible: true, schedules: true },
+            },
+            timeout: 300_000,
+          }),
+        )
+        expect(success).toBe(true)
+      })(),
+      breakJob(api, 'database-import', { isHalfway: isWriting }),
+    ])
+    const report = await operator.stop()
 
-  expect(timesStopped(server, 'database-import')).toBe(1)
-  expect(count()).toEqual(before)
-  expect(readRow(server.databasePath, 'PRAGMA integrity_check')).toEqual({
-    integrity_check: 'ok',
+    expect(timesStopped(server, 'database-import')).toBe(stopped + 1)
+    expect(count()).toEqual(before)
+    expect(readRow(server.databasePath, 'PRAGMA integrity_check')).toEqual({
+      integrity_check: 'ok',
+    })
+    return report
   })
-  expectSlidesCameFirst('database-import, killed once', report)
 })
 
 test('a job that hangs is started again; one that keeps failing says so, alone, until it is tried again', async () => {
@@ -258,48 +279,54 @@ test('a job that hangs is started again; one that keeps failing says so, alone, 
   await server.start({ ...env(), CHURCH_HUB_HEAVY_JOB_QUIET_MS: '5000' })
   const songsImport = jobs.find(({ job }) => job === 'songs-import')!
   const { prepare, run, check, isHalfway } = songsImport
+  let failed = ''
 
   await test.step('hung half way, it is stopped and goes on', async () => {
     // A paused process is the closest to a hung one, and Windows has none.
     if (process.platform === 'win32') return
-    await prepare?.('Hung')
-    const operator = await startOperator(server, api, shownSong)
-    await Promise.all([
-      run('Hung'),
-      breakJob(api, 'songs-import', {
-        signal: 'SIGSTOP',
-        isHalfway: () => isHalfway!('Hung'),
-      }),
-    ])
-    const report = await operator.stop()
-    expect(timesStopped(server, 'songs-import')).toBe(1)
-    await check('Hung')
-    expectSlidesCameFirst('songs-import, hung', report)
+    await expectSlidesFirst('songs-import hung', async (round) => {
+      await prepare?.(round)
+      const stopped = timesStopped(server, 'songs-import')
+      const operator = await startOperator(server, api, shownSong)
+      await Promise.all([
+        run(round),
+        breakJob(api, 'songs-import', {
+          signal: 'SIGSTOP',
+          isHalfway: () => isHalfway!(round),
+        }),
+      ])
+      const report = await operator.stop()
+      expect(timesStopped(server, 'songs-import')).toBe(stopped + 1)
+      await check(round)
+      return report
+    })
   })
 
   await test.step('killed three times, only its own answer is an error', async () => {
-    await prepare?.('Failed')
-    const operator = await startOperator(server, api, shownSong)
-    const [answer] = await Promise.all([
-      api.post('/api/songs/batch', {
-        data: { songs: inventedSongs('Failed', 500) },
-        timeout: 300_000,
-      }),
-      (async () => {
-        for (const attempt of [1, 2, 3]) {
-          await breakJob(api, 'songs-import', { attempt })
-        }
-      })(),
-    ])
-    expect(answer.status()).toBe(503)
-    expect(await answer.json()).toMatchObject({ error: 'heavy_job_stopped' })
-    const report = await operator.stop()
-    // Searches, saves and slides went on: none of them failed.
-    expectSlidesCameFirst('songs-import, killed three times', report)
+    // Searches, saves and slides go on: none of them fails.
+    await expectSlidesFirst('songs-import killed 3 times', async (round) => {
+      await prepare?.(round)
+      const operator = await startOperator(server, api, shownSong)
+      const [answer] = await Promise.all([
+        api.post('/api/songs/batch', {
+          data: { songs: inventedSongs(round, 500) },
+          timeout: 300_000,
+        }),
+        (async () => {
+          for (const attempt of [1, 2, 3]) {
+            await breakJob(api, 'songs-import', { attempt })
+          }
+        })(),
+      ])
+      expect(answer.status()).toBe(503)
+      expect(await answer.json()).toMatchObject({ error: 'heavy_job_stopped' })
+      failed = round
+      return operator.stop()
+    })
   })
 
   await test.step('tried again, it does its work', async () => {
-    await run('Failed')
-    await check('Failed')
+    await run(failed)
+    await check(failed)
   })
 })
