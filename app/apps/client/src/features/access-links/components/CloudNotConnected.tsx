@@ -8,7 +8,7 @@ import { useToast } from '~/ui/toast'
  * A link that works from anywhere goes through Church Hub Cloud: until
  * this computer is connected, say so, and offer to connect it or to make
  * the link for the church network only. Elsewhere (a phone) it says where
- * to connect: only the church computer connects itself.
+ * to connect: nobody has signed in on the church computer yet.
  */
 export function CloudNotConnected({
   canConnect,

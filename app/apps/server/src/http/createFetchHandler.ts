@@ -1665,7 +1665,7 @@ export function createFetchHandler(): (
       if (refused) return refused
       const cloudBackupResponse = await handleCloudBackupRoutes(req, url)
       if (cloudBackupResponse) {
-        tellCloudAccountChange(req, url)
+        tellCloudAccountChange(req, url, cloudBackupResponse)
         return handleCors(req, cloudBackupResponse)
       }
     }
@@ -2399,7 +2399,7 @@ export function createFetchHandler(): (
         _context,
       )
       if (cloudSyncResponse) {
-        tellCloudAccountChange(req, url)
+        tellCloudAccountChange(req, url, cloudSyncResponse)
         return handleCors(req, cloudSyncResponse)
       }
     }

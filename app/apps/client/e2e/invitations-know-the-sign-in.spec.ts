@@ -24,8 +24,8 @@ import { openChurchMenu, signInOnWeb } from './helpers/web-sign-in'
  * (CH-386): a window that was already open knows of the sign-in at once,
  * one opened on a phone knows the church is connected (it always said it
  * wasn't), and a sign-in made for the backups alone connects the church
- * together with the first invitation. Whoever may not connect the church
- * still can't, and a phone is told where to. Opening an invitation on the
+ * together with the first invitation, made on a phone too. Whoever may not
+ * manage the users still can't. Opening an invitation on the
  * web, signed in with Google, goes straight in.
  */
 
@@ -279,55 +279,87 @@ test.describe
       }
     })
 
-    test('connecting stays on the church computer, for whoever manages the users', async ({
+    test('a phone is told where to sign in, and once someone has, is asked nothing: its link connects the church', async ({
       browser,
       request,
-      baseURL,
     }) => {
-      await signInForBackups(request)
-      await test.step('a phone is told where to connect, and offered the church network', async () => {
-        const phone = await adminsPhone(browser)
-        const form = await openInvitationWindow(phone, lanBaseUrl())
-        const off = form.getByTestId('access-link-cloud-off')
-        await expect(off).toContainText('on the church computer')
-        await expect(off.getByRole('button')).toHaveCount(1)
-        const refused = await phone.evaluate(async () => {
+      const phone = await adminsPhone(browser)
+      const form = await openInvitationWindow(phone, lanBaseUrl())
+      const off = form.getByTestId('access-link-cloud-off')
+      await expect(off).toContainText('on the church computer')
+      await expect(off.getByRole('button')).toHaveCount(1)
+      const connect = (body: { serviceUrl?: string }) =>
+        phone.evaluate(async (data) => {
           const response = await fetch('/api/sync/cloud', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: '{}',
+            body: JSON.stringify(data),
           })
           return response.status
-        })
-        expect(refused).toBe(403)
-        await phone.context().close()
+        }, body)
+      expect(await connect({})).toBe(403)
+
+      await signInForBackups(request)
+      await expect(form.getByTestId('cloud-turns-on')).toBeVisible(AT_ONCE)
+      await expect(off).toHaveCount(0)
+      // Where the church's library goes is the church computer's to say.
+      expect(await connect({ serviceUrl: service.url })).toBe(403)
+      expect(await churchOwner(request)).toBeNull()
+
+      await invite(form).click()
+      await form.getByTestId('access-link-create').click()
+      await expect(form.getByTestId('access-link-url')).toHaveValue(/\/join#/, {
+        timeout: 30_000,
       })
-      await test.step('without users.edit: no connecting; without users.view: not even the state', async () => {
-        const url = baseURL as string
-        const stateFor = async (permissions: string[]) => {
-          const Cookie = `user_auth=${await signedInUser(request, url, permissions)}`
-          const state = await rawRequest(url, '/api/sync/cloud/connection', {
-            headers: { Cookie },
+      expect(await churchOwner(request)).not.toBeNull()
+      await phone.context().close()
+    })
+
+    test('without users.edit nobody connects the church, without users.view nobody reads whether it is; what is refused wakes no window', async ({
+      page,
+      request,
+      baseURL,
+    }) => {
+      const url = baseURL as string
+      let told = 0
+      page.on('websocket', (socket) =>
+        socket.on('framereceived', ({ payload }) => {
+          if (String(payload).includes('"cloud_account_changed"')) told++
+        }),
+      )
+      const form = await openInvitationWindow(page)
+      await expect(form.getByTestId('access-link-cloud-off')).toBeVisible()
+
+      const as = async (permissions: string[]) => {
+        const Cookie = `user_auth=${await signedInUser(request, url, permissions)}`
+        return (method: string, path: string) =>
+          rawRequest(url, path, {
+            method,
+            headers: { Cookie, 'Content-Type': 'application/json' },
+            ...(method === 'POST' && { body: '{}' }),
           })
-          return { Cookie, state }
+      }
+      const outsider = await as(['settings.view', 'songs.view'])
+      const viewer = await as(['settings.view', 'users.view'])
+      const refused = async (send: typeof outsider) => {
+        for (const path of ['', '/sign-out', '/keep', '/owner/sign-out']) {
+          const answer = await send('POST', `/api/sync/cloud${path}`)
+          expect(answer.status, path).toBe(403)
         }
-        const outsider = await stateFor(['settings.view', 'songs.view'])
-        expect(outsider.state.status).toBe(403)
-        const { Cookie, state } = await stateFor([
-          'settings.view',
-          'users.view',
-        ])
-        expect(JSON.parse(state.body).data).toEqual({
-          connected: false,
-          signedIn: true,
-          canConnect: false,
-        })
-        const connect = await rawRequest(url, '/api/sync/cloud', {
-          method: 'POST',
-          headers: { Cookie, 'Content-Type': 'application/json' },
-          body: '{}',
-        })
-        expect(connect.status).toBe(403)
+      }
+      await refused(outsider)
+      await refused(viewer)
+
+      await signInForBackups(request)
+      await expect(form.getByTestId('cloud-turns-on')).toBeVisible(AT_ONCE)
+      expect(told).toBe(1)
+      await refused(viewer)
+      const connection = '/api/sync/cloud/connection'
+      expect((await outsider('GET', connection)).status).toBe(403)
+      expect(JSON.parse((await viewer('GET', connection)).body).data).toEqual({
+        connected: false,
+        signedIn: true,
+        canConnect: false,
       })
       expect(await churchOwner(request)).toBeNull()
     })

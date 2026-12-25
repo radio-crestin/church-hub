@@ -18,9 +18,15 @@ const OWNER_CHANGES = '/api/sync/cloud/owner/'
 /**
  * After a request that may have changed who is signed in to Church Hub
  * Cloud here, or whether the church is on it: every open window, on any
- * device, reads it again at once (an invitation's form left open).
+ * device, reads it again at once (an invitation's form left open). One that
+ * was refused changed nothing and wakes nobody.
  */
-export function tellCloudAccountChange(req: Request, url: URL): void {
+export function tellCloudAccountChange(
+  req: Request,
+  url: URL,
+  response: Response,
+): void {
+  if (response.status >= 400) return
   const { pathname } = url
   const changes =
     req.method === 'GET'
