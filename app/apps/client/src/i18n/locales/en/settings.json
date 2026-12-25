@@ -1608,6 +1608,7 @@
         "label": "Window",
         "isOpen": "Currently open",
         "isClosed": "Currently closed",
+        "isWaiting": "Opens when its monitor is connected",
         "open": "Open window",
         "close": "Close window"
       },
