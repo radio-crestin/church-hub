@@ -1,7 +1,8 @@
-import { getApiUrl } from '~/config'
+import { getApiUrl, isTauri } from '~/config'
 import { apiFetch } from '~/utils/apiFetch'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import { createLogger } from '~/utils/logger'
+import { phoneFetch } from '~/utils/phoneFetch'
 import { BackgroundMediaUploadError } from './BackgroundMediaUploadError'
 import { sendWithProgress } from './sendWithProgress'
 import { toUploadError } from './toUploadError'
@@ -43,11 +44,29 @@ async function askForUpload(file: {
 }
 
 /**
+ * The file's bytes into the bucket, whose own rules let only the web app's
+ * page in: the phone app sends them with its HTTP client, which can't count
+ * what is sent.
+ */
+async function sendToBucket(
+  { url, headers }: { url: string; headers: Record<string, string> },
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<{ status: number }> {
+  if (isTauri()) return phoneFetch(url, { method: 'PUT', headers, body: file })
+  return sendWithProgress(
+    url,
+    { method: 'PUT', headers, body: file },
+    onProgress,
+  )
+}
+
+/**
  * Uploads a gallery file straight to the church's storage, without the
- * church PC (the web app with the PC off): the file's sha256 names it, the
- * server answers it listed (the church had it) or with a presigned upload,
- * the bytes go to the bucket from this page, and the server lists it. The
- * PC copies it down when it next syncs.
+ * church PC (the web app or a joined phone with the PC off): the file's
+ * sha256 names it, the server answers it listed (the church had it) or with
+ * a presigned upload, the bytes go to the bucket from here, and the server
+ * lists it. The PC copies it down when it next syncs.
  */
 export async function uploadToChurchStorage(
   file: File,
@@ -65,11 +84,7 @@ export async function uploadToChurchStorage(
   const first = await askForUpload(described)
   if ('media' in first) return first.media
 
-  const stored = await sendWithProgress(
-    first.upload.url,
-    { method: 'PUT', headers: first.upload.headers, body: file },
-    onProgress,
-  )
+  const stored = await sendToBucket(first.upload, file, onProgress)
   if (stored.status !== 200) {
     logger.error(`Bucket upload of ${file.name} failed (${stored.status})`)
     throw new BackgroundMediaUploadError(
