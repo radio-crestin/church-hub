@@ -580,6 +580,32 @@ export interface TextStyle {
 }
 
 /**
+ * How a text comes in piece by piece: its lines, words or letters each move on
+ * their own (components/rendering/text-effects). Enter only; the duration is
+ * the whole text's, whatever its length.
+ */
+export type TextEffectType =
+  | 'line-by-line'
+  | 'alternate-sides'
+  | 'zoom-lines'
+  | 'stretch-lines'
+  | 'word-by-word'
+  | 'focus-words'
+  | 'light-sweep'
+  | 'rise-from-line'
+  | 'pop-words'
+  | 'bounce-words'
+  | 'swing-words'
+  | 'unfold-words'
+  | 'letter-by-letter'
+  | 'focus-letters'
+  | 'open-center'
+  | 'letter-wave'
+  | 'close-spacing'
+  | 'falling-letters'
+  | 'scattered-letters'
+
+/**
  * Animation types
  */
 export type AnimationType =
@@ -591,6 +617,9 @@ export type AnimationType =
   | 'slide-down'
   | 'zoom'
   | 'blur'
+  /** The old slide moves up out of the way as the new one follows it. */
+  | 'scroll'
+  | TextEffectType
   /** Enter only: the words are typed in; its duration is the longest it may take. */
   | 'typewriter'
 

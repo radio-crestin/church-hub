@@ -156,6 +156,12 @@
       "delay": "Delay",
       "easing": "Animation speed",
       "leavesWithLyrics": "Leaves with the lyrics, at the same moment.",
+      "groups": {
+        "slide": "Whole slide",
+        "line": "By line",
+        "word": "By word",
+        "letter": "By letter"
+      },
       "types": {
         "none": "None",
         "fade": "Fade",
@@ -166,7 +172,27 @@
         "scale": "Resize",
         "blur": "Blur",
         "zoom": "Zoom",
-        "typewriter": "Typewriter"
+        "typewriter": "Typewriter",
+        "scroll": "Scroll up",
+        "lineByLine": "Line by line",
+        "openCenter": "Open from the center",
+        "zoomLines": "Zoom by line",
+        "stretchLines": "Stretch by line",
+        "alternateSides": "From alternating sides",
+        "wordByWord": "Word by word",
+        "focusWords": "Focus by word",
+        "lightSweep": "Sweep of light",
+        "riseFromLine": "Rise from the line",
+        "popWords": "Pop by word",
+        "unfoldWords": "Unfold by word",
+        "swingWords": "Swing by word",
+        "bounceWords": "Bounce by word",
+        "letterByLetter": "Letter by letter",
+        "focusLetters": "Focus by letter",
+        "letterWave": "Letter wave",
+        "closeSpacing": "Letters come together",
+        "fallingLetters": "Falling letters",
+        "scatteredLetters": "Scattered letters"
       },
       "easings": {
         "linear": "Constant speed",
@@ -608,6 +634,8 @@
       "background": "Background for all slides",
       "transition": "Transition between slides",
       "duration": "Duration",
+      "playTransition": "Play the transition",
+      "playTransitionHint": "Click the picture to see it again.",
       "typewriter": "Typewriter",
       "typewriterDescription": "Verses and announcements appear letter by letter. Songs keep their usual transition so everyone can start singing together."
     },

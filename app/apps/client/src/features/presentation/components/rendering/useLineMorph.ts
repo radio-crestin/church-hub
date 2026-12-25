@@ -8,6 +8,8 @@ import {
 } from 'react'
 
 import type { LeavingLinesData } from './LeavingLines'
+import { isTextEffect } from './text-effects/isTextEffect'
+import type { TextEntrance, useTextEffect } from './text-effects/useTextEffect'
 import type { SlideAnimationConfig } from './useSlideAnimation'
 import { animateIn } from './utils/animateIn'
 import { enteringOpacity } from './utils/enteringOpacity'
@@ -18,13 +20,16 @@ import type { SlideLine } from './utils/splitSlideLines'
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
 import type { TokenMode } from '../../utils/tokenizeLine'
 
+/**
+ * Where lines and words sit in the layout, without any glide, by key; null
+ * for one that isn't laid out.
+ */
+type Places = Map<string, Shift | null>
+
 /** What the text looked like when it was last drawn. */
 interface Drawn extends DrawnKeys {
-  /**
-   * Where each line and word sat in the layout, without any glide, by key;
-   * null when it wasn't laid out.
-   */
-  places: Map<string, Shift | null>
+  /** Where each line and word sat as the text effect under way began */
+  places: Places
   fontSize: number | null
   morph: number | null
   generation: number
@@ -40,6 +45,9 @@ interface UseLineMorphOptions {
   exit: SlideAnimationConfig
   /** SlideLayer.rejectMorph */
   onReject?: () => void
+  /** SlideLayer.entrance: how the text's first draw comes in */
+  entrance: TextEntrance | null
+  effect: ReturnType<typeof useTextEffect>
 }
 
 /**
@@ -51,14 +59,28 @@ const MIN_GLIDE_EM = 0.05
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const placeOf = (element: HTMLElement | undefined): Shift | null =>
-  element?.offsetParent ? { x: element.offsetLeft, y: element.offsetTop } : null
+function placeOf(element: HTMLElement | undefined): Shift | null {
+  if (!element?.offsetParent) return null
+  const { offsetLeft: x, offsetTop: y } = element
+  // A line that moves on its own is what its words are placed in meanwhile
+  const line = element.offsetParent.closest<HTMLElement>('[data-line]')
+  return line ? { x: x + line.offsetLeft, y: y + line.offsetTop } : { x, y }
+}
+
+/** Whether nothing moved, but for the pixel an offset may be rounded by. */
+const samePlaces = (before: Places, now: Places) =>
+  before.size === now.size &&
+  [...now].every(([key, place]) => {
+    const was = before.get(key)
+    if (!was || !place) return was === place
+    return Math.abs(was.x - place.x) <= 1 && Math.abs(was.y - place.y) <= 1
+  })
 
 /**
  * Animates only what a slide change touched, down to single words: lines and
  * words kept from the previous slide keep their nodes and stay still (or
  * glide, when something before them moved them), new lines and words play the
- * enter transition, and the ones that left play the exit transition where they
+ * enter transition or text effect, and the ones that left play the exit transition where they
  * were (`leaving`, drawn by LeavingLines). A morph needs the text to keep its
  * fitted size; otherwise the kept words would change size too, and the change
  * is handed back as a whole-slide crossfade.
@@ -73,6 +95,8 @@ export function useLineMorph({
   enter,
   exit,
   onReject,
+  entrance,
+  effect,
 }: UseLineMorphOptions) {
   const drawn = useRef<Drawn>({
     lines: [],
@@ -108,21 +132,33 @@ export function useLineMorph({
 
   const isNewMorph = morph !== null && morph !== drawn.current.morph
 
-  const placesNow = () =>
+  const placesOf = (text: Pick<Drawn, 'lineKeys' | 'tokenKeys'>): Places =>
     new Map(
-      [...lineKeys, ...tokenKeys.flat()].map((key) => [
+      [...text.lineKeys, ...text.tokenKeys.flat()].map((key) => [
         key,
         placeOf(units.current.get(key)),
       ]),
     )
 
-  // The page around the text can move it without a new text (a preview laid
-  // out late, or shown again): keep the places current on every draw, so a
-  // kept word glides from where it really was.
+  // Where the old slide's words sit, read off the page once, just before the
+  // new slide replaces them: a kept word glides from where it really was,
+  // whatever moved it since it was drawn (a preview laid out late).
+  const left = useRef<{ morph: number | null; places: Places }>({
+    morph,
+    places: new Map(),
+  })
+  if (isNewMorph && left.current.morph !== morph) {
+    left.current = { morph, places: placesOf(drawn.current) }
+  }
+
+  /** Laid out anew (another size), a text no longer fits the effect it is in. */
+  const settleIfMoved = () => {
+    if (!effect.isPlaying()) return
+    const places = placesOf({ lineKeys, tokenKeys })
+    if (!samePlaces(drawn.current.places, places)) effect.settle()
+  }
   useLayoutEffect(() => {
-    if (!isNewMorph && drawn.current.lineKeys === lineKeys) {
-      drawn.current.places = placesNow()
-    }
+    if (!isNewMorph && drawn.current.lineKeys === lineKeys) settleIfMoved()
   })
 
   const rejects = (fontSize: number): boolean => {
@@ -132,8 +168,11 @@ export function useLineMorph({
     return true
   }
 
-  /** Draws the words that left over the new text, fading out (LeavingLines). */
-  const leave = () => {
+  /**
+   * Draws the words that left over the new text, fading out (LeavingLines).
+   * Whether any did.
+   */
+  const leave = (): boolean => {
     const before = drawn.current
     const keptTokens = new Map<number, Set<number>>()
     lineMatch.forEach((match, line) => {
@@ -145,7 +184,7 @@ export function useLineMorph({
       keys.map((_, token) => !keptTokens.get(line)?.has(token)),
     )
     if (!leaves.flat().some(Boolean) || (exit.type ?? 'fade') === 'none') {
-      return
+      return false
     }
     const data: LeavingLinesData = {
       id: before.generation,
@@ -168,19 +207,40 @@ export function useLineMorph({
       setLeaving((current) => current.filter((item) => item !== data))
     }, exit.duration ?? FACTORY_TRANSITIONS.slideTransitionOut.duration)
     timers.current.add(timer)
+    return true
   }
 
-  const fadeIn = (key: string) => {
-    const element = units.current.get(key)
-    const animation = element ? animateIn(element, enter) : null
-    if (animation) entering.current.set(key, animation)
+  /** Plays a text effect on these lines and words, together. */
+  const playEffect = (keys: string[], how: TextEntrance) => {
+    const elements = keys.flatMap((key) => units.current.get(key) ?? [])
+    const animations = effect.play(elements, how)
+    for (const [key, element] of units.current) {
+      const animation = animations.get(element)
+      if (animation) entering.current.set(key, animation)
+    }
+  }
+
+  /** Brings the lines and words a slide change added in. */
+  const enterUnits = (keys: string[], replacing: boolean) => {
+    const { type, duration } = enter
+    if (isTextEffect(type)) {
+      const durationMs =
+        duration ?? FACTORY_TRANSITIONS.slideTransitionIn.duration
+      playEffect(keys, { type, durationMs, replacing })
+      return
+    }
+    for (const key of keys) {
+      const element = units.current.get(key)
+      const animation = element ? animateIn(element, enter) : null
+      if (animation) entering.current.set(key, animation)
+    }
   }
 
   /**
    * Where each kept word that moved starts its glide. Reads only, all before
    * any animation starts, so measuring never forces a layout mid-way.
    */
-  const measureGlides = (places: Drawn['places'], fontSize: number) => {
+  const measureGlides = (places: Places, fontSize: number) => {
     const starts = new Map<string, Shift>()
     if ((enter.type ?? 'fade') === 'none' || prefersReducedMotion()) {
       return starts
@@ -190,7 +250,7 @@ export function useLineMorph({
       line.tokens.forEach((token, i) => {
         const key = tokenKeys[index][i]
         const element = units.current.get(key)
-        const was = drawn.current.places.get(key)
+        const was = left.current.places.get(key)
         const now = places.get(key)
         if (!token.glides || tokenMatch[index][i] === null) return
         if (!element || !was || !now) return
@@ -206,7 +266,7 @@ export function useLineMorph({
     return starts
   }
 
-  const animate = (places: Drawn['places'], fontSize: number) => {
+  const animate = (places: Places, fontSize: number) => {
     const glideStarts = measureGlides(places, fontSize)
     const glideMs =
       enter.duration ?? FACTORY_TRANSITIONS.slideTransitionIn.duration
@@ -218,16 +278,15 @@ export function useLineMorph({
         glideIntoPlace(element, glides.current.get(key), from, glideMs),
       )
     }
-    lines.forEach((line, index) => {
-      if (lineMatch[index] === null) {
-        fadeIn(lineKeys[index])
-        return
-      }
-      line.tokens.forEach((_, i) => {
-        if (tokenMatch[index][i] === null) fadeIn(tokenKeys[index][i])
-      })
-    })
-    leave()
+    const added = lineKeys.flatMap((lineKey, index) =>
+      lineMatch[index] === null
+        ? [lineKey]
+        : tokenKeys[index].filter((_, i) => tokenMatch[index][i] === null),
+    )
+    // Before the new ones start: they end an effect the old ones may still be
+    // in, and an old word leaves from how far it had come
+    const replacing = leave()
+    enterUnits(added, replacing)
     const present = new Set([...lineKeys, ...tokenKeys.flat()])
     for (const map of [entering.current, glides.current]) {
       for (const key of map.keys()) if (!present.has(key)) map.delete(key)
@@ -236,8 +295,17 @@ export function useLineMorph({
 
   const play = (fontSize: number) => {
     // Every read first (the new layout), then every animation, in one frame
-    const places = placesNow()
+    const comesIn = drawn.current.fontSize === null ? entrance : null
+    const places =
+      isNewMorph || comesIn ? placesOf({ lineKeys, tokenKeys }) : new Map()
     if (isNewMorph) animate(places, fontSize)
+    else if (comesIn) playEffect(lineKeys, comesIn)
+    // Another look (a highlight) shows at once
+    else if (drawn.current.lines !== lines) effect.settle()
+    else {
+      settleIfMoved()
+      return
+    }
     drawn.current = {
       lines,
       lineKeys,
