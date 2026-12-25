@@ -14,7 +14,7 @@ const logger = createLogger('after-update')
 /**
  * This computer's last update, what may still be said about it and how to
  * close that until the next one. Null everywhere but where it may be said:
- * see useAfterUpdateQuery. Whether it may be said now is useOnAir's.
+ * see useAfterUpdateQuery. Whether it may be said now is useQuietStart's.
  */
 export function useAfterUpdate() {
   const queryClient = useQueryClient()
