@@ -53,7 +53,7 @@ export function SongLibraries({
             </p>
           )}
           <ul className="max-h-96 divide-y divide-line overflow-y-auto">
-            {sources.map((source) => (
+            {(catalog.isError ? [] : sources).map((source) => (
               <SourceRow
                 key={source.id}
                 source={source}
