@@ -86,7 +86,7 @@ export function StreamControls() {
       }`}
     >
       <span className="flex items-center gap-2">
-        <Radio size={16} strokeWidth={1.5} />
+        <Radio size={16} strokeWidth={1.5} className="max-md:hidden" />
         <span className={PHONE_BAR_WORD}>
           {isPhone && !isGoingLive ? t('stream.start') : startLabel}
         </span>
@@ -113,7 +113,11 @@ export function StreamControls() {
             className="inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white bg-danger-fill hover:bg-danger-fill/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <span className="flex items-center gap-2">
-              <Square size={14} strokeWidth={1.75} className="fill-current" />
+              <Square
+                size={14}
+                strokeWidth={1.75}
+                className="fill-current max-md:hidden"
+              />
               <span className={PHONE_BAR_WORD}>
                 {isPhone && !isStopping ? t('stream.stop') : stopLabel}
               </span>

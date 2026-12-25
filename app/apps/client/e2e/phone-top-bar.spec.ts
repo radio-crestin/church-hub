@@ -486,7 +486,7 @@ test.describe('Every page’s bar on a phone', () => {
     await expect(page.getByTestId('phone-menu-button')).toHaveCount(0)
     // Its ⋯ holds the page's layout, not the phone's items.
     await page.getByTestId('songs-actions-menu').click()
-    await expect(page.getByRole('menuitem')).toHaveCount(1)
+    await expect(page.locator('[role^=menuitem]')).toHaveCount(1)
     await expect(page.getByTestId('songs-settings')).toHaveCount(0)
     await expect(page.getByTestId('songs-add')).toHaveText(/\S/)
   })
