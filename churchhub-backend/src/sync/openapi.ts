@@ -23,6 +23,7 @@ import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMedi
 import { mediaOpenApiPaths } from './media/mediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
+import { readOpenApiPaths } from './read/readOpenApi'
 import { ENTITY_TYPES } from './types'
 
 const error = (description: string) => ({
@@ -42,14 +43,14 @@ const churchId = {
 const location = {
   type: 'object',
   properties: {
-    pathSecret: { type: 'string', description: '256-bit secret, base64url' },
+    pathSecret: { type: 'string', description: 'For the church PC only: 256-bit secret, base64url' },
     readUrl: {
       type: 'string',
       description:
-        'Public base URL of churches/<churchId>-<pathSecret>; readers GET <readUrl>/head.json, then the snapshot and segments it lists.',
+        'Where this caller reads the church: GET <readUrl>/head.json, then the snapshot and segments it lists. The church PC’s: the bucket’s churches/<churchId>-<pathSecret>. Any other device’s: its own address on this service (/sync/read/…), cut to its user’s rights, which stops with the device.',
     },
   },
-  required: ['pathSecret', 'readUrl'],
+  required: ['readUrl'],
 }
 
 /** The church as a device sees it: its name and its address on the web app. */
@@ -86,7 +87,7 @@ export const syncOpenApi = {
     title: 'Church Hub cloud sync',
     version: '1.0.0',
     description:
-      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. Reads never call this service: clients GET the public, unlisted bucket path directly. Request bodies may be sent with Content-Encoding: gzip (every /sync answer carries Accept-Encoding: gzip, RFC 7694); they are decompressed as they arrive and capped on their decompressed size (8 MB, or the route’s own: 32 MB for a library manifest, 16 MB for a submission): 413 too_large past it, 415 unsupported_encoding for another encoding.',
+      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. The church PC reads the public, unlisted bucket path directly; every other device reads here, at an address of its own (/sync/read/…), what its user may. Request bodies may be sent with Content-Encoding: gzip (every /sync answer carries Accept-Encoding: gzip, RFC 7694); they are decompressed as they arrive and capped on their decompressed size (8 MB, or the route’s own: 32 MB for a library manifest, 16 MB for a submission): 413 too_large past it, 415 unsupported_encoding for another encoding.',
   },
   components: {
     securitySchemes: {
@@ -777,6 +778,7 @@ export const syncOpenApi = {
     ...chatOpenApiPaths,
     ...screenLinksOpenApiPaths,
     ...churchVideosOpenApiPaths,
+    ...readOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',

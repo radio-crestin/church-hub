@@ -147,7 +147,7 @@ test('a new device’s token is 128 bits, answered with the church’s address a
 })
 
 test('a short join link’s address and token find the church, its device and where it is read', async () => {
-  const { churchId, serverToken, readUrl } = await churchOn('iosif-laptop.local')
+  const { churchId, serverToken } = await churchOn('iosif-laptop.local')
   const phone = await phoneOf(churchId, serverToken, ['songs.view'])
   // The address its link names was given when the link was made (POST …/devices).
   await deviceOf(churchId, serverToken)
@@ -155,7 +155,9 @@ test('a short join link’s address and token find the church, its device and wh
   expect(joined.status).toBe(200)
   expect(await joined.json()).toMatchObject({
     churchId,
-    readUrl,
+    readUrl: expect.stringMatching(
+      `^https://[^/]+/sync/read/${churchId}/${phone.deviceId}/[0-9a-f]{64}$`
+    ),
     deviceId: phone.deviceId,
     userId: 'singer',
     church: { name: null, slug: 'iosif-laptop' },

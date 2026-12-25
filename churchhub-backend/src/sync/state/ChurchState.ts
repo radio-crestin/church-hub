@@ -85,6 +85,12 @@ export interface ChurchState {
    * once they are gone. Absent: none.
    */
   stalePrefixes?: string[]
+  /**
+   * Its devices read at addresses of their own (deviceReadUrl), so only
+   * the PC knows the path secret. Absent: a church from before, moved on
+   * its next call (moveOffSharedPath).
+   */
+  ownReadAddresses?: boolean
   /** The last accepted write's seq: every row's version is one of these. */
   seq: number
   /** The latest snapshot, under the current prefix. */

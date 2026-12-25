@@ -119,7 +119,12 @@ through `POST …/changes` (roles and users included, T-173): authenticated by
 its token, each change authorized against its author's permissions (a phone's
 own user, or the user the church server names), version-checked, then published to
 an S3-compatible bucket as one segment under `churches/<churchId>-<pathSecret>/`.
-Reads never call the service: clients GET that public, unlisted path directly.
+The church PC reads that public, unlisted path directly. Every other device
+reads at an address of its own, `/sync/read/<churchId>/<deviceId>/<signature>/`
+(`src/routes/deviceRead.ts`): the same files, cut to what its user may see at
+that moment, gone with the device or the user (`src/sync/read/`). A church
+from before these addresses moves to a new path secret on its first call, so
+the path its devices once shared opens nothing.
 Who may read what, and how each grant is taken back: [docs/cloud-data-access.md](../docs/cloud-data-access.md).
 
 **No database.** Each church's state (its devices, as token hashes only; its
