@@ -199,6 +199,10 @@ test.describe
       await expect(offline).toContainText('Ai nevoie de internet', SOON)
       const box = await window.boundingBox()
       expect(box).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+      // The list starts under the video, however little room there is.
+      const video = await offline.boundingBox()
+      const first = await window.getByRole('listitem').first().boundingBox()
+      expect(first!.y).toBeGreaterThanOrEqual(video!.y + video!.height)
 
       await page.route('**/whats-new-ro.jpg', (route) =>
         route.fulfill({ body: PICTURE, contentType: 'image/jpeg' }),

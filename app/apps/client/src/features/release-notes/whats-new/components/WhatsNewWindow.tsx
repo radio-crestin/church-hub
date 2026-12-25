@@ -54,7 +54,7 @@ export function WhatsNewWindow({
       }}
       aria-labelledby={titleId}
       data-testid="whats-new"
-      className={`m-0 h-dvh max-h-none w-screen max-w-none bg-panel p-0 text-fg backdrop:bg-black/50 md:m-auto md:h-auto md:max-h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-line md:shadow-popover ${hasLeftColumn ? 'md:w-[min(62.5rem,calc(100vw-2rem))]' : 'md:w-[min(34rem,calc(100vw-2rem))]'}`}
+      className={`m-0 h-dvh max-h-none w-screen max-w-none bg-panel p-0 text-fg backdrop:bg-black/50 md:m-auto md:h-fit md:max-h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-line md:shadow-popover ${hasLeftColumn ? 'md:w-[min(62.5rem,calc(100vw-2rem))]' : 'md:w-[min(34rem,calc(100vw-2rem))]'}`}
     >
       <div className="flex h-full flex-col md:max-h-[inherit]">
         <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6 md:pb-4 md:pt-5">
@@ -72,31 +72,38 @@ export function WhatsNewWindow({
           </button>
         </header>
 
-        <div
-          className={`min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:px-6 ${hasLeftColumn ? 'grid content-start gap-x-7 gap-y-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]' : ''}`}
-        >
-          {videoSeconds !== null && (
-            <WhatsNewVideo
-              key={`${version}-${language}`}
-              source={`/api/whats-new/${version}/whats-new-${language}`}
-              seconds={videoSeconds}
-            />
-          )}
-          <ul
-            className={`divide-y divide-line ${hasLeftColumn ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1' : ''}`}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:px-6">
+          {/* Its own height, not the window's: a low window scrolls it. */}
+          <div
+            className={
+              hasLeftColumn
+                ? 'grid gap-x-7 gap-y-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]'
+                : undefined
+            }
           >
-            {highlights.map(({ title, text }) => (
-              <li key={title} className="py-3 first:pt-0 last:pb-0">
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <p className="mt-0.5 text-sm text-fg-label">{text}</p>
-              </li>
-            ))}
-          </ul>
-          {children && (
-            <div className="self-start rounded-[10px] border border-line p-3.5 lg:col-start-1">
-              {children}
-            </div>
-          )}
+            {videoSeconds !== null && (
+              <WhatsNewVideo
+                key={`${version}-${language}`}
+                source={`/api/whats-new/${version}/whats-new-${language}`}
+                seconds={videoSeconds}
+              />
+            )}
+            <ul
+              className={`divide-y divide-line ${hasLeftColumn ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1' : ''}`}
+            >
+              {highlights.map(({ title, text }) => (
+                <li key={title} className="py-3 first:pt-0 last:pb-0">
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-0.5 text-sm text-fg-label">{text}</p>
+                </li>
+              ))}
+            </ul>
+            {children && (
+              <div className="self-start rounded-[10px] border border-line p-3.5 lg:col-start-1">
+                {children}
+              </div>
+            )}
+          </div>
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-6">

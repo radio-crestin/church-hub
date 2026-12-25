@@ -37,7 +37,7 @@ export function AfterUpdateHost() {
         onClose={() => close('whats-new', 'cloud-backup')}
       >
         {isOffered && (
-          <CloudBackupOffer titleId={titleId} onNotNow={closeOffer} />
+          <CloudBackupOffer titleId={titleId} onNotNow={closeOffer} isQuiet />
         )}
       </WhatsNewWindow>
     )
