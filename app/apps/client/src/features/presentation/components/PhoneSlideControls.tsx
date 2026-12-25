@@ -30,6 +30,8 @@ interface PhoneSlideControlsProps {
    * control room's do, in place of `onPrev` / `onNext`.
    */
   movesLive?: boolean
+  /** With nothing on the screens: the screen alone, no buttons beside it. */
+  onlyWhileLive?: boolean
 }
 
 /**
@@ -51,6 +53,7 @@ export function PhoneSlideControls({
   project,
   keepsTabBar = false,
   movesLive = false,
+  onlyWhileLive = false,
 }: PhoneSlideControlsProps) {
   const canPresent = useCanPresent()
   const live = useMoveWhatIsLive()
@@ -61,18 +64,22 @@ export function PhoneSlideControls({
       <PhoneLiveBar
         containerTestId={`${testId}-controls`}
         testId={testId}
-        controls={{
-          prev: movesLive
-            ? { go: live.goPrev, can: true, busy: live.isMoving }
-            : { go: onPrev, can: canPrev, busy: isNavigating },
-          next: movesLive
-            ? { go: live.goNext, can: true, busy: live.isMoving }
-            : { go: onNext, can: canNext, busy: isNavigating },
-          visibility: {
-            hide: { onClick: onHide, can: isLive, busy: isHiding },
-            project,
-          },
-        }}
+        controls={
+          onlyWhileLive && !isLive
+            ? undefined
+            : {
+                prev: movesLive
+                  ? { go: live.goPrev, can: true, busy: live.isMoving }
+                  : { go: onPrev, can: canPrev, busy: isNavigating },
+                next: movesLive
+                  ? { go: live.goNext, can: true, busy: live.isMoving }
+                  : { go: onNext, can: canNext, busy: isNavigating },
+                visibility: {
+                  hide: { onClick: onHide, can: isLive, busy: isHiding },
+                  project,
+                },
+              }
+        }
       />
     </PhoneBottomBar>
   )

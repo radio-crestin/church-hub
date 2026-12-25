@@ -18,6 +18,7 @@ const SWITCH_MESSAGES = {
   alwaysOnTop: 'alwaysOnTop',
   closeOnEscape: 'closeOnEscape',
   showChords: 'showChords',
+  followsPresentation: 'followsPresentation',
 } as const
 
 export type ScreenSwitch = keyof typeof SWITCH_MESSAGES

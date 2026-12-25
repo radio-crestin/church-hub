@@ -84,6 +84,7 @@ import {
   syncPaths,
   usersPaths,
   webhooksPaths,
+  whatsNewPaths,
 } from './paths'
 import {
   backgroundMediaSchemas,
@@ -325,6 +326,7 @@ export const openApiSpec = {
     ...mixingObsSyncPaths,
     ...mixingAgentSetupPaths,
     ...usersPaths,
+    ...whatsNewPaths,
     ...songsPaths,
     ...songGroupsPaths,
     ...songHistoryPaths,

@@ -56,6 +56,16 @@ Only STUN is used for now (Google's public servers). Two networks that both bloc
 
 Turning remote access off closes the room and disconnects the phones.
 
+## Added websites on a phone
+
+A church can add websites to the sidebar (Settings › Sidebar). The desktop app lays a webview over its window for them; the phone app has none (`app/tauri/capabilities/mobile.json` refuses `create_child_webview` and page windows), so it shows them its own way (`features/sidebar-config/components/PhoneCustomPage.tsx`):
+- the app first asks the site, through Tauri's HTTP client, whether it may be shown in a frame (`X-Frame-Options`, `frame-ancestors`);
+- a site that allows it opens inside the app, with **Open in browser** above it;
+- one that refuses, any `http://` one (Android's release build loads none inside the app, though a debug one does; the iPhone only the local network's), and YouTube on the iPhone (its player needs a web page around it) get a button that opens them in the phone's browser;
+- one that can't be reached says so, with **Try again**.
+
+WhatsApp Web is left out of the phone's menu (`utils/isHiddenOnPhone.ts`): it is made for computers, and the phone has its own WhatsApp. Its address opens the start page. The church's sidebar settings and the desktop app keep it.
+
 ## Links that open the app
 
 With the app installed, the phone opens the hub's links (`https://hub.radiocrestin.ro/…`) in it, on the page the web app shows for them (`app/apps/client/src/features/app-links/`):
@@ -92,7 +102,7 @@ The iOS App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associa
 
 ## Building
 
-The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
+The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects. `tauri-plugin-keyboard-inset` (there too, Android only) ends the app above the on-screen keyboard: Android 15 and later draw the app edge to edge, so the keyboard would cover the page without the page being told. How the page follows a phone's keyboard, in the apps and in a browser: `app/apps/client/src/ui/layout/follow-keyboard.ts`.
 
 ### Icon and name
 

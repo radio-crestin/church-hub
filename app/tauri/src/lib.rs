@@ -220,6 +220,10 @@ pub fn run() {
         .plugin(tauri_plugin_barcode_scanner::init())
         .plugin(tauri_plugin_deep_link::init());
 
+    // The app ends above Android's on-screen keyboard.
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_keyboard_inset::init());
+
     // Start the embedded audio player (rodio) with internal HTTP API
     #[cfg(desktop)]
     {

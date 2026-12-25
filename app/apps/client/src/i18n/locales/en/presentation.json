@@ -409,7 +409,6 @@
     "prev": "Previous",
     "next": "Next",
     "clear": "Clear slide",
-    "show": "Show",
     "hide": "Hide",
     "screenHidden": "Screen is hidden",
     "screenDisplayed": "Screen is visible",
@@ -578,11 +577,6 @@
       "error": "Couldn’t update the theme. Try again."
     },
     "screen": {
-      "description": "Choose a theme for all slides on this screen.",
-      "follows": {
-        "label": "Use presentation themes",
-        "description": "If a presentation has its own theme, this screen uses it."
-      },
       "scenes": {
         "title": "Themes by OBS scene",
         "description": "Use a different theme while an OBS scene is live.",
