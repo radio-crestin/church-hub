@@ -55,6 +55,7 @@ import {
   openScreenShareSocket,
   screenShareSocketMessage,
 } from '../service/screen-share/sockets'
+import type { MovingBackgroundState } from '../service/slide-templates/theme-backgrounds/types'
 import type { SongShowState } from '../service/song-show/types'
 import {
   getLibraryLoading,
@@ -719,6 +720,22 @@ export function broadcastSlideTemplateUpdated(templateId: number) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
     }
+  }
+}
+
+export type MovingBackgroundMessage = {
+  type: 'moving_background'
+  payload: MovingBackgroundState
+}
+
+/** A moving background's download started, went on or ended: the pages offering it say so. */
+export function broadcastMovingBackground(state: MovingBackgroundState) {
+  const message = JSON.stringify({
+    type: 'moving_background',
+    payload: state,
+  } satisfies MovingBackgroundMessage)
+  for (const { ws } of clients.values()) {
+    sendWhereHeld(ws, message, ['displays.view'])
   }
 }
 
