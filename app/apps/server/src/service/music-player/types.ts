@@ -51,6 +51,8 @@ export interface MusicPlayerState extends MusicSettings {
   queueOrder: QueueOrder
   /** After the last track, the queue starts again from its first. */
   loop: boolean
+  /** A linked MIDI tune plays again until its song's last verse. */
+  repeatVerses: boolean
   /** The volume starts at 0 when Church Hub starts, not at the last one set. */
   startAtZeroVolume: boolean
   /** Whether this computer's own volume can be followed. */
@@ -73,6 +75,8 @@ export interface CurrentTrack {
   artist?: string
   album?: string
   duration?: number
+  /** None for a presentation's own music. */
+  format?: AudioFormat
   song: LinkedSong | null
 }
 

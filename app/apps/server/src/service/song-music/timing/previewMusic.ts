@@ -17,7 +17,8 @@ async function repeatedAudio(
 ): Promise<MidiAudio> {
   const audio = await libraryMidiAudio(file.path)
   const timing = await getMusicTiming(file, repeats)
-  return { ...audio, repeats, seconds: timing?.seconds ?? audio.seconds }
+  if (!timing) return audio
+  return { hash: audio.hash, parts: timing.parts, seconds: timing.seconds }
 }
 
 /** The preview asked for last, playing or still being rendered. */

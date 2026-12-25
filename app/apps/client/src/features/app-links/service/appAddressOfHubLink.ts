@@ -24,6 +24,9 @@ const NOT_FROM_HUB_LINKS = new Set([
   'song',
   'watch',
   'signal',
+  'live',
+  'embed',
+  'videos',
 ])
 
 /**

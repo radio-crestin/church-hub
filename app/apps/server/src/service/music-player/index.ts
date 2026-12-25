@@ -12,6 +12,7 @@ export {
   refreshQueueState,
   setLoop,
   setQueueOrder,
+  setRepeatVerses,
   setStartAtZeroVolume,
   setStateCallback,
   shutdownMusicPlayer,
@@ -24,6 +25,7 @@ export {
   getQueueLength,
   removeFromNowPlaying,
 } from './now-playing'
+export { getLastPass } from './playOnce'
 export type {
   CurrentTrack,
   MusicPlayerCommand,

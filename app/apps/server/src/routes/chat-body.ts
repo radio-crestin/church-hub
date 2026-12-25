@@ -23,6 +23,15 @@ export const readChatText = (body: unknown) =>
 export const readChatName = (body: unknown) =>
   readField(body, 'name', CHAT_NAME_MAX_LENGTH)
 
+/** A device's id for the chat: random, made on the device. */
+const DEVICE = /^[\w-]{1,64}$/
+
+/** The device a request names (null: none), or undefined when it isn't an id. */
+export function readDevice(device: unknown): string | null | undefined {
+  if (device === undefined || device === null) return null
+  return typeof device === 'string' && DEVICE.test(device) ? device : undefined
+}
+
 const AFTER_ID = /^\d{1,15}$/
 
 /** The `after` query parameter (0 when left out), or null when it isn't an id. */

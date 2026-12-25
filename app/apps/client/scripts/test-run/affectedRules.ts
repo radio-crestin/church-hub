@@ -139,6 +139,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
   },
+  {
+    files:
+      /^(app\/apps\/server\/src\/(service\/(church-videos|s3-storage|livestream\/hls)\/|routes\/church-videos)|churchhub-backend\/src\/(churchVideos\/|routes\/churchVideos)|app\/apps\/client\/(src\/publicApp\.tsx|deploy\/))/,
+    specs: /church-videos|hls-/,
+  },
   // Sent from the sidebar's button, through the app's server.
   {
     files:
