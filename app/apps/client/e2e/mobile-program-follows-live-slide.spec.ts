@@ -190,6 +190,9 @@ test.describe('On a phone the program follows the live step', () => {
       /ring-live/,
     )
     await page.mouse.move(PHONE.width / 2, PHONE.height / 2)
+    // A scroll is many events: the first stops the page's own movement, whose
+    // last frame may still land after it.
+    await page.mouse.wheel(0, -3000)
     await page.mouse.wheel(0, -3000)
     await expect.poll(() => pageScrollTop(page)).toBe(0)
     // Longer than the page goes on settling on a slide: nothing to wait for.
