@@ -67,6 +67,12 @@ export function addCloudSync(db: Database): void {
     db.run('ALTER TABLE cloud_sync ADD COLUMN owner_email TEXT')
   }
 
+  // What this device's user may read of the church, as head.json last named it.
+  if (!columnExists(db, 'cloud_sync', 'read_view')) {
+    log('info', 'Adding "read_view" column to "cloud_sync"...')
+    db.run('ALTER TABLE cloud_sync ADD COLUMN read_view TEXT')
+  }
+
   // The church's name, city, country and slug (its public page's address),
   // as its owner set them on the sync service: kept with the identity so a
   // local backup restores them too.

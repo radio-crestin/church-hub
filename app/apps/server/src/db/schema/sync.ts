@@ -189,6 +189,8 @@ export const cloudSync = sqliteTable('cloud_sync', {
   serverToken: text('server_token').notNull(),
   seq: integer('seq').notNull().default(0),
   headEtag: text('head_etag'),
+  /** What its user may read of the church, as head.json last named it (null: the PC, or not read yet). */
+  readView: text('read_view'),
   /** The Google account owning the church (T-172); null for a guest church. */
   ownerEmail: text('owner_email'),
   /** The church's profile as its owner set it (null: not named yet). */

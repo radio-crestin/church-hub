@@ -14,7 +14,12 @@ import { refreshReadUrl } from './refreshReadUrl'
 import { rollBackRejected } from './rollBackRejected'
 import { getServerConflict } from './serverConflict'
 import { typesHeldBack } from './serviceEntityTypes'
-import { getSyncVersions, setSyncVersions } from './syncVersionsStore'
+import {
+  forgetSyncVersions,
+  getSyncVersions,
+  setSyncVersions,
+} from './syncVersionsStore'
+import { withdrawnRows } from './withdrawnRows'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
 import { yieldToRequests } from '../../../utils/requestPriority'
@@ -25,7 +30,7 @@ import { TOMBSTONE_RETENTION_DAYS } from '../constants'
 import { getChangeAuthors } from '../getChangeAuthors'
 import { getLatestPendingSeq } from '../getLatestPendingSeq'
 import { getPendingKeys } from '../getPendingKeys'
-import { mergeLibraries } from '../mergeLibraries'
+import { dirtyKey, mergeLibraries } from '../mergeLibraries'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
 import { serializeLibrary } from '../serializeLibrary'
@@ -98,14 +103,15 @@ async function syncRound(
 
   const remote = await fetchRemoteChanges(identity, { notice })
   // A first read (the church's whole library, from its snapshot or every
-  // segment) is the device's own state of the church from now on.
-  const firstRead = identity.seq === 0
+  // segment) is the device's own state of the church from now on; so is all
+  // its user may read once their rights changed.
+  const firstRead = identity.seq === 0 || remote?.viewChanged === true
   // A church's whole library takes seconds to parse and apply on a phone:
   // the work waiting meanwhile (the page's requests, the live sync's
   // slides) runs before the local rows are read and merged with it. Never
   // after: an edit made between that read and the apply would be lost.
   if (remote && (firstRead || remote.fromSnapshot)) await yieldToRequests()
-  const joining = remote?.fromSnapshot === true && firstRead
+  const joining = remote?.fromSnapshot === true && identity.seq === 0
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (joining && remote) {
@@ -150,19 +156,27 @@ async function syncRound(
   // server's own rows still is. What was read, its versions and where the
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
+  const withdrawn = remote?.viewChanged
+    ? withdrawnRows(remote.versions, dirtyKeys)
+    : []
+  const readOps = firstRead
+    ? applyOps.map((op) =>
+        op.changeKind === 'added' ? { ...op, silent: true } : op,
+      )
+    : applyOps
   const apply = () =>
-    applyRemoteChanges(
-      firstRead
-        ? applyOps.map((op) =>
-            op.changeKind === 'added' ? { ...op, silent: true } : op,
-          )
-        : applyOps,
-      () => {
-        if (!remote) return
-        setSyncVersions(remote.versions)
-        saveReadCursor(remote.seq, remote.headEtag)
-      },
-    )
+    applyRemoteChanges([...readOps, ...withdrawn], () => {
+      if (!remote) return
+      setSyncVersions(remote.versions)
+      forgetSyncVersions(
+        withdrawn.map((op) => dirtyKey(op.entityType, op.uuid)),
+      )
+      saveReadCursor({
+        seq: remote.seq,
+        headEtag: remote.headEtag,
+        readView: remote.view,
+      })
+    })
   const { appliedCount, reportedCount } =
     firstRead && applyOps.length > 0
       ? await applyFirstRead(apply)
@@ -170,6 +184,7 @@ async function syncRound(
   if (remote) {
     identity.seq = remote.seq
     identity.headEtag = remote.headEtag
+    identity.readView = remote.view
   }
 
   // Only edits and deletions made here go up: none (a device that only
