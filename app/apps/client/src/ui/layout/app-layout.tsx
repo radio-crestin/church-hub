@@ -22,7 +22,9 @@ import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
-import { PhoneMenuButton, PhoneMenuContext } from './phone-menu-button'
+import { PhoneMenuContext } from './phone-menu-button'
+import { PhoneTopBar, PhoneTopBarSlotContext } from './phone-top-bar'
+import { PhoneTopBarSlot } from './phone-top-bar-slot'
 import { Sidebar } from '../sidebar/sidebar'
 
 interface AppLayoutProps {
@@ -35,7 +37,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [phoneBottomBarSlot, setPhoneBottomBarSlot] =
     useState<HTMLElement | null>(null)
-  // Tailwind's `md`: the tab bar and live strip are a phone's alone, so a
+  const [phoneTopBarSlot, setPhoneTopBarSlot] = useState<HTMLElement | null>(
+    null,
+  )
+  // Tailwind's `md`: the top bar, tab bar and live strip are a phone's, so a
   // larger window leaves them out of the page instead of only hiding them.
   const isPhone = useIsPhone()
   // Its pages (the sidebar, a phone's tabs) still unknown: the loading page
@@ -56,21 +61,21 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Every sidebar page opens whole in its first frame.
   useWarmPagesWhenIdle()
 
-  // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
-  // The tab bar has no "More": a page drawing no header gets the button from
-  // here, so the menu is never out of reach.
-  const [menuButtons, setMenuButtons] = useState(0)
-  const onButtonMount = useCallback(() => {
-    setMenuButtons((count) => count + 1)
-    return () => setMenuButtons((count) => count - 1)
+  // The menu button in a page's top bar opens the phone's menu drawer. The
+  // tab bar has no "More": while the page draws no bar (it loads, or it is
+  // refused) the layout does, so the menu is never out of reach.
+  const [topBars, setTopBars] = useState(0)
+  const onBarMount = useCallback(() => {
+    setTopBars((count) => count + 1)
+    return () => setTopBars((count) => count - 1)
   }, [])
   const phoneMenu = useMemo(
     () => ({
       isOpen: isMobileMenuOpen,
       open: () => setIsMobileMenuOpen(true),
-      onButtonMount,
+      onBarMount,
     }),
-    [isMobileMenuOpen, onButtonMount],
+    [isMobileMenuOpen, onBarMount],
   )
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
@@ -109,11 +114,14 @@ export function AppLayout({ children }: AppLayoutProps) {
         onMobileMenuChange={setIsMobileMenuOpen}
       />
       {/* The status bar and the home indicator stay clear of the page: the
-          top here, above its scrolling area, so a header stuck to that
-          area's top sits under the status bar, not behind it; the bottom
-          under the phone's bars (they paint behind the home indicator),
-          else here. */}
-      <main className="group/main flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
+          top above its scrolling area (on a phone the top bar paints behind
+          the status bar), so a header stuck to that area's top sits under
+          the status bar, not behind it; the bottom under the phone's bars
+          (they paint behind the home indicator), else here. */}
+      <main
+        className={`group/main flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden ${isPhone ? '' : 'safe-area-top'}`}
+      >
+        {isPhone && <PhoneTopBarSlot ref={setPhoneTopBarSlot} />}
         <div
           data-page-scroll
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
@@ -127,23 +135,19 @@ export function AppLayout({ children }: AppLayoutProps) {
               scrolling inside itself rather than the whole area. */}
           <div
             data-page-area
-            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0 has-[>[data-phone-menu-row]]:[--phone-menu-row:3.25rem]"
+            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
-              {isPhone && menuButtons === 0 && (
-                // A row of its own above the page, so it never covers what
-                // the page draws there; a page with a title row of its own
-                // draws its PhoneMenuButton in it instead.
-                // `Page` leaves its height out of its own (--phone-menu-row).
-                <div className="mb-2 h-11" data-phone-menu-row>
-                  <PhoneMenuButton standalone />
-                </div>
-              )}
-              <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
-                <LiveProgramContext.Provider value={liveProgram}>
-                  {children}
-                </LiveProgramContext.Provider>
-              </PhoneBottomBarSlotContext.Provider>
+              <PhoneTopBarSlotContext.Provider
+                value={isPhone ? phoneTopBarSlot : undefined}
+              >
+                {topBars === 0 && <PhoneTopBar standalone />}
+                <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
+                  <LiveProgramContext.Provider value={liveProgram}>
+                    {children}
+                  </LiveProgramContext.Provider>
+                </PhoneBottomBarSlotContext.Provider>
+              </PhoneTopBarSlotContext.Provider>
             </PhoneMenuContext.Provider>
           </div>
         </div>
