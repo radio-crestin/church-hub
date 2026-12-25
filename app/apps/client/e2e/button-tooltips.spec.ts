@@ -16,6 +16,7 @@ const PAGES = [
   '/gallery',
   '/present',
   '/livestream',
+  '/livestream-videos',
   '/mixing',
   '/settings/users',
   '/settings/sidebar',

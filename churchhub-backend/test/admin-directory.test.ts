@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { setChurchProfile } from '../src/churchProfile/setChurchProfile'
+import { requestStorage } from '../src/churchVideos/requestStorage'
 import { createSubmission } from '../src/library/createSubmission'
 import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
+import { readChurch } from '../src/sync/state/readChurch'
 import type { Bindings } from '../src/types'
 import { BackupHarness, backupEnv } from './support/backupHarness'
 import { memoryKv } from './support/memoryKv'
@@ -67,7 +69,7 @@ async function publishLibrary(sourceId: string, name: string) {
 test('signed out or not an admin: 403 on every directory call', async () => {
   const user = await harness.adminSignIn(USER)
   for (const cookie of [null, user.cookie, '__Secure-chadmin=forged']) {
-    for (const path of ['/directory/churches', '/directory/libraries', '/directory/overview']) {
+    for (const path of ['/directory/churches', '/directory/libraries', '/directory/overview', '/directory/storage-requests']) {
       const response = await harness.adminApi(path, { cookie })
       expect(`${path} ${response.status}`).toBe(`${path} 403`)
       expect(((await response.json()) as { code: string }).code).toBe('forbidden')
@@ -140,4 +142,29 @@ test('the overview counts churches, accounts, the queue and featured sources, wi
   expect(overview.body.featuredSources).toBe(0)
   expect(overview.body.recentAudit.map((entry) => entry.action)).toContain('sign_in')
   expect(overview.body.recentAudit.length).toBeLessThanOrEqual(10)
+})
+
+test('an admin sees who asked for storage and marks the request done, in the audit log', async () => {
+  const churchId = await church('Biserica Harul', 'Cluj')
+  await church('Biserica Speranța', 'Arad')
+  const { state } = (await readChurch(store(), churchId))!
+  await requestStorage(store(), state, null, { contact: 'ana@example.com', note: '<b>Two services</b>' })
+
+  const { cookie } = await signedInAdmin()
+  const { csrfToken: csrf } = (await read<{ csrfToken: string }>('/session', { cookie })).body
+  const admin = { cookie, csrf }
+  const list = () => read<{ requests: object[] }>('/directory/storage-requests', admin)
+  expect((await list()).body.requests).toMatchObject([
+    { churchId, church: 'Biserica Harul', contact: 'ana@example.com', note: '<b>Two services</b>', doneAt: null },
+  ])
+
+  const path = `/churches/${churchId}/storage-request`
+  const noCsrf = await harness.adminApi(path, { method: 'PUT', body: { done: true }, cookie })
+  expect(noCsrf.status).toBe(403)
+  expect((await harness.adminApi(path, { method: 'PUT', body: { done: true }, ...admin })).status).toBe(200)
+  expect((await list()).body.requests).toEqual([])
+  const { body } = await read<{ entries: { action: string; target: string | null; status: number }[] }>('/audit?limit=20', admin)
+  expect(body.entries).toContainEqual(
+    expect.objectContaining({ action: `PUT /admin/api${path}`, target: churchId, status: 200 })
+  )
 })

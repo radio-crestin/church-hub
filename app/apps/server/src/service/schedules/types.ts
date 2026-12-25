@@ -4,7 +4,9 @@ import type {
   ScheduleMusicSummary,
   ScheduleVideoPick,
 } from '../schedule-items/types'
+import type { TimingSource } from '../song-music'
 import type { SongSlide } from '../songs'
+import type { PlayedPart } from '../verse-timing'
 
 /**
  * Schedule item types (same as queue)
@@ -172,12 +174,15 @@ export interface ScheduleItemMidi {
   /** Content hash of the stored file. */
   hash: string
   fileName: string
-  /** The length of the music with its repeats. */
+  /** The tune plays again until the last slide, instead of once. */
+  repeatsVerses: boolean
+  /** What plays of the file, in order. */
+  parts: PlayedPart[]
+  /** The length of the music, all its parts played. */
   durationSeconds: number
-  /** How many times the file's tune plays. */
-  repeats: number
-  /** The second each slide starts at, as synced; null = split evenly. */
+  /** The second each slide starts at; null = split evenly. */
   verseTimes: number[] | null
+  timesSource: TimingSource
 }
 
 /**

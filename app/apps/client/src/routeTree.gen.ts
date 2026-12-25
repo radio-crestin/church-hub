@@ -22,6 +22,7 @@ import { Route as PresentIndexRouteImport } from './routes/present/index'
 import { Route as MusicIndexRouteImport } from './routes/music/index'
 import { Route as MixingIndexRouteImport } from './routes/mixing/index'
 import { Route as LivestreamIndexRouteImport } from './routes/livestream/index'
+import { Route as LivestreamVideosIndexRouteImport } from './routes/livestream-videos/index'
 import { Route as LiveTranslationIndexRouteImport } from './routes/live-translation/index'
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -157,6 +158,11 @@ const MixingIndexRoute = MixingIndexRouteImport.update({
 const LivestreamIndexRoute = LivestreamIndexRouteImport.update({
   id: '/livestream/',
   path: '/livestream/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LivestreamVideosIndexRoute = LivestreamVideosIndexRouteImport.update({
+  id: '/livestream-videos/',
+  path: '/livestream-videos/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LiveTranslationIndexRoute = LiveTranslationIndexRouteImport.update({
@@ -569,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
+  '/livestream-videos/': typeof LivestreamVideosIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
   '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
@@ -648,6 +655,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/gallery': typeof GalleryIndexRoute
   '/live-translation': typeof LiveTranslationIndexRoute
+  '/livestream-videos': typeof LivestreamVideosIndexRoute
   '/livestream': typeof LivestreamIndexRoute
   '/mixing': typeof MixingIndexRoute
   '/music': typeof MusicIndexRoute
@@ -735,6 +743,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
+  '/livestream-videos/': typeof LivestreamVideosIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
   '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
@@ -823,6 +832,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
+    | '/livestream-videos/'
     | '/livestream/'
     | '/mixing/'
     | '/music/'
@@ -902,6 +912,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/gallery'
     | '/live-translation'
+    | '/livestream-videos'
     | '/livestream'
     | '/mixing'
     | '/music'
@@ -988,6 +999,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
+    | '/livestream-videos/'
     | '/livestream/'
     | '/mixing/'
     | '/music/'
@@ -1051,6 +1063,7 @@ export interface RootRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   GalleryIndexRoute: typeof GalleryIndexRoute
   LiveTranslationIndexRoute: typeof LiveTranslationIndexRoute
+  LivestreamVideosIndexRoute: typeof LivestreamVideosIndexRoute
   LivestreamIndexRoute: typeof LivestreamIndexRoute
   MixingIndexRoute: typeof MixingIndexRoute
   MusicIndexRoute: typeof MusicIndexRoute
@@ -1155,6 +1168,13 @@ declare module '@tanstack/react-router' {
       path: '/livestream'
       fullPath: '/livestream/'
       preLoaderRoute: typeof LivestreamIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livestream-videos/': {
+      id: '/livestream-videos/'
+      path: '/livestream-videos'
+      fullPath: '/livestream-videos/'
+      preLoaderRoute: typeof LivestreamVideosIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live-translation/': {
@@ -1856,6 +1876,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   GalleryIndexRoute: GalleryIndexRoute,
   LiveTranslationIndexRoute: LiveTranslationIndexRoute,
+  LivestreamVideosIndexRoute: LivestreamVideosIndexRoute,
   LivestreamIndexRoute: LivestreamIndexRoute,
   MixingIndexRoute: MixingIndexRoute,
   MusicIndexRoute: MusicIndexRoute,

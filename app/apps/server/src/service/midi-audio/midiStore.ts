@@ -31,9 +31,12 @@ export function midiFilePath(hash: string): string {
   return join(midiDir(), `${hash}.mid`)
 }
 
-/** Where the MIDI file's audio is cached, for its repeats and SoundFont. */
-export function midiAudioPath({ hash, repeats, seconds }: MidiAudio): string {
+/** Where the MIDI file's audio is cached, for its parts and SoundFont. */
+export function midiAudioPath({ hash, parts }: MidiAudio): string {
   if (!isMidiHash(hash)) throw new Error(`Not a MIDI file hash: ${hash}`)
-  const played = `${repeats}x${Math.round(seconds * 1000)}`
+  const played = createHash('sha256')
+    .update(JSON.stringify(parts.map(({ at, from, to }) => [at, from, to])))
+    .digest('hex')
+    .slice(0, 12)
   return join(midiDir(), `${hash}-${played}-${SOUND_FONT_ID}.wav`)
 }

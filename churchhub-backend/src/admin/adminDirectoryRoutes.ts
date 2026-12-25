@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { listStorageRequests } from '../churchVideos/listStorageRequests'
 import { readBackupSettings } from '../backup/backupSettings'
 import { createBackupBucket } from '../backup/storage/createBackupBucket'
 import { listSubmissions } from '../library/listSubmissions'
@@ -47,6 +48,11 @@ adminDirectory.get('/libraries', async (c) =>
   c.json(await listSharedLibraries(createSyncStore(c.env), readCursor(c)))
 )
 
+/** GET …/storage-requests: the churches waiting for storage for their videos, oldest first. */
+adminDirectory.get('/storage-requests', async (c) =>
+  c.json({ requests: await listStorageRequests(createSyncStore(c.env)) })
+)
+
 /**
  * GET …/overview: cheap counts for the panel's first screen (the first
  * page of churches, the accounts' total, the queue, the featured sources)
@@ -56,11 +62,12 @@ adminDirectory.get('/overview', async (c) => {
   const store = createSyncStore(c.env)
   const settings = readBackupSettings(c.env)
   const backups = createBackupBucket(settings.bucket)
-  const [churches, accounts, submissions, featured, recentAudit] = await Promise.all([
+  const [churches, accounts, submissions, featured, storageRequests, recentAudit] = await Promise.all([
     listChurchDirectory(store, { cursor: null, query: '' }),
     listAdminAccounts(backups, settings, '', 1),
     listSubmissions(store.states),
     readFeatured(store.bucket),
+    listStorageRequests(store),
     readAudit(backups, RECENT_AUDIT_ENTRIES),
   ])
   return c.json({
@@ -68,6 +75,7 @@ adminDirectory.get('/overview', async (c) => {
     accounts: accounts.total,
     submissionsWaiting: submissions.length,
     featuredSources: featured.length,
+    storageRequests: storageRequests.length,
     recentAudit,
   })
 })

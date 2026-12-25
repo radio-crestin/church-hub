@@ -12,12 +12,14 @@ import { ScreenShareQr } from './ScreenShareQr'
 import { ScreenVideo } from './ScreenVideo'
 import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
+import { arrangeSongBoxes } from './utils/arrangeSongBoxes'
 import { resolveSongElementConfig } from './utils/resolveSongElementConfig'
 import { scaleTextStyle } from './utils/scaleTextStyle'
 import {
   calculatePixelBounds,
   clampBoundsToScreen,
   getBackgroundCSS,
+  type PixelBounds,
 } from './utils/styleUtils'
 import { withLyricsExit } from './utils/withLyricsExit'
 import type {
@@ -176,6 +178,26 @@ export function ScreenContent({
     height: bounds.height * scaleY,
   })
 
+  // The song's title, on every slide of the song (renderSongTitle)
+  const titleConfig = songConfig?.songTitle
+  const titleText = formatSongTitle(
+    contentData?.songTitle,
+    contentData?.songTitleNumber,
+    titleConfig?.showNumber,
+  )
+
+  const songBoxes =
+    songConfig && hasElement(config, 'mainText')
+      ? arrangeSongBoxes(
+          {
+            words: config.mainText,
+            title: titleConfig?.hidden || !titleText ? undefined : titleConfig,
+            strip: screen.nextSlideConfig,
+          },
+          screen,
+        )
+      : undefined
+
   // Render main text
   const renderMainText = () => {
     if (!hasElement(config, 'mainText')) {
@@ -198,12 +220,9 @@ export function ScreenContent({
     // applySlideStyleOverride.
     const slideFontScale = resolveSlideFontScale(contentData?.styleOverrides)
 
-    const bounds = calculatePixelBounds(
-      mt.constraints,
-      mt.size,
-      canvasWidth,
-      canvasHeight,
-    )
+    const bounds =
+      songBoxes?.words ??
+      calculatePixelBounds(mt.constraints, mt.size, canvasWidth, canvasHeight)
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.mainText
 
@@ -405,16 +424,19 @@ export function ScreenContent({
     layoutElement: ReferenceTextConfig | undefined,
     elementContentKey: string,
     content = contentData?.[name] ?? '',
+    placed?: PixelBounds,
   ) => {
     const element = withLyricsExit(layoutElement, config)
     if (!element || element.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      element.constraints,
-      element.size,
-      canvasWidth,
-      canvasHeight,
-    )
+    const bounds =
+      placed ??
+      calculatePixelBounds(
+        element.constraints,
+        element.size,
+        canvasWidth,
+        canvasHeight,
+      )
     const scaledBounds = scaleBounds(bounds)
 
     return (
@@ -456,19 +478,14 @@ export function ScreenContent({
   // The song's title, set on the `song` layout alone and shown on every slide
   // of the song. Keyed by the title, so it stays put from verse to verse and
   // only changes with the song.
-  const renderSongTitle = () => {
-    const title = formatSongTitle(
-      contentData?.songTitle,
-      contentData?.songTitleNumber,
-      songConfig?.songTitle?.showNumber,
-    )
-    return renderSongElement(
+  const renderSongTitle = () =>
+    renderSongElement(
       'songTitle',
-      songConfig?.songTitle,
-      `songTitle-${title}`,
-      title,
+      titleConfig,
+      `songTitle-${titleText}`,
+      titleText,
+      songBoxes?.title,
     )
-  }
 
   // Render person label
   const renderPersonLabel = () => {
@@ -714,6 +731,7 @@ export function ScreenContent({
     return (
       <div
         key="nextSlide"
+        data-testid="next-slide-strip"
         className="absolute overflow-hidden"
         style={{
           left: scaledBounds.x,

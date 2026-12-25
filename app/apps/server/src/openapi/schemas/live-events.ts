@@ -67,10 +67,13 @@ export const liveEventSchemas = {
       'The livestream the event happened in; all null when none runs',
     properties: {
       isLive: { type: 'boolean' },
-      sessionId: nullable({ type: 'string', example: 'ab12cd34' }),
+      sessionId: nullable({
+        type: 'string',
+        example: '4f1c09b27ae35d8816c2a90be7d3f654',
+      }),
       folder: nullable({
         type: 'string',
-        example: '2026-12-13_10-00_ab12cd34',
+        example: '2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654',
         description: 'The stream’s folder, on this PC and in the S3 bucket',
       }),
       source: nullable({

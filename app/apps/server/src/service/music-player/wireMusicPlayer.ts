@@ -5,6 +5,7 @@ import {
   refreshQueueState,
   setLoop,
   setQueueOrder,
+  setRepeatVerses,
   setStartAtZeroVolume,
   setStateCallback,
 } from './mpv-player'
@@ -114,6 +115,11 @@ export function wireMusicPlayer(): void {
       case 'music_loop': {
         const { loop } = payload as { loop: boolean }
         setLoop(loop === true)
+        break
+      }
+      case 'music_repeat_verses': {
+        const { repeat } = payload as { repeat: boolean }
+        setRepeatVerses(repeat === true)
         break
       }
       case 'music_start_at_zero_volume': {

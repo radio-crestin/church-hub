@@ -8,6 +8,7 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
 import { isTauri } from '~/config'
+import { AfterUpdateHost } from '~/features/after-update'
 import { UsageDataPrompt } from '~/features/analytics'
 import { MobileConnectionGuard } from '~/features/api-url-config'
 import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
@@ -207,6 +208,7 @@ function MainLayout() {
                                   </PcOnlyPageGate>
                                 </AppLayout>
                                 <UsageDataPrompt />
+                                <AfterUpdateHost />
                                 <DataNoticeBanner />
                                 <ProposalsHost />
                                 <ProgramProposalsHost />

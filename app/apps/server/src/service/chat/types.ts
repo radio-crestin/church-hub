@@ -41,8 +41,10 @@ export interface ChatRoom {
     text: string
     createdAt: number
     proposalId: string | null
+    /** The reader's own, sent from the device that asks: nothing to tell of. */
+    own: boolean
   } | null
-  /** Messages from others the reader hasn't read yet (see listChatRooms). */
+  /** Messages the reader hasn't read yet, but this device's own (see listChatRooms). */
   unread: number
 }
 

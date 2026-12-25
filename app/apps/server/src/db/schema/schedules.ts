@@ -105,9 +105,13 @@ export const scheduleItems = sqliteTable(
     midiFileName: text('midi_file_name'),
     midiDurationSeconds: real('midi_duration_seconds'),
     midiVerseTimes: text('midi_verse_times'),
-    // How many times the file's tune plays; the length and times are over all
-    // of them.
-    midiRepeats: integer('midi_repeats').notNull().default(1),
+    // The same with the tune repeated until the last slide, as JSON (what
+    // plays, its length, its times), and whether it plays so. The columns
+    // above are of the file played once.
+    midiRepeated: text('midi_repeated'),
+    midiRepeatsVerses: integer('midi_repeats_verses', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     // Manual "already sung" marker, per schedule (mirrors song_bookmarks).
     // Only meaningful for itemType === 'song'.
     isSung: integer('is_sung', { mode: 'boolean' }).notNull().default(false),

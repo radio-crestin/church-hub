@@ -87,6 +87,10 @@ export const adminOpenApiPaths = {
       responses: { '200': ok('{ churches, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
     }),
   },
+  '/admin/api/directory/storage-requests': { get: call('The churches waiting for storage for their livestream videos, with who asked and how to reach them') },
+  '/admin/api/churches/{churchId}/storage-request': {
+    put: call('Mark a church’s storage request done (body: { done: true }); 404 when it asked for none', { parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }] }),
+  },
   '/admin/api/churches/{churchId}/chat-log': {
     put: call('Turn a church’s encrypted chat log on or off (body: { enabled }); off by default, the chat routes answer 403 chat_not_enabled while off', {
       parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
