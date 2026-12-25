@@ -5,6 +5,7 @@ The slides, the pages and the database all share the server's one thread. Anythi
 - **A slide comes first.** Next, previous, show and hide are answered from memory and saved a moment later (`db/writeSoon.ts`); they never wait for the database.
 - **Heavy work runs in a helper**: a process of its own, below the server's priority, started by `runHeavyJob` (`app/apps/server/src/service/heavy-work/`). Heavy means it may hold the thread for more than about 50 ms at a church's size (tens of thousands of songs): an import, a backup, a sync, a rebuild, a render, an analysis.
 - **It writes in small pieces, in its turn** (`db/writeTurns.ts`): the app's saves go first, and wait at most one piece.
+- **The server's own saves take their turn too.** A request saves in its turn by itself (`saveInTurn`), but only for its first quarter of a second. Whatever saves later (after the internet, a device, a password hash or a helper answered) or without a request (a timer, a device's message) goes through `await saveInBackground(() => …)`, and many rows through `saveInPieces`. Saved directly while a helper writes, it would hold the slides until that piece is done.
 
 ## Adding a heavy job
 1. Write the job in its feature's folder: `export const myJob: HeavyJob<Task, Result> = async (task, work) => …`. It opens its own database connection; what it knows comes from the task and the database, never from the server's memory.
@@ -17,7 +18,7 @@ The slides, the pages and the database all share the server's one thread. Anythi
 - A helper that says nothing for a minute, or crashes, is stopped and started again with the same task, up to three times. It must therefore be able to go on, or begin again, from any point: `work.once` gives back the first answer of a piece already written.
 - Work that is quiet for longer on purpose says so first with `work.expect(ms)`; a job that mostly waits for the network runs inside `aliveWhile`.
 - After the third time, whoever waited gets 503 `heavy_job_stopped`, and the page shows it in plain words with a way to try again. No other feature hears of it.
-- `GET /api/heavy-jobs` lists what runs now. The log says `The server was held for … ms` whenever the server's own thread was busy for longer than it should be, with the requests at work then.
+- `GET /api/heavy-jobs` lists what runs now. The log says `The server was held for … ms` whenever the server's own thread was busy for longer than it should be, with the requests at work then; `A save waited … ms for the database` when a direct save met a helper's write (move it to `saveInBackground`); and `<job> wrote for … ms at once` when a helper's piece was too long.
 
 ## The test that guards it
-`app/apps/client/e2e/slides-under-heavy-work.api.spec.ts` changes slides while every heavy job runs, then breaks each job in turn, and fails when a slide takes too long or data is lost. A new heavy job is added there.
+`app/apps/client/e2e/slides-under-heavy-work.api.spec.ts` changes slides while every heavy job runs, then breaks each job in turn, and fails when a slide takes too long or data is lost. A new heavy job is added there. `heavy-work-own-page.spec.ts` checks what the user sees: a job that stopped for good says so on its own page only, with "Try again", and automatic jobs wait while a slide is on.
