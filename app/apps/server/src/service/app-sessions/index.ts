@@ -40,7 +40,7 @@ export async function getOrCreateSystemToken(): Promise<{
   }
 
   const token = generateSystemToken()
-  const tokenHash = await hashToken(token)
+  const tokenHash = hashToken(token)
 
   db.insert(appSessions)
     .values({
@@ -85,7 +85,7 @@ export async function regenerateSystemToken(): Promise<string> {
   const db = getDatabase()
 
   const token = generateSystemToken()
-  const tokenHash = await hashToken(token)
+  const tokenHash = hashToken(token)
 
   const existing = db
     .select()
@@ -120,7 +120,7 @@ export async function regenerateSystemToken(): Promise<string> {
 export async function validateSystemToken(token: string): Promise<boolean> {
   try {
     const db = getDatabase()
-    const tokenHash = await hashToken(token)
+    const tokenHash = hashToken(token)
 
     const session = db
       .select()
