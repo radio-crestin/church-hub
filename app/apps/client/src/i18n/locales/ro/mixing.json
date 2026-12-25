@@ -1354,6 +1354,14 @@
     "connect": "Conectează OBS",
     "obsSettings": "Setări OBS",
     "mixerAudio": "Sunetul mixerului în OBS: {{name}}, decalaj {{offset}}",
+    "sync": {
+      "matched": "Sunetul și camerele se potrivesc. Măsurat pe {{date}}.",
+      "never": "Sunetul și camerele nu au fost încă potrivite. Măsoară camerele.",
+      "estimated": "Întârzierea sunetului a fost calculată, nu măsurată. Măsoară camerele ca să fie exactă.",
+      "changedInObs": "O întârziere a fost schimbată în OBS. Măsoară din nou camerele.",
+      "newCamera": "Nu toate camerele au fost măsurate cu acest sunet. Măsoară din nou camerele.",
+      "stalled": "Calculatorul s-a blocat o clipă, așa că sunetul poate întârzia. Church Hub îl potrivește din nou după ce se termină transmisiunea."
+    },
     "scene": "Scenă",
     "onAir": "În emisie",
     "measure": "Măsoară",
@@ -1394,7 +1402,8 @@
       "confidence_low": "Încredere mică",
       "apply": "Aplică în OBS",
       "applyAndSave": "Aplică și salvează ca „{{name}}”",
-      "applied": "Aplicat în OBS"
+      "applied": "Aplicat în OBS",
+      "otherNotHeard": "„{{name}}” nu s-a auzit în OBS, așa că nu a fost măsurat."
     },
     "profile": {
       "title": "Setări salvate",
@@ -1410,7 +1419,7 @@
     "flash": {
       "title": "Blitz pe ecranul acesta",
       "aim": "Întoarce ecranul ca să-l vadă toate camerele și ține difuzorul lângă un microfon care intră în transmisie (sau trimite sunetul calculatorului în mixer).",
-      "count": "Numără de la 3, apoi clipește alb și face bip de 8 ori. Stai nemișcat până se termină.",
+      "count": "Numără de la 3, apoi clipește alb la fiecare bip. Stai nemișcat până se termină.",
       "start": "Pornește",
       "retry": "Încearcă din nou",
       "starting": "OBS pornește înregistrarea…",
@@ -2532,13 +2541,18 @@
       "gone": "Unele dintre aceste înregistrări nu mai sunt acolo. Mergi înapoi și alege din nou."
     },
     "obsSound": {
-      "live": "O slujbă e în direct. Poți schimba după ce se termină.",
+      "live": "O slujbă e în direct. Încearcă din nou după ce se termină.",
       "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
+      "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
       "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
       "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
-      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS."
+      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS.",
+      "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
+      "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
+      "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
+      "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc."
     }
   },
   "terminals": {

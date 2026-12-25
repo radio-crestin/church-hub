@@ -4,6 +4,7 @@ import { canControl } from './canControl'
 import { obsConnectionInfo } from './obsConnectionInfo'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { defineTool } from '../../mcp/defineTool'
+import { soundSync } from '../../obs/hold/soundSync'
 import { readInventory } from '../../obs/inventory/readInventory'
 import { obsRequester } from '../../obs/obsRequester'
 import { listSyncProfiles } from '../../obs/profiles/listSyncProfiles'
@@ -15,7 +16,7 @@ export const obsStatusTool = defineTool({
   description:
     "OBS now, through Church Hub's Livestream OBS connection: the connection, scenes, cameras (with their Render Delay; maybeOverlay on NDI and network feeds), " +
     'audio inputs (with their sync offset; looksLikeMixer, and mixerCandidate: default, ask or unused), where each input is used ' +
-    '(usedInScenes: visible there; hiddenInScenes; onProgram; global audio), warnings (the mixer carried twice), whether it streams or records, ' +
+    '(usedInScenes: visible there; hiddenInScenes; onProgram; global audio), warnings (the mixer carried twice), soundSync (whether the mixer sound OBS plays is lined up with the cameras, and why it must be measured again), whether it streams or records, ' +
     'the last sync test, the last sync change (lastApplied, which obs_sync_undo puts back) and the saved sync profiles.',
   input: z.object({}),
   permission: 'mixing.view',
@@ -35,7 +36,13 @@ export const obsStatusTool = defineTool({
         ...shared,
       }
     }
-    const inventory = await readInventory(obsRequester())
-    return { connection: await obsConnectionInfo(), ...inventory, ...shared }
+    const obs = obsRequester()
+    const inventory = await readInventory(obs)
+    return {
+      connection: await obsConnectionInfo(),
+      ...inventory,
+      soundSync: await soundSync(obs, inventory),
+      ...shared,
+    }
   },
 })

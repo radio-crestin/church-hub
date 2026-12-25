@@ -103,11 +103,11 @@ export interface BroadcastSaved {
 }
 
 export interface FeedStatus {
-  id: OnAir
+  id: 'mix'
   port: number
   state: 'starting' | 'listening' | 'connected' | 'down'
   restarts: number
-  droppedBlocks: number
+  droppedMs: number
   error: string | null
 }
 
@@ -118,7 +118,6 @@ export interface OutputStatus {
   feeds?: FeedStatus[]
   obs?: {
     inputs: { name: string; exists: boolean; muted: boolean }[]
-    failedOver: boolean
     otherAudio: string[]
   } | null
 }

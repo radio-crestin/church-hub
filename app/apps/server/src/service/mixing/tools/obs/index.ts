@@ -1,5 +1,6 @@
 import { obsConnectTool } from './obsConnect'
 import { obsSoundTool } from './obsSound'
+import { obsSoundPutBackTool } from './obsSoundPutBack'
 import { obsSoundSetTool } from './obsSoundSet'
 import { obsStatusTool } from './obsStatus'
 import { obsSyncApplyTool } from './obsSyncApply'
@@ -22,6 +23,7 @@ export const obsTools = [
   obsStatusTool,
   obsSoundTool,
   obsSoundSetTool,
+  obsSoundPutBackTool,
   obsSyncStartTool,
   obsSyncStatusTool,
   obsSyncSignalTool,

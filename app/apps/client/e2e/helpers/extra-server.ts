@@ -111,6 +111,8 @@ export class ExtraServer {
           CLIENT_DIST_PATH: 'apps/client/dist',
           CHURCH_HUB_DATA_DIR: this.dataDir,
           DATABASE_PATH: this.databasePath,
+          // Not the checkout's, which every extra server would share.
+          CHURCH_HUB_TEST_ANALYSIS_DIR: join(this.dataDir, 'mixing'),
           PORT: String(this.port),
           // Stopped the way the desktop shell stops it (see stop()).
           CHURCH_HUB_EXIT_WITH_PARENT: 'true',
