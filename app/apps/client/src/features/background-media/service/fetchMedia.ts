@@ -41,21 +41,26 @@ export async function fetchMedia(
     throw new MediaProblemError('too_large', `${size} bytes`)
   }
   const type = response.headers.get('Content-Type') ?? ''
-  return new Blob(await readAll(response.body, size, onProgress), { type })
+  return new Blob(await readAll(response.body, size, { signal, onProgress }), {
+    type,
+  })
 }
 
 async function readAll(
   body: ReadableStream<Uint8Array>,
   size: number,
-  onProgress: FetchMediaOptions['onProgress'],
+  { signal, onProgress }: FetchMediaOptions,
 ): Promise<BlobPart[]> {
   const parts: BlobPart[] = []
   const reader = body.getReader()
+  const stop = () => void reader.cancel()
+  signal.addEventListener('abort', stop)
   let read = 0
   let told = 0
   try {
     for (;;) {
       const { done, value } = await reader.read()
+      signal.throwIfAborted()
       if (done) return parts
       parts.push(value as BlobPart)
       read += value.length
@@ -67,5 +72,7 @@ async function readAll(
     }
   } catch (error) {
     throw new MediaProblemError('offline', String(error))
+  } finally {
+    signal.removeEventListener('abort', stop)
   }
 }

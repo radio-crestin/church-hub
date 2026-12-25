@@ -158,13 +158,18 @@ export async function openPhoneApp(
               return rid
             }
             if (command === 'plugin:http|fetch_cancel') {
-              requests.get(args?.rid as number)?.abort.abort()
+              const rid = args?.rid as number
+              const request = requests.get(rid)
+              // As Rust does: an answered request is gone from its table.
+              if (!request) throw `The resource id ${rid} is invalid.`
+              request.abort.abort()
               return null
             }
             if (command === 'plugin:http|fetch_send') {
               const request = requests.get(args?.rid as number)
               if (!request) throw new Error('unknown request')
               const res = await fetch(request.url, request.init)
+              requests.delete(args?.rid as number)
               const rid = nextRid++
               bodies.set(rid, new Uint8Array(await res.arrayBuffer()))
               const headers: Array<[string, string]> = []

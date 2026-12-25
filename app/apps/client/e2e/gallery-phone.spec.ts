@@ -229,6 +229,8 @@ test.describe('The gallery on a phone', () => {
     const { phone, app } = await openGalleryOnPhone(browser, request, {
       computer: lanBaseUrl(),
     })
+    const errors: string[] = []
+    app.on('pageerror', (error) => errors.push(String(error)))
     // Thumbnails are drawn once in view.
     await card(app, video.id).scrollIntoViewIfNeeded()
     await expect(
@@ -241,6 +243,11 @@ test.describe('The gallery on a phone', () => {
     await show.click()
     await expect(show).toHaveText(label('gallery', 'preview.onScreen'))
     expect(await liveMediaId(request)).toBe(video.id)
+
+    // Closed, it lets go of a download that is over without an error.
+    await app.getByTestId('gallery-preview-close').click()
+    await expect(preview).toBeHidden()
+    expect(errors.filter((e) => /resource id/.test(e))).toEqual([])
     await phone.close()
   })
 

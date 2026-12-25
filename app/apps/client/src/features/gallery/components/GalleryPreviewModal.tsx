@@ -73,7 +73,11 @@ export function GalleryPreviewModal({
             <div className="flex min-w-0 items-center gap-2">
               <GalleryKindBadge kind={media.kind} />
               <GalleryMediaName media={media} className="text-white" />
-              <GalleryMediaMeta media={media} className="text-white/70" />
+              {/* On a phone the name takes the room; the card has the rest. */}
+              <GalleryMediaMeta
+                media={media}
+                className="text-white/70 max-sm:hidden"
+              />
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onPresent ? (
