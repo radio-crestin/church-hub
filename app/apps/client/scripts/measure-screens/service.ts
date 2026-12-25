@@ -47,20 +47,29 @@ export async function startService(
   await obsConnected(api)
   await api.post('/api/mixing/connect', { kind: 'practice' })
   await playMusic(api, control)
-  const projector = await openWindow(measured, `/screen/${ids.primary}`)
-  const stage = await openWindow(measured, `/screen/${ids.stage}`)
+  const inFront = { inFront: true }
+  const projector = await openWindow(
+    measured,
+    `/screen/${ids.primary}`,
+    inFront,
+  )
+  const stage = await openWindow(measured, `/screen/${ids.stage}`, inFront)
   await control.page.bringToFront()
   const mover = await slideMover(api, await songWithSlides(api, 5))
   await mover.next()
   await watchSlides(projector.page)
   /** From each slide change to its drawing on the projector, ms. */
   const slidesMs: number[] = []
-  const timer = setInterval(async () => {
+  const moveSlide = async () => {
     const at = Date.now()
     await mover.next()
     await Bun.sleep(2000)
     const drawn = await drawnAfter(projector.page, at)
     if (drawn !== null) slidesMs.push(drawn)
+  }
+  let moving = Promise.resolve()
+  const timer = setInterval(() => {
+    moving = moveSlide()
   }, SLIDE_EVERY_MS)
   return {
     projector,
@@ -68,6 +77,7 @@ export async function startService(
     slidesMs,
     stop: async () => {
       clearInterval(timer)
+      await moving
       await obs.close()
     },
   }

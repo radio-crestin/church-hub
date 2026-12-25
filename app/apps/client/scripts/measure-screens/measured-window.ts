@@ -58,11 +58,18 @@ export interface MeasuredWindow {
   errors: string[]
 }
 
+/**
+ * With `inFront`, in a desktop window of its own, as the projector's is: a tab
+ * behind another one draws only once a second.
+ */
 export async function openWindow(
-  { context }: MeasuredBrowser,
+  { browser, context }: MeasuredBrowser,
   path: string,
+  { inFront = false } = {},
 ): Promise<MeasuredWindow> {
-  const page = await context.newPage()
+  const page = inFront
+    ? await newDesktopWindow(browser, context)
+    : await context.newPage()
   const cdp = await context.newCDPSession(page)
   const requests: Record<string, number> = {}
   const errors: string[] = []
@@ -76,6 +83,23 @@ export async function openWindow(
   await cdp.send('Performance.enable')
   await page.goto(path)
   return { page, cdp, requests, errors }
+}
+
+/** The context's second window, or a later one: Playwright itself opens tabs. */
+async function newDesktopWindow(browser: Browser, context: BrowserContext) {
+  const tab = await context.newCDPSession(context.pages()[0])
+  const { targetInfo } = await tab.send('Target.getTargetInfo')
+  const cdp = await browser.newBrowserCDPSession()
+  const [page] = await Promise.all([
+    context.waitForEvent('page'),
+    cdp.send('Target.createTarget', {
+      url: 'about:blank',
+      newWindow: true,
+      browserContextId: targetInfo.browserContextId,
+    }),
+  ])
+  await cdp.detach()
+  return page
 }
 
 /** The window's counters now, after a garbage collection when `collect`. */
