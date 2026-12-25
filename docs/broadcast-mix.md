@@ -109,17 +109,19 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
   never both, never none. One that can't start (no console, no channels, no console input on OBS's computer, nothing
   heard from it in 5 s) is taken back, and the refusal says why.
 - **During a service** nothing switches: a choice waits (`waiting`) and is made a minute after OBS stops streaming and
-  recording (`applyWaiting`), so a stream cut off and started again counts as one service.
+  recording (`applyWaiting`), so a stream cut off and started again counts as one service. With the console switched off
+  by then it waits on until the console is back. Nothing switches while a camera test runs, and none starts meanwhile.
 - **To Church Hub:** the mix is enabled with `output.target: obs`; once OBS reads its feed, every live capture that can
   carry the service (the console's input, microphones, a camera's own sound) is **muted**, and AI Mixing's source (kind
   `ai_mixing_broadcast`) and its backup are **hidden** in every scene and group: its plug-in unmutes itself. Desktop
   sound, media files, browsers and NDI are left alone.
-- **To the mixer:** the console input OBS played before is unmuted. An OBS without one gets *Church Hub · Mixer*: a
-  copy of the input it had hidden, or a capture of the device that looks like the console, on the backup's two channels.
+- **To the mixer:** the console input OBS played before is unmuted. An OBS without one, or with another in each scene
+  (none is heard in all of them), gets *Church Hub · Mixer*: a copy of an input it has, or a capture of the device that looks like the console, on the backup's two channels.
   OBS's own level meters must show it before the mix leaves.
 - **To AI Mixing:** exactly what was hidden is shown again (app setting `obs_sound`), then the mix leaves OBS and stops.
-- **Put OBS back:** the first switch remembers the mutes, sync offsets, camera delays and hidden items as they were
-  (`rememberBefore`); `putObsBack` sets them again and removes what Church Hub added. Refused while live.
+- **Put OBS back:** the first switch remembers the mutes, sync offsets, camera delays and hidden items as they were, and
+  each later one those of what OBS got since (`rememberBefore`); `putObsBack` sets them again and removes what Church
+  Hub added. An OBS that played the mix before anyone chose gets the mix back. Refused while live.
 - The mix reaching or leaving OBS any other way (its *Output*, Undo, Redo, switched off) does the same:
   `mixFeedHeard()` mutes and hides the others, `mixLeavesObs()` brings them back first.
 - Another sound for OBS is one more route in `obs/sound/routes/` (`start` resolves once OBS plays it, `stop`).

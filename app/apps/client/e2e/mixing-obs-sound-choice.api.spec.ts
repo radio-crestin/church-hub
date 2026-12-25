@@ -1,9 +1,14 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import {
+  type FakeInput,
+  type FakeObsSync,
+  startFakeObsSync,
+} from './helpers/fake-obs-sync'
 import {
   connectMixAndObs,
   connectObs,
+  forgetObsSound,
   MIX,
   mixInObs,
   mixingTool,
@@ -32,6 +37,8 @@ type Source = 'church-hub' | 'mixer'
 interface ObsSound {
   source: Source | null
   waiting: Source | null
+  problem: { key: string } | null
+  live: boolean
   own: { name: string }[] | null
   setSince: number | null
 }
@@ -47,6 +54,15 @@ const choose = (request: APIRequestContext, source: Source) =>
   mixingTool<ObsSound>(request, 'obs_sound_set', { source })
 const input = (name: string) => obs.inputs.find((i) => i.inputName === name)
 const heardNow = () => obs.heard.at(-1)?.names
+
+/** The stream starts, or ends, and Church Hub knows. */
+async function goLive(
+  request: APIRequestContext,
+  streaming: boolean,
+): Promise<void> {
+  obs.setStreaming(streaming)
+  await expect.poll(async () => (await sound(request)).live).toBe(streaming)
+}
 
 /** What Church Hub looks at every 20 s, now. */
 async function look(request: APIRequestContext): Promise<void> {
@@ -126,13 +142,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
   test('during a service nothing changes: the choice waits until it ends', async ({
     request,
   }) => {
-    obs.setStreaming(true)
-    await expect
-      .poll(
-        async () =>
-          (await mixingTool<{ live: boolean }>(request, 'obs_sound')).live,
-      )
-      .toBe(true)
+    await goLive(request, true)
     expect((await choose(request, 'church-hub')).waiting).toBe('church-hub')
     await look(request)
     expect(heardNow()).toEqual([MIXER])
@@ -141,13 +151,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
     // Choosing what is heard now forgets it.
     expect((await choose(request, 'mixer')).waiting).toBeNull()
     await choose(request, 'church-hub')
-    obs.setStreaming(false)
-    await expect
-      .poll(
-        async () =>
-          (await mixingTool<{ live: boolean }>(request, 'obs_sound')).live,
-      )
-      .toBe(false)
+    await goLive(request, false)
     const from = obs.heard.length
     await Promise.all([look(request), mix.play(request)])
     expect(heardNow()).toEqual([MIX])
@@ -179,6 +183,197 @@ test.describe('Mixing: where OBS gets its sound', () => {
     })
     await savedInObs(obs)
     await mix.stop(request)
+  })
+
+  test('the mixer chosen during a service: the mix leaves OBS once it ends', async ({
+    request,
+  }) => {
+    await useChurchHub(request)
+    await goLive(request, true)
+    expect((await choose(request, 'mixer')).waiting).toBe('mixer')
+    await goLive(request, false)
+    const from = obs.heard.length
+    await look(request)
+    expect(heardNow()).toEqual([MIXER])
+    heardOnce(from)
+    await expect.poll(() => input(MIX)).toBeUndefined()
+    expect(await sound(request)).toMatchObject({
+      source: 'mixer',
+      waiting: null,
+      problem: null,
+    })
+    await mix.stop(request)
+    await mixingTool(request, 'obs_sound_put_back')
+  })
+
+  test('the mixer switched off after the service: the choice waits for it', async ({
+    request,
+  }) => {
+    const mixerOff = async () =>
+      expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+    const mixerOn = async () =>
+      expect(
+        (
+          await request.post('/api/mixing/connect', {
+            data: { kind: 'practice' },
+          })
+        ).ok(),
+      ).toBe(true)
+    const mixer = input(MIXER) as FakeInput
+
+    await goLive(request, true)
+    await choose(request, 'church-hub')
+    await mixerOff()
+    await goLive(request, false)
+    await look(request)
+    expect((await sound(request)).waiting).toBe('church-hub')
+    expect(heardNow()).toEqual([MIC, MIXER])
+    await mixerOn()
+    await Promise.all([look(request), mix.play(request)])
+    expect(heardNow()).toEqual([MIX])
+
+    await goLive(request, true)
+    await choose(request, 'mixer')
+    await mixerOff()
+    mixer.unplugged = true
+    await goLive(request, false)
+    await look(request)
+    expect((await sound(request)).waiting).toBe('mixer')
+    expect(heardNow()).toEqual([MIX])
+    mixer.unplugged = false
+    await mixerOn()
+    await look(request)
+    expect(heardNow()).toEqual([MIXER])
+    expect((await sound(request)).waiting).toBeNull()
+    await mix.stop(request)
+    await mixingTool(request, 'obs_sound_put_back')
+  })
+
+  test('a camera test measures the sound it began with', async ({
+    request,
+  }) => {
+    await goLive(request, true)
+    await choose(request, 'church-hub')
+    await goLive(request, false)
+    await mixingTool(request, 'obs_sync_start')
+    await look(request)
+    expect((await sound(request)).waiting).toBe('church-hub')
+    expect(input(MIX)).toBeUndefined()
+    const refused = await mixingTool<{ text: { key: string } }>(
+      request,
+      'obs_sound_set',
+      { source: 'church-hub' },
+      409,
+    )
+    expect(refused.text.key).toBe('obsSound.measuring')
+    await mixingTool(request, 'obs_sync_cancel')
+    await Promise.all([look(request), mix.play(request)])
+    expect(heardNow()).toEqual([MIX])
+    await mixingTool(request, 'obs_sound_put_back')
+    await mix.stop(request)
+  })
+
+  test('put back: what was added to OBS since is as it was, too', async ({
+    request,
+  }) => {
+    await useChurchHub(request)
+    const live = obs.scenes.get('Live') ?? []
+    const add = (like: string, inputName: string) => {
+      const added = { ...(input(like) as FakeInput), inputName, muted: false }
+      obs.inputs.push(added)
+      live.push({
+        sceneItemId: 900 + live.length,
+        sourceName: inputName,
+        enabled: true,
+      })
+      return added
+    }
+    const lapel = add(MIC, 'Lapel')
+    const balcony = add('Close-up', 'Balcony')
+    const late = {
+      filterName: 'By hand',
+      filterKind: 'gpu_delay',
+      filterSettings: { delay_ms: 80 },
+      filterEnabled: true,
+    }
+    await choose(request, 'mixer')
+    expect(heardNow()).toEqual([MIXER])
+    expect(lapel.muted).toBe(true)
+    await mix.stop(request)
+    // A delay of Church Hub's own on the new camera, from a profile.
+    balcony.filters = [late]
+    await mixingTool(request, 'obs_sync_profile_save', { name: 'Balcony' })
+    balcony.filters = []
+    await mixingTool(request, 'obs_sync_profile_apply', { name: 'Balcony' })
+    expect(balcony.filters).toHaveLength(1)
+
+    await mixingTool(request, 'obs_sound_put_back')
+    expect(balcony.filters).toEqual([])
+    expect(heardNow()).toEqual(['Lapel', MIC, MIXER])
+    expect(input(MIXER)?.syncOffsetMs).toBe(400)
+    await mixingTool(request, 'obs_sync_profile_delete', { name: 'Balcony' })
+    for (const name of ['Lapel', 'Balcony']) {
+      live.splice(
+        live.findIndex((i) => i.sourceName === name),
+        1,
+      )
+      obs.inputs.splice(
+        obs.inputs.findIndex((i) => i.inputName === name),
+        1,
+      )
+    }
+  })
+
+  test('put back: an OBS that played the mix already plays it again', async ({
+    request,
+  }) => {
+    const own = [input(MIXER), input(MIC)] as FakeInput[]
+    for (const each of own) each.muted = true
+    await mixingTool(request, 'broadcast_enable', { enabled: true })
+    await mixingTool(request, 'broadcast_output', { target: 'obs' })
+    await mix.play(request)
+    await expect
+      .poll(async () => (await sound(request)).source)
+      .toBe('church-hub')
+    await choose(request, 'mixer')
+    expect(heardNow()).toEqual([MIXER])
+    await mix.stop(request)
+
+    await Promise.all([
+      mixingTool(request, 'obs_sound_put_back'),
+      mix.play(request),
+    ])
+    expect(heardNow()).toEqual([MIX])
+    expect(own.map(({ muted }) => muted)).toEqual([true, true])
+    expect(await sound(request)).toMatchObject({
+      source: 'church-hub',
+      setSince: null,
+    })
+    await mix.stop(request)
+    await mixingTool(request, 'broadcast_output', { target: 'none' })
+    await expect.poll(heardNow).toEqual([MIXER])
+    for (const each of own) each.muted = false
+  })
+
+  test('an input of the mixer in each scene: no scene is left silent', async ({
+    request,
+  }) => {
+    const SECOND = 'Mixer 2 (X32 USB)'
+    obs.inputs.push({ ...(input(MIXER) as FakeInput), inputName: SECOND })
+    const inIntro = obs.scenes
+      .get('Intro')
+      ?.find(({ sourceName }) => sourceName === MIXER)
+    if (!inIntro) throw new Error('the stand-in has no mixer in Intro')
+    inIntro.sourceName = SECOND
+    await choose(request, 'mixer')
+    for (const scene of ['Intro', 'Live']) {
+      obs.show(scene)
+      expect(heardNow(), scene).toHaveLength(1)
+    }
+    await mixingTool(request, 'obs_sound_put_back')
+    expect(heardNow()).toEqual([MIC, MIXER])
+    obs.show('Intro')
+    expect(heardNow()).toEqual([MIC, SECOND])
   })
 
   test('an OBS without the mixer gets an input from the right device, or a refusal', async ({
@@ -246,6 +441,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
     obs = await startFakeObsSync()
     obs.inputs.splice(0, obs.inputs.length)
     for (const name of obs.scenes.keys()) obs.scenes.set(name, [])
+    await forgetObsSound(request)
     await connectObs(request, obs)
     await mix.play(request)
     await expect.poll(heardNow).toEqual([MIX])

@@ -34,25 +34,36 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
         text('obsSound.nothingToPutBack'),
       )
     }
+    // It played the mix already: that is heard again before the rest goes.
+    const mixAgain = before.source === 'church-hub'
+    if (mixAgain) await churchHubRoute.start(writer)
     const { inputs } = await obs.request<{ inputs: { inputName: string }[] }>(
       'GetInputList',
     )
     const there = new Set(inputs.map((input) => input.inputName))
     const sounds = before.sounds.filter(({ name }) => there.has(name))
-    const ours = [OBS_FEED, OBS_STRAIGHT].filter((name) => there.has(name))
+    const ours = [OBS_STRAIGHT, ...(mixAgain ? [] : [OBS_FEED])].filter(
+      (name) => there.has(name),
+    )
     // Together: never both, never none.
     await Promise.all([
       ...sounds.map(({ name, muted }) => setMuted(obs, name, muted)),
       ...ours.map((name) => setMuted(obs, name, true)),
-      showHidden(),
+      // AI Mixing was hidden for the mix already.
+      ...(mixAgain ? [] : [showHidden()]),
     ])
     upsertObsSound({
       source: before.source,
-      muted: [],
+      // Still muted for the mix: heard again when it leaves OBS.
+      muted: mixAgain
+        ? readObsSound().muted.filter(({ name }) =>
+            sounds.some((sound) => sound.name === name && sound.muted),
+          )
+        : [],
       waiting: null,
       failed: null,
     })
-    await churchHubRoute.stop(writer, before.source ?? 'mixer')
+    if (!mixAgain) await churchHubRoute.stop(writer, before.source ?? 'mixer')
     if (there.has(OBS_STRAIGHT)) {
       await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
     }

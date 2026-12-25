@@ -29,7 +29,7 @@ export async function applyObsSound(
   const obs = obsRequester()
   if (serviceLiveNow()) {
     const now = await obsSoundSource(obs)
-    upsertObsSound({ waiting: source === now ? null : source })
+    upsertObsSound({ waiting: source === now ? null : source, failed: null })
     return
   }
   await switchingObs(async () => {

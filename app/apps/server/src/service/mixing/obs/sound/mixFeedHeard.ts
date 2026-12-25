@@ -1,9 +1,11 @@
+import { hearMix } from './hearMix'
 import { hideAiMixing } from './hideAiMixing'
-import { muteOthers } from './muteOthers'
+import { rememberBefore } from './rememberBefore'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { mixingLogger } from '../../logger'
+import { obsRequester } from '../obsRequester'
 
 /**
  * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, a Redo): the other
@@ -18,7 +20,10 @@ export async function mixFeedHeard(): Promise<void> {
     await hideAiMixing()
     // Only as it is switched to, and in an OBS whose sound the person let Church Hub set: later, what they unmute in
     // OBS stays so.
-    if (switched && before) await muteOthers('church-hub')
+    if (switched && before) {
+      await rememberBefore(obsRequester())
+      await hearMix()
+    }
   } catch (error) {
     mixingLogger.error('OBS sound: the other sounds could not be hidden', {
       error: String(error),

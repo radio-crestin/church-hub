@@ -2542,6 +2542,7 @@
     "obsSound": {
       "live": "O slujbă e în direct. Încearcă din nou după ce se termină.",
       "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
+      "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
       "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",

@@ -2484,6 +2484,7 @@
     "obsSound": {
       "live": "A service is live. Try again after it ends.",
       "switching": "The sound is being switched already. Wait a moment.",
+      "measuring": "The cameras are being measured. Change the sound once that ends.",
       "notConnected": "OBS isn't connected. Connect it, then try again.",
       "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
       "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",

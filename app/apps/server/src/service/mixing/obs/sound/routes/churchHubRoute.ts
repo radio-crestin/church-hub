@@ -11,7 +11,7 @@ import type { OutputTarget } from '../../../broadcast/types'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { mixingLogger } from '../../../logger'
 import { text } from '../../../planText/planText'
-import { muteOthers } from '../muteOthers'
+import { hearMix } from '../hearMix'
 import type { ObsSoundRoute } from '../types'
 
 /** How long OBS gets to start reading the feed: it tries again every second. */
@@ -24,6 +24,7 @@ function mixWriter(writer: BroadcastWriter) {
     applyBroadcastTracked({
       ...writer,
       groupId,
+      switchesObs: true,
       changes: [{ target: broadcastTarget(), param, value }],
     })
   return {
@@ -52,7 +53,7 @@ export const churchHubRoute: ObsSoundRoute = {
       if (config.output.target !== 'obs') feedsGone()
       await mix.sendTo('obs')
       if (await waitForMixFeed(HEARD_WITHIN_MS)) {
-        await muteOthers('church-hub')
+        await hearMix()
         return
       }
       throw new Error(`OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`)

@@ -111,9 +111,19 @@ export async function connectMixAndObs(
     if (setSince !== null) await mixingTool(then, 'obs_sound_put_back')
     await mixingTool(then, 'broadcast_output', { target: 'none' })
     await mixingTool(then, 'broadcast_enable', { enabled: false })
+    await forgetObsSound(then)
     await then.post('/api/livestream/obs/disconnect')
     await then.put('/api/livestream/obs/config', { data: saved })
   }
+}
+
+/** Whose sound OBS played is forgotten, as on a computer that never had one. */
+export async function forgetObsSound(
+  request: APIRequestContext,
+): Promise<void> {
+  const res = await request.delete('/api/settings/app_settings/obs_sound')
+  // 404: it was never set.
+  expect([200, 404], await res.text()).toContain(res.status())
 }
 
 /** OBS has on disk how it plays now, so it comes back like that from a crash or a power cut. */

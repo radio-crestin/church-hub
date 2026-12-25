@@ -1,5 +1,6 @@
 import { applyObsSound } from './applyObsSound'
 import { readObsSound } from './store/readObsSound'
+import { isConsoleConnected } from '../../broadcast/follow/isConsoleConnected'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { systemWriter } from '../../recordings/recorder/systemWriter'
 
@@ -19,7 +20,9 @@ export async function applyWaiting(now = Date.now()): Promise<void> {
     maybeLive()
     return
   }
-  const { waiting } = readObsSound()
+  const { waiting, failed } = readObsSound()
   if (!waiting || now - lastLive < CALM_MS) return
+  // The mixer is off, as after most services: the choice waits for it, once OBS had no sound straight from it either.
+  if (!isConsoleConnected() && (waiting === 'church-hub' || failed)) return
   await applyObsSound(waiting, systemWriter('OBS sound'))
 }

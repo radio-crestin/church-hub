@@ -15,6 +15,7 @@ import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
 import { userDelayMs } from '../inventory/userDelayMs'
 import { type ObsRequester, obsRequester } from '../obsRequester'
+import { isSwitchingObs } from '../sound/switchingObs'
 import { prepareTestScene } from '../sync/prepareTestScene'
 import { SYNC_PATTERN, TWO_SOUNDS_PATTERN } from '../sync/syncPattern'
 import type { MeasuredSound, ObsAudioInput, SyncRun } from '../types'
@@ -48,6 +49,11 @@ async function asFound(
 /** Sets the test up on OBS while holding it: its scene, its mutes, then it goes live. */
 async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
   const obs = obsRequester()
+  if (isSwitchingObs()) {
+    throw new MixingConflictError(
+      "OBS's sound is being switched: try again in a moment.",
+    )
+  }
   await recoverSyncTest(obs)
   const inventory = await readInventory(obs)
   if (inventory.recording) {

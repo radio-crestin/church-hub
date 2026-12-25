@@ -21,6 +21,8 @@ export interface FakeObsSync {
   inputs: FakeInput[]
   scenes: Map<string, FakeSceneItem[]>
   program: () => string
+  /** Puts a scene on program by hand. */
+  show: (scene: string) => void
   setStreaming: (active: boolean) => void
   /** How far OBS played each media source since it opened it, in ms (GetMediaInputStatus). */
   setMediaCursor: (cursor: () => number | null) => void
@@ -666,6 +668,10 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     inputs,
     scenes,
     program: () => program,
+    show: (scene) => {
+      program = scene
+      noteHeard()
+    },
     setStreaming: (active) => {
       streaming = active
       emit('StreamStateChanged', {
