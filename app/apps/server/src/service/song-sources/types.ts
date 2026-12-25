@@ -21,6 +21,11 @@ export interface SongSourceConfig {
   format: SongSourceFormat
   /** Where the catalog is downloaded from (through the server). */
   url: string
+  /**
+   * How many songs it had when this version was made: shown until the app
+   * checks it and counts them (SourceUpdate.songCount).
+   */
+  songCount?: number
   homepage?: string
   license?: string
   /** What anyone may do with its songs, for the app to tell in its language. */

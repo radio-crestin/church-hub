@@ -6,6 +6,7 @@ import {
 } from '../../sync/cloud/syncServiceRequest'
 import { DownloadError } from '../links/DownloadError'
 import { fetchLink } from '../links/fetchLink'
+import { listSongSources } from '../listSongSources'
 
 /** A listed shared library, as the catalog shows it. */
 export interface CatalogLibrary {
@@ -20,8 +21,9 @@ export interface CatalogLibrary {
 
 /**
  * The libraries other churches listed in the public catalog
- * (`libraries/catalog.json`, read straight from the bucket); this church's
- * own shares are left out. Empty before anyone lists one.
+ * (`libraries/catalog.json`, read straight from the bucket). Left out: this
+ * church's own shares, and what the app has as a source already (Church
+ * Hub's are listed there too). Empty before anyone lists one.
  */
 export async function readCatalog(): Promise<CatalogLibrary[]> {
   const located = await syncServiceRequest<{ catalogUrl: string }>(
@@ -45,9 +47,15 @@ export async function readCatalog(): Promise<CatalogLibrary[]> {
     libraries?: Omit<CatalogLibrary, 'manifestUrl'>[]
   }
   if (catalog.format !== 'church-hub-library-catalog') return []
-  const own = new Set(listShares().map((share) => share.sourceId))
+  const known = new Set([
+    ...listShares().map((share) => share.sourceId),
+    ...listSongSources().flatMap(({ id, replaces }) => [
+      id,
+      ...(replaces ?? []),
+    ]),
+  ])
   return (catalog.libraries ?? [])
-    .filter((library) => !own.has(library.sourceId))
+    .filter((library) => !known.has(library.sourceId))
     .map((library) => ({
       ...library,
       manifestUrl: new URL(
