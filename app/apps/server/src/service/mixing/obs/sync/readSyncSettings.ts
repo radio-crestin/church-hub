@@ -43,6 +43,8 @@ export async function readSyncSettings(
       name: inputName,
       offsetMs: inputAudioSyncOffset,
       ...(mixers && { delayMs: await soundDelay(obs, inputName) }),
+      ...(held?.unsure !== undefined &&
+        held.setMs === inputAudioSyncOffset && { unsure: held.unsure }),
     }
   }
   const [audio, other, cameras] = await Promise.all([

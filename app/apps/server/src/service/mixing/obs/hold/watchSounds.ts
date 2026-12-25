@@ -1,12 +1,13 @@
-import { type CardLook, noteCard } from './cardClock'
+import type { CardLook } from './cardClock'
 import { estimateMix } from './estimateMix'
 import { holdSounds } from './holdSounds'
 import { noteObsStart } from './inputOpened'
 import { mixOutput } from './mixOutput'
-import { makeSure, noteStall } from './surePlace'
-import { stopCardWatch, watchCard } from './watchCard'
+import { openLeftClosed } from './reopenInput'
+import { seeCard } from './seeCard'
+import { makeSure } from './surePlace'
+import { stopCardWatch } from './watchCard'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
-import type { OutputStatus } from '../../broadcast/types'
 import { mixingLogger } from '../../logger'
 import { readAudioState } from '../inventory/readAudioState'
 import { obsRequester } from '../obsRequester'
@@ -24,10 +25,6 @@ const SETTLES_MS = 2_500
 let timer: ReturnType<typeof setInterval> | null = null
 let settling: ReturnType<typeof setTimeout> | null = null
 
-/** What the mix's own feed says of the card's clock. */
-const mixLook = ({ cardAheadMs }: OutputStatus): CardLook | null =>
-  cardAheadMs === null ? null : { run: 'mix', aheadMs: cardAheadMs }
-
 /** A test's: a time past the wait after a service, and how late the card's sound came. */
 interface LookAs {
   now?: number
@@ -42,10 +39,7 @@ export async function look({
   await settleObsSound(now)
   try {
     const output = await mixOutput()
-    if (output) await stopCardWatch()
-    const card = output ? mixLook(output) : await watchCard()
-    noteCard(card)
-    noteStall(card?.lateMs === undefined ? null : (lateMs ?? card.lateMs))
+    const card = await seeCard({ output, lateMs })
     await makeSure(obsRequester(), now)
     if (output?.feed.state === 'connected' && !isSyncTestRunning()) {
       await estimateMix(obsRequester())
@@ -74,6 +68,11 @@ export function watchSounds(connected: boolean): void {
   newObsConnection()
   noteObsStart(obsRequester()).catch((error: unknown) =>
     mixingLogger.debug('OBS sound: OBS did not say how long it runs', {
+      error: String(error),
+    }),
+  )
+  openLeftClosed(obsRequester()).catch((error: unknown) =>
+    mixingLogger.warn('OBS sound: an input may be without its sound card', {
       error: String(error),
     }),
   )

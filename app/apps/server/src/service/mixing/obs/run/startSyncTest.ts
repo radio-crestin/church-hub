@@ -10,6 +10,7 @@ import { scheduleSync } from './syncTimer'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { reopenInput } from '../hold/reopenInput'
+import { seeCard } from '../hold/seeCard'
 import { soundDelay } from '../hold/soundDelay'
 import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
@@ -77,11 +78,14 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
   )
   const audio = await pickMixerAudio(obs, inventory, options.audioInput)
   const other = pickOtherSound(inventory, audio)
+  const straight = [audio, other].filter(
+    (sound) => sound?.looksLikeMixer && sound.name !== OBS_FEED,
+  )
+  // Whether the computer stalls from here on, and not before.
+  if (straight.length > 0) await seeCard({ testing: true })
   // Measured where OBS plays the card's sound from the start, and nobody hears the gap.
-  for (const sound of inventory.streaming ? [] : [audio, other]) {
-    if (sound?.looksLikeMixer && sound.name !== OBS_FEED) {
-      await reopenInput(obs, sound.name)
-    }
+  for (const sound of inventory.streaming ? [] : straight) {
+    if (sound) await reopenInput(obs, sound.name)
   }
   const restore = await prepareTestScene(
     obs,

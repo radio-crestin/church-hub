@@ -377,7 +377,7 @@ export const mixingChangesPaths = {
                     type: 'object',
                     nullable: true,
                     description:
-                      "The mixer's sound card's clock, by whoever counts it now: the mix's feed (`mix`), or a watch of the card while OBS plays it by itself (`watch <n>`).",
+                      "The mixer's sound card's clock, by whoever counts it now: the mix's feed (`mix`), or a watch of the card once OBS's own input for it is kept in sync (`watch <n>`).",
                     properties: {
                       run: { type: 'string' },
                       aheadMs: { type: 'number' },

@@ -517,6 +517,8 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
           inputSettings: input(data).settings,
           inputKind: input(data).inputKind,
         }
+      case 'GetInputDefaultSettings':
+        return { defaultInputSettings: { device_id: 'default' } }
       case 'GetInputMute': {
         const found = input(data)
         if (!found.audio)

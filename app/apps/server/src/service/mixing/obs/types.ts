@@ -126,6 +126,11 @@ export interface SoundOffset {
    * then. Left out for a sound that isn't the mixer's.
    */
   delayMs?: number | null
+  /**
+   * When it was measured, epoch ms, on a computer that had stalled: right only until OBS opens its card again
+   * (hold/surePlace.ts).
+   */
+  unsure?: number
 }
 
 /** A sound Church Hub keeps in sync (holdSounds). */
@@ -136,8 +141,6 @@ export interface HeldSound extends SoundOffset {
   setMs: number
   /** Worked out from the mixer's other sound, not measured. */
   estimated?: true
-  /** Lined up on a computer that had stalled: right only until OBS opens its card again (hold/surePlace.ts). */
-  unsure?: true
 }
 
 /** The mixer audio's sync offset and each camera's Render Delay in OBS. */
@@ -200,6 +203,8 @@ export interface MeasuredSound {
   name: string
   syncOffsetMs: number
   delayMs?: number | null
+  /** The computer stalled before the test ended, at this time (`SoundOffset`'s). */
+  unsure?: number
 }
 
 export interface SyncRun {

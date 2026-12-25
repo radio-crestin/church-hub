@@ -14,13 +14,13 @@ const SAME_MS = 10 * 60_000
 
 async function hold(sound: HeldSound): Promise<void> {
   const obs = obsRequester()
-  const now = await readAudioState(obs, sound.name)
-  // Moved by hand in OBS since: it is the user's.
-  if (now?.syncOffsetMs !== sound.setMs) return
   if (sound.delayMs === undefined) return
   const delayMs = await soundDelay(obs, sound.name)
   // Not known now (OBS doesn't play it): its offset stays, for when it is heard again.
   if (delayMs === null) return
+  // Read last, as the delay may take seconds: moved by hand in OBS since, it is the user's.
+  const now = await readAudioState(obs, sound.name)
+  if (now?.syncOffsetMs !== sound.setMs) return
   if (sound.delayMs === null) {
     if (Date.now() - sound.at > SAME_MS) return
     sound.delayMs = await soundDelay(obs, sound.name, sound.at)

@@ -27,7 +27,7 @@ export async function placeSound(
   const set = same ? then : now
   await setAudioOffset(obs, name, set.offsetMs)
   return {
-    name,
+    ...sound,
     offsetMs: set.offsetMs,
     ...(sound.delayMs !== undefined && { delayMs: set.delayMs }),
   }

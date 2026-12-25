@@ -1,9 +1,7 @@
 import type { CardLook } from './cardClock'
 import { audioRequest } from '../../audio/audioSidecarClient'
 import { broadcastDevice } from '../../broadcast/engine/broadcastDevice'
-import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { mixingLogger } from '../../logger'
-import { syncState } from '../run/syncState'
 
 /** A card that couldn't be opened is left alone this long. */
 const AGAIN_MS = 5 * 60_000
@@ -18,14 +16,10 @@ export async function stopCardWatch(): Promise<void> {
 }
 
 /**
- * The mixer's card's clock while OBS plays the card by itself, with no mix of Church Hub's to say it: the audio
- * process listens to the card too, and gives it up to whoever needs it. Null when no such sound is kept in sync.
+ * The mixer's card's clock, for an OBS that plays the card by itself: the audio process listens to the card too, beside
+ * the mix, and gives it up to whoever needs it. Null when it can't, and for its first seconds.
  */
 export async function watchCard(): Promise<CardLook | null> {
-  if (!syncState().sounds?.some(({ name }) => name !== OBS_FEED)) {
-    await stopCardWatch()
-    return null
-  }
   if (Date.now() < notBefore) return null
   try {
     const { run, aheadMs, lateMs } = await audioRequest<{

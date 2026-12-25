@@ -1,5 +1,4 @@
 import { saveSyncState, syncState } from './syncState'
-import { stalled } from '../hold/surePlace'
 import type {
   AppliedSettings,
   HeldSound,
@@ -15,7 +14,6 @@ const linedUp = ({ audio, other }: AppliedSettings): HeldSound[] =>
       ...sound,
       at: Date.now(),
       setMs: sound.offsetMs,
-      ...(stalled(sound.name) && { unsure: true as const }),
     }))
 
 /**

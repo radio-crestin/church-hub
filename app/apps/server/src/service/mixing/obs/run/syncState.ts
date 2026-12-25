@@ -17,6 +17,8 @@ export interface SyncState {
   cardPpm?: number
   /** When OBS opened an input that was made, or got another device, while OBS ran (epoch ms). */
   inputsOpened?: Record<string, number>
+  /** The card of an input OBS has closed for a moment (hold/reopenInput.ts). */
+  closed?: Record<string, string>
 }
 
 export const ACTIVE_STATUSES: RunStatus[] = [

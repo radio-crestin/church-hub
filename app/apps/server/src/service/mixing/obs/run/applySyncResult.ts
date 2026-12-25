@@ -43,6 +43,7 @@ const planned = (
   name,
   offsetMs: toMs,
   ...(heard?.delayMs !== undefined && { delayMs: heard.delayMs }),
+  ...(heard?.unsure !== undefined && { unsure: heard.unsure }),
 })
 
 /**
