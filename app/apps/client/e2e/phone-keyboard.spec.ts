@@ -177,6 +177,23 @@ for (const [where, setKeyboard] of Object.entries(KEYBOARDS)) {
     await page.context().close()
   })
 
+  test(`in ${where} the bars don't flash back before a keyboard that opens slowly`, async ({
+    browser,
+  }) => {
+    const page = await openChat(browser)
+    await page.getByTestId('chat-input').tap()
+    await expectBars(page, false)
+    // As long as a phone's keyboard took on its first tap.
+    const cameBack = page
+      .getByTestId('mobile-tab-bar')
+      .waitFor({ timeout: 2000 })
+    await expect(cameBack).rejects.toThrow('Timeout')
+    await setKeyboard(page, KEYBOARD_PX)
+    await expectBars(page, false)
+    await expectBoxAbove(page, PHONE.height - KEYBOARD_PX)
+    await page.context().close()
+  })
+
   test(`in ${where} a keyboard that comes late hides the bars too`, async ({
     browser,
   }) => {

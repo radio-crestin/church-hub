@@ -10,8 +10,12 @@ const ZOOMED_IN = 1.01
 const SMALLEST_KEYBOARD_PX = 80
 /** A window this much shorter while typing lost its room to a keyboard, not to a browser's toolbar. */
 const SMALLEST_RESIZE_PX = 150
-/** How long a tap on a field waits for its keyboard: with a real one attached none comes. */
-const KEYBOARD_WAIT_MS = 1000
+/**
+ * How long a tap on a field waits for its keyboard: with a real one attached
+ * none comes. The first one after a phone starts can take over a second, and
+ * the bars must not flash back before it.
+ */
+const KEYBOARD_WAIT_MS = 3000
 /** A scroll with no event for this long has ended (iOS has no `scrollend` before 26.2). */
 const SCROLL_REST_MS = 100
 
