@@ -36,6 +36,7 @@ import {
   useCanSeeScreen,
   useClearTemporaryContent,
   useNavigateTemporary,
+  useOpenOnScreenItem,
   usePresentationState,
   usePresentTemporarySong,
 } from '~/features/presentation'
@@ -124,15 +125,12 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PageHeader } from '~/ui/page'
-import {
-  PHONE_PRIMARY_ACTION,
-  PHONE_PRIMARY_LABEL,
-} from '~/ui/page/phonePrimaryAction'
 import { useToast } from '~/ui/toast'
 
 interface SongSearchParams {
@@ -883,7 +881,14 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // Another song on the screen: the header offers the way to it.
   const songOnScreen = getSongOnScreen(presentationState)
   const otherSongOnScreen =
-    songOnScreen && songOnScreen.songId !== numericId ? songOnScreen : null
+    songOnScreen && songOnScreen.songId !== numericId
+      ? {
+          itemLabel: songOnScreen.title,
+          onOpen: () => openOtherSong(songOnScreen.songId),
+          testId: 'song-open-on-screen',
+        }
+      : null
+  const openOnScreenItem = useOpenOnScreenItem(otherSongOnScreen)
 
   /**
    * "Vezi si versete" is on and a verse row was clicked — jump into the Bible
@@ -1203,6 +1208,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
+    ...(isPhone ? openOnScreenItem : []),
     // A phone's title line has room for the bookmark only: adding to a
     // program and setting the key open from here.
     ...(isPhone && canAddToProgram
@@ -1347,27 +1353,26 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             destination={backDestination}
             onClick={handleGoBack}
             escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
-            compactOnPhone
             testId="song-back"
           />
         }
         title={song.title}
-        oneLineOnPhone
         meta={
           hasSongFacts && (
-            <>
+            // On a phone the first fact's text starts under the title's.
+            <div className="-ml-1.5 flex items-center md:contents">
               {song.category?.name && (
                 <button
                   type="button"
                   onClick={handleOpenCategoryDialog}
                   disabled={!canEditSong}
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint max-md:min-w-0"
                   data-tooltip={
                     canEditSong ? t('categoryDialog.title') : undefined
                   }
                 >
-                  <Tag className="w-3 h-3" />
-                  {song.category.name}
+                  <Tag className="w-3 h-3 shrink-0" />
+                  <span className="max-md:truncate">{song.category.name}</span>
                 </button>
               )}
               {song.presentationCount !== undefined &&
@@ -1376,7 +1381,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                     type="button"
                     onClick={() => setShowResetCountConfirm(true)}
                     disabled={!canEditSong}
-                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums shrink-0"
                     data-tooltip={
                       canEditSong ? t('resetCountDialog.title') : undefined
                     }
@@ -1391,25 +1396,21 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                   onClick={handleOpenKeyLineDialog}
                   disabled={!canSetKey}
                   data-testid="song-key-button"
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key shrink-0"
                   data-tooltip={canSetKey ? t('actions.setKeyLine') : undefined}
                 >
                   <Music2 className="w-3 h-3" />
                   {song.keyLine}
                 </button>
               )}
-            </>
+            </div>
           )
         }
         // The in-service actions, then the menu — see actionMenuItems.
         actions={
           <>
-            {otherSongOnScreen && (
-              <OpenOnScreenButton
-                itemLabel={otherSongOnScreen.title}
-                onOpen={() => openOtherSong(otherSongOnScreen.songId)}
-                testId="song-open-on-screen"
-              />
+            {otherSongOnScreen && !isPhone && (
+              <OpenOnScreenButton {...otherSongOnScreen} />
             )}
             <HeaderBookmarkButton
               isBookmarked={isBookmarked}
@@ -1458,10 +1459,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 onClick={handleEdit}
                 data-testid="song-edit"
                 data-tooltip={t('actionsMenu.editDescription')}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${PHONE_PRIMARY_ACTION}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <Pencil size={16} strokeWidth={1.5} className="shrink-0" />
-                <span className={PHONE_PRIMARY_LABEL}>{t('preview.edit')}</span>
+                <span className={PHONE_BAR_LABEL}>{t('preview.edit')}</span>
               </button>
             )}
           </>

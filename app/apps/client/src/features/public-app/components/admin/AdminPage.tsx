@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { EmptyState, Page, PageHeader } from '~/ui/page'
 import { AdminChurchList } from './AdminChurchList'
 import { SharedLibraryList } from './SharedLibraryList'
@@ -78,7 +79,7 @@ export function AdminPage() {
               className="flex h-8 items-center gap-2 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus max-md:min-h-11"
               data-testid="admin-panel-link"
             >
-              {t('admin.panel')}
+              <span className={PHONE_BAR_LABEL}>{t('admin.panel')}</span>
               <ExternalLink strokeWidth={1.5} className="h-4 w-4" />
             </a>
           )

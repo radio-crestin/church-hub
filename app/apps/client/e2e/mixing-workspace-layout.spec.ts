@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { openActionsMenu } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
 import { openMixingView } from './helpers/open-mixing-view'
@@ -330,10 +331,6 @@ test.describe('Mixing: the panes as a workspace', () => {
       await page.goto('/mixing?view=mixer')
       const desk = page.getByTestId('mixing-desk')
       await expect(desk).toBeVisible()
-      const toggles = page
-        .getByTestId('mixing-section-toggles')
-        .getByRole('button')
-      await expect(toggles).toHaveText(['', '', '', '', '', ''])
       const isPhone = screen.width < 1024
       const sections = [
         ['mixing-bar-toggle-muteGroups', 'mixing-mute-groups'],
@@ -344,23 +341,47 @@ test.describe('Mixing: the panes as a workspace', () => {
         ]),
       ] as [string, string][]
 
+      // A computer has them as icons in the bar; a phone's top bar, by name
+      // under its ⋯, which closes with each choice.
+      const isOn = isPhone ? 'aria-checked' : 'aria-pressed'
+      const toggles = isPhone
+        ? page.getByRole('menuitemcheckbox')
+        : page.getByTestId('mixing-section-toggles').getByRole('button')
+      const openToggles = async () => {
+        if (isPhone) await openActionsMenu(page, 'mixing-actions-menu')
+        await expect(toggles).toHaveCount(sections.length)
+      }
+      const press = async (toggle: string) => {
+        await openToggles()
+        await page.getByTestId(toggle).click()
+      }
+      await openToggles()
+      await expect(toggles).toHaveText(
+        isPhone
+          ? ['Mute groups', 'Spill', 'Browser', 'Detail', 'Changes', 'Agent']
+          : ['', '', '', '', '', ''],
+      )
+      const hidden: string[] = []
+      for (const [toggle] of sections) {
+        const on = await page.getByTestId(toggle).getAttribute(isOn)
+        if (on === 'false') hidden.push(toggle)
+      }
+      if (isPhone) await page.keyboard.press('Escape')
+
       // Taller, or (its strips at their least height, on a phone) higher up.
       const deskRoom = async () => {
         const box = await desk.boundingBox()
         return box ? box.height - box.y : 0
       }
       for (const [toggle, section] of sections) {
-        const button = page.getByTestId(toggle)
-        if ((await button.getAttribute('aria-pressed')) === 'false') {
-          await button.click()
-        }
+        if (hidden.includes(toggle)) await press(toggle)
         await expect(page.getByTestId(section)).toBeVisible()
       }
       if (isPhone) await page.getByTestId('workspace-tab-view').click()
       const before = await deskRoom()
 
       for (const [toggle, section] of sections) {
-        await page.getByTestId(toggle).click()
+        await press(toggle)
         await expect(page.getByTestId(section)).toHaveCount(0)
       }
       // Only the channels are left, and they take the space.
@@ -372,13 +393,12 @@ test.describe('Mixing: the panes as a workspace', () => {
       await page.goto('/songs')
       await page.goto('/mixing?view=mixer')
       await expect(desk).toBeVisible()
+      await openToggles()
       for (const [toggle, section] of sections) {
-        await expect(page.getByTestId(toggle)).toHaveAttribute(
-          'aria-pressed',
-          'false',
-        )
+        await expect(page.getByTestId(toggle)).toHaveAttribute(isOn, 'false')
         await expect(page.getByTestId(section)).toHaveCount(0)
       }
+      if (isPhone) await page.keyboard.press('Escape')
       const since = await lastChangeId(request)
       const mute = page.getByTestId('mixing-strip-ch/03-mute')
       const was = (await mute.getAttribute('aria-pressed')) ?? ''
@@ -389,7 +409,7 @@ test.describe('Mixing: the panes as a workspace', () => {
       await expect(mute).toHaveAttribute('aria-pressed', was)
 
       for (const [toggle, section] of sections) {
-        await page.getByTestId(toggle).click()
+        await press(toggle)
         await expect(page.getByTestId(section)).toBeVisible()
       }
     })

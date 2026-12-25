@@ -1,8 +1,8 @@
-import { History, PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import { BarIconButton } from './BarIconButton'
+import { PANE_ICONS, PANES } from './barIcons'
 import { PANE_KEYS } from './paneKeys'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
 import type { MixingPane } from '../../types'
@@ -12,21 +12,13 @@ interface PaneTogglesProps {
   onToggle: (pane: MixingPane, show: boolean) => void
 }
 
-const ICONS = {
-  browser: PanelLeft,
-  detail: PanelBottom,
-  changes: History,
-  agent: PanelRight,
-}
-const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
-
 /** Show or hide the browser, the Detail, Changes and agent panes. */
 export function PaneToggles({ layout, onToggle }: PaneTogglesProps) {
   const { t } = useTranslation('mixing')
   return (
     <>
       {PANES.map((pane) => {
-        const Icon = ICONS[pane]
+        const Icon = PANE_ICONS[pane]
         return (
           <BarIconButton
             key={pane}

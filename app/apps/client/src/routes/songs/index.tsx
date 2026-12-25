@@ -17,6 +17,7 @@ import {
 } from '~/features/navigation'
 import {
   OpenOnScreenButton,
+  useOpenOnScreenItem,
   usePresentationState,
 } from '~/features/presentation'
 import {
@@ -35,6 +36,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { useSongsPhoneMenu } from '~/features/songs/hooks/useSongsPhoneMenu'
 import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
@@ -44,7 +46,9 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PermissionGate, useHasPermission } from '~/ui/PermissionGate'
@@ -440,6 +444,22 @@ function SongsPage() {
   ]
 
   const editLayoutAction = useEditLayoutAction('songs-list')
+  const isPhone = useIsPhone()
+  const onScreen = songOnScreen && {
+    itemLabel: songOnScreen.title,
+    onOpen: () => handleScheduleSongClick(songOnScreen.songId),
+    testId: 'songs-open-on-screen',
+  }
+  const phoneMenuItems = [
+    ...useOpenOnScreenItem(onScreen),
+    ...useSongsPhoneMenu(),
+  ]
+  const menuItems = isPhone
+    ? phoneMenuItems
+    : // Panels only form movable columns on a large screen.
+      isLargeScreen
+      ? [editLayoutAction]
+      : []
 
   return (
     <PagePermissionGuard permission="songs.view">
@@ -448,13 +468,7 @@ function SongsPage() {
           title={t('title')}
           actions={
             <>
-              {songOnScreen && (
-                <OpenOnScreenButton
-                  itemLabel={songOnScreen.title}
-                  onOpen={() => handleScheduleSongClick(songOnScreen.songId)}
-                  testId="songs-open-on-screen"
-                />
-              )}
+              {onScreen && !isPhone && <OpenOnScreenButton {...onScreen} />}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.
@@ -476,17 +490,15 @@ function SongsPage() {
                     })
                   }
                   aria-label={t('actions.create')}
+                  data-testid="songs-add"
                   className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
                 >
                   <Plus className="w-4 h-4" strokeWidth={1.5} />
-                  <span className="hidden sm:inline">
-                    {t('actions.create')}
-                  </span>
+                  <span className={PHONE_BAR_LABEL}>{t('actions.create')}</span>
                 </button>
               </PermissionGate>
-              {/* Panels only form movable columns on a large screen. */}
               <ActionMenu
-                items={isLargeScreen ? [editLayoutAction] : []}
+                items={menuItems}
                 label={tCommon('actionsMenu.trigger')}
                 testId="songs-actions-menu"
               />

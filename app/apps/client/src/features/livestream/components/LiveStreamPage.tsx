@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
 import { PageHeader } from '~/ui/page'
 import { BroadcastInfo } from './BroadcastInfo'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
+import { LivestreamPhoneMenu } from './guide/LivestreamPhoneMenu'
 import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
@@ -13,6 +15,7 @@ import { useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
   const { t } = useTranslation('livestream')
+  const isPhone = useIsPhone()
 
   // A camera stream has no OBS, so no scenes to switch.
   const { config } = useStreamSourceConfig()
@@ -27,7 +30,7 @@ export function LiveStreamPage() {
         actions={
           <>
             <StreamControls />
-            <LivestreamGuideButton />
+            {isPhone ? <LivestreamPhoneMenu /> : <LivestreamGuideButton />}
           </>
         }
       />
