@@ -8,7 +8,7 @@ import { handleSelectKey, type KeySource } from './handleSelectKey'
 import { itemId, SelectListBox } from './SelectListBox'
 import { SelectSearchBox } from './SelectSearchBox'
 import { SelectSurface } from './SelectSurface'
-import { SelectTrigger } from './SelectTrigger'
+import { type SelectSize, SelectTrigger } from './SelectTrigger'
 import type { SelectOption, SelectValue } from './selectTypes'
 import { useSelectList } from './useSelectList'
 
@@ -29,7 +29,7 @@ export interface SelectProps<T extends SelectValue> {
   /** Show the search box. Defaults to on past seven options. */
   searchable?: boolean
   /** `lg` is a 44px trigger, for a control a page is built around. */
-  size?: 'lg' | 'md' | 'sm'
+  size?: SelectSize
   className?: string
   /** Offers an × on the trigger that empties the choice. */
   onClear?: () => void

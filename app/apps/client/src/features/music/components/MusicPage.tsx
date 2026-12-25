@@ -6,6 +6,7 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { Page, PageHeader } from '~/ui/page'
 import { AddFolderButton } from './AddFolderButton'
@@ -188,8 +189,8 @@ export function MusicPage() {
               className="shrink-0"
               data-testid="music-new-playlist"
             >
-              <ListMusic className="h-4 w-4 sm:mr-2" strokeWidth={1.5} />
-              <span className="hidden sm:inline">{t('playlist.new')}</span>
+              <ListMusic className="h-4 w-4 md:mr-2" strokeWidth={1.5} />
+              <span className={PHONE_BAR_LABEL}>{t('playlist.new')}</span>
             </Button>
             <AddFolderButton />
             {/* Panels only form movable columns on a large screen. */}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { isTauri } from '~/utils/isTauri'
 import { pickPath } from '~/utils/pickPath'
 import { useAddFolder } from '../hooks'
@@ -46,11 +47,11 @@ export function AddFolderButton() {
       className="shrink-0"
     >
       {isLoading ? (
-        <Loader2 className="h-4 w-4 animate-spin sm:mr-2" />
+        <Loader2 className="h-4 w-4 animate-spin md:mr-2" />
       ) : (
-        <FolderPlus className="h-4 w-4 sm:mr-2" />
+        <FolderPlus className="h-4 w-4 md:mr-2" />
       )}
-      <span className="hidden sm:inline">{t('folders.add')}</span>
+      <span className={PHONE_BAR_LABEL}>{t('folders.add')}</span>
     </Button>
   )
 }

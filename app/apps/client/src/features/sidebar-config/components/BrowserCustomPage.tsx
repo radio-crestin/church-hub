@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { getIconComponent } from '../hooks/useResolvedSidebarItems'
 import type { CustomPageMenuItem } from '../types'
@@ -68,7 +69,9 @@ export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
             className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >
             <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-            {t('sections.sidebar.newTab.openInTab')}
+            <span className={PHONE_BAR_LABEL}>
+              {t('sections.sidebar.newTab.openInTab')}
+            </span>
           </button>
         }
       />

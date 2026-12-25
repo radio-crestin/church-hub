@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { AlertModal, ConfirmModal } from '~/ui/modal'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast/useToast'
@@ -104,7 +105,7 @@ export function TemplatesPage() {
               }}
             >
               <Plus size={16} strokeWidth={1.5} />
-              {t('templates.page.new')}
+              <span className={PHONE_BAR_LABEL}>{t('templates.page.new')}</span>
             </Button>
           )
         }

@@ -8,6 +8,8 @@ import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
+import { FullWindowPage } from '~/ui/layout/FullWindowPage'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
@@ -207,7 +209,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Full-screen editor mode
   if (editingScreenId && editingScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-app">
+      <FullWindowPage>
         <ScreenEditor
           screen={editingScreen}
           initialContentType={editingContentType}
@@ -223,7 +225,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />
-      </div>
+      </FullWindowPage>
     )
   }
 
@@ -239,7 +241,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
             className="gap-2"
           >
             <Plus size={16} strokeWidth={1.5} />
-            {t('settings:sections.screens.addScreen')}
+            <span className={PHONE_BAR_LABEL}>
+              {t('settings:sections.screens.addScreen')}
+            </span>
           </Button>
         }
       />
