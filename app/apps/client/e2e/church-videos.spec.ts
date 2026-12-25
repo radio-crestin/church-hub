@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   expect as baseExpect,
   type FrameLocator,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -83,6 +84,13 @@ const videoState = (page: Watching) =>
       width: video.videoWidth,
       paused: video.paused,
     }))
+
+/** Where something on the page is, to reach it with a mouse or a finger. */
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('not on the page')
+  return box
+}
 
 /** The picture is really playing: decoded, and its time goes on. */
 async function expectPlaying(page: Watching): Promise<void> {
@@ -369,8 +377,8 @@ test('the recording plays from its start, on a phone too', async ({
     'data-playing',
     'true',
   )
-  const bar = await seekBar.boundingBox()
-  if (!bar) throw new Error('a tap brought no seek bar')
+  await expect(seekBar).toBeVisible({ timeout: CONTROLS_HIDE_MS })
+  const bar = await boxOf(seekBar)
   const y = bar.y + bar.height / 2
   const { time: before } = await videoState(phone)
   const finger = await dragFinger(
@@ -385,6 +393,7 @@ test('the recording plays from its start, on a phone too', async ({
   await expect
     .poll(async () => (await videoState(phone)).time)
     .toBeLessThan(before)
+  await expect(seekBar).toHaveValue('0', { timeout: CONTROLS_HIDE_MS })
   await expect(seekBar).toHaveCount(0)
 
   const overflow = await phone.evaluate(
@@ -424,6 +433,30 @@ test('another website shows the video with the copied code, and only the embed',
     const embed = page.frameLocator('iframe:not(#page)')
     await play(embed)
     await expectPlaying(embed)
+
+    // Dragged back to its start with a mouse, from the bar's second step (3 s)
+    // and held until its third (8 s): the browser then reports the slider
+    // once more after the drag. The video still goes to its start, and
+    // pausing leaves it there.
+    const player = embed.getByTestId('video-player')
+    const seekBar = embed.getByTestId('player-seek')
+    const playedTo = (seconds: number) =>
+      expect
+        .poll(async () => (await videoState(embed)).time, { intervals: [100] })
+        .toBeGreaterThan(seconds)
+    await playedTo(3)
+    await player.hover({ position: { x: 60, y: 40 } })
+    const bar = await boxOf(seekBar)
+    const y = bar.y + bar.height / 2
+    await page.mouse.move(bar.x + bar.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(bar.x + 2, y, { steps: 10 })
+    await playedTo(8)
+    await page.mouse.up()
+    await embed.getByTestId('player-play').click()
+    await expect(player).toHaveAttribute('data-playing', 'false')
+    expect((await videoState(embed)).time).toBeLessThan(3)
+
     await expect(
       page.frameLocator('#page').getByTestId('watch-page'),
     ).toHaveCount(0)
