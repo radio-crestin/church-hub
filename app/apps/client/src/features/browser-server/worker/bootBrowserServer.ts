@@ -33,6 +33,7 @@ import {
 } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { setFirstReadApply } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { startSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
+import { updateDeviceName } from '../../../../../server/src/service/sync/syncStateStore'
 import { setBootReady } from '../../../../../server/src/utils/bootState'
 
 /**
@@ -139,6 +140,10 @@ export async function bootBrowserServer(
   }
 
   rebuildStaleSearchIndexes()
+  // A browser has no hostname: its versions are told by whose they are.
+  if (start.mode === 'church' && start.church.account) {
+    updateDeviceName(start.church.account.user.name)
+  }
   // A church's slide outlives a reload: the live stream brings it up to date.
   if (start.mode === 'church') stopStalePresentation()
   // A guest's stops with a new start, not when a tab takes the server over.
