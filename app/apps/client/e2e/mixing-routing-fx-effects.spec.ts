@@ -17,6 +17,8 @@ import { setAppLanguage } from './helpers/app-language'
 test.describe.configure({ mode: 'serial' })
 
 let emulator: Xr18Emulator
+/** When the console took Church Hub's own choice of Mode M. */
+let choseModeAt = 0
 
 /** The slot's effect and its settings as the console holds them (scene tokens). */
 const fxType = (slot: number) => emulator.mixer.scene.get(`/fx/${slot}`)?.[0]
@@ -30,6 +32,12 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     // Piano inserts effect 1 (Fx1A).
     emulator.mixer.send('/ch/03/insert/on', 1)
     emulator.mixer.send('/ch/03/insert/fxslot', 1)
+    // The console's own moves are logged only while someone watches (CH-259).
+    // From before it connects: what is found changed when watching begins
+    // would mix with the moves made here.
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-fx', seconds: 600 },
+    })
     const res = await request.post('/api/mixing/connect', {
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
@@ -37,6 +45,9 @@ test.describe('Mixing: Routing & FX › Effects', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-fx', seconds: 0 },
+    })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })
@@ -85,6 +96,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await expect(mode).toHaveValue('X')
     await mode.selectOption('M')
     await expect.poll(() => fxPar(3, 3)).toBe('M')
+    choseModeAt = Date.now()
     await expect(mode).toHaveValue('M')
 
     // Changes names it as the delay does, in its words: Mode, X → M.
@@ -101,12 +113,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
 
   test("logs a choice another app makes on the console in the effect's words", async ({
     page,
-    request,
   }) => {
-    // The console's own moves are logged only while someone watches (CH-259).
-    await request.post('/api/mixing/watch', {
-      data: { holder: 'e2e-fx', seconds: 600 },
-    })
     const otherApp = new OscClient('127.0.0.1', emulator.port)
     await otherApp.bind()
     try {
@@ -116,31 +123,22 @@ test.describe('Mixing: Routing & FX › Effects', () => {
         'select[data-testid="mixing-detail-fx:3-par-03"]',
       )
       await expect(mode).toHaveValue('M')
-      const changes = page.getByTestId('mixing-pane-changes')
-      // X AIR Edit picks the delay's first mode, ST, by its index (from M,
-      // index 2). A report within a second of Church Hub's own write of M
-      // is that write's echo (OwnWrites), so the move is made again until
-      // the log shows it. Made again, it is two moves in a row, which the log
-      // gathers in one row that opens.
-      const gathered = changes
-        .getByTestId('mixing-change-group-toggle')
-        .filter({ hasText: 'Effect 3' })
-      await expect(async () => {
-        otherApp.send('/fx/3/par/03', 2)
-        otherApp.send('/fx/3/par/03', 0)
-        await expect(changes).toContainText(/M → ST|changes on Effect 3/, {
-          timeout: 1_000,
-        })
-        const listed = await changes.getByText('M → ST').count()
-        if (!listed) await gathered.first().click({ timeout: 1_000 })
-        await expect(changes).toContainText('M → ST', { timeout: 1_000 })
-      }).toPass({ timeout: 10_000 })
+      // For a second after Church Hub's own write of M, what the console
+      // reports of it is that write's echo (OwnWrites).
+      await expect
+        .poll(() => Date.now() - choseModeAt, { intervals: [100] })
+        .toBeGreaterThan(2_000)
+      // X AIR Edit picks the delay's first mode, ST, by its index.
+      otherApp.send('/fx/3/par/03', 0)
+      await expect(
+        page
+          .getByTestId('mixing-pane-changes')
+          .getByTestId('mixing-change-group')
+          .first(),
+      ).toContainText('Mode M → ST')
       await expect(mode).toHaveValue('ST')
     } finally {
       otherApp.close()
-      await request.post('/api/mixing/watch', {
-        data: { holder: 'e2e-fx', seconds: 0 },
-      })
     }
   })
 
