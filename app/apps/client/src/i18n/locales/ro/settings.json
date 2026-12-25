@@ -796,7 +796,7 @@
       },
       "phonePage": {
         "title": "{{page}} se deschide în browser",
-        "hint": "Site-ul nu se poate afișa în alte aplicații. Deschide-l în browserul telefonului.",
+        "hint": "Site-ul nu se poate afișa în alte aplicații. Folosește browserul telefonului.",
         "unreachable": "{{page}} nu s-a putut deschide",
         "unreachableHint": "Verifică internetul și adresa paginii, apoi încearcă din nou."
       },
