@@ -43,6 +43,7 @@ import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
+import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
@@ -8169,6 +8170,14 @@ export function createFetchHandler(): (
       _context,
     )
     if (webhookResponse) return webhookResponse
+
+    const heavyJobsResponse = handleHeavyJobsRoute(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (heavyJobsResponse) return heavyJobsResponse
 
     // Usage data on/off (Settings > Privacy)
     const analyticsResponse = await handleAnalyticsRoutes(
