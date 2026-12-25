@@ -20,6 +20,7 @@ import { accountOpenApiPaths } from './account/accountOpenApi'
 import { appleOpenApiPaths } from './apple/appleOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
+import { biblesOpenApiPaths } from './bibles/biblesOpenApi'
 import { mediaOpenApiPaths } from './media/mediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
@@ -763,6 +764,7 @@ export const syncOpenApi = {
     },
     ...sharedScreenMediaOpenApiPaths,
     ...mediaOpenApiPaths,
+    ...biblesOpenApiPaths,
     ...ownerOpenApiPaths,
     ...appleOpenApiPaths,
     ...signInOpenApiPaths,

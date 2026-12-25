@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 import app from '../src/index'
-import { gunzipJson } from '../src/sync/gzipJson'
+import { sha256Hex } from '../src/library/sha256Hex'
+import { gunzipJson, gzipJson } from '../src/sync/gzipJson'
 import { churchPrefix } from '../src/sync/churchPrefix'
 import { compact } from '../src/sync/compact'
 import { mayRead } from '../src/sync/read/readableRow'
@@ -338,6 +339,61 @@ test('the pictures of what a person may see open; the gallery’s file names onl
   const reader = (await addressOf((await join('reader')).token)).readUrl
   expect((await get(`${reader}/media/${hash}`)).status).toBe(404)
   expect((await get(`${reader}/media/index.json`)).status).toBe(404)
+})
+
+test('the church PC’s Bibles open for who may open the Bible, and follow a move of the church’s path', async () => {
+  const file = async (text: string) => {
+    const bytes = await gzipJson({ text })
+    return { bytes, hash: await sha256Hex(bytes) }
+  }
+  const [ours, dropped] = [await file('Cornilescu'), await file('Another')]
+  const bibles = [ours, dropped].map(({ hash, bytes }, at) => ({
+    id: at + 1,
+    name: `Bible ${at}`,
+    abbreviation: `B${at}`,
+    language: 'ro',
+    hash,
+    size: bytes.length,
+  }))
+  const path = `/sync/churches/${churchId}/bibles`
+  const publish = async (list: typeof bibles, token = pc) => send(path, 'POST', token, { bibles: list })
+  const store = (hash: string, bytes: Uint8Array<ArrayBuffer>, token = pc) =>
+    app.request(
+      `${path}/${hash}`,
+      { method: 'PUT', body: bytes, headers: { Authorization: `Bearer ${token}` } },
+      live.env
+    )
+  await write(person('reader', ['bible.view']))
+  const reader = await join('reader')
+  const { readUrl } = await addressOf(reader.token)
+  const listed = async (url = readUrl) =>
+    ((await (await get(`${url}/bibles/index.json`)).json()) as { bibles: typeof bibles }).bibles
+
+  // Nothing is listed before its file is there.
+  expect(await (await publish(bibles)).json()).toEqual({ missing: [ours.hash, dropped.hash] })
+  expect(await listed()).toEqual([])
+  expect((await store(ours.hash, dropped.bytes)).status).toBe(400)
+  for (const { hash, bytes } of [ours, dropped]) expect((await store(hash, bytes)).status).toBe(204)
+  expect(await (await publish(bibles)).json()).toEqual({ missing: [] })
+  expect(await listed()).toEqual(bibles)
+  const read = await get(`${readUrl}/bibles/${ours.hash}`)
+  expect(await gunzipJson<{ text: string }>(await read.arrayBuffer())).toEqual({ text: 'Cornilescu' })
+
+  // Only the church PC says which they are, only who may open the Bible reads them.
+  expect((await publish([], reader.token)).status).toBe(403)
+  expect((await store(ours.hash, ours.bytes, reader.token)).status).toBe(403)
+  const singer = (await addressOf((await join('singer')).token)).readUrl
+  expect((await get(`${singer}/bibles/index.json`)).status).toBe(403)
+  expect((await get(`${singer}/bibles/${ours.hash}`)).status).toBe(404)
+
+  expect((await publish([bibles[0]])).status).toBe(200)
+  expect((await get(`${readUrl}/bibles/${dropped.hash}`)).status).toBe(404)
+  const { deviceId } = await join('singer')
+  const before = (await stateNow()).pathSecret
+  expect((await send(`/sync/churches/${churchId}/devices/${deviceId}`, 'DELETE', pc)).status).toBe(200)
+  expect((await stateNow()).pathSecret).not.toBe(before)
+  expect(await listed()).toEqual([bibles[0]])
+  expect((await get(`${readUrl}/bibles/${ours.hash}`)).status).toBe(200)
 })
 
 test('a church from before is moved off the path its devices shared, once', async () => {

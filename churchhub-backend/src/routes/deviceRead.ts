@@ -2,6 +2,7 @@ import { type Context, Hono } from 'hono'
 import { FORWARDED_HEADERS, PUBLIC_HEADERS, proxyBucketObject } from '../cdn/proxyBucketObject'
 import { requestLogger } from '../middleware/requestLogger'
 import { adminDeviceCheck } from '../sync/adminDeviceCheck'
+import { bibleKey, readBibleIndex } from '../sync/bibles/bibleIndex'
 import { churchPrefix } from '../sync/churchPrefix'
 import { handleSyncError } from '../sync/handleSyncError'
 import { bytesToBase64url } from '../sync/owner/base64url'
@@ -16,7 +17,7 @@ import type { Bindings } from '../types'
 /**
  * GET /sync/read/<church>/<device>/<signature>/…: the church's library as
  * one device may read it now (deviceReadUrl): head.json, the snapshot and
- * segments it lists, and the media its pages show. The address is the
+ * segments it lists, the media its pages show and the church's Bibles. The address is the
  * device's own, so a revoked device or a removed user reads nothing from
  * the next request, and a right taken away takes its rows with it.
  */
@@ -107,6 +108,22 @@ deviceRead.on(['GET', 'HEAD'], `${READ}/media/:hash{[0-9a-f]{64}}`, async (c) =>
   if (!reading || !showsMedia(reading.view)) return nothing(c)
   const prefix = churchPrefix(reading.state.id, reading.state.pathSecret)
   return proxyBucketObject(c, mediaKey(prefix, c.req.param('hash')), PRIVATE_IMMUTABLE)
+})
+
+/** The church's Bible translations; 403 to who may not open the Bible, who needs none. */
+deviceRead.get(`${READ}/bibles/index.json`, async (c) => {
+  const reading = await reader(c)
+  if (!reading) return nothing(c)
+  const { store, state, view } = reading
+  if (!view.parts.has('bible')) return c.body(null, 403, PUBLIC_HEADERS)
+  return revalidated(c, await readBibleIndex(store.bucket, churchPrefix(state.id, state.pathSecret)))
+})
+
+deviceRead.get(`${READ}/bibles/:hash{[0-9a-f]{64}}`, async (c) => {
+  const reading = await reader(c)
+  if (!reading?.view.parts.has('bible')) return nothing(c)
+  const prefix = churchPrefix(reading.state.id, reading.state.pathSecret)
+  return proxyBucketObject(c, bibleKey(prefix, c.req.param('hash')), PRIVATE_IMMUTABLE)
 })
 
 export default deviceRead

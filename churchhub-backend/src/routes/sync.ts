@@ -1,8 +1,12 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseEntityTypes } from '../sync/advertiseEntityTypes'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
+import { MAX_BIBLE_BYTES, parseBibles } from '../sync/bibles/parseBibles'
+import { publishBibles } from '../sync/bibles/publishBibles'
+import { storeBible } from '../sync/bibles/storeBible'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
@@ -243,6 +247,40 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
   const items = parseMediaItems(await readJsonBody(c))
   return c.json(await publishMedia(store, church.state, items, mediaLimits(c.env)))
 })
+
+/**
+ * POST /sync/churches/:churchId/bibles: the Bible translations the church PC
+ * holds, for its other devices to read; answers the files still to PUT.
+ */
+sync.post('/sync/churches/:churchId/bibles', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await syncCaller(c, store)
+  if (!who.isServer) {
+    throw new SyncError(403, 'forbidden', 'Only the church server publishes Bibles')
+  }
+  return c.json(await publishBibles(store, church.state, parseBibles(await readJsonBody(c))))
+})
+
+/** PUT /sync/churches/:churchId/bibles/:hash: one translation's gzipped file. */
+sync.put(
+  '/sync/churches/:churchId/bibles/:hash{[0-9a-f]{64}}',
+  bodyLimit({
+    maxSize: MAX_BIBLE_BYTES,
+    onError: () => {
+      throw new SyncError(413, 'too_large', 'The Bible is too large')
+    },
+  }),
+  async (c) => {
+    const store = createSyncStore(c.env)
+    const { who, church } = await syncCaller(c, store)
+    if (!who.isServer) {
+      throw new SyncError(403, 'forbidden', 'Only the church server publishes Bibles')
+    }
+    const bytes = new Uint8Array(await c.req.arrayBuffer())
+    await storeBible(store, church.state, c.req.param('hash'), bytes)
+    return c.body(null, 204)
+  }
+)
 
 /**
  * POST /sync/churches/:churchId/media/items: one file into the church's
