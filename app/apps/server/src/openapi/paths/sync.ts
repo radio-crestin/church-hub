@@ -113,6 +113,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       church: { type: 'boolean' },
                       songs: { type: 'boolean' },
                       bible: { type: 'boolean' },
+                      isStuck: {
+                        type: 'boolean',
+                        description:
+                          'The last try got nowhere (no internet); it is tried again by itself.',
+                      },
                     },
                   },
                 },

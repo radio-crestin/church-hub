@@ -13,7 +13,17 @@ const logger = createLogger('browser-server')
 /** A first sync that failed (offline) is tried again after 5 s, 10 s … 1 min. */
 const RETRY = { firstMs: 5_000, maxMs: 60_000 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+/** The next try, after as many failures: at once when the internet is back. */
+const untilNextTry = (failures: number) =>
+  new Promise<void>((resolve) => {
+    const tryNow = () => {
+      clearTimeout(timer)
+      removeEventListener('online', tryNow)
+      resolve()
+    }
+    const timer = setTimeout(tryNow, retryDelay(failures, RETRY))
+    addEventListener('online', tryNow)
+  })
 
 /** Set as the server stops (another tab takes it over): nothing more fills in here. */
 let stopped = false
@@ -33,14 +43,15 @@ export async function hasReadChurch(): Promise<boolean> {
  * show: tried until it arrives (offline, it waits for the network).
  */
 async function readChurchLibrary(): Promise<void> {
-  setLibraryLoading({ church: true })
+  // Its Bible comes after it: none yet, but on its way (fillBible).
+  setLibraryLoading({ church: true, bible: true })
   const stopProgress = showLibraryProgress()
   try {
     await syncUntilRead()
   } finally {
     stopProgress()
   }
-  setLibraryLoading({ church: false })
+  setLibraryLoading({ church: false, isStuck: false })
 }
 
 /**
@@ -55,7 +66,8 @@ async function syncUntilRead(): Promise<void> {
     logger.warning(
       `The church's first sync failed (${result.error ?? 'unknown error'}): trying again`,
     )
-    await wait(retryDelay(failures, RETRY))
+    setLibraryLoading({ isStuck: true })
+    await untilNextTry(failures)
   }
 }
 
@@ -75,5 +87,8 @@ export async function fillLibrary(
   if (start.mode !== 'church') await fillSongLibrary(() => stopped, pageShown)
   else if (!(await hasReadChurch())) await readChurchLibrary()
   await pageShown
-  if (!stopped) await fillBible(start.mode === 'church', () => stopped)
+  for (let failures = 1; !stopped; failures++) {
+    if (await fillBible(start.mode === 'church', () => stopped)) return
+    await untilNextTry(failures)
+  }
 }

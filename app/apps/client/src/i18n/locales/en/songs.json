@@ -211,6 +211,7 @@
     }
   },
   "libraryLoading": {
+    "stuck": "Waiting for the internet…",
     "title": "Syncing the church's songs…",
     "hint": "Songs appear here as they sync. You can keep using the app.",
     "more": "Still syncing…",

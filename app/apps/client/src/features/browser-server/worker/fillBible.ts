@@ -13,6 +13,7 @@ import {
   seedBibleTranslationsInSlices,
   unfinishedBibleIds,
 } from '../../../../../server/src/db/migrations/seed-bibles'
+import { isServiceUnreachable } from '../../../../../server/src/service/backend'
 import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/deleteTranslationInSlices'
 import { parseHolyBibleXml } from '../../../../../server/src/service/bible/import-holy-bible-xml'
 import { resetVerseSearchState } from '../../../../../server/src/service/bible/text-search/verseSearchState'
@@ -106,16 +107,21 @@ async function churchBibles(readUrl: string): Promise<CloudBibles | null> {
  * The Bible of a database, downloaded and put in behind the pages: the
  * church's own translations, as its PC keeps them in the cloud, else the
  * ones the app starts with. `ofChurch`: the database is a church's copy.
+ * False: the internet was gone, so it has to be tried again.
  */
 export async function fillBible(
   ofChurch: boolean,
   stopped: () => boolean,
-): Promise<void> {
+): Promise<boolean> {
   const readUrl = ofChurch ? (await getCloudIdentity())?.readUrl : undefined
   const church = readUrl ? await churchBibles(readUrl) : null
-  if (church?.mayOpen === false) return
-  const isNeeded = await needsBible()
-  if (!isNeeded && !church?.missing.length) return
+  const isWanted =
+    church?.mayOpen !== false &&
+    ((await needsBible()) || Boolean(church?.missing.length))
+  if (!isWanted) {
+    setLibraryLoading({ bible: false })
+    return true
+  }
   setLibraryLoading({ bible: true })
   try {
     const hasOwn = church !== null && church.bibles.length > 0
@@ -132,12 +138,16 @@ export async function fillBible(
     resetVerseSearchState()
     if (!stopped()) markBibleSeeded()
   } catch (error) {
-    // Offline: the next start tries again.
     logger.warning(
       `The Bible could not be seeded: ${error instanceof Error ? error.message : error}`,
     )
+    if (isServiceUnreachable(error)) {
+      setLibraryLoading({ isStuck: true })
+      return false
+    }
   } finally {
     unloadFixtures()
-    setLibraryLoading({ bible: false })
   }
+  setLibraryLoading({ bible: false, isStuck: false })
+  return true
 }

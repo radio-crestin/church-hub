@@ -69,6 +69,7 @@
     "customize": "Customize sidebar"
   },
   "libraryLoading": {
+    "stuck": "Waiting for the internet…",
     "church": "Syncing church library…",
     "songs": "Loading songs…",
     "bible": "Downloading the Bible…"

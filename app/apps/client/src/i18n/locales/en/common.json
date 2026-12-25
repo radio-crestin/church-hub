@@ -130,6 +130,10 @@
     "back": "Back",
     "to": "Back to {{name}}"
   },
+  "libraryStuck": {
+    "title": "Can't sync right now",
+    "hint": "Check this device's internet connection. The app also tries again by itself."
+  },
   "churchPc": {
     "title": "This page runs on the church computer",
     "offHint": "Turn on the church computer and open Church Hub, then reconnect.",

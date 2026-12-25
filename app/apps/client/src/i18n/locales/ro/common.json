@@ -130,6 +130,10 @@
     "back": "Înapoi",
     "to": "Înapoi la {{name}}"
   },
+  "libraryStuck": {
+    "title": "Nu se poate sincroniza acum",
+    "hint": "Verifică dacă dispozitivul are internet. Aplicația încearcă din nou și singură."
+  },
   "churchPc": {
     "title": "Pagina funcționează pe calculatorul bisericii",
     "offHint": "Pornește calculatorul bisericii și deschide Church Hub, apoi reconectează-te.",

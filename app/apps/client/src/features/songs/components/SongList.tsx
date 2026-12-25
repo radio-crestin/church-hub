@@ -3,7 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
-import { useLibraryLoading, useSyncUpdatesMap } from '~/features/sync'
+import {
+  LibraryStuck,
+  useLibraryLoading,
+  useSyncUpdatesMap,
+} from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
@@ -488,8 +492,11 @@ export function SongList({
   const libraryLoading = useLibraryLoading()
   // More songs still arriving: a church's first sync, or a guest's library.
   const songsArriving = libraryLoading.church || libraryLoading.songs
+  const churchArrivingText = libraryLoading.isStuck
+    ? 'libraryLoading.stuck'
+    : 'libraryLoading.more'
   const arrivingText = libraryLoading.church
-    ? 'libraryLoading.more'
+    ? churchArrivingText
     : 'libraryLoading.moreSongs'
   // Not while the library fills in: the list refreshes as it goes.
   const { data: alphabetData } = useAllSongsAlphabetical(
@@ -1050,6 +1057,10 @@ export function SongList({
             <div key={i} className="h-20 bg-field rounded-lg animate-pulse" />
           ))}
         </div>
+      ) : displaySongs.length === 0 &&
+        libraryLoading.church &&
+        libraryLoading.isStuck ? (
+        <LibraryStuck />
       ) : displaySongs.length === 0 && libraryLoading.church ? (
         <EmptyState
           icon={Music}

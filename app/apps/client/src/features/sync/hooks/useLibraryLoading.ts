@@ -14,6 +14,7 @@ const NOTHING_LOADING: LibraryLoading = {
   church: false,
   songs: false,
   bible: false,
+  isStuck: false,
 }
 
 /**
