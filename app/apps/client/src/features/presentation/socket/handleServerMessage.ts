@@ -14,6 +14,7 @@ import {
 import { receiveMeterFrame } from '~/features/mixing/meters/service/meterStore'
 import { receiveRecordingLive } from '~/features/mixing/recordings/service/recordingLiveStore'
 import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
+import { applyMusicState } from '~/features/music/service/applyMusicState'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
@@ -148,7 +149,7 @@ export function handleServerMessage(
       queryClient.setQueryData(slideHighlightsQueryKey, data.payload.highlights)
       break
     case 'music_state':
-      queryClient.setQueryData(['music', 'playerState'], data.payload)
+      applyMusicState(queryClient, data.payload)
       break
     case 'backend_status':
       // The sync service or the relay went down or came back.

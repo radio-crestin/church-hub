@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { usePlayingTime } from '../hooks'
+
 interface MusicBarProgressLineProps {
-  currentTime: number
   duration: number
 }
 
@@ -10,11 +11,9 @@ interface MusicBarProgressLineProps {
  * It jumps with each update the player sends, never sliding, so it has no
  * motion to reduce.
  */
-export function MusicBarProgressLine({
-  currentTime,
-  duration,
-}: MusicBarProgressLineProps) {
+export function MusicBarProgressLine({ duration }: MusicBarProgressLineProps) {
   const { t } = useTranslation('music')
+  const currentTime = usePlayingTime()
   const played = duration > 0 ? Math.min(currentTime / duration, 1) : 0
 
   return (

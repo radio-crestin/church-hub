@@ -53,11 +53,7 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
         </div>
 
         <div className="group-data-[stuck=true]/pinned:hidden">
-          <ProgressBar
-            currentTime={state.currentTime}
-            duration={state.duration}
-            onSeek={player.seek}
-          />
+          <ProgressBar duration={state.duration} onSeek={player.seek} />
         </div>
 
         <div className="flex justify-center shrink-0">
