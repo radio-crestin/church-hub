@@ -57,8 +57,8 @@ export const videoScript: VideoScript = {
       highlight: 0,
       speed: 1.3,
       say: {
-        en: 'All the songs from cantaricrestine dot ro are now in Church Hub. Look for them by book, by theme or by number.',
-        ro: 'Toate cântările de pe cantaricrestine punct ro sunt acum în Church Hub. Le poți căuta după carte, după temă sau după număr.',
+        en: 'All the songs from cantari crestine dot ro are now in Church Hub. Look for them by book, by theme or by number.',
+        ro: 'Toate cântările de pe cântări creștine punct ro sunt acum în Church Hub. Le poți căuta după carte, după temă sau după număr.',
       },
       film: async ({ page, api, hand, start }) => {
         await seedCantariCrestine(api)

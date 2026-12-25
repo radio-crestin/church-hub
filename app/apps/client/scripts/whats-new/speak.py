@@ -17,6 +17,9 @@ from pathlib import Path
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 PIPER = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ro/ro_RO/mihai/medium"
 
+# Names the Romanian voice reads as if they were Romanian: spelled as they sound.
+ROMANIAN_SPELLING = {"Church Hub": "Cerci Hab"}
+
 lines = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 voices = Path(sys.argv[2])
 voices.mkdir(parents=True, exist_ok=True)
@@ -49,8 +52,11 @@ def say_romanian(romanian: list) -> None:
     voice_file(PIPER, "ro_RO-mihai-medium.onnx.json")
     piper = PiperVoice.load(voice_file(PIPER, "ro_RO-mihai-medium.onnx"))
     for line in romanian:
+        text = line["text"]
+        for name, spelling in ROMANIAN_SPELLING.items():
+            text = text.replace(name, spelling)
         with wave.open(line["file"], "wb") as wav:
-            piper.synthesize_wav(line["text"], wav)
+            piper.synthesize_wav(text, wav)
 
 
 for language, say in {"en": say_english, "ro": say_romanian}.items():

@@ -36,6 +36,7 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
   const audio = spawn('bun', [FAKE_AUDIO, String(audioPort)], {
     stdio: 'ignore',
   })
+  process.once('exit', () => audio.kill())
   const server = spawn('bun', ['run', 'apps/server/src/index.ts'], {
     cwd: APP_DIR,
     env: {
