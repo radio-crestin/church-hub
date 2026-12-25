@@ -201,9 +201,10 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
     t = performance.now()
     applyPragmas(sqlite)
-    // Its journal is copied into the database by a helper (startCheckpoints),
-    // by this connection only at 64 MB: a save would wait for it
-    sqlite.run('PRAGMA wal_autocheckpoint = 16384')
+    // Its journal is copied into the database by the helpers (startCheckpoints).
+    // By this connection only at 1 GB, should they never manage: the first
+    // save after a large import would copy all of it, with the slides waiting
+    sqlite.run('PRAGMA wal_autocheckpoint = 262144')
     logTiming('sqlite_pragma', t)
 
     // Initialize Drizzle ORM with schema
