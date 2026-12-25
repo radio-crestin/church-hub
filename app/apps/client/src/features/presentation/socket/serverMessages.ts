@@ -1,5 +1,6 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import type { BackupJob } from '~/features/backup/progress/service/backupJob'
+import type { InterruptedSlide } from '~/features/interrupted-slide/types'
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
@@ -210,6 +211,7 @@ export type ServerMessageData =
   | { type: 'mixing_rta'; payload: RtaFrame }
   | { type: 'mixing_recording_live'; payload: RecordingLiveFrame }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
+  | { type: 'interrupted_slide'; payload: InterruptedSlide | null }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
   | { type: 'translation_audio_level'; payload: Record<string, unknown> }

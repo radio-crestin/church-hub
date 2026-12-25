@@ -657,6 +657,13 @@
     "readingRef": "Romani 8:28",
     "reading": "De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu, și anume spre binele celor ce sunt chemați după planul Său."
   },
+  "interrupted": {
+    "label": "Slide-ul dinainte să se oprească Church Hub",
+    "place": "slide-ul {{current}} din {{total}}",
+    "shownAt": "Pe ecran de la {{time}}, până s-a oprit Church Hub",
+    "putBack": "Pune înapoi pe ecran",
+    "dismiss": "Închide"
+  },
   "openOnScreen": {
     "label": "Deschide ce e pe ecran: {{item}}"
   },
