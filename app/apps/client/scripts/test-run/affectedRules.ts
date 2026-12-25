@@ -79,6 +79,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs:
       /^(invitations-know|after-update|administrator-invite|invite-turns-on|lan-access-on|access-links|settings-cloud-page|church-hub-cloud|cloud-(backup|owner)|onboarding)/,
   },
+  // What an update shows: its notes, its videos and what release.sh asks for.
+  {
+    files:
+      /^app\/(apps\/client\/(src\/features\/(release-notes|after-update)|scripts\/whats-new)\/|apps\/server\/src\/(service|routes|openapi\/paths)\/whats-new|scripts\/(release\/whatsNew|written-notes-file))/,
+    specs: /^(whats-new|after-update|release-notes)/,
+  },
   // The player's song on the screens and a MIDI file's audio.
   {
     files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,

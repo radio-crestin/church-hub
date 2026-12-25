@@ -34,7 +34,10 @@ export const afterUpdatePaths = {
                 toVersion: { type: 'string' },
                 closed: {
                   type: 'array',
-                  items: { type: 'string', enum: ['cloud-backup'] },
+                  items: {
+                    type: 'string',
+                    enum: ['whats-new', 'cloud-backup'],
+                  },
                 },
               },
             },
@@ -55,7 +58,7 @@ export const afterUpdatePaths = {
           name: 'notice',
           in: 'path',
           required: true,
-          schema: { type: 'string', enum: ['cloud-backup'] },
+          schema: { type: 'string', enum: ['whats-new', 'cloud-backup'] },
         },
       ],
       responses: {
