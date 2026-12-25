@@ -115,10 +115,10 @@ async function openAndSignIn(
   }
   try {
     const send = (request: Request) => tunnelFetch(tunnel, request, null)
-    const session = await timeJoinStep('signed in on the computer', () =>
+    const userToken = await timeJoinStep('signed in on the computer', () =>
       deviceLogin(send, binding.token),
     )
-    return { tunnel, userToken: session.token }
+    return { tunnel, userToken }
   } catch (error) {
     logger.warn('The church computer refused this device', error)
     tunnel.close()

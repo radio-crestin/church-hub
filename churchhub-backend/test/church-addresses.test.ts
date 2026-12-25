@@ -201,3 +201,50 @@ test('the PC says where it answers; its devices read it instead of their link’
   expect((await put(serverToken, { room: null })).status).toBe(200)
   expect((await deviceOf(churchId, phone.token)).pc).toBeNull()
 })
+
+test('a phone that knows only the PC’s room and its token finds its church by them', async () => {
+  const { churchId, serverToken } = await churchOn('iosif-laptop.local')
+  const phone = await phoneOf(churchId, serverToken, ['songs.view'])
+  const other = await churchOn('alt-pc.local')
+  const say = (id: string, token: string, room: string | null) =>
+    call(
+      `/sync/churches/${id}/pc-room`,
+      bearer(token, { method: 'PUT', body: JSON.stringify({ room, relayUrl: 'https://relay.test' }) })
+    )
+  const find = (token: string, body: unknown) =>
+    call('/sync/churches/by-room/device', bearer(token, { method: 'POST', body: JSON.stringify(body) }))
+
+  // Until the PC said its room, nobody is found by it.
+  expect((await find(phone.token, { room: ROOM })).status).toBe(401)
+  await say(churchId, serverToken, ROOM)
+  const found = await find(phone.token, { room: ROOM })
+  expect(found.status).toBe(200)
+  expect(await found.json()).toMatchObject({
+    churchId,
+    readUrl: expect.stringContaining(`/sync/read/${churchId}/${phone.deviceId}/`),
+    deviceId: phone.deviceId,
+    userId: 'singer',
+    pc: { room: ROOM, relayUrl: 'https://relay.test' },
+  })
+
+  // The room alone opens nothing, nor does another church's token with it.
+  expect((await find('chs_wrong', { room: ROOM })).status).toBe(401)
+  expect((await find(other.serverToken, { room: ROOM })).status).toBe(401)
+  expect((await call('/sync/churches/by-room/device', { method: 'POST', body: JSON.stringify({ room: ROOM }) })).status).toBe(401)
+  for (const body of [{}, { room: 'x' }, { room: 12 }, null]) {
+    expect((await find(phone.token, body)).status).toBe(400)
+  }
+
+  // The PC left that room: the phone that still names it hears the new one.
+  const NEXT = `${ROOM.slice(0, -1)}Z`
+  await say(churchId, serverToken, NEXT)
+  expect(await (await find(phone.token, { room: ROOM })).json()).toMatchObject({ churchId, pc: { room: NEXT } })
+  // Remote access off: still its church, opened from the cloud.
+  await say(churchId, serverToken, null)
+  expect((await find(phone.token, { room: NEXT })).status).toBe(200)
+
+  // Taken back, the invite finds nothing any more.
+  const revoked = await call(`/sync/churches/${churchId}/devices/${phone.deviceId}`, bearer(serverToken, { method: 'DELETE' }))
+  expect(revoked.status).toBe(200)
+  expect((await find(phone.token, { room: ROOM })).status).toBe(401)
+})

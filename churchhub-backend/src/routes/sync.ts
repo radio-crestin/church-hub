@@ -1,6 +1,7 @@
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { openAuditLog } from '../admin/openAuditLog'
+import { SECRET_PATTERN } from '../signal/constants'
 import { addDevice } from '../sync/addDevice'
 import { advertiseEntityTypes } from '../sync/advertiseEntityTypes'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
@@ -25,6 +26,7 @@ import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readBearerToken } from '../sync/readBearerToken'
+import { churchOfPcRoom } from '../sync/pcRoomIndex'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
 import { requireMayActAs } from '../sync/requireMayActAs'
@@ -40,6 +42,7 @@ import { syncCaller } from '../sync/syncCaller'
 import { churchOfAddress } from '../churchProfile/churchOfAddress'
 import { ensureChurchAddress } from '../churchProfile/ensureChurchAddress'
 import { limitPublicReads } from '../utils/limitPublicReads'
+import type { SyncStore } from '../sync/state/ChurchState'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -51,6 +54,8 @@ const SCALAR_VERSION = '1.76.4'
 const MANAGE_PERMISSION = 'users.edit'
 /** Uploading and deleting media is the app's gallery permission. */
 const MEDIA_PERMISSION = 'displays.edit'
+/** A PC's room in a body: far more than one takes. */
+const ROOM_BODY_BYTES = 1024
 
 const sync = new Hono<{ Bindings: Bindings }>()
 
@@ -151,6 +156,25 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
 })
 
 /**
+ * What GET …/device answers, with the church's id and where it is read, for
+ * a device that found its church another way than by its id. Null (no church
+ * found) is refused like a bad token (401).
+ */
+async function deviceOfFoundChurch(
+  c: Context<{ Bindings: Bindings }>,
+  store: SyncStore,
+  churchId: string | null
+) {
+  if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
+  const { who, church } = await syncCaller(c, store, { churchId })
+  return c.json({
+    churchId,
+    readUrl: (await readLocation(c, store, church.state, who)).readUrl,
+    ...(await describeDevice(store, church, who)),
+  })
+}
+
+/**
  * GET /sync/churches/by-slug/:slug/device: what GET …/device answers, for
  * a device that knows only its church's address and its token (a short
  * join link, `/<slug>/join#t=…`), with the church's id and where it is
@@ -160,14 +184,24 @@ sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
   await limitPublicReads(c)
   readBearerToken(c.req.header('Authorization'))
   const store = createSyncStore(c.env)
-  const churchId = await churchOfAddress(store, c.req.param('slug'))
-  if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
-  const { who, church } = await syncCaller(c, store, { churchId })
-  return c.json({
-    churchId,
-    readUrl: (await readLocation(c, store, church.state, who)).readUrl,
-    ...(await describeDevice(store, church, who)),
-  })
+  return deviceOfFoundChurch(c, store, await churchOfAddress(store, c.req.param('slug')))
+})
+
+/**
+ * POST /sync/churches/by-room/device { room }: the same, for a phone that
+ * joined before the app kept its church (v0.1.118): it knows only its PC's
+ * room and its token. The room is a secret, so it comes in the body, never
+ * in a path a proxy logs.
+ */
+sync.post('/sync/churches/by-room/device', async (c) => {
+  await limitPublicReads(c)
+  readBearerToken(c.req.header('Authorization'))
+  const { room } = ((await readJsonBody(c, ROOM_BODY_BYTES)) ?? {}) as { room?: unknown }
+  if (typeof room !== 'string' || !SECRET_PATTERN.test(room)) {
+    throw new SyncError(400, 'invalid_request', 'room is required')
+  }
+  const store = createSyncStore(c.env)
+  return deviceOfFoundChurch(c, store, await churchOfPcRoom(store, room))
 })
 
 /**

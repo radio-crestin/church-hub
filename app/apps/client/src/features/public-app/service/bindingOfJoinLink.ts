@@ -1,6 +1,6 @@
 import type { ChurchBinding } from './churchBinding'
 import { fetchDevice } from './fetchDevice'
-import { fetchDeviceByAddress } from './fetchDeviceByAddress'
+import { fetchDeviceByAddress } from './fetchFoundDevice'
 import { fetchReadUrl } from './fetchReadUrl'
 import {
   isShortJoinLink,

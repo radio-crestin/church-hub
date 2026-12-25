@@ -10,7 +10,7 @@ export interface JoinedDevice {
   /**
    * The church as Church Hub Cloud keeps it, so the phone runs it by itself
    * with the computer off. Absent on a phone that joined before it could,
-   * until it next reaches the computer (keepPhoneChurch).
+   * until the cloud finds it (findJoinedChurch).
    */
   church?: ChurchBinding
 }

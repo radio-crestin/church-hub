@@ -54,6 +54,7 @@ import {
   showConnectingActions,
 } from './features/phone-accounts'
 import { churchOfDevice } from './features/phone-join/service/churchOfDevice'
+import { findJoinedChurch } from './features/phone-join/service/findJoinedChurch'
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
@@ -390,7 +391,9 @@ async function runMobileStartup(): Promise<void> {
   rememberPhoneAccount()
   showConnectingActions()
   // Joined by an invite: on the church computer, or without it.
-  const church = churchOfDevice(joinedDevice(apiUrl))
+  const device = joinedDevice(apiUrl)
+  const church =
+    churchOfDevice(device) ?? (device && (await findJoinedChurch(device)))
   if (church) {
     const { startPhoneChurch } = await import(
       './features/phone-join/service/startPhoneChurch'
@@ -401,7 +404,7 @@ async function runMobileStartup(): Promise<void> {
     return
   }
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  const joinedByInvite = joinedDevice(apiUrl) !== null
+  const joinedByInvite = device !== null
   await timeJoinStep('start: computer reached', () =>
     reachComputer(apiUrl, { startOverOnClose: joinedByInvite }),
   )

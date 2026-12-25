@@ -141,15 +141,6 @@ export const authPaths = {
                     type: 'string',
                     description: 'The device session token, for `X-User-Auth`.',
                   },
-                  church: {
-                    type: 'object',
-                    description:
-                      'The church on the cloud sync service, so the phone can open it from there while this computer is off.',
-                    properties: {
-                      id: { type: 'string' },
-                      serviceUrl: { type: 'string', format: 'uri' },
-                    },
-                  },
                 },
               },
             },
