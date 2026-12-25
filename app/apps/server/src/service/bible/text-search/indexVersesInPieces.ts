@@ -31,7 +31,8 @@ export async function indexVersesInPieces(
     if (last == null) return null
     db.query(
       `INSERT INTO ${table} (rowid, text)
-       SELECT id, text FROM bible_verses WHERE ${which} id > ?1 AND id <= ?2`,
+       SELECT id, text FROM bible_verses WHERE ${which} id > ?1 AND id <= ?2
+         AND id NOT IN (SELECT id FROM ${table}_docsize)`,
     ).run(id, last, ...only)
     return last
   }

@@ -1,4 +1,5 @@
 import type { SearchIndexTask } from './types'
+import { createLogger } from '../../utils/logger'
 import {
   resetVerseSearchState,
   VERSES_FTS_TABLE,
@@ -8,10 +9,33 @@ import { noticeSongIndexRebuilt } from '../songs/noticeSongIndexRebuilt'
 import { noticeSongsIndexed } from '../songs/noticeSongsIndexed'
 import { loadVocabularyInSlices } from '../text-search/vocabularyStore'
 
-/** Writes search indexes again, apart from the server (searchIndexJob). */
-export async function rebuildSearchIndexes(
-  which: SearchIndexTask,
-): Promise<void> {
+const logger = createLogger('search-index')
+
+let last: Promise<unknown> = Promise.resolve()
+
+/**
+ * Writes search indexes again, apart from the server (searchIndexJob): one
+ * after another, as two at once would write into the same new index.
+ */
+export function rebuildSearchIndexes(which: SearchIndexTask): Promise<void> {
+  const rebuilt = last.then(() => rebuild(which))
+  last = rebuilt.catch(() => {})
+  return rebuilt
+}
+
+/**
+ * The same for rows that are saved already: they are there whatever happens
+ * to their index, which is written at the next start when it fails here.
+ */
+export async function indexSavedRows(which: SearchIndexTask): Promise<void> {
+  try {
+    await rebuildSearchIndexes(which)
+  } catch (error) {
+    logger.error(`Not indexed until the next start: ${error}`)
+  }
+}
+
+async function rebuild(which: SearchIndexTask): Promise<void> {
   await runHeavyJob('search-index', which)
   if (which.songs) {
     void (which.songsChanged

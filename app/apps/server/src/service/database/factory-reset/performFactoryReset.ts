@@ -2,7 +2,7 @@ import type { FactoryResetOptions } from './factoryResetJob'
 import { createLogger } from '../../../utils/logger'
 import { HeavyJobStoppedError } from '../../heavy-work/errors'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
-import { rebuildSearchIndexes } from '../../search-index/rebuildSearchIndexes'
+import { indexSavedRows } from '../../search-index/rebuildSearchIndexes'
 
 const logger = createLogger('factory-reset')
 
@@ -34,7 +34,7 @@ export async function performFactoryReset(
   try {
     await runHeavyJob('factory-reset', options)
     if (includeSongs || includeBibles) {
-      await rebuildSearchIndexes({
+      await indexSavedRows({
         songs: includeSongs,
         songsChanged: includeSongs,
         bible: includeBibles,

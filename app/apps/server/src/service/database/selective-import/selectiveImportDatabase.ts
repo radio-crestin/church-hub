@@ -3,7 +3,8 @@ import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
 import { HeavyJobStoppedError } from '../../heavy-work/errors'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
-import { rebuildSearchIndexes } from '../../search-index/rebuildSearchIndexes'
+import { forgetSceneAutomationState } from '../../livestream/obs/scene-automation'
+import { indexSavedRows } from '../../search-index/rebuildSearchIndexes'
 import { sealDatabaseSecrets } from '../../secret-store/stored-secrets'
 import {
   type ImportOptions,
@@ -53,13 +54,14 @@ export async function selectiveImportDatabase(
       sourcePath,
       options,
     } satisfies DatabaseImportTask)
+    if (configurations) forgetSceneAutomationState()
     // Configuration rows arrive as the source stored them: plain text from
     // an older version, or sealed on another computer.
     if (configurations) {
       await sealDatabaseSecrets(getRawDatabase(), { forgetUnreadable: true })
     }
     if (songs || schedules || bible) {
-      await rebuildSearchIndexes({
+      await indexSavedRows({
         songs,
         songsChanged: songs,
         schedules,

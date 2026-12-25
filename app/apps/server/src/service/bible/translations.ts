@@ -1,5 +1,6 @@
 import { asc, count, eq } from 'drizzle-orm'
 
+import { unindexVerses } from './text-search/unindexVerses'
 import { resetVerseSearchState } from './text-search/verseSearchState'
 import type { BibleTranslation, OperationResult } from './types'
 import { getDatabase, getRawDatabase } from '../../db'
@@ -162,38 +163,18 @@ export function deleteTranslation(id: number): OperationResult {
 
     log('info', `Deleting translation ID: ${id}`)
 
-    // Start transaction using raw DB for FTS operations
-    rawDb.exec('BEGIN TRANSACTION')
-
-    try {
-      // Remove from FTS index first (must use raw SQL for FTS)
-      rawDb.run(
-        `
-        DELETE FROM bible_verses_fts
-        WHERE rowid IN (SELECT id FROM bible_verses WHERE translation_id = ?)
-      `,
-        [id],
-      )
-
-      // Delete verses
+    // Whole, or not at all; inside a heavy job's own transaction, a part of it.
+    rawDb.transaction(() => {
+      unindexVerses('SELECT id FROM bible_verses WHERE translation_id = ?', [
+        id,
+      ])
       db.delete(bibleVerses).where(eq(bibleVerses.translationId, id)).run()
-
-      // Delete books
       db.delete(bibleBooks).where(eq(bibleBooks.translationId, id)).run()
-
-      // Delete translation
       db.delete(bibleTranslations).where(eq(bibleTranslations.id, id)).run()
-
-      rawDb.exec('COMMIT')
-      resetVerseSearchState()
-
-      log('info', `Successfully deleted translation ID: ${id}`)
-
-      return { success: true }
-    } catch (error) {
-      rawDb.exec('ROLLBACK')
-      throw error
-    }
+    })()
+    resetVerseSearchState()
+    log('info', `Successfully deleted translation ID: ${id}`)
+    return { success: true }
   } catch (error) {
     log('error', `Failed to delete translation: ${error}`)
     return {

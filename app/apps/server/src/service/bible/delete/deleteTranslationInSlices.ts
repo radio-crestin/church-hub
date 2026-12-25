@@ -1,6 +1,7 @@
 import { getRawDatabase } from '../../../db'
 import { saveInBackground } from '../../../db/writeTurns'
 import { yieldToRequests } from '../../../utils/requestPriority'
+import { unindexVerses } from '../text-search/unindexVerses'
 import { deleteTranslation } from '../translations'
 import type { OperationResult } from '../types'
 
@@ -20,7 +21,7 @@ export async function deleteTranslationInSlices(
   const deleteSlice = () => {
     const db = getRawDatabase()
     return db.transaction(() => {
-      db.run(`DELETE FROM bible_verses_fts WHERE rowid IN (${slice})`, [id])
+      unindexVerses(slice, [id])
       return db.run(`DELETE FROM bible_verses WHERE id IN (${slice})`, [id])
         .changes
     })()

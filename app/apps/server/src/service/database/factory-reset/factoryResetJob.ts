@@ -7,6 +7,7 @@ import { seedSongCategories } from '../../../db/migrations/seed-song-categories'
 import { seedSongs } from '../../../db/migrations/seed-songs'
 import { createLogger } from '../../../utils/logger'
 import type { HeavyJob } from '../../heavy-work/types'
+import { noteStaleIndexes } from '../../search-index/staleIndexes'
 
 const logger = createLogger('factory-reset')
 
@@ -91,4 +92,5 @@ function resetTables({
     logger.info('Re-seeding default Bible translations...')
     seedBibleTranslations(db)
   }
+  noteStaleIndexes({ songs: includeSongs, bible: includeBibles })
 }

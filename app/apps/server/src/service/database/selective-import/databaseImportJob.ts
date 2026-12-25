@@ -3,6 +3,7 @@ import { tablesToImport } from './tablesToImport'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
 import type { HeavyJob } from '../../heavy-work/types'
+import { noteStaleIndexes } from '../../search-index/staleIndexes'
 import type { ImportOptions } from '../database'
 
 const logger = createLogger('database')
@@ -42,6 +43,7 @@ export const databaseImportJob: HeavyJob<DatabaseImportTask, void> = async (
               `INSERT INTO main.${name} (${list}) SELECT ${list} FROM source.${name}`,
             )
           }
+          noteStaleIndexes(options)
         }),
       REPLACE_LIMIT_MS,
     )

@@ -1,3 +1,4 @@
+import { noteIndexWritten } from './staleIndexes'
 import type { SearchIndexTask } from './types'
 import { indexTranslation } from '../bible/text-search/indexTranslation'
 import { reindexVerses } from '../bible/text-search/reindexVerses'
@@ -13,8 +14,17 @@ export const searchIndexJob: HeavyJob<SearchIndexTask, void> = async (
   { songs, schedules, bible, translationId },
   work,
 ) => {
-  if (songs) await reindexSongs(work)
-  if (schedules) await reindexSchedules(work)
-  if (bible) await reindexVerses(work)
+  if (songs) {
+    await reindexSongs(work)
+    await work.write(() => noteIndexWritten('songs'))
+  }
+  if (schedules) {
+    await reindexSchedules(work)
+    await work.write(() => noteIndexWritten('schedules'))
+  }
+  if (bible) {
+    await reindexVerses(work)
+    await work.write(() => noteIndexWritten('bible'))
+  }
   if (translationId !== undefined) await indexTranslation(translationId, work)
 }
