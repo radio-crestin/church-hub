@@ -102,8 +102,9 @@ interface ScheduleItemsPanelProps {
   /** Items already gone by on the screens read quieter (the control room). */
   quietPast?: boolean
   /**
-   * The page scrolls rather than the list (below a large screen), and keeps
-   * the live step in the middle.
+   * On a phone the page scrolls rather than the list, and keeps the live step
+   * in the middle. Not for a page with a pinned preview (a tablet): that
+   * shrinks as the page scrolls, which moves the middle back and forth.
    */
   followOnPage?: boolean
 }
