@@ -153,6 +153,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
   },
+  // The presentation page's specs are named after programs, not schedules.
+  {
+    files:
+      /^app\/apps\/client\/src\/(features\/schedules\/|hooks\/use(CenterPresentedOnPage|FollowPresentedScroll))/,
+    specs: /^(mobile-)?programs?-|^mobile-programs/,
+  },
   {
     files:
       /^(app\/apps\/server\/src\/(service\/(church-videos|s3-storage|livestream\/hls)\/|routes\/church-videos)|churchhub-backend\/src\/(churchVideos\/|routes\/churchVideos)|app\/apps\/client\/(src\/publicApp\.tsx|deploy\/))/,
