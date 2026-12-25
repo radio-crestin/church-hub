@@ -2,6 +2,7 @@ import {
   type APIRequestContext,
   type BrowserContext,
   expect,
+  type Locator,
   type Page,
   type Route,
   test,
@@ -66,6 +67,8 @@ const BIBLE = {
 let isOffline = false
 /** Cut once the invite is accepted: before the church's data came. */
 let isCutAfterInvite = false
+/** Cut for the church's cloud chat alone. */
+let isChatCut = false
 
 /**
  * The hub's backend, answered by the test's sync service (its relay too),
@@ -78,7 +81,9 @@ async function hubIsTheService(phone: BrowserContext) {
   const answer = async (route: Route) => {
     const { pathname, search } = new URL(route.request().url())
     const isCut =
-      isOffline || (isCutAfterInvite && pathname.includes('/sync/read/'))
+      isOffline ||
+      (isCutAfterInvite && pathname.includes('/sync/read/')) ||
+      (isChatCut && pathname.includes('/chat/churches/'))
     if (isCut || pathname.endsWith('/stream')) {
       return route.abort('internetdisconnected')
     }
@@ -108,7 +113,7 @@ async function expectRuntime(app: Page, on: 'churchPc' | 'browser') {
   await expect
     .poll(() => runtime(app), { timeout: 90_000, intervals: [500] })
     .toBe(on)
-  await expect(app.getByTestId('phone-menu-button').first()).toBeVisible({
+  await expect(app.locator('[data-phone-top-bar]').first()).toBeVisible({
     timeout: 60_000,
   })
 }
@@ -331,6 +336,38 @@ test.describe
         await expectNoInternalAddress(app)
         await app.keyboard.press('Escape')
       })
+      await test.step('the sign stands whole in a small phone’s top bar, before the page’s own buttons', async () => {
+        await app.setViewportSize({ width: 360, height: 740 })
+        await app.goto(`/songs/${await findSong(app, SONG)}`)
+        const actions = app.getByTestId('page-header-actions')
+        await expect(actions.getByRole('button').nth(2)).toBeVisible({
+          timeout: 30_000,
+        })
+        await expect(actions.getByRole('button').first()).toHaveAttribute(
+          'data-testid',
+          'church-pc-off',
+        )
+        const boxOf = async (part: Locator) => {
+          const box = await part.boundingBox()
+          if (!box) throw new Error('not shown')
+          return { ...box, right: box.x + box.width }
+        }
+        const sign = await boxOf(app.getByTestId('church-pc-off'))
+        expect(sign).toMatchObject({ width: 44, height: 44 })
+        const title = await boxOf(app.getByTestId('page-title'))
+        expect(title.width).toBeGreaterThan(100)
+        expect(title.right).toBeLessThanOrEqual(sign.x)
+        const bar = await boxOf(actions)
+        expect(bar.height).toBe(44)
+        expect(bar.right).toBeLessThanOrEqual(360)
+      })
+      await test.step('a page that needs the computer says so, under its own name', async () => {
+        await app.goto('/music')
+        await expect(app.getByTestId('church-pc-page-state')).toBeVisible({
+          timeout: 30_000,
+        })
+        await expect(app.getByTestId('page-title')).toHaveText('Music')
+      })
       await test.step('the account’s menu names the church, not an address, and offers nobody else’s account', async () => {
         await app.getByTestId('phone-menu-button').first().click()
         await app.getByRole('button', { name: /^(Account|Cont)$/ }).click()
@@ -454,6 +491,9 @@ test.describe
           timeout: 10_000,
         })
       }).toPass({ timeout: 90_000 })
+      // It fills the screen under the line on top: the box to write is low.
+      const box = await app.getByTestId('chat-input').boundingBox()
+      expect(box?.y).toBeGreaterThan((app.viewportSize()?.height ?? 0) * 0.7)
 
       isOffline = true
       await app.getByTestId('chat-input').fill(WRITTEN_OFFLINE)
@@ -462,8 +502,12 @@ test.describe
 
       await pc.start(pcEnv)
       const api = await pc.adminRequest()
+      // The phone is on the computer before the message could go.
+      isChatCut = true
       isOffline = false
       await expectRuntime(app, 'churchPc')
+      expect(await messagesOnPc(api, WRITTEN_OFFLINE)).toBe(0)
+      isChatCut = false
       await expect
         .poll(() => messagesOnPc(api, WRITTEN_OFFLINE), { timeout: 60_000 })
         .toBe(1)
