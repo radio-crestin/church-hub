@@ -1,9 +1,11 @@
+import { Navigate } from '@tanstack/react-router'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
+import { isMobile } from '~/config'
 import { BrowserCustomPage } from './BrowserCustomPage'
+import { PhoneCustomPage } from './PhoneCustomPage'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
 import {
   hideCurrentWebview,
@@ -11,6 +13,8 @@ import {
 } from '../service/webviewManager'
 import type { CustomPageMenuItem } from '../types'
 import { frameSandbox } from '../utils/frameSandbox'
+import { hasPageWebviews } from '../utils/hasPageWebviews'
+import { isHiddenOnPhone } from '../utils/isHiddenOnPhone'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
 import { isWebPageUrl } from '../utils/webPageUrl'
 
@@ -20,16 +24,18 @@ interface CustomPageViewProps {
 
 /**
  * Component that renders a custom page embedded full-screen
- * In Tauri (default): Uses a WebviewWindow that appears over the main window
+ * In the desktop app (default): Uses a WebviewWindow that appears over the main window
  * With useIframeEmbedding: Uses iframe (works for YouTube embed URLs, may fail for sites with X-Frame-Options)
  * In a browser: BrowserCustomPage (an iframe, or a new tab for sites that refuse frames)
+ * In the phone app: PhoneCustomPage (an iframe, or the phone's browser); one it
+ * leaves out (WhatsApp Web) goes to the start page
  */
 export function CustomPageView({ pageId }: CustomPageViewProps) {
   const { t } = useTranslation('settings')
   const { config, isLoading } = useSidebarConfig()
   const [isWebviewLoading, setIsWebviewLoading] = useState(true)
   const [webviewError, setWebviewError] = useState<string | null>(null)
-  const [isInTauri] = useState(() => isTauri())
+  const [hasWebviews] = useState(hasPageWebviews)
 
   // Find the custom page
   const page = config?.items.find(
@@ -45,8 +51,8 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     [page?.url],
   )
 
-  // Determine if we should use iframe (either not in Tauri, or user opted for iframe embedding)
-  const shouldUseIframe = !isInTauri || page?.useIframeEmbedding
+  // Determine if we should use iframe (either no webviews here, or user opted for iframe embedding)
+  const shouldUseIframe = !hasWebviews || page?.useIframeEmbedding
 
   // Reset loading state when pageId changes
   useEffect(() => {
@@ -56,15 +62,15 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
 
   // Hide webview when switching to iframe mode or when component unmounts
   useEffect(() => {
-    if (shouldUseIframe && isInTauri) {
+    if (shouldUseIframe && hasWebviews) {
       // If we're using iframe in Tauri, make sure any webview is hidden
       hideCurrentWebview()
     }
-  }, [shouldUseIframe, isInTauri, pageId])
+  }, [shouldUseIframe, hasWebviews, pageId])
 
   // Create/show webview in Tauri (only if not using iframe)
   useEffect(() => {
-    if (!page || !isWebPage || !isInTauri || shouldUseIframe) {
+    if (!page || !isWebPage || !hasWebviews || shouldUseIframe) {
       if (!shouldUseIframe) {
         setIsWebviewLoading(false)
       }
@@ -88,7 +94,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     return () => {
       clearTimeout(timeoutId)
     }
-  }, [page?.id, page?.url, isWebPage, isInTauri, shouldUseIframe])
+  }, [page?.id, page?.url, isWebPage, hasWebviews, shouldUseIframe])
 
   if (isLoading) {
     return (
@@ -114,6 +120,8 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     )
   }
 
+  if (isHiddenOnPhone(page)) return <Navigate to="/" replace />
+
   if (!isWebPage) {
     return (
       <div
@@ -126,7 +134,8 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     )
   }
 
-  if (!isInTauri) return <BrowserCustomPage page={page} />
+  if (isMobile()) return <PhoneCustomPage page={page} />
+  if (!hasWebviews) return <BrowserCustomPage page={page} />
 
   // In Tauri, the user opted for iframe embedding
   if (shouldUseIframe) {
