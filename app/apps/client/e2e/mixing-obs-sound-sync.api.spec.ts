@@ -143,15 +143,9 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     input.syncOffsetMs = 33
     await mix.play(request, 400)
     expect(await soundSync(request)).toMatchObject({ again: 'changedInObs' })
-    // Asked for by the settling after OBS joined, and done once OBS answered for the offset.
-    const looks = () =>
-      obs.requests.filter(
-        (r) =>
-          r.requestType === 'GetInputAudioSyncOffset' &&
-          r.requestData.inputName === MIX,
-      ).length
-    const asked = looks()
-    await expect.poll(looks, { timeout: 15_000 }).toBeGreaterThan(asked)
+    // Once OBS joined, it is made to play it at the offset it has, and Church Hub looks at it.
+    await expect.poll(() => input.playsAtMs, { timeout: 15_000 }).toBe(33)
+    await look(request)
     expect(input.syncOffsetMs).toBe(33)
     // Lined up and undone, it is what it was: not lined up.
     await mixingTool(request, 'obs_sync_profile_apply', { name: 'Sunday' })

@@ -1,5 +1,5 @@
 import { setAudioOffset } from './setAudioOffset'
-import { heldOffset } from '../hold/heldOffset'
+import { heldOffset, STEP_MS } from '../hold/heldOffset'
 import { soundDelay } from '../hold/soundDelay'
 import type { ObsRequester } from '../obsRequester'
 import type { SoundOffset } from '../types'
@@ -12,11 +12,18 @@ export async function placeSound(
   const { name } = sound
   const delayMs =
     sound.delayMs === undefined ? null : await soundDelay(obs, name)
-  const offsetMs = heldOffset(sound, delayMs)
-  await setAudioOffset(obs, name, offsetMs)
+  const then = {
+    offsetMs: Math.round(sound.offsetMs),
+    delayMs: sound.delayMs ?? delayMs,
+  }
+  const now = { offsetMs: heldOffset(sound, delayMs), delayMs }
+  // A smaller change is only how near the delay is known: an undo puts back just what was there.
+  const same = Math.abs(now.offsetMs - then.offsetMs) < STEP_MS
+  const set = same ? then : now
+  await setAudioOffset(obs, name, set.offsetMs)
   return {
     name,
-    offsetMs,
-    ...(sound.delayMs !== undefined && { delayMs: delayMs ?? sound.delayMs }),
+    offsetMs: set.offsetMs,
+    ...(sound.delayMs !== undefined && { delayMs: set.delayMs }),
   }
 }

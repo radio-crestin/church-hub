@@ -1,4 +1,4 @@
-import { heldOffset } from './heldOffset'
+import { heldOffset, STEP_MS } from './heldOffset'
 import { soundDelay } from './soundDelay'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { mixingLogger } from '../../logger'
@@ -9,8 +9,6 @@ import { saveSyncState, syncState } from '../run/syncState'
 import { setAudioOffset } from '../sync/setAudioOffset'
 import type { HeldSound } from '../types'
 
-/** A change of the offset is a small seam in the sound: smaller ones than this wait. A video frame is 33 ms. */
-const STEP_MS = 8
 /** A delay first known this soon after the sound was put in place is the one it was put there with. */
 const SAME_MS = 10 * 60_000
 
