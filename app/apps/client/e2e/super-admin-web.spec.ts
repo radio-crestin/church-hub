@@ -196,6 +196,8 @@ test.describe
         .getByTestId('admin-church')
         .filter({ hasText: HARVEST })
         .click()
+      // The admin page's own server answers until the church's page opens.
+      await expect(page).not.toHaveURL(/\/admin\/?$/, { timeout: 30_000 })
       await waitForApp(page)
       // An app page (the control room, or the first one its user may see), never `/`: the landing page on the hub.
       expect(new URL(page.url()).pathname).not.toBe('/')
