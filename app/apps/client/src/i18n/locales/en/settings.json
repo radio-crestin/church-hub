@@ -1143,7 +1143,6 @@
         "offer": {
           "title": "Keep your church’s data safe",
           "body": "Sign in with Google and Church Hub backs up your songs, programs and settings to the cloud every day, for free. If this computer breaks, you get them all back.",
-          "signIn": "Sign in with Google",
           "notNow": "Not now"
         },
         "off": {

@@ -1,5 +1,5 @@
 import { ExternalLink, X } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -9,8 +9,6 @@ import type { WhatsNew } from '../hooks/useWhatsNew'
 interface WhatsNewWindowProps {
   whatsNew: WhatsNew
   onClose: () => void
-  /** What else an update has to say, in a box under the video. */
-  children?: ReactNode
 }
 
 const RELEASES_URL = 'https://github.com/radio-crestin/church-hub/releases/tag'
@@ -23,7 +21,6 @@ const RELEASES_URL = 'https://github.com/radio-crestin/church-hub/releases/tag'
 export function WhatsNewWindow({
   whatsNew: { version, language, highlights, videoSeconds },
   onClose,
-  children,
 }: WhatsNewWindowProps) {
   const { t } = useTranslation('releaseNotes')
   const titleId = useId()
@@ -39,7 +36,7 @@ export function WhatsNewWindow({
   }, [])
 
   const close = () => dialogRef.current?.close()
-  const hasLeftColumn = videoSeconds !== null || Boolean(children)
+  const hasVideo = videoSeconds !== null
 
   return (
     <dialog
@@ -54,7 +51,7 @@ export function WhatsNewWindow({
       }}
       aria-labelledby={titleId}
       data-testid="whats-new"
-      className={`m-0 h-dvh max-h-none w-screen max-w-none bg-panel p-0 text-fg backdrop:bg-black/50 md:m-auto md:h-fit md:max-h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-line md:shadow-popover ${hasLeftColumn ? 'md:w-[min(62.5rem,calc(100vw-2rem))]' : 'md:w-[min(34rem,calc(100vw-2rem))]'}`}
+      className={`m-0 h-dvh max-h-none w-screen max-w-none bg-panel p-0 text-fg backdrop:bg-black/50 md:m-auto md:h-fit md:max-h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-line md:shadow-popover ${hasVideo ? 'md:w-[min(62.5rem,calc(100vw-2rem))]' : 'md:w-[min(34rem,calc(100vw-2rem))]'}`}
     >
       <div className="flex h-full flex-col md:max-h-[inherit]">
         <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6 md:pb-4 md:pt-5">
@@ -76,21 +73,19 @@ export function WhatsNewWindow({
           {/* Its own height, not the window's: a low window scrolls it. */}
           <div
             className={
-              hasLeftColumn
-                ? 'grid gap-x-7 gap-y-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]'
+              hasVideo
+                ? 'grid gap-x-7 gap-y-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] lg:items-start'
                 : undefined
             }
           >
-            {videoSeconds !== null && (
+            {hasVideo && (
               <WhatsNewVideo
                 key={`${version}-${language}`}
                 source={`/api/whats-new/${version}/whats-new-${language}`}
                 seconds={videoSeconds}
               />
             )}
-            <ul
-              className={`divide-y divide-line ${hasLeftColumn ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1' : ''}`}
-            >
+            <ul className="divide-y divide-line">
               {highlights.map(({ title, text }) => (
                 <li key={title} className="py-3 first:pt-0 last:pb-0">
                   <h3 className="text-sm font-semibold">{title}</h3>
@@ -98,11 +93,6 @@ export function WhatsNewWindow({
                 </li>
               ))}
             </ul>
-            {children && (
-              <div className="self-start rounded-[10px] border border-line p-3.5 lg:col-start-1">
-                {children}
-              </div>
-            )}
           </div>
         </div>
 
