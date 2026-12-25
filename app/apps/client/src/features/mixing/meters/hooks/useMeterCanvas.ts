@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react'
 
+import { meterColors } from '../utils/meterColors'
 import { addMeterDraw } from '../utils/meterLoop'
 
 /**
  * A canvas drawn on every frame of the meter loop, sharp on any screen: its
  * backing store follows its CSS size times the device pixel ratio. `draw`
  * gets the context in CSS pixels.
+ *
+ * With `look`, only the frames that change something are drawn: it moves the
+ * meter and names what would show, for the canvas' height in device pixels.
+ * A mixer has a hundred meters, most of them still.
  */
 export function useMeterCanvas(
   draw: (
@@ -14,10 +19,13 @@ export function useMeterCanvas(
     height: number,
     now: number,
   ) => void,
+  look?: (pixels: number, now: number) => string,
 ) {
   const ref = useRef<HTMLCanvasElement>(null)
   const drawRef = useRef(draw)
   drawRef.current = draw
+  const lookRef = useRef(look)
+  lookRef.current = look
 
   useEffect(() => {
     const canvas = ref.current
@@ -38,7 +46,14 @@ export function useMeterCanvas(
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
+    let shown: string | undefined
+    let shownColors = meterColors()
     const stop = addMeterDraw((now) => {
+      const next = lookRef.current?.(canvas.height, now)
+      const colors = meterColors()
+      if (next !== undefined && next === shown && colors === shownColors) return
+      shown = next
+      shownColors = colors
       ctx.clearRect(0, 0, width, height)
       drawRef.current(ctx, width, height, now)
     })
