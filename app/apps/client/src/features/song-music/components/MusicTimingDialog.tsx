@@ -66,7 +66,7 @@ export function MusicTimingDialog({
       times.some((time, index) => time !== timing.times[index])
     return save.mutateAsync({
       verseTimes: corrected ? times : null,
-      repeats: corrected || repeats !== undefined ? timing.repeats : null,
+      repeats: corrected || repeats !== undefined ? timing.parts.length : null,
     })
   }
 
@@ -76,14 +76,14 @@ export function MusicTimingDialog({
       verses={verses}
       initialTimes={timing.times}
       durationSeconds={timing.seconds}
-      play={(from) => playFileTiming(fileId, timing.repeats, from)}
+      play={(from) => playFileTiming(fileId, timing.parts.length, from)}
       stop={() => stopFileTiming(fileId)}
       onSave={saveTimes}
       onClose={onClose}
     >
       {canRepeat && (
         <RepeatsStepper
-          repeats={timing.repeats}
+          repeats={timing.parts.length}
           isBusy={isPlaceholderData}
           onChange={(next) => {
             void stopFileTiming(fileId)

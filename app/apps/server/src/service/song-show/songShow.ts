@@ -12,6 +12,7 @@ import { getFileById } from '../music'
 import {
   type CurrentTrack,
   getCurrentTrack,
+  getLastPass,
   getPlaybackSeconds,
 } from '../music-player'
 import { getPresentationState } from '../presentation/presentation-state'
@@ -23,6 +24,8 @@ const logger = createLogger('song-show')
 const TICK_MS = 250
 /** A slide goes up this much before its first note: people read, then sing. */
 const LEAD_SECONDS = 0.3
+/** No verse begins on the chord a tune ends with. */
+const LAST_CHORD_SECONDS = 1
 
 const OFF: SongShowState = {
   showing: false,
@@ -82,8 +85,16 @@ async function slideTimes(current: CurrentTrack): Promise<number[]> {
   return (await getMusicTiming(file))?.times ?? [0]
 }
 
+/** The slide the music is at; with a tune played once, never its next verse. */
 function dueSlide(times: readonly number[]): number {
-  return slideAtTime(times, getPlaybackSeconds() + LEAD_SECONDS)
+  const lastPass = getLastPass()
+  return slideAtTime(
+    times,
+    Math.min(
+      getPlaybackSeconds() + LEAD_SECONDS,
+      lastPass ? lastPass.ends - LAST_CHORD_SECONDS : Number.POSITIVE_INFINITY,
+    ),
+  )
 }
 
 /** What the operator hid stays hidden, song after song, until they show it. */
