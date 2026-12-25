@@ -4,6 +4,7 @@ import { loadLibrary } from '../loadLibrary'
 import type { ChurchState, SyncStore } from '../state/ChurchState'
 import type { Segment, Snapshot } from '../types'
 import { filterSegment, filterSnapshot } from './filterLibrary'
+import { addProgramSongs, withProgramSongs } from './programSongs'
 import type { ReadView } from './readView'
 import { rightsSeq, rightsSnapshotKey } from './rightsHead'
 
@@ -16,25 +17,29 @@ const LIBRARY_FILE = /^(snap|log)\/(\d+)-[A-Za-z0-9_-]+\.json\.gz$/
 export async function readDeviceFile(
   store: SyncStore,
   state: ChurchState,
-  view: ReadView,
+  userView: ReadView,
   file: string
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const [, kind, digits] = file.match(LIBRARY_FILE) ?? []
   if (!kind) return null
   const seq = Number(digits)
-  const since = rightsSeq(state, view)
+  const since = rightsSeq(state, userView)
+  if (kind === 'snap' ? seq < since : seq <= since) return null
+  const programs = await withProgramSongs(store, state, userView)
+  const view = programs?.view ?? userView
   if (file === rightsSnapshotKey(since)) {
     if ((state.snapshot?.seq ?? 0) > since) return null
     return gzipJson(filterSnapshot(await loadLibrary(store.bucket, state, since), view))
   }
-  if (kind === 'snap' ? seq < since : seq <= since) return null
 
   const object = await store.bucket.get(`${churchPrefix(state.id, state.pathSecret)}/${file}`)
   if (!object) return null
   if (view.whole) return new Uint8Array(object.bytes)
+  if (kind === 'snap') {
+    return gzipJson(filterSnapshot(await gunzipJson<Snapshot>(object.bytes), view))
+  }
+  const segment = await gunzipJson<Segment>(object.bytes)
   return gzipJson(
-    kind === 'snap'
-      ? filterSnapshot(await gunzipJson<Snapshot>(object.bytes), view)
-      : filterSegment(await gunzipJson<Segment>(object.bytes), view)
+    filterSegment(programs ? addProgramSongs(segment, programs.library) : segment, view)
   )
 }

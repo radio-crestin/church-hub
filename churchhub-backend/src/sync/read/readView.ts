@@ -28,6 +28,8 @@ export interface ReadView {
   parts: ReadonlySet<ReadPart>
   /** The whole library, as the church PC keeps it: a super admin's. */
   whole: boolean
+  /** The songs its programs play, for who may not open the song list (withProgramSongs). */
+  programSongs?: ReadonlySet<string>
   /** Whether another person may chat: who chats too sees whose message is whose. */
   mayChat(userId: string): boolean
 }

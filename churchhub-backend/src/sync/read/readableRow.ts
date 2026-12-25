@@ -35,6 +35,7 @@ const SETTING_PART: Record<string, ReadPart | 'everyone'> = {
 export function mayRead(view: ReadView, type: EntityType, uuid: string): boolean {
   if (view.whole) return true
   if (type === 'user') return true
+  if (type === 'song' && view.programSongs?.has(uuid)) return true
   if (type === 'role') return uuid === view.roleId || view.parts.has('people')
   if (type === 'setting') {
     const part = SETTING_PART[uuid]

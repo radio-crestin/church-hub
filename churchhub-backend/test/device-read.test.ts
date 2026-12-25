@@ -227,6 +227,30 @@ test('who chats sees who else may chat, by name, and nothing more of their right
   expect((await seenBy('singer')).get('user:other')).toMatchObject({ permissions: [] })
 })
 
+test('who opens programs without the song list reads the songs in them, and no other', async () => {
+  const program = (uuid: string, ...songs: string[]) =>
+    row('schedule', uuid, { title: uuid, items: songs.map((songUuid) => ({ itemType: 'song', songUuid })) })
+  await write(row('song', 'played'), row('song', 'played-later'), row('song', 'never-played'))
+  await write(program('sunday', 'played'), person('usher', ['programs.view']))
+  const { readUrl } = await addressOf((await join('usher')).token)
+  const songs = async () =>
+    [...(await readAll(readUrl)).named].filter((key) => key.startsWith('song:')).sort()
+  expect(await songs()).toEqual(['song:played'])
+
+  // A song older than the program that plays it comes with that program's write.
+  await write(program('sunday', 'played', 'played-later'))
+  const { head } = await readAll(readUrl)
+  const last = await get(`${readUrl}/${head.segments.at(-1)?.key}`)
+  const { changes } = await gunzipJson<Segment>(await last.arrayBuffer())
+  expect(changes.map(({ type, uuid, version }) => `${type}:${uuid}@${version > 0}`).sort()).toEqual([
+    'schedule:sunday@true',
+    'song:played-later@true',
+    'song:played@true',
+  ])
+  await compact(createSyncStore(live.env), churchId)
+  expect(await songs()).toEqual(['song:played', 'song:played-later'])
+})
+
 test('a right given or taken away makes the device start over, with what it may read now', async () => {
   const { readUrl } = await addressOf((await join('singer')).token)
   const before = await readAll(readUrl)
