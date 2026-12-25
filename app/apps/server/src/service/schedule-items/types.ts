@@ -1,3 +1,4 @@
+import type { CountdownConfig } from '../countdown/types'
 import type { SlideDeck } from '../slides-deck/types'
 
 /** Music: a whole folder of the Music library, or tracks picked by hand. */
@@ -43,7 +44,7 @@ export interface VerseteItemConfig {
 }
 
 /** The item types that are only their settings. */
-export type MediaItemType = 'music' | 'video' | 'verses'
+export type MediaItemType = 'music' | 'video' | 'verses' | 'countdown'
 
 /**
  * `versete`: a Versete Biblice slide (how many of its passages it shows);
@@ -57,6 +58,8 @@ export interface ItemConfigs {
   music: MusicItemConfig
   video: VideoItemConfig
   verses: VersesItemConfig
+  /** A countdown to the service (service/countdown). */
+  countdown: CountdownConfig
   versete: VerseteItemConfig
   slides: SlideDeck
 }

@@ -49,6 +49,7 @@ import { startChatCloudBridge } from './service/chat-cloud'
 import { startVideoPublisher } from './service/church-videos'
 import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
+import { followCountdown } from './service/countdown'
 import {
   isLanAccessOn,
   openLanListeners,
@@ -87,6 +88,7 @@ import { startNotificationCleanup } from './service/notifications'
 import {
   setOnScheduleStepPresentedCallback,
   setScheduleBackgroundResolver,
+  setScheduleCountdownResolver,
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
@@ -100,6 +102,7 @@ import {
   cueMusicForStep,
   startAppStartSchedule,
   stepBackground,
+  stepCountdown,
 } from './service/schedule-automation'
 import { startSharedScreens } from './service/shared-screens'
 import {
@@ -490,6 +493,9 @@ async function startRealServer(): Promise<void> {
   // A looping Bible slideshow moves on by itself, wherever the operator is.
   startVerseLoop()
 
+  // A countdown on the screens does what was chosen for its zero.
+  followCountdown()
+
   // Global error handlers to catch unhandled errors. reportError writes to
   // BOTH the on-disk log and PostHog so a fatal is never console-only.
   process.on('uncaughtException', (error) => {
@@ -638,6 +644,9 @@ async function startRealServer(): Promise<void> {
 
   // A presentation's steps show the background video set before them
   setScheduleBackgroundResolver(stepBackground)
+
+  // and the countdown set to stay over them
+  setScheduleCountdownResolver(stepCountdown)
 
   // Initialize Music Player service in background (audio server may take time to become available)
   initializeMusicPlayer().then((available) => {

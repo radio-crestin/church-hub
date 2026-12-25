@@ -1,4 +1,5 @@
 import type { ConfigurableItemType, ItemConfigs } from './types'
+import { parseCountdownConfig } from '../countdown/parseCountdownConfig'
 import { parseSlideDeck } from '../slides-deck/parseSlideDeck'
 
 /** A switch an older item may not have yet (off). */
@@ -33,6 +34,8 @@ export function parseItemConfig<T extends ConfigurableItemType>(
               c.fileIds.length > 0 &&
               c.fileIds.every(Number.isInteger)))
         )
+      case 'countdown':
+        return parseCountdownConfig(c) !== null
       case 'video':
         return (
           isOptionalFlag(c.loop) &&

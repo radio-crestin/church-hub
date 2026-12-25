@@ -18,6 +18,8 @@ export type ScheduleItemType =
   | 'music'
   | 'video'
   | 'verses'
+  /** A countdown to the service (service/countdown). */
+  | 'countdown'
   | 'slides'
   /** Another presentation, played in its place (`childScheduleId`). */
   | 'schedule'
@@ -227,6 +229,11 @@ export interface ScheduleItem {
    * `verseteTineriEntries`.
    */
   itemConfig: ItemConfig | null
+  /**
+   * Left out when the presentation is shown: a countdown while the church
+   * keeps the countdown off (service/countdown/isCountdownOn).
+   */
+  skipped: boolean
   /**
    * Every passage of a Versete Biblice slide that shows only some of them at
    * random (its `itemConfig.count`), for its editor; null otherwise.

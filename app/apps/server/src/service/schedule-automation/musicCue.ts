@@ -1,7 +1,12 @@
 import { buildScheduleSteps } from './buildScheduleSteps'
 import { createLogger } from '../../utils/logger'
 import { getPlayerState } from '../music-player'
-import { type MusicItemConfig, startMusicItems } from '../schedule-items'
+import {
+  isBackgroundVideo,
+  isOverlayCountdown,
+  type MusicItemConfig,
+  startMusicItems,
+} from '../schedule-items'
 import { flattenScheduleItems } from '../schedules/flattenScheduleItems'
 import { getScheduleById } from '../schedules/getSchedules'
 import type { ScheduleItem } from '../schedules/types'
@@ -16,11 +21,17 @@ export function forgetPresentationMusic(): void {
   playing = null
 }
 
+/** An item with no step of its own: the music before it starts with the next. */
+function hasNoStep(item: ScheduleItem): boolean {
+  return item.skipped || isBackgroundVideo(item) || isOverlayCountdown(item)
+}
+
 /** The music items right before `item`, in order. */
 function musicItemsBefore(items: ScheduleItem[], item: ScheduleItem) {
   const music: ScheduleItem[] = []
   for (let i = items.findIndex((it) => it.id === item.id) - 1; i >= 0; i--) {
     const before = items[i]
+    if (before && hasNoStep(before)) continue
     if (before?.itemType !== 'music') break
     music.unshift(before)
   }
