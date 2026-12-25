@@ -260,6 +260,7 @@ export function getSchedules(): Schedule[] {
         loop: schedules.loop,
         musicVolume: schedules.musicVolume,
         startOnAppStart: schedules.startOnAppStart,
+        startOnDays: schedules.startOnDays,
         templateId: schedules.templateId,
         startTrigger: schedules.startTrigger,
         stopTrigger: schedules.stopTrigger,

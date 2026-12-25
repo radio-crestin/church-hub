@@ -1,5 +1,6 @@
 import { clampSeconds } from './clampSeconds'
 import { toAutomationTrigger } from './toAutomationTrigger'
+import { toStartOnDays } from './toStartOnDays'
 import type { ScheduleAutomationSettings } from './types'
 
 /**
@@ -29,6 +30,9 @@ export function automationColumns(
   }
   if (automation.startOnAppStart !== undefined) {
     columns.startOnAppStart = !!automation.startOnAppStart
+  }
+  if (automation.startOnDays !== undefined) {
+    columns.startOnDays = toStartOnDays(automation.startOnDays)
   }
   if (automation.startTrigger !== undefined) {
     columns.startTrigger = toAutomationTrigger(automation.startTrigger)

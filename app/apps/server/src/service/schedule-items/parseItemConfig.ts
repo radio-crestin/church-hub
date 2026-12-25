@@ -29,6 +29,7 @@ export function parseItemConfig<T extends ConfigurableItemType>(
         return (
           typeof c.shuffle === 'boolean' &&
           ((c.source === 'folder' && Number.isInteger(c.folderId)) ||
+            (c.source === 'playlist' && Number.isInteger(c.playlistId)) ||
             (c.source === 'tracks' &&
               Array.isArray(c.fileIds) &&
               c.fileIds.length > 0 &&

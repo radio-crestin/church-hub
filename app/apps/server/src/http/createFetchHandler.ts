@@ -256,6 +256,7 @@ import {
 } from '../service/presentation/verse-loop'
 import {
   getScheduleAutomationState,
+  startDaysChanged,
   startScheduleAutomation,
   stopScheduleAutomation,
 } from '../service/schedule-automation'
@@ -3156,6 +3157,9 @@ export function createFetchHandler(): (
               headers: { 'Content-Type': 'application/json' },
             }),
           )
+        }
+        if (body.automation?.startOnDays !== undefined) {
+          startDaysChanged(schedule.id, schedule.automation.startOnDays)
         }
 
         return handleCors(

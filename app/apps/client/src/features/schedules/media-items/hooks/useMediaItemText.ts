@@ -34,9 +34,10 @@ export function useMediaItemText(item: ScheduleItem): MediaItemText | null {
 
   if (item.itemType === 'music') {
     const config = item.itemConfig as MusicItemConfig | null
+    const musicFrom = item.music?.folderName ?? item.music?.playlistName
     return {
-      title: item.music?.folderName
-        ? t('mediaItems.music.folderTitle', { name: item.music.folderName })
+      title: musicFrom
+        ? t('mediaItems.music.folderTitle', { name: musicFrom })
         : t('mediaItems.music.title'),
       detail: [
         t('mediaItems.music.trackCount', {

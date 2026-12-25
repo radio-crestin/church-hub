@@ -75,6 +75,14 @@ export interface AutomationTrigger {
   sceneName: string | null
 }
 
+/** The days of the week, and from what time, a presentation starts by itself. */
+export interface StartOnDays {
+  /** 0 (Sunday) to 6 (Saturday); at least one. */
+  days: number[]
+  /** HH:MM, on the church computer's clock. */
+  from: string
+}
+
 /**
  * How a presentation runs by itself: the server moves it on, each step after
  * its own time (see `utils/stepSeconds` and the server's
@@ -94,6 +102,8 @@ export interface ScheduleAutomationSettings {
   musicVolume: number | null
   /** Started by itself when Church Hub starts (one presentation at most). */
   startOnAppStart: boolean
+  /** Started by itself on these days, from this time; null = never. */
+  startOnDays: StartOnDays | null
   /** Started by itself when this happens in OBS; null = never. */
   startTrigger: AutomationTrigger | null
   /** Stopped (and taken off the screens) when this happens; null = never. */

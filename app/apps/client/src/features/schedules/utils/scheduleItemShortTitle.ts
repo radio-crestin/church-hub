@@ -18,7 +18,9 @@ export function scheduleItemShortTitle(item: ScheduleItem): string {
   if (item.itemType === 'bible_passage') {
     return shorten(item.biblePassageReference ?? '')
   }
-  if (item.itemType === 'music') return shorten(item.music?.folderName ?? '')
+  if (item.itemType === 'music') {
+    return shorten(item.music?.folderName ?? item.music?.playlistName ?? '')
+  }
   if (item.itemType === 'video') return ''
   if (item.itemType === 'countdown') {
     return shorten((item.itemConfig as CountdownConfig).title)

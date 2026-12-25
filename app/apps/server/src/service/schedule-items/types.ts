@@ -1,9 +1,10 @@
 import type { CountdownConfig } from '../countdown/types'
 import type { SlideDeck } from '../slides-deck/types'
 
-/** Music: a whole folder of the Music library, or tracks picked by hand. */
+/** Music: a folder or a playlist of the Music page, or tracks picked by hand. */
 export type MusicItemConfig = (
   | { source: 'folder'; folderId: number }
+  | { source: 'playlist'; playlistId: number }
   | { source: 'tracks'; fileIds: number[] }
 ) & {
   /** A new random order each time it starts; else the library's order. */
@@ -66,8 +67,10 @@ export interface ItemConfigs {
 
 /** What a music item plays, as the list shows it. */
 export interface ScheduleMusicSummary {
-  /** The folder's name; null for tracks picked by hand. */
+  /** The folder's name; null for a playlist, or tracks picked by hand. */
   folderName: string | null
+  /** The playlist's name; null for anything else. */
+  playlistName: string | null
   trackCount: number
 }
 

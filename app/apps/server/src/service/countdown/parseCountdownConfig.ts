@@ -6,8 +6,8 @@ import {
   type CountdownGoal,
   MAX_COUNTDOWN_MINUTES,
 } from './types'
+import { isTimeOfDay } from '../../utils/isTimeOfDay'
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const MAX_TEXT = 500
 
 const isText = (value: unknown): value is string =>
@@ -25,7 +25,7 @@ function isWithin(value: unknown, min: number, max: number): value is number {
 }
 
 function toGoal(c: Record<string, unknown>): CountdownGoal | null {
-  if (c.until === 'time' && typeof c.time === 'string' && TIME.test(c.time)) {
+  if (c.until === 'time' && isTimeOfDay(c.time)) {
     return { until: 'time', time: c.time }
   }
   if (

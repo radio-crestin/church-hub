@@ -100,6 +100,7 @@ import {
 } from './service/remote-access'
 import {
   cueMusicForStep,
+  followStartDays,
   startAppStartSchedule,
   stepBackground,
   stepCountdown,
@@ -662,6 +663,8 @@ async function startRealServer(): Promise<void> {
 
   // The presentation marked "start when Church Hub starts", if any.
   startAppStartSchedule()
+    // Then those whose day and time have come, now and while the app runs.
+    .then(followStartDays)
 
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log(

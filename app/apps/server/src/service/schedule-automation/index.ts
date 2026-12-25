@@ -1,3 +1,4 @@
+export { followStartDays, startDaysChanged } from './followStartDays'
 export { cueMusicForStep } from './musicCue'
 export { presentStepAt } from './presentStepAt'
 export { repickSchedule } from './repickSchedule'
