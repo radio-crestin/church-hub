@@ -215,3 +215,30 @@ test('what the Mixer saves after a while waits for the heavy job that writes', a
     removeTempDir(mix)
   }
 })
+
+test('a log file the disk is slow to write never holds the server', async () => {
+  test.skip(process.platform === 'win32', 'no pipe there to write a file into')
+  const written = await runOnServerCode(
+    `
+    const { execFileSync } = await import('node:child_process')
+    const { logToFile } = await load('utils/fileLogger.ts')
+    const { getLogsDir } = await load('utils/paths.ts')
+    // A pipe read only after 3 s: a write into it waits, as on a busy disk.
+    const file = getLogsDir() + '/server-' + new Date().toISOString().slice(0, 10) + '.log'
+    execFileSync('mkfifo', [file])
+    const reader = Bun.spawn(['sh', '-c', 'sleep 3; head -1 "$0"', file])
+    let held = 0
+    let last = performance.now()
+    setInterval(() => {
+      held = Math.max(held, performance.now() - last)
+      last = performance.now()
+    }, 10)
+    logToFile('test', 'info', 'A line')
+    const line = await new Response(reader.stdout).text()
+    await Bun.sleep(50)
+    answer({ line: line.includes('A line'), held: held > 1000 })`,
+    // Its logs in its own folder, as in the desktop app.
+    { TAURI_MODE: 'true' },
+  )
+  expect(written).toEqual({ line: true, held: false })
+})

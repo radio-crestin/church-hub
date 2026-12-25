@@ -15,7 +15,10 @@ const SERVER = join(
  * database, for what happens between two moments no request can hit. It has
  * `load(path)`, `db`, `heavy` (runHeavyJob.ts), and answers with `answer(…)`.
  */
-export async function runOnServerCode(code: string): Promise<unknown> {
+export async function runOnServerCode(
+  code: string,
+  env: Record<string, string> = {},
+): Promise<unknown> {
   const folder = makeTempDir('church-hub-server-code-')
   try {
     const { stdout } = await promisify(execFile)(
@@ -36,6 +39,7 @@ export async function runOnServerCode(code: string): Promise<unknown> {
           ...process.env,
           CHURCH_HUB_DATA_DIR: folder,
           DATABASE_PATH: join(folder, 'app.db'),
+          ...env,
         },
         timeout: 90_000,
         maxBuffer: 64 * 1024 * 1024,

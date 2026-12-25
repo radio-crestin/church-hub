@@ -2910,7 +2910,7 @@ export function createFetchHandler(): (
       const permError = checkPermission('logs.clear')
       if (permError) return permError
 
-      const result = clearLogs()
+      const result = await clearLogs()
       authLogger.info('Logs cleared', {
         cleared: result.cleared,
         by: _context?.userId ?? null,
