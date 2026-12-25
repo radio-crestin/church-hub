@@ -6,6 +6,7 @@ import { summarizeAnalysis } from './summarizeAnalysis'
 import { trackFiles } from './trackFiles'
 import type { RecordingAnalysis, TrackReport } from './types'
 import { upsertRecordingAnalysis } from './upsertRecordingAnalysis'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { getRecording } from '../getRecording'
 
@@ -79,7 +80,10 @@ export async function analyzeRecording(
         soundWord(recording),
       ),
     }
-    if (finished) upsertRecordingAnalysis(id, key, analysis)
+    if (finished) {
+      const made = analysis
+      await saveInBackground(() => upsertRecordingAnalysis(id, key, made))
+    }
   }
   const only = options.tracks
   if (!only?.length) return analysis

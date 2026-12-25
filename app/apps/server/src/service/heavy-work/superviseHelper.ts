@@ -2,6 +2,12 @@ import { asFailure } from './asFailure'
 import type { Helper } from './startHelper'
 import type { FromHelper, HeavyJobFailure, ToHelper } from './types'
 import { takeWriteTurn } from '../../db/writeTurns'
+import { createLogger } from '../../utils/logger'
+
+const logger = createLogger('heavy-work')
+
+/** A turn to write that is worth a line in the log: saves waited that long. */
+const LONG_WRITE_MS = 300
 
 /**
  * A helper that says nothing for this long is stuck, unless the job said
@@ -48,7 +54,13 @@ export function superviseHelper(
     const end = await takeWriteTurn()
     // Gone while it waited: nobody would end the turn.
     if (ended) return end()
-    endTurn = end
+    const began = performance.now()
+    endTurn = () => {
+      end()
+      const wrote = performance.now() - began
+      if (wrote < LONG_WRITE_MS) return
+      logger.warning(`${run.job} wrote for ${wrote.toFixed(0)}ms at once`)
+    }
     within(limitMs)
     helper.send({ type: 'answer', id, value: null })
   }
