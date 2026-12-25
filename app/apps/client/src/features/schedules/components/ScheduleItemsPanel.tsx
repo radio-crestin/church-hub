@@ -30,6 +30,7 @@ import { usePresentationState } from '~/features/presentation'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
+import { useCenterPresentedOnPage } from '~/hooks/useCenterPresentedOnPage'
 import { ScheduleItemAdvance } from './ScheduleItemAdvance'
 import { ScheduleItemContextMenu } from './ScheduleItemContextMenu'
 import { ScheduleItemMidi } from './ScheduleItemMidi'
@@ -100,6 +101,12 @@ interface ScheduleItemsPanelProps {
   proposing?: boolean
   /** Items already gone by on the screens read quieter (the control room). */
   quietPast?: boolean
+  /**
+   * On a phone the page scrolls rather than the list, and keeps the live step
+   * in the middle. Not for a page with a pinned preview (a tablet): that
+   * shrinks as the page scrolls, which moves the middle back and forth.
+   */
+  followOnPage?: boolean
 }
 
 interface ItemAdvance {
@@ -142,6 +149,7 @@ export function ScheduleItemsPanel({
   readOnly = false,
   proposing = false,
   quietPast = false,
+  followOnPage = false,
 }: ScheduleItemsPanelProps) {
   const { t } = useTranslation('schedules')
   const { data: presentationState } = usePresentationState()
@@ -186,6 +194,12 @@ export function ScheduleItemsPanel({
       expandAllTrigger,
       collapseAllTrigger,
     })
+  useCenterPresentedOnPage(
+    containerRef,
+    highlightedRef,
+    presentedInfo?.scheduleItemIndex ?? -1,
+    followOnPage,
+  )
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
