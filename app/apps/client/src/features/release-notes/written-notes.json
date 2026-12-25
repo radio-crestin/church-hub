@@ -1,4 +1,60 @@
 {
+  "0.1.119": {
+    "en": {
+      "highlights": [
+        {
+          "title": "All the songs from cantaricrestine.ro",
+          "text": "Find them by book, theme or number; new songs are added by themselves."
+        },
+        {
+          "title": "Music that moves the slides",
+          "text": "Play a song's MIDI file and its verses change on the screen in time with it."
+        },
+        {
+          "title": "Quick edit of a screen",
+          "text": "Change how a screen looks right from the preview, without leaving the page."
+        },
+        {
+          "title": "The preview is the projector's picture",
+          "text": "What you see in the preview is exactly what the church sees, only smaller."
+        },
+        {
+          "title": "A simpler Mixing page",
+          "text": "Less text, and you can hide the sections you don't use."
+        }
+      ],
+      "videoSeconds": 70,
+      "features": [],
+      "bugFixes": []
+    },
+    "ro": {
+      "highlights": [
+        {
+          "title": "Toate cântările de pe cantaricrestine.ro",
+          "text": "Le găsești după carte, temă sau număr, iar cântările noi se adaugă automat."
+        },
+        {
+          "title": "Muzica schimbă slide-urile",
+          "text": "Pornești fișierul MIDI al unei cântări, iar strofele se schimbă pe ecran în ritmul muzicii."
+        },
+        {
+          "title": "Editezi rapid un ecran",
+          "text": "Schimbi cum arată un ecran chiar din previzualizare, fără să ieși din pagină."
+        },
+        {
+          "title": "Imaginea proiectată, în previzualizare",
+          "text": "În previzualizare vezi exact ce vede biserica, doar că mai mic."
+        },
+        {
+          "title": "Un Mixer mai simplu",
+          "text": "Ai mai puțin text și poți ascunde secțiunile pe care nu le folosești."
+        }
+      ],
+      "videoSeconds": 70,
+      "features": [],
+      "bugFixes": []
+    }
+  },
   "0.1.118": {
     "en": {
       "features": [
