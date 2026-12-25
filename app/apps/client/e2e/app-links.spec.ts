@@ -186,13 +186,15 @@ test.describe('Hub links open in the phone app', () => {
     }) => {
       const { phone, app } = await openPhoneApp(
         browser,
-        { openedWith: `${start}/join#c=not-a-church`, userAgent },
+        { openedWith: `${start}/join#c=not-a-church&ck=v1.keys`, userAgent },
         baseURL,
       )
       await expect(app.getByTestId('session-notice')).toHaveAttribute(
         'data-notice',
         'joinFailed.invalid',
       )
+      // The chat keys it brought are taken out of the address, for the join.
+      expect(new URL(app.url()).hash).toBe('#c=not-a-church')
       await phone.close()
     })
   }

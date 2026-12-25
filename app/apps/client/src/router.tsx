@@ -497,6 +497,8 @@ async function runPhoneApp(): Promise<void> {
     router.history.replace(address)
     // The address bar follows only later, and the start reads it next.
     router.history.flush()
+    // An invite's chat keys: this page's address had none until now.
+    takeChatKeysOfPage()
   }
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
