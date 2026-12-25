@@ -20,6 +20,8 @@ const DEFAULT_LIMITS = {
   FEEDBACK_DAILY_RATE_LIMITER: 50,
   // A whole congregation watches from one church Wi-Fi address.
   SHARED_SCREENS_RATE_LIMITER: 1200,
+  // Each reads a church's whole list of videos: up to 768 KB opened and parsed.
+  VIDEO_LISTS_RATE_LIMITER: 120,
   SIGNAL_RATE_LIMITER: 300,
   // The church PC's live changes and lease renewals, per device; streams per IP.
   LIVE_RATE_LIMITER: 600,

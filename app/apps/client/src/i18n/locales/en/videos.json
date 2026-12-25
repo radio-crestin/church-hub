@@ -1,0 +1,133 @@
+{
+  "title": "Videos",
+  "live": "Live",
+  "started": "Started {{when}}",
+  "loading": "Loading…",
+  "close": "Close",
+  "cancel": "Cancel",
+  "share": "Share",
+  "copyLink": "Copy link",
+  "open": "Open",
+  "older": {
+    "show": "Show older videos",
+    "failed": "Couldn’t load the older videos. Try again."
+  },
+  "copy": {
+    "copied": "Copied",
+    "failed": "Couldn’t copy"
+  },
+  "player": {
+    "label": "Video player: {{title}}",
+    "playTitle": "Play {{title}}",
+    "play": "Play",
+    "pause": "Pause",
+    "again": "Play again",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "position": "Position in the video",
+    "positionOf": "{{time}} of {{length}}",
+    "goLive": "Go to live",
+    "captions": "Subtitles",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "loading": "Loading…",
+    "starting": "The livestream is starting…",
+    "unavailable": "The video can’t be loaded right now. Trying again…"
+  },
+  "embed": {
+    "button": "Embed",
+    "title": "Show this video on a website",
+    "hint": "Paste this code into the page where the video should appear. It shows only this video.",
+    "code": "Embed code",
+    "copy": "Copy code"
+  },
+  "secret": {
+    "title": "Secret page",
+    "empty": "No videos yet",
+    "emptyHint": "The next livestream will appear here by itself.",
+    "on": "On",
+    "off": "Off",
+    "offHint": "One page with all your videos, for the people you send its link to. New videos appear on it by themselves.",
+    "onHint": "Whoever has this link sees all your videos. Replace it and the old link stops working at once.",
+    "create": "Create secret page",
+    "replace": "Replace link",
+    "turnOff": "Turn off",
+    "replaceConfirm": {
+      "title": "Replace the link?",
+      "message": "The current link stops working at once, for everyone who has it. You’ll get a new one to send.",
+      "confirm": "Replace link"
+    },
+    "turnOffConfirm": {
+      "title": "Turn off the secret page?",
+      "message": "Its link stops working at once. Each video’s own link still works.",
+      "confirm": "Turn off"
+    },
+    "failed": "Couldn’t change the secret page. {{error}}"
+  },
+  "list": {
+    "empty": "No videos yet",
+    "emptyHint": "Livestreams whose video goes through Church Hub appear here, live and afterwards.",
+    "setUp": "Set it up on the Livestream page",
+    "loadFailed": "Couldn’t load the videos. {{error}}",
+    "more": "More for {{title}}",
+    "copyLinkOf": "Copy the link of {{title}}",
+    "embedOf": "Embed {{title}}",
+    "openVideo": "Open {{title}}",
+    "remove": "Remove video",
+    "removeHint": "Its link and embeds stop working",
+    "removeConfirm": {
+      "title": "Remove “{{title}}”?",
+      "message": "Its link and embeds stop working, and it leaves the secret page. This can’t be undone. The video’s files stay in your storage.",
+      "confirm": "Remove video"
+    },
+    "removeFailed": "Couldn’t remove the video. {{error}}"
+  },
+  "watch": {
+    "title": "Watch page",
+    "liveHint": "Anyone with this address can watch, now and after the livestream ends.",
+    "lastHint": "Your last livestream. The next one gets its own address here.",
+    "nextHint": "Your next livestream gets its own address here, for anyone to watch.",
+    "allVideos": "All videos",
+    "cloud": "Connect your church to Church Hub Cloud to give each livestream its own watch page.",
+    "cloudLink": "Connect to the cloud",
+    "storage": "To give each livestream its own watch page, Church Hub needs a place for the video files: your own S3 storage, or storage from us.",
+    "storageLink": "Add your S3 storage",
+    "requestStorage": "Request storage from us",
+    "source": "OBS sends its video straight to YouTube, so the watch page has nothing to show. Send it through Church Hub instead: it still goes to YouTube.",
+    "sourceLink": "Set up OBS",
+    "listed": "No watch page yet: anyone can list the files in your storage, so one video’s address would lead to all the others. Turn off public listing there and keep public reads. The address then appears here by itself.",
+    "listedLink": "Open the storage settings"
+  },
+  "storageRequest": {
+    "title": "Request video storage",
+    "hint": "We’ll prepare storage for your livestreams and send you its details, to enter in Settings › Livestream › HLS & S3.",
+    "contact": "Your email or phone number",
+    "note": "Anything we should know? (optional)",
+    "notePlaceholder": "For example: two livestreams a week, two hours each",
+    "send": "Send request",
+    "sending": "Sending…",
+    "failed": "Couldn’t send the request. {{error}}",
+    "sent": "Storage requested on {{day}}. We’ll write to {{contact}}.",
+    "done": "Your storage is ready. Enter the details we sent to {{contact}} in HLS & S3."
+  },
+  "notice": {
+    "videoGone": {
+      "title": "This video isn’t available",
+      "hint": "The church may have removed it, or the link is incomplete."
+    },
+    "linkGone": {
+      "title": "This link doesn’t work any more",
+      "hint": "Ask the church for the new link to its videos."
+    },
+    "offline": {
+      "title": "Couldn’t reach Church Hub",
+      "hint": "Check your internet connection. This page tries again by itself."
+    }
+  },
+  "error": {
+    "unreachable": "Church Hub can’t be reached. Check the internet connection and try again.",
+    "tooMany": "Too many tries in a row. Wait a minute and try again.",
+    "other": "Try again in a moment."
+  }
+}

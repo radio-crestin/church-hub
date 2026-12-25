@@ -11,6 +11,7 @@ import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { chatOpenApiPaths, chatSchemas } from '../chat/chatOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
+import { churchVideosOpenApiPaths } from '../churchVideos/churchVideosOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { feedbackOpenApiPaths } from '../feedback/feedbackOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
@@ -775,6 +776,7 @@ export const syncOpenApi = {
     ...liveOpenApiPaths,
     ...chatOpenApiPaths,
     ...screenLinksOpenApiPaths,
+    ...churchVideosOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',
