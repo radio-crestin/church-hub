@@ -24,6 +24,7 @@ export function BrowserCustomPage({ page }: { page: CustomPageMenuItem }) {
     return (
       <PageNotice
         testId="custom-page-new-tab"
+        pageTitle={page.title}
         icon={getIconComponent(page.iconName)}
         title={t('sections.sidebar.newTab.title', { site })}
         hint={t('sections.sidebar.newTab.hint', { site })}

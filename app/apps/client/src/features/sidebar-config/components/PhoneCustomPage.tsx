@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { openExternalUrl } from '~/features/livestream/utils/openInBrowser'
 import { Button } from '~/ui/button'
+import { PhoneTopBar } from '~/ui/layout/phone-top-bar'
 import { FramedPage } from './FramedPage'
 import { PageNotice } from './PageNotice'
 import { getIconComponent } from '../hooks/useResolvedSidebarItems'
@@ -26,6 +27,7 @@ export function PhoneCustomPage({ page }: { page: CustomPageMenuItem }) {
     return (
       <PageNotice
         testId="custom-page-unreachable"
+        pageTitle={page.title}
         icon={WifiOff}
         title={t('sections.sidebar.phonePage.unreachable', {
           page: page.title,
@@ -57,6 +59,7 @@ export function PhoneCustomPage({ page }: { page: CustomPageMenuItem }) {
   if (site.isPending) {
     return (
       <div className="flex h-full min-h-[20rem] items-center justify-center">
+        <PhoneTopBar title={page.title} />
         <Loader2
           strokeWidth={1.5}
           className="h-8 w-8 animate-spin text-fg-hint"
@@ -69,6 +72,7 @@ export function PhoneCustomPage({ page }: { page: CustomPageMenuItem }) {
     return (
       <PageNotice
         testId="custom-page-phone-browser"
+        pageTitle={page.title}
         icon={getIconComponent(page.iconName)}
         title={t('sections.sidebar.phonePage.title', { page: page.title })}
         hint={t('sections.sidebar.phonePage.hint')}

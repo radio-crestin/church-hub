@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSubpage } from '~/features/settings'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { LoadFailed } from './LoadFailed'
 import { SignatureHelp } from './SignatureHelp'
 import { WebhookRow } from './WebhookRow'
@@ -31,7 +32,7 @@ export function WebhooksSettingsPage() {
           }
         >
           <Plus size={14} strokeWidth={1.75} aria-hidden />
-          {t('page.add')}
+          <span className={PHONE_BAR_LABEL}>{t('page.add')}</span>
         </Button>
       }
     >

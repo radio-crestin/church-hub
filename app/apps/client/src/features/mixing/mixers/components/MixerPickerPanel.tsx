@@ -36,7 +36,7 @@ export function MixerPickerPanel({
       role="dialog"
       aria-label={t('mixers.pickerLabel')}
       data-testid="mixer-picker"
-      className="z-50 overflow-y-auto border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:left-0 md:top-full md:mt-1 md:max-h-[70vh] md:w-96 md:rounded-xl"
+      className="z-50 overflow-y-auto whitespace-normal border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:left-0 md:top-full md:mt-1 md:max-h-[70vh] md:w-96 md:rounded-xl"
     >
       <p className={SECTION_LABEL}>{t('mixers.consoles')}</p>
       <ul>

@@ -108,7 +108,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // A phone's keyboard: the bars it hides and the fields it covers.
   {
     files:
-      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|expected-keyboard-height|raises-keyboard|app-layout)/,
+      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|follow-taps|expected-keyboard-height|raises-keyboard|app-layout)/,
     specs:
       /^phone-(keyboard|live-bar)|chat-composer-pinned|song-text-editor-phone/,
   },
@@ -130,7 +130,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
     specs:
-      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+      /^(back-to-search|reopen-last-page|phone-top-bar|bible-song-layout|instant-pages)\./,
+  },
+  // The bars around every page.
+  {
+    files: /^app\/apps\/client\/src\/ui\/(layout|page)\//,
+    specs:
+      /^(phone-top-bar|phone-tabs-menu|phone-start|bible-song-layout|mobile-songs)\./,
   },
   // What a page opened from the sidebar shows in its first frame.
   {

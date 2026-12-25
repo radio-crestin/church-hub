@@ -38,6 +38,8 @@ The control bar is the top row, always visible. It holds, left to right:
 - **What to show or hide:** one icon button per section, pressed while it shows: in the Mixer view its mute groups and its Spill buttons, then the browser, Detail, Changes and the agent. One press hides a section, one press brings it back, and the device remembers it; the view takes the freed space. With everything hidden only the channels are left, and changes are still recorded. Hiding Spill ends a spill.
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
+On a phone the console (under the title "Mixing"), Undo and Redo are in the page's top bar, with what to show or hide and the agent at work under its ⋯ menu; the control bar has the views and the view's own tabs.
+
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
 - **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.

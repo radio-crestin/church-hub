@@ -1,9 +1,12 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
+import { BackButton } from '~/ui/button'
+import { PageHeader } from '~/ui/page'
 import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
@@ -27,6 +30,8 @@ const usbText = (channels: number[]) =>
  */
 export function MonitorAudioPage() {
   const { t } = useTranslation('mixing')
+  const isPhone = useIsPhone()
+  const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canControl = hasPermission('mixing.control')
   const { data, error } = useMonitorMixes()
@@ -84,23 +89,37 @@ export function MonitorAudioPage() {
         data-testid="monitor-page"
         className="mx-auto flex w-full max-w-md flex-col gap-4"
       >
-        <header className="flex flex-col gap-1">
-          <Link
-            to="/mixing"
-            className="-ml-2 flex h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-          >
-            <ChevronLeft
-              aria-hidden="true"
-              strokeWidth={1.5}
-              className="h-4 w-4"
-            />
-            {t('monitor.back')}
-          </Link>
-          <h1 className="text-lg font-semibold text-fg">
-            {t('monitor.title')}
-          </h1>
-          <p className="text-sm text-fg-hint">{t('monitor.intro')}</p>
-        </header>
+        {isPhone ? (
+          <PageHeader
+            back={
+              <BackButton
+                destination={t('title')}
+                onClick={() => void navigate({ to: '/mixing' })}
+                testId="monitor-back"
+              />
+            }
+            title={t('monitor.title')}
+            description={t('monitor.intro')}
+          />
+        ) : (
+          <header className="flex flex-col gap-1">
+            <Link
+              to="/mixing"
+              className="-ml-2 flex h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+            >
+              <ChevronLeft
+                aria-hidden="true"
+                strokeWidth={1.5}
+                className="h-4 w-4"
+              />
+              {t('monitor.back')}
+            </Link>
+            <h1 className="text-lg font-semibold text-fg">
+              {t('monitor.title')}
+            </h1>
+            <p className="text-sm text-fg-hint">{t('monitor.intro')}</p>
+          </header>
+        )}
 
         <MonitorNowPlaying player={player} />
 

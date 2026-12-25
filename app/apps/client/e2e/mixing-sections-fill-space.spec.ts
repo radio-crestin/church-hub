@@ -456,10 +456,15 @@ test.describe('on a phone', () => {
       await expect(async () => {
         const above = await boxOf(page.getByTestId('mixing-control-bar'))
         const [bar, back] = [await boxOf(tabs), await boxOf(way)]
+        const words = await boxOf(
+          page.getByTestId(`mixing-setup-${section}`).locator('p').first(),
+        )
         expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        // The way back is the first thing under them, not behind them.
-        expect(back.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
-        expect(back.y - bottom(bar), section).toBeLessThanOrEqual(24)
+        // The way back is in the phone's top bar; the page's own words are the
+        // first thing under the tabs, not behind them.
+        expect(bottom(back), section).toBeLessThanOrEqual(above.y)
+        expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
+        expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 10_000 })
     }
   })
