@@ -283,6 +283,7 @@ export const scheduleSchemas = {
             type: 'array',
             items: { $ref: '#/components/schemas/ScheduleItem' },
           },
+          otherVersions: { $ref: '#/components/schemas/OtherVersions' },
         },
       },
     ],

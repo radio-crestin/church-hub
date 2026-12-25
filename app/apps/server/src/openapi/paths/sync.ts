@@ -56,9 +56,16 @@ const syncUpdateEntrySchema = {
     },
     changeKind: {
       type: 'string',
-      enum: ['added', 'updated', 'removed', 'conflict', 'rejected'],
+      enum: [
+        'added',
+        'updated',
+        'removed',
+        'conflict',
+        'two_versions',
+        'rejected',
+      ],
       description:
-        'conflict: a local edit lost to a newer one; rejected: a local change the sync service refused (its author lacks the permission), put back as the church has it.',
+        'conflict: a local edit lost to a newer one; two_versions: the same part was changed on two devices, the newest shows and the other is kept (`otherVersions`); rejected: a local change the sync service refused (its author lacks the permission), put back as the church has it.',
     },
     title: { type: 'string' },
     sourceDevice: {

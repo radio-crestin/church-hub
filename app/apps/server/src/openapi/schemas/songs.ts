@@ -127,6 +127,7 @@ export const songSchemas = {
             type: 'array',
             items: { $ref: '#/components/schemas/SongSlide' },
           },
+          otherVersions: { $ref: '#/components/schemas/OtherVersions' },
           category: {
             oneOf: [
               { $ref: '#/components/schemas/SongCategory' },
