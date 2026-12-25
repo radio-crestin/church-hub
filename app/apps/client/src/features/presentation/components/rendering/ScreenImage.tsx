@@ -24,7 +24,7 @@ export function ScreenImage({ url, isVisible }: ScreenImageProps) {
   })
 
   if (isVisible && (unavailable || (src && failed === src))) {
-    return <MediaUnavailable kind="image" />
+    return <MediaUnavailable kind="image" problem={unavailable ?? 'broken'} />
   }
   return layers.map(
     (layer) =>

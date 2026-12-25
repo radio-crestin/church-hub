@@ -1,7 +1,8 @@
-/** A job this slow (a file that never answers) stops holding up the others. */
-const SLOW_JOB_MS = 10_000
-
-/** Runs the jobs given to it at most `limit` at a time, in order. */
+/**
+ * Runs the jobs given to it at most `limit` at a time, the latest first: in
+ * a long gallery that is what the page shows now, not what was scrolled
+ * past. Each job ends by itself (its own time limit).
+ */
 export function limitConcurrency(
   limit: number,
 ): <T>(job: () => Promise<T>) => Promise<T> {
@@ -11,23 +12,19 @@ export function limitConcurrency(
   const next = () => {
     while (running < limit && waiting.length > 0) {
       running++
-      waiting.shift()?.()
+      waiting.pop()?.()
     }
   }
 
   return (job) =>
     new Promise((resolve, reject) => {
       waiting.push(() => {
-        let done = false
-        const release = () => {
-          if (done) return
-          done = true
-          clearTimeout(slow)
-          running--
-          next()
-        }
-        const slow = setTimeout(release, SLOW_JOB_MS)
-        job().then(resolve, reject).finally(release)
+        job()
+          .then(resolve, reject)
+          .finally(() => {
+            running--
+            next()
+          })
       })
       next()
     })

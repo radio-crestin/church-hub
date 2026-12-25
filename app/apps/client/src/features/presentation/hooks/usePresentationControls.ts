@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
 import { presentationStateQueryKey } from './usePresentationState'
+import { usePresentProblemToast } from './usePresentProblemToast'
 import {
   clearSlide,
   clearTemporaryContent,
@@ -144,6 +145,7 @@ export function useStopPresentation() {
 
 export function useClearSlide() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: () => {
@@ -154,11 +156,13 @@ export function useClearSlide() {
       await queryClient.cancelQueries({ queryKey: presentationStateQueryKey })
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
 export function useShowSlide() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: () => {
@@ -169,6 +173,7 @@ export function useShowSlide() {
       await queryClient.cancelQueries({ queryKey: presentationStateQueryKey })
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
@@ -205,6 +210,7 @@ export function useNavigateQueueSlide() {
 
 export function usePresentTemporaryBible() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporaryBible,
@@ -215,11 +221,13 @@ export function usePresentTemporaryBible() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
 export function usePresentTemporarySong() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentTemporarySong,
@@ -233,6 +241,7 @@ export function usePresentTemporarySong() {
       // Use setStateFromMutation to update lastAppliedUpdatedAt after reset
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
@@ -263,6 +272,7 @@ export function useNavigateTemporary() {
 
 export function useClearTemporaryContent() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: clearTemporaryContent,
@@ -270,6 +280,7 @@ export function useClearTemporaryContent() {
       await queryClient.cancelQueries({ queryKey: presentationStateQueryKey })
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }
 
@@ -335,6 +346,7 @@ export function usePresentTemporaryScene() {
 
 export function usePresentGalleryMedia() {
   const queryClient = useQueryClient()
+  const onError = usePresentProblemToast()
 
   return useMutation({
     mutationFn: presentGalleryMedia,
@@ -343,5 +355,6 @@ export function usePresentGalleryMedia() {
       await queryClient.cancelQueries({ queryKey: presentationStateQueryKey })
       setStateFromMutation(queryClient, data)
     },
+    onError,
   })
 }

@@ -36,14 +36,16 @@
     "localOnlyReason": {
       "file_too_large": "Fișierul e prea mare pentru spațiul de stocare al bisericii, așa că nu-l poți afișa pe telefon sau în aplicația web.",
       "quota_exceeded": "Spațiul de stocare al bisericii e plin, așa că nu poți afișa fișierul pe telefon sau în aplicația web."
-    }
+    },
+    "onScreen": "E pe ecrane acum"
   },
   "preview": {
     "close": "Închide",
-    "present": "Afișează"
-  },
-  "present": {
-    "failed": "Fișierul nu a putut fi afișat pe ecrane. Încearcă din nou."
+    "present": "Afișează",
+    "loading": "Se încarcă…",
+    "loadingPercent": "Se încarcă… {{percent}}%",
+    "onScreen": "Pe ecrane",
+    "cantPresent": "Contul tău nu poate afișa pe ecrane"
   },
   "delete": {
     "confirmTitle": "Ștergi acest fișier?",
@@ -58,6 +60,8 @@
     "hint": "Poți încărca imagini JPG, PNG, WebP sau GIF. Pentru videoclipuri care se redau pe orice platformă, folosește MP4 (H.264) sau WebM."
   },
   "errors": {
-    "loadFailed": "Nu s-a putut încărca lista de fișiere. Încearcă din nou."
-  }
+    "offline": "Calculatorul bisericii nu răspunde. Verifică dacă e pornit și încearcă din nou.",
+    "forbidden": "Contul tău nu are dreptul să vadă galeria."
+  },
+  "loading": "Se încarcă galeria…"
 }
