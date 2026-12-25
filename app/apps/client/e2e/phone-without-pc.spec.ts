@@ -235,6 +235,7 @@ test.describe
             'songs.edit',
             'bible.view',
             'control_room.view',
+            'control_room.control',
             'chat.use',
           ],
         },
@@ -362,11 +363,33 @@ test.describe
         expect(bar.right).toBeLessThanOrEqual(360)
       })
       await test.step('a page that needs the computer says so, under its own name', async () => {
-        await app.goto('/music')
-        await expect(app.getByTestId('church-pc-page-state')).toBeVisible({
-          timeout: 30_000,
-        })
-        await expect(app.getByTestId('page-title')).toHaveText('Music')
+        for (const [path, name] of [
+          ['/music', 'Music'],
+          ['/present', 'Control room'],
+        ]) {
+          await app.goto(path)
+          await expect(app.getByTestId('church-pc-page-state')).toBeVisible({
+            timeout: 30_000,
+          })
+          await expect(app.getByTestId('page-title')).toHaveText(name)
+        }
+      })
+      await test.step('a song shown on the projector says the computer isn’t there', async () => {
+        await app.goto(`/songs/${await findSong(app, SONG)}`)
+        await app
+          .getByTestId(/^song-slide-\d+$/)
+          .first()
+          .click()
+        await expect(
+          app.getByText('The church computer isn’t answering'),
+        ).toBeVisible({ timeout: 30_000 })
+        const { json } = await pageApi(app, 'GET', '/api/presentation/state')
+        expect(json?.data).toMatchObject({ temporaryContent: null })
+      })
+      await test.step('it opens on the songs, not on the control room', async () => {
+        await app.goto('/')
+        await expectRuntime(app, 'browser')
+        await expect(app).toHaveURL(/\/songs(\?|$)/)
       })
       await test.step('the account’s menu names the church, not an address, and offers nobody else’s account', async () => {
         await app.getByTestId('phone-menu-button').first().click()
@@ -465,6 +488,8 @@ test.describe
       await expectRuntime(app, 'churchPc')
       const notice = app.getByTestId('other-version')
       await expect(notice).toBeVisible({ timeout: 90_000 })
+      // The phone's version is told by whose it is.
+      await expect(notice).toContainText('The other: E2E Singer,')
       await expect(app.getByText(ON_THE_COMPUTER).first()).toBeVisible()
       await app.getByTestId('other-version-show').click()
       await expect(app.getByText(ON_THE_PHONE).first()).toBeVisible()

@@ -1,4 +1,4 @@
-import { isWebApp } from '~/config'
+import { isMobile, isWebApp } from '~/config'
 import { setStorageOnOwnCopy } from '~/utils/storageScope'
 
 /**
@@ -42,6 +42,14 @@ export function hasChurchPc(): boolean {
  */
 export function hasPcTools(): boolean {
   return !isWebApp && hasChurchPc()
+}
+
+/**
+ * Whether this is the phone app on its own copy of the church, the computer
+ * and its projector off. The web app on its own copy opens screens itself.
+ */
+export function isPhoneWithoutPc(): boolean {
+  return isMobile() && runtime === 'browser'
 }
 
 /** Whether this app has no church at all: a guest, or the demo. */

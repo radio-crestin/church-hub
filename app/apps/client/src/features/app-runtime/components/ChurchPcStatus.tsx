@@ -2,10 +2,9 @@ import { MonitorOff } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { isMobile } from '~/config'
 import { useAnchoredPopover } from '~/ui/popover'
 import { ReconnectToPc } from './ReconnectToPc'
-import { getAppRuntime } from '../service/appRuntime'
+import { isPhoneWithoutPc } from '../service/appRuntime'
 
 /** The popover's width, and the room kept between it and the icon. */
 const WIDTH = 288
@@ -19,7 +18,7 @@ const GAP = 8
 export function ChurchPcStatus() {
   const { t } = useTranslation('common')
   const { anchor, toggle, buttonRef, panelRef } = useAnchoredPopover()
-  if (!isMobile() || getAppRuntime() !== 'browser') return null
+  if (!isPhoneWithoutPc()) return null
   const label = t('churchPc.off.title')
 
   return (

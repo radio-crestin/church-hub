@@ -147,6 +147,7 @@
       "goOn": "Continue without saving"
     },
     "reasons": {
+      "present": "From the control room, you control the projector connected to the church computer.",
       "livestream": "From the livestream page, you control OBS and YouTube on the church computer.",
       "music": "Music from the church computer plays through its speakers.",
       "live_translation": "Live translation uses the audio coming into the church computer.",

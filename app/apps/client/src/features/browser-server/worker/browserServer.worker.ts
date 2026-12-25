@@ -6,13 +6,18 @@
  */
 import './shims/globals'
 
+import { isWebApp } from '~/config'
 import { answerDurably } from './answerDurably'
 import { bootBrowserServer, prefetchChurchStart } from './bootBrowserServer'
 import { DatabaseHeldError, releaseStorage, type Storage } from './database'
 import { startDemoStandIns } from './demo/startDemoStandIns'
 import { fillLibrary, stopFillingLibrary } from './fillLibrary'
 import { forgetChurchFiles } from './forgetChurchFiles'
-import { needsChurchPc, needsChurchPcInDemo } from './pcOnlyRoutes'
+import {
+  needsChurchPc,
+  needsChurchPcInDemo,
+  needsChurchPcOnPhone,
+} from './pcOnlyRoutes'
 import type {
   BootMessage,
   ConnectMessage,
@@ -62,6 +67,12 @@ const pageShown = new Promise<void>((resolve) => {
   pageIsShown = resolve
 })
 
+/** The routes only the church PC can do, by where this server runs. */
+function refusedRoutes(mode: StartMessage['mode']) {
+  if (mode === 'demo') return needsChurchPcInDemo
+  return mode === 'church' && !isWebApp ? needsChurchPcOnPhone : needsChurchPc
+}
+
 async function start(message: StartMessage): Promise<void> {
   // The browser's other tabs of this database hear what its page hears.
   const tabs = message.tabs ? await serveTabs(message.tabs) : null
@@ -81,7 +92,7 @@ async function start(message: StartMessage): Promise<void> {
     target = workerTarget(
       createFetchHandler(),
       (answer) => answerDurably(booted.storage, answer),
-      isDemo ? needsChurchPcInDemo : needsChurchPc,
+      refusedRoutes(message.mode),
       isDemo ? startDemoStandIns() : undefined,
     )
     session = createTunnelSession(post, target)

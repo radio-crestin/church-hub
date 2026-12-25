@@ -147,6 +147,7 @@
       "goOn": "Continuă fără să salvezi"
     },
     "reasons": {
+      "present": "Din pagina Proiecție controlezi proiectorul legat la calculatorul bisericii.",
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
       "music": "Muzica de pe calculatorul bisericii se aude în boxele lui.",
       "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii.",

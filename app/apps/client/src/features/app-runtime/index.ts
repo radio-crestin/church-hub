@@ -9,5 +9,6 @@ export {
   hasPcMedia,
   hasPcTools,
   isGuestRuntime,
+  isPhoneWithoutPc,
   setAppRuntime,
 } from './service/appRuntime'
