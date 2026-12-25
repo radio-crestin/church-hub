@@ -1989,6 +1989,8 @@
       "title": "Alătură-te cu un link",
       "description": "Deschide linkul pe telefon sau în browser, de oriunde. Dispozitivul rămâne conectat la această biserică.",
       "notConnected": "Conectează mai întâi calculatorul la Church Hub Cloud. Acolo se păstrează cântările bisericii, ca să le poți vedea pe dispozitivele conectate chiar și când calculatorul e oprit.",
+      "connectThere": "Biserica nu este încă în Church Hub Cloud. Conecteaz-o pe calculatorul bisericii, din Setări › Church Hub Cloud, ca să creezi linkuri care funcționează de oriunde.",
+      "turnsOnWithLink": "Contul Church Hub Cloud e deja conectat. Când creezi linkul, se conectează și biserica, iar cântările ei se păstrează acolo.",
       "connect": "Conectează-te la Church Hub Cloud",
       "connecting": "Se conectează…",
       "connectFailed": "Nu s-a putut stabili conexiunea cu Church Hub Cloud ({{error}}).",

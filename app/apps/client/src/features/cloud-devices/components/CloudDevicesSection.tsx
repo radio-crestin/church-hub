@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next'
 
-import { useSyncStatus } from '~/features/sync'
-import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
 import { useToast } from '~/ui/toast'
 import { AddCloudDevice } from './AddCloudDevice'
 import { CloudDeviceList } from './CloudDeviceList'
 import { useCloudDevices, useConnectCloud } from '../hooks/useCloudDevices'
+import { useCloudForLinks } from '../hooks/useCloudForLinks'
 
 /**
  * Settings > Phones > Join with a link (T-168): a phone or browser opens the
@@ -16,19 +15,21 @@ import { useCloudDevices, useConnectCloud } from '../hooks/useCloudDevices'
 export function CloudDevicesSection() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
-  const { hasPermission } = usePermissions()
-  const { data: status, isLoading } = useSyncStatus()
-  const connected = status?.transport === 'cloud' && status.cloud !== null
-  const { devices, add, revoke } = useCloudDevices(connected)
+  const cloud = useCloudForLinks()
+  const { devices, add, revoke } = useCloudDevices(cloud.isConnected)
   const connect = useConnectCloud()
 
-  if (isLoading) return null
+  if (cloud.isLoading) return null
 
-  if (!connected) {
+  if (!cloud.isConnected && !cloud.connectsWithLink) {
     return (
       <div className="flex flex-col items-start gap-3">
         <p className="text-sm text-fg-body">
-          {t('sections.cloudDevices.notConnected')}
+          {t(
+            cloud.canConnect
+              ? 'sections.cloudDevices.notConnected'
+              : 'sections.cloudDevices.connectThere',
+          )}
         </p>
         <Button
           onClick={() =>
@@ -42,7 +43,7 @@ export function CloudDevicesSection() {
                 ),
             })
           }
-          disabled={connect.isPending || !hasPermission('users.edit')}
+          disabled={connect.isPending || !cloud.canConnect}
           data-testid="cloud-connect"
         >
           {connect.isPending
@@ -55,8 +56,10 @@ export function CloudDevicesSection() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AddCloudDevice add={add} />
-      <CloudDeviceList devices={devices} revoke={revoke} />
+      <AddCloudDevice add={add} cloud={cloud} />
+      {cloud.isConnected && (
+        <CloudDeviceList devices={devices} revoke={revoke} />
+      )}
     </div>
   )
 }

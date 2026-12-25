@@ -1961,6 +1961,8 @@
       "title": "Join with a link",
       "description": "Open the link on a phone or in a browser from anywhere. The device stays connected to this church.",
       "notConnected": "First connect this computer to Church Hub Cloud. It stores the church’s songs so connected devices can see them even when this computer is off.",
+      "connectThere": "This church isn’t on Church Hub Cloud yet. Connect it on the church computer, in Settings › Church Hub Cloud, to create links that work from anywhere.",
+      "turnsOnWithLink": "You’re already signed in to Church Hub Cloud. Creating the link connects the church and keeps its songs there.",
       "connect": "Connect to Church Hub Cloud",
       "connecting": "Connecting…",
       "connectFailed": "Couldn’t connect to Church Hub Cloud ({{error}}).",

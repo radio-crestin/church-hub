@@ -3,6 +3,7 @@ import process from 'node:process'
 import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
+import { tellCloudAccountChange } from './tellCloudAccountChange'
 import { setRequestActor } from '../db/actingUser'
 import type { RequestContext } from '../middleware'
 import {
@@ -1647,7 +1648,10 @@ export function createFetchHandler(): (
         )
       if (refused) return refused
       const cloudBackupResponse = await handleCloudBackupRoutes(req, url)
-      if (cloudBackupResponse) return handleCors(req, cloudBackupResponse)
+      if (cloudBackupResponse) {
+        tellCloudAccountChange(req, url)
+        return handleCors(req, cloudBackupResponse)
+      }
     }
 
     // GET /api/backup/status - Drive connection + auto-backup settings
@@ -2378,7 +2382,10 @@ export function createFetchHandler(): (
         checkAdmin,
         _context,
       )
-      if (cloudSyncResponse) return handleCors(req, cloudSyncResponse)
+      if (cloudSyncResponse) {
+        tellCloudAccountChange(req, url)
+        return handleCors(req, cloudSyncResponse)
+      }
     }
 
     // GET /api/users - List all users

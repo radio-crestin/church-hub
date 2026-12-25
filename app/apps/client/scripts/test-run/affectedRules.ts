@@ -69,6 +69,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
+  // What a window that makes invitations knows of the Google sign-in, and
+  // what an update offers whoever isn't signed in.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/(access-links|cloud-devices|after-update|backup\/cloud)|server\/src\/(service\/(after-update|backup\/cloud|sync\/cloud)|routes\/(after-update|cloud-(sync|backup))|http\/tellCloudAccountChange))/,
+    specs:
+      /^(invitations-know|after-update|administrator-invite|invite-turns-on|lan-access-on|access-links|settings-cloud-page|church-hub-cloud|cloud-(backup|owner)|onboarding)/,
+  },
   // The player's song on the screens and a MIDI file's audio.
   {
     files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,

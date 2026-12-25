@@ -137,6 +137,12 @@ interface SyncAppliedMessage {
   }
 }
 
+/** Church Hub Cloud's sign-in or connection changed on the church computer. */
+interface CloudAccountChangedMessage {
+  type: 'cloud_account_changed'
+  payload: { updatedAt: number }
+}
+
 /** The sync service or the relay went down or came back (backend-status). */
 interface BackendStatusMessage {
   type: 'backend_status'
@@ -182,6 +188,7 @@ export type ServerMessageData =
   | SidebarNavigationMessage
   | ScreenSizesMessage
   | SyncAppliedMessage
+  | CloudAccountChangedMessage
   | BackendStatusMessage
   | LibraryLoadingMessage
   | LibraryProgressMessage

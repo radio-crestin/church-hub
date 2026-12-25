@@ -43,7 +43,23 @@ async function cloudRequest<T>(
   return json.data
 }
 
-/** Registers this computer's church on the cloud sync service (as a guest). */
+/** What making a link needs to know of Church Hub Cloud. */
+export interface CloudConnection {
+  connected: boolean
+  /** Someone signed in to Church Hub Cloud on the church computer. */
+  signedIn: boolean
+  /** The church computer itself asks, for someone who may connect it. */
+  canConnect: boolean
+}
+
+export function getCloudConnection(): Promise<CloudConnection> {
+  return cloudRequest('/api/sync/cloud/connection', 'GET')
+}
+
+/**
+ * Registers this computer's church on the cloud sync service: owned by whoever
+ * is signed in here with Google, else as a guest.
+ */
 export function connectCloud(): Promise<{ churchId: string }> {
   return cloudRequest('/api/sync/cloud', 'POST', {})
 }
