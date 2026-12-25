@@ -575,7 +575,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'Connect to cloud sync',
       description:
-        'Registers this server on the cloud sync service: as the church of the caller’s Google account while they are signed in here as the owner (/api/sync/cloud/owner/sign-in, whose intent `connect` does both), else as a guest church (churchhub-backend /sync/churches, or CHURCH_HUB_SYNC_URL), keeps its identity, queues the whole library for the first upload, makes cloud the sync transport and starts a first cycle in the background. Google Drive stays available as the backup option. Only accessible from localhost.',
+        'Registers this server on the cloud sync service: as the church of the caller’s Google account while they are signed in here as the owner (/api/sync/cloud/owner/sign-in, whose intent `connect` does both), else as a guest church (churchhub-backend /sync/churches, or CHURCH_HUB_SYNC_URL), keeps its identity, queues the whole library for the first upload, makes cloud the sync transport and starts a first cycle in the background. Google Drive stays available as the backup option. Requires users.edit; from another device only once someone is signed in to Church Hub Cloud on the church computer, as a guest church and never with a serviceUrl.',
       requestBody: {
         content: {
           'application/json': {
@@ -654,7 +654,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'What making a link needs to know of Church Hub Cloud',
       description:
-        'Whether the church is on Church Hub Cloud (a link that works from anywhere needs it), whether someone is signed in to it on the church computer (the caller as the owner, or the computer for its backups), and whether the caller may connect it: from the church computer, with users.edit. Names no account. Requires users.view.',
+        'Whether the church is on Church Hub Cloud (a link that works from anywhere needs it), whether someone is signed in to it on the church computer (as the owner, or for its backups), and whether the caller may connect it: with users.edit, on the church computer, or on any device once someone is signed in there. Names no account. Requires users.view.',
       responses: {
         '200': {
           description: 'The connection',

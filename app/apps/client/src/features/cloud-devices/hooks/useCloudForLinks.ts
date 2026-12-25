@@ -35,7 +35,7 @@ export function useCloudForLinks() {
   return {
     isLoading,
     isConnected,
-    /** On this computer, by this user. */
+    /** By this user, from this device. */
     canConnect,
     connectsWithLink,
     connectFirst,

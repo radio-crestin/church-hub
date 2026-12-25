@@ -48,7 +48,7 @@ export interface CloudConnection {
   connected: boolean
   /** Someone signed in to Church Hub Cloud on the church computer. */
   signedIn: boolean
-  /** The church computer itself asks, for someone who may connect it. */
+  /** This user may connect the church: here, or anywhere once signed in. */
   canConnect: boolean
 }
 
