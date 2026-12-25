@@ -70,8 +70,9 @@ interface SongListProps {
   focusTrigger?: number
   initialAIResults?: AISearchResult[]
   aiSearchId?: number
-  urlPath?: string
-  onAISearchSaved?: (searchId: number) => void
+  /** The address of a search, kept with it in the search history. */
+  searchPath?: (query: string) => string
+  onAISearchSaved?: (searchId: number, query: string) => void
   /**
    * Gives every row its Marcaje / Programe buttons. Off by default so pickers
    * and embedded lists keep plain click behaviour.
@@ -98,7 +99,7 @@ export function SongList({
   focusTrigger,
   initialAIResults,
   aiSearchId,
-  urlPath,
+  searchPath,
   onAISearchSaved,
   showRowActions = false,
   onAddSongToSchedule,
@@ -384,17 +385,17 @@ export function SongList({
       setAiSearchResults(response.results)
 
       // Save AI search to history and notify parent
-      if (urlPath) {
+      if (searchPath) {
         const savedHistory = await saveSearchHistory.mutateAsync({
           query: localQuery,
-          urlPath,
+          urlPath: searchPath(localQuery),
           searchType: 'ai',
           categoryIds: categoryIds.length > 0 ? categoryIds : null,
           aiResults: response.results,
           resultCount: response.results.length,
         })
         if (savedHistory?.id && onAISearchSaved) {
-          onAISearchSaved(savedHistory.id)
+          onAISearchSaved(savedHistory.id, localQuery)
         }
       }
     } catch {
@@ -404,7 +405,7 @@ export function SongList({
     localQuery,
     categoryIds,
     aiSearchMutation,
-    urlPath,
+    searchPath,
     saveSearchHistory,
     onAISearchSaved,
   ])
@@ -437,7 +438,7 @@ export function SongList({
   // Save regular searches to history when search completes
   useEffect(() => {
     if (
-      urlPath &&
+      searchPath &&
       debouncedQuery.trim() &&
       searchResults &&
       searchResults.length > 0 &&
@@ -445,13 +446,30 @@ export function SongList({
     ) {
       saveSearchHistory.mutate({
         query: debouncedQuery,
-        urlPath,
+        urlPath: searchPath(debouncedQuery),
         searchType: 'regular',
         categoryIds: categoryIds.length > 0 ? categoryIds : null,
         resultCount: searchResults.length,
       })
     }
-  }, [debouncedQuery, searchResults, urlPath, categoryIds, isAISearchActive])
+  }, [debouncedQuery, searchResults, searchPath, categoryIds, isAISearchActive])
+
+  // The search the page has in its address, sent there or read from it.
+  const pageQueryRef = useRef(searchQuery)
+  const tellPage = useCallback(
+    (query: string) => {
+      if (query === pageQueryRef.current) return
+      pageQueryRef.current = query
+      onSearchChange?.(query)
+    },
+    [onSearchChange],
+  )
+
+  // The page hears of a search once it runs, not at each letter: a new
+  // address draws the whole page again.
+  useEffect(() => {
+    if (debouncedQuery === localQuery) tellPage(debouncedQuery)
+  }, [debouncedQuery, localQuery, tellPage])
 
   // Sync local state when URL search param changes (e.g., navigation).
   //
@@ -460,6 +478,8 @@ export function SongList({
   // letter threw away the sort and filters the operator had set, for good.
   // Clearing filters stays a thing the operator asks for, with the button.
   useEffect(() => {
+    if (searchQuery === pageQueryRef.current) return
+    pageQueryRef.current = searchQuery
     setLocalQuery(searchQuery)
   }, [searchQuery])
 
@@ -698,10 +718,12 @@ export function SongList({
     (index: number) => {
       const song = displaySongs[index]
       if (song) {
+        // Back finds what was typed last.
+        tellPage(localQuery)
         onSongClick(song.id)
       }
     },
-    [displaySongs, onSongClick],
+    [displaySongs, onSongClick, tellPage, localQuery],
   )
 
   const {
@@ -814,12 +836,10 @@ export function SongList({
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setLocalQuery(value)
-    onSearchChange?.(value)
   }
 
   const handleClearSearch = () => {
     setLocalQuery('')
-    onSearchChange?.('')
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -897,6 +917,8 @@ export function SongList({
               }}
               onBlur={() => {
                 hasSelectedAllRef.current = false
+                // On the way to a song: Back finds what was typed last.
+                tellPage(localQuery)
               }}
               placeholder={t('search.placeholder')}
               className={`

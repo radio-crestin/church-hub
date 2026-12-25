@@ -1,4 +1,6 @@
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import { type RefObject, useContext, useLayoutEffect, useState } from 'react'
+
+import { ScrollViewportContext } from './ScrollViewportContext'
 
 interface ListScrollElement {
   /** The element that really scrolls the list. */
@@ -19,11 +21,13 @@ function scrollingAncestor(list: HTMLElement): HTMLElement | null {
  * The element a virtualized list scrolls in. Below `lg` pages scroll as a
  * whole (`Page`), so the list's own box grows as tall as its rows and never
  * scrolls: then the page's scroller is used, with the list's offset in it.
- * Otherwise (a bounded box, as on desktop) the list's own box.
+ * Otherwise (a bounded box, as on desktop) the list's own box. A component
+ * with a scroller of its own gives it through `ScrollViewportContext`.
  */
 export function useListScrollElement(
   listRef: RefObject<HTMLElement | null>,
 ): ListScrollElement {
+  const viewport = useContext(ScrollViewportContext)
   const [state, setState] = useState<ListScrollElement>({
     element: null,
     offset: 0,
@@ -33,7 +37,7 @@ export function useListScrollElement(
     const list = listRef.current
     if (!list) return
     const measure = () => {
-      const ancestor = scrollingAncestor(list)
+      const ancestor = viewport ?? scrollingAncestor(list)
       const unbounded =
         ancestor !== null && list.clientHeight > ancestor.clientHeight
       const element = unbounded ? ancestor : list
@@ -52,7 +56,7 @@ export function useListScrollElement(
     // The list and every box up to the scroller: content above the list
     // (filters, a header) growing moves the list's offset.
     const observer = new ResizeObserver(measure)
-    const ancestor = scrollingAncestor(list)
+    const ancestor = viewport ?? scrollingAncestor(list)
     for (
       let el: HTMLElement | null = list;
       el && el !== ancestor;
@@ -61,7 +65,7 @@ export function useListScrollElement(
       observer.observe(el)
     }
     return () => observer.disconnect()
-  }, [listRef])
+  }, [listRef, viewport])
 
   return state
 }

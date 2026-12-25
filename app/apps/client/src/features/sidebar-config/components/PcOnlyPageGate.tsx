@@ -1,4 +1,3 @@
-import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,6 +9,7 @@ import {
 } from '~/features/app-runtime'
 import { useCloudChatStatus } from '~/features/chat-cloud'
 import { isSimulatedInDemo } from '~/features/demo'
+import { usePathname } from '~/hooks/usePathname'
 import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 
 function PageWithNotice({
@@ -37,7 +37,7 @@ function PageWithNotice({
  */
 export function PcOnlyPageGate({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation('common')
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const pageId = pcOnlyPageAt(pathname)
   const cloudChat = useCloudChatStatus()
 
