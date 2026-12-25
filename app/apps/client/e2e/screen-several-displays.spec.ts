@@ -217,8 +217,48 @@ test.describe('One screen on several displays', () => {
     ])
   })
 
-  test('with one monitor, a screen opens on it, as always', async ({
+  /** Moves the screen's windows there, and waits until that is noted. */
+  async function moveWindow(page: Page, x: number) {
+    await setShellAnswer(page, 'plugin:window|outer_position', { x, y: 10 })
+    await setShellAnswer(page, 'plugin:window|outer_size', {
+      width: 800,
+      height: 600,
+    })
+    await emitShellEvent(page, 'tauri://move', null)
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          localStorage.getItem('display-window-positions-v2'),
+        ),
+      )
+      .toContain(`"x":${x},`)
+  }
+
+  test('a window dragged to another monitor makes that one the choice', async ({
     page,
+    request,
+  }) => {
+    await data(request, '/api/screens', {
+      ...screen,
+      isActive: true,
+      openOnStartup: true,
+      monitorNames: ['HDMI-1'],
+    })
+    await desktopApp(page, [OWN, LEFT, RIGHT])
+    const card = await openCard(page, screen.id)
+    await expect.poll(() => displaysOf(page, screen.id)).toEqual([1920])
+    await moveWindow(page, 3850)
+    await expect(card.getByTestId('screen-monitor-picker')).toContainText(
+      'HDMI-2',
+    )
+    expect((await readScreen(request, screen.id)).monitorNames).toEqual([
+      'HDMI-2',
+    ])
+  })
+
+  test('with one monitor, a screen opens on it, as always, and moving it there chooses nothing', async ({
+    page,
+    request,
   }) => {
     await desktopApp(page, [OWN])
     const card = await openCard(page, screen.id)
@@ -229,6 +269,10 @@ test.describe('One screen on several displays', () => {
     await expect(card.getByTestId('screen-window-status')).toHaveText(
       label('settings', 'sections.screens.window.isOpen'),
     )
+    // The second move is noted after whatever the first one saved.
+    await moveWindow(page, 20)
+    await moveWindow(page, 30)
+    expect((await readScreen(request, screen.id)).monitorNames).toEqual([])
   })
 
   test("only a screen's first window gives the previews its size and plays the videos' sound", async ({

@@ -337,6 +337,12 @@ function rememberPlace(
         const monitor = await monitorAtPoint(geometry.x, geometry.y)
         saveWindowState(stateKey(screenId, monitor?.name ?? null), geometry)
         if (!monitor || monitor.name === from) return
+        // Left where it opened, on the only display: that is where it is, not
+        // a choice of it.
+        if (from === null) {
+          setWindowPlace(label, monitor.name)
+          return
+        }
         const { name, type, monitorNames } = await getScreenById(screenId)
         if (monitorNames.includes(monitor.name)) return
         if (windowPlace(label) !== undefined) {
