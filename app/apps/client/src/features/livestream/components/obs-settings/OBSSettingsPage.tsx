@@ -5,7 +5,8 @@ import { OBSAccessSection } from './OBSAccessSection'
 import { OBSCameraSyncSection } from './OBSCameraSyncSection'
 import { OBSConnectionSection } from './OBSConnectionSection'
 import { OBSSetupStepsSection } from './OBSSetupStepsSection'
-import { OBSSoundSection } from './OBSSoundSection'
+import { OBSStreamSection } from './OBSStreamSection'
+import { OBSSoundSection } from './sound/OBSSoundSection'
 
 /** How Church Hub reaches OBS Studio. */
 export function OBSSettingsPage() {
@@ -14,9 +15,10 @@ export function OBSSettingsPage() {
   return (
     <SettingsSubpage title={t('obsSettings.title')} testId="obs-settings-page">
       <OBSConnectionSection />
+      <OBSSoundSection />
       <OBSAccessSection />
       <OBSSetupStepsSection />
-      <OBSSoundSection />
+      <OBSStreamSection />
       <OBSCameraSyncSection />
     </SettingsSubpage>
   )

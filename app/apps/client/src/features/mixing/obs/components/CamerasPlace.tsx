@@ -8,6 +8,7 @@ import { SectionHeader } from '~/ui/page'
 import { ObsConnectPrompt } from './ObsConnectPrompt'
 import { SceneSyncDetail } from './SceneSyncDetail'
 import { SceneSyncGrid } from './SceneSyncGrid'
+import { SoundSyncLine } from './SoundSyncLine'
 import { SyncRunPanel } from './SyncRunPanel'
 import { useObsStatus } from '../hooks/useObsStatus'
 import { useObsSyncAction } from '../hooks/useObsSyncAction'
@@ -97,6 +98,7 @@ export function CamerasPlace() {
               })}
             </p>
           )}
+          {data.soundSync && <SoundSyncLine sync={data.soundSync} />}
           {data.warnings?.map((warning) => (
             <p
               key={warning}

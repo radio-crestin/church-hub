@@ -24,8 +24,8 @@ function stoppedByItself(problem: string): void {
 
 /**
  * Follows the broadcast mix's events: its meters go to the pages watching
- * them; its log lines are kept (broadcast_events); a feed's state can fail
- * OBS over to the backup; a render's progress and report are kept; and when
+ * them; its log lines are kept (broadcast_events); its feed's state is
+ * followed; a render's progress and report are kept; and when
  * it stops by itself (the card went, the mix failed, the audio process
  * died) while enabled, it starts again (recoverBroadcast).
  */
@@ -43,8 +43,7 @@ export function watchBroadcastEvents(): void {
       case 'broadcast.state': {
         if (event.running === false)
           stoppedByItself(String(event.problem ?? 'stopped'))
-        for (const feed of (event.feeds ?? []) as FeedStatus[])
-          feedChanged(feed)
+        if (event.feed) feedChanged(event.feed as FeedStatus)
         if ('leg' in event || 'profile' in event || 'content' in event) {
           emitMixingEvent({ type: 'broadcast' })
         }

@@ -86,6 +86,7 @@ export function signalPageHtml(language: SignalPageLanguage): string {
       const end = starts[starts.length - 1] + p.flashMs / 1000 + 0.3;
       let frameMs = 16.7;
       let last = 0;
+      let switchAt = p.switchAtMs === undefined ? Infinity : first + p.switchAtMs / 1000;
       $('count').hidden = false;
       const tick = (now) => {
         if (last) frameMs = 0.9 * frameMs + 0.1 * Math.min(50, now - last);
@@ -94,6 +95,7 @@ export function signalPageHtml(language: SignalPageLanguage): string {
         const lit = starts.some((at) => heard >= at && heard < at + p.flashMs / 1000);
         document.body.className = lit ? 'flash' : '';
         $('count').textContent = heard < first ? String(Math.ceil(first - heard)) : '';
+        if (heard >= switchAt) { switchAt = Infinity; post('switch').catch(warn('change of sound')); }
         if (heard < end) requestAnimationFrame(tick);
         else { document.body.className = ''; $('count').hidden = true; resolve(); }
       };

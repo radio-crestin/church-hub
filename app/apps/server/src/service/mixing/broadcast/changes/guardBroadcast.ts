@@ -54,8 +54,8 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 /**
  * The assistant's and automation's changes while the broadcast mix is on air, held to the console's rules: the
  * master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
- * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"). Off air, and
- * for a person or an undo, nothing is skipped.
+ * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"). Off air, for
+ * a person or an undo, and in a switch of OBS's sound, nothing is skipped.
  */
 export function guardBroadcast(
   input: BroadcastApply,
@@ -63,7 +63,9 @@ export function guardBroadcast(
   saved: BroadcastSaved,
 ): (SkipReason | null)[] {
   const guarded = input.source === 'ai' || input.source === 'automation'
-  if (!guarded || !onAirNow(saved)) return input.changes.map(() => null)
+  if (!guarded || input.switchesObs || !onAirNow(saved)) {
+    return input.changes.map(() => null)
+  }
   const refused = input.changes.find((change) => structural(change, saved))
   if (refused) {
     throw new MixingConflictError(

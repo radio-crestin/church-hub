@@ -29,6 +29,11 @@ interface OBSMessage {
   d: Record<string, unknown>
 }
 
+export interface OBSRequest {
+  requestType: string
+  requestData?: Record<string, unknown>
+}
+
 type HelloData = {
   obsStudioVersion: string
   obsWebSocketVersion: string
@@ -82,6 +87,8 @@ const EVENT_SUBSCRIPTION = {
     (1 << 8) |
     (1 << 9) |
     (1 << 10),
+  /** 20 a second, so not in All: asked for only while someone listens. */
+  InputVolumeMeters: 1 << 16,
 }
 
 function generateAuthString(
@@ -236,6 +243,18 @@ export class OBSWebSocketClient {
     return () => this.eventListeners.delete(listener)
   }
 
+  /** OBS sends its inputs' levels (InputVolumeMeters) from now on, or no more. */
+  sendLevels(on: boolean): void {
+    this.send({
+      op: OP.Reidentify,
+      d: {
+        eventSubscriptions: on
+          ? EVENT_SUBSCRIPTION.All | EVENT_SUBSCRIPTION.InputVolumeMeters
+          : EVENT_SUBSCRIPTION.All,
+      },
+    })
+  }
+
   private notifyConnectionStatus() {
     if (this.connectionStatusCallback) {
       this.connectionStatusCallback(this.getConnectionStatus())
@@ -385,6 +404,8 @@ export class OBSWebSocketClient {
       }
 
       case OP.Identified: {
+        // The answer to a Reidentify: nothing new.
+        if (this.identified) break
         const data = message.d as IdentifiedData
         log('info', `Identified with RPC version ${data.negotiatedRpcVersion}`)
         this.connected = true
@@ -403,6 +424,13 @@ export class OBSWebSocketClient {
 
       case OP.Event: {
         await this.handleEvent(message.d)
+        break
+      }
+
+      case OP.RequestBatchResponse: {
+        const requestId = message.d.requestId as string
+        this.pendingRequests.get(requestId)?.resolve(message.d.results)
+        this.pendingRequests.delete(requestId)
         break
       }
 
@@ -468,7 +496,7 @@ export class OBSWebSocketClient {
     const eventType = data.eventType as string
     const eventData = data.eventData as Record<string, unknown> | undefined
 
-    log('debug', `Event: ${eventType}`)
+    if (eventType !== 'InputVolumeMeters') log('debug', `Event: ${eventType}`)
     for (const listener of this.eventListeners) {
       try {
         listener(eventType, eventData ?? {})
@@ -642,6 +670,28 @@ export class OBSWebSocketClient {
     requestType: string,
     requestData?: Record<string, unknown>,
   ): Promise<T> {
+    return this.ask(requestType, OP.Request, { requestType, requestData })
+  }
+
+  /** Requests OBS works through by itself, one after the other, a `Sleep` between them too: all are tried. */
+  async callInTurn(requests: OBSRequest[]): Promise<void> {
+    const results = await this.ask<
+      {
+        requestType: string
+        requestStatus: { result: boolean; code: number; comment?: string }
+      }[]
+    >('RequestBatch', OP.RequestBatch, { requests, haltOnFailure: false })
+    const failed = results.find(({ requestStatus }) => !requestStatus.result)
+    if (!failed) return
+    const { code, comment } = failed.requestStatus
+    throw new ObsRequestError(failed.requestType, code, comment)
+  }
+
+  private async ask<T>(
+    what: string,
+    op: number,
+    d: Record<string, unknown>,
+  ): Promise<T> {
     if (!this.identified) {
       throw new Error('Not connected to OBS')
     }
@@ -654,20 +704,13 @@ export class OBSWebSocketClient {
         reject,
       })
 
-      this.send({
-        op: OP.Request,
-        d: {
-          requestType,
-          requestId,
-          requestData,
-        },
-      })
+      this.send({ op, d: { ...d, requestId } })
 
       // Timeout after 30 seconds
       setTimeout(() => {
         if (this.pendingRequests.has(requestId)) {
           this.pendingRequests.delete(requestId)
-          reject(new Error(`Request ${requestType} timed out`))
+          reject(new Error(`Request ${what} timed out`))
         }
       }, 30000)
     })

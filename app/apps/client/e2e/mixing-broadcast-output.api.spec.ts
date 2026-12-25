@@ -7,13 +7,13 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { readFeed } from './helpers/read-feed'
 
 /**
- * The broadcast mix's output to OBS (CH-299): Church Hub serves the mix as an
- * SRT feed on this computer, with a backup feed beside it, and makes two
- * Media Sources in every OBS scene that read them (the backup muted). When
- * the mix feed drops, OBS plays the backup until the mix is back. While it is
- * on air, the assistant can't take the output apart, and its level steps are
- * capped. Against the practice mixer's card, the bundled FFmpeg (the feeds
- * and a stand-in for OBS reading one) and a mock OBS.
+ * The broadcast mix's output to OBS (CH-299, CH-382): Church Hub serves the
+ * mix on this computer, always the same time behind, and makes a Media Source
+ * in every OBS scene that reads it. An OBS set up by v0.1.118 (two sources
+ * over SRT) is brought to it. While it is on air, the assistant can't take the
+ * output apart, and its level steps are capped. Against the practice mixer's
+ * card, the bundled FFmpeg (a stand-in for OBS reading the feed) and a mock
+ * OBS.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -24,14 +24,15 @@ const MIX = 'Church Hub · Broadcast mix'
 const BACKUP = 'Church Hub · Backup'
 
 interface Feed {
-  id: 'mix' | 'backup'
   port: number
   state: string
+  restarts: number
+  firstSoundAtMs: number | null
 }
 
 interface OutputStatus {
   feeds?: Feed[]
-  obs?: { failedOver: boolean; otherAudio: string[] } | null
+  obs?: { otherAudio: string[] } | null
 }
 
 let obs: MockObs
@@ -51,8 +52,10 @@ async function tool<T>(
 const output = async (request: APIRequestContext) =>
   (await tool<{ output: OutputStatus }>(request, 'broadcast_status', {})).output
 
-const feed = async (request: APIRequestContext, id: Feed['id']) =>
-  (await output(request)).feeds?.find((f) => f.id === id)
+const feed = async (request: APIRequestContext) =>
+  (await output(request)).feeds?.[0]
+
+const feedUrl = (port: number) => `http://127.0.0.1:${port}/mix.wav`
 
 const muted = (name: string) =>
   obs.inputs().find((input) => input.inputName === name)?.muted
@@ -62,13 +65,24 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.ok(), await res.text()).toBe(true)
 
-    obs = await startMockObs({ scenes: ['Live', 'Songs'] })
+    obs = await startMockObs({ scenes: ['Live', 'Songs'], answerAfterMs: 20 })
     obs.addInput({
       inputName: 'Mic/Aux',
       inputKind: 'pulse_input_capture',
       inputSettings: {},
       muted: false,
     })
+    for (const inputName of [MIX, BACKUP]) {
+      obs.addInput({
+        inputName,
+        inputKind: 'ffmpeg_source',
+        inputSettings: {
+          input: 'srt://127.0.0.1:9?mode=caller&latency=120000',
+          input_format: 'mpegts',
+        },
+        muted: inputName === BACKUP,
+      })
+    }
     savedObsConfig = (
       await (await request.get('/api/livestream/obs/config')).json()
     ).data
@@ -94,7 +108,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     await obs.close()
   })
 
-  test('makes two Media Sources in every scene, the backup muted, reading this computer', async ({
+  test('keeps one Media Source in every scene, reading this computer, in place of the two of v0.1.118', async ({
     request,
   }) => {
     const { config } = await tool<{
@@ -116,69 +130,52 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     await tool(request, 'broadcast_enable', { enabled: true })
 
     await expect
-      .poll(async () => (await feed(request, 'mix'))?.state, {
-        timeout: 20_000,
-      })
+      .poll(async () => (await feed(request))?.state, { timeout: 20_000 })
       .toBe('listening')
-    const port = (await feed(request, 'mix'))?.port as number
+    const port = (await feed(request))?.port as number
     expect(port).toBeGreaterThan(0)
-    expect((await feed(request, 'backup'))?.port).toBe(port + 1)
 
     await expect
-      .poll(() => obs.inputs().map((input) => input.inputName))
-      .toEqual(expect.arrayContaining([MIX, BACKUP]))
-    const inputs = obs.inputs()
-    expect(inputs.find((i) => i.inputName === MIX)).toMatchObject({
+      .poll(() => obs.sceneItems())
+      .toEqual({ Live: [MIX], Songs: [MIX] })
+    expect(obs.inputs().map((input) => input.inputName)).toEqual([
+      'Mic/Aux',
+      MIX,
+    ])
+    expect(obs.inputs().find((i) => i.inputName === MIX)).toMatchObject({
       inputKind: 'ffmpeg_source',
       muted: false,
-      inputSettings: {
-        input: `srt://127.0.0.1:${port}?mode=caller&latency=120000`,
-      },
+      inputSettings: { input: feedUrl(port), input_format: 'wav' },
     })
-    expect(inputs.find((i) => i.inputName === BACKUP)).toMatchObject({
-      muted: true,
-      inputSettings: {
-        input: `srt://127.0.0.1:${port + 1}?mode=caller&latency=120000`,
-      },
-    })
-    for (const scene of ['Live', 'Songs']) {
-      expect(obs.sceneItems()[scene], scene).toEqual(
-        expect.arrayContaining([MIX, BACKUP]),
-      )
-    }
     // OBS's own microphone would play over the mix: reported, never muted.
     expect((await output(request)).obs?.otherAudio).toEqual(['Mic/Aux'])
     expect(muted('Mic/Aux')).toBe(false)
   })
 
-  test('plays the backup when the mix feed drops, and the mix again once it is back', async ({
+  test('OBS reads the feed, and reads it again after it dropped', async ({
     request,
   }) => {
-    const mix = (await feed(request, 'mix')) as Feed
-    callers.push(readFeed(mix.port))
-    await expect
-      .poll(async () => (await feed(request, 'mix'))?.state, {
-        timeout: 15_000,
-      })
-      .toBe('connected')
+    const { port } = (await feed(request)) as Feed
+    const read = async (restarts: number) => {
+      const from = Date.now()
+      callers.push(readFeed(port))
+      await expect
+        .poll(() => feed(request), { timeout: 15_000 })
+        .toMatchObject({ state: 'connected', restarts })
+      // OBS starts a fixed time behind: Church Hub knows when that sound came.
+      const first = (await feed(request))?.firstSoundAtMs as number
+      expect(first).toBeGreaterThan(from - 250)
+      expect(first).toBeLessThan(Date.now() - 150)
+    }
+    await read(0)
 
-    const dropped = await request.post('/api/mixing/test/broadcast-feed-drop', {
-      data: { feed: 'mix' },
-    })
+    const dropped = await request.post('/api/mixing/test/broadcast-feed-drop')
     expect(dropped.status(), await dropped.text()).toBe(200)
-    await expect.poll(() => muted(MIX), { timeout: 10_000 }).toBe(true)
-    expect(muted(BACKUP)).toBe(false)
-    expect((await output(request)).obs?.failedOver).toBe(true)
-
-    // The feed starts again by itself; OBS reads it again.
     await expect
-      .poll(async () => (await feed(request, 'mix'))?.state, {
-        timeout: 15_000,
-      })
-      .toBe('listening')
-    callers.push(readFeed(mix.port))
-    await expect.poll(() => muted(MIX), { timeout: 20_000 }).toBe(false)
-    expect(muted(BACKUP)).toBe(true)
+      .poll(async () => (await feed(request))?.state, { timeout: 10_000 })
+      .toBe('down')
+    await read(1)
+    expect(muted(MIX)).toBe(false)
   })
 
   test('on air, the assistant cannot take the output apart and its level steps are capped', async ({
