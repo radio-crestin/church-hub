@@ -51,6 +51,7 @@ import { runWindowsPowerShell } from './runWindowsPowerShell'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { smokeMcpBridge } from './smokeMcpBridge'
+import { smokeMidiSound } from './smokeMidiSound'
 import { smokeTerminal } from './smokeTerminal'
 import {
   canSmokeWindowsFirewall,
@@ -469,6 +470,7 @@ async function main() {
             ? `\\\\?\\${resourcesDir}`
             : resourcesDir,
         CLIENT_DIST_PATH: join(resourcesDir, CLIENT_DIST_RESOURCE),
+        CHURCH_HUB_DATA_DIR: join(workDir, 'data'),
         DATABASE_PATH: join(workDir, 'data', 'app.db'),
         CHURCH_HUB_BACKEND_URL: RUNTIME_BACKEND_URL,
       },
@@ -619,6 +621,11 @@ async function main() {
         },
       )
     }
+    await check(
+      "a MIDI file gets its verses' times and its sound in the MIDI worker, with the embedded SoundFont",
+      async () =>
+        smokeMidiSound(BASE_URL, await adminCookie(), join(workDir, 'data')),
+    )
     await check('the song updates run in their worker thread', async () => {
       const cookie = await adminCookie()
       // No sources: the worker starts, checks nothing, and reports back.

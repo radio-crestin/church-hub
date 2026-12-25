@@ -30,9 +30,11 @@ import {
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
+  setSourceOff,
   startPublishing,
   startShareSync,
   syncPendingSongs,
+  syncSourceInBackground,
   toPublicationView,
   upsertLinkSource,
   upsertPublication,
@@ -55,6 +57,7 @@ const MAX_SONGS_READ = 500
 const SOURCE_SONGS_PATH = /^\/api\/song-sources\/([\w-]+)\/songs$/
 const SOURCE_ARCHIVE_PATH = /^\/api\/song-sources\/([\w-]+)\/archive$/
 const SOURCE_CHECKSUM_PATH = /^\/api\/song-sources\/([\w-]+)\/checksum$/
+const SOURCE_SYNC_PATH = /^\/api\/song-sources\/([\w-]+)\/sync$/
 const SOURCE_LACKING_PATH = /^\/api\/song-sources\/([\w-]+)\/lacking$/
 const SOURCE_CHANGED_PATH = /^\/api\/song-sources\/([\w-]+)\/changed$/
 const SOURCE_RECOUNT_PATH = /^\/api\/song-sources\/([\w-]+)\/recount$/
@@ -94,6 +97,7 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - POST   /api/song-sources/updates/cancel      stop the running check (songs.create)
  * - POST   /api/song-sources/updates/sync        sync the songs waiting for approval (songs.create)
  * - PUT    /api/song-sources/updates/settings    sync without approval `{ autoUpdate }` (settings.edit)
+ * - PUT    /api/song-sources/:id/sync            sync this source at all `{ enabled }`; on by default (settings.edit)
  * - GET    /api/song-sources/export?categoryId=&format=chsongs|zip  a category as a song bundle (songs.view)
  * - GET    /api/song-sources/storage             the S3 storage, without its secret (settings.view)
  * - PUT    /api/song-sources/storage             save the S3 storage (settings.edit)
@@ -207,7 +211,7 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    syncPendingSongs()
+    await syncPendingSongs()
     return respond(200, { data: getSongUpdatesState() })
   }
 
@@ -222,6 +226,23 @@ export async function handleSongSourceRoutes(
       return respond(400, { error: 'autoUpdate must be true or false' })
     }
     setAutoUpdateSongs(autoUpdate)
+    return respond(200, { data: getSongUpdatesState() })
+  }
+
+  const syncId = pathname.match(SOURCE_SYNC_PATH)?.[1]
+  if (req.method === 'PUT' && syncId) {
+    const denied = deny('settings.edit')
+    if (denied) return denied
+    const { enabled } = await readJson<{ enabled: boolean }>()
+    if (typeof enabled !== 'boolean') {
+      return respond(400, { error: 'enabled must be true or false' })
+    }
+    if (!listSongSources().some((source) => source.id === syncId)) {
+      return respond(404, { error: 'Unknown song source' })
+    }
+    setSourceOff(syncId, !enabled)
+    recountSourceSongs(syncId)
+    if (enabled) void syncSourceInBackground(syncId)
     return respond(200, { data: getSongUpdatesState() })
   }
 

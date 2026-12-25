@@ -11,6 +11,7 @@ import {
   runSongUpdates,
   type SongUpdatesState,
   setAutoUpdateSongs,
+  setSourceSync,
   syncPendingSongs,
 } from '../service/songUpdatesApi'
 
@@ -56,6 +57,11 @@ export function useSongUpdates() {
     mutationFn: setAutoUpdateSongs,
     onSuccess: setState,
   })
+  const sourceSync = useMutation({
+    mutationFn: (source: { id: string; enabled: boolean }) =>
+      setSourceSync(source.id, source.enabled),
+    onSuccess: setState,
+  })
   const recount = useMutation({
     mutationFn: recountSourceSongs,
     onSuccess: setState,
@@ -75,7 +81,10 @@ export function useSongUpdates() {
     },
   })
 
-  const sources = query.data?.sources ?? []
+  const off = new Set(query.data?.offSourceIds)
+  const sources = (query.data?.sources ?? []).filter(
+    (source) => !off.has(source.sourceId),
+  )
   return {
     state: query.data,
     isRunning: query.data?.running ?? false,
@@ -90,6 +99,10 @@ export function useSongUpdates() {
     syncPending: () => sync.mutateAsync(),
     isSyncing: sync.isPending,
     setAutoUpdate: autoUpdate.mutate,
+    /** Whether a source syncs: every one does until turned off. */
+    isSourceOn: (sourceId: string) => !off.has(sourceId),
+    setSourceOn: (id: string, enabled: boolean) =>
+      sourceSync.mutate({ id, enabled }),
     recount: (sourceId: string) => recount.mutate(sourceId),
     /** Updates or keeps some library songs a source changed. */
     resolveChanged: resolve.mutateAsync,

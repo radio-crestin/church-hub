@@ -74,6 +74,7 @@ import { handleSlideTemplateRoutes } from '../routes/slide-templates'
 import { handleSongHistoryRoutes } from '../routes/song-history'
 import { handleSongLibraryRoutes } from '../routes/song-library'
 import { handleSongLinkRoutes } from '../routes/song-links'
+import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
 import { handleWebhookRoutes } from '../routes/webhooks'
@@ -256,6 +257,7 @@ import {
   getScheduleById,
   getSchedules,
   markScheduleItemSung,
+  prepareScheduleMidi,
   type ReorderScheduleItemsInput,
   type ReplaceScheduleItemsInput,
   rebuildScheduleSearchIndex,
@@ -3039,6 +3041,8 @@ export function createFetchHandler(): (
         )
       }
 
+      // Opened: its music is ready by the time it runs.
+      prepareScheduleMidi(schedule.items)
       return handleCors(
         req,
         new Response(JSON.stringify({ data: schedule }), {
@@ -5249,10 +5253,7 @@ export function createFetchHandler(): (
           body.overwriteDuplicates,
           body.skipManuallyEdited,
         )
-        const sourceIds = new Set(
-          body.songs.flatMap((song) => song.sourceId ?? []),
-        )
-        for (const sourceId of sourceIds) stampSourceHashes(sourceId)
+        stampSourceHashes(result.songIds)
         const importTime = performance.now() - importStart
 
         // Update search index for all imported songs in a single batch operation
@@ -8121,6 +8122,16 @@ export function createFetchHandler(): (
       )
       if (translationResponse) return handleCors(req, translationResponse)
     }
+
+    // The songs' music: links, verse times, the player's song on the screens
+    const songMusicResponse = await handleSongMusicRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (songMusicResponse) return songMusicResponse
 
     // Music routes (folders, files, playlists)
     const musicResponse = await handleMusicRoutes(

@@ -1,10 +1,12 @@
 import { createLogger } from '../../utils/logger'
 import {
+  type MidiAudio,
   type MidiAudioPosition,
   midiAudioPosition,
   playMidiAudio,
   stopMidiAudio,
 } from '../midi-audio'
+import { midiAudioOf } from '../schedules/midiAudioOf'
 import type { ScheduleItem } from '../schedules/types'
 
 const logger = createLogger('schedule-automation')
@@ -12,7 +14,7 @@ const logger = createLogger('schedule-automation')
 /** The MIDI item the running presentation plays now. */
 let playing: {
   itemId: number
-  hash: string
+  audio: MidiAudio
   startedAt: number
   /** False with no audio server: the slides then follow the clock alone. */
   audible: boolean
@@ -22,19 +24,17 @@ let playing: {
 export async function startItemMidi(item: ScheduleItem): Promise<void> {
   const midi = item.midi
   if (!midi || playing?.itemId === item.id) return
-  const audible = await playMidiAudio(
-    midi.hash,
-    item.song?.title ?? midi.fileName,
-  )
+  const audio = midiAudioOf(midi)
+  const audible = await playMidiAudio(audio, item.song?.title ?? midi.fileName)
   if (!audible)
     logger.warning('No audio server: the MIDI slides follow the clock')
-  playing = { itemId: item.id, hash: midi.hash, startedAt: Date.now(), audible }
+  playing = { itemId: item.id, audio, startedAt: Date.now(), audible }
 }
 
 /** Where the item's MIDI audio is; `gone` when it isn't the one playing. */
 export function itemMidiPosition(item: ScheduleItem): MidiAudioPosition {
   if (!playing || playing.itemId !== item.id) return { state: 'gone' }
-  if (playing.audible) return midiAudioPosition(playing.hash)
+  if (playing.audible) return midiAudioPosition(playing.audio)
   return { state: 'playing', seconds: (Date.now() - playing.startedAt) / 1000 }
 }
 
@@ -47,5 +47,5 @@ export function itemMidiStartedAt(item: ScheduleItem): number | null {
 export async function endItemMidi({ stop }: { stop: boolean }): Promise<void> {
   const ended = playing
   playing = null
-  if (stop && ended?.audible) await stopMidiAudio(ended.hash)
+  if (stop && ended?.audible) await stopMidiAudio(ended.audio)
 }

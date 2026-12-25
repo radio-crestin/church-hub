@@ -108,7 +108,8 @@ function isOldSampleFolder({ path }: { path: string }): boolean {
 
 /**
  * Points the sample folder and its files at this run's copy, keeping their
- * ids, so playlists and programs that hold a hymn still play it.
+ * ids, so playlists and programs that hold a hymn still play it, and their
+ * songs' links, which name them by path.
  */
 function moveSampleFolder(
   db: Database,
@@ -126,8 +127,13 @@ function moveSampleFolder(
       )
       .all(folder.id)
     const setPath = db.query('UPDATE music_files SET path = ? WHERE id = ?')
+    const setLinkPath = db.query(
+      'UPDATE song_music_links SET path = ? WHERE path = ?',
+    )
     for (const file of files) {
-      setPath.run(join(musicDir, basename(file.path)), file.id)
+      const path = join(musicDir, basename(file.path))
+      setPath.run(path, file.id)
+      setLinkPath.run(path, file.path)
     }
   })()
 }

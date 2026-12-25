@@ -26,6 +26,11 @@ const songUpdates = {
   properties: {
     running: { type: 'boolean' },
     autoUpdate: { type: 'boolean' },
+    offSourceIds: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'The sources turned off (PUT /api/song-sources/{id}/sync)',
+    },
     finishedAt: { type: 'integer', nullable: true },
     sources: {
       type: 'array',
@@ -668,6 +673,37 @@ export const songSourcesPaths = {
           content: dataOf(songUpdates),
         },
         '400': { description: 'autoUpdate is not a boolean' },
+        ...errors,
+      },
+    },
+  },
+  '/api/song-sources/{id}/sync': {
+    put: {
+      tags,
+      summary: 'Turn a source on or off',
+      description:
+        'Every source is on by default. One turned off is not checked, and nothing is synced from it, until it is turned on again (which syncs it at once, in the background); its songs stay in Song discovery, and those already added stay in the library. Synced to the church’s other computers. Requires `settings.edit`.',
+      security,
+      parameters: [idParameter('string')],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['enabled'],
+              properties: { enabled: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'The song updates',
+          content: dataOf(songUpdates),
+        },
+        '400': { description: 'enabled is not a boolean' },
+        '404': { description: 'Unknown song source' },
         ...errors,
       },
     },

@@ -6,6 +6,7 @@ import {
   getQueueLength,
   insertIntoNowPlaying,
 } from './now-playing'
+import { playablePath, prepareNext } from './playablePath'
 import { orderUpcoming } from './queue-order'
 import {
   type CurrentTrack,
@@ -59,9 +60,17 @@ let audioServerAvailable = false
  * before one cannot undo it (show a track just started as stopped).
  */
 let commandCount = 0
+/**
+ * Counts what was asked to play, stop or pause: a track still being prepared
+ * starts only while it is the last of them.
+ */
+let startCount = 0
+/** When `currentTime` was read, for the position between two polls. */
+let timeReadAt = 0
 
 let playerState: MusicPlayerState = {
   isPlaying: false,
+  isPreparing: false,
   currentTime: 0,
   duration: 0,
   volume: DEFAULT_VOLUME,
@@ -93,6 +102,7 @@ function changesState(partial: Partial<MusicPlayerState>): boolean {
  * changed: an idle player sends nothing.
  */
 function updateState(partial: Partial<MusicPlayerState>): void {
+  if (partial.currentTime !== undefined) timeReadAt = Date.now()
   if (!changesState(partial)) return
   playerState = {
     ...playerState,
@@ -442,6 +452,7 @@ function trackOf(item: NowPlayingItem): CurrentTrack {
     artist: item.file.artist ?? undefined,
     album: item.file.album ?? undefined,
     duration: item.file.duration ?? undefined,
+    song: item.file.song,
   }
 }
 
@@ -457,14 +468,51 @@ async function playAtIndex(index: number): Promise<void> {
     currentIndex: index,
     currentTrack: trackOf(item),
     queueLength: getQueueLength(),
+    // The slides that follow it start at its first (service/song-show).
+    currentTime: 0,
   })
 
   persistPlayerSettings()
 
-  await loadAndPlayFile(item.file.path)
+  if (!(await loadLibraryFile(item))) return
   followCommand()
   recordPlay(item.fileId)
   refreshQueueState()
+  prepareNext(
+    getQueueItemAtIndex(index + 1) ??
+      (playerState.loop ? getQueueItemAtIndex(0) : null),
+  )
+}
+
+/**
+ * Plays a track of the library; a MIDI file's audio is made first, in
+ * silence. False when something else was asked for meanwhile.
+ */
+async function loadLibraryFile(item: NowPlayingItem): Promise<boolean> {
+  startCount += 1
+  const start = startCount
+  let path: string | null = item.file.path
+  if (item.file.format === 'midi') {
+    path = await prepareMidi(item)
+    if (start !== startCount) return false
+  }
+  updateState({ isPreparing: false })
+  if (path) await loadAndPlayFile(path)
+  return true
+}
+
+/** The path of a MIDI file's audio; null (PLAY_FAILED) when it has none. */
+async function prepareMidi(item: NowPlayingItem): Promise<string | null> {
+  updateState({ isPlaying: false, isPreparing: true, error: null })
+  await audioRequest('POST', '/stop')
+  try {
+    return await playablePath(item.file)
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
+    console.error(LOG_PREFIX, `Cannot play ${item.file.path}:`, error)
+    updateState({ error: PLAY_FAILED })
+    return null
+  }
 }
 
 /**
@@ -532,7 +580,9 @@ export async function playAudioFile(
   title: string,
 ): Promise<boolean> {
   if (!(await ensureAudioServer('play_audio_file'))) return false
+  startCount += 1
   updateState({
+    isPreparing: false,
     currentIndex: -1,
     currentTrack: {
       id: -1,
@@ -540,6 +590,7 @@ export async function playAudioFile(
       path,
       filename: basename(path),
       title,
+      song: null,
     },
   })
   await loadAndPlayFile(path)
@@ -560,14 +611,17 @@ export async function executeCommand(
       break
 
     case 'pause':
+      startCount += 1
       await audioRequest('POST', '/pause')
-      updateState({ isPlaying: false })
+      updateState({ isPlaying: false, isPreparing: false })
       break
 
     case 'stop':
+      startCount += 1
       await audioRequest('POST', '/stop')
       updateState({
         isPlaying: false,
+        isPreparing: false,
         currentTime: 0,
         currentTrack: null,
         currentIndex: -1,
@@ -651,7 +705,21 @@ function getQueueSummary(): QueueItemSummary[] {
     title: item.file.title ?? undefined,
     artist: item.file.artist ?? undefined,
     duration: item.file.duration ?? undefined,
+    song: item.file.song,
   }))
+}
+
+/**
+ * Where the music is, in seconds. Between the state polls the position is
+ * carried on by the clock.
+ */
+export function getPlaybackSeconds(): number {
+  if (!playerState.isPlaying) return playerState.currentTime
+  return playerState.currentTime + (Date.now() - timeReadAt) / 1000
+}
+
+export function getCurrentTrack(): CurrentTrack | null {
+  return playerState.currentTrack
 }
 
 export function getPlayerState(): MusicPlayerState {
@@ -691,15 +759,22 @@ export function getMpvStatus(): MpvStatus {
  */
 export function refreshQueueState(): void {
   const queue = getQueueSummary()
-  const currentId = playerState.currentTrack?.id
-  const currentIndex =
-    currentId === undefined
-      ? playerState.currentIndex
-      : queue.findIndex((item) => item.id === currentId)
+  const { currentTrack } = playerState
+  // A presentation's MIDI audio plays in place of the queue's track.
+  if (currentTrack && currentTrack.fileId < 0) {
+    updateState({ queueLength: queue.length, queue })
+    return
+  }
+  const currentIndex = currentTrack
+    ? queue.findIndex((item) => item.id === currentTrack.id)
+    : playerState.currentIndex
+  const queued = queue[currentIndex]
   updateState({
     queueLength: queue.length,
     queue,
     currentIndex,
-    ...(currentIndex === -1 && { currentTrack: null }),
+    // Its song may have been linked, changed or renamed meanwhile.
+    currentTrack:
+      currentTrack && queued ? { ...currentTrack, song: queued.song } : null,
   })
 }

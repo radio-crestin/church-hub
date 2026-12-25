@@ -4,7 +4,7 @@ import { eq, inArray } from 'drizzle-orm'
 
 import { extractAudioMetadata } from './extractAudioMetadata'
 import type { AudioFormat, SyncResult } from './types'
-import { SUPPORTED_AUDIO_FORMATS } from './types'
+import { AUDIO_FORMATS } from './types'
 import { getDatabase } from '../../db'
 import { musicFiles, musicFolders } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
@@ -15,10 +15,7 @@ const logger = createLogger('music/sync')
 const METADATA_CONCURRENCY = 10
 
 function getAudioFormat(filename: string): AudioFormat | null {
-  const ext = extname(filename).toLowerCase().slice(1)
-  return SUPPORTED_AUDIO_FORMATS.includes(ext as AudioFormat)
-    ? (ext as AudioFormat)
-    : null
+  return AUDIO_FORMATS[extname(filename).toLowerCase().slice(1)] ?? null
 }
 
 async function collectAudioFiles(
@@ -179,7 +176,7 @@ export async function syncFolder(folderId: number): Promise<SyncResult> {
       async ({ audioFile, existingFile, isNew }) => {
         try {
           const [metadata, fileStat] = await Promise.all([
-            extractAudioMetadata(audioFile.path),
+            extractAudioMetadata(audioFile.path, audioFile.format),
             stat(audioFile.path),
           ])
 

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   removeScheduleItemMidi,
   setScheduleItemMidiVerseTimes,
+  setScheduleItemSongMusic,
   uploadScheduleItemMidi,
 } from '../service'
 
@@ -20,6 +21,11 @@ export function useScheduleItemMidi(scheduleId: number, itemId: number) {
       uploadScheduleItemMidi(scheduleId, itemId, file),
     onSettled,
   })
+  const attachSongFile = useMutation({
+    mutationFn: (fileId: number) =>
+      setScheduleItemSongMusic(scheduleId, itemId, fileId),
+    onSettled,
+  })
   const remove = useMutation({
     mutationFn: () => removeScheduleItemMidi(scheduleId, itemId),
     onSettled,
@@ -29,5 +35,5 @@ export function useScheduleItemMidi(scheduleId: number, itemId: number) {
       setScheduleItemMidiVerseTimes(scheduleId, itemId, verseTimes),
     onSettled,
   })
-  return { upload, remove, setVerseTimes }
+  return { upload, attachSongFile, remove, setVerseTimes }
 }

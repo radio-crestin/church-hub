@@ -1,3 +1,6 @@
+import { inArray } from 'drizzle-orm'
+
+import { getHiddenCategoryIds } from './categories'
 import { normalizeForIndex } from './search'
 import { findLibraryVersions } from './song-versions/findLibraryVersions'
 import { fillContentHashes } from './source-link/fillContentHashes'
@@ -47,10 +50,10 @@ function normalizeTitleKey(title: string): string {
   return normalizeForIndex(title).toLowerCase()
 }
 
-function buildLibraryExactIndex(): LibraryExactIndex {
+/** Reads the library's songs (these, or all) into the indexes. */
+function addToExactIndex(index: LibraryExactIndex, songIds?: number[]): void {
   fillContentHashes()
-  const db = getDatabase()
-  const libraryRows = db
+  const libraryRows = getDatabase()
     .select({
       id: songs.id,
       title: songs.title,
@@ -60,12 +63,10 @@ function buildLibraryExactIndex(): LibraryExactIndex {
       contentHash: songs.contentHash,
     })
     .from(songs)
+    .where(songIds && inArray(songs.id, songIds))
     .all()
 
-  const bySourceSong = new Map<string, number>()
-  const byContentHash = new Map<string, number>()
-  const byFilename = new Map<string, number>()
-  const byNormalizedTitle = new Map<string, number>()
+  const { bySourceSong, byContentHash, byFilename, byNormalizedTitle } = index
   for (const row of libraryRows) {
     if (row.sourceId && row.sourceSongId) {
       const key = sourceSongKey(row.sourceId, row.sourceSongId)
@@ -82,7 +83,17 @@ function buildLibraryExactIndex(): LibraryExactIndex {
       byNormalizedTitle.set(normTitle, row.id)
     }
   }
-  return { bySourceSong, byContentHash, byFilename, byNormalizedTitle }
+}
+
+function buildLibraryExactIndex(): LibraryExactIndex {
+  const index: LibraryExactIndex = {
+    bySourceSong: new Map(),
+    byContentHash: new Map(),
+    byFilename: new Map(),
+    byNormalizedTitle: new Map(),
+  }
+  addToExactIndex(index)
+  return index
 }
 
 /** Whether the candidate exactly matches a library song by filename or title (no lyrics: the caller has none). */
@@ -122,107 +133,15 @@ function hasExactName(
 export function matchCandidatesAgainstLibrary(
   candidates: readonly DiscoveryCandidateInput[],
 ): DiscoveryMatchResult[] {
-  return createLibraryMatcher()(candidates)
-}
-
-/**
- * Matches batch after batch against the library as it was at the first:
- * its exact indexes built once (a song source's check matches thousands of
- * songs a batch at a time, so they are never all in memory). Without
- * `nameIsEnough`, a song of which the library has only the file name or the
- * title (another book's version, or another song) is 'similar' to that one
- * instead of being it.
- */
-export function createLibraryMatcher({
-  nameIsEnough = true,
-} = {}): (
-  candidates: readonly DiscoveryCandidateInput[],
-) => DiscoveryMatchResult[] {
-  let index: LibraryExactIndex | null = null
-  return (candidates) =>
-    matchAgainst(
-      () => {
-        index ??= buildLibraryExactIndex()
-        return index
-      },
-      candidates,
-      nameIsEnough,
-    )
-}
-
-function matchAgainst(
-  exactIndex: () => LibraryExactIndex,
-  candidates: readonly DiscoveryCandidateInput[],
-  nameIsEnough: boolean,
-): DiscoveryMatchResult[] {
   if (candidates.length === 0) return []
-
   try {
-    const { bySourceSong, byContentHash, byFilename, byNormalizedTitle } =
-      exactIndex()
-    const exact = (
-      candidate: DiscoveryCandidateInput,
-      verdict: DiscoveryMatchVerdict,
-      id: number,
-    ): DiscoveryMatchResult => ({
-      tempId: candidate.tempId,
-      verdict,
-      exactSongId: id,
-      similar: [],
-    })
-
-    return candidates.map((candidate) => {
-      if (candidate.sourceId && candidate.sourceSongId) {
-        const hit = bySourceSong.get(
-          sourceSongKey(candidate.sourceId, candidate.sourceSongId),
-        )
-        if (hit != null) return exact(candidate, 'exact-source', hit)
-      }
-      if (candidate.fingerprint) {
-        const hit = byContentHash.get(candidate.fingerprint)
-        if (hit != null) return exact(candidate, 'exact-lyrics', hit)
-      }
-
-      // Exact filename.
-      if (nameIsEnough && candidate.sourceFilename) {
-        const hit = byFilename.get(candidate.sourceFilename)
-        if (hit != null) {
-          return {
-            tempId: candidate.tempId,
-            verdict: 'exact-filename',
-            exactSongId: hit,
-            similar: [],
-          }
-        }
-      }
-
-      // Exact normalized title (case-insensitive, like the importer).
-      const normTitle = nameIsEnough ? normalizeTitleKey(candidate.title) : ''
-      if (normTitle) {
-        const hit = byNormalizedTitle.get(normTitle)
-        if (hit != null) {
-          return {
-            tempId: candidate.tempId,
-            verdict: 'exact-title',
-            exactSongId: hit,
-            similar: [],
-          }
-        }
-      }
-
-      // Fuzzy version match — only reached when every exact pass missed.
-      const similar = findLibraryVersions(candidate.title, candidate.lyrics, {
-        limit: SIMILAR_LIMIT,
-        minScore: SIMILAR_MIN_SCORE,
-      })
-
-      return {
-        tempId: candidate.tempId,
-        verdict: similar.length > 0 ? 'similar' : 'new',
-        exactSongId: null,
-        similar,
-      }
-    })
+    const exact = createExactMatcher().match(candidates)
+    const rest = matchVersions(candidates.filter((c) => !exact.has(c.tempId)))
+    const versions = new Map(rest.map((result) => [result.tempId, result]))
+    return candidates.map(
+      ({ tempId }) =>
+        (exact.get(tempId) ?? versions.get(tempId)) as DiscoveryMatchResult,
+    )
   } catch (error) {
     logger.error(`matchCandidatesAgainstLibrary failed: ${error}`)
     // Fail open: treat everything as new so the operator can still review/import
@@ -234,6 +153,93 @@ function matchAgainst(
       similar: [],
     }))
   }
+}
+
+/** Finds the songs the library has, batch after batch. */
+export interface ExactMatcher {
+  /** Those of the songs the library has, by `tempId`. */
+  match: (
+    candidates: readonly DiscoveryCandidateInput[],
+  ) => Map<string, DiscoveryMatchResult>
+  /** These songs are in the library since. */
+  learn: (songIds: number[]) => void
+}
+
+/**
+ * The exact passes, against the library as it was at the first batch: its
+ * indexes built once (a song source's check matches thousands of songs a
+ * batch at a time, so they are never all in memory). Without `nameIsEnough`,
+ * a song of which the library has only the file name or the title (another
+ * book's version, or another song) is not that one.
+ */
+export function createExactMatcher({ nameIsEnough = true } = {}): ExactMatcher {
+  let index: LibraryExactIndex | null = null
+  return {
+    match: (candidates) => {
+      index ??= buildLibraryExactIndex()
+      const found = new Map<string, DiscoveryMatchResult>()
+      for (const candidate of candidates) {
+        const hit = exactMatch(index, candidate, nameIsEnough)
+        if (!hit) continue
+        const [verdict, exactSongId] = hit
+        const { tempId } = candidate
+        found.set(tempId, { tempId, verdict, exactSongId, similar: [] })
+      }
+      return found
+    },
+    learn: (songIds) => {
+      if (index && songIds.length > 0) addToExactIndex(index, songIds)
+    },
+  }
+}
+
+function exactMatch(
+  index: LibraryExactIndex,
+  candidate: DiscoveryCandidateInput,
+  nameIsEnough: boolean,
+): [DiscoveryMatchVerdict, number] | null {
+  const { sourceId, sourceSongId, fingerprint, sourceFilename } = candidate
+  if (sourceId && sourceSongId) {
+    const hit = index.bySourceSong.get(sourceSongKey(sourceId, sourceSongId))
+    if (hit != null) return ['exact-source', hit]
+  }
+  if (fingerprint) {
+    const hit = index.byContentHash.get(fingerprint)
+    if (hit != null) return ['exact-lyrics', hit]
+  }
+  if (!nameIsEnough) return null
+  if (sourceFilename) {
+    const hit = index.byFilename.get(sourceFilename)
+    if (hit != null) return ['exact-filename', hit]
+  }
+  // The title, case-insensitive like the importer.
+  const normTitle = normalizeTitleKey(candidate.title)
+  const hit = normTitle ? index.byNormalizedTitle.get(normTitle) : undefined
+  return hit != null ? ['exact-title', hit] : null
+}
+
+/**
+ * The fuzzy pass, for songs none of the exact ones found: 'similar' to the
+ * library songs they may be versions of, or 'new'.
+ */
+export function matchVersions(
+  candidates: readonly DiscoveryCandidateInput[],
+): DiscoveryMatchResult[] {
+  if (candidates.length === 0) return []
+  const hiddenCategoryIds = getHiddenCategoryIds()
+  return candidates.map(({ tempId, title, lyrics }) => {
+    const similar = findLibraryVersions(title, lyrics, {
+      limit: SIMILAR_LIMIT,
+      minScore: SIMILAR_MIN_SCORE,
+      hiddenCategoryIds,
+    })
+    return {
+      tempId,
+      verdict: similar.length > 0 ? 'similar' : 'new',
+      exactSongId: null,
+      similar,
+    }
+  })
 }
 
 /**
