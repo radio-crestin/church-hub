@@ -12,6 +12,8 @@ import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
 import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
+import { noteInputsOpened } from '../../mixing/obs/hold/inputOpened'
+import { watchSounds } from '../../mixing/obs/hold/watchSounds'
 import { obsRequester } from '../../mixing/obs/obsRequester'
 import { abandonSyncTest } from '../../mixing/obs/run/abandonSyncTest'
 import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
@@ -64,6 +66,8 @@ export function initializeOBSCallbacks() {
     followObsScene(sceneName)
   })
 
+  noteInputsOpened()
+
   // Each retry of a missing OBS reports the same status again: only a
   // change reaches the open pages, so an idle window hears nothing.
   let lastConnection = ''
@@ -81,6 +85,7 @@ export function initializeOBSCallbacks() {
     // test found it (also after a restart).
     // The broadcast mix's feeds go back into OBS; without OBS, no scene picks its profile.
     void syncObsFeeds()
+    watchSounds(status.connected)
     if (!status.connected) followBroadcastScene(null)
     if (!status.connected) abandonSyncTest('OBS disconnected during the test.')
     if (status.connected) {

@@ -77,17 +77,20 @@ export function OutputDialog({ output, status, onClose }: OutputDialogProps) {
           onCommit={(port) => set.run({ port })}
           testId="broadcast-output-port"
         />
-        <NumberField
-          label={t('broadcast.output.bitrate')}
-          unit="kbps"
-          value={output.bitrateKbps}
-          min={64}
-          max={320}
-          step={32}
-          disabled={disabled}
-          onCommit={(bitrateKbps) => set.run({ bitrateKbps })}
-          testId="broadcast-output-bitrate"
-        />
+        {/* OBS gets the sound uncompressed. */}
+        {output.target === 'relay' && (
+          <NumberField
+            label={t('broadcast.output.bitrate')}
+            unit="kbps"
+            value={output.bitrateKbps}
+            min={64}
+            max={320}
+            step={32}
+            disabled={disabled}
+            onCommit={(bitrateKbps) => set.run({ bitrateKbps })}
+            testId="broadcast-output-bitrate"
+          />
+        )}
         <label htmlFor={backupId} className="flex flex-col gap-1 sm:col-span-2">
           <span className="text-xs font-medium text-fg-label">
             {t('broadcast.output.backup')}

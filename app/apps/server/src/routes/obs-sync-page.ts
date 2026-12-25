@@ -9,7 +9,7 @@ import {
 
 type HandleCors = (req: Request, res: Response) => Response
 
-const PAGE = /^\/obs-sync\/([\w-]{8,64})\/(ready|done|cancel|state)?$/
+const PAGE = /^\/obs-sync\/([\w-]{8,64})\/(ready|switch|done|cancel|state)?$/
 
 /** Inline script and style, and requests back to this server only. */
 const PAGE_CSP =
@@ -30,6 +30,7 @@ const languageOf = (req: Request) =>
  * - GET  /obs-sync/{token}/        the page
  * - GET  /obs-sync/{token}/state   how the test went (status, each camera's delay)
  * - POST /obs-sync/{token}/ready   OBS records; answers the pattern to play
+ * - POST /obs-sync/{token}/switch  the first round is over: OBS changes to the mixer's other sound
  * - POST /obs-sync/{token}/done    the last flash was shown
  * - POST /obs-sync/{token}/cancel  stop; OBS is put back
  */

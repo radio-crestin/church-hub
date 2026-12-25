@@ -7,5 +7,12 @@ export const OBS_SOUND_KEY = 'obs_sound'
 export function readObsSound(): ObsSoundSaved {
   const value = getSetting('app_settings', OBS_SOUND_KEY)?.value
   const saved = value ? (JSON.parse(value) as Partial<ObsSoundSaved>) : {}
-  return { ...saved, source: saved.source ?? null, hidden: saved.hidden ?? [] }
+  return {
+    source: saved.source ?? null,
+    hidden: saved.hidden ?? [],
+    muted: saved.muted ?? [],
+    waiting: saved.waiting ?? null,
+    failed: saved.failed ?? null,
+    before: saved.before ?? null,
+  }
 }

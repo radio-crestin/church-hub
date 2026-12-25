@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto'
 
 import { waitForMixFeed } from './waitForMixFeed'
+import { whyNotMix } from './whyNotMix'
 import { applyBroadcastTracked } from '../../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../../broadcast/changes/broadcastTarget'
 import type { BroadcastWriter } from '../../../broadcast/changes/types'
-import { isConsoleConnected } from '../../../broadcast/follow/isConsoleConnected'
 import { feedsGone } from '../../../broadcast/output/feedStates'
 import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import type { OutputTarget } from '../../../broadcast/types'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { mixingLogger } from '../../../logger'
 import { text } from '../../../planText/planText'
+import { hearMix } from '../hearMix'
 import type { ObsSoundRoute } from '../types'
 
 /** How long OBS gets to start reading the feed: it tries again every second. */
@@ -23,6 +24,7 @@ function mixWriter(writer: BroadcastWriter) {
     applyBroadcastTracked({
       ...writer,
       groupId,
+      switchesObs: true,
       changes: [{ target: broadcastTarget(), param, value }],
     })
   return {
@@ -39,32 +41,21 @@ function mixWriter(writer: BroadcastWriter) {
   }
 }
 
-function refuseWhereItCannotRun(): void {
-  if (readBroadcast().config.channels.length === 0) {
-    throw new MixingConflictError(
-      'The broadcast mix has no channels yet: OBS would play silence.',
-      text('obsSound.emptyMix'),
-    )
-  }
-  if (!isConsoleConnected()) {
-    throw new MixingConflictError(
-      'No mixer is connected: the broadcast mix has no sound to send.',
-      text('obsSound.noMixer'),
-    )
-  }
-}
-
 /** Church Hub's broadcast mix: started, sent to OBS, and heard there; or taken out of OBS and stopped. */
 export const churchHubRoute: ObsSoundRoute = {
   start: async (writer) => {
-    refuseWhereItCannotRun()
+    const why = whyNotMix()
+    if (why) throw why
     const { config, live } = readBroadcast()
     const mix = mixWriter(writer)
     try {
       await mix.enable(true)
       if (config.output.target !== 'obs') feedsGone()
       await mix.sendTo('obs')
-      if (await waitForMixFeed(HEARD_WITHIN_MS)) return
+      if (await waitForMixFeed(HEARD_WITHIN_MS)) {
+        await hearMix()
+        return
+      }
       throw new Error(`OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`)
     } catch (error) {
       mixingLogger.warn("OBS sound: Church Hub's mix could not take over", {

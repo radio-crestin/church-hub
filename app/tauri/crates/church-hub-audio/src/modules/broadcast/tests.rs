@@ -314,20 +314,19 @@ fn bundled_ffmpeg() -> Option<std::path::PathBuf> {
         })
 }
 
-/// A UDP port with the next one free too (the mix feed and the backup's).
-fn free_port_pair() -> u16 {
+/// A port free for TCP (OBS's feed) and UDP (the relay's).
+fn free_port() -> u16 {
     loop {
-        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-        let port = socket.local_addr().unwrap().port();
-        if port < u16::MAX && std::net::UdpSocket::bind(("127.0.0.1", port + 1)).is_ok() {
+        let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = probe.local_addr().unwrap().port();
+        if std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok() {
             return port;
         }
     }
 }
 
-/// Calls a feed as OBS would and keeps `seconds` of it as a WAV; its peak in dBFS.
-fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path::Path) -> f64 {
-    let url = format!("srt://127.0.0.1:{port}?mode=caller&latency=120000");
+/// Reads a feed as OBS or the relay would and keeps `seconds` of it as a WAV; its peak in dBFS.
+fn call_feed(ffmpeg: &std::path::Path, url: &str, seconds: u32, path: &std::path::Path) -> f64 {
     let status = std::process::Command::new(ffmpeg)
         .args([
             "-hide_banner",
@@ -335,7 +334,7 @@ fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path
             "error",
             "-y",
             "-i",
-            &url,
+            url,
             "-t",
             &seconds.to_string(),
             "-ac",
@@ -354,7 +353,7 @@ fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path
 }
 
 #[test]
-fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
+fn feeds_obs_and_the_relay_and_switches_to_the_backup_by_hand() {
     let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let Some(ffmpeg) = bundled_ffmpeg() else {
         eprintln!("no bundled ffmpeg in app/tauri/bin: skipped (run `bun run build:audio` in app/apps/server)");
@@ -363,7 +362,7 @@ fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
     std::env::set_var("CHURCH_HUB_TEST_MIXING_HOOKS", "true");
     let lines = Lines::default();
     let mut server = Server::new(lines.out(), crate::modules::all());
-    let port = free_port_pair();
+    let port = free_port();
     let mut config = setup(false);
     config["output"] = json!({ "target": "obs", "port": port, "backup": [25, 26] });
     let started = request(
@@ -374,8 +373,6 @@ fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
     );
     assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
     std::thread::sleep(Duration::from_millis(500));
-    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
-    assert_eq!(feeds.as_array().map(Vec::len), Some(2), "{feeds}");
 
     let dir = std::env::temp_dir();
     let wav = |name: &str| {
@@ -384,13 +381,17 @@ fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
             std::process::id()
         ))
     };
+    let obs = format!("http://127.0.0.1:{port}/mix.wav");
     assert!(
-        call_feed(&ffmpeg, port, 2, &wav("mix")) > -40.0,
-        "the mix feed carries the band"
+        call_feed(&ffmpeg, &obs, 1, &wav("mix")) > -40.0,
+        "OBS gets the band"
     );
+    let before = status(&mut server, &lines)["output"].clone();
+    assert!(before["feed"]["firstSoundAtMs"].is_f64(), "{before}");
+    assert!(before["cardPpm"].is_f64(), "{before}");
     assert!(
-        call_feed(&ffmpeg, port + 1, 2, &wav("backup")) > -60.0,
-        "the backup feed carries the room"
+        before["cardAheadMs"].as_f64().unwrap().abs() < 30.0,
+        "{before}"
     );
 
     let held = request(
@@ -400,12 +401,16 @@ fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
         json!({ "onAir": "backup" }),
     );
     assert_eq!(held["result"]["mode"], "backup", "{held}");
-    std::thread::sleep(Duration::from_millis(100));
+    std::thread::sleep(Duration::from_millis(300));
     let output = status(&mut server, &lines)["output"].clone();
     assert_eq!(
         (output["leg"].clone(), output["failovers"].clone()),
-        (json!("backup"), json!(0)),
-        "{output}"
+        (json!("backup"), before["failovers"].clone()),
+        "by hand is no failover: {output}"
+    );
+    assert!(
+        call_feed(&ffmpeg, &obs, 1, &wav("backup")) > -60.0,
+        "the same feed carries the room"
     );
     request(
         &mut server,
@@ -414,24 +419,36 @@ fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
         json!({ "onAir": "mix" }),
     );
 
-    // A feed whose ffmpeg dies comes back by itself.
-    let dropped = request(
+    config["output"]["target"] = json!("relay");
+    let applied = request(
         &mut server,
         &lines,
-        "broadcast.testFeedDrop",
-        json!({ "feed": "mix" }),
+        "broadcast.apply",
+        json!({ "config": config }),
     );
+    assert!(applied.get("error").is_none(), "{applied}");
+    let relay = format!("srt://127.0.0.1:{port}?mode=caller&latency=120000");
+    std::thread::sleep(Duration::from_millis(1_000));
+    assert!(
+        call_feed(&ffmpeg, &relay, 1, &wav("relay")) > -40.0,
+        "the relay gets the band"
+    );
+    // A feed whose ffmpeg dies comes back by itself.
+    let dropped = request(&mut server, &lines, "broadcast.testFeedDrop", json!({}));
     assert!(dropped.get("error").is_none(), "{dropped}");
     std::thread::sleep(Duration::from_millis(1_500));
-    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
-    assert!(feeds[0]["restarts"].as_u64().unwrap() >= 1, "{feeds}");
+    let output = status(&mut server, &lines)["output"].clone();
     assert!(
-        call_feed(&ffmpeg, port, 1, &wav("again")) > -40.0,
-        "the mix feed is back"
+        output["feed"]["restarts"].as_u64().unwrap() >= 1,
+        "{output}"
+    );
+    assert!(
+        call_feed(&ffmpeg, &relay, 1, &wav("again")) > -40.0,
+        "the relay's feed is back"
     );
 
     request(&mut server, &lines, "broadcast.stop", json!({}));
-    for name in ["mix", "backup", "again"] {
+    for name in ["mix", "backup", "relay", "again"] {
         let _ = std::fs::remove_file(wav(name));
     }
 }

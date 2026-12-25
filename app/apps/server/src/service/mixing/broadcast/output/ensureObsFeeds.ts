@@ -1,83 +1,61 @@
+import { addToScenes } from './addToScenes'
 import { createObsFeed } from './createObsFeed'
-import { OBS_FEED_NAMES, OBS_FEEDS } from './obsFeedNames'
-import { srtCallerUrl } from './srtCallerUrl'
+import { OBS_FEED, OBS_FEED_NAMES, OLD_BACKUP_FEED } from './obsFeedNames'
+import { obsFeedSettings } from './obsFeedSettings'
 import { readAudioState } from '../../obs/inventory/readAudioState'
 import type { ObsRequester } from '../../obs/obsRequester'
 import type { ObsFeedStatus } from '../types'
 
-interface SceneList {
-  currentProgramSceneName: string
-  scenes: { sceneName: string }[]
+/** The feed's source reads this port, as a source of this version does: a settings change restarts it, so only then. */
+async function pointAtFeed(obs: ObsRequester, port: number): Promise<void> {
+  const wanted = obsFeedSettings(port)
+  const { inputSettings } = await obs.request<{
+    inputSettings: { input?: string; ffmpeg_options?: string }
+  }>('GetInputSettings', { inputName: OBS_FEED })
+  if (
+    inputSettings.input === wanted.input &&
+    inputSettings.ffmpeg_options === wanted.ffmpeg_options
+  )
+    return
+  await obs.request('SetInputSettings', {
+    inputName: OBS_FEED,
+    inputSettings: wanted,
+  })
 }
 
 /**
- * Makes sure OBS plays the broadcast mix: both feeds exist, read this computer's port, and sit in every scene (OBS
+ * Makes sure OBS plays the broadcast mix: its feed exists, reads this computer's port, and sits in every scene (OBS
  * plays a source's sound only while its scene is on program). Unmuted audio that isn't ours is reported, never muted.
  */
 export async function ensureObsFeeds(
   obs: ObsRequester,
   port: number,
-  failedOver: boolean,
 ): Promise<ObsFeedStatus> {
   const [{ inputs }, scenes] = await Promise.all([
     obs.request<{ inputs: { inputName: string }[] }>('GetInputList'),
-    obs.request<SceneList>('GetSceneList'),
+    obs.request<{ currentProgramSceneName: string }>('GetSceneList'),
   ])
   const existing = new Set(inputs.map((input) => input.inputName))
-  for (const feed of OBS_FEEDS) {
-    const feedPort = port + feed.offset
-    if (!existing.has(feed.name)) {
-      await createObsFeed(
-        obs,
-        scenes.currentProgramSceneName,
-        feed.name,
-        feedPort,
-        feed.id === 'backup',
-      )
-      continue
-    }
-    // Only when the port moved: a settings change restarts the source.
-    const { inputSettings } = await obs.request<{
-      inputSettings: { input?: string }
-    }>('GetInputSettings', { inputName: feed.name })
-    if (inputSettings.input === srtCallerUrl(feedPort)) continue
-    await obs.request('SetInputSettings', {
-      inputName: feed.name,
-      inputSettings: { input: srtCallerUrl(feedPort) },
-    })
+  if (existing.has(OLD_BACKUP_FEED)) {
+    await obs.request('RemoveInput', { inputName: OLD_BACKUP_FEED })
   }
-  for (const { sceneName } of scenes.scenes) {
-    const { sceneItems } = await obs.request<{
-      sceneItems: { sourceName: string }[]
-    }>('GetSceneItemList', { sceneName })
-    const present = new Set(sceneItems.map((item) => item.sourceName))
-    for (const feed of OBS_FEEDS) {
-      if (present.has(feed.name)) continue
-      await obs.request('CreateSceneItem', {
-        sceneName,
-        sourceName: feed.name,
-      })
-    }
-  }
-  const others = inputs.filter((input) => !OBS_FEED_NAMES.has(input.inputName))
+  if (existing.has(OBS_FEED)) await pointAtFeed(obs, port)
+  else await createObsFeed(obs, scenes.currentProgramSceneName, port)
+  await addToScenes(obs, OBS_FEED)
+  const others = [...existing].filter((name) => !OBS_FEED_NAMES.has(name))
   const audio = await Promise.all(
-    [
-      ...others.map((input) => input.inputName),
-      ...OBS_FEEDS.map((f) => f.name),
-    ].map(async (name) => ({ name, state: await readAudioState(obs, name) })),
-  )
-  const muted = new Map(audio.map(({ name, state }) => [name, state?.muted]))
-  return {
-    inputs: OBS_FEEDS.map((feed) => ({
-      name: feed.name,
-      exists: true,
-      muted: muted.get(feed.name) ?? false,
+    [OBS_FEED, ...others].map(async (name) => ({
+      name,
+      state: await readAudioState(obs, name),
     })),
-    failedOver,
+  )
+  return {
+    inputs: [
+      { name: OBS_FEED, exists: true, muted: audio[0]?.state?.muted ?? false },
+    ],
     otherAudio: audio
-      .filter(
-        ({ name, state }) => !OBS_FEED_NAMES.has(name) && state && !state.muted,
-      )
+      .slice(1)
+      .filter(({ state }) => state && !state.muted)
       .map(({ name }) => name),
   }
 }

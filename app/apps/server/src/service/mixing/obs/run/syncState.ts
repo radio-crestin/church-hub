@@ -4,13 +4,21 @@ import { join } from 'node:path'
 import { obsSyncDir } from './obsSyncDir'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
-import type { RunStatus, SyncApplied, SyncRun } from '../types'
+import type { HeldSound, RunStatus, SyncApplied, SyncRun } from '../types'
 
 export interface SyncState {
   /** The current or last sync test. */
   run: SyncRun | null
   /** The last change Church Hub made to OBS's sync settings, for undo. */
   applied: SyncApplied | null
+  /** The mixer's sounds in OBS, kept in sync with the cameras from the last apply on. */
+  sounds?: HeldSound[]
+  /** The mixer's sound card against this computer's clock, in parts per million, once it was watched long enough. */
+  cardPpm?: number
+  /** When OBS opened an input that was made, or got another device, while OBS ran (epoch ms). */
+  inputsOpened?: Record<string, number>
+  /** The card of an input OBS has closed for a moment (hold/reopenInput.ts). */
+  closed?: Record<string, string>
 }
 
 export const ACTIVE_STATUSES: RunStatus[] = [

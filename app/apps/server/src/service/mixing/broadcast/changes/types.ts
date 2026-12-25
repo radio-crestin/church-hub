@@ -22,6 +22,8 @@ export interface BroadcastApply extends BroadcastWriter {
   changes: BroadcastValue[]
   /** Changes sharing a group are undone together; made when omitted. */
   groupId?: string
+  /** A switch of OBS's sound: made whole, whoever makes it, as none is while a service is live. */
+  switchesObs?: true
 }
 
 /** One broadcast write, with the value it replaced: what an undo writes back. */
