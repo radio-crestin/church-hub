@@ -46,7 +46,13 @@ export interface Recording {
   tracks: RecordingTrack[]
   missing: { inputs: number[]; labels: PlanText; why: PlanText } | null
   channelNames: Record<string, string>
-  imported: { format: string; from: string; progress: number } | null
+  imported: {
+    format: string
+    from: string
+    progress: number
+    /** What one from AI Mixing lacks (a track's sound was gone). */
+    missing?: PlanText[]
+  } | null
   /** A listen's take (AI Mixing's listen): the strip soloed and the loop it was heard through. */
   listen: ListenTake | null
   error: PlanText | null
@@ -110,7 +116,40 @@ export interface RecordingListResult {
   recordings: Recording[]
   playing: PlaybackState | null
   pendingRestores: RoutingRestore[]
+  /** The import from AI Mixing under way. */
+  aiMixingImport: AiMixingImport | null
   disk: DiskSpace
+}
+
+export interface AiMixingImport {
+  recordings: number
+  done: number
+  bytes: number
+  bytesDone: number
+  /** Why it waits (a service is live, a recording runs); it goes on by itself. */
+  waiting: PlanText | null
+}
+
+/** One of AI Mixing's recordings, as recording_import_ai_mixing_scan lists it. */
+export interface AiMixingRecording {
+  id: string
+  name: string
+  createdAt: string
+  durationMs: number
+  tracks: number
+  notes: number
+  bytes: number
+  /** Only a new one can be brought: the rest are here, on their way, still recording, or have no sound left. */
+  state: 'new' | 'here' | 'importing' | 'running' | 'silent'
+  missing: PlanText[]
+  interrupted: boolean
+}
+
+export interface AiMixingScan {
+  recordings: AiMixingRecording[]
+  freeBytes: number
+  /** Why nothing can be imported now. */
+  hold: PlanText | null
 }
 
 export interface RoutingChange {
@@ -233,6 +272,8 @@ export interface BrowseResult {
   parent: string | null
   entries: BrowseEntry[]
   audioFiles: number
+  /** AI Mixing's recordings in this folder. */
+  aiMixingRecordings: number
   places: { name: string; path: string }[]
 }
 

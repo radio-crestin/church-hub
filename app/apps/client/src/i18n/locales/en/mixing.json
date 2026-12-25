@@ -1479,7 +1479,8 @@
       "interrupted": "Interrupted",
       "interruptedWhy": "Interrupted. {{why}}",
       "dropped": "{{lost}} lost",
-      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording",
+      "incomplete": "Incomplete"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1551,7 +1552,7 @@
     "import": {
       "open": "Import",
       "title": "Import a recording",
-      "hint": "Choose a session (Waveform, Reaper, Ableton Live) or a folder of audio files on the computer running Church Hub.",
+      "hint": "Choose a session (Waveform, Reaper, Ableton Live), a folder of audio files, or a copy of AI Mixing's recordings folder, on the computer running Church Hub.",
       "path": "Folder",
       "audioHere_one": "{{count}} audio file in this folder",
       "audioHere_other": "{{count}} audio files in this folder",
@@ -1571,6 +1572,34 @@
       "start_one": "Import {{count}} track",
       "start_other": "Import {{count}} tracks",
       "back": "Back"
+    },
+    "aiMixing": {
+      "title": "AI Mixing's recordings",
+      "onComputer_one": "{{count}} AI Mixing recording on this computer",
+      "onComputer_other": "{{count}} AI Mixing recordings on this computer",
+      "inFolder_one": "{{count}} AI Mixing recording in this folder",
+      "inFolder_other": "{{count}} AI Mixing recordings in this folder",
+      "choose": "Choose",
+      "hint": "Each comes with its name, date, tracks, channels and notes. The sound is copied, so it plays here even without AI Mixing.",
+      "looking": "Looking at the recordings…",
+      "none": "No AI Mixing recordings here.",
+      "all": "Select all",
+      "interrupted": "It was cut short while recording.",
+      "state": {
+        "here": "Already here",
+        "importing": "Importing",
+        "running": "Still recording",
+        "silent": "No sound left"
+      },
+      "space": "{{size}} needed, {{free}} free",
+      "noSpace": "{{size}} needed, only {{free}} free. Choose fewer.",
+      "start_one": "Import {{count}} recording",
+      "start_other": "Import {{count}} recordings",
+      "progress": "Import from AI Mixing",
+      "importing_one": "Importing from AI Mixing: {{done}} of {{count}} recording",
+      "importing_other": "Importing from AI Mixing: {{done}} of {{count}} recordings",
+      "waiting": "Waiting. {{why}} It goes on by itself.",
+      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again."
     },
     "settings": {
       "title": "Recording settings",
@@ -2427,6 +2456,22 @@
         "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
       }
+    },
+    "aiMixingRecordings": {
+      "missing": {
+        "details": "Its details file was missing or damaged, so its tracks are named after their files.",
+        "sound": "No sound was found for: {{tracks}}.",
+        "notes": "Some of its notes couldn't be read."
+      },
+      "interrupted": "AI Mixing stopped before the end. The sound up to that moment is here.",
+      "interruptedWhy": "It was cut short in AI Mixing: {{why}}",
+      "hold": {
+        "live": "A service is live, so the import waits until it ends.",
+        "recording": "A recording is running, so the import waits until it ends.",
+        "aiMixing": "AI Mixing is recording, so the import waits until it ends."
+      },
+      "noSpace": "There isn't enough free space on this computer. Choose fewer recordings.",
+      "gone": "Some of these recordings aren't there anymore. Go back and choose again."
     },
     "obsSound": {
       "live": "A service is live. You can switch once it ends.",

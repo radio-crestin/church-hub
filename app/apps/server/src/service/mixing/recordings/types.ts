@@ -83,6 +83,8 @@ export interface ImportedFrom {
   copied: boolean
   /** 0..1 while importing. */
   progress: number
+  /** What one from AI Mixing lacks (a track's sound was gone), said in the person's language. */
+  missing?: PlanText[]
 }
 
 export interface Recording {
