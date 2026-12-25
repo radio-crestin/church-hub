@@ -59,25 +59,38 @@ test('a search goes into the address once, and Back from its song finds it', asy
   }
 })
 
-test('a song opened right after the last letter keeps the whole search behind it', async ({
-  page,
-  request,
-}) => {
-  const songId = await createSong(request)
-  try {
-    await setAppLanguage(page, 'en')
-    await page.goto(`/songs?q=${encodeURIComponent(title)}`)
-    const search = page.getByTestId('songs-search')
-    const song = page.locator('main').getByRole('heading', { name: title })
-    await expect(song).toBeVisible()
+for (const way of ['a click', 'Enter'] as const) {
+  test(`a song opened with ${way} right after the last letter stays open, the whole search behind it`, async ({
+    page,
+    request,
+  }) => {
+    const songId = await createSong(request)
+    try {
+      await setAppLanguage(page, 'en')
+      await page.goto(`/songs?q=${encodeURIComponent(title)}`)
+      const search = page.getByTestId('songs-search')
+      const song = page.locator('main').getByRole('heading', { name: title })
+      await expect(song).toBeVisible()
+      // A song slow to load: the search would run while the list still shows.
+      await page.route(`**/api/songs/${songId}*`, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 600))
+        await route.fallback()
+      })
 
-    await search.press('End')
-    await page.keyboard.type(' x')
-    await song.click()
-    await expect(page.getByTestId('page-title')).toHaveText(title)
-    await page.goBack()
-    await expect(search).toHaveValue(`${title} x`)
-  } finally {
-    await request.delete(`/api/songs/${songId}`)
-  }
-})
+      await search.press('End')
+      await page.keyboard.type(' x')
+      if (way === 'Enter') {
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Enter')
+      } else await song.click()
+      await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+      await expect(page.getByTestId('page-title')).toHaveText(title)
+      await page.waitForTimeout(300)
+      await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+      await page.goBack()
+      await expect(search).toHaveValue(`${title} x`)
+    } finally {
+      await request.delete(`/api/songs/${songId}`)
+    }
+  })
+}

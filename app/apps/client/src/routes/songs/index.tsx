@@ -226,24 +226,37 @@ function SongsPage() {
     }
   }, [navigate, router, searchQuery, fromSong, aiSearchId])
 
+  // The search last told, before the address (and this page) follows it: a
+  // song opened with Enter comes in the same moment.
+  const toldQueryRef = useRef(searchQuery)
+  useEffect(() => {
+    toldQueryRef.current = searchQuery
+  }, [searchQuery])
+
   const handleSongClick = (songId: number) => {
     navigate({
       to: '/songs/$songId',
       params: { songId: String(songId) },
       search: {
-        q: searchQuery || undefined,
+        q: toldQueryRef.current || undefined,
         aiSearchId: aiSearchId || undefined,
       },
     })
   }
 
   const handleSearchChange = (query: string) => {
+    // Already on its way elsewhere (its next page still loads), the search
+    // must not call it back.
+    if (router.latestLocation.pathname.replace(/\/$/, '') !== '/songs') return
+    toldQueryRef.current = query
     // Clear aiSearchId when search query changes
     navigate({
       to: '/songs',
       search: { q: query || undefined },
       replace: true,
     })
+    // Written now: a song opened in the same moment gets an entry of its own.
+    router.history.flush()
   }
 
   // Track screen size for responsive layout

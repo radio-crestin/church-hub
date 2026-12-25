@@ -718,10 +718,12 @@ export function SongList({
     (index: number) => {
       const song = displaySongs[index]
       if (song) {
+        // Back finds what was typed last.
+        tellPage(localQuery)
         onSongClick(song.id)
       }
     },
-    [displaySongs, onSongClick],
+    [displaySongs, onSongClick, tellPage, localQuery],
   )
 
   const {
