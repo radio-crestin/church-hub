@@ -6,7 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
-import { label, message } from './helpers/background-media'
+import { BUILT_IN_VIDEO, label, message } from './helpers/background-media'
 import {
   emitShellEvent,
   fakeDesktopShell,
@@ -277,26 +277,38 @@ test.describe('One screen on several displays', () => {
 
   test("only a screen's first window gives the previews its size and plays the videos' sound", async ({
     context,
+    request,
   }) => {
+    await data(request, '/api/presentation/temporary-video', {
+      mediaId: BUILT_IN_VIDEO.id,
+    })
     const labels = [`display-${screen.id}`, `display-${screen.id}-2`]
-    const sizesSentBy = async (windowLabel: string, width: number) => {
+    const openWindow = async (windowLabel: string, width: number) => {
       const page = await context.newPage()
       await page.setViewportSize({ width, height: 720 })
       await fakeDesktopShell(page, { windowLabel, openWindows: labels })
-      const sent: string[] = []
+      // A test browser refuses sound nobody clicked for: note what is asked.
+      await page.addInitScript(() => {
+        HTMLMediaElement.prototype.play = async function () {
+          this.dataset.hasSound = String(!this.muted)
+        }
+      })
+      const sizes: string[] = []
       page.on('websocket', (socket) =>
         socket.on('framesent', ({ payload }) => {
-          if (String(payload).includes('screen_size')) sent.push(`${payload}`)
+          if (String(payload).includes('screen_size')) sizes.push(`${payload}`)
         }),
       )
       await page.goto(`/screen/${screen.id}`)
-      return { page, sent }
+      return { page, sizes, video: page.getByTestId('screen-video') }
     }
-    const second = await sizesSentBy(labels[1], 1000)
-    const first = await sizesSentBy(labels[0], 1280)
-    await expect.poll(() => first.sent.length).toBeGreaterThan(0)
-    expect(first.sent[0]).toContain('1280')
-    expect(second.sent).toEqual([])
+    const second = await openWindow(labels[1], 1000)
+    const first = await openWindow(labels[0], 1280)
+    await expect(first.video).toHaveAttribute('data-has-sound', 'true')
+    await expect.poll(() => first.sizes.length).toBeGreaterThan(0)
+    expect(first.sizes[0]).toContain('1280')
+    await expect(second.video).toHaveAttribute('data-has-sound', 'false')
+    expect(second.sizes).toEqual([])
 
     // The first one is gone: the second takes its place.
     await second.page.evaluate(
@@ -311,7 +323,9 @@ test.describe('One screen on several displays', () => {
       labels[0],
     )
     await emitShellEvent(second.page, 'tauri://destroyed', null)
-    await expect.poll(() => second.sent.length).toBeGreaterThan(0)
-    expect(second.sent[0]).toContain('1000')
+    await expect(second.video).toHaveAttribute('data-has-sound', 'true')
+    await expect.poll(() => second.sizes.length).toBeGreaterThan(0)
+    expect(second.sizes[0]).toContain('1000')
+    await request.post('/api/presentation/clear-temporary')
   })
 })
