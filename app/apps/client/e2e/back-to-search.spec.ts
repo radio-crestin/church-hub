@@ -229,6 +229,23 @@ test.describe('Back goes to the section’s own search', () => {
     await expect(result).toBeVisible()
   })
 
+  test('a typed reference is one step per level, not one per letter', async ({
+    page,
+  }) => {
+    const [pc] = SIZES
+    await startOn(page, pc, '/bible')
+    await expectBibleBooks(page)
+    await page
+      .getByTestId('bible-search')
+      .pressSequentially('Ioan 3:16', { delay: 60 })
+    await expect(page).toHaveURL(/chapter=3&verse=16/)
+    await expect(title(page)).toHaveText('Ioan 3')
+    await page.goBack()
+    await expect(title(page)).toHaveText('Ioan')
+    await page.goBack()
+    await expectBibleBooks(page)
+  })
+
   test('the song list keeps its place, far down too', async ({ page }) => {
     const [pc] = SIZES
     await startOn(page, pc, '/songs')

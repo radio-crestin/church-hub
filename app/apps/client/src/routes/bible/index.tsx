@@ -3,6 +3,7 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useRouter,
   useSearch,
 } from '@tanstack/react-router'
 import { Book, CalendarPlus, Loader2, Settings } from 'lucide-react'
@@ -224,24 +225,29 @@ function BiblePage() {
 
   // Each step of the way (a book, a chapter) is one page of the history: a
   // chapter picked from another one takes its place, so Back goes to the search
-  // or the books, not through every passage read.
-  const hasBookOpen = urlBookName !== undefined
-  const hasChapterOpen = urlChapter !== undefined
+  // or the books, not through every passage read. Asked of the router: a typed
+  // reference moves on ("Io", "Ioan 3") before the page shows the last step.
+  const router = useRouter()
+  const isOpen = useCallback(
+    (step: 'bookName' | 'chapter') =>
+      new URLSearchParams(router.latestLocation.searchStr).has(step),
+    [router],
+  )
   const openBook = useCallback(
     (book: number, bookName: string) => {
       navigate({
         to: '/bible',
         search: { book, bookName },
-        replace: hasBookOpen,
+        replace: isOpen('bookName'),
       })
     },
-    [navigate, hasBookOpen],
+    [navigate, isOpen],
   )
   const openPassage = useCallback(
     (search: PassageSearch) => {
-      navigate({ to: '/bible', search, replace: hasChapterOpen })
+      navigate({ to: '/bible', search, replace: isOpen('chapter') })
     },
-    [navigate, hasChapterOpen],
+    [navigate, isOpen],
   )
 
   const {
@@ -639,7 +645,7 @@ function BiblePage() {
         // Server moved to a different chapter, sync the UI
         // Set guard so auto-present effect skips redundant re-presentation
         serverNavigatedChapterRef.current = true
-        if (hasChapterOpen) {
+        if (isOpen('chapter')) {
           navigation.navigateToChapter({
             bookId: serverBookId,
             bookName: book.bookName,
@@ -675,7 +681,7 @@ function BiblePage() {
     primaryBooks,
     navigation,
     primaryTranslation,
-    hasChapterOpen,
+    isOpen,
     openPassage,
   ])
 
