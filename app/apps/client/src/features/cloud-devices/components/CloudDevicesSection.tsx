@@ -31,25 +31,27 @@ export function CloudDevicesSection() {
               : 'sections.cloudDevices.connectThere',
           )}
         </p>
-        <Button
-          onClick={() =>
-            connect.mutate(undefined, {
-              onError: (error) =>
-                showToast(
-                  t('sections.cloudDevices.connectFailed', {
-                    error: error.message,
-                  }),
-                  'error',
-                ),
-            })
-          }
-          disabled={connect.isPending || !cloud.canConnect}
-          data-testid="cloud-connect"
-        >
-          {connect.isPending
-            ? t('sections.cloudDevices.connecting')
-            : t('sections.cloudDevices.connect')}
-        </Button>
+        {cloud.canConnect && (
+          <Button
+            onClick={() =>
+              connect.mutate(undefined, {
+                onError: (error) =>
+                  showToast(
+                    t('sections.cloudDevices.connectFailed', {
+                      error: error.message,
+                    }),
+                    'error',
+                  ),
+              })
+            }
+            disabled={connect.isPending}
+            data-testid="cloud-connect"
+          >
+            {connect.isPending
+              ? t('sections.cloudDevices.connecting')
+              : t('sections.cloudDevices.connect')}
+          </Button>
+        )}
       </div>
     )
   }

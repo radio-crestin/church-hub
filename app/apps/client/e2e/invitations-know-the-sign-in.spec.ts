@@ -291,11 +291,15 @@ test.describe
         const off = form.getByTestId('access-link-cloud-off')
         await expect(off).toContainText('on the church computer')
         await expect(off.getByRole('button')).toHaveCount(1)
-        const refused = await phone.request.post(
-          `${lanBaseUrl()}/api/sync/cloud`,
-          { data: {} },
-        )
-        expect(refused.status()).toBe(403)
+        const refused = await phone.evaluate(async () => {
+          const response = await fetch('/api/sync/cloud', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          })
+          return response.status
+        })
+        expect(refused).toBe(403)
         await phone.context().close()
       })
       await test.step('without users.edit: no connecting; without users.view: not even the state', async () => {
