@@ -62,6 +62,21 @@ export async function saveInTurn<T>(answer: () => T | Promise<T>): Promise<T> {
   }
 }
 
+let lastInBackground: Promise<unknown> = Promise.resolve()
+
+/**
+ * Saves something from the background (a timer, a device's message, a
+ * reply), in the order asked and never while a heavy job writes: written
+ * right away, it would hold the server, and the slides, until the job is
+ * done. For what must be read back at once, or only its last value counts,
+ * keep it in memory and use writeSoon.
+ */
+export function saveInBackground<T>(write: () => T): Promise<T> {
+  const saved = lastInBackground.then(() => saveInTurn(write))
+  lastInBackground = saved.catch(() => {})
+  return saved
+}
+
 /** Reads, and what the projector shows (kept in memory), wait for nobody. */
 export function maySave(method: string, pathname: string): boolean {
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {

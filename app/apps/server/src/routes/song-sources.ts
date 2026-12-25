@@ -6,6 +6,7 @@ import { type S3StorageInput, toS3StorageView } from '../service/s3-storage'
 import {
   buildBundleFiles,
   cancelSongUpdates,
+  checkSongSources,
   deleteLinkSource,
   deletePublication,
   deleteShare,
@@ -26,7 +27,6 @@ import {
   readSourceSongs,
   recountSourceSongs,
   resolveChangedSongs,
-  runSongUpdatesInWorker,
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
@@ -53,6 +53,14 @@ const logger = createLogger('song-sources')
 
 /** Songs read in full by one request: an import reads its own a batch at a time. */
 const MAX_SONGS_READ = 500
+
+/**
+ * A quick sync answers once it is done; a long one goes on, and the page
+ * follows its progress in the updates' state.
+ */
+const ANSWER_WITHIN_MS = 5000
+const doneOrLater = (sync: Promise<unknown>) =>
+  Promise.race([sync, Bun.sleep(ANSWER_WITHIN_MS)])
 
 const SOURCE_SONGS_PATH = /^\/api\/song-sources\/([\w-]+)\/songs$/
 const SOURCE_ARCHIVE_PATH = /^\/api\/song-sources\/([\w-]+)\/archive$/
@@ -191,7 +199,7 @@ export async function handleSongSourceRoutes(
       force: boolean
       sourceIds: string[]
     }>()
-    void runSongUpdatesInWorker({ force, sourceIds })
+    void checkSongSources({ force, sourceIds })
     return respond(202, { data: getSongUpdatesState() })
   }
 
@@ -211,7 +219,7 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    await syncPendingSongs()
+    await doneOrLater(syncPendingSongs())
     return respond(200, { data: getSongUpdatesState() })
   }
 
@@ -291,12 +299,11 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    try {
-      resolveChangedSongs(changedId, songIds, action)
-      return respond(200, { data: getSongUpdatesState() })
-    } catch (error) {
-      return respond(404, { error: errorMessage(error) })
+    if (!listSongSources().some((source) => source.id === changedId)) {
+      return respond(404, { error: 'Unknown song source' })
     }
+    await doneOrLater(resolveChangedSongs(changedId, songIds, action))
+    return respond(200, { data: getSongUpdatesState() })
   }
 
   const recountId = pathname.match(SOURCE_RECOUNT_PATH)?.[1]

@@ -13,8 +13,9 @@ import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
 import { withHeavyJobsPaused } from '../heavy-work/runHeavyJob'
+import { forgetSceneAutomationState } from '../livestream/obs/scene-automation'
 import { savePresentationRow } from '../presentation/state/presentationRow'
-import { withSongUpdatesPaused } from '../song-sources/updates/songUpdatesRunner'
+import { forgetCheckedSources } from '../song-sources/updates/forgetCheckedSources'
 import { withCloudSyncStopped } from '../sync/cloud/runCloudSyncCycle'
 
 const logger = createLogger('database')
@@ -84,8 +85,8 @@ export async function validateSqliteDatabase(
  * Imports a database from the specified path, replacing the current database
  * Creates a backup of the current database before replacing
  * Properly handles WAL mode by serializing the source database
- * The song updates' worker, the other connection to it, is stopped meanwhile,
- * and so is cloud sync: a cycle under way belongs to the database it read.
+ * Cloud sync is stopped meanwhile: a cycle under way belongs to the database
+ * it read.
  * A backup's snapshot being read ends first (inDatabaseTurn), and the heavy
  * jobs, with connections of their own, start again after.
  * The new one is copied next to it first (`onCopied` hears how far that is),
@@ -95,11 +96,14 @@ export function importDatabase(
   sourcePath: string,
   onCopied?: (done: number, total: number) => void,
 ): Promise<ImportResult> {
-  return withSongUpdatesPaused(() =>
-    withCloudSyncStopped(() =>
-      inDatabaseTurn(() =>
-        withHeavyJobsPaused(() => replaceDatabase(sourcePath, onCopied)),
-      ),
+  return withCloudSyncStopped(() =>
+    inDatabaseTurn(() =>
+      withHeavyJobsPaused(async () => {
+        const replaced = await replaceDatabase(sourcePath, onCopied)
+        // What the song sync checked and synced was the other database's.
+        forgetCheckedSources()
+        return replaced
+      }),
     ),
   )
 }
@@ -190,6 +194,7 @@ async function replaceDatabase(
       await initializeDatabase()
       // The projector goes on with what it shows.
       savePresentationRow()
+      forgetSceneAutomationState()
     } catch (error) {
       logger.error(
         `Database import failed after closing the database: ${error}`,

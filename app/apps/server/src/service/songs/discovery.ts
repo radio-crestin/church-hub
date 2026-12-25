@@ -142,15 +142,12 @@ export async function matchCandidatesAgainstLibrary(
   try {
     const exact = createExactMatcher().match(candidates)
     const others = candidates.filter((c) => !exact.has(c.tempId))
-    const versions = new Map<string, DiscoveryMatchResult>()
-    if (others.length > 0) await warmUpLibraryVersionIndex()
-    for (let at = 0; at < others.length; at += MATCHED_PER_TURN) {
-      if (at > 0) await yieldToRequests()
-      const some = others.slice(at, at + MATCHED_PER_TURN)
-      for (const result of matchVersions(some)) {
-        versions.set(result.tempId, result)
-      }
-    }
+    const versions = new Map(
+      (await matchVersionsInTurns(others)).map((match) => [
+        match.tempId,
+        match,
+      ]),
+    )
     return candidates.map(
       ({ tempId }) =>
         (exact.get(tempId) ?? versions.get(tempId)) as DiscoveryMatchResult,
@@ -253,6 +250,19 @@ export function matchVersions(
       similar,
     }
   })
+}
+
+/** matchVersions some songs at a time: the server's requests go in between. */
+export async function matchVersionsInTurns(
+  candidates: readonly DiscoveryCandidateInput[],
+): Promise<DiscoveryMatchResult[]> {
+  const results: DiscoveryMatchResult[] = []
+  if (candidates.length > 0) await warmUpLibraryVersionIndex()
+  for (let at = 0; at < candidates.length; at += MATCHED_PER_TURN) {
+    if (at > 0) await yieldToRequests()
+    results.push(...matchVersions(candidates.slice(at, at + MATCHED_PER_TURN)))
+  }
+  return results
 }
 
 /**

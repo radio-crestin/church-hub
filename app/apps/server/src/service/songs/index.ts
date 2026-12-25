@@ -22,6 +22,7 @@ export {
   keepNotInLibrary,
   matchCandidatesAgainstLibrary,
   matchVersions,
+  matchVersionsInTurns,
 } from './discovery'
 export {
   completeSongReplacement,
@@ -61,13 +62,8 @@ export {
 } from './song-slides'
 // Songs on the same theme
 export { findSameThemeSongs } from './song-themes/findSameThemeSongs'
-// The library's version index, shared with the song updates' worker
+// The library's version index
 export {
-  borrowLibraryVersionIndexFrom,
-  builtLibraryVersionIndex,
-  type LibraryVersionIndex,
-  prepareLibraryVersionIndex,
-  refreshLibrarySong,
   takeChangedLibrarySongs,
   trackLibrarySongChanges,
   warmUpLibraryVersionIndex,

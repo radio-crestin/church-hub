@@ -25,6 +25,11 @@ export const HEAVY_JOBS = {
     import('../database/factory-reset/factoryResetJob').then(
       (job) => job.factoryResetJob,
     ),
+  /** Checks the song sources and syncs their songs. */
+  'song-updates': () =>
+    import('../song-sources/updates/songUpdatesJob').then(
+      (job) => job.songUpdatesJob,
+    ),
   /** Writes the search indexes again. */
   'search-index': () =>
     import('../search-index/searchIndexJob').then((job) => job.searchIndexJob),
