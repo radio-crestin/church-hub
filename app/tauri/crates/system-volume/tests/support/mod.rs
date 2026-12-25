@@ -120,10 +120,14 @@ impl Guard {
         if matches!(&now, Ok(now) if is_back(now)) {
             return Ok(());
         }
-        if self.before.muted && !matches!(now, Ok(Sound { muted: true, .. })) {
-            self.speaker.mute()?;
-        }
+        let muted = match now {
+            Ok(Sound { muted: true, .. }) => Ok(()),
+            _ if self.before.muted => self.speaker.mute(),
+            _ => Ok(()),
+        };
+        // Also when it can't be muted: at its own volume it is as quiet as it was.
         self.speaker.set_volume(self.before.volume)?;
+        muted?;
         Err("it is not as it was".into())
     }
 }

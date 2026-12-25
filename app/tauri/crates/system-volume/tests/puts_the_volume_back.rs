@@ -26,6 +26,7 @@ struct State {
     /// What it was after each change.
     seen: Vec<Sound>,
     unmutes_when_raised: bool,
+    cannot_be_muted: bool,
     /// Another output took its place as the default one.
     default_is_another: bool,
 }
@@ -96,6 +97,9 @@ impl Speaker for Computer {
     }
 
     fn mute(&self) -> Result<(), String> {
+        if self.0.lock().unwrap().cannot_be_muted {
+            return Err("it can't be muted".into());
+        }
         self.change(|sound, _| sound.muted = true);
         Ok(())
     }
@@ -150,6 +154,24 @@ fn a_computer_that_unmutes_when_raised_is_muted_at_once_and_left() {
     assert_eq!(unmuted.len(), 1, "{seen:?}");
     assert_eq!(unmuted[0].volume, 0.01);
     assert!(seen[1].muted, "{seen:?}");
+}
+
+#[test]
+fn the_volume_goes_back_also_when_it_cannot_be_muted_again() {
+    let computer = Computer::with(Some(SILENT));
+    computer.0.lock().unwrap().cannot_be_muted = true;
+    let unmuted = computer.clone();
+    let failed = computer.check(CHECK_LIMIT, move |_| {
+        unmuted.change(|sound, _| {
+            *sound = Sound {
+                volume: 0.3,
+                muted: false,
+            }
+        });
+        Ok(())
+    });
+    assert_eq!(failed, Err("it can't be muted".to_string()));
+    assert_eq!(computer.sound().unwrap().volume, 0.0);
 }
 
 #[test]
