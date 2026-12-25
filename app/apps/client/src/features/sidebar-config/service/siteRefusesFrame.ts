@@ -11,6 +11,11 @@ const DEADLINE_MS = 15_000
  * Rejects when the site can't be reached.
  */
 export async function siteRefusesFrame(url: string): Promise<boolean> {
+  // Phones refuse unencrypted pages inside an app: Android's release build
+  // shows "net::ERR_CLEARTEXT_NOT_PERMITTED" for any, the iPhone a blank
+  // frame for all but the local network's.
+  if (url.toLowerCase().startsWith('http:')) return true
+
   // YouTube's player plays only on a web page: in the iPhone app, whose page
   // has a scheme of its own (tauri:), it shows "Error 153".
   const onWebPage = window.location.protocol.startsWith('http')

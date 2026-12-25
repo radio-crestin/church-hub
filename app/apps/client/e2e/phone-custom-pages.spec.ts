@@ -20,7 +20,7 @@ import {
  * a webview over its window for them; the phone app can't, so it used to show
  * the shell's "create_child_webview not allowed". WhatsApp Web, made for a
  * computer, is left out of the phone; any other site opens inside the app, or
- * in the phone's browser when the site refuses frames.
+ * in the phone's browser when the site refuses frames or is not encrypted.
  */
 
 const NOWHERE = { relay: 'http://relay.invalid', room: 'no-room' }
@@ -28,6 +28,7 @@ const WHATSAPP = 'custom_e2e_whatsapp'
 const CALENDAR = 'custom_e2e_calendar'
 const DENIES = 'custom_e2e_denies'
 const OWN_SITES = 'custom_e2e_own_sites'
+const UNENCRYPTED = 'custom_e2e_unencrypted'
 
 /** The Calendar page opens by itself in its own window on the computer. */
 const calendar = inAppPage(
@@ -45,6 +46,7 @@ const PAGES = [
   calendar,
   inAppPage(DENIES, 'Denies frames', 'https://denies.example.com/'),
   inAppPage(OWN_SITES, 'Own sites only', 'https://own.example.com/'),
+  inAppPage(UNENCRYPTED, 'Unencrypted', 'http://plain.example.com/'),
 ].map((page, index) => ({ ...page, order: 90 + index }))
 
 const SITE_HEADERS: Record<string, Record<string, string>> = {
@@ -60,7 +62,7 @@ const SITE_HEADERS: Record<string, Record<string, string>> = {
 
 /** The websites; `online` false: the phone has no way to them. */
 async function serveSites(phone: BrowserContext, online: () => boolean) {
-  await phone.route('https://*.example.com/**', (route) => {
+  await phone.route('*://*.example.com/**', (route) => {
     if (!online()) return route.abort('internetdisconnected')
     const { hostname } = new URL(route.request().url())
     return route.fulfill({
@@ -172,6 +174,8 @@ test.describe('Added websites in the phone app', () => {
     for (const [name, url] of [
       ['Denies frames', 'https://denies.example.com/'],
       ['Own sites only', 'https://own.example.com/'],
+      // The site allows it, but phones refuse http:// inside an app.
+      ['Unencrypted', 'http://plain.example.com/'],
     ]) {
       await test.step(`${name}: a button opens it in the phone’s browser`, async () => {
         await openPage(name)

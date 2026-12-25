@@ -59,7 +59,7 @@ Turning remote access off closes the room and disconnects the phones.
 A church can add websites to the sidebar (Settings › Sidebar). The desktop app lays a webview over its window for them; the phone app has none (`app/tauri/capabilities/mobile.json` refuses `create_child_webview` and page windows), so it shows them its own way (`features/sidebar-config/components/PhoneCustomPage.tsx`):
 - the app first asks the site, through Tauri's HTTP client, whether it may be shown in a frame (`X-Frame-Options`, `frame-ancestors`);
 - a site that allows it opens inside the app, with **Open in browser** above it;
-- one that refuses, and YouTube on the iPhone (its player needs a web page around it), gets a button that opens it in the phone's browser;
+- one that refuses, any `http://` one (Android's release build loads none inside the app, though a debug one does; the iPhone only the local network's), and YouTube on the iPhone (its player needs a web page around it) get a button that opens them in the phone's browser;
 - one that can't be reached says so, with **Try again**.
 
 WhatsApp Web is left out of the phone's menu (`utils/isHiddenOnPhone.ts`): it is made for computers, and the phone has its own WhatsApp. Its address opens the start page. The church's sidebar settings and the desktop app keep it.
