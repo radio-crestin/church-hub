@@ -349,3 +349,15 @@ test('a job that hangs is started again; one that keeps failing says so, alone, 
     await check(failed)
   })
 })
+
+test('what a feature loads at its first use holds no slide', async () => {
+  await expectSlidesFirst('The Mixer’s tools, first used', async () => {
+    await server.stop()
+    await server.start(env())
+    const operator = await startOperator(server, api, shownSong)
+    await answerOf(
+      await api.post('/api/mixing/tools/recording_list', { data: {} }),
+    )
+    return operator.stop()
+  })
+})
