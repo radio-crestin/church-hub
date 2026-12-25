@@ -24,7 +24,6 @@ import {
   useContextMenu,
 } from '~/ui/menu'
 import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
-import { getVisibleScrollArea } from '~/ui/scroll/getVisibleScrollArea'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { MultiTranslationVerse } from './MultiTranslationVerse'
@@ -33,6 +32,7 @@ import type { ChapterData } from '../hooks/useInfiniteChapters'
 import { useMultiTranslationVerse } from '../hooks/useMultiTranslationVerse'
 import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
 import type { BibleTranslation, BibleVerse } from '../types'
+import { getVisibleScrollArea } from '../utils/getVisibleScrollArea'
 
 interface VersesListProps {
   bookId: number
