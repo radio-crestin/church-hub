@@ -50,6 +50,7 @@ const EDITED = `E2E Edited With The Computer Off ${stamp}`
 const ADDED_ON_PC = `E2E Added On The Computer ${stamp}`
 const ON_THE_PHONE = `E2E Changed On The Phone ${stamp}`
 const ON_THE_COMPUTER = `E2E Changed On The Computer ${stamp}`
+const WRITTEN_OFFLINE = `E2E Written With No Internet ${stamp}`
 
 /** A Bible only this church has. */
 const BIBLE = {
@@ -81,9 +82,13 @@ async function hubIsTheService(phone: BrowserContext) {
     if (isCut || pathname.endsWith('/stream')) {
       return route.abort('internetdisconnected')
     }
-    const response = await route.fetch({
-      url: `${service.url}${pathname.replace(/^\/api/, '')}${search}`,
-    })
+    // Null: the page left meanwhile (the chat's log is asked for longer).
+    const response = await route
+      .fetch({
+        url: `${service.url}${pathname.replace(/^\/api/, '')}${search}`,
+      })
+      .catch(() => null)
+    if (!response) return route.abort().catch(() => {})
     return route.fulfill({
       response,
       headers: { ...response.headers(), 'access-control-allow-origin': '*' },
@@ -143,6 +148,12 @@ async function churchBible(get: (path: string) => Promise<unknown>) {
   return { bible: bible.id, books: books.map(({ id }) => id) }
 }
 
+/** The computer's own copies of a message in Everyone's chat. */
+const messagesOnPc = async (api: APIRequestContext, text: string) => {
+  const list = await (await api.get('/api/chat/rooms/1/messages')).json()
+  return JSON.stringify(list.data).split(text).length - 1
+}
+
 const titlesOnPc = async (api: APIRequestContext, title: string) => {
   const found = await api.get(
     `/api/songs/search?q=${encodeURIComponent(title)}`,
@@ -157,6 +168,7 @@ test.describe
     test.setTimeout(300_000)
 
     let invite = ''
+    let churchId = ''
     let deviceId = ''
     let phone: BrowserContext
     let app: Page
@@ -198,6 +210,9 @@ test.describe
           { timeout: 60_000 },
         )
         .toBe(CHURCH)
+      const { data: status } = await (await api.get('/api/sync/status')).json()
+      churchId = status.cloud.churchId
+      expect(churchId).toBeTruthy()
       const song = await api.post('/api/songs', {
         data: {
           title: SONG,
@@ -215,6 +230,7 @@ test.describe
             'songs.edit',
             'bible.view',
             'control_room.view',
+            'chat.use',
           ],
         },
       })
@@ -421,6 +437,38 @@ test.describe
       await syncPc(api)
       expect(await titlesOnPc(api, ON_THE_PHONE)).toEqual([ON_THE_PHONE])
       expect(await titlesOnPc(api, ON_THE_COMPUTER)).toEqual([])
+      await api.dispose()
+      await pc.stop()
+      await expectRuntime(app, 'browser')
+    })
+
+    test('a message written with no internet is sent once, though the phone moved to the computer meanwhile', async () => {
+      await service.runScript('setChatLog.ts', [churchId, 'on'])
+      const written = app
+        .getByTestId('chat-message')
+        .filter({ hasText: WRITTEN_OFFLINE })
+      // The service sees the switch within its church cache's 15 s.
+      await expect(async () => {
+        await app.goto('/chat')
+        await expect(app.getByTestId('chat-input')).toBeEditable({
+          timeout: 10_000,
+        })
+      }).toPass({ timeout: 90_000 })
+
+      isOffline = true
+      await app.getByTestId('chat-input').fill(WRITTEN_OFFLINE)
+      await app.getByTestId('chat-send').click()
+      await expect(written.getByTestId('chat-message-pending')).toBeVisible()
+
+      await pc.start(pcEnv)
+      const api = await pc.adminRequest()
+      isOffline = false
+      await expectRuntime(app, 'churchPc')
+      await expect
+        .poll(() => messagesOnPc(api, WRITTEN_OFFLINE), { timeout: 60_000 })
+        .toBe(1)
+      await expect(written).toHaveCount(1)
+      await expect(written.getByTestId('chat-message-pending')).toHaveCount(0)
       await api.dispose()
       await pc.stop()
       await expectRuntime(app, 'browser')
