@@ -358,6 +358,12 @@ test.describe('Main pages show their content in their first frame', () => {
     const chat = OTHER_PAGES.find((check) => check.id === 'chat')!
     for (const check of [songsCheck(), BIBLE, chat]) {
       await expectWholeInFirstFrame(page, check, { linkPrefix: 'mobile-tab' })
+      // A reopened song or chapter has its section's own search behind it.
+      if (check !== chat) {
+        await page.goBack()
+        await expect(page).toHaveURL(/\/(songs|bible)\/?(\?|$)/)
+        await expect(page.locator('[data-verse]')).toHaveCount(0)
+      }
       await backToControlRoom()
     }
     // Programs opens from the menu button.
