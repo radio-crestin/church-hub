@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import { type APIRequestContext, expect } from '@playwright/test'
 
-import type { FakeObsSync } from './fake-obs-sync'
+import type { FakeInput, FakeObsSync } from './fake-obs-sync'
 import { killAndWait } from './kill-and-wait'
 import { connectFreshPracticeMixer } from './practice-mixer'
 import { readFeed } from './read-feed'
@@ -114,6 +114,20 @@ export async function connectMixAndObs(
     await then.post('/api/livestream/obs/disconnect')
     await then.put('/api/livestream/obs/config', { data: saved })
   }
+}
+
+/** OBS has on disk how it plays now, so it comes back like that from a crash or a power cut. */
+export async function savedInObs(obs: FakeObsSync): Promise<void> {
+  const how = (inputs: FakeInput[]) =>
+    inputs.map(({ inputName, muted, syncOffsetMs, filters }) => ({
+      inputName,
+      muted,
+      syncOffsetMs,
+      filters,
+    }))
+  await expect(() => expect(how(obs.saved())).toEqual(how(obs.inputs))).toPass({
+    timeout: 10_000,
+  })
 }
 
 /** Livestream connects to `obs`, in place of the OBS it had. */

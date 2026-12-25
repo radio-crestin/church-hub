@@ -1,3 +1,4 @@
+import { savesScenes } from './savesScenes'
 import { obsConnection } from '../../livestream/obs/websocket-client'
 import { MixingConflictError } from '../console/mixingErrors'
 import { text } from '../planText/planText'
@@ -27,13 +28,17 @@ export class ObsNotConnectedError extends MixingConflictError {
 
 /**
  * Livestream's one OBS connection, as the camera sync uses it. Never a
- * second obs-websocket client: the sync reads and sets OBS through it.
+ * second obs-websocket client: the sync reads and sets OBS through it, and
+ * what it sets is still there after a crash of OBS (savesScenes).
  */
 export function obsRequester(): ObsRequester {
   if (!obsConnection.isConnected()) throw new ObsNotConnectedError()
   return {
-    request: <T>(type: string, data?: Record<string, unknown>) =>
-      obsConnection.call<T>(type, data),
+    request: async <T>(type: string, data?: Record<string, unknown>) => {
+      const response = await obsConnection.call<T>(type, data)
+      savesScenes(type)
+      return response
+    },
     waitForEvent: <T>(
       eventType: string,
       match: (data: T) => boolean,

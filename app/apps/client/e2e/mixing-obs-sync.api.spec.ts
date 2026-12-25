@@ -10,6 +10,7 @@ import {
   PATTERN,
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
+import { savedInObs } from './helpers/mix-in-obs'
 
 /**
  * OBS camera sync (CH-296) end to end against a stand-in OBS whose cameras
@@ -328,6 +329,7 @@ test.describe('OBS camera sync', () => {
     expect(ownDelay('Phone (NDI)')).toBe(0)
     expect(Math.abs(ownDelay('Stage wide') - 90)).toBeLessThan(FRAME_MS * 2)
     expect(Math.abs(ownDelay('Close-up') - 110)).toBeLessThan(FRAME_MS * 2)
+    await savedInObs(obs)
 
     const second = await measure(request)
     expect(second.status, second.error).toBe('measured')
@@ -342,6 +344,7 @@ test.describe('OBS camera sync', () => {
     expect(
       input('Stage wide').filters.some((f) => f.filterName === SYNC_FILTER),
     ).toBe(false)
+    await savedInObs(obs)
   })
 
   test('a camera with a Render Delay of the user’s own: kept, and the sound waits for it', async ({

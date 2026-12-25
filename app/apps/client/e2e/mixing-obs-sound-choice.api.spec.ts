@@ -7,6 +7,7 @@ import {
   MIX,
   mixInObs,
   mixingTool,
+  savedInObs,
 } from './helpers/mix-in-obs'
 
 /**
@@ -105,6 +106,9 @@ test.describe('Mixing: where OBS gets its sound', () => {
     // What the computer itself plays isn't the room's sound.
     expect(input('Desktop Audio')?.muted).toBe(false)
     expect((await sound(request)).source).toBe('church-hub')
+    await look(request)
+    expect(input(MIX)?.syncOffsetMs).not.toBe(0)
+    await savedInObs(obs)
   })
 
   test('straight from the mixer: its input is heard again, and the mix leaves OBS', async ({
@@ -173,6 +177,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
       source: 'mixer',
       setSince: null,
     })
+    await savedInObs(obs)
     await mix.stop(request)
   })
 

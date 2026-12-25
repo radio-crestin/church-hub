@@ -35,6 +35,8 @@ Between tests, `obs/hold/watchSounds.ts` looks every 20 s, and 2.5 s after OBS s
 
 Two things OBS (libobs) does with a sync offset, both seen in OBS 32: it leaves out the first change from 0 while the input plays (`setAudioOffset.ts` sets 1 ms first), and it may leave the offset out when a Media Source's feed breaks off and comes back, until the offset changes (`retakeOffset.ts` moves it by 1 ms and back, 2.5 s after OBS reads the mix again).
 
+OBS writes its scenes to disk when a scene, a source or their order changes, but not when a mute, an offset or a filter does: after a crash or a power cut those would be back as they were (seen in OBS 32). So a second after Church Hub changed one, it has OBS save: it puts a source of the scene shown where it already is (`savesScenes.ts`).
+
 ## Apply, undo, profiles
 
 - `obs_sync_apply` sets the plan, refusing when those settings changed in OBS since the test (unless `force`). Every apply (a result, a profile, an undo) keeps what it replaced; `obs_sync_undo` puts that back, and undoing an undo redoes it. The OBS settings aren't console values, so they live in this undo of their own rather than the console's change log.

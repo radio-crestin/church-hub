@@ -34,6 +34,8 @@ export interface FakeObsSync {
   recording: () => boolean
   /** Cuts every client off, as OBS going away would; it keeps listening, recording and its scenes. */
   dropClients: () => void
+  /** The inputs as OBS last wrote them to disk: how it would come back from a crash. */
+  saved: () => FakeInput[]
   close: () => Promise<void>
 }
 
@@ -358,6 +360,18 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     return file
   }
 
+  let saved = structuredClone(inputs)
+  /** As OBS does: when a scene, a source or their order changes, not when a sound or a filter does. */
+  const SAVES = new Set([
+    'CreateScene',
+    'RemoveScene',
+    'CreateSceneItem',
+    'CreateInput',
+    'RemoveInput',
+    'SetCurrentProgramScene',
+    'SetSceneItemIndex',
+  ])
+
   async function answer(
     type: string,
     data: Record<string, unknown>,
@@ -403,8 +417,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         return {}
       case 'GetSceneItemList':
         return {
-          sceneItems: scene(data.sceneName).map((i) => ({
+          sceneItems: scene(data.sceneName).map((i, sceneItemIndex) => ({
             sceneItemId: i.sceneItemId,
+            sceneItemIndex,
             sourceName: i.sourceName,
             sceneItemEnabled: i.enabled,
             isGroup: null,
@@ -425,6 +440,13 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       }
       case 'SetSceneItemTransform':
         return {}
+      case 'SetSceneItemIndex': {
+        const items = scene(data.sceneName)
+        const from = items.findIndex((i) => i.sceneItemId === data.sceneItemId)
+        if (from < 0) throw new ObsError(600, 'No scene item was found.')
+        items.splice(Number(data.sceneItemIndex), 0, ...items.splice(from, 1))
+        return {}
+      }
       case 'SetSceneItemEnabled': {
         const found = scene(data.sceneName).find(
           (i) => i.sceneItemId === data.sceneItemId,
@@ -614,6 +636,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       requests.push({ requestType, requestData })
       try {
         const responseData = await answer(requestType, requestData)
+        if (SAVES.has(requestType)) saved = structuredClone(inputs)
         noteHeard()
         send(ws, OP.RequestResponse, {
           requestType,
@@ -661,6 +684,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     dropClients: () => {
       for (const ws of server.clients) ws.terminate()
     },
+    saved: () => saved,
     close: () =>
       new Promise<void>((resolve) => {
         for (const ws of server.clients) ws.terminate()
