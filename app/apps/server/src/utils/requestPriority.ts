@@ -1,3 +1,5 @@
+import { nextTurn } from './nextTurn'
+
 /**
  * Page requests go before background database work (a sync applying a
  * library, a seed): work done in slices yields between them, and waits
@@ -59,7 +61,7 @@ const untilQuiet = () => lastAnswered + QUIET_MS - performance.now()
  * chain may follow), at most MAX_WAIT_MS.
  */
 export async function yieldToRequests(): Promise<void> {
-  await wait(0)
+  await nextTurn()
   const deadline = performance.now() + MAX_WAIT_MS
   for (;;) {
     const left = deadline - performance.now()

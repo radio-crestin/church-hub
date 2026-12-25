@@ -86,10 +86,7 @@ export function saveInBackground<T>(write: () => T): Promise<T> {
   return saved
 }
 
-/** Reads, and what the projector shows (kept in memory), wait for nobody. */
-export function maySave(method: string, pathname: string): boolean {
-  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
-    return false
-  }
-  return !pathname.startsWith('/api/presentation/')
+/** Reads wait for nobody. */
+export function maySave(method: string): boolean {
+  return method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
 }

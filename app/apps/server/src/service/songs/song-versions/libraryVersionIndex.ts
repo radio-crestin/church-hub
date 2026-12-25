@@ -2,6 +2,7 @@ import { contentWords, lyricsTokens, tokenize } from './versionWords'
 import { toWordSet, type WordSet, wordSetSize } from './wordSet'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { nextTurn } from '../../../utils/nextTurn'
 import { yieldToRequests } from '../../../utils/requestPriority'
 
 const logger = createLogger('song-versions')
@@ -135,7 +136,7 @@ async function readInSteps(build: IndexBuild): Promise<void> {
       finish(build, start)
       return
     }
-    if (build.awaited) await new Promise((resolve) => setTimeout(resolve, 0))
+    if (build.awaited) await nextTurn()
     else await yieldToRequests()
   }
   // The library changed since: it is read anew, and that is the one to wait for.

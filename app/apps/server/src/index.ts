@@ -37,6 +37,7 @@ import { saveWaitingWrites } from './db/writeSoon'
 import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
+import { isSlideRequest } from './http/isSlideRequest'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
 import { startBackendStatusBroadcast } from './service/backend-status'
@@ -131,6 +132,7 @@ import { logToFile } from './utils/fileLogger'
 import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
 import { setLogSink } from './utils/logger'
+import { beginInTurn } from './utils/nextTurn'
 import { getDatabasePath } from './utils/paths'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
@@ -558,7 +560,10 @@ async function startRealServer(): Promise<void> {
         ended()
       }
     }
-    return maySave(req.method, pathname) ? saveInTurn(answer) : answer()
+    if (isSlideRequest(pathname)) return answer()
+    return beginInTurn().then(() =>
+      maySave(req.method) ? saveInTurn(answer) : answer(),
+    )
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({

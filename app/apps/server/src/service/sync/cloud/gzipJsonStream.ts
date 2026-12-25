@@ -1,3 +1,5 @@
+import { nextTurn } from '../../../utils/nextTurn'
+
 /** Text handed to the compressor at a time; the event loop gets a turn between. */
 const CHUNK_CHARS = 64 * 1024
 /**
@@ -39,8 +41,6 @@ function* jsonPieces(value: unknown, depth = 0): Generator<string> {
   }
   yield separator === '{' ? '{}' : '}'
 }
-
-const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 /**
  * `value` as a gzipped JSON request body, produced as it is sent: a chunk of

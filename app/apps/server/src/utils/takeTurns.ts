@@ -1,3 +1,5 @@
+import { nextTurn } from './nextTurn'
+
 /** The longest a request's own work holds the server before others get in. */
 const TURN_MS = 15
 
@@ -20,7 +22,7 @@ export function takeTurns(): Turns {
     over,
     async give() {
       if (!over()) return
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      await nextTurn()
       began = performance.now()
     },
   }

@@ -361,3 +361,37 @@ test('what a feature loads at its first use holds no slide', async () => {
     return operator.stop()
   })
 })
+
+/** What a page may ask for as it opens, and words the library's songs hold. */
+const PAGES = [
+  '/api/roles',
+  '/api/users',
+  '/api/categories',
+  '/api/schedules',
+  '/api/song-tags',
+  '/api/song-bookmarks',
+  '/api/bible/translations',
+  '/api/screens',
+]
+const WORDS =
+  'Domnul Isus har cer iubire slavă cruce pace inimă viață lumină'.split(' ')
+
+test('dozens of searches and pages asked for in one moment hold no slide', async () => {
+  await expectSlidesFirst('Many requests at once', async () => {
+    const operator = await startOperator(server, api, shownSong)
+    for (let round = 0; round < 5; round++) {
+      // Each search is a new one: nothing kept from the one before.
+      const searches = Array.from(
+        { length: 6 },
+        (_, i) =>
+          `/api/songs/search?q=${encodeURIComponent(`${WORDS[i]} ${WORDS[round + 6]}`)}`,
+      )
+      const pages = Array.from({ length: 10 }, () => PAGES).flat()
+      const answers = await Promise.all(
+        [...searches, ...pages].map((path) => api.get(path)),
+      )
+      expect(answers.filter((answer) => !answer.ok())).toEqual([])
+    }
+    return operator.stop()
+  })
+})

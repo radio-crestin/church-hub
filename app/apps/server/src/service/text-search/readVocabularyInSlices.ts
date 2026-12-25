@@ -1,10 +1,9 @@
 import type { Vocabulary } from './types'
 import { getRawDatabase } from '../../db'
+import { nextTurn } from '../../utils/nextTurn'
 
 /** Words read in one go: about 10 ms in a library of 27,000 songs. */
 const WORDS_PER_SLICE = 1000
-
-const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 /**
  * Reads every word of an FTS5 index with its document count, like
@@ -42,7 +41,7 @@ export async function readVocabularyInSlices(
       if (!last || slice.length < WORDS_PER_SLICE) break
       after = last.term
       onSlice(after)
-      await nextTask()
+      await nextTurn()
     }
   } finally {
     // A rebuild that makes the index anew starts clean.
