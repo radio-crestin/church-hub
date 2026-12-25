@@ -25,6 +25,10 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ],
   ['POST', /^\/api\/songs\/batch$/],
   ['GET', /^\/api\/songs\/export$/],
+  // Right after a start they wait for the index of the library's songs (over
+  // ten seconds with a large library on a busy computer).
+  ['GET', /^\/api\/songs\/\d+\/(similar|same-theme)$/],
+  ['POST', /^\/api\/songs\/discovery\/match$/],
   ['GET', /^\/api\/song-sources\/export$/],
   ['GET', /^\/api\/song-sources\/[\w-]+\/archive$/],
   ['DELETE', /^\/api\/song-sources\/(shares|publications)\/\d+$/],
