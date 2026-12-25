@@ -26,6 +26,8 @@ import { SERVER_PORT } from '../playwright.config'
 const AUDIO_PORT = SERVER_PORT + 610
 const AUDIO = `http://127.0.0.1:${AUDIO_PORT}`
 const PHONE = { width: 390, height: 844 }
+/** How late the player's answers reach the phone, as on a weak Wi-Fi. */
+const PHONE_LAG_MS = 300
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
@@ -63,9 +65,19 @@ async function open(
   contexts.push(context)
   const page = await context.newPage()
   await setAppLanguage(page, 'en')
+  if (phone) await delayAnswers(page)
   await page.goto(path)
   return page
 }
+
+/** Each message from the server reaches the page late, in its order. */
+const delayAnswers = (page: Page) =>
+  page.routeWebSocket(/.*/, (socket) => {
+    const toServer = socket.connectToServer()
+    toServer.onMessage((message) => {
+      setTimeout(() => socket.send(message), PHONE_LAG_MS)
+    })
+  })
 
 const volumeOn = (page: Page) =>
   page.getByTestId('music-now-playing').getByRole('slider', { name: 'Volume' })
@@ -101,7 +113,10 @@ async function startPlaying(page: Page) {
   await expect(playPause(page)).toHaveAccessibleName('Pause')
 }
 
-/** Drags the slider's handle in small steps, noting each value it shows. */
+/**
+ * Drags the slider's handle in small steps: it stays under the finger at each
+ * one, whatever the player still answers. Returns each value it showed.
+ */
 async function drag(
   page: Page,
   slider: Locator,
@@ -117,12 +132,18 @@ async function drag(
   await page.mouse.down()
   const steps = 25
   for (let step = 1; step <= steps; step++) {
-    await page.mouse.move(x(from + ((to - from) * step) / steps), y)
-    shown.push(Number(await slider.inputValue()))
+    const finger = from + ((to - from) * step) / steps
+    await page.mouse.move(x(finger), y)
+    const value = Number(await slider.inputValue())
+    expect(
+      Math.abs(value - finger),
+      `the handle is at ${value}, the finger at ${finger}`,
+    ).toBeLessThan(0.03)
+    shown.push(value)
   }
   await page.mouse.up()
   // The player's answers come back now: none may take the handle back.
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (2 * PHONE_LAG_MS) / 50; i++) {
     shown.push(Number(await slider.inputValue()))
     await page.waitForTimeout(50)
   }
