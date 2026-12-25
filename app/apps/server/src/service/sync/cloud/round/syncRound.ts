@@ -132,6 +132,7 @@ export async function syncRound(
         : applyOps,
       {
         since: sentUpTo,
+        deleted: local.tombstones,
         commit: () => {
           if (!remote) return
           setSyncVersions(remote.versions)
@@ -173,6 +174,7 @@ export async function syncRound(
         pushed.outcome === 'rejected'
           ? await rollBackRejected(identity, pushed.rejected, local, {
               since: sentUpTo,
+              deleted: local.tombstones,
               limits,
               onSongs,
             })

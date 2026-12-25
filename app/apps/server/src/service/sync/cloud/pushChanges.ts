@@ -81,7 +81,10 @@ export async function pushChanges(
     )
     await saveInBackground(() => setSyncVersions(accepted))
     // Nobody else wrote in between: this server is already at that seq.
-    const patch: Parameters<typeof updateCloudIdentity>[0] = { readUrl }
+    const patch: Parameters<typeof updateCloudIdentity>[0] = {}
+    // Only a path this upload didn't know: one answered before a device was
+    // revoked never takes the place of the new one saved since.
+    if (readUrl !== identity.readUrl) patch.readUrl = readUrl
     if (seq === identity.seq + 1) patch.seq = seq
     await updateCloudIdentity(patch)
     identity.readUrl = readUrl

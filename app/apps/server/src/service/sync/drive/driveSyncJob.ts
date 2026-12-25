@@ -72,6 +72,7 @@ async function syncWithDrive(
 
   const { reportedCount, appliedCount } = await applyRemoteChanges(applyOps, {
     since: sentUpTo,
+    deleted: local.tombstones,
     onSongs,
   })
 

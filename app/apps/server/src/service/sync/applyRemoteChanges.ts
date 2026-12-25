@@ -10,6 +10,7 @@ import type {
   LibraryGroup,
   LibrarySchedule,
   LibrarySong,
+  LibraryTombstone,
 } from './types'
 import { writeUntracked } from './writeUntracked'
 import type { SQLQueryBindings } from 'bun:sqlite'
@@ -346,6 +347,8 @@ export interface ApplyOptions {
    * before the local rows): a row edited after it keeps the edit.
    */
   since: number
+  /** The deletions made here that the merge saw: a row deleted after it stays so. */
+  deleted: LibraryTombstone[]
   /**
    * Runs in the last transaction (where the reads got to): never before the
    * rows.
@@ -358,16 +361,21 @@ export interface ApplyOptions {
 const pendingKey = (entityType: string, uuid: string) => `${entityType}:${uuid}`
 
 /**
- * The rows edited on this device after `since`: the merge never saw those
- * edits, so they stay as they are and go out with the next cycle, never
+ * The rows edited or deleted on this device since the merge: it never saw
+ * those edits, so they stay as they are and go out with the next cycle, never
  * overwritten by an older remote row.
  */
-function editedSince(since: number): Set<string> {
+function editedSince(since: number, deleted: LibraryTombstone[]): Set<string> {
   const rows = getRawDatabase()
-    .query<{ entity_type: string; entity_uuid: string }, [number]>(
-      'SELECT entity_type, entity_uuid FROM sync_pending WHERE seq > ?',
+    .query<{ entity_type: string; entity_uuid: string }, [number, string]>(
+      `SELECT entity_type, entity_uuid FROM sync_pending WHERE seq > ?
+       UNION ALL
+       SELECT entity_type, entity_uuid FROM sync_tombstones
+        WHERE (entity_type, entity_uuid, deleted_at) NOT IN (
+          SELECT value ->> 'entityType', value ->> 'uuid', value ->> 'deletedAt'
+            FROM json_each(?))`,
     )
-    .all(since)
+    .all(since, JSON.stringify(deleted))
   return new Set(
     rows.map((row) => pendingKey(row.entity_type, row.entity_uuid)),
   )
@@ -385,7 +393,7 @@ function editedSince(since: number): Set<string> {
  */
 export async function applyRemoteChanges(
   ops: ApplyOp[],
-  { since, commit = () => {}, onSongs }: ApplyOptions,
+  { since, deleted, commit = () => {}, onSongs }: ApplyOptions,
 ): Promise<ApplyResult> {
   const db = getRawDatabase()
   if (ops.length === 0) {
@@ -524,7 +532,7 @@ export async function applyRemoteChanges(
     slices++
     await writeUntracked(() => {
       // Read in the slice's own turn: nothing is edited until it is saved.
-      edited = editedSince(since)
+      edited = editedSince(since, deleted)
       run()
       // Its songs' search index, in the same transaction: one commit.
       writeSongsSearchIndex(sliceSongs)
