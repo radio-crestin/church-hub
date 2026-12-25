@@ -52,13 +52,11 @@ async function configure(data: Record<string, unknown>) {
 
 async function backupNotices() {
   const res = await api.get('/api/notifications')
-  const { notifications } = (await res.json()).data as {
-    notifications: {
-      kind: string
-      readAt: number | null
-      data: { kind: string; target: string; status: string }
-    }[]
-  }
+  const notifications = (await res.json()).data as {
+    kind: string
+    readAt: number | null
+    data: { kind: string; target: string; status: string }
+  }[]
   return notifications.filter(({ kind }) => kind === 'backup')
 }
 
@@ -117,7 +115,7 @@ test('a backup started by hand shows its progress on every page, after a reload 
   await expect.poll(percent, SLOW).toBeGreaterThan(50)
   expect(await percent()).toBeLessThan(100)
 
-  await page.getByRole('link', { name: 'Songs', exact: true }).click()
+  await page.getByTestId('sidebar-link-songs').click()
   await expect(page).toHaveURL(/\/songs/)
   await expect(popUp()).toContainText(words.running.backup.drive)
   await page.reload()
@@ -220,6 +218,8 @@ test('a restore shows its progress in every window, which reloads once it is don
 })
 
 test('the server goes on answering while the whole library is backed up', async () => {
+  // The restored settings are the backup's own, whose schedule was due.
+  await configure({ autoBackupEnabled: false, localBackupPath: folder })
   await jobEnds()
   let backingUp = true
   const startedAt = performance.now()
