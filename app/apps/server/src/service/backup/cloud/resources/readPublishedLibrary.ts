@@ -2,7 +2,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises'
 
 import { slidesFingerprint } from './slidesFingerprint'
 import { createLogger } from '../../../../utils/logger'
-import { BUILT_IN_SONG_SOURCES } from '../../../song-sources'
+import { BUILT_IN_SONG_SOURCES } from '../../../song-sources/builtInSongSources'
 import {
   openSourceSongs,
   sourceSongBatches,
