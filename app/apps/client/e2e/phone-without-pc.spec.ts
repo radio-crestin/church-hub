@@ -1,5 +1,6 @@
 import {
   type APIRequestContext,
+  type Browser,
   type BrowserContext,
   expect,
   type Locator,
@@ -55,6 +56,9 @@ const WRITTEN_OFFLINE = `E2E Written With No Internet ${stamp}`
 const PROGRAM = `E2E Program ${stamp}`
 const ITEM_ON_PHONE = `E2E Item From The Phone ${stamp}`
 const ITEM_ON_COMPUTER = `E2E Item From The Computer ${stamp}`
+const HALF_WRITTEN = `E2E Half Written ${stamp}`
+const DECK = `E2E Deck ${stamp}`
+const OTHER_DECK = `E2E Other Deck ${stamp}`
 
 /** A Bible only this church has. */
 const BIBLE = {
@@ -70,6 +74,8 @@ const BIBLE = {
 let isOffline = false
 /** Cut once the invite is accepted: before the church's data came. */
 let isCutAfterInvite = false
+/** Cut once the church is found: before its library came. */
+let isLibraryCut = false
 /** Cut for the church's cloud chat alone. */
 let isChatCut = false
 
@@ -86,6 +92,9 @@ async function hubIsTheService(phone: BrowserContext) {
     const isCut =
       isOffline ||
       (isCutAfterInvite && pathname.includes('/sync/read/')) ||
+      (isLibraryCut &&
+        pathname.includes('/sync/read/') &&
+        !pathname.endsWith('/head.json')) ||
       (isChatCut && pathname.includes('/chat/churches/'))
     if (isCut || pathname.endsWith('/stream')) {
       return route.abort('internetdisconnected')
@@ -104,6 +113,18 @@ async function hubIsTheService(phone: BrowserContext) {
   }
   await phone.route(`${HUB}/api/**`, answer)
   await phone.route(`${service.url}/**`, answer)
+}
+
+/** The phone app just installed, on a phone of its own. */
+async function newPhone(browser: Browser, baseURL?: string) {
+  const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+  await hubIsTheService(phone)
+  await phone.addInitScript(
+    (key) => localStorage.setItem(key, 'declined'),
+    USAGE_DATA_ANSWER_KEY,
+  )
+  await app.reload()
+  return app
 }
 
 /** Where the app runs: `churchPc`, or `browser` on the phone's own copy. */
@@ -131,7 +152,8 @@ async function syncPc(api: APIRequestContext) {
   await expect
     .poll(
       async () => {
-        await api.post('/api/sync/now')
+        // The server may close a connection left idle just as it is used again.
+        await api.post('/api/sync/now', { maxRetries: 2 })
         const status = await (await api.get('/api/sync/status')).json()
         return status.data.pendingCount
       },
@@ -179,6 +201,54 @@ const itemsOf = (program: unknown) =>
     }
   ).items.map(({ song, slideContent }) => song?.title ?? slideContent)
 
+/** The programs' Slides items, by the text of their first slide. */
+async function findDeck(
+  get: (path: string) => Promise<unknown>,
+  programId: number | undefined,
+  text: string,
+) {
+  const { items } = (await get(`/api/schedules/${programId}`)) as {
+    items: { id: number; itemType: string; itemConfig: unknown }[]
+  }
+  return items.find(
+    ({ itemType, itemConfig }) =>
+      itemType === 'slides' &&
+      JSON.stringify(itemConfig).includes(`${text} 1<`),
+  )
+}
+
+/** A deck of three slides, each with its number. */
+const deckOf = (name: string, text: string) => ({
+  slides: [1, 2, 3].map((n) => ({
+    id: `${name}-${n}-${stamp}`,
+    kind: 'title',
+    elements: [
+      {
+        id: `${name}-text-${n}`,
+        type: 'text',
+        x: 160,
+        y: 390,
+        w: 1600,
+        h: 300,
+        html: `<p>${text} ${n}</p>`,
+        fontSize: 88,
+      },
+    ],
+  })),
+})
+
+/** The page is the same one since `mark`: it didn't start over. */
+const mark = (app: Page) =>
+  app.evaluate(() => Object.assign(window, { e2eSamePage: true }) && undefined)
+const isSamePage = (app: Page) => app.evaluate(() => 'e2eSamePage' in window)
+
+/** The clock goes on by `minutes`, from here to the next start. */
+const letPass = (app: Page, minutes: number) =>
+  app.evaluate((ms) => {
+    const now = Date.now
+    Date.now = () => now() + ms
+  }, minutes * 60_000)
+
 test.describe
   .serial('The phone app with the church computer off', () => {
     test.setTimeout(300_000)
@@ -194,6 +264,8 @@ test.describe
     /** The song's page, by the church's uuid: the same on every server. */
     let songPage = ''
     let bibleOnPc: Awaited<ReturnType<typeof churchBible>> = null
+    /** The leader's, joined with an older version of the app. */
+    let olderPhone: Page
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
@@ -305,6 +377,7 @@ test.describe
     test.afterAll(async () => {
       try {
         await phone?.close()
+        await olderPhone?.context().close()
         await pc.dispose()
       } finally {
         await service.dispose()
@@ -658,6 +731,232 @@ test.describe
       } finally {
         isOffline = false
         await opened.phone.close()
+      }
+    })
+
+    test('a phone that joined with an older version of the app opens its church, the computer off', async ({
+      browser,
+      baseURL,
+    }) => {
+      olderPhone = await newPhone(browser, baseURL)
+      // What v0.1.118 kept: the invite's token and the computer's room, not its church.
+      const pairing = await app.evaluate(() =>
+        localStorage.getItem('church-hub-remote-pairing'),
+      )
+      const joined = {
+        token: new URLSearchParams(new URL(leaderInvite).hash.slice(1)).get(
+          't',
+        ),
+        churchName: CHURCH,
+      }
+      await olderPhone.evaluate(
+        ([pairing, joined]) => {
+          localStorage.setItem('church-hub-api-url', 'http://church-pc.invalid')
+          localStorage.setItem('church-hub-remote-pairing', pairing)
+          localStorage.setItem('church-hub-joined-device', joined)
+        },
+        [pairing ?? '', JSON.stringify(joined)],
+      )
+      await olderPhone.goto('/schedules')
+      await expectRuntime(olderPhone, 'browser')
+      await expect(olderPhone.getByText(PROGRAM).first()).toBeVisible({
+        timeout: 240_000,
+      })
+      await expect(
+        olderPhone.getByTestId('church-pc-off').first(),
+      ).toBeVisible()
+      await expectNoInternalAddress(olderPhone)
+    })
+
+    test('the slides editor stays on its deck and slide as the phone moves to the computer and back', async () => {
+      await pc.start(pcEnv)
+      const api = await pc.adminRequest()
+      const onPc = async (path: string) =>
+        (await (await api.get(path)).json()).data
+      const onPhone = async (path: string) =>
+        (await pageApi(olderPhone, 'GET', path)).json?.data
+      const editor = olderPhone.getByTestId('deck-editor')
+      const slide = (n: number) =>
+        editor.getByTestId('deck-editor-slide').nth(n - 1)
+      /** The second slide of the deck open, by an address every server knows. */
+      const expectSecondSlide = async () => {
+        await expect(slide(2)).toHaveAttribute('data-selected', 'true', {
+          timeout: 60_000,
+        })
+        await expect(slide(2)).toHaveAttribute(
+          'data-slide-id',
+          `deck-2-${stamp}`,
+        )
+        await expect(editor.getByTestId('deck-editor-canvas')).toContainText(
+          `${DECK} 2`,
+        )
+        await expect(olderPhone).toHaveURL(
+          new RegExp(
+            `/schedules/${program.uuid}/slides/deck-\\d-${stamp}\\?slide=1$`,
+          ),
+        )
+      }
+      // The other deck was first on the computer: the ids there are others.
+      for (const slides of [
+        deckOf('other', OTHER_DECK),
+        deckOf('deck', DECK),
+      ]) {
+        const added = await api.post(`/api/schedules/${program.id}/items`, {
+          data: { slides },
+        })
+        expect(added.status(), await added.text()).toBe(201)
+      }
+      await expectRuntime(olderPhone, 'churchPc')
+
+      await test.step('opened on the computer', async () => {
+        const deck = await findDeck(onPc, program.id, DECK)
+        await olderPhone.goto(`/schedules/${program.id}/slides/${deck?.id}`)
+        await expectRuntime(olderPhone, 'churchPc')
+        await slide(2).click()
+        await expectSecondSlide()
+        await syncPc(api)
+      })
+      await test.step('text typed as the computer goes off is saved once it is on again, the page as it is', async () => {
+        const says = (status: string) =>
+          olderPhone.getByText(status, { exact: true })
+        await mark(olderPhone)
+        const box = editor.getByTestId('deck-editor-element')
+        await box.click()
+        await expect(box).toHaveAttribute('data-selected', 'true')
+        await box.dblclick()
+        await expect(
+          olderPhone.getByTestId('deck-editor-text-input'),
+        ).toBeFocused()
+        await olderPhone.keyboard.press('ControlOrMeta+End')
+        await olderPhone.keyboard.type(' a')
+        await pc.stop()
+        await expect(olderPhone.getByTestId('church-pc-gone')).toBeVisible({
+          timeout: 60_000,
+        })
+        await olderPhone.keyboard.type('b')
+        await expect(says('Not saved')).toBeVisible({ timeout: 60_000 })
+        // No field holds the page any more: the unsaved deck does.
+        await olderPhone.keyboard.press('Escape')
+        await pc.start(pcEnv)
+        await expect(says('Saved')).toBeVisible({ timeout: 90_000 })
+        expect(await isSamePage(olderPhone)).toBe(true)
+        expect(
+          JSON.stringify(await findDeck(onPc, program.id, DECK)),
+        ).toContain(`${DECK} 2 ab<`)
+        await syncPc(api)
+      })
+      const idOnPc = (await findDeck(onPc, program.id, DECK))?.id
+      await test.step('the computer off', async () => {
+        await pc.stop()
+        await expectRuntime(olderPhone, 'browser')
+        await expectSecondSlide()
+        const programs = (await onPhone('/api/schedules')) as {
+          id: number
+          uuid: string
+        }[]
+        const own = programs.find(({ uuid }) => uuid === program.uuid)
+        const deck = await findDeck(onPhone, own?.id, DECK)
+        expect(deck?.id).not.toBe(idOnPc)
+      })
+      await test.step('the computer on again', async () => {
+        await pc.start(pcEnv)
+        await expectRuntime(olderPhone, 'churchPc')
+        await expectSecondSlide()
+        await pc.stop()
+        await expectRuntime(olderPhone, 'browser')
+      })
+      await api.dispose()
+    })
+
+    test('a half-written chat message stays until it is sent, however long, the computer off or on', async () => {
+      const input = app.getByTestId('chat-input')
+      const isPcOn = () =>
+        app.waitForResponse(
+          async (answer) =>
+            answer.url().endsWith('/check') &&
+            (await answer.json().catch(() => null))?.active === true,
+          { timeout: 90_000 },
+        )
+      await expectRuntime(app, 'browser')
+
+      await test.step('written with the computer off, which is then on', async () => {
+        await input.fill(`${HALF_WRITTEN} 1`)
+        await letPass(app, 10)
+        const pcOn = isPcOn()
+        await pc.start(pcEnv)
+        await pcOn
+        await expect(input).toHaveValue(`${HALF_WRITTEN} 1`)
+        await input.press('Enter')
+        await expectRuntime(app, 'churchPc')
+      })
+      const api = await pc.adminRequest()
+      await expect
+        .poll(() => messagesOnPc(api, `${HALF_WRITTEN} 1`), {
+          timeout: 60_000,
+        })
+        .toBe(1)
+      await test.step('written on the computer, off for ten minutes', async () => {
+        await expect(input).toBeEditable({ timeout: 30_000 })
+        await mark(app)
+        await input.fill(`${HALF_WRITTEN} 2`)
+        await pc.stop()
+        const waits = app.getByTestId('church-pc-gone')
+        await expect(waits).toBeVisible({ timeout: 60_000 })
+        await letPass(app, 10)
+        await pc.start(pcEnv)
+        await expect(waits).toHaveCount(0, { timeout: 90_000 })
+        expect(await isSamePage(app)).toBe(true)
+        await expect(input).toHaveValue(`${HALF_WRITTEN} 2`)
+        await input.press('Enter')
+        await expect
+          .poll(() => messagesOnPc(api, `${HALF_WRITTEN} 2`), {
+            timeout: 60_000,
+          })
+          .toBe(1)
+      })
+      await api.dispose()
+      await pc.stop()
+      await expectRuntime(app, 'browser')
+    })
+
+    test('the internet gone before the songs came: the page says so, and they come by themselves', async ({
+      browser,
+      baseURL,
+    }) => {
+      const newApp = await newPhone(browser, baseURL)
+      const stuck = newApp.getByTestId('library-stuck')
+      try {
+        isLibraryCut = true
+        await tapAppLink(newApp, invite)
+        await expectRuntime(newApp, 'browser')
+        for (const page of ['/bible', '/songs']) {
+          await newApp.goto(page)
+          await expect(stuck).toContainText("Can't sync right now", {
+            timeout: 60_000,
+          })
+          await expect(
+            stuck.getByRole('button', { name: 'Try again' }),
+          ).toBeVisible()
+        }
+        isLibraryCut = false
+        const songs = newApp
+          .getByRole('main')
+          .getByRole('heading', { level: 3 })
+        await expect(songs.first()).toBeVisible({ timeout: 240_000 })
+        await expect(stuck).toHaveCount(0)
+        await newApp.goto('/bible')
+        const get = async (path: string) =>
+          (await pageApi(newApp, 'GET', path)).json?.data
+        await expect
+          .poll(() => churchBible(get), { timeout: 120_000 })
+          .toEqual(bibleOnPc)
+        await expect(
+          newApp.getByRole('heading', { name: 'Old Testament' }),
+        ).toBeVisible({ timeout: 30_000 })
+        await expect(stuck).toHaveCount(0)
+      } finally {
+        isLibraryCut = false
+        await newApp.context().close()
       }
     })
 
