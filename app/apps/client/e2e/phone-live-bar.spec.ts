@@ -388,7 +388,17 @@ test.describe('The live bar on a phone', () => {
         const stop = live.getByRole('button', { name: 'Ascunde' })
         await stop.click()
         await expect(stop).toHaveCount(0)
-        expect(await place(), path).toEqual(before)
+        // Longer than the Bible list waits between two centerings (150 ms).
+        const tops = await picked.evaluate(async (el) => {
+          const seen = new Set<number>()
+          const start = performance.now()
+          while (performance.now() - start < 600) {
+            seen.add(el.getBoundingClientRect().top)
+            await new Promise(requestAnimationFrame)
+          }
+          return [...seen]
+        })
+        expect(tops, path).toEqual([before.top])
       }
     } finally {
       await request.delete(`/api/schedules/${programId}`)
