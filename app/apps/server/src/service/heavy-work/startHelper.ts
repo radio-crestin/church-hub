@@ -33,10 +33,21 @@ const SLOW_START_MS = 50
  */
 const NICE = process.platform === 'win32' ? null : Bun.which('nice')
 
+/**
+ * A step below the server's own, which may be low itself: what Windows' Task
+ * Scheduler starts is below normal already.
+ */
+function lowerPriority(): number {
+  const { PRIORITY_BELOW_NORMAL, PRIORITY_LOW } = os.constants.priority
+  return os.getPriority() < PRIORITY_BELOW_NORMAL
+    ? PRIORITY_BELOW_NORMAL
+    : PRIORITY_LOW
+}
+
 function givesWay(pid: number): void {
   if (NICE) return
   try {
-    os.setPriority(pid, os.constants.priority.PRIORITY_BELOW_NORMAL)
+    os.setPriority(pid, lowerPriority())
   } catch {
     // Gone already, or not allowed here: it runs like any other program.
   }
