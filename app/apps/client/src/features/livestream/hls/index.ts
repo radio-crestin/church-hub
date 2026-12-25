@@ -1,3 +1,4 @@
+export { HlsLivePanel } from './components/HlsLivePanel'
 export { HlsSettingsPage } from './components/HlsSettingsPage'
 export { WatchPageCard } from './components/WatchPageCard'
 export { useHlsSettingsStatus } from './hooks/useHlsSettingsStatus'

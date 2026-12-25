@@ -213,6 +213,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   },
   {
     method: 'POST',
+    path: `${MX}/test/obs-sound-look`,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'POST',
     path: `${MX}/test/measure-routing`,
     permission: 'mixing.control',
   },

@@ -28,6 +28,8 @@ export interface AffectedRule {
   specs?: RegExp
   smoke?: boolean
   unit?: UnitSuite
+  /** Adds its specs to those the file's name chooses, which a rule alone would replace. */
+  addsToNames?: boolean
 }
 
 export const AFFECTED_RULES: AffectedRule[] = [
@@ -77,6 +79,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs:
       /^(invitations-know|after-update|administrator-invite|invite-turns-on|lan-access-on|access-links|settings-cloud-page|church-hub-cloud|cloud-(backup|owner)|onboarding)/,
   },
+  // What an update shows: its notes, its videos and what release.sh asks for.
+  {
+    files:
+      /^app\/(apps\/client\/(src\/features\/(release-notes|after-update)|scripts\/whats-new)\/|apps\/server\/src\/(service|routes|openapi\/paths)\/whats-new|scripts\/(release\/whatsNew|written-notes-file))/,
+    specs: /^(whats-new|after-update|release-notes)/,
+  },
   // The player's song on the screens and a MIDI file's audio.
   {
     files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,
@@ -111,7 +119,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files:
@@ -123,6 +131,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
     specs:
       /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+  },
+  // What a page opened from the sidebar shows in its first frame.
+  {
+    files:
+      /^app\/apps\/client\/src\/features\/(livestream|church-videos|[^/]+\/loaders)\/|^app\/apps\/client\/src\/routes\/[^/]+\/index\.tsx$|^app\/apps\/client\/src\/i18n\/[^/]+\.ts$/,
+    specs: /^instant-pages\./,
+    addsToNames: true,
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,

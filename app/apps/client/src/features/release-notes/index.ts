@@ -15,3 +15,4 @@ export {
   parseReleaseBody,
 } from './service'
 export type { ChangeCategory, ChangeEntry, VersionNotes } from './types'
+export { useWhatsNew, WhatsNewWindow } from './whats-new'

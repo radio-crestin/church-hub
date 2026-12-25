@@ -185,7 +185,7 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
     const sound = await church.sound()
     expect(sound).toMatchObject({
       source: 'ai-mixing',
-      choices: ['ai-mixing', 'church-hub'],
+      choices: ['church-hub', 'mixer', 'ai-mixing'],
     })
     expect(sound.broughtOver?.left.map((said) => said.key)).toEqual([
       'aiMixing.left.plugin',
@@ -250,13 +250,21 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
     expect(output.obs.otherAudio).toEqual([])
   })
 
-  test('nothing is switched while a service is live, either way', async () => {
+  test('nothing is switched while a service is live: the choice waits', async () => {
     church.obs.setStreaming(true)
     await expect.poll(async () => (await church.sound()).live).toBe(true)
-    expect(await refusal(church, 'ai-mixing')).toBe('obsSound.live')
-    expect(await refusal(church, 'church-hub')).toBe('obsSound.live')
+    const chosen = (source: string) =>
+      church.tool<{ source: string; waiting: string | null }>('obs_sound_set', {
+        source,
+      })
+    expect(await chosen('ai-mixing')).toMatchObject({
+      source: 'church-hub',
+      waiting: 'ai-mixing',
+    })
     expect(church.obs.shownIn(AI_MIXING)).toEqual([])
     expect(church.obs.shownIn(MIX)).toContain('Live')
+    // Choosing what OBS plays now forgets it.
+    expect((await chosen('church-hub')).waiting).toBeNull()
     church.obs.setStreaming(false)
     await expect.poll(async () => (await church.sound()).live).toBe(false)
   })

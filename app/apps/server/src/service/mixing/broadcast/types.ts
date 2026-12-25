@@ -91,8 +91,9 @@ export interface Rules {
 
 export interface Output {
   target: OutputTarget
-  /** The mix's SRT port on 127.0.0.1 (the backup's is the next one); 0: none chosen yet. */
+  /** The feed's port on 127.0.0.1; 0: none chosen yet. */
   port: number
+  /** Of the sound the relay gets; OBS gets it uncompressed. */
   bitrateKbps: number
   /** USB inputs (1-based, one or two) the backup leg is made of. */
   backup: number[]
@@ -146,17 +147,18 @@ export interface ProfileStatus {
 }
 
 export interface FeedStatus {
-  id: 'mix' | 'backup'
+  id: 'mix'
   port: number
   state: 'starting' | 'listening' | 'connected' | 'down'
   restarts: number
-  droppedBlocks: number
+  droppedMs: number
+  /** When the first sound its reader got reached the feed (epoch ms, OBS's feed only). */
+  firstSoundAtMs: number | null
   error: string | null
 }
 
 export interface ObsFeedStatus {
   inputs: { name: string; exists: boolean; muted: boolean }[]
-  failedOver: boolean
   /** Unmuted audio inputs that aren't the broadcast's: the stream may carry the sound twice. */
   otherAudio: string[]
 }
@@ -168,11 +170,16 @@ export interface OutputStatus {
   sinceMs: number
   failovers: number
   missedBlocks: number
+  /** The card's clock against this computer's, in parts per million; null before it is known. */
+  cardPpm: number | null
+  /** How far the card's own count ran ahead of this computer's clock since the feed began, in ms. */
+  cardAheadMs: number | null
   feeds: FeedStatus[]
   latencyMs: {
     mixMs: number
     queueMs: number
-    encoderMs: number
+    /** How far behind the feed keeps its reader. */
+    feedMs: number
     totalMs: number
   }
   obs?: ObsFeedStatus

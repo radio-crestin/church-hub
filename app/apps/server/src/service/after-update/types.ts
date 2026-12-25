@@ -1,5 +1,5 @@
 /** What the app may tell people on the first start after an update. */
-export const AFTER_UPDATE_NOTICES = ['cloud-backup'] as const
+export const AFTER_UPDATE_NOTICES = ['whats-new', 'cloud-backup'] as const
 
 export type AfterUpdateNotice = (typeof AFTER_UPDATE_NOTICES)[number]
 

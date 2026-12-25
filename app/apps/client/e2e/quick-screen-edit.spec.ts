@@ -197,7 +197,7 @@ test.describe('Editing a screen from the preview', () => {
       modal(page).getByTestId('screen-editor-whole-screen-settings'),
     ).toHaveCount(0)
     // A built-in theme is copied for this screen: nobody else to warn about.
-    await expect(page.getByTestId('quick-screen-edit-shared')).toHaveCount(0)
+    await expect(page.getByTestId('shared-theme-notice')).toHaveCount(0)
 
     // The page's presenting keys stay out of it.
     for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', 'ArrowLeft']) {
@@ -306,7 +306,7 @@ test.describe('Editing a screen from the preview', () => {
     await expect(page.getByTestId('screen-editor-subtitle')).toHaveText(
       new RegExp(`^${shared.name} · (Bible verse|Verset biblic)$`),
     )
-    const warning = page.getByTestId('quick-screen-edit-shared')
+    const warning = page.getByTestId('shared-theme-notice')
     await expect(warning).toContainText(other.name)
     await expect(warning).not.toContainText(screen.name)
 

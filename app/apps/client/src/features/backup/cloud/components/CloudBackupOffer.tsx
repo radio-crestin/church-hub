@@ -9,6 +9,8 @@ interface CloudBackupOfferProps {
   /** Names the box it is shown in. */
   titleId: string
   onNotNow: () => void
+  /** Quieter buttons, where the box around it has a main button of its own. */
+  isQuiet?: boolean
 }
 
 /**
@@ -16,7 +18,11 @@ interface CloudBackupOfferProps {
  * turns them on, every day. Only the words and the buttons: the box around
  * them belongs to whoever shows it (see useCloudBackupOffer).
  */
-export function CloudBackupOffer({ titleId, onNotNow }: CloudBackupOfferProps) {
+export function CloudBackupOffer({
+  titleId,
+  onNotNow,
+  isQuiet = false,
+}: CloudBackupOfferProps) {
   const { t } = useTranslation('settings')
   const { signIn, waiting, problem } = useCloudBackupSignIn({ automatic: true })
 
@@ -42,7 +48,7 @@ export function CloudBackupOffer({ titleId, onNotNow }: CloudBackupOfferProps) {
       )}
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         <Button
-          variant="secondary"
+          variant={isQuiet ? 'ghost' : 'secondary'}
           size="sm"
           className="max-lg:h-11 max-lg:px-5"
           onClick={onNotNow}
@@ -51,6 +57,7 @@ export function CloudBackupOffer({ titleId, onNotNow }: CloudBackupOfferProps) {
           {t('sections.backup.cloud.offer.notNow')}
         </Button>
         <Button
+          variant={isQuiet ? 'secondary' : 'primary'}
           size="sm"
           className="max-lg:h-11 max-lg:px-5"
           disabled={waiting}

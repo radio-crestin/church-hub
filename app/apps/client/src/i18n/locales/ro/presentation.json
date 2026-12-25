@@ -580,11 +580,6 @@
       "error": "Nu s-a putut actualiza tema. Încearcă din nou."
     },
     "screen": {
-      "description": "Alege o temă pentru toate slide-urile de pe acest ecran.",
-      "follows": {
-        "label": "Folosește temele prezentărilor",
-        "description": "Dacă o prezentare are propria temă, ecranul o folosește."
-      },
       "scenes": {
         "title": "Teme pentru scene OBS",
         "description": "Folosește altă temă cât timp o scenă OBS e live.",

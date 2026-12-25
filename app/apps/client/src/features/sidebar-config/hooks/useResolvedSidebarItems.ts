@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next'
 import { BUILTIN_ITEMS, ICON_COLOR_HEX } from '../constants'
 import { getCustomPagePermission } from '../service/sidebarConfig'
 import type { IconColor, ResolvedMenuItem, SidebarMenuItem } from '../types'
+import { isHiddenOnPhone } from '../utils/isHiddenOnPhone'
 
 /**
  * Map of icon names to Lucide icon components
@@ -79,7 +80,7 @@ export function useResolvedSidebarItems(
     const result: ResolvedMenuItem[] = []
 
     for (const item of items
-      .filter((i) => i.isVisible)
+      .filter((i) => i.isVisible && !isHiddenOnPhone(i))
       .sort((a, b) => a.order - b.order)) {
       if (item.type === 'builtin') {
         const definition = BUILTIN_ITEMS[item.builtinId]
