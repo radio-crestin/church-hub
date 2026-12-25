@@ -1,7 +1,6 @@
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { openAuditLog } from '../admin/openAuditLog'
-import { SECRET_PATTERN } from '../signal/constants'
 import { addDevice } from '../sync/addDevice'
 import { advertiseEntityTypes } from '../sync/advertiseEntityTypes'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
@@ -11,6 +10,7 @@ import { storeBible } from '../sync/bibles/storeBible'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
+import { churchOfToken } from '../sync/deviceIndex'
 import { deleteMediaItem } from '../sync/media/deleteMediaItem'
 import { mediaLimits } from '../sync/media/mediaLimits'
 import { parseMediaItems } from '../sync/media/parseMediaItems'
@@ -26,7 +26,6 @@ import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
 import { readBearerToken } from '../sync/readBearerToken'
-import { churchOfPcRoom } from '../sync/pcRoomIndex'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
 import { requireMayActAs } from '../sync/requireMayActAs'
@@ -54,8 +53,6 @@ const SCALAR_VERSION = '1.76.4'
 const MANAGE_PERMISSION = 'users.edit'
 /** Uploading and deleting media is the app's gallery permission. */
 const MEDIA_PERMISSION = 'displays.edit'
-/** A PC's room in a body: far more than one takes. */
-const ROOM_BODY_BYTES = 1024
 
 const sync = new Hono<{ Bindings: Bindings }>()
 
@@ -188,20 +185,14 @@ sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
 })
 
 /**
- * POST /sync/churches/by-room/device { room }: the same, for a phone that
- * joined before the app kept its church (v0.1.118): it knows only its PC's
- * room and its token. The room is a secret, so it comes in the body, never
- * in a path a proxy logs.
+ * GET /sync/device: the same, for a device that knows only its token: a
+ * phone that joined before the app kept its church (v0.1.118).
  */
-sync.post('/sync/churches/by-room/device', async (c) => {
+sync.get('/sync/device', async (c) => {
   await limitPublicReads(c)
-  readBearerToken(c.req.header('Authorization'))
-  const { room } = ((await readJsonBody(c, ROOM_BODY_BYTES)) ?? {}) as { room?: unknown }
-  if (typeof room !== 'string' || !SECRET_PATTERN.test(room)) {
-    throw new SyncError(400, 'invalid_request', 'room is required')
-  }
+  const token = readBearerToken(c.req.header('Authorization'))
   const store = createSyncStore(c.env)
-  return deviceOfFoundChurch(c, store, await churchOfPcRoom(store, room))
+  return deviceOfFoundChurch(c, store, await churchOfToken(store, token))
 })
 
 /**

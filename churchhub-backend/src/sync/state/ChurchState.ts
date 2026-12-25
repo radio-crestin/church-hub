@@ -91,6 +91,11 @@ export interface ChurchState {
    * its next call (moveOffSharedPath).
    */
   ownReadAddresses?: boolean
+  /**
+   * Every device's token leads to this church (deviceIndex). Absent: those
+   * made before are marked when its PC next says its room (setPcRoom).
+   */
+  devicesMarked?: boolean
   /** The last accepted write's seq: every row's version is one of these. */
   seq: number
   /** The latest snapshot, under the current prefix. */

@@ -16,11 +16,9 @@ export type FoundDevice = CloudDevice & { churchId: string; readUrl: string }
 async function fetchFoundDevice(
   url: string,
   token: string,
-  init: RequestInit = {},
 ): Promise<FoundDevice> {
   const response = await relayFetch(url, {
-    ...init,
-    headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (response.status === 401) throw new DeviceRefusedError()
@@ -50,21 +48,8 @@ export const fetchDeviceByAddress = ({
     token,
   )
 
-/**
- * The church whose computer answers in `room`, for a device that knows only
- * that and its token (`POST /sync/churches/by-room/device`).
- */
-export const fetchDeviceByRoom = (input: {
-  serviceUrl: string
-  room: string
-  token: string
-}): Promise<FoundDevice> =>
-  fetchFoundDevice(
-    `${input.serviceUrl}/sync/churches/by-room/device`,
-    input.token,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ room: input.room }),
-    },
-  )
+/** The church of a device that knows only its token (`GET /sync/device`). */
+export const fetchDeviceByToken = (
+  serviceUrl: string,
+  token: string,
+): Promise<FoundDevice> => fetchFoundDevice(`${serviceUrl}/sync/device`, token)

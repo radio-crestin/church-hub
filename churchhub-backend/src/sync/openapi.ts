@@ -379,24 +379,12 @@ export const syncOpenApi = {
         },
       },
     },
-    '/sync/churches/by-room/device': {
-      post: {
-        summary: 'The device behind a token, by the church PC’s room',
+    '/sync/device': {
+      get: {
+        summary: 'The device behind a token, by the token alone',
         description:
-          'What GET /sync/churches/by-slug/{slug}/device answers, for a phone that joined before the app kept its church (v0.1.118): it knows only the room its church’s PC answers in over WebRTC (as that PC last told PUT /sync/churches/{churchId}/pc-room, or told before) and its token. An unknown room is refused like a bad token (401). Rate limited per IP like the public pages (429).',
+          'What GET /sync/churches/by-slug/{slug}/device answers, for a device that knows only its token: a phone that joined before the app kept its church (v0.1.118). A device made before the service kept which church its token is of is found once its church’s PC said its room again (PUT /sync/churches/{churchId}/pc-room, once a start); until then it is refused like a bad token (401). Rate limited per IP like the public pages (429).',
         security: [{ deviceToken: [] }],
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                required: ['room'],
-                properties: { room: { type: 'string', description: 'The room, a secret' } },
-              },
-            },
-          },
-        },
         responses: {
           '200': {
             description: 'The church, the device and its user',
@@ -420,7 +408,6 @@ export const syncOpenApi = {
               },
             },
           },
-          '400': error('No room, or one no PC makes (code invalid_request)'),
           '401': unauthorized,
           '429': error('Too many requests from this address (code rate_limited)'),
         },

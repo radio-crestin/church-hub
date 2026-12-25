@@ -4,7 +4,7 @@ import {
   saveChurchBinding,
 } from '~/features/public-app/service/churchBinding'
 import { CURRENT_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
-import { fetchDeviceByRoom } from '~/features/public-app/service/fetchFoundDevice'
+import { fetchDeviceByToken } from '~/features/public-app/service/fetchFoundDevice'
 import { getStoredComputer } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
 import { settleWithin } from '~/utils/settleWithin'
@@ -17,9 +17,9 @@ const ANSWERS_MS = 5000
 
 /**
  * The church of a phone that joined before the app kept it (v0.1.118 and
- * older): it knows only its computer's room and the invite's token, and
- * Church Hub Cloud finds the church by them, so the phone opens with the
- * computer off too. Kept for the next starts. Null when the cloud can't say.
+ * older): Church Hub Cloud finds it by the invite's token, so the phone
+ * opens with the computer off too. Kept for the next starts. Null when the
+ * cloud can't say.
  */
 export async function findJoinedChurch(
   device: JoinedDevice,
@@ -30,7 +30,7 @@ export async function findJoinedChurch(
   const serviceUrl = trustedBackendUrl(pairing.relay) ?? CURRENT_BACKEND_URL
   try {
     const found = await settleWithin(
-      fetchDeviceByRoom({ serviceUrl, room: pairing.room, token }),
+      fetchDeviceByToken(serviceUrl, token),
       ANSWERS_MS,
       null,
     )

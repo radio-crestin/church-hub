@@ -499,11 +499,12 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   (`PUT /sync/churches/:id/screen-links/:tokenHash`, the token's SHA-256).
   Both are rate-limited like the public pages, and refuse an unknown
   address like a bad token (401).
-- **By the PC's room**: a phone that joined with v0.1.118 or older kept
-  only its token and the PC's room; `POST /sync/churches/by-room/device`
-  finds its church by them, so it opens with the PC off. `PUT …/pc-room`
-  marks each room said (`pc-rooms/<keyed hash>.json`, state bucket,
-  `src/sync/pcRoomIndex.ts`): a PC says it once a start.
+- **By the token alone**: a phone that joined with v0.1.118 or older kept
+  its token, not its church; `GET /sync/device` finds it, so the phone opens
+  with the PC off. Each device is marked as it is made
+  (`device-churches/<keyed hash of the token>.json`, state bucket,
+  `src/sync/deviceIndex.ts`); a church's devices from before, the next time
+  its PC says its room (`PUT …/pc-room`, once a start).
 
 ## Livestream videos (`/sync/churches/:id/videos`, `/videos/*`, `/video-page/*`)
 
