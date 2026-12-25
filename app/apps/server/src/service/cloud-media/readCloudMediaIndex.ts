@@ -8,6 +8,13 @@ const logger = createLogger('cloud-media')
 const FRESH_MS = 10_000
 const TIMEOUT_MS = 5_000
 
+/**
+ * When a read last failed: for FRESH_MS no other is tried, so a gallery full
+ * of files only the church's storage has doesn't wait TIMEOUT_MS for each
+ * while the internet is off.
+ */
+let failedAt = 0
+
 let last: {
   readUrl: string
   at: number
@@ -29,6 +36,9 @@ export async function readCloudMediaIndex(
   { fresh = false }: { fresh?: boolean } = {},
 ): Promise<CloudMediaIndex> {
   if (!fresh && last?.readUrl === readUrl && Date.now() - last.at < FRESH_MS) {
+    return withDeletionsMadeHere(last.index)
+  }
+  if (last?.readUrl === readUrl && Date.now() - failedAt < FRESH_MS) {
     return withDeletionsMadeHere(last.index)
   }
   const known = last?.readUrl === readUrl ? last : null
@@ -71,6 +81,7 @@ export async function readCloudMediaIndex(
       ? (error as Error).message
       : (error as Error).name
     logger.warning(`Media index unavailable: ${reason}`)
+    failedAt = Date.now()
     if (last?.readUrl !== readUrl) {
       last = {
         readUrl,

@@ -5,7 +5,7 @@ import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia } from './types'
 import { localOnlyReason } from '../cloud-media/localOnlyMedia'
 import { readPendingMediaDeletes } from '../cloud-media/pendingMediaDeletes'
-import { readCloudMediaIndex } from '../cloud-media/readCloudMediaIndex'
+import { readCloudMediaIndexSoon } from '../cloud-media/readCloudMediaIndexSoon'
 import type { CloudMediaState } from '../cloud-media/types'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
@@ -28,7 +28,7 @@ export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
   const identity = await getCloudIdentity()
   if (!identity) return local
 
-  const index = await readCloudMediaIndex(identity.readUrl)
+  const index = await readCloudMediaIndexSoon(identity.readUrl)
   const pending = new Set(await readPendingMediaDeletes())
   const media: BackgroundMedia[] = local
     .filter(({ id }) => !index.deleted[id])

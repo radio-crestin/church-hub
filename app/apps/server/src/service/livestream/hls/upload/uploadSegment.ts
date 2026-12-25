@@ -5,6 +5,7 @@ import { removeQuietly } from './removeQuietly'
 import { segmentCues, timestampMapOf } from './segmentCues'
 import { videoNameOf, vttNameOf } from './segmentNames'
 import type { HlsUpload } from './types'
+import { uploadPoster } from './uploadPoster'
 import { saveUploadProgress } from './uploadProgress'
 import { hlsDirOf } from '../../stream-session'
 import { runStartOf } from '../playlist/runStartOf'
@@ -34,6 +35,7 @@ async function uploadVideo(upload: HlsUpload, segment: HlsSegment) {
   upload.peakBandwidth = Math.max(upload.peakBandwidth, bandwidth)
   upload.videoUploaded = index + 1
   await saveUploadProgress(upload)
+  await uploadPoster(upload, index, path)
   await removeQuietly(path)
 }
 

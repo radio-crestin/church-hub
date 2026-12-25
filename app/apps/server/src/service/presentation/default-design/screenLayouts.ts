@@ -17,7 +17,7 @@ export interface ScreenLayout {
   lastSlideLyrics: TextSlot
   songKey: TextSlot
   amen: TextSlot
-  /** The song's title in a corner, so the room remembers it (off by default). */
+  /** The song's title at the bottom, so the room remembers it (off by default). */
   songTitle: TextSlot
   reference: TextSlot
   scripture: TextSlot
@@ -97,6 +97,17 @@ export const STAGE_AMEN: TextSlot = {
 }
 
 /**
+ * The stage's song title: bottom-left, beside the "Amin" and above the
+ * next-slide strip. The lyrics end above it while it shows.
+ */
+export const STAGE_SONG_TITLE: TextSlot = {
+  box: box(70, 52, 23, 4),
+  maxFontSize: 40,
+  alignment: 'left',
+  verticalAlignment: 'bottom',
+}
+
+/**
  * Stage / confidence monitor: big left-aligned text read at a glance, a top
  * band for the clock and labels, and the bottom 22% left free for the
  * "next slide" strip when it is switched on.
@@ -119,12 +130,7 @@ const stage: ScreenLayout = {
     verticalAlignment: 'top',
   },
   songKey: { box: box(3, 40, 89, 4), maxFontSize: 52, alignment: 'left' },
-  // Top, between the gama and the clock: the next-slide strip owns the bottom.
-  songTitle: {
-    box: box(3, 32, 89, 30),
-    maxFontSize: 40,
-    alignment: 'center',
-  },
+  songTitle: STAGE_SONG_TITLE,
   // Bottom-right, as on every screen, just above the next-slide strip.
   amen: STAGE_AMEN,
   reference: { box: box(3, 30, 89, 4), maxFontSize: 56, alignment: 'left' },

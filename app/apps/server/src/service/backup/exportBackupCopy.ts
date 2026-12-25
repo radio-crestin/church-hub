@@ -1,30 +1,24 @@
-import { checkBackupCopy } from './checkBackupCopy'
-import { openTempCopy } from './openTempCopy'
-import { snapshotDatabase } from './snapshotDatabase'
-import { removeChat } from './withoutChat'
-import { removeSecrets } from './withoutSecrets'
+import { unlink } from 'node:fs/promises'
+
+import type { ReportBackupProgress } from './progress/types'
+import { runBackupTask } from './worker/runBackupTask'
+import { takeSnapshot } from './worker/takeSnapshot'
 
 /**
- * A consistent snapshot of the database at `path` (a temp file,
- * snapshotDatabase), without the chat (removeChat) and, unless
- * `keepSecrets`, without its saved sign-ins and keys (removeSecrets): only a
- * backup saved on this computer keeps those, sealed with its key. Compacted,
- * so no freed page keeps either, then checked (checkBackupCopy).
+ * A consistent, checked copy of the database at `path` (a temp file),
+ * without the chat and, unless `keepSecrets`, without its saved sign-ins
+ * and keys: made on a thread of its own (cleanCopy).
  */
 export async function exportBackupCopy(
   path: string,
   { keepSecrets }: { keepSecrets: boolean },
+  report: ReportBackupProgress,
 ): Promise<void> {
-  snapshotDatabase(path)
-  const db = openTempCopy(path)
+  const rawPath = `${path}.raw`
   try {
-    removeChat(db)
-    if (!keepSecrets) removeSecrets(db)
-    db.run('VACUUM')
+    await takeSnapshot(rawPath, report)
+    await runBackupTask({ type: 'clean', rawPath, path, keepSecrets }, report)
   } finally {
-    // Its statements finalized: the temp copy is let go now (Windows won't
-    // delete an open file).
-    db.close(true)
+    await unlink(rawPath).catch(() => {})
   }
-  checkBackupCopy(path)
 }

@@ -11,6 +11,8 @@ import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddres
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
+import { keepSearchBehind } from './features/history-navigation/service/keepSearchBehind'
+import { followPageTrail } from './features/history-navigation/service/pageTrail'
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer, waitBeforeRetry } from './features/remote-access'
@@ -89,6 +91,9 @@ const router = createRouter({
   // A mistyped or old address says so in the app's language, with a way out.
   defaultNotFoundComponent: NotFound,
 })
+
+followPageTrail(router)
+keepSearchBehind(router)
 
 declare module '@tanstack/react-router' {
   interface Register {

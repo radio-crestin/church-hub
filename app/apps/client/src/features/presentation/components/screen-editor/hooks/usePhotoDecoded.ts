@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
 
+import { reachedDirectly } from '~/features/background-media/service/reachedDirectly'
 import { resolveMediaUrl } from '~/features/background-media/utils/resolveMediaUrl'
-import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import type { ScreenBackgroundConfig } from '../../../types'
 
 /**
  * Whether a background can be drawn at full size without holding the page:
  * false while its photo is decoded away from it, which takes some 150 ms for
  * a 4K one. Anything but a photo is ready at once, and so is one that can't
- * be decoded or comes through a tunnel (a `blob:` address of its own, see
+ * be decoded or was fetched for a phone (a `blob:` address of its own, see
  * useMediaUrl).
  */
 export function usePhotoDecoded(
   background: ScreenBackgroundConfig | undefined,
 ): boolean {
   const url = background?.type === 'image' ? background.imageUrl : undefined
-  const src = url && !isTunnelOpen() ? resolveMediaUrl(url) : null
+  const src = url && reachedDirectly() ? resolveMediaUrl(url) : null
   const [decoded, setDecoded] = useState<string | null>(null)
 
   useEffect(() => {

@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { S3StorageFields, useS3StorageForm } from '~/features/s3-storage'
-import { SettingsStatusDot } from '~/features/settings'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button/Button'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
+import { StorageTestResult } from './StorageTestResult'
 import { StreamUrlPreview } from './StreamUrlPreview'
 import { useHlsConfig } from '../hooks/useHlsConfig'
 import type { HlsTestResult } from '../types'
@@ -87,18 +87,7 @@ export function HlsStorageSection() {
           />
           <StreamUrlPreview form={form} />
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-            {testResult && (
-              <span
-                role="status"
-                data-testid="hls-test-result"
-                className="inline-flex min-w-0 items-center gap-1.5 text-sm text-fg-body"
-              >
-                <SettingsStatusDot tone={testResult.success ? 'ok' : 'error'} />
-                {testResult.success
-                  ? t('hls.storage.testOk')
-                  : t('hls.storage.testFailed', { error: testResult.error })}
-              </span>
-            )}
+            {testResult && <StorageTestResult result={testResult} />}
             <Button
               type="button"
               variant="secondary"

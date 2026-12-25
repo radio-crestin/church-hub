@@ -26,6 +26,11 @@ const songUpdates = {
   properties: {
     running: { type: 'boolean' },
     autoUpdate: { type: 'boolean' },
+    offSourceIds: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'The sources turned off (PUT /api/song-sources/{id}/sync)',
+    },
     finishedAt: { type: 'integer', nullable: true },
     sources: {
       type: 'array',
@@ -35,6 +40,11 @@ const songUpdates = {
           sourceId: { type: 'string' },
           name: { type: 'string' },
           checksum: { type: 'string' },
+          songCount: {
+            type: 'integer',
+            description:
+              'How many songs it has; left out until a check reads them',
+          },
           newCount: {
             type: 'integer',
             description: 'New songs waiting for approval',
@@ -254,7 +264,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'The shared libraries in the public catalog',
       description:
-        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source. Requires `songs.view`.',
+        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source; without this church’s own and those Church Hub offers by default (GET /api/song-sources). Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -284,7 +294,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'List song sources',
       description:
-        'Built-in sources first, then sources added from links. Requires `songs.view`.',
+        'Built-in sources first (Resurse Creștine at the top), then sources added from links. Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -668,6 +678,37 @@ export const songSourcesPaths = {
           content: dataOf(songUpdates),
         },
         '400': { description: 'autoUpdate is not a boolean' },
+        ...errors,
+      },
+    },
+  },
+  '/api/song-sources/{id}/sync': {
+    put: {
+      tags,
+      summary: 'Turn a source on or off',
+      description:
+        'Every source is on by default. One turned off is not checked, and nothing is synced from it, until it is turned on again (which syncs it at once, in the background); its songs stay in Song discovery, and those already added stay in the library. Synced to the church’s other computers. Requires `settings.edit`.',
+      security,
+      parameters: [idParameter('string')],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['enabled'],
+              properties: { enabled: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'The song updates',
+          content: dataOf(songUpdates),
+        },
+        '400': { description: 'enabled is not a boolean' },
+        '404': { description: 'Unknown song source' },
         ...errors,
       },
     },

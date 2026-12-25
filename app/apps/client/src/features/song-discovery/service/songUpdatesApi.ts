@@ -6,6 +6,8 @@ export interface SourceUpdate {
   sourceId: string
   name: string
   checksum: string
+  /** How many songs it has; unknown until a check reads them. */
+  songCount?: number
   /** New songs the library lacks, waiting for approval. */
   newCount: number
   /** Songs the library has under another title: for review here. */
@@ -52,6 +54,8 @@ export interface SongSyncData {
 export interface SongUpdatesState {
   running: boolean
   autoUpdate: boolean
+  /** The sources turned off: not checked, nothing synced from them. */
+  offSourceIds: string[]
   finishedAt: number | null
   sources: SourceUpdate[]
 }
@@ -82,6 +86,12 @@ export const runSongUpdates = (options: {
 
 export const setAutoUpdateSongs = (autoUpdate: boolean) =>
   call('/api/song-sources/updates/settings', 'PUT', { autoUpdate })
+
+/** Turns a source on (it syncs right away, in the background) or off. */
+export const setSourceSync = (sourceId: string, enabled: boolean) =>
+  call(`/api/song-sources/${encodeURIComponent(sourceId)}/sync`, 'PUT', {
+    enabled,
+  })
 
 /** Stops the running check; what it synced so far stays. */
 export const cancelSongUpdates = () =>

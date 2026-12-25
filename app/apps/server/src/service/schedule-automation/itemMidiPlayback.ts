@@ -7,13 +7,14 @@ import {
   stopMidiAudio,
 } from '../midi-audio'
 import { midiAudioOf } from '../schedules/midiAudioOf'
-import type { ScheduleItem } from '../schedules/types'
+import type { ScheduleItem, ScheduleItemMidi } from '../schedules/types'
 
 const logger = createLogger('schedule-automation')
 
 /** The MIDI item the running presentation plays now. */
 let playing: {
   itemId: number
+  midi: ScheduleItemMidi
   audio: MidiAudio
   startedAt: number
   /** False with no audio server: the slides then follow the clock alone. */
@@ -28,7 +29,18 @@ export async function startItemMidi(item: ScheduleItem): Promise<void> {
   const audible = await playMidiAudio(audio, item.song?.title ?? midi.fileName)
   if (!audible)
     logger.warning('No audio server: the MIDI slides follow the clock')
-  playing = { itemId: item.id, audio, startedAt: Date.now(), audible }
+  playing = { itemId: item.id, midi, audio, startedAt: Date.now(), audible }
+}
+
+/**
+ * The item with the MIDI it plays now, when the item was switched meanwhile
+ * between once and repeated: what started goes on to its end.
+ */
+export function withPlayedMidi(item: ScheduleItem): ScheduleItem {
+  if (!item.midi || playing?.itemId !== item.id) return item
+  return item.midi.repeatsVerses === playing.midi.repeatsVerses
+    ? item
+    : { ...item, midi: playing.midi }
 }
 
 /** Where the item's MIDI audio is; `gone` when it isn't the one playing. */

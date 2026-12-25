@@ -26,13 +26,20 @@ export interface SongMusicFile {
   suggestedBy: SuggestionReason | null
 }
 
+/** A part of a file, from one second of it to another, and when it plays. */
+export interface PlayedPart {
+  at: number
+  from: number
+  to: number
+}
+
 /** When each slide of a file's song shows while it plays. */
 export interface MusicTiming {
   /** Set by ear, found from the file's notes, or split evenly. */
   source: 'ear' | 'found' | 'even'
-  /** How many times the tune plays (MIDI only). */
-  repeats: number
-  /** The length of the music with its repeats. */
+  /** What plays of the file, in order; only a MIDI file's tune can repeat. */
+  parts: PlayedPart[]
+  /** The length of the music, all its parts played. */
   seconds: number
   /** The second each slide starts at. */
   times: number[]

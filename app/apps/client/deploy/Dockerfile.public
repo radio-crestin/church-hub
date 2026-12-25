@@ -27,7 +27,7 @@ ARG VITE_SYNC_SERVICE_URL=""
 ENV VITE_SYNC_SERVICE_URL=$VITE_SYNC_SERVICE_URL
 WORKDIR /src/app/apps/client
 RUN bun run build:public \
-  && bun deploy/writeSecurityHeaders.ts dist-public/index.html /src/security-headers.conf /src/demo-security-headers.conf
+  && bun deploy/writeSecurityHeaders.ts dist-public/index.html /src/security-headers.conf /src/demo-security-headers.conf /src/embed-security-headers.conf
 
 # nginx (slim: no curl, xml or image libraries, so fewer CVEs) as user 101 on
 # port 8080; its entrypoint scripts are skipped (they would edit files under
@@ -39,6 +39,7 @@ RUN apk upgrade --no-cache
 COPY app/apps/client/deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /src/demo-security-headers.conf /etc/nginx/demo-security-headers.conf
+COPY --from=build /src/embed-security-headers.conf /etc/nginx/embed-security-headers.conf
 COPY --from=build /src/app/apps/client/dist-public /usr/share/nginx/html
 USER 101:101
 EXPOSE 8080

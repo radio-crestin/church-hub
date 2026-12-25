@@ -78,6 +78,8 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
   'service/cloud-media/keepCloudMediaCopy.ts': shim('keepCloudMediaCopy.ts'),
   'service/background-media/serveMediaFile.ts': shim('serveMediaFile.ts'),
+  'service/background-media/stills/serveMediaStill.ts':
+    shim('serveMediaStill.ts'),
   'routes/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
   'openapi/paths/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
   'routes/mixing-hostfx-plugins.ts': shim('mixingHostFxPluginRoutes.ts'),

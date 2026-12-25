@@ -1,4 +1,5 @@
 import { AppUpdateNotification } from '~/features/app-update/components/AppUpdateNotification'
+import { BackupOutcomeNotification } from '~/features/backup/progress'
 import { SongSyncNotification } from '~/features/song-discovery/components/SongSyncNotification'
 import type { AppNotification } from '../service/notificationsApi'
 
@@ -21,5 +22,7 @@ export function NotificationItem(props: NotificationItemProps) {
       return <SongSyncNotification {...props} />
     case 'app-update':
       return <AppUpdateNotification {...props} />
+    case 'backup':
+      return <BackupOutcomeNotification {...props} />
   }
 }

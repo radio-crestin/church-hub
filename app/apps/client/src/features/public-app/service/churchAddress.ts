@@ -54,6 +54,7 @@ const SHARED_PAGES = new Set([
   'gallery',
   'live-translation',
   'livestream',
+  'livestream-videos',
   'music',
   'notifications',
   'present',

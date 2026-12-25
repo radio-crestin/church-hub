@@ -80,7 +80,6 @@
     "openFailed": "Nu s-a putut deschide fișierul cu cântări. {{error}}"
   },
   "songSources": {
-    "builtIn": "Surse incluse",
     "links": {
       "title": "Surse adăugate prin link",
       "description": "Lipește un link primit către un fișier .chsongs sau manifest.json. Găsești cântările la „Descarcă cântări”.",
@@ -233,16 +232,18 @@
     "done_other": "Ai recuperat titlurile originale pentru {{count}} de cântări",
     "failed": "Nu s-au putut recupera titlurile. {{error}}"
   },
-  "catalog": {
-    "title": "Biblioteci distribuite",
-    "loading": "Se încarcă catalogul…",
-    "failed": "Nu s-a putut încărca catalogul. Închide-l și deschide-l din nou.",
-    "empty": "Încă nu e nicio bibliotecă în catalogul public.",
-    "meta_one": "{{publisher}} · {{count}} cântare",
-    "meta_few": "{{publisher}} · {{count}} cântări",
-    "meta_other": "{{publisher}} · {{count}} de cântări",
+  "libraries": {
+    "title": "Biblioteci de cântări",
+    "hint": "Church Hub caută zilnic cântări noi în bibliotecile pornite. Dacă oprești una, nu mai adaugă cântări din ea; cele pe care le ai deja rămân.",
+    "included": "Inclusă în Church Hub",
+    "byLink": "Adăugată prin link",
+    "songs_one": "{{count, number}} cântare",
+    "songs_few": "{{count, number}} cântări",
+    "songs_other": "{{count, number}} de cântări",
     "add": "Adaugă",
-    "added": "Adăugată"
+    "loading": "Se încarcă bibliotecile altor biserici…",
+    "failed": "Nu s-au putut încărca bibliotecile altor biserici. Închide lista și deschide-o din nou.",
+    "empty": "Nicio altă biserică nu a distribuit încă o bibliotecă."
   },
   "openedFile": {
     "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."

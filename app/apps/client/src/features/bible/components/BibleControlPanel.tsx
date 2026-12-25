@@ -26,7 +26,7 @@ interface BibleControlPanelProps {
   onPrevVerse: () => void
   onNextVerse: () => void
   canNavigate: boolean
-  onHide: () => Promise<void>
+  onHide: () => void
   isHiding?: boolean
 }
 
@@ -64,11 +64,7 @@ export function BibleControlPanel({
   // Hiding keeps the verse, so Show brings it back.
   const hasContent = hasScreenContent(state)
 
-  const handleShow = () => showSlideCommand.mutateAsync()
-
-  const handleHide = async () => {
-    await onHide()
-  }
+  const handleShow = () => showSlideCommand.mutate()
 
   return (
     <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
@@ -114,7 +110,7 @@ export function BibleControlPanel({
           {!canPresent ? null : !isHidden ? (
             <button
               type="button"
-              onClick={handleHide}
+              onClick={onHide}
               disabled={isHiding}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
               aria-label={t('controls.hide')}

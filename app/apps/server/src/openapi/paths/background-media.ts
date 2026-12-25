@@ -306,6 +306,33 @@ export const backgroundMediaPaths = {
       },
     },
   },
+  '/api/media/backgrounds/{id}/still': {
+    get: {
+      tags: ['Background Media'],
+      summary: "Download a gallery file's small picture",
+      description:
+        'A WebP at most 640 pixels wide of the image, or of the first frame of a video or animation: what a thumbnail shows, so a page of hundreds never loads the files themselves. Drawn once by the bundled FFmpeg and kept beside the gallery. Requires `displays.view`, `songs.view` or `programs.view`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'The small picture',
+          content: {
+            'image/webp': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        '400': errorResponse('Malformed media id'),
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': errorResponse('Missing permission'),
+        '404': errorResponse(
+          'Neither this computer nor the church has the file (`code` media_unavailable), or no picture could be made of it now (`code` still_unavailable)',
+        ),
+        '422': errorResponse(
+          'The file is broken (`code` media_unreadable): not tried again',
+        ),
+      },
+    },
+  },
   '/api/media/theme-backgrounds/{file}': {
     get: {
       tags: ['Background Media'],

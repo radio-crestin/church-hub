@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import {
   removeScheduleItemMidi,
+  setScheduleItemMidiRepeatsVerses,
   setScheduleItemMidiVerseTimes,
   setScheduleItemSongMusic,
   uploadScheduleItemMidi,
@@ -35,5 +36,10 @@ export function useScheduleItemMidi(scheduleId: number, itemId: number) {
       setScheduleItemMidiVerseTimes(scheduleId, itemId, verseTimes),
     onSettled,
   })
-  return { upload, attachSongFile, remove, setVerseTimes }
+  const setRepeatsVerses = useMutation({
+    mutationFn: (repeat: boolean) =>
+      setScheduleItemMidiRepeatsVerses(scheduleId, itemId, repeat),
+    onSettled,
+  })
+  return { upload, attachSongFile, remove, setVerseTimes, setRepeatsVerses }
 }
