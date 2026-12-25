@@ -25,24 +25,6 @@ export interface PhoneApp {
   videoDir?: string
 }
 
-/**
- * The shell's own commands the phone app may call
- * (app/tauri/capabilities/mobile.json); Tauri refuses every other one.
- */
-const PHONE_COMMANDS = [
-  'get_server_config',
-  'get_pending_import',
-  'clear_pending_import',
-]
-
-/** The commands the phone app asked for and was refused, since it loaded. */
-export function refusedCommands(app: Page): Promise<string[]> {
-  return app.evaluate(
-    () =>
-      (window as unknown as { __refusedCommands: string[] }).__refusedCommands,
-  )
-}
-
 /** A hub link tapped while the app runs (`onOpenUrl`), as the phone hands it over. */
 export async function tapAppLink(app: Page, link: string) {
   await app.evaluate((tapped) => {
@@ -84,7 +66,7 @@ export async function openPhoneApp(
   const app = await phone.newPage()
   await recordIceServers(app)
   await app.addInitScript(
-    ({ pairing, openedWith, phoneCommands }) => {
+    ({ pairing, openedWith }) => {
       // Paired once: what the app stores since (an invite's pairing, or
       // no computer after Cancel or a sign-out) stays.
       if (pairing && !localStorage.getItem('e2e-phone-paired')) {
@@ -109,9 +91,7 @@ export async function openPhoneApp(
       // same after the app reloads.
       const LINK_KEY = 'phone-current-link'
       let currentLink = sessionStorage.getItem(LINK_KEY) ?? openedWith ?? null
-      const refused: string[] = []
       Object.assign(window, {
-        __refusedCommands: refused,
         __tapAppLink: (link: string) => {
           currentLink = link
           sessionStorage.setItem(LINK_KEY, link)
@@ -210,16 +190,12 @@ export async function openPhoneApp(
               bodies.delete(args?.rid as number)
               return null
             }
-            if (!command.includes(':') && !phoneCommands.includes(command)) {
-              refused.push(command)
-              throw `${command} not allowed. Permissions associated with this command: app-commands`
-            }
             return null
           },
         },
       })
     },
-    { pairing, openedWith, phoneCommands: PHONE_COMMANDS },
+    { pairing, openedWith },
   )
   await app.goto('/')
   return { phone, app }

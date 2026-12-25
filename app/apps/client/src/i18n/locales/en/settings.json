@@ -789,12 +789,6 @@
         "open": "Open {{site}}",
         "openInTab": "Open in a new tab"
       },
-      "phonePage": {
-        "title": "{{page}} opens in your browser",
-        "hint": "This website doesn’t open inside other apps. Open it in your phone’s browser.",
-        "unreachable": "Couldn’t open {{page}}",
-        "unreachableHint": "Check your internet connection and the page’s web address, then try again."
-      },
       "notWebPage": "Couldn’t open this page. Use a web address (https://…)."
     },
     "phones": {

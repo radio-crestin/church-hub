@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 import { useSidebarConfig } from './useSidebarConfig'
 import { BUILTIN_ITEMS } from '../constants'
@@ -10,7 +11,6 @@ import type {
   CustomPageMenuItem,
   SidebarMenuItem,
 } from '../types'
-import { hasPageWebviews } from '../utils/hasPageWebviews'
 
 const logger = createLogger('app:pageWindow')
 
@@ -126,8 +126,8 @@ export function useAutoOpenPageWindows(): void {
   const hasOpenedRef = useRef(false)
 
   useEffect(() => {
-    // Only run once, only in the desktop app, and only after config is loaded
-    if (hasOpenedRef.current || isLoading || !config || !hasPageWebviews()) {
+    // Only run once, only in Tauri, and only after config is loaded
+    if (hasOpenedRef.current || isLoading || !config || !isTauri()) {
       return
     }
 

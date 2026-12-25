@@ -2,7 +2,7 @@ import i18n from 'i18next'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isMobile, isWebApp } from '~/config'
+import { isWebApp } from '~/config'
 import { useToast } from '~/ui/toast'
 import { isTauri } from '~/utils/isTauri'
 import { takeUpdateOutcome } from '../services/takeUpdateOutcome'
@@ -109,10 +109,9 @@ export function useAppUpdate(): UseAppUpdateResult {
 
   // The installer runs after the app has quit, so the only way to know how
   // it went is to ask on the next launch. The answer is handed out once, so
-  // the toast shows once however many components use this hook. The phone app
-  // updates through its store, and its shell has no such answer.
+  // the toast shows once however many components use this hook.
   useEffect(() => {
-    if (!isTauri() || isMobile() || IS_DEV_INSTANCE) return
+    if (!isTauri() || IS_DEV_INSTANCE) return
     void takeUpdateOutcome().then((outcome) => {
       if (!outcome) return
       if (outcome.status === 'updated') {
