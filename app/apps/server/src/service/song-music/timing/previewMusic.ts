@@ -59,5 +59,5 @@ export async function stopMusicPreview(fileId: number): Promise<void> {
   if (preview?.fileId !== fileId) return
   const isPlaying = getCurrentTrack()?.path === preview.path
   preview = null
-  if (isPlaying) await executeCommand({ type: 'stop' })
+  if (isPlaying) await executeCommand({ type: 'stop', atOnce: true })
 }
