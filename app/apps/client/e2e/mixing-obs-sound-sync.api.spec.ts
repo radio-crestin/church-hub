@@ -136,6 +136,15 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     mixer.syncOffsetMs = 400
     await setOutput(request, 'obs')
     await mix.play(request, 190)
+    // The look every 20 s, just as OBS begins to read the mix: one lines it up, once.
+    await Promise.all([look(request), look(request)])
+    const fromZero = obs.requests.filter(
+      ({ requestType, requestData }) =>
+        requestType === 'SetInputAudioSyncOffset' &&
+        requestData.inputName === MIX &&
+        requestData.inputAudioSyncOffset === 1,
+    )
+    expect(fromZero).toHaveLength(1)
     const latency = (await mixOutput(request))?.latencyMs
     const delay = (latency?.mixMs ?? 0) + (latency?.queueMs ?? 0) + 190
     // 1 ms is only on the way there: OBS ignores the first change from 0.
@@ -378,6 +387,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await mixingTool(request, 'obs_sync_profile_apply', { name: saveAs })
     expect(await soundSync(request)).toMatchObject(measureAgain)
     await mixingTool(request, 'obs_sync_profile_apply', { name: 'Sunday' })
+    await mixingTool(request, 'obs_sync_profile_delete', { name: saveAs })
   })
 
   test('back to Church Hub’s mix, which was lined up too', async ({

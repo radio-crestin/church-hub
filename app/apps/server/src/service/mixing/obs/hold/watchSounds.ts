@@ -17,6 +17,7 @@ import { maybeLive } from '../sound/applyWaiting'
 import { newObsConnection } from '../sound/firstObsSound'
 import { settleObsSound } from '../sound/settleObsSound'
 import { retakeOffset } from '../sync/retakeOffset'
+import { turns } from '../turns'
 
 const EVERY_MS = 20_000
 /** OBS says it plays a source, or is there, a moment before it does. */
@@ -24,6 +25,8 @@ const SETTLES_MS = 2_500
 
 let timer: ReturnType<typeof setInterval> | null = null
 let settling: ReturnType<typeof setTimeout> | null = null
+/** One look at a time: two at once would each line up the same sound, and take the other's offset for the user's. */
+const inTurn = turns()
 
 /** A test's: a time past the wait after a service, and how late the card's sound came. */
 interface LookAs {
@@ -31,11 +34,7 @@ interface LookAs {
   lateMs?: number
 }
 
-/** One look at OBS's sound. Returns what it saw of the card's clock. */
-export async function look({
-  now,
-  lateMs,
-}: LookAs = {}): Promise<CardLook | null> {
+async function lookNow({ now, lateMs }: LookAs = {}): Promise<CardLook | null> {
   await settleObsSound(now)
   try {
     const output = await mixOutput()
@@ -51,6 +50,10 @@ export async function look({
     return null
   }
 }
+
+/** One look at OBS's sound. Returns what it saw of the card's clock. */
+export const look = (as?: LookAs): Promise<CardLook | null> =>
+  inTurn(() => lookNow(as))
 
 /** While OBS is connected, it has the sound it is to have, in sync with the cameras. */
 export function watchSounds(connected: boolean): void {
@@ -97,11 +100,11 @@ async function settle(): Promise<void> {
       error: String(error),
     })
   }
-  await look()
+  await lookNow()
 }
 
 /** OBS began to read the mix, or reads it again, or connected: its delay may be another one. */
 export function soundJoined(): void {
   if (settling) clearTimeout(settling)
-  settling = setTimeout(() => void settle(), SETTLES_MS)
+  settling = setTimeout(() => void inTurn(settle), SETTLES_MS)
 }
