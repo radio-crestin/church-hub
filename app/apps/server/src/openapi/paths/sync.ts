@@ -607,7 +607,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       readUrl: {
                         type: 'string',
                         description:
-                          'Public, unlisted bucket path the library is read from.',
+                          'Unlisted bucket path the whole library is read from; told to this computer only.',
                       },
                     },
                   },
@@ -798,7 +798,11 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       deviceId: { type: 'string' },
                       token: { type: 'string' },
                       churchId: { type: 'string' },
-                      readUrl: { type: 'string' },
+                      readUrl: {
+                        type: 'string',
+                        description:
+                          'The church’s own read path; told to this computer only.',
+                      },
                       joinUrl: {
                         type: 'string',
                         description:
@@ -836,7 +840,8 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       ],
       responses: {
         '200': {
-          description: 'Revoked; the new read path',
+          description:
+            'Revoked; the church’s new read path (told to this computer only)',
           content: {
             'application/json': {
               schema: {
