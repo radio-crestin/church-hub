@@ -46,6 +46,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /startup|boot-server|request-origins|api-auth-guards|http-caching|sidecar|route-permissions/,
     smoke: true,
   },
+  // Whatever runs beside the slides, and how its saves take turns with them.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/heavy-work\/|db\/(checkpoint\/|write(Turns|Soon)\.ts)|(service|db)\/.*Job\.ts$)/,
+    specs: /slides-under-heavy-work/,
+    addsToNames: true,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,

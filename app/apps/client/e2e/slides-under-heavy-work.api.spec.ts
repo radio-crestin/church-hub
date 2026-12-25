@@ -1,0 +1,305 @@
+import { statSync } from 'node:fs'
+import { availableParallelism, loadavg } from 'node:os'
+import { join } from 'node:path'
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { ExtraServer } from './helpers/extra-server'
+import { FakeS3 } from './helpers/fake-s3'
+import { answerOf } from './helpers/heavy-work/answer-of'
+import {
+  breakJob,
+  runningJobs,
+  timesStopped,
+} from './helpers/heavy-work/break-job'
+import { bibleJobs } from './helpers/heavy-work/cases/bible-jobs'
+import { libraryJobs } from './helpers/heavy-work/cases/library-jobs'
+import { mediaJobs } from './helpers/heavy-work/cases/media-jobs'
+import { songJobs } from './helpers/heavy-work/cases/song-jobs'
+import {
+  inventedSongs,
+  inventedTitle,
+} from './helpers/heavy-work/invented-songs'
+import { readRow } from './helpers/heavy-work/read-row'
+import { startOperator } from './helpers/heavy-work/start-operator'
+import type { HeavyJobCase, OperatorReport } from './helpers/heavy-work/types'
+import { SyncService } from './helpers/sync-service'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import {
+  checksTimingBudgets,
+  MAX_LOAD_PER_CORE,
+} from './helpers/timing-budgets'
+
+/**
+ * No feature slows the others down (docs/heavy-work.md): someone changes the
+ * slides four times a second, searches songs and saves settings, while every
+ * heavy job of the app runs at once, then while each is killed half way. The
+ * slides answer at once, each job ends its work by itself, and nothing is
+ * missing or there twice.
+ */
+
+test.describe.configure({ mode: 'serial', timeout: 600_000 })
+
+/** On a machine with cores to spare, the slowest slide of all. */
+const SLIDE_BUDGET_MS = 100
+/** On any machine: a job on the server's own thread took seconds. */
+const SLIDE_LIMIT_MS = 1500
+const LIBRARY_SONGS = 1000
+
+const server = new ExtraServer()
+const s3 = new FakeS3()
+const cloud = new SyncService()
+const folder = makeTempDir('church-hub-heavy-work-')
+const env = () => ({
+  CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
+  CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
+  // No song source but the test's own.
+  CHURCH_HUB_SONG_SOURCES_RELEASE_URL: `${s3.endpoint}/song-sources`,
+})
+let api: APIRequestContext
+let shownSong = 0
+let jobs: HeavyJobCase[] = []
+
+const nameOf = ({ job }: HeavyJobCase) => job ?? 'gallery'
+
+test.beforeAll(async () => {
+  await s3.start()
+  await cloud.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
+  await server.start(env())
+  api = await server.adminRequest()
+  const { id: libraryId } = await answerOf<{ id: number }>(
+    await api.post('/api/categories', { data: { name: 'Library' } }),
+  )
+  for (let from = 0; from < LIBRARY_SONGS; from += 500) {
+    await answerOf(
+      await api.post('/api/songs/batch', {
+        data: {
+          songs: inventedSongs('Library', 500, from),
+          categoryId: libraryId,
+        },
+        timeout: 120_000,
+      }),
+    )
+  }
+  shownSong = readRow<{ id: number }>(
+    server.databasePath,
+    'SELECT id FROM songs WHERE title = ?',
+    inventedTitle('Library', 0),
+  ).id
+  await answerOf(
+    await api.put('/api/backup/config', { data: { localBackupPath: folder } }),
+  )
+  await answerOf(
+    await api.post('/api/sync/cloud', {
+      data: { serviceUrl: cloud.url },
+      timeout: 300_000,
+    }),
+  )
+  const church = {
+    server,
+    api,
+    s3,
+    folder,
+    libraryId,
+    librarySongs: LIBRARY_SONGS,
+  }
+  jobs = [
+    ...songJobs(church),
+    ...bibleJobs(church),
+    ...mediaJobs(church),
+    ...libraryJobs(church),
+  ]
+})
+
+test.afterAll(async () => {
+  await api?.dispose()
+  await server.dispose()
+  await cloud.dispose()
+  await s3.stop()
+  removeTempDir(folder)
+})
+
+const worst = (times: number[]) => Math.max(0, ...times)
+const middle = (times: number[]) =>
+  [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] ?? 0
+
+/** Every slide came, the right one, and none of them late. */
+function expectSlidesCameFirst(what: string, report: OperatorReport): void {
+  const { slides, reads, saves, failed, held } = report
+  const answered = slides.map(({ answeredMs }) => answeredMs)
+  const shown = slides.map(({ shownMs }) => shownMs)
+  const load = (loadavg()[0] ?? 0) / availableParallelism()
+  const measured = `${what}: ${slides.length} slides, answered in ${middle(answered)} ms (at worst ${worst(answered)}), on the projector in ${middle(shown)} (${worst(shown)}); a search ${middle(reads)} (${worst(reads)}), a save ${middle(saves)} (${worst(saves)}); load per core ${load.toFixed(2)}`
+  test.info().annotations.push({ type: 'slides', description: measured })
+  const why = [measured, ...held].join('\n')
+  // biome-ignore lint/suspicious/noConsole: the measured times, in the run's log
+  console.log(why)
+
+  expect(failed, what).toEqual([])
+  expect(Math.min(...shown), 'a slide the projector never heard of').not.toBe(
+    -1,
+  )
+  const budget =
+    checksTimingBudgets && load <= MAX_LOAD_PER_CORE
+      ? SLIDE_BUDGET_MS
+      : SLIDE_LIMIT_MS
+  expect(worst(answered), why).toBeLessThan(budget)
+  expect(worst(shown), why).toBeLessThan(budget)
+}
+
+test('slides come first while every heavy job runs at once', async () => {
+  const round = 'Together'
+  for (const job of jobs) await job.prepare?.(`${round} ${nameOf(job)}`)
+
+  const operator = await startOperator(server, api, shownSong)
+  const seen = new Set<string>()
+  let running = true
+  const watch = (async () => {
+    while (running) {
+      for (const { job } of await runningJobs(api)) seen.add(job)
+    }
+  })()
+  const ends = await Promise.allSettled(
+    jobs.map((job) => job.run(`${round} ${nameOf(job)}`)),
+  )
+  running = false
+  await watch
+  const report = await operator.stop()
+
+  expect(
+    ends.flatMap((end, i) =>
+      end.status === 'rejected' ? [`${nameOf(jobs[i]!)}: ${end.reason}`] : [],
+    ),
+  ).toEqual([])
+  for (const job of jobs) {
+    if (job.job)
+      expect([...seen], 'ran in a process of its own').toContain(job.job)
+    await job.check(`${round} ${nameOf(job)}`)
+  }
+  expectSlidesCameFirst('Every heavy job at once', report)
+})
+
+test('each heavy job killed half way ends its work, and nothing else hears of it', async () => {
+  for (const job of jobs) {
+    const { job: name, prepare, run, isHalfway, check } = job
+    if (!name) continue
+    await test.step(name, async () => {
+      const round = `Killed ${name}`
+      await prepare?.(round)
+      const stopped = timesStopped(server, name)
+      const operator = await startOperator(server, api, shownSong)
+      await Promise.all([
+        run(round),
+        breakJob(api, name, {
+          isHalfway: isHalfway && (() => isHalfway(round)),
+        }),
+      ])
+      const report = await operator.stop()
+      expect(timesStopped(server, name), 'it was stopped once').toBe(
+        stopped + 1,
+      )
+      await check(round)
+      expectSlidesCameFirst(`${name}, killed once`, report)
+    })
+  }
+})
+
+test('the library replaced by a file, killed while it writes, is whole', async () => {
+  const count = () =>
+    readRow<Record<string, number>>(
+      server.databasePath,
+      `SELECT (SELECT count(*) FROM songs) AS songs,
+              (SELECT count(*) FROM song_slides) AS slides,
+              (SELECT count(*) FROM bible_verses) AS verses,
+              (SELECT count(*) FROM song_slides
+                WHERE song_id NOT IN (SELECT id FROM songs)) AS lost`,
+    )
+  const before = count()
+  expect(before.lost).toBe(0)
+  const file = join(folder, 'library.db')
+  await answerOf(
+    await api.post('/api/database/export', {
+      data: { destinationPath: file },
+      timeout: 300_000,
+    }),
+  )
+  const operator = await startOperator(server, api, shownSong)
+  const startedAt = Date.now()
+  const isWriting = () => {
+    const journal = statSync(`${server.databasePath}-wal`)
+    return journal.mtimeMs > startedAt && journal.size > 8 * 1024 * 1024
+  }
+  await Promise.all([
+    (async () => {
+      const { success } = await answerOf<{ success: boolean }>(
+        await api.post('/api/database/import', {
+          data: {
+            sourcePath: file,
+            options: { songs: true, bible: true, schedules: true },
+          },
+          timeout: 300_000,
+        }),
+      )
+      expect(success).toBe(true)
+    })(),
+    breakJob(api, 'database-import', { isHalfway: isWriting }),
+  ])
+  const report = await operator.stop()
+
+  expect(timesStopped(server, 'database-import')).toBe(1)
+  expect(count()).toEqual(before)
+  expect(readRow(server.databasePath, 'PRAGMA integrity_check')).toEqual({
+    integrity_check: 'ok',
+  })
+  expectSlidesCameFirst('database-import, killed once', report)
+})
+
+test('a job that hangs is started again; one that keeps failing says so, alone, until it is tried again', async () => {
+  await server.stop()
+  await server.start({ ...env(), CHURCH_HUB_HEAVY_JOB_QUIET_MS: '5000' })
+  const songsImport = jobs.find(({ job }) => job === 'songs-import')!
+  const { prepare, run, check, isHalfway } = songsImport
+
+  await test.step('hung half way, it is stopped and goes on', async () => {
+    // A paused process is the closest to a hung one, and Windows has none.
+    if (process.platform === 'win32') return
+    await prepare?.('Hung')
+    const operator = await startOperator(server, api, shownSong)
+    await Promise.all([
+      run('Hung'),
+      breakJob(api, 'songs-import', {
+        signal: 'SIGSTOP',
+        isHalfway: () => isHalfway!('Hung'),
+      }),
+    ])
+    const report = await operator.stop()
+    expect(timesStopped(server, 'songs-import')).toBe(1)
+    await check('Hung')
+    expectSlidesCameFirst('songs-import, hung', report)
+  })
+
+  await test.step('killed three times, only its own answer is an error', async () => {
+    await prepare?.('Failed')
+    const operator = await startOperator(server, api, shownSong)
+    const [answer] = await Promise.all([
+      api.post('/api/songs/batch', {
+        data: { songs: inventedSongs('Failed', 500) },
+        timeout: 300_000,
+      }),
+      (async () => {
+        for (const attempt of [1, 2, 3]) {
+          await breakJob(api, 'songs-import', { attempt })
+        }
+      })(),
+    ])
+    expect(answer.status()).toBe(503)
+    expect(await answer.json()).toMatchObject({ error: 'heavy_job_stopped' })
+    const report = await operator.stop()
+    // Searches, saves and slides went on: none of them failed.
+    expectSlidesCameFirst('songs-import, killed three times', report)
+  })
+
+  await test.step('tried again, it does its work', async () => {
+    await run('Failed')
+    await check('Failed')
+  })
+})
