@@ -5,6 +5,7 @@ import { useSidebarConfig } from './useSidebarConfig'
 import { BUILTIN_ITEMS } from '../constants'
 import { getCustomPagePermission } from '../service/sidebarConfig'
 import type { BuiltInMenuItem, CustomPageMenuItem } from '../types'
+import { isHiddenOnPhone } from '../utils/isHiddenOnPhone'
 
 export interface SidebarShortcut {
   shortcut: string
@@ -34,7 +35,7 @@ export function useSidebarItemShortcuts(): SidebarShortcut[] {
     const shortcuts: SidebarShortcut[] = []
 
     for (const item of config.items) {
-      if (!item.settings) continue
+      if (!item.settings || isHiddenOnPhone(item)) continue
 
       // Get route and display name based on item type
       let route: string

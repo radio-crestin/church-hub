@@ -11,6 +11,8 @@ import { Button } from '~/ui/button/Button'
 import { PageHeader } from '~/ui/page'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
+import { useOthersOnTheme } from './hooks/useOthersOnTheme'
+import { ScreenActionsMenu } from './ScreenActionsMenu'
 import { ScreenCard } from './ScreenCard'
 import { ScreenExportModal } from './ScreenExportModal'
 import { ScreenTabs } from './ScreenTabs'
@@ -22,18 +24,14 @@ import {
   useScreens,
   useUpsertScreen,
 } from '../../hooks'
-import type {
-  ContentType,
-  Screen,
-  ScreenType,
-  ScreenWithConfigs,
-} from '../../types'
+import type { Screen, ScreenType, ScreenWithConfigs } from '../../types'
 import {
   closeDisplayWindow,
   getFrontendUrl,
 } from '../../utils/openDisplayWindow'
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
 import { ScreenEditor } from '../screen-editor'
+import { SharedThemeNotice } from '../screen-editor/SharedThemeNotice'
 
 interface ScreenManagerProps {
   /** The screen whose settings show; the first one when not given. */
@@ -84,10 +82,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   const [newScreenName, setNewScreenName] = useState('')
   const [newScreenType, setNewScreenType] = useState<ScreenType>('primary')
   const [editingScreenId, setEditingScreenId] = useState<number | null>(null)
-  // The slide the editor opens on (a slide picked from the screen's theme)
-  const [editingContentType, setEditingContentType] = useState<
-    ContentType | undefined
-  >()
   const [deleteConfirm, setDeleteConfirm] = useState<Screen | null>(null)
   const [exportScreen, setExportScreen] = useState<Screen | null>(null)
   const [linkScreen, setLinkScreen] = useState<Screen | null>(null)
@@ -96,6 +90,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Fetch full screen config when editing
   const { data: editingScreen } = useScreen(editingScreenId)
   const { data: editingTemplate } = useSlideTemplate(editingScreen?.templateId)
+  const othersOnTheme = useOthersOnTheme(editingScreen)
 
   const handleAddNew = () => {
     setNewScreenName('')
@@ -210,7 +205,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       <div className="fixed inset-0 z-50 bg-app">
         <ScreenEditor
           screen={editingScreen}
-          initialContentType={editingContentType}
           previewOnScreenId={
             editingTemplate?.bundledKey ? editingScreen.id : undefined
           }
@@ -220,6 +214,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
               : editingScreen.name
           }
           backTo={editingScreen.name}
+          notice={<SharedThemeNotice names={othersOnTheme} />}
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />
@@ -247,26 +242,29 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       {/* Screens List */}
       {screens && selected ? (
         <div className="space-y-3">
-          <ScreenTabs
-            screens={screens}
-            selectedId={selected.id}
-            onSelect={onSelect}
-          />
+          <div className="flex items-center gap-2">
+            <ScreenTabs
+              screens={screens}
+              selectedId={selected.id}
+              onSelect={onSelect}
+            />
+            <ScreenActionsMenu
+              onExport={() => setExportScreen(selected)}
+              onCopyUrl={() => handleCopyUrl(selected)}
+              onShowElsewhere={() => setLinkScreen(selected)}
+              // The church PC shares screens: the web app has none to send.
+              onShareLive={
+                isWebApp ? undefined : () => setShareScreen(selected)
+              }
+              onDuplicate={() => handleDuplicate(selected)}
+              onDelete={() => handleDelete(selected)}
+              isDuplicating={duplicateScreen.isPending}
+            />
+          </div>
           <ScreenCard
             key={selected.id}
             screen={selected}
-            onEdit={(contentType) => {
-              setEditingContentType(contentType)
-              setEditingScreenId(selected.id)
-            }}
-            onExport={() => setExportScreen(selected)}
-            onCopyUrl={() => handleCopyUrl(selected)}
-            onShowElsewhere={() => setLinkScreen(selected)}
-            // The church PC shares screens: the web app has none to send.
-            onShareLive={isWebApp ? undefined : () => setShareScreen(selected)}
-            onDuplicate={() => handleDuplicate(selected)}
-            onDelete={() => handleDelete(selected)}
-            isDuplicating={duplicateScreen.isPending}
+            onEditTheme={() => setEditingScreenId(selected.id)}
             isShownInPreviews={selected.id === previewScreenId}
           />
         </div>
