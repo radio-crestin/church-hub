@@ -6,7 +6,10 @@ import {
   test,
 } from '@playwright/test'
 
-import type { TextEffectType } from '../src/features/presentation/types'
+import type {
+  AnimationType,
+  TextEffectType,
+} from '../src/features/presentation/types'
 
 /**
  * The lyric animations that bring a verse in line by line, word by word or
@@ -43,7 +46,10 @@ const DURATION = 900
 const PREVIEW = '[data-testid="live-preview"]'
 /** Drawn by the browser's compositor, off the page's own thread. */
 const COMPOSITED = ['opacity', 'transform']
-/** Chromium's "it changes nothing", for one that only holds a word (hidden). */
+/**
+ * Chromium's "it changes nothing on the page": one that only holds a word
+ * hidden, or whose piece was just taken away.
+ */
 const NOTHING_CHANGES = 1 << 17
 
 const stamp = Date.now()
@@ -93,11 +99,13 @@ async function useEffect(
   request: APIRequestContext,
   screenId: number,
   type: TextEffectType,
+  duration = DURATION,
+  slideType: AnimationType = type,
 ) {
   const config = await songConfig(request, screenId)
-  const enter = { type, duration: DURATION, delay: 0, easing: 'ease-out' }
+  const enter = { type, duration, delay: 0, easing: 'ease-out' }
   config.mainText.animationIn = enter
-  config.mainText.slideTransitionIn = enter
+  config.mainText.slideTransitionIn = { ...enter, type: slideType }
   for (const kind of ['song', 'song_first_slide', 'song_last_slide']) {
     const saved = await request.put(`/api/screens/${screenId}/config/${kind}`, {
       data: { config },
@@ -180,6 +188,19 @@ function played(page: Page): Promise<Played> {
   })
 }
 
+/** The same frames, but for what a scaled page rounds differently. */
+function expectSameFrames(here: string[], there: string[]) {
+  const NUMBER = /-?\d+(\.\d+)?(e-?\d+)?/g
+  const shape = (frames: string[]) =>
+    frames.map((frame) => frame.replace(NUMBER, '#'))
+  const numbers = (frames: string[]) =>
+    frames.flatMap((frame) => (frame.match(NUMBER) ?? []).map(Number))
+  expect(shape(here)).toEqual(shape(there))
+  const expected = numbers(there)
+  const off = numbers(here).filter((n, i) => Math.abs(n - expected[i]) > 0.05)
+  expect(off).toEqual([])
+}
+
 /** Runs `change`; the reasons Chromium gave for not letting the GPU animate it. */
 async function leftToTheProcessor(page: Page, change: () => Promise<void>) {
   const browser = page.context().browser() as Browser
@@ -199,7 +220,7 @@ async function leftToTheProcessor(page: Page, change: () => Promise<void>) {
   expect(animations.length).toBeGreaterThan(0)
   return animations
     .map(({ args }) => args?.data?.compositeFailed ?? 0)
-    .filter((reason) => reason !== 0 && reason !== NOTHING_CHANGES)
+    .filter((reason) => reason !== 0 && !(reason & NOTHING_CHANGES))
 }
 
 /** Waits until `lines` stand on the screen as a plain slide does. */
@@ -350,16 +371,85 @@ test.describe('Lyric animations', () => {
     await page.goto('/present')
     await expectAtRest(projector, 'body', VERSES[0])
     await expectAtRest(page, PREVIEW, VERSES[0])
-    await played(projector)
-    await played(page)
+    // One measured in ems, and one from where each letter stands
+    for (const [slide, type] of [
+      [1, 'scattered-letters'],
+      [0, 'close-spacing'],
+    ] as const) {
+      await useEffect(request, screenId, type)
+      await expect
+        .poll(
+          async () =>
+            (await songConfig(request, screenId)).mainText.slideTransitionIn
+              .type,
+        )
+        .toBe(type)
+      await page.reload()
+      await projector.reload()
+      await expectAtRest(projector, 'body', VERSES[1 - slide])
+      await expectAtRest(page, PREVIEW, VERSES[1 - slide])
+      await played(projector)
+      await played(page)
 
-    await show(request, songId, 1)
-    await expectAtRest(projector, 'body', VERSES[1])
-    await expectAtRest(page, PREVIEW, VERSES[1])
-    const [there, here] = [await played(projector), await played(page)]
-    expect(here.frames).toEqual(there.frames)
-    expect(here.durations).toEqual(there.durations)
+      await show(request, songId, slide)
+      await expectAtRest(projector, 'body', VERSES[slide])
+      await expectAtRest(page, PREVIEW, VERSES[slide])
+      const [there, here] = [await played(projector), await played(page)]
+      expect(there.frames.length).toBeGreaterThan(VERSES[slide].length)
+      expectSameFrames(here.frames, there.frames)
+      expect(here.durations).toEqual(there.durations)
+    }
     await projector.close()
+  })
+
+  test('a word cut short leaves from what was seen of it', async ({
+    page,
+    request,
+  }) => {
+    const screenId = await newScreen(request, 'Întrerupt')
+    screens.push(screenId)
+    // Slow, so that the next slide comes well before the end
+    await useEffect(request, screenId, 'word-by-word', 2000)
+    await recordAnimations(page, 'body')
+    await show(request, songId, 1)
+    await page.goto(`/screen/${screenId}`)
+    await expectAtRest(page, 'body', VERSES[1])
+
+    await show(request, songId, 2)
+    const word = page.locator('[data-token]', { hasText: 'închin' })
+    await expect
+      .poll(() => word.evaluate((el) => Number(getComputedStyle(el).opacity)))
+      .toBeGreaterThan(0.3)
+    await played(page)
+    await show(request, songId, 1)
+    await expect(word).toHaveCount(0)
+    await expectAtRest(page, 'body', VERSES[1])
+    const leaving = (await played(page)).frames
+      .map((frames) => JSON.parse(frames) as { opacity?: string }[])
+      .map((frames) => frames.map(({ opacity }) => Number(opacity)))
+      .filter((opacities) => opacities.at(-1) === 0)
+    expect(Math.max(...leaving.map(([from]) => from))).toBeGreaterThan(0.3)
+  })
+
+  test('a slide that fades in takes the letters of the one before away', async ({
+    page,
+    request,
+  }) => {
+    const screenId = await newScreen(request, 'Litere')
+    screens.push(screenId)
+    // Letters only as the song first appears; its slides then fade
+    await useEffect(request, screenId, 'falling-letters', 2000, 'fade')
+    await request.post('/api/presentation/stop')
+    await page.goto(`/screen/${screenId}`)
+    await show(request, songId, 1)
+    const overlay = page.locator('[data-text-effect]')
+    await expect(overlay).toHaveCount(1)
+    await show(request, songId, 2)
+    await expect(
+      page.locator('[data-token]', { hasText: 'închin' }),
+    ).toHaveCount(1)
+    expect(await overlay.count()).toBe(0)
+    await expectAtRest(page, 'body', VERSES[2])
   })
 
   test('only what changes comes in, and nothing stays hidden however fast the slides go', async ({
@@ -418,7 +508,9 @@ test.describe('Lyric animations', () => {
   }) => {
     const themes = (await (await request.get('/api/slide-templates')).json())
       .data as { id: number; bundledKey: string | null }[]
-    const classic = themes.find(({ bundledKey }) => bundledKey === 'classic')
+    const theme = themes.find(
+      ({ bundledKey }) => bundledKey === 'photo_calm_sea',
+    )
     const schedule = await request.post('/api/schedules', {
       data: { title: `E2E Efecte ${stamp}` },
     })
@@ -427,20 +519,21 @@ test.describe('Lyric animations', () => {
       const chosen = await request.put(
         `/api/schedules/${scheduleId}/template`,
         {
-          data: { templateId: classic?.id },
+          data: { templateId: theme?.id },
         },
       )
       expect(chosen.ok()).toBe(true)
       const ownId = (
         await (await request.get(`/api/schedules/${scheduleId}`)).json()
       ).data.templateId as number
-      const songLook = async () => {
+      const layouts = async () => {
         const { data } = await (
           await request.get(`/api/slide-templates/${ownId}`)
         ).json()
-        return data.layouts.song
+        return data.layouts
       }
-      const before = await songLook()
+      const songLook = async () => (await layouts()).song
+      const before = await layouts()
 
       await page.goto(`/schedules/${scheduleId}`)
       await page.getByTestId('schedule-edit-theme').click()
@@ -461,20 +554,29 @@ test.describe('Lyric animations', () => {
           return [mainText.animationIn.type, mainText.slideTransitionIn.type]
         })
         .toEqual(['word-by-word', 'word-by-word'])
-      // The old slide still leaves with the fade
+      // The old slide still leaves with a fade, and the reference fades
       const { mainText } = await songLook()
-      expect(mainText.slideTransitionOut).toEqual(
-        before.mainText.slideTransitionOut,
-      )
-      expect(mainText.animationOut).toEqual(before.mainText.animationOut)
+      expect(mainText.slideTransitionOut.type).toBe('fade')
+      const { referenceText } = (await layouts()).bible
+      expect(referenceText.slideTransitionIn.type).toBe('fade')
 
-      await choose(/^(Fade|Estompare)$/)
+      // Its duration is the words' alone
+      await page
+        .getByTestId('theme-design-panel')
+        .locator('input[type="range"]')
+        .last()
+        .fill('1200')
+      await page.getByTestId('screen-editor-save').click()
       await expect
-        .poll(async () => {
-          const { mainText } = await songLook()
-          return [mainText.animationIn, mainText.slideTransitionIn.type]
-        })
-        .toEqual([before.mainText.animationIn, 'fade'])
+        .poll(
+          async () => (await songLook()).mainText.slideTransitionIn.duration,
+        )
+        .toBe(1200)
+      expect((await layouts()).bible.referenceText).toEqual(referenceText)
+
+      // Back to the fade, the theme is as it was, its own timing included
+      await choose(/^(Fade|Estompare)$/)
+      await expect.poll(layouts).toEqual(before)
     } finally {
       await request.delete(`/api/schedules/${scheduleId}`)
     }
