@@ -62,6 +62,12 @@ const OTHER_PAGES: PageCheck[] = [
     content: '[data-testid="livestream-scenes"]',
   },
   {
+    id: 'videos',
+    url: /\/livestream-videos/,
+    content:
+      '[data-testid="secret-page-card"], [data-testid="videos-cloud-off"]',
+  },
+  {
     id: 'music',
     url: /\/music/,
     content:
@@ -434,6 +440,30 @@ test.describe('Main pages show their content in their first frame', () => {
       expect(probe.versesLost, 'the chapter left the screen').toBe(false)
     })
   }
+
+  test('the hub answering late moves none of the livestream scenes', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize(DESKTOP)
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route('**/api/church-videos', async (route) => {
+      await answered
+      await route.fallback()
+    })
+    await page.goto('/livestream')
+    const scenes = page.getByTestId('livestream-scenes')
+    const watchCard = page.getByTestId('watch-page-card')
+    await expect(scenes).toBeVisible()
+    await expect(watchCard).toHaveCount(0)
+    const before = await scenes.boundingBox()
+    answer()
+    await expect(watchCard).toBeVisible()
+    expect(await scenes.boundingBox()).toEqual(before)
+  })
 
   test('the app loads the pages ahead once it is idle', async ({ page }) => {
     await setAppLanguage(page, 'en')

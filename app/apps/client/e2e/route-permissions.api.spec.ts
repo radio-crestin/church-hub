@@ -502,6 +502,7 @@ const LOCAL_DATA: RouteCase[] = [
     need: 'settings.edit',
     body: {},
   },
+  { method: 'GET', path: '/api/backup/job', need: 'settings.edit' },
   { method: 'POST', path: '/api/backup/local/now', need: 'settings.edit' },
   { method: 'POST', path: '/api/backup/restore', need: 'admin', body: {} },
   {

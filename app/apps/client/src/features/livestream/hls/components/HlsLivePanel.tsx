@@ -5,6 +5,7 @@ import { WatchAddress } from '~/features/church-videos'
 import { SettingsStatusDot } from '~/features/settings'
 import { usePermissions } from '~/provider/permissions-provider'
 import { CopyValue } from '../../components/settings-page/CopyValue'
+import { useLiveUpload } from '../hooks/useLiveUpload'
 import type { HlsUploadStatus } from '../types'
 
 /** One line on how the upload keeps up. */
@@ -25,7 +26,12 @@ function useHealthLine(status: HlsUploadStatus): string {
  * page, its HLS URL, and the upload's health (segments up, how far behind,
  * the last error).
  */
-export function HlsLivePanel({ status }: { status: HlsUploadStatus }) {
+export function HlsLivePanel() {
+  const status = useLiveUpload()
+  return status && <LiveUpload status={status} />
+}
+
+function LiveUpload({ status }: { status: HlsUploadStatus }) {
   const { t } = useTranslation(['livestream', 'videos'])
   const health = useHealthLine(status)
   const tone = status.lastError

@@ -51,6 +51,7 @@ export async function buildResourceBlobs(
   db: Database,
   plan: ResourcePlan,
   pathFor: (hash: string) => string,
+  onWritten: (done: number, total: number) => void,
 ): Promise<ResourceBlob[]> {
   const groups: { label: string; sections: () => ResourceSection[] }[] = []
   for (const id of plan.translationIds) {
@@ -91,6 +92,7 @@ export async function buildResourceBlobs(
     const path = pathFor(hash)
     await writeFile(path, gzipped)
     blobs.push({ hash, sizeBytes: gzipped.length, path, label: group.label })
+    onWritten(blobs.length, groups.length)
   }
   return blobs
 }

@@ -3,7 +3,7 @@
   "today": "Today",
   "yesterday": "Yesterday",
   "empty": "No notifications yet.",
-  "emptyHint": "Songs synced from your sources and app updates will appear here.",
+  "emptyHint": "Songs synced from your sources, backups, and app updates will appear here.",
   "remove": "Delete",
   "close": "Close",
   "seeAll": "See all notifications",

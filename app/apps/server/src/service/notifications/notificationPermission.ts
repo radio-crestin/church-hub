@@ -8,10 +8,12 @@ import type { Permission } from '../users'
  *
  * - songs-synced, songs-pending: the song sync, which only who may add
  *   songs runs (Sync now, Review songs: POST /api/song-sources/updates/*).
+ * - backup: Settings › Backup, for who may back up.
  * - app-update: Settings › Updates, for who may change the settings.
  */
 export const NOTIFICATION_PERMISSION: Record<NotificationKind, Permission> = {
   'songs-synced': 'songs.create',
   'songs-pending': 'songs.create',
   'app-update': 'settings.edit',
+  backup: 'settings.edit',
 }

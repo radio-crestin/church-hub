@@ -8,6 +8,9 @@ test.describe('Database Management - API', () => {
   test('the database: info, search index rebuilds, export and import', async ({
     request,
   }) => {
+    // Two rebuilds of the 26,000 bundled songs' index, then an export: near
+    // the default 30 s on a busy machine.
+    test.slow()
     await test.step('can get database info', async () => {
       const response = await request.get('/api/database/info')
       expect(response.status()).toBe(200)

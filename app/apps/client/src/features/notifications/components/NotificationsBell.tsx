@@ -4,7 +4,7 @@ import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { sidebarHeaderIconClass } from '~/ui/sidebar/sidebarHeaderIconClass'
-import { NotificationPopUp } from './NotificationPopUp'
+import { NotificationCorner } from './NotificationCorner'
 import { useNotificationHistory } from '../hooks/useNotificationHistory'
 import { useRecordAppUpdate } from '../hooks/useRecordAppUpdate'
 
@@ -43,7 +43,7 @@ export function NotificationsBell({ onClick }: NotificationsBellProps) {
           />
         )}
       </Link>
-      <NotificationPopUp />
+      <NotificationCorner />
     </>
   )
 }
