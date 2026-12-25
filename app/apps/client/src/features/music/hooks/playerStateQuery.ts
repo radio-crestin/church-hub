@@ -5,6 +5,7 @@ import type { ServerPlayerState } from '../types'
 const NOTHING_LOADED: ServerPlayerState = {
   isPlaying: false,
   isPreparing: false,
+  isStopping: false,
   currentTime: 0,
   duration: 0,
   volume: 0,
@@ -13,6 +14,10 @@ const NOTHING_LOADED: ServerPlayerState = {
   loop: false,
   repeatVerses: true,
   startAtZeroVolume: false,
+  stopFadeSeconds: 0,
+  zeroVolumeAfterStop: false,
+  syncSystemVolume: false,
+  canSyncSystemVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,

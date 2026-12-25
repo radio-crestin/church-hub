@@ -111,8 +111,20 @@ export interface LibraryTrack extends MusicFile {
   playlistItemId?: number
 }
 
-export interface ServerPlayerState {
+/** Settings > Music, kept on the church computer. */
+export interface MusicSettings {
+  /** How long Stop fades the music out; 0 stops it at once. */
+  stopFadeSeconds: number
+  /** The volume goes to 0 after Stop or Pause is pressed. */
+  zeroVolumeAfterStop: boolean
+  /** The music's volume and Windows' own are one. */
+  syncSystemVolume: boolean
+}
+
+export interface ServerPlayerState extends MusicSettings {
   isPlaying: boolean
+  /** Stopped, and fading out: Play brings it back, Stop ends it at once. */
+  isStopping: boolean
   /** The track is being made ready to play (a MIDI file's sound, the first time). */
   isPreparing: boolean
   currentTime: number
@@ -124,6 +136,8 @@ export interface ServerPlayerState {
   /** A linked MIDI tune plays again until its song's last verse. */
   repeatVerses: boolean
   startAtZeroVolume: boolean
+  /** Whether the church computer's own volume can be followed. */
+  canSyncSystemVolume: boolean
   currentIndex: number
   queueLength: number
   currentTrack: {

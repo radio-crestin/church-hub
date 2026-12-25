@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { ShareButton } from '~/features/shared-links'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
 import { ContentTypeButton } from './ContentTypeButton'
 import { ControlRoomClock } from './ControlRoomClock'
+import { ControlRoomPhoneMenu } from './ControlRoomPhoneMenu'
 import { LivePreview } from './LivePreview'
 import { OpenScreenMenu } from './OpenScreenMenu'
 import { PhoneSlideControls } from './PhoneSlideControls'
@@ -55,6 +57,7 @@ export function ControlRoom({
   const { t } = useTranslation(['presentation', 'common'])
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
   const isPhone = !useMediaQuery('(min-width: 1024px)')
+  const hasPhoneTopBar = useIsPhone()
   const { goNext, goPrev, isMoving } = useMoveLive(liveProgram)
   // Who only follows the screens (Worship team) sees them without controls.
   const canPresent = useCanPresent()
@@ -97,11 +100,18 @@ export function ControlRoom({
         // Sharing a screen is the church PC's: the web app can't capture or
         // send one
         actions={
-          <div className="flex items-center gap-2">
-            <OpenScreenMenu />
-            {!isWebApp && <ShareButton testId="control-room-share-live" />}
-            {!isWebApp && canPresent && <ScreenShareButton />}
-          </div>
+          hasPhoneTopBar ? (
+            <>
+              <OpenScreenMenu />
+              {!isWebApp && <ControlRoomPhoneMenu />}
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <OpenScreenMenu />
+              {!isWebApp && <ShareButton testId="control-room-share-live" />}
+              {!isWebApp && canPresent && <ScreenShareButton />}
+            </div>
+          )
         }
       />
 

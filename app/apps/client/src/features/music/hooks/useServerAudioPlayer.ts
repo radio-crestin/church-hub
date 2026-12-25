@@ -7,7 +7,7 @@ import {
   playerStateQuery,
   withoutPlayingTime,
 } from './playerStateQuery'
-import type { QueueOrder } from '../types'
+import type { MusicSettings, QueueOrder } from '../types'
 
 /** The player and what it can be told; its playing time is `usePlayingTime`. */
 export function useServerAudioPlayer() {
@@ -138,6 +138,13 @@ export function useServerAudioPlayer() {
     [send],
   )
 
+  const setSettings = useCallback(
+    (settings: Partial<MusicSettings>) => {
+      send({ type: 'music_settings', payload: settings })
+    },
+    [send],
+  )
+
   const currentTrack = state?.currentTrack
     ? {
         queueId: String(state.currentTrack.id),
@@ -181,6 +188,7 @@ export function useServerAudioPlayer() {
     toggleLoop,
     setRepeatVerses,
     setStartAtZeroVolume,
+    setSettings,
   }
 }
 
