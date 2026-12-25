@@ -943,6 +943,7 @@ export function SchedulePresenter({
                 // No dragging and no edit menu for who may not change it.
                 readOnly={!canEditProgram && !canPropose}
                 itemAdvance={itemAdvance}
+                followOnPage={!isLargeScreen}
                 onItemTemplateChange={
                   canEditProgram
                     ? (item, templateId) =>
