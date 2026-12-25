@@ -18,7 +18,7 @@ const GAP = 1
 /**
  * A strip's thin level meter (docs/design/mixing.md "Meters and analysers"):
  * the level in `meter` green, in `meter-hot` amber above -6 dBFS, and a peak
- * tick that holds, then falls. Drawn on a canvas at the display's rate.
+ * tick that holds, then falls. Drawn on a canvas.
  */
 export function LevelMeter({ stripId, stereo, className }: LevelMeterProps) {
   const bars = useRef([restingBallistics(), restingBallistics()])

@@ -235,7 +235,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
-  test('a meter that stands still is not drawn again', async ({ page }) => {
+  test('a meter is drawn only when it moves, 30 times a second at most', async ({ page }) => {
     await page.addInitScript(() => {
       const draws = new Map<string, number>()
       Object.assign(window, { __meterDraws: draws })
@@ -257,6 +257,7 @@ test.describe('Mixing meters', () => {
     })
     // The voice moves its meter; most strips have nothing turned down.
     expect(drawn['mixing-meter-ch/13']).toBeGreaterThan(5)
+    expect(drawn['mixing-meter-ch/13']).toBeLessThan(40)
     const still = await page
       .locator('canvas[data-testid^="mixing-gr-"]')
       .evaluateAll((all) => all.map((node) => node.dataset.testid ?? ''))
