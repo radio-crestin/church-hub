@@ -29,13 +29,6 @@ interface AppLayoutProps {
   children: React.ReactNode
 }
 
-/**
- * Hides a part of a phone's bottom stack while a message input
- * (`data-message-input`) holds the focus, so the keyboard and the message
- * get the room; it comes back on blur.
- */
-const TYPING_HIDES = 'group-has-[[data-message-input]:focus-within]/main:hidden'
-
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
   const { isDebugMode } = useDebugMode()
@@ -154,28 +147,24 @@ export function AppLayout({ children }: AppLayoutProps) {
             </PhoneMenuContext.Provider>
           </div>
         </div>
+        {/* All of the bottom stack steps aside while something is typed on the
+            on-screen keyboard (followKeyboard), so the field alone sits on it. */}
         {/* A phone's music playing, on top of the bottom stack: the music
             bar, then a page's own controls, the live strip and the tab bar.
             A wider screen shows it in the sidebar only. */}
-        <MusicBar />
+        <div className="shrink-0 [:root[data-keyboard-open]_&]:hidden">
+          <MusicBar />
+        </div>
         {/* Phones: the tab bar and what is live, or the page's own controls
             when it has a PhoneBottomBar (they stand in for the live strip,
             and for the tab bar too unless the bar keeps it). A page keeps its
             phone layout, and so its bar, up to `lg`; the tab bar gives way to
             the sidebar from `md`. */}
-        <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel">
-          {/* While a message is typed or the on-screen keyboard shows
-              (followKeyboard), the page's controls, the live strip and the
-              tab bar step aside for it. */}
-          <div
-            ref={setPhoneBottomBarSlot}
-            className={`${TYPING_HIDES} [:root[data-keyboard-open]_&]:hidden`}
-          />
+        <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel [:root[data-keyboard-open]_&]:hidden">
+          <div ref={setPhoneBottomBarSlot} />
           {isPhone && (
-            <div className="group-has-[[data-replaces-tab-bar]]:hidden [:root[data-keyboard-open]_&]:hidden">
-              <div
-                className={`group-has-[[data-phone-bottom-bar]]:hidden ${TYPING_HIDES}`}
-              >
+            <div className="group-has-[[data-replaces-tab-bar]]:hidden">
+              <div className="group-has-[[data-phone-bottom-bar]]:hidden">
                 <MobileLiveStrip liveProgram={liveProgram} />
               </div>
               <MobileTabBar />

@@ -13,6 +13,8 @@ interface PreviewNavControlsProps {
   canNext: boolean
   /** While a move is in flight presses are ignored; the buttons never dim for it (no flicker). */
   isBusy?: boolean
+  /** Previous and Next are there; off, only the preview's choices. */
+  showSteps?: boolean
   /** Hover titles, when they say more than Previous / Next (e.g. "Previous verse"). */
   prevTitle?: string
   nextTitle?: string
@@ -36,6 +38,7 @@ export function PreviewNavControls({
   canPrev,
   canNext,
   isBusy = false,
+  showSteps = true,
   prevTitle,
   nextTitle,
   testIdPrefix,
@@ -43,7 +46,7 @@ export function PreviewNavControls({
   previewContent,
 }: PreviewNavControlsProps) {
   const { t } = useTranslation('bible')
-  const canPresent = useCanPresent()
+  const hasSteps = useCanPresent() && showSteps
   const button =
     'flex h-9 touch:max-lg:h-11 items-center gap-2 px-3.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50'
   const tight = extraChoice
@@ -72,7 +75,7 @@ export function PreviewNavControls({
       {/* Three columns: the preview's choices at the left edge, Previous / Next
           centred, and an empty column that keeps them centred. */}
       <div
-        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${canPresent ? twoLines.row : ''}`}
+        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${hasSteps ? twoLines.row : ''}`}
       >
         <div
           className={`flex items-center gap-2 justify-self-start @max-[25rem]:gap-1 @max-[6rem]:flex-wrap ${twoLines.choices}`}
@@ -80,7 +83,7 @@ export function PreviewNavControls({
           <PreviewScreenPicker align="start" previewContent={previewContent} />
           {extraChoice}
         </div>
-        {canPresent && (
+        {hasSteps && (
           <div className="flex items-center justify-center gap-2 @max-[6rem]:flex-wrap">
             <button
               type="button"
