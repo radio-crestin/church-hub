@@ -100,6 +100,24 @@ const OTHER_PAGES: PageCheck[] = [
   },
 ]
 
+/** Holds the answers to `url` until told to let them through. */
+async function holdAnswers(page: Page, url: RegExp) {
+  let answer = () => {}
+  const mayAnswer = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  let ask = () => {}
+  const asked = new Promise<void>((resolve) => {
+    ask = resolve
+  })
+  await page.route(url, async (route) => {
+    ask()
+    await mayAnswer
+    await route.fallback()
+  })
+  return { asked, answer }
+}
+
 /**
  * Watches every DOM change after the click, before it is painted: any
  * spinner, skeleton or busy region that appears, every change in which the
@@ -376,6 +394,43 @@ test.describe('Main pages show their content in their first frame', () => {
     await page.getByTestId('phone-menu-button').click()
     await expectWholeInFirstFrame(page, programsCheck())
     await backToControlRoom()
+  })
+
+  test('a song opened before it is loaded shows as soon as it is in', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize(PHONE)
+    await page.goto(`/songs/${song.id}`)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    const similar = await holdAnswers(page, /\/api\/songs\/\d+\/similar/)
+    const songList = await holdAnswers(page, /\/api\/songs\?/)
+    await page.goto('/present')
+    // The song is on its way (loaded ahead) when its tab is pressed, which
+    // loads the songs page ahead as well (50 ms after the finger is on it).
+    await similar.asked
+    await page.getByTestId('mobile-tab-songs').click()
+    await expect(page).toHaveURL(songsCheck().url)
+    await page.waitForTimeout(100)
+    songList.answer()
+    // The songs page goes into the history behind the song. It is ready
+    // first, and the router turns to the song, which is still on its way.
+    await page.waitForFunction(() => {
+      const { matches } = (
+        window as unknown as {
+          __TSR_ROUTER__: { state: { matches: { routeId: string }[] } }
+        }
+      ).__TSR_ROUTER__.state
+      return matches.at(-1)?.routeId === '/songs/$songId/'
+    })
+    const wait = page.evaluate(async (content) => {
+      const started = performance.now()
+      while (!document.querySelector(`main ${content}`))
+        await new Promise(requestAnimationFrame)
+      return performance.now() - started
+    }, songsCheck().content)
+    similar.answer()
+    expect(await wait).toBeLessThan(250)
   })
 
   test('a slide live is in every preview from its first frame', async ({
