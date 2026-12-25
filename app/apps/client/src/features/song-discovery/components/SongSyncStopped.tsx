@@ -23,23 +23,25 @@ export function SongSyncStopped() {
     <div
       role="status"
       data-testid="song-sync-stopped"
-      className="flex flex-wrap items-start gap-3 rounded-lg border border-warning/40 bg-warning-tint p-3"
+      className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-tint p-3"
     >
       <AlertTriangle
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 text-warning"
       />
-      <div className="min-w-0 flex-1 basis-48">
-        <p className="text-sm font-medium text-fg">{t('stopped.title')}</p>
-        <p className="mt-0.5 text-sm text-fg-body">{t('stopped.text')}</p>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-fg">{t('stopped.title')}</p>
+          <p className="mt-0.5 text-sm text-fg-body">{t('stopped.text')}</p>
+        </div>
+        <Button
+          variant="secondary"
+          onClick={() => void tryAgain()}
+          data-testid="song-sync-try-again"
+        >
+          {t('common:buttons.retry')}
+        </Button>
       </div>
-      <Button
-        variant="secondary"
-        onClick={() => void tryAgain()}
-        data-testid="song-sync-try-again"
-      >
-        {t('common:buttons.retry')}
-      </Button>
     </div>
   )
 }
