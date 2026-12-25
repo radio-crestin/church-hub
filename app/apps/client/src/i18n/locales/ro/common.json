@@ -73,6 +73,7 @@
     "hideKey": "Ascunde cheia"
   },
   "errors": {
+    "pageNotFoundTitle": "Pagină inexistentă",
     "pageNotFound": "Pagina nu există.",
     "noPermission": "Nu ai acces la această pagină.",
     "noPermissionTitle": "Acces refuzat",

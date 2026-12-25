@@ -333,7 +333,10 @@
       "disconnected": "{{name}} (neconectat)",
       "identify": "Identifică",
       "identifyTooltip": "Afișează un număr pe fiecare monitor, ca să le deosebești.",
-      "description": "Proiectorul sau televizorul pe care se deschide acest ecran."
+      "description": "Proiectorul sau televizorul pe care se deschide acest ecran. Bifează mai multe ca să apară pe toate.",
+      "several_one": "{{count}} monitor",
+      "several_few": "{{count}} monitoare",
+      "several_other": "{{count}} de monitoare"
     },
     "sections": {
       "position": "Poziție",
@@ -412,7 +415,6 @@
     "prev": "Anterior",
     "next": "Următor",
     "clear": "Golește slide-ul",
-    "show": "Afișează",
     "hide": "Ascunde",
     "screenHidden": "Ecranul este ascuns",
     "screenDisplayed": "Ecranul este vizibil",
@@ -581,11 +583,6 @@
       "error": "Nu s-a putut actualiza tema. Încearcă din nou."
     },
     "screen": {
-      "description": "Alege o temă pentru toate slide-urile de pe acest ecran.",
-      "follows": {
-        "label": "Folosește temele prezentărilor",
-        "description": "Dacă o prezentare are propria temă, ecranul o folosește."
-      },
       "scenes": {
         "title": "Teme pentru scene OBS",
         "description": "Folosește altă temă cât timp o scenă OBS e live.",

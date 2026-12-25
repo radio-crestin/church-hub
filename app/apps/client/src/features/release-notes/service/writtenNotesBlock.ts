@@ -1,4 +1,4 @@
-import type { WrittenNotes, WrittenNotesInLanguage } from '../types'
+import type { Highlight, WrittenNotes, WrittenNotesInLanguage } from '../types'
 
 /**
  * The written notes of a version (written-notes.json, by the agent cutting
@@ -13,12 +13,30 @@ function isList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
-/** Both languages, each with its features and fixes, as lists of sentences. */
-export function isWrittenNotes(value: unknown): value is WrittenNotes {
-  const notes = value as WrittenNotes
-  return (['en', 'ro'] as const).every(
-    (lang) => isList(notes?.[lang]?.features) && isList(notes[lang].bugFixes),
+function areHighlights(value: unknown): value is Highlight[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => isList([item?.title, item?.text]))
   )
+}
+
+function isInLanguage(value: unknown): value is WrittenNotesInLanguage {
+  const notes = value as WrittenNotesInLanguage | undefined
+  if (!isList(notes?.features) || !isList(notes?.bugFixes)) return false
+  const { highlights, videoSeconds } = notes
+  return (
+    (highlights === undefined || areHighlights(highlights)) &&
+    (videoSeconds === undefined || typeof videoSeconds === 'number')
+  )
+}
+
+/**
+ * Both languages, each with its features and fixes as lists of sentences,
+ * and the highlights and video length of a version that has them.
+ */
+export function isWrittenNotes(value: unknown): value is WrittenNotes {
+  const notes = value as WrittenNotes | undefined
+  return isInLanguage(notes?.en) && isInLanguage(notes?.ro)
 }
 
 function renderBlock(notes: WrittenNotes): string {

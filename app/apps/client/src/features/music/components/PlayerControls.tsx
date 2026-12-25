@@ -1,4 +1,4 @@
-import { Loader2, Pause, Play, Repeat } from 'lucide-react'
+import { Loader2, Pause, Play, Repeat, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -13,6 +13,8 @@ interface PlayerControlsProps {
   onPlayPause: () => void
   onPrevious: () => void
   onNext: () => void
+  /** Stop, where there is room for it; none without a track to stop. */
+  onStop?: () => void
   /** The repeat toggle, where there is room for it. */
   loop?: { isOn: boolean; onToggle: () => void }
   /** 44px buttons, for a thumb on a phone. */
@@ -27,6 +29,7 @@ export function PlayerControls({
   onPlayPause,
   onPrevious,
   onNext,
+  onStop,
   loop,
   touch = false,
 }: PlayerControlsProps) {
@@ -74,6 +77,18 @@ export function PlayerControls({
         disabled={!canPlayNext}
         testId="music-next"
       />
+      {onStop && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`${skipSize} group-data-[stuck=true]/pinned:hidden`}
+          onClick={onStop}
+          aria-label={t('player.stop')}
+          data-testid="music-stop"
+        >
+          <Square className="h-4 w-4" strokeWidth={1.5} />
+        </Button>
+      )}
       {loop && (
         <Button
           variant="ghost"

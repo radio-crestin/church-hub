@@ -50,6 +50,8 @@
   },
   "toolbar": {
     "importSelected": "Importă selecția ({{count}})",
+    "import": "Importă",
+    "apply": "Aplică",
     "importAll_one": "Importă {{count}} cântare",
     "importAll_few": "Importă toate cele {{count}} cântări",
     "importAll_other": "Importă toate cele {{count}} de cântări",

@@ -12,8 +12,8 @@ import { readSidebar, writeSidebar } from './helpers/sidebar-setting'
 
 /**
  * A phone's navigation (CH-319): Music has the last tab, in place of "Mai
- * multe"; every other page opens from the menu button at the top left, a
- * raised square easy to see in both themes, on the title's line. While
+ * multe"; every other page opens from the menu button at the start of the top
+ * bar (CH-398), easy to see in both themes, on the title's line. While
  * messages wait unread and Messages has no tab, a dot sits on that button.
  */
 
@@ -45,7 +45,7 @@ test.describe('A phone’s tabs and menu button', () => {
 
   for (const theme of THEMES) {
     for (const phone of PHONES) {
-      test(`${theme}, ${phone.width} px: Music is the last tab, the menu button stands out on the title's line`, async ({
+      test(`${theme}, ${phone.width} px: Music is the last tab, the menu button is easy to see on the title's line`, async ({
         page,
       }) => {
         await inTheme(page, theme)
@@ -61,8 +61,8 @@ test.describe('A phone’s tabs and menu button', () => {
         await expect(tabs.last()).toHaveText('Muzică')
         await expect(page.getByTestId('mobile-tab-more')).toHaveCount(0)
 
-        // The menu button: 44px, raised off the page, its icon 3:1 at least,
-        // level with the title.
+        // The menu button: 44px, its icon 3:1 at least on the bar, level with
+        // the title.
         const menu = page.getByTestId('phone-menu-button')
         await expect(menu).toHaveAccessibleName('Deschide meniul')
         const box = await menu.boundingBox()
@@ -75,12 +75,11 @@ test.describe('A phone’s tabs and menu button', () => {
               (await middleOf(page, 'page-title')),
           ),
         ).toBeLessThanOrEqual(4)
-        const [fill, colour, pageFill] = await menu.evaluate((el) => [
-          getComputedStyle(el).backgroundColor,
+        const [fill, colour] = await menu.evaluate((el) => [
+          getComputedStyle(el.closest('[data-phone-top-bar]') as Element)
+            .backgroundColor,
           getComputedStyle(el).color,
-          getComputedStyle(el.closest('main') as Element).backgroundColor,
         ])
-        expect(fill).not.toBe(pageFill)
         expect(contrastRatio(colour, fill)).toBeGreaterThanOrEqual(3)
 
         // Music opens its page, its tab current.
@@ -103,7 +102,7 @@ test.describe('A phone’s tabs and menu button', () => {
     }
   }
 
-  test('a page with no header of its own still has the menu button', async ({
+  test('an address with no page still has the menu button', async ({
     page,
   }) => {
     await page.setViewportSize(PHONES[1])
@@ -119,7 +118,7 @@ test.describe('A phone’s tabs and menu button', () => {
       )
       .toBe(0)
 
-    // A page with its header keeps its own, the layout's gone.
+    // A page draws its own bar, the layout's is gone.
     await page.goto('/songs?fromSong=true')
     await expect(page.getByTestId('page-header')).toBeVisible()
     await expect(page.getByTestId('phone-menu-button')).toHaveCount(1)

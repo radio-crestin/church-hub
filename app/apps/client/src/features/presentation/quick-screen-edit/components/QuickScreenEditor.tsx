@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, TriangleAlert } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,6 +10,7 @@ import { createLogger } from '~/utils/logger'
 import { FindShownSlide } from './FindShownSlide'
 import { QuickScreenEditMessage } from './QuickScreenEditMessage'
 import { ScreenEditor } from '../../components/screen-editor'
+import { SharedThemeNotice } from '../../components/screen-editor/SharedThemeNotice'
 import { usePresentationState } from '../../hooks/usePresentationState'
 import { useScreen } from '../../hooks/useScreen'
 import { useScreens } from '../../hooks/useScreens'
@@ -133,7 +134,6 @@ export function QuickScreenEditor({
     }
   }
 
-  const others = sharedWith(template, screen, screens, source)
   return (
     <ScreenEditor
       screen={drawn}
@@ -158,19 +158,9 @@ export function QuickScreenEditor({
               {t('quickScreenEdit.saveError')}
             </p>
           )}
-          {others.length > 0 && (
-            <p
-              data-testid="quick-screen-edit-shared"
-              className="flex items-start gap-2 border-b border-warning/40 bg-warning-tint px-3 py-2 text-sm text-fg sm:px-4"
-            >
-              <TriangleAlert
-                size={16}
-                strokeWidth={1.5}
-                className="mt-0.5 shrink-0 text-warning"
-              />
-              {t('quickScreenEdit.shared', { names: others.join(', ') })}
-            </p>
-          )}
+          <SharedThemeNotice
+            names={sharedWith(template, screen, screens, source)}
+          />
         </>
       }
       onDirtyChange={onDirtyChange}

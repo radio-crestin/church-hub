@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsShell, SettingsSubpage } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
+import { PageShellContext } from '~/ui/page'
 import { SetupNav } from './SetupNav'
 import { SetupActionsSlot } from './setupActionsSlot'
 import { SETUP_SECTIONS, type SetupSection } from './setupSections'
@@ -28,6 +29,20 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
   const { Panel } = entry
   const headerActions = 'headerActions' in entry && entry.headerActions
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // A phone's section is a page of its own: its top bar has the way back.
+  const shell = isWide
+    ? null
+    : {
+        back: (
+          <BackButton
+            destination={t('setup.title')}
+            onClick={() =>
+              navigate({ to: '/mixing', search: { view: 'settings' } })
+            }
+            testId="mixing-setup-back"
+          />
+        ),
+      }
 
   return (
     <SettingsShell
@@ -39,33 +54,25 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
       railLabel={t('setup.sections.label')}
       testId="mixing-setup"
     >
-      <div className="mb-4 md:hidden">
-        <BackButton
-          destination={t('setup.title')}
-          onClick={() =>
-            navigate({ to: '/mixing', search: { view: 'settings' } })
+      <PageShellContext.Provider value={shell}>
+        <SettingsSubpage
+          title={t(`setup.sections.${entry.key}`)}
+          description={t(entry.descriptionKey)}
+          descriptionActions={
+            headerActions && <div ref={setSlot} className="contents" />
           }
-          testId="mixing-setup-back"
-          className="-ml-2"
-        />
-      </div>
-      <SettingsSubpage
-        title={t(`setup.sections.${entry.key}`)}
-        description={t(entry.descriptionKey)}
-        descriptionActions={
-          headerActions && <div ref={setSlot} className="contents" />
-        }
-        testId={`mixing-setup-${entry.key}`}
-      >
-        {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
-          <MixingNotice testId="mixing-setup-locked">
-            {t('notice.setupLocked')}
-          </MixingNotice>
-        )}
-        <SetupActionsSlot.Provider value={headerActions ? slot : undefined}>
-          <Panel />
-        </SetupActionsSlot.Provider>
-      </SettingsSubpage>
+          testId={`mixing-setup-${entry.key}`}
+        >
+          {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
+            <MixingNotice testId="mixing-setup-locked">
+              {t('notice.setupLocked')}
+            </MixingNotice>
+          )}
+          <SetupActionsSlot.Provider value={headerActions ? slot : undefined}>
+            <Panel />
+          </SetupActionsSlot.Provider>
+        </SettingsSubpage>
+      </PageShellContext.Provider>
     </SettingsShell>
   )
 }

@@ -49,6 +49,8 @@
   },
   "toolbar": {
     "importSelected": "Import selected ({{count}})",
+    "import": "Import",
+    "apply": "Apply",
     "importAll_one": "Import {{count}} song",
     "importAll_other": "Import all {{count}} songs",
     "applySelected": "Apply selection ({{count}})"

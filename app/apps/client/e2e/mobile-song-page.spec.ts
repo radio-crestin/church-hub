@@ -91,20 +91,21 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'page',
       )
-      // One line: the menu, Back, the title, then the actions as 44px icons,
-      // Edit a filled square with its word spoken.
+      // One line: Back, the title, then the actions as 44px icons, Edit a
+      // filled 40px square (44px to a finger: phone-top-bar.spec.ts) with its
+      // word spoken.
       const titleBox = await page.getByTestId('page-title').boundingBox()
       const titleMiddle = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
       for (const id of [
-        'phone-menu-button',
         'song-back',
         'song-bookmark-toggle',
         'song-actions-menu',
         'song-edit',
       ]) {
         const box = await page.getByTestId(id).boundingBox()
-        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
-        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        const size = id === 'song-edit' ? 40 : 44
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(size)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(size)
         expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(
           phone.width,
         )
@@ -244,10 +245,8 @@ test.describe('A song on a phone', () => {
 
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-      // Nothing live: the bar stays, its screen empty.
-      await expect(
-        page.getByTestId('song-phone-live-thumbnail'),
-      ).toHaveAttribute('data-live', 'false')
+      // Nothing live: no bar (CH-393).
+      await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
     })
   }
 

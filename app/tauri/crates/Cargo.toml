@@ -7,6 +7,8 @@
 #   externalBin like the sidecar, run by the server (docs/audio-process.md).
 # - room-acoustics: the room acoustics maths (predictions from the room model,
 #   analysis of measurements), JSON in and JSON out, served by church-hub-audio.
+# - system-volume: the computer's own volume (Windows), which the app's music
+#   player follows; linked into the app itself, not into church-hub-audio.
 # - hostfx: the Host FX engine, church-hub-audio's `fx` module.
 # - plugin-protocol: the protocol hostfx shares with the plug-in host.
 # - plugin-host: church-hub-plugin-host, one user plug-in per process, and
@@ -18,6 +20,7 @@ members = [
     "church-hub-audio",
     "room-acoustics",
     "hostfx",
+    "system-volume",
     "plugin-protocol",
     "plugin-host",
     "plugin-host/test-plugins/*",

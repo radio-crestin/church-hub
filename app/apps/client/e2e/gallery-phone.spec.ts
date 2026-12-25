@@ -210,13 +210,22 @@ test.describe('The gallery on a phone', () => {
 
     expect(await stopWatching()).toBeLessThan(PC_ANSWERS_MS)
 
-    // Stop and Show in the phone's bottom bar, with the same video.
+    // Stop in the phone's bottom bar; the bar then has no Show, as it can't
+    // say of what (CH-393). The same video goes back on from the gallery.
     await app.getByTestId('gallery-preview-close').click()
     await app.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => liveMediaId(request)).toBeNull()
     await app.goto('/present')
-    await app.getByTestId('control-room-phone-project').click()
+    await expect(app.getByTestId('control-room-live')).toHaveAttribute(
+      'data-live',
+      'false',
+    )
+    await expect(app.getByTestId('control-room-phone-controls')).toHaveCount(0)
+    await app.goto('/gallery')
+    await show.click()
     await expect.poll(() => liveMediaId(request)).toBe(video.id)
+    await app.goto('/present')
+    await expect(app.getByTestId('control-room-phone-hide')).toBeVisible()
     await phone.close()
   })
 

@@ -18,7 +18,14 @@ interface SliderProps {
   testId?: string
   /** What a screen reader says for the value, e.g. "160 words a minute". */
   ariaValueText?: string
+  /** `touch`: a thick track with a handle a thumb can grab, filled so far. */
+  size?: 'default' | 'touch'
 }
+
+/** The `touch` handle, 28px, as WebKit and Firefox each name it. */
+const TOUCH_HANDLE =
+  'touch-pan-y [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-primary [&::-moz-range-thumb]:h-7 [&::-moz-range-thumb]:w-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary'
+const TOUCH_HANDLE_REM = 1.75
 
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(
   (
@@ -36,6 +43,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       label,
       testId,
       ariaValueText,
+      size = 'default',
     },
     ref,
   ) => {
@@ -60,13 +68,30 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       else onValueCommit?.([next])
     }
 
+    const isTouch = size === 'touch'
+    const filled = max > min ? (value[0] - min) / (max - min) : 0
+
     return (
       <div
         className={`flex items-center ${showValue ? 'gap-3' : ''} ${className}`}
       >
         {/* The track is drawn behind the input, which is a finger tall on
             a touch screen so a tap beside the thin track still moves it. */}
-        <div className="relative flex w-full items-center touch:h-11 before:absolute before:inset-x-0 before:top-1/2 before:h-1.5 before:-translate-y-1/2 before:rounded-lg before:bg-field">
+        <div
+          className={`relative flex w-full items-center touch:h-11 before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:rounded-lg before:bg-field ${
+            isTouch ? 'h-11 before:h-2.5' : 'before:h-1.5'
+          }`}
+        >
+          {isTouch && (
+            // Up to the middle of the handle, which stays inside the track.
+            <div
+              aria-hidden="true"
+              className="absolute left-0 h-2.5 rounded-lg bg-primary"
+              style={{
+                width: `calc(${filled * 100}% + ${(0.5 - filled) * TOUCH_HANDLE_REM}rem)`,
+              }}
+            />
+          )}
           <input
             ref={ref}
             type="range"
@@ -85,7 +110,11 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
             max={max}
             step={step}
             disabled={disabled}
-            className="relative w-full h-1.5 touch:h-11 bg-transparent rounded-lg appearance-none cursor-pointer accent-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`relative w-full bg-transparent rounded-lg appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              isTouch
+                ? `h-11 ${TOUCH_HANDLE}`
+                : 'h-1.5 touch:h-11 accent-primary'
+            }`}
           />
         </div>
         {showValue && (

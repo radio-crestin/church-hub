@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +8,7 @@ import {
   type WorkspaceLayout,
   type WorkspacePanel,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
@@ -25,6 +27,7 @@ import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { InfoLine } from './workspace/InfoLine'
+import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
@@ -155,6 +158,13 @@ function MixingWorkspace({
     workspaceRef,
   } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
+  const isPhone = useIsPhone()
+  const { part } = useSearch({ from: '/mixing/' })
+  // An open section of Setup or Routing & FX is a page inside this one: on a
+  // phone the top bar is its own, with the way back.
+  const sectionHasHeader =
+    tab === 'view' &&
+    ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
   // The control bar's places for the view's own controls (ControlBarPortal)
   const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
@@ -306,7 +316,19 @@ function MixingWorkspace({
   return (
     <ControlBarSlotContext.Provider value={barSlots}>
       <Page testId="mixing-page">
-        <h1 className="sr-only">{t('title')}</h1>
+        {!isPhone ? (
+          <h1 className="sr-only">{t('title')}</h1>
+        ) : (
+          !sectionHasHeader && (
+            <MixingPhoneHeader
+              view={view}
+              layout={layout}
+              onTogglePane={toggle}
+              onAddMixer={() => openSetup()}
+              history={history}
+            />
+          )
+        )}
         <ControlBar
           view={view}
           onView={onView}

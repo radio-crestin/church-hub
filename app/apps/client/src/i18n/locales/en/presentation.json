@@ -330,7 +330,9 @@
       "disconnected": "{{name}} (not connected)",
       "identify": "Identify",
       "identifyTooltip": "Shows a number on each monitor so you can tell them apart.",
-      "description": "The projector or TV this screen opens on."
+      "description": "The projector or TV this screen opens on. Tick several to show it on all.",
+      "several_one": "{{count}} monitor",
+      "several_other": "{{count}} monitors"
     },
     "sections": {
       "position": "Position",
@@ -409,7 +411,6 @@
     "prev": "Previous",
     "next": "Next",
     "clear": "Clear slide",
-    "show": "Show",
     "hide": "Hide",
     "screenHidden": "Screen is hidden",
     "screenDisplayed": "Screen is visible",
@@ -578,11 +579,6 @@
       "error": "Couldn’t update the theme. Try again."
     },
     "screen": {
-      "description": "Choose a theme for all slides on this screen.",
-      "follows": {
-        "label": "Use presentation themes",
-        "description": "If a presentation has its own theme, this screen uses it."
-      },
       "scenes": {
         "title": "Themes by OBS scene",
         "description": "Use a different theme while an OBS scene is live.",
