@@ -795,6 +795,12 @@
         "open": "Deschide {{site}}",
         "openInTab": "Deschide într-o filă nouă"
       },
+      "phonePage": {
+        "title": "{{page}} se deschide în browser",
+        "hint": "Site-ul nu se poate afișa în alte aplicații. Folosește browserul telefonului.",
+        "unreachable": "{{page}} nu s-a putut deschide",
+        "unreachableHint": "Verifică internetul și adresa paginii, apoi încearcă din nou."
+      },
       "notWebPage": "Pagina nu s-a putut deschide. Folosește o adresă web (https://…)."
     },
     "phones": {
