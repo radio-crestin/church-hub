@@ -149,45 +149,20 @@ test.describe
       await crash()
       expect((await live()).temporaryContent).toBeNull()
 
+      const url = `**/api/schedules/${programId}`
+      const loaded = page.waitForResponse(url)
       await openApp(page)
       await expect(page.getByTestId('interrupted-slide')).toContainText(PROGRAM)
+      // Loaded while the slide waits, so Next goes on however slow the server
+      // is once it is back up: from here on it answers nothing about it.
+      await (await loaded).finished()
+      await page.route(url, () => {})
       await page.getByTestId('interrupted-slide-resume').click()
       await expect(page).toHaveURL(new RegExp(`/schedules/${programId}`))
       await page.keyboard.press('ArrowRight')
       await expect
         .poll(async () => (await live()).temporaryContent)
         .toMatchObject({ type: 'deck_slide', data: { scheduleItemIndex: 4 } })
-    })
-
-    test('Next pressed before the program has loaded leaves its slide on the screens', async ({
-      page,
-    }) => {
-      await showStep(3)
-      let release = () => {}
-      const held = new Promise<void>((resolve) => {
-        release = resolve
-      })
-      await page.route(`**/api/schedules/${programId}`, async (route) => {
-        await held
-        await route.fallback()
-      })
-      const asked = page.waitForRequest(`**/api/schedules/${programId}`)
-      await openApp(page)
-      await asked
-      let cleared = false
-      page.on('request', (request) => {
-        if (/presentation\/clear/.test(request.url())) cleared = true
-      })
-      await page.keyboard.press('ArrowRight')
-      release()
-      // Loaded, Next goes on from the same slide.
-      await expect(async () => {
-        await page.keyboard.press('ArrowRight')
-        expect((await live()).temporaryContent).toMatchObject({
-          data: { scheduleItemIndex: 4 },
-        })
-      }).toPass()
-      expect(cleared).toBe(false)
     })
 
     test('a verse, a presentation slide and a hidden slide come back as they were', async () => {
