@@ -12,6 +12,7 @@ import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
 import { openSealed, SEALED } from './helpers/sealed-secrets'
+import { clearNotifications } from './helpers/song-folder-source'
 import { SyncService } from './helpers/sync-service'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { TEST_DB_PATH } from '../playwright.config'
@@ -116,6 +117,7 @@ test.describe
     })
 
     test.afterAll(async ({ request }) => {
+      await clearNotifications(request)
       await request.delete('/api/sync/cloud')
       await request.post('/api/sync/cloud/owner/sign-out')
       await request.put('/api/backup/config', {
