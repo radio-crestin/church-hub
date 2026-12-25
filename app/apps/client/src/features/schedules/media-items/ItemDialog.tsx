@@ -44,6 +44,7 @@ export function ItemDialog({
   return (
     <dialog
       ref={dialogRef}
+      aria-label={title}
       data-testid={testId}
       onCancel={(e) => {
         e.preventDefault()
@@ -85,7 +86,7 @@ export function ItemDialog({
             data-testid={`${testId}-save`}
             onClick={onSave}
             disabled={!canSave || isSaving}
-            className="flex items-center gap-2 h-9 px-4 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 h-9 px-4 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {isSaving ? (
               <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />

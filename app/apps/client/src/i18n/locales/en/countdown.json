@@ -86,7 +86,6 @@
     "plusLabel": "One minute more",
     "change": "Change",
     "stop": "Stop",
-    "onlyNow": "This changes only the countdown on the screens now. The presentation keeps its own.",
-    "failed": "The countdown could not be changed. Try again."
+    "onlyNow": "This changes only the countdown on the screens now. The presentation keeps its own."
   }
 }

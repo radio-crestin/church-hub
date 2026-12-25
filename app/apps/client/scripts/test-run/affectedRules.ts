@@ -195,6 +195,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
   },
+  // The countdown before the service, in presentations that run by themselves.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/countdown|server\/src\/(service\/(countdown|schedule-automation)|routes\/countdown))/,
+    specs: /^(countdown|start-on-days|presentation-automation)\./,
+    addsToNames: true,
+  },
   // The presentation page's specs are named after programs, not schedules.
   {
     files:

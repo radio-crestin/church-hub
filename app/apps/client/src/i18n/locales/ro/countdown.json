@@ -87,7 +87,6 @@
     "plusLabel": "Un minut în plus",
     "change": "Modifică",
     "stop": "Oprește",
-    "onlyNow": "Se schimbă doar numărătoarea de acum de pe ecrane. Prezentarea o păstrează pe a ei.",
-    "failed": "Numărătoarea nu s-a putut modifica. Încearcă din nou."
+    "onlyNow": "Se schimbă doar numărătoarea de acum de pe ecrane. Prezentarea o păstrează pe a ei."
   }
 }
