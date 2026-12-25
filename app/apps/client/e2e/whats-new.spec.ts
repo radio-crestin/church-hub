@@ -74,10 +74,11 @@ async function startVersion(version: string, { online = true } = {}) {
     CHURCH_HUB_RELEASE_DOWNLOADS_URL: online
       ? `${downloads.endpoint}/releases`
       : 'http://127.0.0.1:9',
-    // Nothing of the cloud, whose offer has its own spec.
     CHURCH_HUB_BACKEND_URL: downloads.endpoint,
   })
   api = await server.adminRequest({ showsUpdate: true })
+  // Answered: the cloud's sign-in, which comes first, has its own spec.
+  await api.delete('/api/after-update/cloud-backup')
   for (const language of ['en', 'ro']) {
     const file = `/releases/v${version}/whats-new-${language}`
     downloads.objects.set(`${file}.mp4`, VIDEO)

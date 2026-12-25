@@ -1152,7 +1152,6 @@
         "offer": {
           "title": "Păstrează datele bisericii în siguranță",
           "body": "Conectează-te cu Google și Church Hub face gratuit, în fiecare zi, o copie în cloud a cântărilor, programelor și setărilor. Dacă se strică acest calculator, le recuperezi pe toate.",
-          "signIn": "Conectează-te cu Google",
           "notNow": "Nu acum"
         },
         "off": {
@@ -1636,6 +1635,7 @@
         "label": "Fereastra",
         "isOpen": "Acum e deschisă",
         "isClosed": "Acum e închisă",
+        "isWaiting": "Se deschide când monitorul e conectat",
         "open": "Deschide fereastra",
         "close": "Închide fereastra"
       },

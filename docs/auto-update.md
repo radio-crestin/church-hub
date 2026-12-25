@@ -52,7 +52,9 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    from the version's GitHub release: `church-hub-notes` in its body, and
    `whats-new-{en,ro}.mp4` with their `.jpg` pictures in its files, which the
    server passes on (`GET /api/whats-new/<version>/<file>`) and which load
-   only when someone plays them.
+   only when someone plays them. An administrator whose church has
+   no cloud backups is first asked to sign in to them, in a window of its
+   own; "What's new" opens once that is answered.
 
 ## An Intel build on an Apple Silicon Mac
 

@@ -333,7 +333,10 @@
       "disconnected": "{{name}} (neconectat)",
       "identify": "Identifică",
       "identifyTooltip": "Afișează un număr pe fiecare monitor, ca să le deosebești.",
-      "description": "Proiectorul sau televizorul pe care se deschide acest ecran."
+      "description": "Proiectorul sau televizorul pe care se deschide acest ecran. Bifează mai multe ca să apară pe toate.",
+      "several_one": "{{count}} monitor",
+      "several_few": "{{count}} monitoare",
+      "several_other": "{{count}} de monitoare"
     },
     "sections": {
       "position": "Poziție",

@@ -17,8 +17,6 @@ interface PhoneSlideControlsProps {
   canPrev: boolean
   canNext: boolean
   isNavigating: boolean
-  /** What this page shows is on the screens: the hide button hides it. */
-  isLive: boolean
   onHide: () => void
   isHiding: boolean
   /** A staged slide (the song's Preview mode) waits: the hide button shows it. */
@@ -30,14 +28,13 @@ interface PhoneSlideControlsProps {
    * control room's do, in place of `onPrev` / `onNext`.
    */
   movesLive?: boolean
-  /** With nothing on the screens: the screen alone, no buttons beside it. */
-  onlyWhileLive?: boolean
 }
 
 /**
  * A page's own hide (or show what waits), previous and next at the bottom of
  * a phone screen, in the shared live row (PhoneLiveBar), after the screen
- * and what is live. None for who may not present: the live strip shows what
+ * and what is live; gone while the screens show nothing and nothing waits.
+ * None for who may not present: the live strip shows what
  * is up for them.
  */
 export function PhoneSlideControls({
@@ -47,13 +44,11 @@ export function PhoneSlideControls({
   canPrev,
   canNext,
   isNavigating,
-  isLive,
   onHide,
   isHiding,
   project,
   keepsTabBar = false,
   movesLive = false,
-  onlyWhileLive = false,
 }: PhoneSlideControlsProps) {
   const canPresent = useCanPresent()
   const live = useMoveWhatIsLive()
@@ -64,22 +59,15 @@ export function PhoneSlideControls({
       <PhoneLiveBar
         containerTestId={`${testId}-controls`}
         testId={testId}
-        controls={
-          onlyWhileLive && !isLive
-            ? undefined
-            : {
-                prev: movesLive
-                  ? { go: live.goPrev, can: true, busy: live.isMoving }
-                  : { go: onPrev, can: canPrev, busy: isNavigating },
-                next: movesLive
-                  ? { go: live.goNext, can: true, busy: live.isMoving }
-                  : { go: onNext, can: canNext, busy: isNavigating },
-                visibility: {
-                  hide: { onClick: onHide, can: isLive, busy: isHiding },
-                  project,
-                },
-              }
-        }
+        controls={{
+          prev: movesLive
+            ? { go: live.goPrev, can: true, busy: live.isMoving }
+            : { go: onPrev, can: canPrev, busy: isNavigating },
+          next: movesLive
+            ? { go: live.goNext, can: true, busy: live.isMoving }
+            : { go: onNext, can: canNext, busy: isNavigating },
+          visibility: { hide: { onClick: onHide, busy: isHiding }, project },
+        }}
       />
     </PhoneBottomBar>
   )

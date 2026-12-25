@@ -1261,14 +1261,13 @@ export function SchedulePresenter({
           testId="schedule-phone"
           keepsTabBar
           // Something else on the screens: previous and next move it, as in
-          // the control room. Nothing live: next starts this program.
+          // the control room.
           movesLive={isLive && currentFlatIndex < 0}
           onPrev={handlePrevSlide}
           onNext={handleNextSlide}
           canPrev={canNavigatePrev}
-          canNext={canNavigateNext || currentFlatIndex < 0}
+          canNext={canNavigateNext}
           isNavigating={false}
-          isLive={isLive}
           onHide={() => clearTemporary.mutate()}
           isHiding={clearTemporary.isPending}
         />

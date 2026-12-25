@@ -330,7 +330,9 @@
       "disconnected": "{{name}} (not connected)",
       "identify": "Identify",
       "identifyTooltip": "Shows a number on each monitor so you can tell them apart.",
-      "description": "The projector or TV this screen opens on."
+      "description": "The projector or TV this screen opens on. Tick several to show it on all.",
+      "several_one": "{{count}} monitor",
+      "several_other": "{{count}} monitors"
     },
     "sections": {
       "position": "Position",

@@ -28,7 +28,10 @@ async function lastReadSearch() {
 /** Puts the Bible's search or book list behind the chapter being reopened. */
 export function reopeningState(): HistoryState {
   const q = getBibleLastVisited()?.searchQuery
-  return { searchBehind: { to: '/bible', search: q ? { q } : {} } }
+  return {
+    searchBehind: { to: '/bible', search: q ? { q } : {} },
+    isReopened: true,
+  }
 }
 
 /**
