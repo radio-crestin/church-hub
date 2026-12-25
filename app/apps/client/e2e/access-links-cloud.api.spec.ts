@@ -1,5 +1,7 @@
+import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { SyncService } from './helpers/sync-service'
 
@@ -155,5 +157,51 @@ test.describe
       const answer = await asked.text()
       expect(answer).toContain('http')
       expect(answer).not.toContain(pathSecret)
+    })
+
+    test('an update that hasn’t reached the cloud yet lists no link rather than one with the church’s secret path', async () => {
+      const pc = new ExtraServer()
+      const env = { CHURCH_HUB_SYNC_URL: service.url }
+      try {
+        await pc.start(env)
+        let api = await pc.adminRequest()
+        const connected = await api.post('/api/sync/cloud', {
+          data: { serviceUrl: service.url },
+        })
+        const { data } = await connected.json()
+        const secret = data.readUrl.split(`${data.churchId}-`)[1]
+        const user = await api.post('/api/users', {
+          data: { name: 'Ana', permissions: ['songs.view'] },
+        })
+        const made = await api.post('/api/access-links', {
+          data: {
+            userId: (await user.json()).data.user.id,
+            name: 'Before the update',
+          },
+        })
+        const link = (await made.json()).data as AccessLink
+        await api.dispose()
+
+        // As an older version leaves it: no address kept, and no cloud now.
+        await pc.stop()
+        const db = new DatabaseSync(pc.databasePath)
+        db.exec('UPDATE cloud_sync SET church_address = NULL')
+        db.close()
+        await service.dispose()
+        await pc.start(env)
+        api = await pc.adminRequest()
+        expect(JSON.stringify(await listLinks(api))).not.toContain(secret)
+
+        // Back in the cloud, the same link is there to copy again.
+        await service.start(s3.endpoint)
+        await expect
+          .poll(async () => (await listLinks(api)).map((one) => one.url), {
+            timeout: 90_000,
+          })
+          .toEqual([link.url])
+        await api.dispose()
+      } finally {
+        await pc.dispose()
+      }
     })
   })
