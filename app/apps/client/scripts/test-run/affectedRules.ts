@@ -73,6 +73,20 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // Two devices' edits of one song or program, joined.
+  {
+    files:
+      /^app\/apps\/(server\/src\/(service\/sync\/(join-edits|mergeLibraries|applyRemoteChanges)|routes\/other-versions)|client\/src\/features\/sync\/other-versions)/,
+    specs: /^(joined-edits|phone-without-pc|sync|cloud-sync)\./,
+    addsToNames: true,
+  },
+  // The phone app joined by an invite, with the church computer off and on.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/(phone-(join|accounts|start)|app-runtime|public-app)|server\/src\/service\/cloud-bibles)\//,
+    specs: /^(phone-without-pc|phone-accounts|app-join-by-invite)\./,
+    addsToNames: true,
+  },
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
@@ -154,7 +168,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
-    specs: /web-app-|instant-pages/,
+    specs: /web-app-|instant-pages|phone-without-pc/,
   },
   { files: /^app\/apps\/landing\//, specs: /landing-/ },
   {

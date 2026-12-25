@@ -15,3 +15,6 @@ export const CURRENT_BACKEND_URL = (
  * names no service (`s`); one through any other names it.
  */
 export const HUB_BACKEND_URL = 'https://hub.radiocrestin.ro/api'
+
+/** Church Hub's public web app: where a link made on a phone opens. */
+export const HUB_URL = HUB_BACKEND_URL.replace(/\/api$/, '')

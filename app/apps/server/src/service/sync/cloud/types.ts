@@ -18,6 +18,11 @@ export interface Head {
    * service): a server behind the snapshot reads those after its seq.
    */
   history?: ObjectRef[]
+  /**
+   * What this device's user may read, by name (a device other than the
+   * PC): another name than last time, and the library is read again whole.
+   */
+  view?: string
 }
 
 export interface PublishedChange {

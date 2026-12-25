@@ -24,6 +24,7 @@ export type SyncChangeKind =
   | 'updated'
   | 'removed'
   | 'conflict'
+  | 'two_versions'
   | 'rejected'
 
 /** Another PC holds this church's token (a backup restored there). */

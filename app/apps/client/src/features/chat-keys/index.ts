@@ -1,5 +1,6 @@
 export { ChatKeySync } from './components/ChatKeySync'
 export { CHAT_KEYS_QUERY_KEY } from './constants'
+export { useChatKeysOfPc } from './hooks/useChatKeysOfPc'
 export { usePairingChatKeys } from './hooks/usePairingChatKeys'
 export { readDeviceChatKeys } from './service/readDeviceChatKeys'
 export { stashChatKeysOfLink } from './service/stashChatKeysOfLink'

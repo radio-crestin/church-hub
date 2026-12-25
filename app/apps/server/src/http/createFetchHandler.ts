@@ -60,6 +60,7 @@ import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handleObsSyncPageRoute } from '../routes/obs-sync-page'
+import { handleOtherVersionsRoutes } from '../routes/other-versions'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
 import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
@@ -377,6 +378,7 @@ import {
   signOutUserDevices,
   upsertSyncConfig,
 } from '../service/sync'
+import { keptVersionsOf } from '../service/sync/join-edits'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
 import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
@@ -3091,9 +3093,15 @@ export function createFetchHandler(): (
       prepareScheduleMidi(schedule.items)
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: schedule }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: {
+              ...schedule,
+              otherVersions: keptVersionsOf('schedule', id),
+            },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -4940,9 +4948,12 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: song }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: { ...song, otherVersions: keptVersionsOf('song', id) },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -7838,6 +7849,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (songHistoryResponse) return songHistoryResponse
+
+    // The versions kept of a song or program two devices changed
+    const otherVersionsResponse = await handleOtherVersionsRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (otherVersionsResponse) return otherVersionsResponse
 
     // Each user's own chord versions of a song, and their picks
     const chordVersionResponse = await handleChordVersionRoutes(

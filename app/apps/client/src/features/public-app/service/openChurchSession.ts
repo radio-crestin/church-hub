@@ -1,17 +1,13 @@
-import { forgetChurchDatabase } from '~/features/browser-server'
-import { deleteDeviceChatKeys } from '~/features/chat-keys/service/deleteDeviceChatKeys'
 import { createLogger } from '~/utils/logger'
 import {
   type ChurchBinding,
-  clearLeftChurchId,
   getChurchBinding,
-  getLeftChurchIds,
-  listChurchBindings,
   noteChurchRemoved,
   takeChurchRemoved,
   takeFreshBinding,
 } from './churchBinding'
 import { DeviceRefusedError } from './fetchReadUrl'
+import { forgetLeftChurches } from './forgetLeftChurches'
 import { joinChurch } from './joinChurch'
 import { requestedChurch } from './pageChurch'
 import { parseJoinLink } from './parseJoinLink'
@@ -105,19 +101,4 @@ export async function openChurchSession(): Promise<ChurchSession> {
   await forgetLeftChurches()
   if (binding) return { kind: 'joined', binding }
   return saved || removedMeanwhile ? { kind: 'removed' } : { kind: 'notJoined' }
-}
-
-/** Churches this device left or was removed from (and didn't join again): nothing of them stays, its chat keys neither. */
-async function forgetLeftChurches() {
-  const kept = new Set(listChurchBindings().map((binding) => binding.churchId))
-  for (const churchId of getLeftChurchIds()) {
-    if (!kept.has(churchId)) {
-      await deleteDeviceChatKeys(churchId).catch((error) =>
-        logger.warn('Could not delete a left church’s chat keys', error),
-      )
-    }
-    if (kept.has(churchId) || (await forgetChurchDatabase(churchId))) {
-      clearLeftChurchId(churchId)
-    }
-  }
 }

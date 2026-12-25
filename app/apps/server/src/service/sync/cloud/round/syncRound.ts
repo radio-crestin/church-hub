@@ -12,7 +12,13 @@ import { countPendingChanges } from '../../countPendingChanges'
 import { getChangeAuthors } from '../../getChangeAuthors'
 import { getLatestPendingSeq } from '../../getLatestPendingSeq'
 import { getPendingKeys } from '../../getPendingKeys'
-import { mergeLibraries } from '../../mergeLibraries'
+import {
+  editedSinceDeletedHere,
+  getEditBases,
+  isJoinable,
+  settleEditBases,
+} from '../../join-edits'
+import { dirtyKey, mergeLibraries } from '../../mergeLibraries'
 import { serializeLibrary } from '../../serializeLibrary'
 import { getSyncState } from '../../syncStateStore'
 import { buildPushChanges } from '../buildPushChanges'
@@ -22,7 +28,12 @@ import { fetchRemoteChanges } from '../fetchRemoteChanges'
 import { keysToMerge } from '../keysToMerge'
 import { pushChanges } from '../pushChanges'
 import { rollBackRejected } from '../rollBackRejected'
-import { getSyncVersions, setSyncVersions } from '../syncVersionsStore'
+import {
+  forgetSyncVersions,
+  getSyncVersions,
+  setSyncVersions,
+} from '../syncVersionsStore'
+import { withdrawnRows } from '../withdrawnRows'
 
 const logger = createLogger('sync')
 
@@ -67,14 +78,16 @@ export async function syncRound(
 
   const remote = await fetchRemoteChanges(identity, { notice, limits })
   // A first read (the church's whole library, from its snapshot or every
-  // segment) is the device's own state of the church from now on.
-  const firstRead = identity.seq === 0
+  // segment) is the device's own state of the church from now on; so is all
+  // its user may read once their rights changed.
+  const isNewHere = identity.seq === 0
+  const firstRead = isNewHere || remote?.viewChanged === true
   // A church's whole library takes seconds to parse and apply on a phone:
   // the work waiting meanwhile (the page's requests, the live sync's
   // slides) runs before the local rows are read and merged with it. Never
   // after: an edit made between that read and the apply would be lost.
   if (remote && (firstRead || remote.fromSnapshot)) await yieldToRequests()
-  const joining = remote?.fromSnapshot === true && firstRead
+  const joining = remote?.fromSnapshot === true && isNewHere
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (joining && remote) {
@@ -117,37 +130,64 @@ export async function syncRound(
     remote?.library ?? null,
     dirtyKeys,
     cycleStartSeconds,
+    {
+      bases: getEditBases(),
+      editedRemotely: editedSinceDeletedHere(remote?.versions),
+    },
   )
   // A first read of the church: the rows new here are no news (no "added
   // on another device" for every song); an update or a conflict with this
   // server's own rows still is. What was read, its versions and where the
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
+  const withdrawn = remote?.viewChanged
+    ? withdrawnRows(remote.versions, dirtyKeys)
+    : []
+  const withdrawnKeys = withdrawn.map((op) => dirtyKey(op.entityType, op.uuid))
+  const readOps = firstRead
+    ? applyOps.map((op) =>
+        op.changeKind === 'added' ? { ...op, silent: true } : op,
+      )
+    : applyOps
   const apply = () =>
-    applyRemoteChanges(
-      firstRead
-        ? applyOps.map((op) =>
-            op.changeKind === 'added' ? { ...op, silent: true } : op,
-          )
-        : applyOps,
-      {
-        since: sentUpTo,
-        deleted: local.tombstones,
-        commit: () => {
-          if (!remote) return
-          setSyncVersions(remote.versions)
-          saveReadCursor(remote.seq, remote.headEtag)
-        },
-        onSongs,
+    applyRemoteChanges([...readOps, ...withdrawn], {
+      since: sentUpTo,
+      deleted: local.tombstones,
+      commit: () => {
+        if (!remote) return
+        setSyncVersions(remote.versions)
+        forgetSyncVersions(withdrawnKeys)
+        saveReadCursor({
+          seq: remote.seq,
+          headEtag: remote.headEtag,
+          readView: remote.view,
+        })
       },
-    )
-  const { appliedCount, reportedCount } =
+      // Nothing here stands on a church read for the first time.
+      mergeAgain: new Set(
+        remote && !isNewHere
+          ? [...remote.versions.keys()].filter(isJoinable).concat(withdrawnKeys)
+          : [],
+      ),
+      onSongs,
+    })
+  const { appliedCount, reportedCount, isOvertaken } =
     firstRead && applyOps.length > 0
       ? await applyFirstRead(apply)
       : await apply()
+  if (isOvertaken) {
+    logger.debug('A row was edited here as it was read: reading it again')
+    return {
+      outcome: 'conflict',
+      applied: appliedCount,
+      pushed: false,
+      reported: reportedCount,
+    }
+  }
   if (remote) {
     identity.seq = remote.seq
     identity.headEtag = remote.headEtag
+    identity.readView = remote.view
   }
 
   // Only edits and deletions made here go up: none (a device that only
@@ -199,6 +239,7 @@ export async function syncRound(
       `DELETE FROM sync_pending WHERE seq <= ?
          AND entity_type NOT IN (SELECT value FROM json_each(?))`,
     ).run(sentUpTo, JSON.stringify(heldBack))
+    settleEditBases(changes)
     db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
       cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
     )

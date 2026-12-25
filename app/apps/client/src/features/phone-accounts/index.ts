@@ -9,4 +9,7 @@ export {
   showConnectingActions,
 } from './service/showConnectingActions'
 export { signOutPhoneAccount } from './service/signOutPhoneAccount'
-export { takeStartScreenView } from './service/startOnStartScreen'
+export {
+  startOnStartScreen,
+  takeStartScreenView,
+} from './service/startOnStartScreen'

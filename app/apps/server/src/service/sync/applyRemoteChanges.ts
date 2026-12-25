@@ -1,9 +1,10 @@
 import { MAX_SLIDES_PER_SONG, MAX_SYNC_UPDATES } from './constants'
+import { setEditBase } from './join-edits/editBases'
 import { COLLECTION_BY_TYPE } from './libraryCollections'
 import { adoptByName } from './records/adoptByName'
 import { idByUuid } from './records/idByUuid'
-import { insertSongSlides } from './records/insertSongSlides'
-import { writeSchedulePlayback } from './records/writeSchedulePlayback'
+import { upsertLibrarySchedule } from './records/upsertLibrarySchedule'
+import { upsertLibrarySong } from './records/upsertLibrarySong'
 import type {
   ApplyOp,
   LibraryCategory,
@@ -13,19 +14,12 @@ import type {
   LibraryTombstone,
 } from './types'
 import { writeUntracked } from './writeUntracked'
-import type { SQLQueryBindings } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
 import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { inSlices, yieldToRequests } from '../../utils/requestPriority'
 import { chatMemberIds } from '../chat-keys/chatMemberIds'
 import { rotateChatKeyIfMemberLeft } from '../chat-keys/rotateChatKeyIfMemberLeft'
-import { nestingProblem } from '../schedules/nestingLimits'
-import {
-  type ResolvedLegacyBiblePassage,
-  resolveLegacyBiblePassage,
-} from '../schedules/resolveLegacyBiblePassage'
-import { scheduleContains } from '../schedules/scheduleContains'
 import {
   removeFromScheduleSearchIndex,
   updateScheduleSearchIndex,
@@ -69,86 +63,6 @@ function upsertGroup(group: LibraryGroup): number | null {
   return idByUuid('song_groups', group.uuid)
 }
 
-function upsertSong(song: LibrarySong): number | null {
-  const db = getRawDatabase()
-  const categoryId = song.categoryUuid
-    ? idByUuid('song_categories', song.categoryUuid)
-    : null
-  const groupId = song.groupUuid
-    ? idByUuid('song_groups', song.groupUuid)
-    : null
-
-  db.query(
-    `INSERT INTO songs (
-       uuid, title, category_id, song_group_id, source_filename, author,
-       copyright, ccli, tempo, time_signature, theme, alt_theme, hymn_number,
-       key_line, presentation_order, alternate_titles, presentation_count,
-       last_presented_at, last_manual_edit, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (uuid) DO UPDATE SET
-       title = excluded.title, category_id = excluded.category_id,
-       song_group_id = excluded.song_group_id,
-       source_filename = excluded.source_filename, author = excluded.author,
-       copyright = excluded.copyright, ccli = excluded.ccli,
-       tempo = excluded.tempo, time_signature = excluded.time_signature,
-       theme = excluded.theme, alt_theme = excluded.alt_theme,
-       hymn_number = excluded.hymn_number, key_line = excluded.key_line,
-       presentation_order = excluded.presentation_order,
-       alternate_titles = excluded.alternate_titles,
-       presentation_count = excluded.presentation_count,
-       last_presented_at = excluded.last_presented_at,
-       last_manual_edit = excluded.last_manual_edit,
-       updated_at = excluded.updated_at`,
-  ).run(
-    song.uuid,
-    song.title,
-    categoryId,
-    groupId,
-    song.sourceFilename,
-    song.author,
-    song.copyright,
-    song.ccli,
-    song.tempo,
-    song.timeSignature,
-    song.theme,
-    song.altTheme,
-    song.hymnNumber,
-    song.keyLine,
-    song.presentationOrder,
-    song.alternateTitles ?? null,
-    song.presentationCount,
-    song.lastPresentedAt,
-    song.lastManualEdit,
-    song.createdAt,
-    song.updatedAt,
-  )
-
-  const songId = idByUuid('songs', song.uuid)
-  if (songId === null) return null
-  if (song.background !== undefined) {
-    db.query('UPDATE songs SET background = ? WHERE id = ?').run(
-      song.background,
-      songId,
-    )
-  }
-
-  // Its tags, by uuid (tags are applied before songs); a library written
-  // before songs carried them leaves them as they are.
-  if (song.tagUuids) {
-    db.query('DELETE FROM song_tag_assignments WHERE song_id = ?').run(songId)
-    const assign = db.query(
-      `INSERT OR IGNORE INTO song_tag_assignments (song_id, tag_id)
-       SELECT ?, id FROM song_tags WHERE uuid = ?`,
-    )
-    for (const tagUuid of song.tagUuids) assign.run(songId, tagUuid)
-  }
-
-  // Slides are replaced wholesale — the aggregate's newer version won.
-  db.query('DELETE FROM song_slides WHERE song_id = ?').run(songId)
-  insertSongSlides(songId, song)
-  return songId
-}
-
 /** A song with more slides than any real one: logged, left out. */
 function tooManySlides(song: LibrarySong): boolean {
   if (song.slides.length <= MAX_SLIDES_PER_SONG) return false
@@ -158,187 +72,12 @@ function tooManySlides(song: LibrarySong): boolean {
   return true
 }
 
-function upsertSchedule(schedule: LibrarySchedule): number | null {
-  const db = getRawDatabase()
-  db.query(
-    `INSERT INTO schedules (uuid, title, description, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (uuid) DO UPDATE SET
-       title = excluded.title, description = excluded.description,
-       updated_at = excluded.updated_at`,
-  ).run(
-    schedule.uuid,
-    schedule.title,
-    schedule.description,
-    schedule.createdAt,
-    schedule.updatedAt,
-  )
-
-  const scheduleId = idByUuid('schedules', schedule.uuid)
-  if (scheduleId === null) return null
-  if (schedule.playback) writeSchedulePlayback(scheduleId, schedule.playback)
-
-  // Items (and their nested verses, via CASCADE) are replaced wholesale.
-  db.query('DELETE FROM schedule_items WHERE schedule_id = ?').run(scheduleId)
-
-  const insertItem = db.query<{ id: number }, SQLQueryBindings[]>(
-    `INSERT INTO schedule_items (
-       schedule_id, item_type, song_id, slide_type, slide_content,
-       bible_passage_reference, bible_passage_translation, obs_scene_name,
-       item_config, child_schedule_id, advance_seconds, is_sung, sung_at,
-       sort_order, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-  )
-  const insertVerse = db.query(
-    `INSERT INTO schedule_bible_passage_verses (schedule_item_id, verse_id, reference, text, sort_order)
-     VALUES (?, ?, ?, ?, ?)`,
-  )
-  const insertVt = db.query(
-    `INSERT INTO schedule_versete_tineri_entries (
-       schedule_item_id, person_name, translation_id, book_code, book_name,
-       reference, text, start_chapter, start_verse, end_chapter, end_verse, sort_order
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-  const verseExists = db.query<{ id: number }, [number]>(
-    'SELECT id FROM bible_verses WHERE id = ?',
-  )
-
-  for (const item of schedule.items) {
-    // A presentation it plays that this device doesn't have yet is left out:
-    // an item playing nothing has nothing to show.
-    const childScheduleId = item.childScheduleUuid
-      ? idByUuid('schedules', item.childScheduleUuid)
-      : null
-    if (item.itemType === 'schedule' && childScheduleId === null) {
-      logger.warning(
-        `Schedule "${schedule.title}": presentation ${item.childScheduleUuid ?? '?'} missing locally, item left out`,
-      )
-      continue
-    }
-    // Held to the same rules as one added here: no loop, within the limits.
-    const nestingIssue =
-      childScheduleId === null
-        ? null
-        : scheduleContains(childScheduleId, scheduleId)
-          ? 'it would make a loop'
-          : nestingProblem(scheduleId, childScheduleId)
-    if (nestingIssue) {
-      logger.warning(
-        `Schedule "${schedule.title}": presentation ${item.childScheduleUuid ?? '?'} left out: ${nestingIssue}`,
-      )
-      continue
-    }
-    const songId = item.songUuid ? idByUuid('songs', item.songUuid) : null
-    if (item.itemType === 'song' && item.songUuid && songId === null) {
-      logger.warning(
-        `Schedule "${schedule.title}": song ${item.songUuid} missing locally, keeping item without song link`,
-      )
-    }
-
-    // A remote library can still carry legacy `bible_passage` items. They are
-    // converted to the merged "Versete Biblice" shape on the way in, exactly as
-    // the database migration does. A passage that cannot be resolved against
-    // the local Bible is stored unchanged rather than mangled — the read paths
-    // still understand the old shape.
-    let itemType = item.itemType
-    let slideType = item.slideType
-    let mergedEntry: ResolvedLegacyBiblePassage | null = null
-    if (item.itemType === 'bible_passage') {
-      const resolution = resolveLegacyBiblePassage(db, {
-        reference: item.biblePassageReference,
-        translationAbbreviation: item.biblePassageTranslation,
-        verses: item.bibleVerses,
-      })
-      if (resolution.ok) {
-        itemType = 'slide'
-        slideType = 'versete_tineri'
-        mergedEntry = resolution.entry
-      } else {
-        logger.warning(
-          `Schedule "${schedule.title}": bible passage "${item.biblePassageReference ?? ''}" could not be merged (${resolution.reason}), keeping it as-is`,
-        )
-      }
-    }
-
-    const inserted = insertItem.get(
-      scheduleId,
-      itemType,
-      songId,
-      slideType,
-      item.slideContent,
-      mergedEntry ? null : item.biblePassageReference,
-      mergedEntry ? null : item.biblePassageTranslation,
-      item.obsSceneName,
-      item.itemConfig ?? null,
-      childScheduleId,
-      item.advanceSeconds ?? null,
-      item.isSung ?? 0,
-      item.sungAt ?? null,
-      item.sortOrder,
-      schedule.updatedAt,
-      schedule.updatedAt,
-    )
-    if (!inserted) continue
-
-    if (mergedEntry) {
-      insertVt.run(
-        inserted.id,
-        mergedEntry.personName,
-        mergedEntry.translationId,
-        mergedEntry.bookCode,
-        mergedEntry.bookName,
-        mergedEntry.reference,
-        mergedEntry.text,
-        mergedEntry.startChapter,
-        mergedEntry.startVerse,
-        mergedEntry.endChapter,
-        mergedEntry.endVerse,
-        0,
-      )
-    }
-
-    for (const verse of mergedEntry ? [] : item.bibleVerses) {
-      // The verse row references the local bible DB; skip verses whose id does
-      // not exist here (different bible data set) — reference/text are kept on
-      // matching installs, which is the overwhelmingly common case.
-      if (!verseExists.get(verse.verseId)) {
-        logger.warning(
-          `Schedule "${schedule.title}": bible verse ${verse.verseId} not in local bible, skipping`,
-        )
-        continue
-      }
-      insertVerse.run(
-        inserted.id,
-        verse.verseId,
-        verse.reference,
-        verse.text,
-        verse.sortOrder,
-      )
-    }
-    for (const entry of item.verseteTineri) {
-      insertVt.run(
-        inserted.id,
-        entry.personName ?? '',
-        entry.translationId,
-        entry.bookCode,
-        entry.bookName,
-        entry.reference,
-        entry.text,
-        entry.startChapter,
-        entry.startVerse,
-        entry.endChapter,
-        entry.endVerse,
-        entry.sortOrder,
-      )
-    }
-  }
-  return scheduleId
-}
-
 export interface ApplyResult {
   appliedCount: number
   /** Non-silent applied ops, for the WebSocket notification payload. */
   reportedCount: number
+  /** A row of `mergeAgain` was edited here meanwhile: `commit` didn't run. */
+  isOvertaken: boolean
 }
 
 export interface ApplyOptions {
@@ -354,6 +93,12 @@ export interface ApplyOptions {
    * rows.
    */
   commit?: () => void
+  /**
+   * The rows (`entityType:uuid`) whose remote change must meet the edits
+   * made here, not lose to them (join-edits): one edited after the merge,
+   * and so left out, has to be read and merged again.
+   */
+  mergeAgain?: ReadonlySet<string>
   /** Hears the songs each piece wrote or removed, once it is saved. */
   onSongs?: (songIds: number[]) => void
 }
@@ -393,12 +138,30 @@ function editedSince(since: number, deleted: LibraryTombstone[]): Set<string> {
  */
 export async function applyRemoteChanges(
   ops: ApplyOp[],
-  { since, deleted, commit = () => {}, onSongs }: ApplyOptions,
+  {
+    since,
+    deleted,
+    commit = () => {},
+    mergeAgain = new Set(),
+    onSongs,
+  }: ApplyOptions,
 ): Promise<ApplyResult> {
   const db = getRawDatabase()
+  const written = new Set<string>()
+  let isOvertaken = false
+  const commitUnlessOvertaken = () => {
+    isOvertaken =
+      mergeAgain.size > 0 &&
+      [...editedSince(since, deleted)].some(
+        (key) => mergeAgain.has(key) && !written.has(key),
+      )
+    if (!isOvertaken) commit()
+  }
   if (ops.length === 0) {
-    await saveInBackground(() => db.transaction(commit).immediate())
-    return { appliedCount: 0, reportedCount: 0 }
+    await saveInBackground(() =>
+      db.transaction(commitUnlessOvertaken).immediate(),
+    )
+    return { appliedCount: 0, reportedCount: 0, isOvertaken }
   }
 
   const chatMembers = ops.some(
@@ -443,10 +206,10 @@ export async function applyRemoteChanges(
           break
         case 'song':
           if (tooManySlides(op.data as LibrarySong)) return undefined
-          localId = upsertSong(op.data as LibrarySong)
+          localId = upsertLibrarySong(op.data as LibrarySong)
           break
         case 'schedule':
-          localId = upsertSchedule(op.data as LibrarySchedule)
+          localId = upsertLibrarySchedule(op.data as LibrarySchedule)
           if (localId !== null) updateScheduleSearchIndex(localId)
           break
         default:
@@ -459,10 +222,17 @@ export async function applyRemoteChanges(
       ).run(op.entityType, op.uuid)
     }
 
-    // Either way the local state now matches the merged file for this key.
-    db.query(
-      'DELETE FROM sync_pending WHERE entity_type = ? AND entity_uuid = ?',
-    ).run(op.entityType, op.uuid)
+    if (op.joinedOn) {
+      // This device's edits, still to send, now stand on the remote row.
+      setEditBase(op.entityType, op.joinedOn)
+    } else {
+      // The local state now matches the merged file for this key.
+      for (const table of ['sync_pending', 'sync_edit_bases']) {
+        db.query(
+          `DELETE FROM ${table} WHERE entity_type = ? AND entity_uuid = ?`,
+        ).run(op.entityType, op.uuid)
+      }
+    }
 
     if (!op.silent) {
       db.query(
@@ -498,6 +268,7 @@ export async function applyRemoteChanges(
       return
     }
     if (localId === undefined) return
+    written.add(pendingKey(op.entityType, op.uuid))
     if (op.entityType === 'song' && localId !== null) sliceSongs.push(localId)
     if (op.entityType === 'song_group' && op.data) {
       groupPrimaryFixups.push(op.data as LibraryGroup)
@@ -524,7 +295,7 @@ export async function applyRemoteChanges(
          SELECT id FROM sync_updates ORDER BY id DESC LIMIT ?
        )`,
     ).run(MAX_SYNC_UPDATES)
-    commit()
+    commitUnlessOvertaken()
   }
 
   let slices = 0
@@ -549,5 +320,5 @@ export async function applyRemoteChanges(
   }
 
   logger.info(`Applied ${appliedCount} remote change(s) from library sync`)
-  return { appliedCount, reportedCount }
+  return { appliedCount, reportedCount, isOvertaken }
 }

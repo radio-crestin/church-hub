@@ -2,7 +2,7 @@ import { Loader2, MonitorUp, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ScreenLinkModal } from '~/features/screen-links'
 import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
@@ -254,9 +254,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
               onExport={() => setExportScreen(selected)}
               onCopyUrl={() => handleCopyUrl(selected)}
               onShowElsewhere={() => setLinkScreen(selected)}
-              // The church PC shares screens: the web app has none to send.
+              // The church PC shares screens: nothing else has one to send.
               onShareLive={
-                isWebApp ? undefined : () => setShareScreen(selected)
+                hasPcTools() ? () => setShareScreen(selected) : undefined
               }
               onDuplicate={() => handleDuplicate(selected)}
               onDelete={() => handleDelete(selected)}
@@ -396,12 +396,12 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           screenName={linkScreen.name}
           onClose={() => setLinkScreen(null)}
           onShareLive={
-            isWebApp
-              ? undefined
-              : () => {
+            hasPcTools()
+              ? () => {
                   setLinkScreen(null)
                   setShareScreen(linkScreen)
                 }
+              : undefined
           }
         />
       )}

@@ -75,6 +75,7 @@ export async function updateCloudIdentity(
       CloudIdentity,
       | 'seq'
       | 'headEtag'
+      | 'readView'
       | 'readUrl'
       | 'ownerEmail'
       | 'deviceId'
@@ -83,6 +84,7 @@ export async function updateCloudIdentity(
       | 'churchCity'
       | 'churchCountry'
       | 'churchSlug'
+      | 'churchAddress'
     >
   >,
 ): Promise<void> {
@@ -97,16 +99,20 @@ export async function updateCloudIdentity(
 }
 
 /**
- * Where this server's reads of the bucket got to (its seq, and head.json's
- * version), synchronously: written in the transaction that applies what
+ * Where this server's reads of the bucket got to (its seq, head.json's
+ * version, and what its user may read of it), synchronously: written in the transaction that applies what
  * was read, so a server stopped midway never has a seq ahead of its rows.
  */
-export function saveReadCursor(seq: number, headEtag: string | null): void {
+export function saveReadCursor({
+  seq,
+  headEtag,
+  readView,
+}: Pick<CloudIdentity, 'seq' | 'headEtag' | 'readView'>): void {
   getRawDatabase()
     .query(
-      'UPDATE cloud_sync SET seq = ?, head_etag = ?, updated_at = unixepoch() WHERE id = 1',
+      'UPDATE cloud_sync SET seq = ?, head_etag = ?, read_view = ?, updated_at = unixepoch() WHERE id = 1',
     )
-    .run(seq, headEtag)
+    .run(seq, headEtag, readView)
 }
 
 /** Forgets the church (disconnecting), and the central versions with it. */

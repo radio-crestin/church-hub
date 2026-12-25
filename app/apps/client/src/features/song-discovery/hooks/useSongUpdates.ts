@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
@@ -33,9 +33,9 @@ export function useSongUpdates() {
   const query = useQuery<SongUpdatesState>({
     queryKey: SONG_UPDATES_QUERY_KEY,
     queryFn: getSongUpdates,
-    // The church PC checks the sources: the web app has no updates to read.
+    // The church PC checks the sources: without its app there are no updates.
     // Only who may run a check or a sync reads them (as the server says).
-    enabled: !isWebApp && hasPermission('songs.create'),
+    enabled: hasPcTools() && hasPermission('songs.create'),
     refetchInterval: (q) =>
       q.state.data?.running ? RUNNING_POLL_MS : IDLE_POLL_MS,
   })

@@ -54,6 +54,7 @@ import { useImportPptxItem } from '~/features/slides-deck/pptx-import/hooks/useI
 import { usePptxDropChoice } from '~/features/slides-deck/pptx-import/hooks/usePptxDropChoice'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { SongEditorModal, SongPickerModal } from '~/features/songs/components'
+import { OtherVersionNotice } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
@@ -1231,6 +1232,13 @@ export function SchedulePresenter({
             </>
           )
         }
+      />
+
+      <OtherVersionNotice
+        kind="schedules"
+        id={schedule.id}
+        versions={schedule.otherVersions}
+        canChoose={canEditProgram}
       />
 
       {/* Main Content - Two Panel Layout */}

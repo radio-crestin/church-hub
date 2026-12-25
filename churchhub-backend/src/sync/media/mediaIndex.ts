@@ -20,7 +20,7 @@ export interface DeletedMedia {
   purged?: true
 }
 
-/** A presigned upload not listed yet: counted against the church's storage. */
+/** A presigned upload handed out: counted against the church's storage until its URL expired. */
 export interface PendingUpload {
   size: number
   type: string
@@ -32,8 +32,8 @@ export interface PendingUpload {
  * `<prefix>/media/index.json`: the church's uploaded media, by id. Written
  * only by this service, compare-and-swap; readers read `media` (as before
  * version 2) and devices delete their copies of the `deleted` ids.
- * `pending`: uploads handed out and not listed yet, by hash, so an object
- * uploaded and never listed still counts, and goes once its URL expired.
+ * `pending`: uploads handed out, by hash, so an object uploaded and never
+ * listed still counts, and goes once its URL expired.
  */
 export interface MediaIndex {
   version: 2

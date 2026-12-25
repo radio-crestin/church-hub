@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -34,6 +34,8 @@ interface DeckEditorProps {
   initialDeck: SlideDeck
   /** The slide open first. */
   initialSlideIndex: number
+  /** Told which slide is open, by its place in the deck. */
+  onSlideOpen: (index: number) => void
   onBack: () => void
 }
 
@@ -50,6 +52,7 @@ export function DeckEditor({
   presentationTitle,
   initialDeck,
   initialSlideIndex,
+  onSlideOpen,
   onBack,
 }: DeckEditorProps) {
   const { t } = useTranslation('schedules')
@@ -85,6 +88,8 @@ export function DeckEditor({
 
   // A removed or undone slide leaves the first one open.
   const slide = deck.slides.find((s) => s.id === slideId) ?? deck.slides[0]
+  const slideIndex = slide ? deck.slides.indexOf(slide) : 0
+  useEffect(() => onSlideOpen(slideIndex), [slideIndex, onSlideOpen])
   const selected = slide?.elements.find((e) => e.id === selectedId)
   const preview = useDeckPreview(deck, slide)
 

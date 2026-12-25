@@ -884,6 +884,7 @@
         "add": "Add another account",
         "signOut": "Sign out of {{name}}",
         "viaCode": "QR code",
+        "unnamedChurch": "Your church",
         "viaInvite": "Invite",
         "connecting": "Connecting",
         "change": "Change account",
@@ -1542,6 +1543,7 @@
           "updated": "Updated",
           "removed": "Removed",
           "conflict": "Conflict",
+          "two_versions": "Two versions",
           "rejected": "Not allowed"
         },
         "entity": {

@@ -8,6 +8,7 @@ import {
 
 /** What the row says: the part still loading that the user waits for most. */
 function loadingText(loading: LibraryLoading) {
+  if (loading.isStuck) return 'libraryLoading.stuck'
   if (loading.church) return 'libraryLoading.church'
   if (loading.songs) return 'libraryLoading.songs'
   return 'libraryLoading.bible'

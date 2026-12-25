@@ -77,6 +77,12 @@ export interface Head {
    * know it read the snapshot, as before.
    */
   history?: ObjectRef[]
+  /**
+   * What the reading device may read (viewName), in a device's own head
+   * (rightsHead). Another one than last time: its rights changed, and it
+   * keeps only what the snapshot holds. Absent from the church PC's.
+   */
+  view?: string
 }
 
 export interface LibraryTombstone {

@@ -2,7 +2,6 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
 import { UserPermissions } from './UserPermissions'
 import type { Permission, RoleTemplate, UserWithPermissions } from '../types'
@@ -41,7 +40,7 @@ export function UserForm({
   const [email, setEmail] = useState(user?.email ?? '')
   const [showPassword, setShowPassword] = useState(false)
   // Login passwords stay on the church computer: they never sync.
-  const passwordsHere = !isWebApp || hasChurchPc()
+  const passwordsHere = hasChurchPc()
   const [removePassword, setRemovePassword] = useState(false)
   const [permissions, setPermissions] = useState<Permission[]>(
     user?.permissions ?? [],

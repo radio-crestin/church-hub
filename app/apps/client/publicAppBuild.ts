@@ -26,6 +26,18 @@ export const publicAppBase = process.env.VITE_PUBLIC_BASE || '/'
  * page), the bucket under `/cdn`.
  */
 const OTHER_SERVICES = /^\/(api|cdn)([/?]|$)/
+/**
+ * Where a church's files are read from: a device's own address on the
+ * backend (`/sync/read/<church>/<device>/<signature>/`), or the bucket's
+ * path of an older one (`/churches/<id>-<secret>/`). Whole addresses: on
+ * another origin Workbox takes a pattern only from its first character.
+ */
+const CHURCH_FILES = String.raw`^https?:\/\/[^?#]*\/(?:churches\/[^/]+|sync\/read\/[^/]+\/[^/]+\/[^/]+)\/`
+const churchFile = (name: string) => new RegExp(`${CHURCH_FILES}${name}$`)
+const CHURCH_HEAD = churchFile(String.raw`head\.json`)
+const CHURCH_LIBRARY = churchFile(String.raw`(?:snap|log)\/[^/]+`)
+const CHURCH_MEDIA_INDEX = churchFile(String.raw`media\/index\.json`)
+const CHURCH_MEDIA = churchFile(String.raw`media\/[0-9a-f]{64}`)
 /** The landing page's own pages on the hub; the web app's root elsewhere. */
 const LANDING_PAGES = /^\/(en\/?)?(\?|$)/
 /**
@@ -231,9 +243,7 @@ export function publicAppPlugins(): PluginOption[] {
           },
           {
             // head.json: the newest when online, the last one offline.
-            urlPattern: ({ url }) =>
-              url.pathname.includes('/churches/') &&
-              url.pathname.endsWith('/head.json'),
+            urlPattern: CHURCH_HEAD,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'church-head',
@@ -243,8 +253,7 @@ export function publicAppPlugins(): PluginOption[] {
           },
           {
             // Snapshots and segments never change once written.
-            urlPattern: ({ url }) =>
-              /\/churches\/[^/]+\/(snap|log)\//.test(url.pathname),
+            urlPattern: CHURCH_LIBRARY,
             handler: 'CacheFirst',
             options: {
               cacheName: 'church-library',
@@ -254,8 +263,7 @@ export function publicAppPlugins(): PluginOption[] {
           {
             // The church's media index (cloud-media): the newest when
             // online, the last one offline.
-            urlPattern: ({ url }) =>
-              /\/churches\/[^/]+\/media\/index\.json$/.test(url.pathname),
+            urlPattern: CHURCH_MEDIA_INDEX,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'church-media-index',
@@ -267,8 +275,7 @@ export function publicAppPlugins(): PluginOption[] {
             // Media files are named by their content: kept once loaded, so
             // they show offline. Images load as <img> (opaque, status 0);
             // a video's range requests are answered from a whole copy.
-            urlPattern: ({ url }) =>
-              /\/churches\/[^/]+\/media\/[0-9a-f]{64}$/.test(url.pathname),
+            urlPattern: CHURCH_MEDIA,
             handler: 'CacheFirst',
             options: {
               cacheName: 'church-media',

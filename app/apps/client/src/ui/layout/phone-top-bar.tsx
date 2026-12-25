@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import { createPortal } from 'react-dom'
 
+import { ChurchPcStatus } from '~/features/app-runtime'
 import { InPhoneTopBarContext } from './in-phone-top-bar'
 import { PhoneMenuButton } from './phone-menu-button'
 import { usePhoneTopBarMount } from './usePhoneTopBarMount'
@@ -33,8 +34,9 @@ interface PhoneTopBarProps {
 /**
  * The phone app's top bar, the same on every page: one line, always in view
  * above what scrolls, clear of the phone's camera and clock. The menu, or
- * Back on a page inside another; the title, cut short, over its facts; then
- * the page's main buttons.
+ * Back on a page inside another; the title, cut short, over its facts; the
+ * sign that the church computer is off, while it is; then the page's main
+ * buttons.
  */
 export function PhoneTopBar({
   title,
@@ -75,6 +77,7 @@ export function PhoneTopBar({
           data-testid="page-header-actions"
           className="phone-bar-actions flex shrink-0 items-center empty:hidden"
         >
+          <ChurchPcStatus />
           {actions}
         </div>
       </header>
