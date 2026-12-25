@@ -19,6 +19,7 @@ import type {
   ForgetMessage,
   MeshReceiveMessage,
   PrefetchMessage,
+  SendUnsentMessage,
   ServerEvent,
   ShownMessage,
   StartMessage,
@@ -34,7 +35,10 @@ import {
 } from '../../../../../server/src/service/live-sync'
 import { startMixing } from '../../../../../server/src/service/mixing'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
-import { cloudSyncSettled } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
+import {
+  cloudSyncSettled,
+  runCloudSyncCycle,
+} from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
 import { stopSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { createLogger } from '../../../../../server/src/utils/logger'
@@ -153,6 +157,12 @@ async function stop(): Promise<void> {
   post({ type: 'stopped' })
 }
 
+/** Sends what was edited here and not sent yet, in a cycle of its own. */
+async function sendUnsent(): Promise<void> {
+  const { success } = await runCloudSyncCycle({ waitsItsTurn: true })
+  post({ type: 'sent', done: success })
+}
+
 async function prefetch(): Promise<void> {
   try {
     await prefetchChurchStart()
@@ -171,6 +181,7 @@ self.onmessage = (
     | ForgetMessage
     | PrefetchMessage
     | MeshReceiveMessage
+    | SendUnsentMessage
     | ShownMessage
     | StopMessage
     | string
@@ -183,6 +194,7 @@ self.onmessage = (
   else if (event.data.type === 'connect') connect(event.ports[0])
   else if (event.data.type === 'forget') void forget(event.data)
   else if (event.data.type === 'prefetch') void prefetch()
+  else if (event.data.type === 'sendUnsent') void sendUnsent()
   else if (event.data.type === 'shown') pageIsShown()
   else if (event.data.type === 'stop') void stop()
 }

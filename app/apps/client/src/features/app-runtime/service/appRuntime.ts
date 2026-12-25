@@ -1,3 +1,6 @@
+import { isWebApp } from '~/config'
+import { setStorageOnOwnCopy } from '~/utils/storageScope'
+
 /**
  * Where this window's server runs:
  * - `churchPc`: the church computer, the desktop app, its LAN page, or the
@@ -18,6 +21,7 @@ let runtime: AppRuntime = 'churchPc'
 /** Set once by the web app's start, before the app loads. */
 export function setAppRuntime(next: AppRuntime): void {
   runtime = next
+  setStorageOnOwnCopy(next === 'browser')
   // Shown on the page, so a test can tell which server the app runs on.
   document.documentElement.dataset.appRuntime = next
 }
@@ -29,6 +33,15 @@ export function getAppRuntime(): AppRuntime {
 /** Whether the church computer serves this app: its OBS, music, audio. */
 export function hasChurchPc(): boolean {
   return runtime === 'churchPc'
+}
+
+/**
+ * Whether the app offers what only the church computer's own app does (its
+ * song sources, sharing songs and screens, its MIDI): never on the web
+ * app, nor on a phone running the church by itself.
+ */
+export function hasPcTools(): boolean {
+  return !isWebApp && hasChurchPc()
 }
 
 /** Whether this app has no church at all: a guest, or the demo. */

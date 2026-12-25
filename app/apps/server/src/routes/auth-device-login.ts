@@ -1,4 +1,5 @@
 import { isServiceUnreachable } from '../service/backend'
+import { getCloudIdentity } from '../service/sync/cloud/cloudIdentityStore'
 import {
   deviceLoginRetryAfter,
   recordDeviceLoginFailure,
@@ -17,7 +18,7 @@ import { getRequestPeer } from '../utils/request-peer'
 import { toErrorMessage } from '../utils/toErrorMessage'
 
 /**
- * POST /api/auth/device-login { token } → { data: user, token }
+ * POST /api/auth/device-login { token } → { data: user, token, church }
  * A phone that joined the church with a link (T-168) and reaches this
  * server over WebRTC (T-174) signs in with its cloud device token: the sync
  * service says whose it is, and the phone gets a session of that device,
@@ -72,6 +73,7 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
     userName: user.name,
     deviceId: device.deviceId,
   })
+  const identity = await getCloudIdentity()
   return Response.json({
     data: {
       id: user.id,
@@ -80,5 +82,10 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
       permissions: user.isSuperAdmin ? ALL_PERMISSIONS : user.permissions,
     },
     token: openDeviceSession(device, body.token),
+    // So the phone can open the church from the cloud with this computer off.
+    church: identity && {
+      id: identity.churchId,
+      serviceUrl: identity.serviceUrl,
+    },
   })
 }

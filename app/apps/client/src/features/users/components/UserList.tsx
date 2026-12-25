@@ -2,7 +2,7 @@ import { Plus, Search, Users } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { useUserDeviceCounts } from '~/features/cloud-devices'
 import { ChurchPageCard } from '~/features/public-access'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -190,7 +190,7 @@ export function UserList() {
       />
 
       {/* The PC publishes the church's page, so it is chosen there. */}
-      {!isWebApp && <ChurchPageCard canEdit={hasPermission('users.edit')} />}
+      {hasPcTools() && <ChurchPageCard canEdit={hasPermission('users.edit')} />}
 
       {users && users.length > 0 && (
         <div className="relative">

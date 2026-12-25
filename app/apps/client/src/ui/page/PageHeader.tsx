@@ -1,5 +1,6 @@
 import { type ReactNode, useContext } from 'react'
 
+import { ChurchPcStatus } from '~/features/app-runtime'
 import { PageShellContext } from './PageShellContext'
 import { usePageHeaderMount } from './usePageHeaderMount'
 import { useStuckHeaderHeight } from './useStuckHeaderHeight'
@@ -116,6 +117,7 @@ export function PageHeader({
           data-testid="page-header-actions"
           className={`ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden ${oneLineOnPhone ? PHONE_ONE_LINE_ACTIONS : ''}`}
         >
+          <ChurchPcStatus />
           {actions}
         </div>
       </div>

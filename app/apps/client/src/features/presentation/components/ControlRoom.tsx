@@ -2,7 +2,7 @@ import { Eraser, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { ShareButton } from '~/features/shared-links'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -108,13 +108,13 @@ export function ControlRoom({
     <div className="flex flex-col h-full gap-4">
       <PageHeader
         title={t('presentation:controlRoom.title')}
-        // Sharing a screen is the church PC's: the web app can't capture or
+        // Sharing a screen is the church PC's: nothing else can capture or
         // send one
         actions={
           <div className="flex items-center gap-2">
             <OpenScreenMenu />
-            {!isWebApp && <ShareButton testId="control-room-share-live" />}
-            {!isWebApp && canPresent && <ScreenShareButton />}
+            {hasPcTools() && <ShareButton testId="control-room-share-live" />}
+            {hasPcTools() && canPresent && <ScreenShareButton />}
           </div>
         }
       />

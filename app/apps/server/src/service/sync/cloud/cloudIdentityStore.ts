@@ -74,6 +74,7 @@ export async function updateCloudIdentity(
       CloudIdentity,
       | 'seq'
       | 'headEtag'
+      | 'readView'
       | 'readUrl'
       | 'ownerEmail'
       | 'deviceId'

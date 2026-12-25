@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ChatCloudLinkHint, CloudChatKeyHint } from '~/features/chat-cloud'
 import { ShareButton } from '~/features/shared-links'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
@@ -25,7 +25,7 @@ export function ChatPage() {
         <PageHeader
           title={t('title')}
           actions={
-            !isWebApp && (
+            hasPcTools() && (
               <ShareButton
                 start={{ kind: 'access', account: 'worship_team' }}
                 testId="chat-invite"

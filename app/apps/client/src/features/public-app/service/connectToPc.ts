@@ -29,6 +29,9 @@ async function roomClosed({ relay, room }: RemotePairing): Promise<never> {
   return new Promise<never>(() => {})
 }
 
+/** Where the church's PC answers, and the device it knows. */
+type PcBinding = Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>
+
 /**
  * The tunnel to the PC, or a failure as soon as the relay says its room
  * isn't open (remote access off, or the PC gone), instead of waiting out
@@ -53,24 +56,54 @@ async function openWhileAnnounced(pairing: RemotePairing): Promise<Tunnel> {
  * device: the app then reads the cloud.
  */
 export async function connectToPc(
-  binding: Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>,
+  binding: PcBinding,
+  withinMs = CONNECT_MS,
 ): Promise<Tunnel | null> {
+  const connected = await signInOnPc(binding, withinMs)
+  if (!connected) return null
+  setStoredUserToken(connected.userToken)
+  return connected.tunnel
+}
+
+/**
+ * Whether the church's PC lets this phone in, asked while the app runs on
+ * the phone's own copy: nothing of it changes.
+ */
+export async function pcLetsIn(
+  binding: PcBinding,
+  withinMs = CONNECT_MS,
+): Promise<boolean> {
+  const connected = await signInOnPc(binding, withinMs)
+  connected?.tunnel.close()
+  return connected !== null
+}
+
+/** A tunnel to the PC, and whom it signs this device in as (X-User-Auth). */
+interface PcConnection {
+  tunnel: Tunnel
+  userToken: string
+}
+
+async function signInOnPc(
+  binding: PcBinding,
+  withinMs: number,
+): Promise<PcConnection | null> {
   if (!binding.pcSignalId) return null
   const connecting = openAndSignIn(binding.pcSignalId, binding)
-  const tunnel = await settleWithin(connecting, CONNECT_MS, 'late' as const)
-  if (tunnel !== 'late') return tunnel
+  const connected = await settleWithin(connecting, withinMs, 'late' as const)
+  if (connected !== 'late') return connected
   logger.warn('The church computer did not connect in time')
   // Past the deadline the page says the PC can't be reached; a tunnel that
   // opens only after it is closed, never left half used.
-  void connecting.then((late) => late?.close())
+  void connecting.then((late) => late?.tunnel.close())
   return null
 }
 
-/** The tunnel to the PC in `room`, signed in as the device's user; null when either fails. */
+/** The connection to the PC in `room`, signed in as the device's user; null when either fails. */
 async function openAndSignIn(
   room: string,
-  binding: Pick<ChurchBinding, 'relayUrl' | 'token'>,
-): Promise<Tunnel | null> {
+  binding: PcBinding,
+): Promise<PcConnection | null> {
   let tunnel: Tunnel
   try {
     tunnel = await timeJoinStep('tunnel open', () =>
@@ -82,12 +115,10 @@ async function openAndSignIn(
   }
   try {
     const send = (request: Request) => tunnelFetch(tunnel, request, null)
-    setStoredUserToken(
-      await timeJoinStep('signed in on the computer', () =>
-        deviceLogin(send, binding.token),
-      ),
+    const session = await timeJoinStep('signed in on the computer', () =>
+      deviceLogin(send, binding.token),
     )
-    return tunnel
+    return { tunnel, userToken: session.token }
   } catch (error) {
     logger.warn('The church computer refused this device', error)
     tunnel.close()

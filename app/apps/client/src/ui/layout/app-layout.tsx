@@ -1,6 +1,7 @@
 import { useLocation } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { ChurchPcStatus } from '~/features/app-runtime'
 import { ChatNotifier } from '~/features/chat'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
@@ -142,8 +143,12 @@ export function AppLayout({ children }: AppLayoutProps) {
                 // the page draws there; a page with a title row of its own
                 // draws its PhoneMenuButton in it instead.
                 // `Page` leaves its height out of its own (--phone-menu-row).
-                <div className="mb-2 h-11" data-phone-menu-row>
+                <div
+                  className="mb-2 flex h-11 items-center justify-between"
+                  data-phone-menu-row
+                >
                   <PhoneMenuButton standalone />
+                  <ChurchPcStatus />
                 </div>
               )}
               <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>

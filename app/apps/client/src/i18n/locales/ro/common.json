@@ -127,6 +127,15 @@
     "reconnect": "Reconectează-te",
     "connecting": "Se conectează…",
     "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
+    "off": {
+      "title": "Calculatorul bisericii e oprit",
+      "body": "Poți lucra mai departe: ce schimbi ajunge la toți. Proiecția, mixerul și muzica așteaptă calculatorul."
+    },
+    "gone": {
+      "title": "Calculatorul bisericii s-a oprit",
+      "body": "Ce ai scris aici se poate salva când calculatorul e din nou pornit.",
+      "goOn": "Continuă fără să salvezi"
+    },
     "reasons": {
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
       "music": "Muzica de pe calculatorul bisericii se aude în boxele lui.",
