@@ -1,5 +1,6 @@
 import { activeRecordings } from './activeRecordings'
 import { closePauseNote } from './closePauseNote'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import type { PlanText } from '../../planText/planText'
@@ -26,19 +27,22 @@ export async function finishRecording(
   if (!active) return getRecording(id)
   activeRecordings.delete(id)
   await endTimeline(id)
-  const recording = getRecording(id)
   const now = Date.now()
-  if (active.pausedAt !== null) closePauseNote(id, now - active.pausedAt)
-  // Files that couldn't be closed (filesClosed) may have said why first.
-  const error = end.error ?? recording.error
-  upsertRecording({
-    ...recording,
-    status: error ? 'interrupted' : 'done',
-    error,
-    durationMs: (end.frames / active.sampleRate) * 1000,
-    pausedAt: null,
-    droppedFrames: end.droppedFrames,
-    updatedAt: new Date(now).toISOString(),
+  const error = await saveInBackground(() => {
+    const recording = getRecording(id)
+    if (active.pausedAt !== null) closePauseNote(id, now - active.pausedAt)
+    // Files that couldn't be closed (filesClosed) may have said why first.
+    const error = end.error ?? recording.error
+    upsertRecording({
+      ...recording,
+      status: error ? 'interrupted' : 'done',
+      error,
+      durationMs: (end.frames / active.sampleRate) * 1000,
+      pausedAt: null,
+      droppedFrames: end.droppedFrames,
+      updatedAt: new Date(now).toISOString(),
+    })
+    return error
   })
   // Also when it changed nothing itself: a monitor released while it recorded handed it what to put back.
   try {
