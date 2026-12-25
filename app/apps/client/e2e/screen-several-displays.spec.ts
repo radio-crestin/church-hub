@@ -217,8 +217,20 @@ test.describe('One screen on several displays', () => {
     ])
   })
 
-  /** Moves the screen's windows there, and waits until that is noted. */
-  async function moveWindow(page: Page, x: number) {
+  /** Moves the screen's window there, and waits until that is noted. */
+  async function moveWindow(page: Page, x: number, monitor: string) {
+    // It listens for moves once it is in its place, not as soon as it exists.
+    await expect
+      .poll(async () =>
+        (await shellCalls(page)).some(
+          ({ command, args }) =>
+            command === 'plugin:event|listen' &&
+            args.event === 'tauri://move' &&
+            (args.target as { label?: string }).label ===
+              `display-${screen.id}`,
+        ),
+      )
+      .toBe(true)
     await setShellAnswer(page, 'plugin:window|outer_position', { x, y: 10 })
     await setShellAnswer(page, 'plugin:window|outer_size', {
       width: 800,
@@ -227,11 +239,15 @@ test.describe('One screen on several displays', () => {
     await emitShellEvent(page, 'tauri://move', null)
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          localStorage.getItem('display-window-positions-v2'),
+        page.evaluate(
+          (key) =>
+            JSON.parse(
+              localStorage.getItem('display-window-positions-v2') ?? '{}',
+            )[key]?.x,
+          `${screen.id}@${monitor}`,
         ),
       )
-      .toContain(`"x":${x},`)
+      .toBe(x)
   }
 
   test('a window dragged to another monitor makes that one the choice', async ({
@@ -247,7 +263,7 @@ test.describe('One screen on several displays', () => {
     await desktopApp(page, [OWN, LEFT, RIGHT])
     const card = await openCard(page, screen.id)
     await expect.poll(() => displaysOf(page, screen.id)).toEqual([1920])
-    await moveWindow(page, 3850)
+    await moveWindow(page, 3850, 'HDMI-2')
     await expect(card.getByTestId('screen-monitor-picker')).toContainText(
       'HDMI-2',
     )
@@ -270,8 +286,8 @@ test.describe('One screen on several displays', () => {
       label('settings', 'sections.screens.window.isOpen'),
     )
     // The second move is noted after whatever the first one saved.
-    await moveWindow(page, 20)
-    await moveWindow(page, 30)
+    await moveWindow(page, 20, OWN.name)
+    await moveWindow(page, 30, OWN.name)
     expect((await readScreen(request, screen.id)).monitorNames).toEqual([])
   })
 
