@@ -45,6 +45,18 @@ const CHURCH = `E2E Biserica ${stamp}`
 const SONG = `E2E Cloud Song ${stamp}`
 const EDITED = `E2E Edited With The Computer Off ${stamp}`
 const ADDED_ON_PC = `E2E Added On The Computer ${stamp}`
+const ON_THE_PHONE = `E2E Changed On The Phone ${stamp}`
+const ON_THE_COMPUTER = `E2E Changed On The Computer ${stamp}`
+
+/** A Bible only this church has. */
+const BIBLE = {
+  name: `E2E Biblia Bisericii ${stamp}`,
+  abbreviation: `E2E${stamp}`,
+  language: 'ro',
+  xmlContent: `<?xml version="1.0"?><bible translation="E2E"><testament name="New">
+    <book number="43"><chapter number="3"><verse number="16">Versetul bisericii ${stamp}</verse></chapter></book>
+  </testament></bible>`,
+}
 
 /** Whether the phone's internet is cut: nothing of the hub or the computer answers. */
 let isOffline = false
@@ -108,6 +120,22 @@ async function syncPc(api: APIRequestContext) {
     .toBe(0)
 }
 
+interface Bible {
+  id: number
+  abbreviation: string
+}
+
+/** The church's own Bible among a server's, and its one book. */
+async function churchBible(get: (path: string) => Promise<unknown>) {
+  const bibles = (await get('/api/bible/translations')) as Bible[] | undefined
+  const bible = bibles?.find(
+    ({ abbreviation }) => abbreviation === BIBLE.abbreviation,
+  )
+  if (!bible) return null
+  const books = (await get(`/api/bible/books/${bible.id}`)) as { id: number }[]
+  return { bible: bible.id, books: books.map(({ id }) => id) }
+}
+
 const titlesOnPc = async (api: APIRequestContext, title: string) => {
   const found = await api.get(
     `/api/songs/search?q=${encodeURIComponent(title)}`,
@@ -127,6 +155,7 @@ test.describe
     let app: Page
     /** The song's page, by the church's uuid: the same on every server. */
     let songPage = ''
+    let bibleOnPc: Awaited<ReturnType<typeof churchBible>> = null
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
@@ -148,10 +177,17 @@ test.describe
         },
       })
       expect(song.ok()).toBe(true)
+      const bible = await api.post('/api/bible/translations', { data: BIBLE })
+      expect(bible.ok(), await bible.text()).toBe(true)
       const created = await api.post('/api/users', {
         data: {
           name: 'E2E Singer',
-          permissions: ['songs.view', 'songs.edit', 'control_room.view'],
+          permissions: [
+            'songs.view',
+            'songs.edit',
+            'bible.view',
+            'control_room.view',
+          ],
         },
       })
       const user = (await created.json()).data.user
@@ -162,6 +198,20 @@ test.describe
         ({ name }) => name === 'E2E phone',
       )?.id as string
       await syncPc(api)
+      const get = async (path: string) =>
+        (await (await api.get(path)).json()).data
+      bibleOnPc = await churchBible(get)
+      expect(bibleOnPc?.books).toHaveLength(1)
+      // Its Bibles are in the cloud too.
+      await expect
+        .poll(
+          async () =>
+            (
+              await api.get('/api/settings/app_settings/cloud_bibles_published')
+            ).text(),
+          { timeout: 90_000 },
+        )
+        .toContain(BIBLE.abbreviation)
       await api.dispose()
       await pc.stop()
     })
@@ -203,6 +253,13 @@ test.describe
         expect((await pageApi(app, 'GET', path)).status, path).toBe(403)
       }
 
+      await test.step('the church’s own Bible opens, at the same address as on the computer', async () => {
+        const get = async (path: string) =>
+          (await pageApi(app, 'GET', path)).json?.data
+        await expect
+          .poll(() => churchBible(get), { timeout: 120_000 })
+          .toEqual(bibleOnPc)
+      })
       await test.step('it says quietly that the computer is off', async () => {
         await app.getByTestId('church-pc-off').first().click()
         await expect(app.getByTestId('church-pc-off-details')).toBeVisible()
@@ -267,6 +324,49 @@ test.describe
       await expect
         .poll(() => findSong(app, ADDED_ON_PC), { timeout: 60_000 })
         .toBeTruthy()
+    })
+
+    test('the same song changed on both sides at once: the newest shows, the other one tap away', async () => {
+      const id = await findSong(app, EDITED)
+      isOffline = true
+      const song = (await pageApi(app, 'GET', `/api/songs/${id}`)).json
+        ?.data as object
+      const onPhone = { ...song, id, title: ON_THE_PHONE }
+      expect((await pageApi(app, 'POST', '/api/songs', onPhone)).status).toBe(
+        200,
+      )
+      await pc.start(pcEnv)
+      const api = await pc.adminRequest()
+      const found = await (
+        await api.get(`/api/songs/search?q=${encodeURIComponent(EDITED)}`)
+      ).json()
+      const idOnPc = (found.data as { id: number; title: string }[]).find(
+        ({ title }) => title === EDITED,
+      )?.id
+      const songOnPc = (await (await api.get(`/api/songs/${idOnPc}`)).json())
+        .data
+      const saved = await api.post('/api/songs', {
+        data: { ...songOnPc, title: ON_THE_COMPUTER },
+      })
+      expect(saved.ok(), await saved.text()).toBe(true)
+      await syncPc(api)
+
+      isOffline = false
+      await expectRuntime(app, 'churchPc')
+      const notice = app.getByTestId('other-version')
+      await expect(notice).toBeVisible({ timeout: 90_000 })
+      await expect(app.getByText(ON_THE_COMPUTER).first()).toBeVisible()
+      await app.getByTestId('other-version-show').click()
+      await expect(app.getByText(ON_THE_PHONE).first()).toBeVisible()
+      await app.getByTestId('other-version-keep').click()
+      await expect(notice).toHaveCount(0)
+
+      await syncPc(api)
+      expect(await titlesOnPc(api, ON_THE_PHONE)).toEqual([ON_THE_PHONE])
+      expect(await titlesOnPc(api, ON_THE_COMPUTER)).toEqual([])
+      await api.dispose()
+      await pc.stop()
+      await expectRuntime(app, 'browser')
     })
 
     test('an invite taken back loses the church, the computer off', async () => {
