@@ -73,6 +73,9 @@ interface SongsSearchParams {
   aiSearchId?: number
 }
 
+/** A search's address, as the search history keeps it. */
+const searchPath = (query: string) => `/songs/?q=${encodeURIComponent(query)}`
+
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
   loader: () => warmSongsPage(),
@@ -138,11 +141,6 @@ function SongsPage() {
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
 
-  // Build URL path for search history storage
-  const urlPath = useMemo(() => {
-    return searchQuery ? `/songs/?q=${encodeURIComponent(searchQuery)}` : null
-  }, [searchQuery])
-
   // Fetch search history by ID when aiSearchId is present
   const { data: searchHistoryData } = useSearchHistoryById(aiSearchId)
   const { data: bookmarks = [] } = useSongBookmarks()
@@ -160,17 +158,14 @@ function SongsPage() {
 
   // Handle when AI search is saved - update URL with the aiSearchId
   const handleAISearchSaved = useCallback(
-    (savedId: number) => {
+    (savedId: number, query: string) => {
       navigate({
         to: '/songs',
-        search: {
-          q: searchQuery || undefined,
-          aiSearchId: savedId,
-        },
+        search: { q: query, aiSearchId: savedId },
         replace: true,
       })
     },
-    [navigate, searchQuery],
+    [navigate],
   )
 
   // Listen for focus events from keyboard shortcuts when already on this route
@@ -384,7 +379,7 @@ function SongsPage() {
           focusTrigger={focusTrigger}
           initialAIResults={initialAIResults}
           aiSearchId={aiSearchId}
-          urlPath={urlPath ?? undefined}
+          searchPath={searchPath}
           onAISearchSaved={handleAISearchSaved}
           showRowActions
           onAddSongToSchedule={
