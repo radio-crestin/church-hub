@@ -7,8 +7,10 @@ import { stopCardWatch, watchCard } from './watchCard'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import type { OutputStatus } from '../../broadcast/types'
 import { mixingLogger } from '../../logger'
+import { readAudioState } from '../inventory/readAudioState'
 import { obsRequester } from '../obsRequester'
 import { isSyncTestRunning } from '../run/isSyncTestRunning'
+import { syncState } from '../run/syncState'
 import { maybeLive } from '../sound/applyWaiting'
 import { newObsConnection } from '../sound/firstObsSound'
 import { settleObsSound } from '../sound/settleObsSound'
@@ -67,12 +69,20 @@ export function watchSounds(connected: boolean): void {
   soundJoined()
 }
 
-/** OBS plays the mix where its offset says, then its sound is looked at. */
+/**
+ * OBS plays the mix where its offset says, then its sound is looked at. A mix nobody lined up yet has no place of its
+ * own: OBS is left alone.
+ */
 async function settle(): Promise<void> {
   try {
-    await retakeOffset(obsRequester(), OBS_FEED)
+    const obs = obsRequester()
+    const mix = await readAudioState(obs, OBS_FEED)
+    const held = syncState().sounds?.some(({ name }) => name === OBS_FEED)
+    if (mix && (held || mix.syncOffsetMs !== 0)) {
+      await retakeOffset(obs, OBS_FEED)
+    }
   } catch (error) {
-    mixingLogger.debug('OBS sound: the mix has no offset to take again', {
+    mixingLogger.debug('OBS sound: the mix was not put in its place', {
       error: String(error),
     })
   }
