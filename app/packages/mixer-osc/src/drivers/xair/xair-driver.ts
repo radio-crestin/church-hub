@@ -128,21 +128,25 @@ export class XairDriver extends X32Driver {
 
   /** A full read also says which effect each slot holds. */
   override async getSnapshotScn(section?: string): Promise<string[]> {
+    const before = new Map(this.fxTypes);
     const lines = await super.getSnapshotScn(section);
-    this.noteFxTypes(lines);
+    this.noteFxTypes(lines, before);
     return lines;
   }
 
   override async getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
+    const before = new Map(this.fxTypes);
     const lines = await super.getSnapshotScnNodes(nodes);
-    this.noteFxTypes(lines);
+    this.noteFxTypes(lines, before);
     return lines;
   }
 
-  private noteFxTypes(lines: string[]): void {
+  /** A slot whose effect changed since `before`, as the read began, keeps the newer one: the read may have it from before. */
+  private noteFxTypes(lines: string[], before: Map<number, string>): void {
     for (const line of lines) {
       const m = /^\/fx\/([1-4]) (\S+)/.exec(line);
-      if (m) this.fxTypes.set(Number(m[1]), m[2]!);
+      const slot = Number(m?.[1]);
+      if (m && this.fxTypes.get(slot) === before.get(slot)) this.fxTypes.set(slot, m[2]!);
     }
   }
 
