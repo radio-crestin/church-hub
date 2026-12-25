@@ -36,8 +36,8 @@ export function SongMusicRow({
 
   const meta = suggestedBy
     ? t(`songs.panel.reason.${suggestedBy}`)
-    : timing && timing.repeats > 1
-      ? t('songs.panel.repeats', { count: timing.repeats })
+    : timing && timing.parts.length > 1
+      ? t('songs.panel.repeats', { count: timing.parts.length })
       : null
 
   return (

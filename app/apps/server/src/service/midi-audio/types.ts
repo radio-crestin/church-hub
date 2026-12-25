@@ -1,10 +1,10 @@
-import type { TimedSlide, VerseTiming } from '../verse-timing'
+import type { PlayedPart, TimedSlide, VerseTiming } from '../verse-timing'
 
-/** The audio of a MIDI file, with its tune played as often as the song needs. */
+/** The audio of a MIDI file: the parts of it that play, one after another. */
 export interface MidiAudio {
   hash: string
-  repeats: number
-  /** Its length; shorter than the repeats when the last one stops early. */
+  parts: PlayedPart[]
+  /** Its length, without the ringing of its last chord. */
   seconds: number
 }
 
@@ -15,8 +15,7 @@ export type MidiJob =
       midiPath: string
       soundFontPath: string
       outPath: string
-      repeats: number
-      seconds: number
+      parts: PlayedPart[]
     }
   | {
       type: 'find-verse-times'

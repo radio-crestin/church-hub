@@ -143,6 +143,8 @@
     "show": "Show the song",
     "stop": "Stop showing the song",
     "followAgain": "Follow the music again",
+    "repeatVerses": "Repeat until the last verse",
+    "repeatVersesHint": "Starts over for each verse, with the refrain in its place. Off: plays once.",
     "previous": "Previous",
     "next": "Next",
     "noSong": "This track has no song, so nothing is on screen.",
