@@ -26,6 +26,8 @@ export interface FakeObsSync {
   setStreaming: (active: boolean) => void
   /** How far OBS played each media source since it opened it, in ms (GetMediaInputStatus). */
   setMediaCursor: (cursor: () => number | null) => void
+  /** Its answer to where it plays is read this much later, as by a Church Hub that is busy starting. */
+  setCursorLate: (ms: number) => void
   /** The room's sounds the stream heard, each time they changed: a microphone, the mixer, Church Hub's mix once it plays. */
   heard: { at: number; names: string[] }[]
   /** The computer's sound devices, as OBS offers them to an input. */
@@ -192,6 +194,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
   let heardFirst: FakeInput[] = []
   const heardNow = () => inputs.filter((i) => i.mixer && !i.muted)
   let mediaCursor: () => number | null = () => null
+  let cursorLateMs = 0
   const requests: FakeObsSync['requests'] = []
   const devices: FakeObsSync['devices'] = []
   const isActive = ({ inputName }: FakeInput) =>
@@ -665,12 +668,16 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         const responseData = await answer(requestType, requestData)
         if (SAVES.has(requestType)) saved = structuredClone(inputs)
         noteHeard()
-        send(ws, OP.RequestResponse, {
-          requestType,
-          requestId: d.requestId,
-          requestStatus: { result: true, code: 100 },
-          responseData,
-        })
+        const reply = () =>
+          send(ws, OP.RequestResponse, {
+            requestType,
+            requestId: d.requestId,
+            requestStatus: { result: true, code: 100 },
+            responseData,
+          })
+        if (requestType === 'GetMediaInputStatus' && cursorLateMs) {
+          setTimeout(reply, cursorLateMs)
+        } else reply()
       } catch (error) {
         send(ws, OP.RequestResponse, {
           requestType,
@@ -706,6 +713,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     },
     setMediaCursor: (cursor) => {
       mediaCursor = cursor
+    },
+    setCursorLate: (ms) => {
+      cursorLateMs = ms
       noteHeard()
     },
     heard,

@@ -128,6 +128,13 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       })
       .toBeLessThan(NEAR_MS)
     expect(await soundSync(request)).toMatchObject({ name: MIX, again: null })
+
+    // A Church Hub that is busy, as while it starts, reads OBS's answers late: that is no delay of the sound's.
+    const lined = offset(MIX)
+    obs.setCursorLate(80)
+    await look(request)
+    obs.setCursorLate(0)
+    expect(offset(MIX)).toBe(lined)
   })
 
   test('read again at the same delay: OBS is made to play it at its offset again', async ({
