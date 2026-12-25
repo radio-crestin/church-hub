@@ -74,13 +74,15 @@ export function addCloudSync(db: Database): void {
   }
 
   // The church's name, city, country and slug (its public page's address),
-  // as its owner set them on the sync service: kept with the identity so a
-  // local backup restores them too.
+  // as its owner set them on the sync service, and the address the service
+  // gave it, named or not: kept with the identity so a local backup restores
+  // them too.
   for (const column of [
     'church_name',
     'church_city',
     'church_country',
     'church_slug',
+    'church_address',
   ]) {
     if (!columnExists(db, 'cloud_sync', column)) {
       log('info', `Adding "${column}" column to "cloud_sync"...`)

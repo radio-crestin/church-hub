@@ -200,6 +200,8 @@ export const cloudSync = sqliteTable('cloud_sync', {
   churchCountry: text('church_country'),
   /** Its public page's address: `<web app>/<slug>`. */
   churchSlug: text('church_slug'),
+  /** The address the service gave it, named or not, for the links this PC makes (null: not heard yet). */
+  churchAddress: text('church_address'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),

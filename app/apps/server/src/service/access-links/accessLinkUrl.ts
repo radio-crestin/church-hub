@@ -5,14 +5,16 @@ import { getServerPort } from '../../utils/serverPort'
 import { chatKeyParam } from '../chat-keys'
 import { defaultNetworkAddress } from '../network/defaultNetworkAddress'
 import { buildJoinUrl } from '../sync/cloud/buildJoinUrl'
+import { churchAddress } from '../sync/cloud/churchAddress'
 import type { CloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
 /**
  * The address an access link opens, built afresh each time so a copy made
  * later follows this PC: a cloud link is the web app's join link (it needs
- * the church's cloud identity); a network link is this PC's sign-in page
- * on its default network address. Both carry the chat keys in the fragment,
- * when the link's user may chat.
+ * the church's cloud identity), at the church's address, named or not: the
+ * long link would tell its holder the church's secret path. A network link
+ * is this PC's sign-in page on its default network address. Both carry the
+ * chat keys in the fragment, when the link's user may chat.
  */
 export function accessLinkUrl(
   link: AccessLink,
@@ -24,7 +26,7 @@ export function accessLinkUrl(
           readUrl: identity.readUrl,
           token: link.token,
           serviceUrl: identity.serviceUrl,
-          slug: identity.churchSlug ?? null,
+          slug: churchAddress(identity),
           churchId: identity.churchId,
           userId: link.userId,
         })

@@ -55,6 +55,7 @@ test.describe
     test.setTimeout(120_000)
 
     let churchId = ''
+    let pathSecret = ''
     let userId = 0
 
     test.beforeAll(async ({ request }) => {
@@ -71,7 +72,10 @@ test.describe
         data: { serviceUrl: service.url },
       })
       expect(connected.status()).toBe(200)
-      churchId = (await connected.json()).data.churchId
+      const { data } = await connected.json()
+      churchId = data.churchId
+      pathSecret = data.readUrl.split(`${churchId}-`)[1]
+      expect(pathSecret).toMatch(/^[\w-]{40,}$/)
     })
 
     test.afterAll(async ({ request }) => {
@@ -95,7 +99,10 @@ test.describe
           userId,
           name: 'Ana’s phone',
         })
-        expect(link.url).toMatch(/\/join#/)
+        // At the church's address, though it has no name yet: whoever knew
+        // its secret path would read all of it, whatever their rights.
+        expect(new URL(link.url).pathname).toMatch(/^\/[a-z0-9-]+\/join$/)
+        expect(link.url).not.toContain(pathSecret)
         expect(await askPath(churchId, tokenOf(link))).toBe(200)
 
         // The device is the user's, named for whom it is.
@@ -108,7 +115,7 @@ test.describe
         const listed = (await listLinks(request)).find(
           (one) => one.id === link.id,
         )
-        expect(tokenOf(listed as AccessLink)).toBe(tokenOf(link))
+        expect(listed?.url).toBe(link.url)
 
         const deleted = await request.delete(`/api/access-links/${link.id}`)
         expect(deleted.ok()).toBe(true)
@@ -136,5 +143,17 @@ test.describe
           (await listLinks(request)).some((one) => one.id === link.id),
         ).toBe(false)
       })
+    })
+
+    test('an upload’s address tells whoever may only edit the gallery nothing of the church’s secret path', async ({
+      request,
+    }) => {
+      const asked = await request.post('/api/media/backgrounds/uploads', {
+        data: { hash: 'a'.repeat(64), size: 10, type: 'image/png' },
+      })
+      expect(asked.status()).toBe(200)
+      const answer = await asked.text()
+      expect(answer).toContain('http')
+      expect(answer).not.toContain(pathSecret)
     })
   })
