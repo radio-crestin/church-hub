@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import type { ServerAudioPlayer } from '../hooks'
+import { trackTitle } from '../utils'
 
 /** Play or pause the track loaded, as an icon button named after it. */
 export function MusicToggleButton({
@@ -16,7 +17,7 @@ export function MusicToggleButton({
 }) {
   const { t } = useTranslation('music')
   const track = player.currentTrack
-  const title = track ? track.title || track.filename : ''
+  const title = track ? trackTitle(track) : ''
   const label = player.state.isPlaying
     ? t('controls.pauseTrack', { title })
     : t('controls.playTrack', { title })

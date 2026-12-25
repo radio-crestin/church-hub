@@ -69,6 +69,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
+  // The player's song on the screens and a MIDI file's audio.
+  {
+    files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,
+    specs: /song-music|presentation-midi/,
+  },
   // Named by their path, never imported: a spec runs them in another process.
   {
     files:
@@ -92,6 +97,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
       /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+  },
+  {
+    files:
+      /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
+    specs: /mixing-obs-/,
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
@@ -133,6 +143,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^(app\/apps\/server\/src\/(service\/(church-videos|s3-storage|livestream\/hls)\/|routes\/church-videos)|churchhub-backend\/src\/(churchVideos\/|routes\/churchVideos)|app\/apps\/client\/(src\/publicApp\.tsx|deploy\/))/,
     specs: /church-videos|hls-/,
+  },
+  // Sent from the sidebar's button, through the app's server.
+  {
+    files:
+      /^app\/apps\/(client\/src\/(features\/feedback\/|ui\/sidebar\/sidebar-feedback)|server\/src\/(routes\/feedback|service\/feedback\/))/,
+    specs: /^feedback\.|api-auth-guards/,
   },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {

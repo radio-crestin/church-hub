@@ -1,5 +1,5 @@
 import { contentWords, lyricsTokens, tokenize } from './versionWords'
-import { toWordSet, type WordSet } from './wordSet'
+import { toWordSet, type WordSet, wordSetSize } from './wordSet'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
 
@@ -24,6 +24,8 @@ export interface LibraryVersionIndex {
   songs: Array<LibrarySong | null>
   placeOf: Map<number, number>
   wordIds: Map<string, number>
+  /** How many distinctive words each song's title has, by place. */
+  titleSizes: number[]
   /** Word id → places in `songs` whose title holds it. */
   titlePostings: number[][]
   /** Word id → places in `songs` whose lyrics hold it. */
@@ -225,6 +227,7 @@ function emptyIndex(): LibraryVersionIndex {
     songs: [],
     placeOf: new Map(),
     wordIds: new Map(),
+    titleSizes: [],
     titlePostings: [],
     lyricsPostings: [],
   }
@@ -249,6 +252,7 @@ function addSong(index: LibraryVersionIndex, row: SongRow): void {
   }
   const place = index.songs.length
   index.songs.push(song)
+  index.titleSizes.push(wordSetSize(song.title))
   index.placeOf.set(song.id, place)
   // `assign` gave every id of the song its postings lists.
   for (const id of song.title.ids) index.titlePostings[id]!.push(place)

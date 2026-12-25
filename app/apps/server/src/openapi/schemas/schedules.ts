@@ -244,11 +244,18 @@ export const scheduleSchemas = {
   ScheduleItemMidi: {
     type: 'object',
     description:
-      "A song item's MIDI file: rendered with the bundled GeneralUser GS SoundFont and played through the music player; each slide goes up at its time in the music",
+      "A song item's MIDI file: rendered with the bundled FluidR3 GM SoundFont and played through the music player; each slide goes up at its time in the music",
     properties: {
       hash: { type: 'string', description: 'SHA-256 of the stored file' },
       fileName: { type: 'string' },
-      durationSeconds: { type: 'number' },
+      durationSeconds: {
+        type: 'number',
+        description: 'The length of the music with its repeats',
+      },
+      repeats: {
+        type: 'integer',
+        description: "How many times the file's tune plays",
+      },
       verseTimes: {
         type: 'array',
         items: { type: 'number' },

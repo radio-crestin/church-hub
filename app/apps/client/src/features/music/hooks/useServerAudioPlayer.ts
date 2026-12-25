@@ -6,6 +6,7 @@ import type { QueueOrder, ServerPlayerState } from '../types'
 
 const defaultState: ServerPlayerState = {
   isPlaying: false,
+  isPreparing: false,
   currentTime: 0,
   duration: 0,
   volume: 0,
@@ -166,6 +167,7 @@ export function useServerAudioPlayer() {
         artist: state.currentTrack.artist,
         album: state.currentTrack.album,
         duration: state.currentTrack.duration,
+        song: state.currentTrack.song,
       }
     : null
 

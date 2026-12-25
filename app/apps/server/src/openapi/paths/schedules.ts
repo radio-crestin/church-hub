@@ -753,6 +753,60 @@ export const schedulesPaths = {
       },
     },
   },
+  '/api/schedules/{id}/items/{itemId}/midi/song-music': {
+    put: {
+      tags: ['Schedules'],
+      summary: "Use one of the song's linked MIDI files",
+      description:
+        'With its verse times and repeats, as in the music library; changing them there later leaves the item as it is. Needs programs.edit',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation ID',
+        },
+        {
+          name: 'itemId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Song item ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['fileId'],
+              properties: { fileId: { type: 'integer' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: "The item's MIDI file",
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/ScheduleItemMidi' },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
   '/api/schedules/{id}/items/{itemId}/midi/verse-times': {
     put: {
       tags: ['Schedules'],

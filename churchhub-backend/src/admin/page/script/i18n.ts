@@ -55,7 +55,7 @@ function translatePage() {
   document.documentElement.lang = LANG
   document.title = t('page.title')
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
-  for (const attr of ['placeholder', 'aria-label', 'title']) {
+  for (const attr of ['placeholder', 'aria-label', 'title', 'alt']) {
     for (const node of document.querySelectorAll('[data-t-' + attr + ']')) node.setAttribute(attr, t(node.getAttribute('data-t-' + attr)))
   }
 }

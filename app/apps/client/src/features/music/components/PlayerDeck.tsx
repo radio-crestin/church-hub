@@ -1,6 +1,8 @@
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SongShowDeck } from '~/features/song-music/components/SongShowDeck'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { MusicSection } from './MusicSection'
 import { NowPlaying } from './NowPlaying'
 import { PlayerControls } from './PlayerControls'
@@ -15,6 +17,7 @@ import type { ServerAudioPlayer } from '../hooks'
 export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
   const { t } = useTranslation('music')
   const { state } = player
+  const isPhone = useIsPhone()
 
   return (
     <MusicSection
@@ -62,6 +65,7 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
         <div className="flex justify-center shrink-0">
           <PlayerControls
             isPlaying={state.isPlaying}
+            isPreparing={state.isPreparing}
             canPlayPrevious={player.canPlayPrevious}
             canPlayNext={player.canPlayNext}
             onPlayPause={player.togglePlayPause}
@@ -70,6 +74,12 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
             loop={{ isOn: state.loop, onToggle: player.toggleLoop }}
           />
         </div>
+      </div>
+      <div className="mt-1 border-t border-line pt-3 empty:hidden group-data-[stuck=true]/pinned:hidden">
+        <SongShowDeck
+          hasSong={!!player.currentTrack?.song}
+          withSlide={!isPhone}
+        />
       </div>
     </MusicSection>
   )

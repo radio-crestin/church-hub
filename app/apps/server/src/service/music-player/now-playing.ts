@@ -2,12 +2,21 @@ import { asc, eq, sql } from 'drizzle-orm'
 
 import type { NowPlayingItem } from './types'
 import { getDatabase } from '../../db'
-import { musicFiles, musicNowPlaying } from '../../db/schema'
+import {
+  musicFiles,
+  musicNowPlaying,
+  songMusicLinks,
+  songs,
+} from '../../db/schema'
+import {
+  confirmedLinkOfFile,
+  linkedSongColumns,
+  songOfLink,
+} from '../song-music/linkedSongJoin'
 
-export function getNowPlayingQueue(): NowPlayingItem[] {
-  const db = getDatabase()
-
-  const rows = db
+/** The queue, in order. */
+function selectQueue() {
+  return getDatabase()
     .select({
       item: musicNowPlaying,
       file: {
@@ -19,20 +28,33 @@ export function getNowPlayingQueue(): NowPlayingItem[] {
         album: musicFiles.album,
         duration: musicFiles.duration,
         playCount: musicFiles.playCount,
+        format: musicFiles.format,
       },
+      song: linkedSongColumns,
     })
     .from(musicNowPlaying)
     .innerJoin(musicFiles, eq(musicNowPlaying.fileId, musicFiles.id))
+    .leftJoin(songMusicLinks, confirmedLinkOfFile)
+    .leftJoin(songs, songOfLink)
     .orderBy(asc(musicNowPlaying.sortOrder))
-    .all()
+}
 
-  return rows.map((row) => ({
-    id: row.item.id,
-    fileId: row.item.fileId,
-    sortOrder: row.item.sortOrder,
-    createdAt: row.item.createdAt,
-    file: row.file,
-  }))
+type QueueRow = ReturnType<ReturnType<typeof selectQueue>['all']>[number]
+
+function toNowPlayingItem({ item, file, song }: QueueRow): NowPlayingItem {
+  return {
+    id: item.id,
+    fileId: item.fileId,
+    sortOrder: item.sortOrder,
+    createdAt: item.createdAt,
+    file: { ...file, song },
+  }
+}
+
+export function getNowPlayingQueue(): NowPlayingItem[] {
+  const rows = selectQueue().all()
+
+  return rows.map(toNowPlayingItem)
 }
 
 export function clearNowPlayingQueue(): void {
@@ -112,38 +134,8 @@ export function insertIntoNowPlaying(fileId: number, index: number): void {
 }
 
 export function getQueueItemAtIndex(index: number): NowPlayingItem | null {
-  const db = getDatabase()
-
-  const row = db
-    .select({
-      item: musicNowPlaying,
-      file: {
-        id: musicFiles.id,
-        path: musicFiles.path,
-        filename: musicFiles.filename,
-        title: musicFiles.title,
-        artist: musicFiles.artist,
-        album: musicFiles.album,
-        duration: musicFiles.duration,
-        playCount: musicFiles.playCount,
-      },
-    })
-    .from(musicNowPlaying)
-    .innerJoin(musicFiles, eq(musicNowPlaying.fileId, musicFiles.id))
-    .orderBy(asc(musicNowPlaying.sortOrder))
-    .limit(1)
-    .offset(index)
-    .get()
-
-  if (!row) return null
-
-  return {
-    id: row.item.id,
-    fileId: row.item.fileId,
-    sortOrder: row.item.sortOrder,
-    createdAt: row.item.createdAt,
-    file: row.file,
-  }
+  const row = selectQueue().limit(1).offset(index).get()
+  return row ? toNowPlayingItem(row) : null
 }
 
 export function getQueueLength(): number {

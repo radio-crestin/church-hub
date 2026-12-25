@@ -68,6 +68,8 @@ export interface RecordingNote {
   agent: string | null
   /** On a pause's note: how long it was paused there (set on resume). */
   pausedForMs: number | null
+  /** The marker of Changes this is (put there while it recorded): its name, `text` its note ('' for none). Else null. */
+  marker: { id: number; name: string } | null
   createdAt: string
   editedAt: string | null
 }
@@ -81,6 +83,8 @@ export interface ImportedFrom {
   copied: boolean
   /** 0..1 while importing. */
   progress: number
+  /** What one from AI Mixing lacks (a track's sound was gone), said in the person's language. */
+  missing?: PlanText[]
 }
 
 export interface Recording {

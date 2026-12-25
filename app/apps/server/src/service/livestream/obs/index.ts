@@ -104,6 +104,8 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
+    // OBS's settings show whether its sound may be switched now.
+    emitMixingEvent({ type: 'broadcast' })
     // A camera sync test's own recording starts no automation.
     if (!isSyncTestRunning()) {
       onOutputsChanged(status, obsConnection.isConnected())

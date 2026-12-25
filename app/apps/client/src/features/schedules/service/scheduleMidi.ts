@@ -37,6 +37,24 @@ export async function uploadScheduleItemMidi(
   )
 }
 
+/** Attaches one of the song's own MIDI files, with its verse times. */
+export async function setScheduleItemSongMusic(
+  scheduleId: number,
+  itemId: number,
+  fileId: number,
+): Promise<ScheduleItemMidi> {
+  return unwrap(
+    await fetcher<ApiResponse<ScheduleItemMidi>>(
+      midiUrl(scheduleId, itemId, '/song-music'),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId }),
+      },
+    ),
+  )
+}
+
 export async function removeScheduleItemMidi(
   scheduleId: number,
   itemId: number,

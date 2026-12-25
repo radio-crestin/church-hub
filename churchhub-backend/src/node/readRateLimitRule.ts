@@ -15,6 +15,9 @@ const DEFAULT_LIMITS = {
   LIBRARY_RATE_LIMITER: 5,
   BACKUP_RATE_LIMITER: 60,
   BACKUP_ACCOUNT_RATE_LIMITER: 30,
+  // What people send with the app's Feedback button, a whole church behind one address.
+  FEEDBACK_RATE_LIMITER: 5,
+  FEEDBACK_DAILY_RATE_LIMITER: 50,
   // A whole congregation watches from one church Wi-Fi address.
   SHARED_SCREENS_RATE_LIMITER: 1200,
   // Each reads a church's whole list of videos: up to 768 KB opened and parsed.

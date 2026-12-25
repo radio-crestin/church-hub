@@ -67,7 +67,7 @@ Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
   - Hot-swap: with a strip's slot selected, the browser shows only what fits that slot, and moving through it previews each one live, undoably.
 - **Detail (bottom):** the selected channel's device chain, the pane's whole width. See [Devices](#devices). Its header has two icons with a small number beside them, the channel's sound notes and what the console's memory says of it; each opens in a dialog.
-- **Changes (right, open in Service and Mixer):** a short list, newest first, one line each: when, what, and Undo. Changes made together are one line. A tap opens who made it, what for, each change and its picture, and selects the strip. Its header has two icon buttons: a camera takes a snapshot, a flag puts a marker; both go in the list with "Go back here", one change that can be undone. No explanation, time track or filters. A snapshot compared from the browser shows above the list.
+- **Changes (right, open in Service and Mixer):** a short list, newest first, one line each: when, what, and Undo. Changes made together are one line. A tap opens who made it, what for, each change and its picture, and selects the strip. Its header has two icon buttons: a camera takes a snapshot, a flag puts a marker; both go in the list with "Go back here", one change that can be undone. A marker opens as it is put, ready for its note (what happened there), and the list shows the note under its name. Put while a recording runs, it is among that recording's notes too, at its moment, with the same note; agents read it in both. No explanation, time track or filters. A snapshot compared from the browser shows above the list.
 - **Agent (right, under Changes, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes pane shows.
 
 **Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Settings › This device.
@@ -152,7 +152,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
-- **Snapshots and markers:** the camera in Changes keeps the mix as it is now, the flag marks the moment; "Go back here" on either brings the sound back.
+- **Snapshots and markers:** the camera in Changes keeps the mix as it is now, the flag marks the moment, with a note; "Go back here" on either brings the sound back.
 - **Safety rules show where they act:** a blocked change shows its reason on its line in the Changes pane, never as a toast that disappears. The preacher's channel, which agents and automation can't mute or turn down, is marked nowhere else on the Mixing pages.
 
 ## Phones

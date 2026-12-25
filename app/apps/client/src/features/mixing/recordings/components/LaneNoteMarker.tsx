@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useInfo } from '../../hooks/useInfoLine'
 import type { RecordingNote } from '../types'
 import { formatDuration } from '../utils/formatDuration'
+import { noteLine } from '../utils/noteLine'
 
 interface LaneNoteMarkerProps {
   note: RecordingNote
@@ -18,7 +19,7 @@ export function LaneNoteMarker({
 }: LaneNoteMarkerProps) {
   const { t } = useTranslation('mixing')
   const at = note.atMs ?? 0
-  const text = `${formatDuration(at)} · ${note.text}`
+  const text = `${formatDuration(at)} · ${noteLine(note, t)}`
   const info = useInfo(t('recordings.info.note', { note: text }))
   return (
     <span

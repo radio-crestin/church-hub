@@ -13,6 +13,7 @@ import { chatOpenApiPaths, chatSchemas } from '../chat/chatOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { churchVideosOpenApiPaths } from '../churchVideos/churchVideosOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
+import { feedbackOpenApiPaths } from '../feedback/feedbackOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { signInOpenApiPaths } from '../accounts/signInOpenApi'
 import { accountOpenApiPaths } from './account/accountOpenApi'
@@ -769,6 +770,7 @@ export const syncOpenApi = {
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
     ...memberOpenApiPaths,
+    ...feedbackOpenApiPaths,
     ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     ...liveOpenApiPaths,

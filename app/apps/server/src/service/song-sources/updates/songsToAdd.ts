@@ -1,11 +1,9 @@
 import { type LackingSongSummary, listLackingSongs } from './lackingSongsStore'
+import { getOffSourceIds } from './sourceUpdatesStore'
 import type { SongSource } from '../types'
 
-/**
- * The songs a sync adds, or asks to: a source's new ones, and none of a
- * catalogue's, which are there for the user to pick from in Song discovery.
- */
+/** The songs a sync adds, or asks to: a source's new ones, none of one turned off. */
 export function songsToAdd(source: SongSource): LackingSongSummary[] {
-  if (source.catalogue) return []
-  return listLackingSongs(source).filter((song) => song.verdict === 'new')
+  if (getOffSourceIds().includes(source.id)) return []
+  return listLackingSongs(source, 'new')
 }

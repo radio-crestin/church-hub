@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '~/ui/input'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import type { LibraryTrack, MusicPlaylist } from '../types'
+import { trackTitle } from '../utils'
 
 interface PlaylistPickerModalProps {
   /** The track being filed; null keeps the picker closed. */
@@ -64,7 +65,7 @@ export function PlaylistPickerModal({
                 {t('playlist.addTo')}
               </h2>
               <p className="truncate text-sm text-fg-label">
-                {track.title || track.filename}
+                {trackTitle(track)}
               </p>
             </div>
             <button

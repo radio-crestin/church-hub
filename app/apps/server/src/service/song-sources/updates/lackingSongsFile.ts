@@ -17,7 +17,9 @@ export const hasLackingSongsFile = (sourceId: string) =>
 /**
  * A source's lacking songs, in an SQLite file of their own: a whole site's
  * are tens of MB, of which a list needs only the titles and an opened song
- * only itself. Kept out of the church's database, being only a cache.
+ * only itself. With them, which of the source's parts were checked and as
+ * they were then (see readSourceParts): a check goes on where the last one
+ * stopped. Kept out of the church's database, being only a cache.
  * Close it after use.
  */
 export function openLackingSongsFile(sourceId: string): Database {
@@ -30,8 +32,9 @@ export function openLackingSongsFile(sourceId: string): Database {
   if (isNew) {
     rmSync(sourceCacheFile('lacking', sourceId), { force: true })
     db.run(`CREATE TABLE IF NOT EXISTS lacking_songs (
-      position INTEGER PRIMARY KEY,
-      id TEXT NOT NULL UNIQUE,
+      id TEXT PRIMARY KEY,
+      part TEXT NOT NULL,
+      position INTEGER NOT NULL,
       title TEXT NOT NULL,
       source_filename TEXT,
       hymn_number TEXT,
@@ -39,6 +42,13 @@ export function openLackingSongsFile(sourceId: string): Database {
       theme TEXT,
       verdict TEXT NOT NULL,
       song TEXT NOT NULL
+    )`)
+    db.run(
+      'CREATE INDEX IF NOT EXISTS lacking_songs_part ON lacking_songs (part)',
+    )
+    db.run(`CREATE TABLE IF NOT EXISTS checked_parts (
+      part TEXT PRIMARY KEY,
+      hash TEXT NOT NULL
     )`)
   }
   return db

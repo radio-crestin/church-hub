@@ -72,6 +72,8 @@
     "enableLabel": "Sincronizează automat cântările noi și actualizările",
     "checkNow": "Verifică acum",
     "enableHint": "Când sincronizarea automată e oprită, poți sincroniza totul din notificare sau poți verifica fiecare modificare la „Descarcă cântări”.",
+    "sourcesLabel": "Surse sincronizate",
+    "sourcesHint": "O sursă oprită nu mai este verificată și nu mai adaugă cântări. Cântările pe care le ai deja rămân.",
     "pendingCount_one": "{{count}} cântare de aprobat",
     "pendingCount_few": "{{count}} cântări de aprobat",
     "pendingCount_other": "{{count}} de cântări de aprobat"
