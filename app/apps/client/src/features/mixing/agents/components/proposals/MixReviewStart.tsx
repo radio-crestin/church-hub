@@ -58,7 +58,6 @@ export function MixReviewStart() {
     const terminal = await start
       .mutateAsync({
         agent,
-        folder: null,
         mode: 'conversation',
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,

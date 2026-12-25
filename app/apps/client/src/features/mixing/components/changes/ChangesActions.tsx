@@ -5,17 +5,21 @@ import { HeaderIconButton } from '~/ui/button'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingMutation } from '../../hooks/useMixingMutation'
 import { useMixLocators } from '../../hooks/useMixLocators'
+import { openMarker } from '../../hooks/useOpenMarker'
 import { useSceneActions } from '../../hooks/useSceneActions'
 import { saveMixLocator } from '../../service/mixLocators'
 import { nextMarkerName } from '../../utils/nextMarkerName'
 
-/** The Changes pane's two buttons: keep the mix as it is now (a snapshot), or flag this moment (a marker). Both go in the list. */
+/** The Changes pane's two buttons: keep the mix as it is now (a snapshot), or flag this moment (a marker, open to write its note). Both go in the list. */
 export function ChangesActions() {
   const { t } = useTranslation('mixing')
   const { canControl, isConnected } = useMixingConsole()
   const { data: markers = [] } = useMixLocators()
   const { take } = useSceneActions()
-  const mark = useMixingMutation(saveMixLocator)
+  const mark = useMixingMutation(async (name: string) => {
+    const { id } = await saveMixLocator({ name })
+    openMarker({ id, isNew: true })
+  })
   if (!canControl) return null
   return (
     <>
@@ -30,7 +34,7 @@ export function ChangesActions() {
       <HeaderIconButton
         label={t('changes.addMarker')}
         disabled={mark.isPending}
-        onClick={() => mark.mutate({ name: nextMarkerName(markers, t) })}
+        onClick={() => mark.mutate(nextMarkerName(markers, t))}
         data-testid="mixing-changes-marker"
       >
         <Flag aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />

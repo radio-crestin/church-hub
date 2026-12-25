@@ -28,6 +28,7 @@ import { clientIp } from '../utils/clientIp'
 import type { AdminContext, AdminEnv } from './AdminEnv'
 import adminChurches from './adminChurchRoutes'
 import adminDirectory from './adminDirectoryRoutes'
+import adminFeedback from './adminFeedbackRoutes'
 import adminLibrary from './adminLibraryRoutes'
 import { isAllowedAdmin } from './adminAllowlist'
 import { deletePanelCookie, readPanelCookie, setPanelCookie } from './adminCookies'
@@ -396,6 +397,7 @@ adminApp.get('/admin/api/audit', async (c) => {
 adminApp.route('/admin/api/library', adminLibrary)
 adminApp.route('/admin/api/directory', adminDirectory)
 adminApp.route('/admin/api/churches', adminChurches)
+adminApp.route('/admin/api/feedback', adminFeedback)
 
 adminApp.notFound((c) => c.json({ error: 'Not found' }, 404))
 

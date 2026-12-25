@@ -1,25 +1,28 @@
 #!/usr/bin/env bun
 /**
  * Builds Church Hub's Cântări Creștine song source: every song on
- * cantaricrestine.ro, in one song bundle (docs/managed-song-sources.md).
+ * cantaricrestine.ro, in files of about 500 songs and an index of them
+ * (docs/managed-song-sources.md).
  *
- *   bun scripts/build-cantari-crestine-archive.ts <out-dir>
+ *   bun scripts/build-cantari-crestine-archive.ts <out-dir> [published-index]
  *
- * Writes <id>.chsongs, <id>-opensong.zip and <id>.chsongs.sha256, and nothing
- * at all when the site's answer is not whole (a page fails or is missing, or
- * far fewer songs than it has): what is published stays as it is.
- * CANTARI_CRESTINE_API_URL reads another address (the e2e suite's stand-in),
- * CANTARI_CRESTINE_MIN_SONGS lowers the least a whole site has.
+ * Writes <id>.json (the index) and the <id>-NN.json.gz files that are not
+ * already as `published-index` (the index published now) has them: a day's
+ * few changed songs are a few files to upload. Writes nothing when the songs
+ * are the published ones, or when the site's answer is not whole (a page
+ * fails or is missing, or far fewer songs than it has): what is published
+ * stays as it is. CANTARI_CRESTINE_API_URL reads another address (the e2e
+ * suite's stand-in), CANTARI_CRESTINE_MIN_SONGS lowers the least a whole
+ * site has.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { compareSiteSongs } from './cantari-crestine/compareSiteSongs'
 import { readSiteSongs } from './cantari-crestine/readSiteSongs'
-import { siteSongToBundleSong } from './cantari-crestine/siteSongToBundleSong'
+import { siteSongToLibrarySong } from './cantari-crestine/siteSongToLibrarySong'
 import source from '../src/service/song-sources/built-in/cantari-crestine.json'
-import { assembleBundle } from '../src/service/song-sources/bundle/assembleBundle'
-import { zipBundleFiles } from '../src/service/song-sources/bundle/zipBundleFiles'
+import { buildSongShards } from '../src/service/song-sources/shards/buildSongShards'
+import type { SongShardsIndex } from '../src/service/song-sources/shards/types'
 
 const API_URL =
   process.env.CANTARI_CRESTINE_API_URL ??
@@ -27,9 +30,16 @@ const API_URL =
 /** The site had 31,410 songs in December 2026; it may drop some, not this many. */
 const MIN_SONGS = Number(process.env.CANTARI_CRESTINE_MIN_SONGS ?? 28_000)
 
+/** The published index; none yet the first time. */
+function readPublished(file: string | undefined): SongShardsIndex | null {
+  if (!file || !existsSync(file)) return null
+  return JSON.parse(readFileSync(file, 'utf8')) as SongShardsIndex
+}
+
 async function main() {
-  const [outDir] = process.argv.slice(2)
-  if (!outDir) throw new Error('usage: <out-dir>')
+  const [outDir, publishedFile] = process.argv.slice(2)
+  if (!outDir) throw new Error('usage: <out-dir> [published-index]')
+  const published = readPublished(publishedFile)
 
   const siteSongs = await readSiteSongs(API_URL)
   if (siteSongs.length < MIN_SONGS) {
@@ -37,28 +47,26 @@ async function main() {
       `The site gave ${siteSongs.length} songs, fewer than ${MIN_SONGS}: nothing written`,
     )
   }
-  const songs = siteSongs
-    .sort(compareSiteSongs)
-    .flatMap((song) => siteSongToBundleSong(song) ?? [])
+  const songs = siteSongs.flatMap((song) => siteSongToLibrarySong(song) ?? [])
+  const { index, files } = await buildSongShards(source, songs)
 
-  const bundle = assembleBundle(
-    { name: source.name, categoryName: source.categoryName },
-    songs,
+  const publishedHashes = new Map(
+    published?.shards.map((shard) => [shard.path, shard.hash]),
   )
-  const { checksum } = bundle.manifest
+  const changed = index.shards.filter(
+    (shard) => publishedHashes.get(shard.path) !== shard.hash,
+  )
   // biome-ignore lint/suspicious/noConsole: CI log of what was built
   console.log(
-    `${songs.length} songs of the site's ${siteSongs.length}, checksum ${checksum}`,
+    `${songs.length} songs of the site's ${siteSongs.length}, ${changed.length} of ${index.shards.length} files changed, checksum ${index.checksum}`,
   )
-  if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `checksum=${checksum}\n`)
-  }
+  if (index.checksum === published?.checksum) return
 
-  const archive = await zipBundleFiles(bundle)
   mkdirSync(outDir, { recursive: true })
-  writeFileSync(join(outDir, `${source.id}.chsongs`), archive)
-  writeFileSync(join(outDir, `${source.id}-opensong.zip`), archive)
-  writeFileSync(join(outDir, `${source.id}.chsongs.sha256`), `${checksum}\n`)
+  for (const { path } of changed) {
+    writeFileSync(join(outDir, path), files.get(path) as Uint8Array)
+  }
+  writeFileSync(join(outDir, `${source.id}.json`), JSON.stringify(index))
 }
 
 await main()

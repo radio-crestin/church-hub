@@ -390,6 +390,11 @@ export interface MixLocator {
   id: number
   name: string
   at: number
+  /** What happened there, for people and agents; '' for none. */
+  note: string
+  /** The recording that ran when it was put: its notes show it too. */
+  recordingId: string | null
+  recordingAtMs: number | null
 }
 
 /** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText): a Host FX or monitor routing plan's purposes, notes and warnings. */

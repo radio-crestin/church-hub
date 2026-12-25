@@ -3,7 +3,10 @@ import type { SongBundleFile } from '@church-hub/song-formats'
 export type { SongBundleFile }
 
 /** Mirrors the server's `SongSourceFormat`. */
-export type SongSourceFormat = 'song-bundle-file' | 'song-bundle-folder'
+export type SongSourceFormat =
+  | 'song-bundle-file'
+  | 'song-bundle-folder'
+  | 'song-shards'
 
 /**
  * Where a source came from: shipped with the app, added from a shared link,

@@ -5,12 +5,13 @@ import { auditSection } from './page/sections/audit'
 import { backupsSection } from './page/sections/backups'
 import { churchesSection } from './page/sections/churches'
 import { curationSection } from './page/sections/curation'
+import { feedbackSection } from './page/sections/feedback'
 import { librariesSection } from './page/sections/libraries'
 import { overviewSection } from './page/sections/overview'
 import { shellMarkup, shellScript } from './page/shell'
 import { adminStyles } from './page/styles'
 
-const SECTIONS = [overviewSection, churchesSection, librariesSection, curationSection, backupsSection, auditSection]
+const SECTIONS = [overviewSection, churchesSection, librariesSection, curationSection, feedbackSection, backupsSection, auditSection]
 
 /**
  * The admin panel's page: one static document (styles and script under a

@@ -4,13 +4,11 @@ import { rmSync } from 'node:fs'
 import { requireShellRunner } from './access/requireShellRunner'
 import type { TerminalCaller } from './access/TerminalCaller'
 import { createAgentSession } from './agent-sessions/createAgentSession'
-import { checkWorkingFolder } from './checkWorkingFolder'
 import { MAX_TERMINALS } from './constants'
 import { ConversationSession } from './conversation/ConversationSession'
 import { createSession, type RunningSession } from './createSession'
 import { openSessionIdentity } from './identity/openSessionIdentity'
 import { sessionIdentities } from './identity/sessionIdentities'
-import { defaultShell } from './launch/defaultShell'
 import { sessionFiles } from './launch/sessionFiles'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalError } from './TerminalError'
@@ -28,8 +26,8 @@ const newTerminalId = () =>
  * Starts a session (AI Mixing's spawn_terminal, with create_agent_session):
  * a new session folder with the MCP config, know-how and the playbooks as
  * skills, then the agent,
- * headless as a conversation or in a PTY, or the shell, working in that
- * folder or the one the person chose. Claude Code gets its session id now,
+ * headless as a conversation or in a PTY, or the shell, always working in
+ * that folder. Claude Code gets its session id now,
  * so its terminal and its conversation are one session. Each session gets
  * its own token (its MCP identity); a proposals-only one's is refused every write
  * to a mixer.
@@ -45,8 +43,6 @@ export function spawnTerminal(
       409,
     )
   }
-  const folder =
-    request.folder === null ? null : checkWorkingFolder(request.folder)
   if ((request.mixReview || request.review) && request.agent === 'shell') {
     throw new TerminalError('A Mix review runs an agent, not a shell')
   }
@@ -58,9 +54,8 @@ export function spawnTerminal(
     session = createSession({
       id,
       agent: request.agent,
-      label: terminalLabel(request.agent, defaultShell().label),
+      label: terminalLabel(request.agent),
       sessionDir,
-      cwd: folder ?? sessionDir,
       mode: request.agent === 'shell' ? 'terminal' : request.mode,
       agentSessionId: request.agent === 'claude-code' ? randomUUID() : null,
       history: [],

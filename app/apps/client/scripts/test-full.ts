@@ -5,7 +5,8 @@
  *
  *   bun run test:full [extra playwright args]   (from app/)
  *
- * Workers: SF_TEST_WORKERS, else E2E_WORKERS, else the machine's idle CPUs.
+ * Workers: what the cores in SF_TEST_WORKERS carry, else E2E_WORKERS, else
+ * what the machine's idle CPUs carry.
  * Ports: TEST_PORT, else the task's own block.
  */
 

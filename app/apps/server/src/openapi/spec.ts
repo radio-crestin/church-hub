@@ -19,6 +19,7 @@ import {
   conversionPaths,
   databasePaths,
   devicesPaths,
+  feedbackPaths,
   healthPaths,
   lanAccessPaths,
   liveEventWebhooks,
@@ -259,6 +260,11 @@ export const openApiSpec = {
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
     },
     {
+      name: 'Feedback',
+      description:
+        "What people send with the sidebar's Feedback button, kept privately on Church Hub's backend",
+    },
+    {
       name: 'Webhooks',
       description:
         'URLs that receive live events (the stream, what the screens show, OBS) as signed JSON POSTs; the payload is under Webhooks › live-event',
@@ -278,6 +284,7 @@ export const openApiSpec = {
     ...syncPaths,
     ...syncOwnerPaths,
     ...songLibraryPaths,
+    ...feedbackPaths,
     ...songLinkPaths,
     ...publicPagePaths,
     ...devicesPaths,

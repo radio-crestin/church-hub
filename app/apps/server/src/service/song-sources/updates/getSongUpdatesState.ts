@@ -1,6 +1,7 @@
 import { isSongUpdatesRunning } from './songUpdatesRunner'
 import {
   getAutoUpdateSongs,
+  getOffSourceIds,
   getStoredSourceUpdates,
 } from './sourceUpdatesStore'
 import type { SongUpdatesState } from './types'
@@ -17,6 +18,7 @@ export function getSongUpdatesState(): SongUpdatesState {
   return {
     running: isSongUpdatesRunning(),
     autoUpdate: getAutoUpdateSongs(),
+    offSourceIds: getOffSourceIds(),
     finishedAt: checkedAt.length > 0 ? Math.max(...checkedAt) : null,
     sources,
   }

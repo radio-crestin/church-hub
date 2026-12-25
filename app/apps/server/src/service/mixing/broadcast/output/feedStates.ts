@@ -1,7 +1,11 @@
 import { obsFeedFailover } from './obsFeedFailover'
 import { syncRelayFeed } from './syncRelayFeed'
 import { emitMixingEvent } from '../../mixingEvents'
+import { mixFeedHeard } from '../../obs/sound/mixFeedHeard'
+import { readBroadcast } from '../store/readBroadcast'
 import type { FeedStatus } from '../types'
+
+const toObs = () => readBroadcast().config.output.target === 'obs'
 
 const feeds = new Map<FeedStatus['id'], FeedStatus>()
 
@@ -14,6 +18,9 @@ export function feedChanged(feed: FeedStatus): void {
   feeds.set(feed.id, feed)
   if (before?.state === feed.state) return
   obsFeedFailover(feed, before)
+  if (feed.id === 'mix' && feed.state === 'connected' && toObs()) {
+    void mixFeedHeard()
+  }
   syncRelayFeed()
   emitMixingEvent({ type: 'broadcast' })
 }

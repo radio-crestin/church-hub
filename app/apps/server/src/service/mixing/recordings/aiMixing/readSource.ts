@@ -1,0 +1,48 @@
+import { basename, isAbsolute, join } from 'node:path'
+
+import type { AiMixingManifest } from './manifestSchema'
+import { readManifest } from './readManifest'
+import { readNotes } from './readNotes'
+import { readTrackWav } from './readTrackWav'
+import type { SourceRecording, SourceTrack } from './types'
+import { type PlanText, text } from '../../planText/planText'
+
+const SAFE_ID = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/
+
+/** AI Mixing's id for it, else its folder's name (the same, as AI Mixing leaves it), fit to be a folder here. */
+function sourceId(dir: string, manifest: AiMixingManifest): string {
+  const known = [manifest.id, basename(dir)].find((id) => SAFE_ID.test(id))
+  return known ?? `ai-mixing_${basename(dir).replace(/[^A-Za-z0-9_-]/g, '_')}`
+}
+
+/** Reads one of AI Mixing's recordings from its folder: its details, notes, and which tracks' sound is there. */
+export function readSource(dir: string): SourceRecording {
+  const { manifest, guessed } = readManifest(dir)
+  const { notes, damaged } = readNotes(dir)
+  const finished = manifest.status !== 'recording'
+  const tracks: SourceTrack[] = []
+  const lost: string[] = []
+  for (const track of manifest.tracks) {
+    const path = isAbsolute(track.file) ? track.file : join(dir, track.file)
+    const wav = readTrackWav(path, finished)
+    if (wav) tracks.push({ ...track, path, wav })
+    else lost.push(track.name || track.input || String(track.index))
+  }
+  const missing: PlanText[] = [
+    ...(guessed ? [text('aiMixingRecordings.missing.details')] : []),
+    ...(lost.length
+      ? [text('aiMixingRecordings.missing.sound', { tracks: lost.join(', ') })]
+      : []),
+    ...(damaged ? [text('aiMixingRecordings.missing.notes')] : []),
+  ]
+  return {
+    id: sourceId(dir, manifest),
+    dir,
+    manifest,
+    tracks,
+    notes,
+    durationMs: Math.max(0, ...tracks.map((track) => track.wav.durationMs)),
+    bytes: tracks.reduce((sum, track) => sum + track.wav.dataBytes, 0),
+    missing,
+  }
+}

@@ -5,11 +5,12 @@ export function fetchMixLocators(): Promise<MixLocator[]> {
   return mixingRequest<MixLocator[]>('locators')
 }
 
-/** Marks a moment (now when `at` is omitted), or renames or moves locator `id`. */
+/** Marks a moment (now when `at` is omitted), or changes what is given of locator `id`. */
 export function saveMixLocator(input: {
   id?: number
   name?: string
   at?: number
+  note?: string
 }): Promise<MixLocator> {
   const { id, ...body } = input
   return id === undefined

@@ -24,10 +24,10 @@ interface TerminalPaneProps {
   canRun: boolean
   onRestart: () => void
   onClose: () => void
-  /** Find is open (from the status bar or the keyboard). */
+  /** Find is open (from the control bar or the keyboard). */
   searching: boolean
   onSearching: (open: boolean) => void
-  /** Started from this screen: it takes the size and the keyboard. */
+  /** Started or opened from this screen: it takes the size and the keyboard. */
   takeOver: boolean
 }
 
@@ -79,7 +79,7 @@ export function TerminalPane({
     }),
   )
 
-  // Once attached, a session started here is this screen's to size and type in.
+  // Once attached, a session opened here is this screen's to size and type in.
   useEffect(() => {
     if (!takeOver || !xterm || !state.connected || !state.canInput) return
     viewer.activate()
