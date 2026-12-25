@@ -1,5 +1,5 @@
-import { WEB_APP_API_ORIGIN } from '~/config'
 import { churchOfDevice } from '~/features/phone-join/service/churchOfDevice'
+import { isTunnelAddress } from '~/service/api-url'
 import type { PhoneAccount } from '../types'
 
 /** The computer's host, for an account paired by its code. */
@@ -13,8 +13,7 @@ const hostOf = (apiUrl: string) => {
 
 /** An invite's account is reached by an address of the app's own, never shown. */
 const isByInvite = ({ joined, apiUrl }: PhoneAccount) =>
-  joined !== null ||
-  new URL(apiUrl).hostname === new URL(WEB_APP_API_ORIGIN).hostname
+  joined !== null || isTunnelAddress(apiUrl)
 
 /**
  * What the chooser says of an account: who it signs in as (else where),

@@ -2,7 +2,7 @@ import { Plus, Search, Users } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { hasPcTools } from '~/features/app-runtime'
+import { hasChurchPc, hasPcTools } from '~/features/app-runtime'
 import { useUserDeviceCounts } from '~/features/cloud-devices'
 import { ChurchPageCard } from '~/features/public-access'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -226,7 +226,7 @@ export function UserList() {
                 user={user}
                 onEdit={(u) => setModal({ type: 'edit', user: u })}
                 onDelete={(u) => setModal({ type: 'delete', user: u })}
-                onShowQR={handleShowQR}
+                onShowQR={hasChurchPc() ? handleShowQR : undefined}
                 onRegenerateToken={(u) =>
                   setModal({ type: 'regenerate', user: u })
                 }
@@ -258,7 +258,7 @@ export function UserList() {
       <NewUserDialog
         open={modal.type === 'create'}
         onClose={() => setModal({ type: 'none' })}
-        onCreated={(user) => setModal({ type: 'qr', user })}
+        onCreated={(user) => hasChurchPc() && setModal({ type: 'qr', user })}
       />
       <UserFormDialog
         open={modal.type === 'edit'}
