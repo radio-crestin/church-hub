@@ -135,7 +135,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // The bars around every page.
   {
     files: /^app\/apps\/client\/src\/ui\/(layout|page)\//,
-    specs: /^(phone-top-bar|phone-tabs-menu|bible-song-layout|mobile-songs)\./,
+    specs:
+      /^(phone-top-bar|phone-tabs-menu|phone-start|bible-song-layout|mobile-songs)\./,
   },
   // What a page opened from the sidebar shows in its first frame.
   {
