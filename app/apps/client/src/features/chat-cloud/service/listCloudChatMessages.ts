@@ -21,6 +21,7 @@ export function listCloudChatMessages(roomId: number): ChatMessage[] {
         roomId,
         senderId: senderIdOf(entry.senderUuid),
         senderUuid: entry.senderUuid,
+        senderDevice: entry.device,
         senderName: entry.name,
         guest: entry.guest,
         text: entry.text,

@@ -8,6 +8,7 @@ import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
+import { addChatSenderDevice } from './add-chat-sender-device'
 import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
@@ -913,6 +914,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The chat's bridge to the church's encrypted cloud log (CH-246).
   runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
     addChatCloudLog(rawDb),
+  )
+  // The device each chat message was sent from (CH-392).
+  runStep('add_chat_sender_device', 'Adding the device to chat messages', () =>
+    addChatSenderDevice(rawDb),
   )
   // What the worship team proposes to change in a program, kept 30 days.
   runStep('add_program_proposals', 'Adding program proposals', () =>

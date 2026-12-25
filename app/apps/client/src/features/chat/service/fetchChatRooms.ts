@@ -9,6 +9,7 @@ import {
 import { getChurchBinding } from '~/features/public-app/service/churchBinding'
 import { chatRequest } from './chatRequest'
 import type { ChatRoom } from '../types'
+import { chatDeviceId } from '../utils/chatDeviceId'
 
 /**
  * The rooms, counting what is unread after `marks` (`<room>:<message>,…`):
@@ -19,9 +20,11 @@ export async function fetchChatRooms(marks: string): Promise<ChatRoom[]> {
   if (usesCloudChat()) {
     return listCloudChatRooms(marks, readCloudChat().target?.userUuid ?? null)
   }
+  const query = new URLSearchParams({ device: chatDeviceId() })
+  if (marks) query.set('read', marks)
   const rooms = await chatRequest<ChatRoom[]>(
     'GET',
-    `/api/chat/rooms${marks ? `?${new URLSearchParams({ read: marks })}` : ''}`,
+    `/api/chat/rooms?${query}`,
     200,
   )
   const binding = getChurchBinding()
