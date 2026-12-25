@@ -68,8 +68,6 @@
     "enableLabel": "Sync new songs and updates automatically",
     "checkNow": "Check now",
     "enableHint": "When automatic sync is off, you can sync everything from the notification or review each change in “Download songs.”",
-    "sourcesLabel": "Sources to sync",
-    "sourcesHint": "A source you turn off is no longer checked and adds no more songs. The songs you already have stay.",
     "pendingCount_one": "{{count}} song to approve",
     "pendingCount_other": "{{count}} songs to approve"
   },
@@ -77,7 +75,6 @@
     "openFailed": "Couldn't open the song file. {{error}}"
   },
   "songSources": {
-    "builtIn": "Built-in sources",
     "links": {
       "title": "Sources added by link",
       "description": "Paste a shared link to a .chsongs or manifest.json file. You'll find the songs in “Download songs.”",
@@ -222,15 +219,17 @@
     "done_other": "Recovered original titles for {{count}} songs",
     "failed": "Couldn't recover the titles. {{error}}"
   },
-  "catalog": {
-    "title": "Shared libraries",
-    "loading": "Loading the catalog…",
-    "failed": "Couldn't load the catalog. Close it and open it again to retry.",
-    "empty": "No libraries in the public catalog yet.",
-    "meta_one": "{{publisher}} · {{count}} song",
-    "meta_other": "{{publisher}} · {{count}} songs",
+  "libraries": {
+    "title": "Song libraries",
+    "hint": "Libraries that are on are checked for new songs every day. Turn one off and it adds no more songs; the ones you already have stay.",
+    "included": "Included with Church Hub",
+    "byLink": "Added by link",
+    "songs_one": "{{count, number}} song",
+    "songs_other": "{{count, number}} songs",
     "add": "Add",
-    "added": "Added"
+    "loading": "Loading other churches’ libraries…",
+    "failed": "Couldn’t load other churches’ libraries. Close this list and open it again to retry.",
+    "empty": "No other church has shared a library yet."
   },
   "openedFile": {
     "unavailable": "This song file is no longer available. Open it again."
