@@ -13,7 +13,7 @@ let waitingShown: (waiting: boolean) => void = () => {}
 let goOn = () => {}
 let wentOn = false
 
-/** A one-line field is done with this long after the last key in it. */
+/** A one-line field is done with this long after the last key in it (it saves by itself). */
 const LINE_IDLE_MS = 2 * 60 * 1000
 const CHECK_MS = 1000
 
@@ -35,31 +35,36 @@ export function holdUnsaved(): () => void {
   return () => editors.delete(editor)
 }
 
+/** A search is no text to save; a list's search field is told by its data-slide-navigation (isSearchFieldSlideKey). */
 const isSearch = (field: HTMLElement) =>
-  field.matches('[type=search], [role=searchbox], [role=combobox]')
+  field.matches('[type=search], [role=combobox], input[data-slide-navigation]')
 
-function isUnsaved(field: HTMLElement, typedAt: number): boolean {
+function isUnsaved(
+  field: HTMLElement,
+  typedAt: number,
+  lineIdleMs: number,
+): boolean {
   if (!field.isConnected || isSearch(field)) return false
   if (field instanceof HTMLInputElement) {
-    return field.value !== '' && Date.now() - typedAt < LINE_IDLE_MS
+    return field.value !== '' && Date.now() - typedAt < lineIdleMs
   }
   const text =
     field instanceof HTMLTextAreaElement ? field.value : field.textContent
   return Boolean(text?.trim())
 }
 
-function hasUnsaved(): boolean {
+function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
   for (const [field, typedAt] of typed) {
-    if (isUnsaved(field, typedAt)) return true
-    typed.delete(field)
+    if (!isUnsaved(field, typedAt, lineIdleMs)) typed.delete(field)
   }
-  return editors.size > 0
+  return typed.size > 0 || editors.size > 0
 }
 
 /**
  * Resolves once nothing written here would be lost, the user goes on
  * without it, or `signal` stops the wait. `sayWaiting`: the page's server
- * is gone, so it says what it waits for (PcGoneNotice).
+ * is gone, so nothing saves by itself any more: it says what it waits for
+ * (PcGoneNotice), and what was being written then stays until they decide.
  */
 export async function untilNothingUnsaved({
   sayWaiting = false,
@@ -69,6 +74,7 @@ export async function untilNothingUnsaved({
   signal?: AbortSignal
 } = {}): Promise<void> {
   if (!hasUnsaved()) return
+  const lineIdleMs = sayWaiting ? Number.POSITIVE_INFINITY : LINE_IDLE_MS
   if (sayWaiting) waitingShown(true)
   const goneOn = new Promise<true>((resolve) => {
     goOn = () => {
@@ -78,7 +84,7 @@ export async function untilNothingUnsaved({
   })
   const nextCheck = () =>
     new Promise<false>((resolve) => setTimeout(() => resolve(false), CHECK_MS))
-  while (hasUnsaved() && !signal?.aborted) {
+  while (hasUnsaved(lineIdleMs) && !signal?.aborted) {
     if (await Promise.race([goneOn, nextCheck()])) break
   }
   waitingShown(false)
