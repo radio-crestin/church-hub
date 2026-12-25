@@ -50,13 +50,14 @@ const ANSWER_MS = 8000
  * Changes what the screens show, and answers their new state. Throws a
  * PresentError saying why they didn't change.
  */
-async function changeScreens(
+export async function changeScreens(
   path: string,
   body?: object,
+  method: 'POST' | 'PATCH' | 'DELETE' = 'POST',
 ): Promise<PresentationState> {
-  logger.info(`POST /api/presentation/${path}`)
-  const response = await apiFetch(`${getApiUrl()}/api/presentation/${path}`, {
-    method: 'POST',
+  logger.info(`${method} ${path}`)
+  const response = await apiFetch(`${getApiUrl()}${path}`, {
+    method,
     headers: getHeaders(body && 'application/json'),
     body: body && JSON.stringify(body),
     credentials: 'include',
@@ -65,7 +66,7 @@ async function changeScreens(
     throw new PresentError('offline', String(error))
   })
   if (!response.ok) {
-    logger.error(`/api/presentation/${path} failed: ${response.status}`)
+    logger.error(`${path} failed: ${response.status}`)
     throw new PresentError(
       presentProblemOf(response.status),
       `HTTP ${response.status}`,
@@ -144,14 +145,14 @@ export async function stopPresentation(): Promise<PresentationState> {
  * Clears/hides the current slide
  */
 export function clearSlide(): Promise<PresentationState> {
-  return changeScreens('clear')
+  return changeScreens('/api/presentation/clear')
 }
 
 /**
  * Shows the last displayed slide
  */
 export function showSlide(): Promise<PresentationState> {
-  return changeScreens('show')
+  return changeScreens('/api/presentation/show')
 }
 
 /**
@@ -191,7 +192,7 @@ export async function navigateQueueSlide(
 export function presentTemporaryBible(
   input: PresentTemporaryBibleInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-bible', input)
+  return changeScreens('/api/presentation/temporary-bible', input)
 }
 
 /**
@@ -200,7 +201,7 @@ export function presentTemporaryBible(
 export function presentTemporarySong(
   input: PresentTemporarySongInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-song', input)
+  return changeScreens('/api/presentation/temporary-song', input)
 }
 
 /**
@@ -241,7 +242,7 @@ export async function navigateTemporary(input: {
  * Clear temporary content
  */
 export function clearTemporaryContent(): Promise<PresentationState> {
-  return changeScreens('clear-temporary')
+  return changeScreens('/api/presentation/clear-temporary')
 }
 
 /**
@@ -250,7 +251,7 @@ export function clearTemporaryContent(): Promise<PresentationState> {
 export function presentTemporaryAnnouncement(
   input: PresentTemporaryAnnouncementInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-announcement', input)
+  return changeScreens('/api/presentation/temporary-announcement', input)
 }
 
 /**
@@ -259,7 +260,7 @@ export function presentTemporaryAnnouncement(
 export function presentTemporaryBiblePassage(
   input: PresentTemporaryBiblePassageInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-bible-passage', input)
+  return changeScreens('/api/presentation/temporary-bible-passage', input)
 }
 
 /**
@@ -268,7 +269,7 @@ export function presentTemporaryBiblePassage(
 export function presentTemporaryVerseteTineri(
   input: PresentTemporaryVerseteTineriInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-versete-tineri', input)
+  return changeScreens('/api/presentation/temporary-versete-tineri', input)
 }
 
 /**
@@ -277,7 +278,7 @@ export function presentTemporaryVerseteTineri(
 export function presentTemporaryScene(
   input: PresentTemporarySceneInput,
 ): Promise<PresentationState> {
-  return changeScreens('temporary-scene', input)
+  return changeScreens('/api/presentation/temporary-scene', input)
 }
 
 /** Puts a gallery image or video full screen on the displays. */
@@ -288,5 +289,5 @@ export function presentGalleryMedia({
   kind: BackgroundMediaKind
   mediaId: string
 }): Promise<PresentationState> {
-  return changeScreens(`temporary-${kind}`, { mediaId })
+  return changeScreens(`/api/presentation/temporary-${kind}`, { mediaId })
 }

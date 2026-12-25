@@ -18,10 +18,12 @@ import {
 interface CountdownFieldsProps {
   draft: CountdownDraft
   onChange: (draft: CountdownDraft) => void
-  /** In a presentation it may also stay over the next slides. */
-  inPresentation: boolean
-  /** Said under the time it counts to. */
-  timeHint?: ReactNode
+  /** Whether it may also stay over a presentation's next slides. */
+  canChooseDisplay: boolean
+  /** Whether a presentation goes on after its zero. */
+  canContinue: boolean
+  /** What is wrong with the time it counts to. */
+  timeWarning?: string
 }
 
 function Field({
@@ -53,8 +55,9 @@ function Field({
 export function CountdownFields({
   draft,
   onChange,
-  inPresentation,
-  timeHint,
+  canChooseDisplay,
+  canContinue,
+  timeWarning,
 }: CountdownFieldsProps) {
   const { t } = useTranslation('countdown')
   const id = useId()
@@ -96,8 +99,10 @@ export function CountdownFields({
                 onChange={(time) => set({ time })}
                 className="!w-24 shrink-0 font-semibold"
               />
-              <span className="text-xs text-fg-hint">
-                {timeHint ?? t('time.hint')}
+              <span
+                className={`text-xs ${timeWarning ? 'text-warning' : 'text-fg-hint'}`}
+              >
+                {timeWarning ?? t('time.hint')}
               </span>
             </div>
           </Field>
@@ -142,9 +147,8 @@ export function CountdownFields({
             testId="countdown-at-zero"
             value={draft.atZero}
             onChange={(atZero) => set({ atZero })}
-            // On its own there is no next slide to go on to.
             options={COUNTDOWN_ENDINGS.filter(
-              (ending) => inPresentation || ending !== 'continue',
+              (ending) => canContinue || ending !== 'continue',
             ).map((ending) => ({
               value: ending,
               label:
@@ -177,7 +181,7 @@ export function CountdownFields({
 
       <div className="space-y-4">
         {shown && <CountdownPreview config={shown} />}
-        {inPresentation && (
+        {canChooseDisplay && (
           <SourceTabs
             testId="countdown-display"
             value={display}

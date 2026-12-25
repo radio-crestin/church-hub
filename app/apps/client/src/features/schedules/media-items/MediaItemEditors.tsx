@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CountdownItemDialog } from '~/features/countdown/components/CountdownItemDialog'
+import { CountdownDialog } from '~/features/countdown/components/CountdownDialog'
 import type { CountdownConfig } from '~/features/countdown/types'
 import { useToast } from '~/ui/toast'
 import { useSetScheduleItemConfig } from './hooks/useSetScheduleItemConfig'
@@ -46,7 +46,7 @@ export const MediaItemEditors = forwardRef<
   MediaItemEditorsHandle,
   MediaItemEditorsProps
 >(function MediaItemEditors({ scheduleId, onChanged, onAddCancelled }, ref) {
-  const { t } = useTranslation('schedules')
+  const { t } = useTranslation(['schedules', 'countdown'])
   const { showToast } = useToast()
   const [open, setOpen] = useState<Open | null>(null)
   const addItem = useAddItemToSchedule()
@@ -115,7 +115,12 @@ export const MediaItemEditors = forwardRef<
       return <VideoItemDialog {...props} initial={initial as VideoItemConfig} />
     case 'countdown':
       return (
-        <CountdownItemDialog {...props} initial={initial as CountdownConfig} />
+        <CountdownDialog
+          {...props}
+          of="item"
+          initial={initial as CountdownConfig | null}
+          addLabel={initial ? undefined : t('countdown:add')}
+        />
       )
     case 'verses':
       return (
