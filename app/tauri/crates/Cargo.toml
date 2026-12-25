@@ -31,6 +31,10 @@ codegen-units = 4
 [profile.dev.package.church-hub-hostfx]
 opt-level = 3
 
+# So does the room acoustics maths: unoptimised, analysing one measurement takes seconds on a busy machine.
+[profile.dev.package.room-acoustics]
+opt-level = 3
+
 # DeepFilterNet (speech denoise) runs a neural model through tract: optimised in dev builds and
 # tests too, and without tract's debug-only graph checks, which reject its model ("duplicate name
 # /convt3/Conv.bias") though release builds run it correctly.
