@@ -3,6 +3,7 @@ import { cutIntoUnits } from './cutIntoUnits'
 import { drawBeam } from './drawBeam'
 import { drawUnits } from './drawUnits'
 import { effectTimes } from './effectTimes'
+import { overlayFrame } from './overlayFrame'
 import { spanWhole } from './spanWhole'
 import { TEXT_EFFECTS } from './textEffects'
 import { unitPlaces } from './unitPlaces'
@@ -56,8 +57,12 @@ export function playTextEffect({
   const effect = TEXT_EFFECTS[type]
   const units = cutIntoUnits(entering, effect.unit)
   if (units.length === 0) return null
-  const places = unitPlaces(units.map(({ rect }) => rect))
-  const { elements, blurred, replaced, apart } = drawUnits(text, units, effect)
+  const frame = overlayFrame(text)
+  const places = unitPlaces(
+    units.map(({ rect }) => rect),
+    frame.fontSize * frame.scale,
+  )
+  const { elements, blurred, replaced, apart } = drawUnits(units, effect, frame)
   // Everything is measured: only writes from here on
 
   const { unitMs, spreadMs } = effectTimes(

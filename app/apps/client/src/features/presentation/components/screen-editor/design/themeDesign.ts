@@ -1,4 +1,6 @@
+import { withThemeDuration } from './withThemeDuration'
 import { withThemeTransition } from './withThemeTransition'
+import { withTransitionsOf } from './withTransitionsOf'
 import type {
   AnimationConfig,
   AnimationType,
@@ -103,12 +105,13 @@ function restyleElement(
   if (transition === undefined && transitionMs === undefined) {
     return { ...config, style }
   }
-  return withThemeTransition(
-    { ...config, style },
-    role,
-    transition ?? design.transition,
-    transitionMs,
-  )
+  const restyled = { ...config, style }
+  if (transition) {
+    return withThemeTransition(restyled, role, transition, transitionMs)
+  }
+  return transitionMs === undefined
+    ? restyled
+    : withThemeDuration(restyled, transitionMs, isTextEffect(design.transition))
 }
 
 /**
@@ -142,6 +145,28 @@ function withTypewriter(
   return isTextEffect(transition)
     ? withThemeTransition(back, 'text', transition, transitionMs)
     : back
+}
+
+/** The theme with its texts coming and going as they did in `before`. */
+export function restoreTransitions(
+  screen: ScreenWithConfigs,
+  before: ScreenWithConfigs,
+): ScreenWithConfigs {
+  const contentConfigs = Object.fromEntries(
+    Object.entries(screen.contentConfigs).map(([kind, config]) => {
+      const layout = { ...(config as unknown as Layout) }
+      const was = before.contentConfigs[kind as ContentType] as unknown as
+        | Layout
+        | undefined
+      for (const name of [...TEXT_ELEMENTS, ...ACCENT_ELEMENTS]) {
+        const current = element(layout, name)
+        if (!current) continue
+        layout[name] = withTransitionsOf(current, was && element(was, name))
+      }
+      return [kind, layout]
+    }),
+  ) as unknown as ScreenWithConfigs['contentConfigs']
+  return { ...screen, contentConfigs }
 }
 
 /**

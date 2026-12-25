@@ -1,10 +1,6 @@
 import type { TextUnit } from './cutIntoUnits'
-import {
-  drawBlurred,
-  drawLetter,
-  drawMaskedWord,
-  type OverlayFrame,
-} from './drawApart'
+import { drawBlurred, drawLetter, drawMaskedWord } from './drawApart'
+import type { OverlayFrame } from './overlayFrame'
 import type { TextEffect } from './textEffects'
 
 interface DrawnUnits {
@@ -18,26 +14,15 @@ interface DrawnUnits {
   apart: HTMLElement[]
 }
 
-function frameOf(text: HTMLElement): OverlayFrame {
-  const { left, top, width } = text.getBoundingClientRect()
-  return {
-    left,
-    top,
-    scale: width / text.offsetWidth || 1,
-    fontSize: Number.parseFloat(text.style.fontSize),
-  }
-}
-
 /**
  * The element that moves for each unit: the text's own line or word, or, for a
  * letter and a masked word, one drawn apart over its place.
  */
 export function drawUnits(
-  text: HTMLElement,
   units: TextUnit[],
   { masked, blur }: Pick<TextEffect, 'masked' | 'blur'>,
+  frame: OverlayFrame,
 ): DrawnUnits {
-  const frame = frameOf(text)
   const wordRects = new Map(
     units
       .filter(({ letter }) => letter !== undefined)

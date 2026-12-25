@@ -140,15 +140,27 @@ export function useLineMorph({
       ]),
     )
 
-  // Where the old slide's words sit, read off the page once, just before the
-  // new slide replaces them: a kept word glides from where it really was,
-  // whatever moved it since it was drawn (a preview laid out late).
-  const left = useRef<{ morph: number | null; places: Places }>({
-    morph,
-    places: new Map(),
-  })
+  // Where the old slide's words sit and how far they had come in, read off the
+  // page once, just before the new slide replaces them (a word that is gone
+  // can't be asked any more): a kept word glides from where it really was,
+  // whatever moved it since it was drawn (a preview laid out late), and one
+  // that leaves fades out from how much of it was seen.
+  const left = useRef<{
+    morph: number | null
+    places: Places
+    opacities: Map<string, number>
+  }>({ morph, places: new Map(), opacities: new Map() })
   if (isNewMorph && left.current.morph !== morph) {
-    left.current = { morph, places: placesOf(drawn.current) }
+    left.current = {
+      morph,
+      places: placesOf(drawn.current),
+      opacities: new Map(
+        [...entering.current].map(([key, animation]) => [
+          key,
+          enteringOpacity(animation),
+        ]),
+      ),
+    }
   }
 
   /** Laid out anew (another size), a text no longer fits the effect it is in. */
@@ -174,6 +186,7 @@ export function useLineMorph({
    */
   const leave = (): boolean => {
     const before = drawn.current
+    const { opacities } = left.current
     const keptTokens = new Map<number, Set<number>>()
     lineMatch.forEach((match, line) => {
       if (match === null) return
@@ -195,8 +208,8 @@ export function useLineMorph({
       fromOpacity: before.tokenKeys.map((keys, line) =>
         keys.map(
           (key) =>
-            enteringOpacity(entering.current.get(key)) *
-            enteringOpacity(entering.current.get(before.lineKeys[line])),
+            (opacities.get(key) ?? 1) *
+            (opacities.get(before.lineKeys[line]) ?? 1),
         ),
       ),
       fontSize: before.fontSize ?? 0,
@@ -229,6 +242,7 @@ export function useLineMorph({
       playEffect(keys, { type, durationMs, replacing })
       return
     }
+    effect.settle()
     for (const key of keys) {
       const element = units.current.get(key)
       const animation = element ? animateIn(element, enter) : null
@@ -283,8 +297,6 @@ export function useLineMorph({
         ? [lineKey]
         : tokenKeys[index].filter((_, i) => tokenMatch[index][i] === null),
     )
-    // Before the new ones start: they end an effect the old ones may still be
-    // in, and an old word leaves from how far it had come
     const replacing = leave()
     enterUnits(added, replacing)
     const present = new Set([...lineKeys, ...tokenKeys.flat()])
@@ -304,6 +316,7 @@ export function useLineMorph({
     else if (drawn.current.lines !== lines) effect.settle()
     else {
       settleIfMoved()
+      drawn.current.fontSize = fontSize
       return
     }
     drawn.current = {

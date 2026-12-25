@@ -1,5 +1,5 @@
 import { Clapperboard, Image, Palette, Type } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackgroundEditor } from '~/features/background-media'
@@ -11,11 +11,13 @@ import { TransitionPreview } from './TransitionPreview'
 import {
   applyThemeDesign,
   readThemeDesign,
+  restoreTransitions,
   type ThemeDesignChange,
 } from './themeDesign'
-import type { ScreenWithConfigs } from '../../../types'
+import type { AnimationType, ScreenWithConfigs } from '../../../types'
 import { animationDurations } from '../../../utils/animationDurations'
 import { FONT_FAMILY_OPTIONS } from '../../../utils/fontFamilyOptions'
+import { isTextEffect } from '../../rendering/text-effects/isTextEffect'
 import { animationOptions } from '../animationOptions'
 import { SettingsSection } from '../SettingsSection'
 
@@ -58,6 +60,22 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
   const design = readThemeDesign(screen)
   const apply = (change: ThemeDesignChange) =>
     onChange((current) => applyThemeDesign(current, change))
+  // A text effect takes over how the texts come in and go: trying one and
+  // going back to a plain transition gives the theme its own timing again
+  const beforeEffect = useRef<ScreenWithConfigs | null>(null)
+  const chooseTransition = (transition: AnimationType) => {
+    const before = beforeEffect.current
+    if (isTextEffect(transition)) {
+      if (!isTextEffect(design.transition)) beforeEffect.current = screen
+    } else if (before && isTextEffect(design.transition)) {
+      beforeEffect.current = null
+      onChange((current) =>
+        applyThemeDesign(restoreTransitions(current, before), { transition }),
+      )
+      return
+    }
+    apply({ transition })
+  }
 
   const fonts = useMemo(
     () =>
@@ -148,7 +166,7 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
           <TransitionPreview screen={screen} design={design} />
           <Select
             value={design.transition}
-            onChange={(value) => value && apply({ transition: value })}
+            onChange={(value) => value && chooseTransition(value)}
             options={transitions}
             testId="theme-design-transition"
           />

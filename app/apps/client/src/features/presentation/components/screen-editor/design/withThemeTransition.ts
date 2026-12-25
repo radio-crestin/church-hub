@@ -8,7 +8,12 @@ import { withAnimationType } from '../../../utils/withAnimationType'
 import { isTextEffect } from '../../rendering/text-effects/isTextEffect'
 
 /** What a transition saved without one of its settings plays with. */
-const DEFAULTS = { delay: 0, easing: 'ease-in-out', duration: 300 } as const
+export const ANIMATION_DEFAULTS = {
+  type: 'fade',
+  duration: 300,
+  delay: 0,
+  easing: 'ease-in-out',
+} as const satisfies AnimationConfig
 
 function change(
   current: AnimationConfig | undefined,
@@ -17,7 +22,7 @@ function change(
   factory: AnimationConfig,
 ): AnimationConfig {
   const next = withAnimationType(
-    { ...DEFAULTS, type: 'fade', ...current },
+    { ...ANIMATION_DEFAULTS, ...current },
     type,
     factory,
   )

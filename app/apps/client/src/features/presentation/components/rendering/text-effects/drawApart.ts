@@ -1,16 +1,9 @@
 import type { TextUnit } from './cutIntoUnits'
+import type { OverlayFrame } from './overlayFrame'
 
 /** Room around a masked word for its shadow, in em; none below its line. */
 const MASK_ROOM = 0.5
 const MASK_ROOM_BELOW = 0.08
-
-/** Turns a place on the page into one in the overlay (a preview is scaled). */
-export interface OverlayFrame {
-  left: number
-  top: number
-  scale: number
-  fontSize: number
-}
 
 function box(left: number, top: number): HTMLElement {
   const element = document.createElement('span')
@@ -85,12 +78,16 @@ export function drawMaskedWord(
     height: `${rect.height / frame.scale + room + MASK_ROOM_BELOW * frame.fontSize}px`,
   })
   const word = element.cloneNode(true) as HTMLElement
-  word.removeAttribute('data-token')
+  // A whole line keeps its width, so it stays aligned and wraps as it did
+  const isLine = element.matches('[data-line]')
+  word.removeAttribute(isLine ? 'data-line' : 'data-token')
   Object.assign(word.style, {
     position: 'absolute',
     left: `${room}px`,
     top: `${room}px`,
-    whiteSpace: 'pre',
+    ...(isLine
+      ? { width: `${rect.width / frame.scale}px` }
+      : { whiteSpace: 'pre' }),
   })
   mask.append(word)
   return { mask, word }

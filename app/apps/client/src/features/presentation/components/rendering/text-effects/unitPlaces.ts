@@ -8,7 +8,7 @@ export interface UnitPlace {
   across: number
   /** 0 on the first row, 1 on the last */
   down: number
-  /** From the middle of its row, in the rects' pixels */
+  /** From the middle of its row, in em */
   fromMiddle: number
 }
 
@@ -20,8 +20,11 @@ interface Row {
   right: number
 }
 
-/** Places units, given in reading order, by the rows they were drawn on. */
-export function unitPlaces(rects: Rect[]): UnitPlace[] {
+/**
+ * Places units, given in reading order, by the rows they were drawn on; `em`
+ * is the text's size in the rects' own pixels (a preview is scaled).
+ */
+export function unitPlaces(rects: Rect[], em: number): UnitPlace[] {
   const rows: Row[] = []
   const rowOf = rects.map(({ top, left, right, height }) => {
     const row = rows.at(-1)
@@ -42,7 +45,7 @@ export function unitPlaces(rects: Rect[]): UnitPlace[] {
       order: part(index, rects.length - 1),
       across: part(middle - row.left, row.right - row.left),
       down: part(rowOf[index], rows.length - 1),
-      fromMiddle: middle - (row.left + row.right) / 2,
+      fromMiddle: (middle - (row.left + row.right) / 2) / em,
     }
   })
 }

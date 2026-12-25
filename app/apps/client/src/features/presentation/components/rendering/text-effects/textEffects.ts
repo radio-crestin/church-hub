@@ -118,9 +118,12 @@ export const TEXT_EFFECTS: Record<TextEffectType, TextEffect> = {
     share: 0.65,
     easing: SETTLE,
     masked: true,
+    // Shown as soon as it moves: a word still behind its edge counts as hidden
+    // when the next slide cuts the effect short
     frames: () => [
-      { transform: 'translateY(115%)' },
-      { transform: 'translateY(0)' },
+      { ...HIDDEN, transform: 'translateY(115%)' },
+      { ...SHOWN, offset: 0.1 },
+      { ...SHOWN, transform: 'translateY(0)' },
     ],
   },
   'pop-words': {
@@ -213,7 +216,7 @@ export const TEXT_EFFECTS: Record<TextEffectType, TextEffect> = {
     share: 1,
     easing: SETTLE,
     frames: ({ fromMiddle }) => [
-      { ...HIDDEN, transform: `translateX(${fromMiddle * 0.35}px)` },
+      { ...HIDDEN, transform: `translateX(${fromMiddle * 0.35}em)` },
       { ...SHOWN, transform: 'translateX(0)' },
     ],
   },

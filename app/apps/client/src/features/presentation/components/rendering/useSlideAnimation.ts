@@ -315,6 +315,9 @@ export function useSlideAnimation<T>({
       if (!hasAnimatedIn.current) {
         hasAnimatedIn.current = true
         const enterConfig = getEnterAnimation(false)
+        // A text effect plays on a layer newly drawn: shown again while it was
+        // still leaving, the old one makes room for it
+        if (isTextEffect(enterConfig.type)) layerIdRef.current++
         startEnterAnimation(enterConfig)
       } else {
         setPhase('visible')
