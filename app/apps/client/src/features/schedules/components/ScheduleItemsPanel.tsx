@@ -64,7 +64,7 @@ interface ScheduleItemsPanelProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
+  onSingleStepClick?: (item: ScheduleItem) => void
   onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
   onReorder?: (oldIndex: number, newIndex: number) => void
   onEditSong?: (songId: number) => void
@@ -128,7 +128,7 @@ export function ScheduleItemsPanel({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
+  onSingleStepClick,
   onDeckStepClick,
   onReorder,
   onEditSong,
@@ -343,7 +343,7 @@ export function ScheduleItemsPanel({
                   onEntryClick={onEntryClick}
                   onAnnouncementClick={onAnnouncementClick}
                   onSceneClick={onSceneClick}
-                  onVideoClick={onVideoClick}
+                  onSingleStepClick={onSingleStepClick}
                   onDeckStepClick={onDeckStepClick}
                   onToggleSung={onToggleSung}
                   onEditKeyLine={onEditKeyLine}
@@ -406,7 +406,7 @@ interface SortableItemWrapperProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
+  onSingleStepClick?: (item: ScheduleItem) => void
   onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
   onToggleSung?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
@@ -434,7 +434,7 @@ function SortableItemWrapper({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
+  onSingleStepClick,
   onDeckStepClick,
   onToggleSung,
   onEditKeyLine,
@@ -648,6 +648,8 @@ function SortableItemWrapper({
             slides follow its music, not a time per slide. */}
           {itemAdvance &&
             item.itemType !== 'music' &&
+            // A countdown stays until its zero.
+            item.itemType !== 'countdown' &&
             !isBackgroundVideo(item) &&
             !item.midi && (
               <ScheduleItemAdvance
@@ -705,7 +707,7 @@ function SortableItemWrapper({
             onEntryClick={onEntryClick}
             onAnnouncementClick={onAnnouncementClick}
             onSceneClick={onSceneClick}
-            onVideoClick={onVideoClick}
+            onSingleStepClick={onSingleStepClick}
             onDeckStepClick={onDeckStepClick}
           />
         </div>

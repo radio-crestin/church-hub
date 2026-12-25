@@ -1,0 +1,93 @@
+{
+  "settings": {
+    "label": "Numărătoare inversă înainte de serviciu",
+    "description": "Arată pe toate ecranele cât timp mai este până începe serviciul. Cât este oprită, nu apare nimic despre ea nici în aplicație, nici pe ecrane."
+  },
+  "title": "Numărătoare inversă",
+  "until": {
+    "time": "Până la o oră",
+    "minutes": "Câteva minute"
+  },
+  "time": {
+    "label": "Serviciul începe la",
+    "hint": "Numără mereu până la ora aceasta, oricând o arăți.",
+    "passed": "Ora {{time}} a trecut deja azi, așa că numărătoarea s-ar termina imediat."
+  },
+  "minutes": {
+    "label": "Minute",
+    "hint": "Începe să numere când o arăți."
+  },
+  "words": {
+    "label": "Textul de deasupra",
+    "default": "Serviciul începe în"
+  },
+  "atZero": {
+    "label": "Când ajunge la zero",
+    "message": "Arată un mesaj",
+    "continueSlide": "Trece la slide-ul următor",
+    "continueOver": "Scoate numărătoarea",
+    "clear": "Golește ecranul",
+    "stay": "Păstrează 00:00 pe ecran"
+  },
+  "message": {
+    "label": "Mesaj",
+    "default": "Bine ați venit! Ne bucurăm că sunteți aici."
+  },
+  "fadeMusic": "Oprește muzica treptat la zero",
+  "display": {
+    "label": "Cum apare",
+    "slide": "Pe un slide al ei",
+    "over": "Peste slide-urile următoare"
+  },
+  "size": "Mărime",
+  "place": {
+    "label": "Loc",
+    "top-left": "Stânga sus",
+    "top": "Sus",
+    "top-right": "Dreapta sus",
+    "left": "Stânga",
+    "center": "Mijloc",
+    "right": "Dreapta",
+    "bottom-left": "Stânga jos",
+    "bottom": "Jos",
+    "bottom-right": "Dreapta jos"
+  },
+  "preview": "Ce vor arăta ecranele",
+  "row": {
+    "time": "Numărătoare până la {{time}}",
+    "minutes_one": "Numărătoare: {{count}} minut",
+    "minutes_few": "Numărătoare: {{count}} minute",
+    "minutes_other": "Numărătoare: {{count}} de minute",
+    "off": "Se sare peste ea: numărătoarea este oprită în Setări",
+    "show": "Arată numărătoarea",
+    "then": {
+      "message": "apoi „{{message}}”",
+      "continue": "apoi merge mai departe",
+      "clear": "apoi ecranul gol",
+      "stay": "apoi rămâne 00:00"
+    }
+  },
+  "add": "Adaugă în prezentare",
+  "live": {
+    "show": "Arată numărătoarea",
+    "until": "Până la {{time}}",
+    "paused": "Pe pauză",
+    "atZero": {
+      "message": "La zero: „{{message}}”",
+      "continueSlide": "La zero: slide-ul următor",
+      "continueOver": "La zero: numărătoarea dispare",
+      "clear": "La zero: ecranul gol",
+      "stay": "La zero: rămâne 00:00"
+    },
+    "pause": "Pauză",
+    "continue": "Continuă",
+    "minus": "−1 min",
+    "plus": "+1 min",
+    "minusLabel": "Un minut mai puțin",
+    "plusLabel": "Un minut în plus",
+    "change": "Modifică",
+    "stop": "Oprește",
+    "onlyNow": "Se schimbă doar numărătoarea de acum de pe ecrane. Prezentarea o păstrează pe a ei.",
+    "failed": "Numărătoarea nu s-a putut modifica. Încearcă din nou."
+  }
+}

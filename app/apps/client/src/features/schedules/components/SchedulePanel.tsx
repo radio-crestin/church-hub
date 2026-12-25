@@ -236,7 +236,7 @@ export function SchedulePanel({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
   } = useScheduleFlatNavigation({
     scheduleId: selectedScheduleId,
@@ -345,7 +345,9 @@ export function SchedulePanel({
         return presentVerseteEntry(item, 0)
       }
       if (item.slideType === 'scene') return presentScene(item)
-      if (item.itemType === 'video') return presentVideo(item)
+      if (item.itemType === 'video' || item.itemType === 'countdown') {
+        return presentSingleStep(item)
+      }
       if (item.itemType === 'slides') return presentDeckStep(item, 0)
       if (item.itemType === 'music') {
         return playMusicItem(item.scheduleId, item.id)
@@ -357,7 +359,7 @@ export function SchedulePanel({
       presentAnnouncement,
       presentPassageVerse,
       presentScene,
-      presentVideo,
+      presentSingleStep,
       presentDeckStep,
       presentSongSlide,
       presentVerseteEntry,

@@ -39,6 +39,8 @@
     "videoDescription": "Play a video from the gallery in full screen.",
     "verses": "Verses by topic or book",
     "versesDescription": "Add all verses on a topic or random verses from a topic or Bible book.",
+    "countdown": "Countdown",
+    "countdownDescription": "The time left until the service starts.",
     "slides": "Slides",
     "slidesDescription": "Create slides with text, images, videos, and animations.",
     "importPptx": "Import PowerPoint file",

@@ -334,7 +334,7 @@ export function SchedulePresenter({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
     presentFlatIndex,
     goNext,
@@ -916,7 +916,7 @@ export function SchedulePresenter({
                 onEntryClick={handleEntryClick}
                 onAnnouncementClick={handleAnnouncementClick}
                 onSceneClick={handleSceneClick}
-                onVideoClick={canPresent ? presentVideo : undefined}
+                onSingleStepClick={canPresent ? presentSingleStep : undefined}
                 onDeckStepClick={canPresent ? presentDeckStep : undefined}
                 onReorder={
                   canEditProgram

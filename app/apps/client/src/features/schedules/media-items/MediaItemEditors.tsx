@@ -1,6 +1,8 @@
 import { forwardRef, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CountdownItemDialog } from '~/features/countdown/components/CountdownItemDialog'
+import type { CountdownConfig } from '~/features/countdown/types'
 import { useToast } from '~/ui/toast'
 import { useSetScheduleItemConfig } from './hooks/useSetScheduleItemConfig'
 import { isMediaItem } from './isMediaItem'
@@ -20,7 +22,7 @@ import type { ScheduleItem } from '../types'
 export interface MediaItemEditorsHandle {
   /** Opens a new item's settings, added at the end or after `afterItemId`. */
   add: (type: MediaItemType, afterItemId?: number) => void
-  /** Opens an item's settings; false when it isn't a music, video or verses item. */
+  /** Opens an item's settings; false when it isn't an item with settings. */
   edit: (item: ScheduleItem) => boolean
 }
 
@@ -37,7 +39,7 @@ type Open =
   | { mode: 'edit'; type: MediaItemType; item: ScheduleItem }
 
 /**
- * The settings dialogs of the music, video and verses items, for every list
+ * The settings dialogs of the music, video, verses and countdown items, for every list
  * of a presentation's items (its page and the Prezentări panel).
  */
 export const MediaItemEditors = forwardRef<
@@ -111,6 +113,10 @@ export const MediaItemEditors = forwardRef<
       return <MusicItemDialog {...props} initial={initial as MusicItemConfig} />
     case 'video':
       return <VideoItemDialog {...props} initial={initial as VideoItemConfig} />
+    case 'countdown':
+      return (
+        <CountdownItemDialog {...props} initial={initial as CountdownConfig} />
+      )
     case 'verses':
       return (
         <VersesItemDialog {...props} initial={initial as VersesItemConfig} />

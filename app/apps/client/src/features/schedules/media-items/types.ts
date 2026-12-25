@@ -1,5 +1,6 @@
 /** Mirrors the server's service/schedule-items/types.ts. */
 
+import type { CountdownConfig } from '~/features/countdown/types'
 import type { SlideDeck } from '~/features/slides-deck/types'
 
 /** Music: a whole folder of the Music library, or tracks picked by hand. */
@@ -45,6 +46,7 @@ export type ItemConfig =
   | VideoItemConfig
   | VersesItemConfig
   | VerseteItemConfig
+  | CountdownConfig
   | SlideDeck
 
 /** What a music item plays, as the list shows it. */
@@ -63,4 +65,4 @@ export interface ScheduleVideoPick {
 }
 
 /** The new item types with settings, as the add menu offers them. */
-export type MediaItemType = 'music' | 'video' | 'verses'
+export type MediaItemType = 'music' | 'video' | 'verses' | 'countdown'

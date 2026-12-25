@@ -26,6 +26,7 @@ import { applySongUpdated } from './applySongUpdated'
 import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
+import { COUNTDOWN_SETTING } from '../../../../../server/src/service/countdown/countdownSetting'
 import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
@@ -273,6 +274,11 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
   }
   if (key === SHOW_SUNG_MARKS_SETTING) {
     void queryClient.invalidateQueries({ queryKey: ['settings', key] })
+  }
+  if (key === COUNTDOWN_SETTING) {
+    void queryClient.invalidateQueries({ queryKey: ['settings', key] })
+    // Presentations with a countdown have it as a step only while it is on.
+    void queryClient.invalidateQueries({ queryKey: ['schedule'] })
   }
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({

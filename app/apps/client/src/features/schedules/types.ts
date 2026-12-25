@@ -19,6 +19,8 @@ export type ScheduleItemType =
   | 'music'
   | 'video'
   | 'verses'
+  /** A countdown to the service (features/countdown), its `itemConfig`. */
+  | 'countdown'
   /** A deck of our own slides (features/slides-deck), its `itemConfig`. */
   | 'slides'
   /** Another presentation, played in its place (`childSchedule`). */
@@ -183,6 +185,8 @@ export interface ScheduleItem {
    * passages of this run are in `verseteTineriEntries`.
    */
   itemConfig: ItemConfig | null
+  /** Left out when shown: a countdown while it is off in Settings. */
+  skipped: boolean
   /**
    * Every passage of a Versete Biblice slide that shows only some of them at
    * random (its `itemConfig.count`), for its editor; null otherwise.
@@ -288,7 +292,7 @@ export interface AddToScheduleInput {
   verseteTineriEntries?: VerseteTineriEntryInput[]
   // Scene fields
   obsSceneName?: string
-  /** A music, video or verses item and its settings. */
+  /** A music, video, verses or countdown item and its settings. */
   media?: { itemType: MediaItemType; itemConfig: ItemConfig }
   /** A Slides item: its deck. */
   slides?: SlideDeck

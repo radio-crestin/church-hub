@@ -1,3 +1,4 @@
+import type { CountdownConfig } from '~/features/countdown/types'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { deckFirstText } from '~/features/slides-deck/utils/deckFirstText'
 import type { ScheduleItem } from '../types'
@@ -19,6 +20,9 @@ export function scheduleItemShortTitle(item: ScheduleItem): string {
   }
   if (item.itemType === 'music') return shorten(item.music?.folderName ?? '')
   if (item.itemType === 'video') return ''
+  if (item.itemType === 'countdown') {
+    return shorten((item.itemConfig as CountdownConfig).title)
+  }
   if (item.itemType === 'schedule') {
     return shorten(item.childSchedule?.title ?? '')
   }
