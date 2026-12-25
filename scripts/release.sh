@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Release helper, in two steps, because main only takes pull requests:
 #
-#   1. On a branch: checks the version's release notes are written
-#      (written-notes.json, the release-notes skill), bumps
+#   1. On a branch: checks the version's release notes are written and its
+#      "What's new" videos made, in English and Romanian (written-notes.json
+#      and make-videos.ts, the release-notes skill), bumps
 #      app/tauri/tauri.conf.json, regenerates the changelog, commits and
 #      pushes the branch. Open (or update) its PR and merge it.
-#   2. `tag`: makes the release a pre-release draft, then tags the merged
-#      commit on origin/main with the version main now carries and pushes the
-#      tag.
+#   2. `tag`, on the computer that made the videos: makes the release a
+#      pre-release draft with the videos in it, then tags the merged commit on
+#      origin/main with the version main now carries and pushes the tag.
 #   3. On the release Mac, before promoting: replace CI's unsigned macOS
 #      files with signed, notarized ones (`bun run release:macos:build`, then
 #      `bun run release:macos:publish -- vX.Y.Z`, docs/macos-signing.md).
@@ -17,7 +18,8 @@
 #      radio-crestin/tap/church-hub`): version and the signed DMGs' sha256,
 #      committed to radio-crestin/homebrew-tap with your gh login, which needs
 #      push access there (`bun run release:homebrew`, docs/macos-signing.md).
-#      It refuses while the release's macOS DMGs are still CI's unsigned ones.
+#      It refuses while the release's macOS DMGs are still CI's unsigned ones,
+#      or its videos are missing.
 #
 # Before the bump it runs scripts/security-check.sh (gitleaks since the last
 # tag, CodeQL locally on Linux only); any finding stops the release.
@@ -65,6 +67,14 @@ ARG="$1"
 
 REPO=radio-crestin/church-hub
 
+# The notes and videos people see in the app after they update (the
+# release-notes skill): `check` before the bump, `upload` onto the draft,
+# `released` before promoting. RELEASE_NOTES=commits, on every step, releases
+# with the commit list only.
+whats_new() {
+  [[ "${RELEASE_NOTES:-}" == "commits" ]] || bun "$REPO_ROOT/app/scripts/release/whatsNew.ts" "$@"
+}
+
 # The version origin/main carries: the one `tag` releases and `promote` ships.
 main_version() {
   git -C "$REPO_ROOT" fetch -q origin main --tags
@@ -91,6 +101,7 @@ if [[ "$ARG" == "tag" ]]; then
     echo "error: v$VERSION is already tagged: merge a bump first" >&2
     exit 1
   fi
+  whats_new check "$VERSION"
   COMMIT=$(git -C "$REPO_ROOT" rev-parse origin/main)
   confirm "Tag v$VERSION on origin/main $(git -C "$REPO_ROOT" log -1 --format='%h %s' "$COMMIT") as a pre-release?"
   if ! gh release view "v$VERSION" --repo "$REPO" >/dev/null 2>&1; then
@@ -102,6 +113,8 @@ if [[ "$ARG" == "tag" ]]; then
     echo "error: release v$VERSION exists and is not a pre-release" >&2
     exit 1
   fi
+  # Before the tag: CI keeps what the draft already has.
+  whats_new upload "$VERSION"
   git -C "$REPO_ROOT" tag "v$VERSION" "$COMMIT"
   git -C "$REPO_ROOT" push origin "v$VERSION"
   echo
@@ -136,6 +149,7 @@ if [[ "$ARG" == "promote" ]]; then
       exit 1
       ;;
   esac
+  whats_new released "$VERSION"
   # The cask takes only the signed, notarized DMGs: refuse before shipping
   # CI's unsigned macOS files to churches.
   bun "$HOMEBREW_CASK" "v$VERSION" --check
@@ -195,23 +209,10 @@ fi
 
 echo "New version:     $NEW"
 
-# The release notes people read in the app (Settings > About, the updates
-# page): written in plain English and Romanian by whoever cuts the release
-# (the release-notes skill), from the commits since the last tag. No API
-# key: the agent running this writes them. RELEASE_NOTES=commits releases
-# with the commit list only.
-NOTES_FILE="$REPO_ROOT/app/apps/client/src/features/release-notes/written-notes.json"
-if [[ "${RELEASE_NOTES:-}" != "commits" ]] && ! grep -q "\"$NEW\"" "$NOTES_FILE"; then
-  LAST_TAG=$(git -C "$REPO_ROOT" describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
-  echo >&2
-  echo "error: no release notes for v$NEW yet." >&2
-  echo "Write them in app/apps/client/src/features/release-notes/written-notes.json" >&2
-  echo "(.claude/skills/release-notes/SKILL.md says how), commit, then run this again." >&2
-  echo "The commits since ${LAST_TAG:-the start}:" >&2
-  echo >&2
-  git -C "$REPO_ROOT" log --no-merges --format='- %s' ${LAST_TAG:+"$LAST_TAG..HEAD"} >&2
-  exit 1
-fi
+# The release notes people read in the app and the videos of its "What's new"
+# window: written and made by whoever cuts the release, from the commits since
+# the last tag, which this lists when the notes are missing.
+whats_new check "$NEW"
 
 # The bump goes in through a pull request: main's rule set refuses pushes.
 BRANCH=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)

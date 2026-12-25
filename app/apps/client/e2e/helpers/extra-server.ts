@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { closeAfterUpdateNotices } from './close-after-update-notices'
 import { killAndWait } from './kill-and-wait'
 import { spawnTracked } from './spawn-tracked'
 import { makeTempDir, removeTempDir } from './temp-dir'
@@ -179,9 +180,11 @@ export class ExtraServer {
    * localhost). Like the suite's auth setup, it marks the first-run
    * onboarding done, so pages open straight instead of on the wizard, and
    * its storage state has answered no to usage data, so a browser opened
-   * with it isn't asked (the question covers the bottom-right corner).
+   * with it isn't asked (the question covers the bottom-right corner). On an
+   * older version's data it closes what the update shows over every page,
+   * unless `showsUpdate`.
    */
-  async adminRequest(): Promise<APIRequestContext> {
+  async adminRequest({ showsUpdate = false } = {}): Promise<APIRequestContext> {
     const api = await playwrightRequest.newContext({
       baseURL: this.baseURL,
       storageState: answeredNo({ cookies: [], origins: [] }, this.baseURL),
@@ -201,6 +204,7 @@ export class ExtraServer {
       data: { key: 'onboarding_pending', value: 'false' },
     })
     expect(onboarding.ok()).toBe(true)
+    if (!showsUpdate) await closeAfterUpdateNotices(api)
     return api
   }
 

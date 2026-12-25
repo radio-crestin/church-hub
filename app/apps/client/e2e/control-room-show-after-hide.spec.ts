@@ -98,10 +98,14 @@ test.describe('Show after Hide', () => {
         (await presentation(request)).temporaryContent.data.currentSlideIndex,
       ).toBe(0)
 
-      // The Hide button, then Show.
+      // The Hide button: no Show in its place (CH-393: which song it would
+      // bring up can't be told from here); Enter still brings it back.
       await header(page).getByRole('button', { name: HIDE }).click()
       await expectLive(page, false)
-      await header(page).getByRole('button', { name: SHOW }).click()
+      await expect(
+        header(page).getByRole('button', { name: SHOW }),
+      ).toHaveCount(0)
+      await page.keyboard.press('Enter')
       await expectLive(page, true)
       await expect(
         header(page).getByRole('button', { name: HIDE }),
