@@ -42,8 +42,7 @@ export function listCloudChatRooms(
     message.pending === true ||
     (userUuid !== null &&
       !message.guest &&
-      message.senderUuid === userUuid &&
-      (message.senderDevice ?? device) === device)
+      message.senderUuid === userUuid)
   return [...names]
     .sort(([a], [b]) => a - b)
     .map(([id, name]) => {
