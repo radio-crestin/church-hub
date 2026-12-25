@@ -796,6 +796,12 @@
         "open": "Deschide {{site}}",
         "openInTab": "Deschide într-o filă nouă"
       },
+      "phonePage": {
+        "title": "{{page}} se deschide în browser",
+        "hint": "Site-ul nu se poate afișa în alte aplicații. Folosește browserul telefonului.",
+        "unreachable": "{{page}} nu s-a putut deschide",
+        "unreachableHint": "Verifică internetul și adresa paginii, apoi încearcă din nou."
+      },
       "notWebPage": "Pagina nu s-a putut deschide. Folosește o adresă web (https://…)."
     },
     "phones": {
@@ -1146,7 +1152,6 @@
         "offer": {
           "title": "Păstrează datele bisericii în siguranță",
           "body": "Conectează-te cu Google și Church Hub face gratuit, în fiecare zi, o copie în cloud a cântărilor, programelor și setărilor. Dacă se strică acest calculator, le recuperezi pe toate.",
-          "signIn": "Conectează-te cu Google",
           "notNow": "Nu acum"
         },
         "off": {
@@ -1608,19 +1613,28 @@
         "closed": "fereastră închisă"
       },
       "groups": {
-        "look": "Aspect",
+        "theme": "Tema",
         "idle": "Când nu se afișează nimic",
-        "where": "Unde se deschide ecranul",
         "more": "Mai multe opțiuni",
-        "slides": "Slide-uri"
+        "moreHint": "Pornire, acorduri, temele prezentărilor, previzualizări, mărimea ferestrei"
+      },
+      "theme": {
+        "sharedWith": "Folosită și de {{names}}. Ce schimbi în temă se vede și acolo.",
+        "sharedWithMore": "Folosită și de {{names}} și încă {{more}}. Ce schimbi în temă se vede și acolo.",
+        "builtIn": "Temă inclusă în aplicație. Când o modifici, ecranul primește propria copie."
       },
       "idle": {
         "clock": {
-          "label": "Ceas pe slide-ul gol",
-          "description": "Arată ora când nu se afișează nimic, de exemplu înainte de slujbă."
+          "label": "Arată ceasul",
+          "description": "Ora, pe fundalul temei.",
+          "sharedDescription": "Ora, pe fundalul temei. Se schimbă peste tot unde e folosită tema."
         }
       },
       "window": {
+        "label": "Fereastra",
+        "isOpen": "Acum e deschisă",
+        "isClosed": "Acum e închisă",
+        "isWaiting": "Se deschide când monitorul e conectat",
         "open": "Deschide fereastra",
         "close": "Închide fereastra"
       },
@@ -1632,8 +1646,8 @@
         "error": "Nu s-a putut salva setarea de pornire. Încearcă din nou."
       },
       "closeOnEscape": {
-        "label": "Închide fereastra când nu se afișează nimic",
-        "description": "Când apeși Esc sau alegi „Ascunde”, fereastra se închide. Proiectorul afișează desktopul până la următorul slide. Lasă opțiunea dezactivată ca să rămână vizibile ceasul și fundalul.",
+        "label": "Închide la Esc sau „Ascunde”",
+        "description": "Proiectorul arată apoi desktopul, până la următorul slide.",
         "enabled": "Fereastra se închide când nu se afișează nimic",
         "disabled": "Fereastra rămâne deschisă",
         "error": "Nu s-a putut salva setarea de închidere. Încearcă din nou."
@@ -1644,6 +1658,13 @@
         "enabled": "Acordurile apar acum pe acest ecran",
         "disabled": "Acordurile nu mai apar pe acest ecran",
         "error": "Nu s-a putut salva setarea acordurilor. Încearcă din nou."
+      },
+      "followsPresentation": {
+        "label": "Folosește temele prezentărilor",
+        "description": "Dacă o prezentare are propria temă, ecranul o folosește.",
+        "enabled": "Ecranul folosește acum temele prezentărilor",
+        "disabled": "Ecranul își păstrează tema",
+        "error": "Nu s-a putut salva setarea pentru temele prezentărilor. Încearcă din nou."
       },
       "previewScreen": {
         "label": "Folosește în previzualizări",
@@ -1723,9 +1744,6 @@
           "saveFailed": "Nu s-a putut salva fișierul. Încearcă din nou.",
           "cancelled": "Export anulat"
         }
-      },
-      "slides": {
-        "description": "Vezi cum arată fiecare tip de slide pe acest ecran. Apasă pe un slide ca să îl editezi."
       },
       "link": {
         "title": "Afișează „{{name}}” pe alt dispozitiv",

@@ -2,6 +2,10 @@ import type { SlideTemplateWithUsage } from '~/features/slide-templates/types'
 import type { Screen } from '../../types'
 import type { ThemeSource } from '../types'
 
+const drawsWith = (screen: Screen, templateId: number) =>
+  screen.templateId === templateId ||
+  Object.values(screen.sceneTemplates).includes(templateId)
+
 /**
  * Who else a change to this theme reaches, by name: the other screens on it,
  * those that follow the presentation when it chose the theme, and the
@@ -9,17 +13,18 @@ import type { ThemeSource } from '../types'
  * what the copy is for changes.
  */
 export function sharedWith(
-  template: SlideTemplateWithUsage,
+  { id: templateId, usage, bundledKey }: SlideTemplateWithUsage,
   screen: Pick<Screen, 'id'>,
   screens: Screen[],
   source: ThemeSource,
 ): string[] {
-  const { usage, bundledKey } = template
   const following =
     source.kind === 'content'
       ? screens.filter(({ followsPresentation }) => followsPresentation)
       : []
-  const drawing = bundledKey ? [] : [...usage.screens, ...usage.sceneScreens]
+  const drawing = bundledKey
+    ? []
+    : screens.filter((other) => drawsWith(other, templateId))
   const otherScreens = [...following, ...drawing].filter(
     ({ id }) => id !== screen.id,
   )

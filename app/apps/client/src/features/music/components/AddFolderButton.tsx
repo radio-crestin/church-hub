@@ -2,11 +2,14 @@ import { FolderPlus, Loader2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isMobile, isTauri } from '~/config'
 import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
-import { isTauri } from '~/utils/isTauri'
 import { pickPath } from '~/utils/pickPath'
 import { useAddFolder } from '../hooks'
+
+/** The desktop app's native folder picker: the phone app has none. */
+const canPickFolder = () => isTauri() && !isMobile()
 
 export function AddFolderButton() {
   const { t } = useTranslation('music')
@@ -14,7 +17,7 @@ export function AddFolderButton() {
   const [isSelecting, setIsSelecting] = useState(false)
 
   const handleAddFolder = useCallback(async () => {
-    if (!isTauri()) {
+    if (!canPickFolder()) {
       return
     }
 
@@ -42,7 +45,7 @@ export function AddFolderButton() {
     <Button
       onClick={handleAddFolder}
       aria-label={t('folders.add')}
-      disabled={isLoading || !isTauri()}
+      disabled={isLoading || !canPickFolder()}
       className="shrink-0"
     >
       {isLoading ? (

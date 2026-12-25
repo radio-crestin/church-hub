@@ -84,6 +84,7 @@ import { handleSongMusicRoutes } from '../routes/song-music'
 import { handleSongSourceRoutes } from '../routes/song-sources'
 import { handleThemeBackgroundRoutes } from '../routes/theme-backgrounds'
 import { handleWebhookRoutes } from '../routes/webhooks'
+import { handleWhatsNewRoutes } from '../routes/whats-new'
 import {
   ALL_PERMISSIONS,
   type CreateUserInput,
@@ -3594,6 +3595,23 @@ export function createFetchHandler(): (
               status: 400,
               headers: { 'Content-Type': 'application/json' },
             }),
+          )
+        }
+
+        const { monitorNames } = body
+        if (
+          monitorNames !== undefined &&
+          !(
+            Array.isArray(monitorNames) &&
+            monitorNames.every((name) => typeof name === 'string' && name)
+          )
+        ) {
+          return handleCors(
+            req,
+            new Response(
+              JSON.stringify({ error: 'monitorNames must be a list of names' }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } },
+            ),
           )
         }
 
@@ -8321,6 +8339,10 @@ export function createFetchHandler(): (
       _context,
     )
     if (themeBackgroundResponse) return themeBackgroundResponse
+
+    // The video of a version's "What's new", from its GitHub release
+    const whatsNewResponse = await handleWhatsNewRoutes(req, url, _context)
+    if (whatsNewResponse) return handleCors(req, whatsNewResponse)
 
     // Webhooks: live events POSTed to the URLs set up in Settings
     const webhookResponse = await handleWebhookRoutes(

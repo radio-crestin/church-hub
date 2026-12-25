@@ -127,6 +127,9 @@ tauri-plugin-notification = "2.8.1"
 tauri-plugin-barcode-scanner = "2"
 tauri-plugin-deep-link = "2"
 
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-keyboard-inset = { path = "../tauri-plugins/tauri-plugin-keyboard-inset" }
+
 [features]
 # Local review builds only (app/scripts/review-build.ts, src/review.rs).
 review-shell = []

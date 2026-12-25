@@ -59,9 +59,10 @@ const buildStamp = (env: Record<string, string>) =>
     env,
   )
 
-/** This suite's own count, which would answer for a run of its own. */
+/** This suite's own count and worker, which would answer for a run of its own. */
 const UNDECIDED = {
   [WORKERS_DECIDED]: '',
+  TEST_PARALLEL_INDEX: '',
   SF_TEST_WORKERS: '',
   E2E_WORKERS: '',
 }

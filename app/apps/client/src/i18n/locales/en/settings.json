@@ -790,6 +790,12 @@
         "open": "Open {{site}}",
         "openInTab": "Open in a new tab"
       },
+      "phonePage": {
+        "title": "{{page}} opens in your browser",
+        "hint": "This website doesn’t open inside other apps. Open it in your phone’s browser.",
+        "unreachable": "Couldn’t open {{page}}",
+        "unreachableHint": "Check your internet connection and the page’s web address, then try again."
+      },
       "notWebPage": "Couldn’t open this page. Use a web address (https://…)."
     },
     "phones": {
@@ -1138,7 +1144,6 @@
         "offer": {
           "title": "Keep your church’s data safe",
           "body": "Sign in with Google and Church Hub backs up your songs, programs and settings to the cloud every day, for free. If this computer breaks, you get them all back.",
-          "signIn": "Sign in with Google",
           "notNow": "Not now"
         },
         "off": {
@@ -1582,19 +1587,28 @@
         "closed": "window closed"
       },
       "groups": {
-        "look": "Appearance",
+        "theme": "Theme",
         "idle": "When nothing is shown",
-        "where": "Where the screen opens",
         "more": "More options",
-        "slides": "Slides"
+        "moreHint": "Startup, chords, presentation themes, previews, window size"
+      },
+      "theme": {
+        "sharedWith": "Also used by {{names}}. Changes to the theme show there too.",
+        "sharedWithMore": "Also used by {{names}} and {{more}} more. Changes to the theme show there too.",
+        "builtIn": "Built-in theme. When you change it, this screen gets its own copy."
       },
       "idle": {
         "clock": {
-          "label": "Clock on the empty slide",
-          "description": "Shows the time when there’s nothing on screen, for example before the service."
+          "label": "Show the clock",
+          "description": "The time, on the theme’s background.",
+          "sharedDescription": "The time, on the theme’s background. It changes wherever this theme is used."
         }
       },
       "window": {
+        "label": "Window",
+        "isOpen": "Currently open",
+        "isClosed": "Currently closed",
+        "isWaiting": "Opens when its monitor is connected",
         "open": "Open window",
         "close": "Close window"
       },
@@ -1606,8 +1620,8 @@
         "error": "Couldn’t save the startup setting. Try again."
       },
       "closeOnEscape": {
-        "label": "Close the window when nothing is shown",
-        "description": "Pressing Esc or choosing “Hide” closes the window. The projector shows your desktop until the next slide. Leave this off to keep the clock and background visible.",
+        "label": "Close on Esc or Hide",
+        "description": "The projector then shows your desktop, until the next slide.",
         "enabled": "Window closes when nothing is shown",
         "disabled": "Window stays open",
         "error": "Couldn’t save the window closing setting. Try again."
@@ -1618,6 +1632,13 @@
         "enabled": "Chords now show on this screen",
         "disabled": "Chords no longer show on this screen",
         "error": "Couldn’t save the chords setting. Try again."
+      },
+      "followsPresentation": {
+        "label": "Use presentation themes",
+        "description": "If a presentation has its own theme, this screen uses it.",
+        "enabled": "This screen now uses presentation themes",
+        "disabled": "This screen keeps its own theme",
+        "error": "Couldn’t save the presentation themes setting. Try again."
       },
       "previewScreen": {
         "label": "Use in previews",
@@ -1697,9 +1718,6 @@
           "saveFailed": "Couldn’t save the file. Try again.",
           "cancelled": "Export canceled"
         }
-      },
-      "slides": {
-        "description": "See how each type of slide looks on this screen. Click a slide to edit it."
       },
       "link": {
         "title": "Show “{{name}}” on another device",

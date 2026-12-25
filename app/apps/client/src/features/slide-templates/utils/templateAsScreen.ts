@@ -18,7 +18,7 @@ export function templateAsScreen(template: SlideTemplate): ScreenWithConfigs {
     isPreviewScreen: false,
     openOnStartup: false,
     showChords: false,
-    monitorName: null,
+    monitorNames: [],
     templateId: template.id,
     followsPresentation: false,
     sceneTemplates: {},
