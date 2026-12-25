@@ -138,11 +138,11 @@ export const screenSchemas = {
         description:
           "Draw a song's chords above its lyrics on this screen (a musicians' screen). Per screen, not per template; the chord look is the template's song layout: chordScale (size as a share of the lyrics) and chordStyle (fontFamily, color, bold, italic, shadow, spacing).",
       },
-      monitorName: {
-        type: 'string',
-        nullable: true,
+      monitorNames: {
+        type: 'array',
+        items: { type: 'string' },
         description:
-          'Name of the physical monitor this screen projects onto, as the OS reports it (e.g. "Built-in Retina Display", "\\\\.\\DISPLAY1", "HDMI-1"). Null opens the window wherever it lands. Written both by the operator and by the window itself when it is dragged to another monitor.',
+          'Names of the physical monitors this screen shows on, a window on each, as the OS reports them (e.g. "Built-in Retina Display", "\\\\.\\DISPLAY1", "HDMI-1"). Empty opens one window wherever it lands. Written both by the operator and by a window itself when it is dragged to another monitor.',
       },
       templateId: {
         type: 'integer',
@@ -224,11 +224,11 @@ export const screenSchemas = {
         description:
           'Chords above the lyrics of songs on this screen. New screens default to false.',
       },
-      monitorName: {
-        type: 'string',
-        nullable: true,
+      monitorNames: {
+        type: 'array',
+        items: { type: 'string' },
         description:
-          'Monitor to project onto, by the name the OS reports. Null opens the window wherever it lands.',
+          'Monitors to show on, a window on each, by the names the OS reports. Empty opens one window wherever it lands.',
       },
       templateId: {
         type: 'integer',

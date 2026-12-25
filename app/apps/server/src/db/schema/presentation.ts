@@ -34,12 +34,16 @@ export const screens = sqliteTable(
       .notNull()
       .default(true),
     /**
-     * Name of the physical monitor this screen projects onto, as the OS reports
-     * it. Null means "wherever the window opens". Written both by the operator's
-     * choice in the screens settings and by the window when it is dragged to
-     * another monitor, so a closed projection comes back where it was.
+     * Names of the physical monitors this screen shows on, one window on each,
+     * as the OS reports them; the first leads. Empty means "wherever the window
+     * opens". Written both by the operator's choice in the screens settings and
+     * by a window when it is dragged to another monitor, so a closed projection
+     * comes back where it was.
      */
-    monitorName: text('monitor_name'),
+    monitorNames: text('monitor_names', { mode: 'json' })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     // On by default since T-026: createScreen and the seed write true, and
     // enable-screens-always-on-top switched existing screens on once. The
     // column default stays 0 (changing it means rebuilding the table).
