@@ -94,7 +94,6 @@ export function DeckSlideRows({
               <button
                 type="button"
                 data-testid={`deck-slide-edit-${slideIndex}`}
-                title={t('slidesDeck.editSlide')}
                 aria-label={t('slidesDeck.editSlide')}
                 onClick={() => onEdit(slideIndex)}
                 className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-fg-hint hover:bg-hover hover:text-fg"

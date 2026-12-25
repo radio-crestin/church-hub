@@ -7,6 +7,7 @@ import { reconcileAccount } from './account/reconcileAccount'
 import { UPLOAD_MAX_AGE_MS } from './account/takeExpiredUploads'
 import { purgeOldTombstones } from './account/tombstone'
 import { readBackupSettings } from './backupSettings'
+import { expireFeedback } from '../feedback/expireFeedback'
 import { describeError } from './describeError'
 import {
   type BackupBucket,
@@ -82,7 +83,8 @@ async function eachAccount(
  * knows (nothing listed but the unfinished uploads): multipart uploads
  * left unfinished are aborted, backups past the retention (30 days)
  * expire, account deletions left unfinished are finished, and tombstones
- * of deleted accounts older than 90 days are purged. Once a day
+ * of deleted accounts older than 90 days are purged, as is feedback older
+ * than a year. Once a day
  * (`reconcile`): the bucket is listed once, every account with objects is
  * recomputed from it, and objects no record lists (older than any
  * presigned URL) are swept. Each account is handled on its own; skipped
@@ -119,13 +121,14 @@ export async function runBackupMaintenance(
       await expireAccountBackups(bucket, accountId, retentionDays, record)
     })
     const purged = await purgeOldTombstones(bucket)
+    const forgotten = await expireFeedback(bucket)
     const reconciled = options.reconcile
       ? await eachAccount(accounts, 'reconcile', (accountId, objects) =>
           reconcileAccount(bucket, accountId, retentionDays, objects)
         )
       : 0
     console.log(
-      `[backup] maintenance: ${aborted} stale uploads aborted, ${tidied} accounts tidied, ${purged} tombstones purged, ${reconciled} reconciled`
+      `[backup] maintenance: ${aborted} stale uploads aborted, ${tidied} accounts tidied, ${purged} tombstones purged, ${forgotten} old feedback files deleted, ${reconciled} reconciled`
     )
   } catch (error) {
     console.error(

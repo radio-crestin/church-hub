@@ -63,7 +63,6 @@ export function GuideMeButton({ prompt, run }: GuideMeButtonProps) {
       onClick={async () => {
         const terminal = await start.mutateAsync({
           agent,
-          folder: null,
           mode: 'conversation',
           cols: DEFAULT_COLS,
           rows: DEFAULT_ROWS,

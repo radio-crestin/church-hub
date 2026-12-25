@@ -1,4 +1,4 @@
-import { Pause, Play, Repeat } from 'lucide-react'
+import { Loader2, Pause, Play, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -6,6 +6,8 @@ import { SkipButton } from './SkipButton'
 
 interface PlayerControlsProps {
   isPlaying: boolean
+  /** The track's sound is being made ready; it starts by itself. */
+  isPreparing: boolean
   canPlayPrevious: boolean
   canPlayNext: boolean
   onPlayPause: () => void
@@ -19,6 +21,7 @@ interface PlayerControlsProps {
 
 export function PlayerControls({
   isPlaying,
+  isPreparing,
   canPlayPrevious,
   canPlayNext,
   onPlayPause,
@@ -45,10 +48,19 @@ export function PlayerControls({
         size="icon"
         className={`${playSize} rounded-full`}
         onClick={onPlayPause}
-        title={isPlaying ? t('player.pause') : t('player.play')}
+        disabled={isPreparing}
+        aria-label={
+          isPreparing
+            ? t('player.preparing')
+            : isPlaying
+              ? t('player.pause')
+              : t('player.play')
+        }
         data-testid="music-play-pause"
       >
-        {isPlaying ? (
+        {isPreparing ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : isPlaying ? (
           <Pause className="h-5 w-5" />
         ) : (
           <Play className="h-5 w-5 ml-0.5" />
@@ -70,7 +82,6 @@ export function PlayerControls({
           onClick={loop.onToggle}
           aria-pressed={loop.isOn}
           aria-label={t('player.loop')}
-          title={t('player.loop')}
           data-testid="music-loop"
         >
           <Repeat className="h-4 w-4" strokeWidth={1.5} />

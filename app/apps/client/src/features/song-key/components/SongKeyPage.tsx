@@ -148,7 +148,6 @@ export function SongKeyPage() {
             size="icon"
             onClick={refresh}
             disabled={isRefreshing}
-            title={t('actions.refresh')}
             aria-label={t('actions.refresh')}
           >
             <RefreshCw

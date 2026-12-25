@@ -4,9 +4,9 @@ export type { SongBundleFile }
 
 /** Mirrors the server's `SongSourceFormat`. */
 export type SongSourceFormat =
-  | 'cantaricrestine-api'
   | 'song-bundle-file'
   | 'song-bundle-folder'
+  | 'song-shards'
 
 /**
  * Where a source came from: shipped with the app, added from a shared link,
@@ -25,5 +25,9 @@ export interface SongSource {
   url: string
   homepage?: string
   license?: string
+  /** What anyone may do with its songs, told in every language (`source.terms`). */
+  terms?: 'free-no-selling'
+  /** A whole site's songs, for the user to pick from by book and theme. */
+  catalogue?: boolean
   origin: SongSourceOrigin
 }

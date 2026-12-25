@@ -25,11 +25,12 @@ interface ControlBarProps {
   isWide: boolean
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
-  /** Where the view shown puts its own tools (ControlBarPortal). */
+  /** Where the view shown puts its own tabs and tools (ControlBarPortal). */
+  tabsRef: (slot: HTMLElement | null) => void
   toolsRef: (slot: HTMLElement | null) => void
 }
 
-/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tools, agent activity, Monitor audio, what to show or hide, Edit layout (wide), undo and redo. */
+/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, agent activity, Monitor audio, what to show or hide, Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -39,6 +40,7 @@ export function ControlBar({
   history,
   isWide,
   showViews,
+  tabsRef,
   toolsRef,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
@@ -50,8 +52,13 @@ export function ControlBar({
     >
       <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />
       {showViews && <ViewSwitcher value={view} onChange={onView} />}
-      {/* On a phone its parts wrap with the rest of the bar: undo beside the mixer, then the view's tools, then the toggles. */}
-      <div className="flex grow flex-wrap items-center justify-end gap-1 max-md:contents">
+      <div
+        ref={tabsRef}
+        data-testid="mixing-control-bar-tabs"
+        className="peer/tabs flex min-w-60 flex-1 items-center gap-1 empty:hidden max-md:order-last max-md:basis-full"
+      />
+      {/* On a phone its parts wrap with the rest of the bar: undo beside the mixer, then the view's tools, then the toggles; the tabs' row comes last. */}
+      <div className="flex grow flex-wrap items-center justify-end gap-1 max-md:contents md:peer-not-empty/tabs:grow-0">
         <div
           ref={toolsRef}
           data-testid="mixing-control-bar-tools"

@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { songMusicKeys } from '~/features/song-music/service/songMusicKeys'
 import {
   addFolder,
   getFolders,
@@ -44,6 +45,7 @@ export function useRemoveFolder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['music', 'folders'] })
       queryClient.invalidateQueries({ queryKey: ['music', 'files'] })
+      queryClient.invalidateQueries({ queryKey: songMusicKeys.links })
     },
   })
 }
@@ -56,6 +58,7 @@ export function useSyncFolder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['music', 'folders'] })
       queryClient.invalidateQueries({ queryKey: ['music', 'files'] })
+      queryClient.invalidateQueries({ queryKey: songMusicKeys.links })
     },
   })
 }

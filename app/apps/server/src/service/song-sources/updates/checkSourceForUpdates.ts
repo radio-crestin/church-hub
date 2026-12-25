@@ -1,32 +1,46 @@
 import type { SourceSong } from '@church-hub/song-formats'
 
-import { applySourcePending } from './applySourcePending'
-import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
+import { adoptReplacedSources } from './adoptReplacedSources'
+import {
+  applySourcePending,
+  SONGS_PER_WRITE,
+  type SyncedSongs,
+} from './applySourcePending'
+import { readChangedSongs, saveChangedSongsOfPart } from './changedSongsStore'
+import { countWaitingSongs } from './countWaitingSongs'
 import { findChangedSongs, type SourceSongFacts } from './findChangedSongs'
 import { keptLyricsBySong } from './keptSongsStore'
-import { type LackingSong, saveLackingSongs } from './lackingSongsStore'
 import {
-  openSourceSongs,
-  type SourceSongReader,
-  sourceSongBatches,
-} from './openSourceSongs'
+  dropOtherParts,
+  type KnownSimilar,
+  knownSimilarOfPart,
+  type LackingSong,
+  newSongsOfPart,
+  readCheckedParts,
+  saveLackingSongs,
+} from './lackingSongsStore'
+import { sourceSongBatches } from './openSourceSongs'
+import { readSourceParts, type SourcePart } from './readSourceParts'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import { sourceSongFacts } from './sourceSongFacts'
-import type { SongUpdatesRun, SourceSongChanges, SourceUpdate } from './types'
+import { getAutoUpdateSongs, getOffSourceIds } from './sourceUpdatesStore'
+import type { SongUpdatesHooks, SourceUpdate } from './types'
 import {
   backfillAlternateTitles,
-  createLibraryMatcher,
+  createExactMatcher,
   type DiscoveryMatchResult,
+  deletedSourceSongs,
+  type ExactMatcher,
   linkSourceSongs,
-  prepareLibraryVersionIndex,
 } from '../../songs'
-import { readSourceChecksum } from '../readSourceChecksum'
 import type { SongSource } from '../types'
 
-/** One source's check: what it found, and what it synced. */
+/** One source's check: what it found and synced, as far as it got. */
 export interface SourceCheck {
   update: SourceUpdate
-  changes: SourceSongChanges
+  synced: SyncedSongs
+  /** What stopped it half-way, when something did: the next one goes on from there. */
+  stoppedBy?: unknown
 }
 
 /**
@@ -43,183 +57,188 @@ function recoverTitles(songs: SourceSong[]): void {
   )
 }
 
-/** Each song's verdict against the library: by its id here, its lyrics, its file, its title. */
-function matchSongs(
-  match: ReturnType<typeof createLibraryMatcher>,
-  sourceId: string,
+/** Each song's verdict against the library: it has it, a version of it, or neither. */
+async function matchSongs(
   songs: SourceSong[],
-): DiscoveryMatchResult[] {
-  return match(
-    songs.map((song) => ({
-      tempId: song.id,
-      title: song.parsed.title,
-      lyrics: song.parsed.slides.map((slide) => slide.htmlContent).join(' '),
-      sourceFilename: song.sourceFilename,
-      sourceId,
-      sourceSongId: song.id,
-      fingerprint: sourceLyricsHash(song),
-    })),
-  )
+  sourceId: string,
+  { matcher, known, matchVersions }: Comparison,
+): Promise<Map<string, DiscoveryMatchResult>> {
+  const candidates = songs.map((song) => ({
+    tempId: song.id,
+    title: song.parsed.title,
+    lyrics: song.parsed.slides.map((slide) => slide.htmlContent).join(' '),
+    sourceFilename: song.sourceFilename,
+    sourceId,
+    sourceSongId: song.id,
+    fingerprint: sourceLyricsHash(song),
+  }))
+  const verdicts = matcher.match(candidates)
+  const unknown = candidates.filter(({ tempId, title, fingerprint }) => {
+    if (verdicts.has(tempId)) return false
+    const last = known.get(tempId)
+    if (last?.title !== title || last.fingerprint !== fingerprint) return true
+    const { similar } = last
+    verdicts.set(tempId, {
+      tempId,
+      verdict: 'similar',
+      exactSongId: null,
+      similar,
+    })
+    return false
+  })
+  if (unknown.length === 0) return verdicts
+  for (const result of await matchVersions(unknown)) {
+    verdicts.set(result.tempId, result)
+  }
+  return verdicts
 }
 
-/** What a source's songs are to the library, found a batch at a time. */
-interface SourceVerdicts {
-  verdicts: DiscoveryMatchResult[]
-  facts: SourceSongFacts[]
+/** What a part is compared with. */
+interface Comparison extends SongUpdatesHooks {
+  matcher: ExactMatcher
+  /** The part's songs the last check found similar: unchanged, they still are. */
+  known: Map<string, KnownSimilar>
 }
 
 /**
- * Goes through the source a batch at a time: gives library songs back their
- * source titles, and keeps each song's verdict and facts, never the songs.
+ * Compares one part of a source with the library, a batch of songs at a
+ * time: gives library songs back their source titles, links those that are
+ * the source's, and keeps the songs the library lacks and those the source
+ * changed. The songs read are let go batch by batch.
  */
-async function judgeSourceSongs(
-  sourceId: string,
-  reader: SourceSongReader,
-): Promise<SourceVerdicts> {
-  // The server's built index, borrowed before the first comparison.
-  await prepareLibraryVersionIndex()
-  const match = createLibraryMatcher()
-  const kept = keptLyricsBySong(sourceId)
+async function comparePart(
+  source: SongSource,
+  part: SourcePart,
+  comparison: Comparison,
+): Promise<void> {
+  const reader = await part.open()
+  const kept = keptLyricsBySong(source.id)
   const verdicts: DiscoveryMatchResult[] = []
   const facts: SourceSongFacts[] = []
-  for await (const songs of sourceSongBatches(reader)) {
-    recoverTitles(songs)
-    const batch = matchSongs(match, sourceId, songs)
-    const byId = new Map(batch.map((v) => [v.tempId, v]))
-    for (const song of songs) {
-      facts.push(sourceSongFacts(song, byId.get(song.id), kept))
+
+  async function* lackingSongs(): AsyncGenerator<LackingSong[]> {
+    for await (const songs of sourceSongBatches(reader, comparison.rest)) {
+      recoverTitles(songs)
+      const byId = await matchSongs(songs, source.id, comparison)
+      const batch = [...byId.values()]
+      verdicts.push(...batch)
+      facts.push(
+        ...songs.map((song) => sourceSongFacts(song, byId.get(song.id), kept)),
+      )
+      const deleted = deletedSourceSongs(
+        source.id,
+        batch.filter((v) => v.verdict === 'new').map((v) => v.tempId),
+      )
+      yield songs.flatMap((song) => {
+        const found = byId.get(song.id)
+        if (found?.verdict !== 'new' && found?.verdict !== 'similar') return []
+        const verdict = deleted.has(song.id) ? 'similar' : found.verdict
+        return [{ ...song, verdict, similar: found.similar }]
+      })
     }
-    verdicts.push(...batch)
   }
-  return { verdicts, facts }
-}
+  await saveLackingSongs(source.id, part, lackingSongs())
 
-/** The songs the library lacks, each with its verdict and similar versions. */
-function findLacking(
-  verdicts: DiscoveryMatchResult[],
-  songs: Map<string, SourceSong>,
-): LackingSong[] {
-  return verdicts.flatMap((match) => {
-    const song = songs.get(match.tempId)
-    if (!song || (match.verdict !== 'new' && match.verdict !== 'similar'))
-      return []
-    return [{ ...song, verdict: match.verdict, similar: match.similar }]
-  })
-}
-
-/** What a check found and kept for later (see lackingSongsStore, changedSongsStore). */
-interface FoundUpdates {
-  newCount: number
-  similarCount: number
-  changedCount: number
-  /** Of the changed songs, those edited here too: they always wait for the user. */
-  editedCount: number
-}
-
-/**
- * Reads the source, links its songs to the library's and keeps the songs
- * the library lacks and the songs it changed; returns how many. The songs
- * read are let go before anything is synced.
- */
-async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
-  const reader = await openSourceSongs(source)
-  const { verdicts, facts } = await judgeSourceSongs(source.id, reader)
   const found = findChangedSongs(source.id, facts, verdicts)
   linkSourceSongs(source.id, found.links)
-  // Only the songs kept for later are read again, in full
-  const lackingIds = verdicts
-    .filter((v) => v.verdict === 'new' || v.verdict === 'similar')
-    .map((v) => v.tempId)
   const songs = new Map(
-    (
-      await reader.read([
-        ...lackingIds,
-        ...found.changed.map((c) => c.sourceSongId),
-      ])
-    ).map((song) => [song.id, song]),
+    (await reader.read(found.changed.map((c) => c.sourceSongId))).map(
+      (song) => [song.id, song],
+    ),
   )
-  const lacking = findLacking(verdicts, songs)
   const changed = found.changed.flatMap(({ songId, sourceSongId, edited }) => {
     const song = songs.get(sourceSongId)
     return song ? [{ songId, song, edited }] : []
   })
-  saveLackingSongs(source.id, lacking)
-  saveChangedSongs(source.id, changed)
-  const newCount = lacking.filter((song) => song.verdict === 'new').length
-  return {
-    newCount,
-    similarCount: lacking.length - newCount,
-    changedCount: changed.length,
-    editedCount: changed.filter((song) => song.edited).length,
-  }
+  saveChangedSongsOfPart(source.id, part.name, changed)
 }
 
-const nothingSynced = (source: SongSource): SourceSongChanges => ({
-  sourceId: source.id,
-  name: source.name,
-  added: { count: 0, songs: [] },
-  updated: { count: 0, songs: [] },
-})
+/**
+ * Whether a source's songs are synced without approval: not when the church
+ * turned it off. Asked part after part: it may be turned off meanwhile.
+ */
+const syncsOnItsOwn = (source: SongSource) =>
+  getAutoUpdateSongs() && !getOffSourceIds().includes(source.id)
 
 /**
  * Checks one source for songs the library lacks and songs it changed, and
- * keeps them for the user's approval or, when syncing without approval,
- * syncs them (see applySourcePending).
- * Cheap when nothing changed: a checksum equal to the last check's skips
- * the download, and only syncs what an earlier check left waiting.
+ * keeps them for the user's approval or, when it syncs without approval,
+ * syncs them (see applySourcePending). Part by part (see readSourceParts):
+ * each is downloaded and compared on its own, only those that changed since
+ * they were last checked, and new songs are written some hundreds at a time.
+ * So nothing changed costs one small request, and a check that stopped goes
+ * on where it was.
  */
 export async function checkSourceForUpdates(
   source: SongSource,
   previous: SourceUpdate | undefined,
-  run: SongUpdatesRun,
+  /** Compare every part again, even those that did not change. */
+  force: boolean,
+  hooks: SongUpdatesHooks,
 ): Promise<SourceCheck> {
-  const checksum = await readSourceChecksum(source.id)
-  const now = Date.now()
-  if (!run.force && previous && checksum && checksum === previous.checksum) {
-    const waiting =
-      previous.newCount > 0 ||
-      readChangedSongs(source.id).some((song) => !song.edited)
-    if (!run.autoUpdate || !waiting) {
-      return {
-        update: { ...previous, name: source.name, checkedAt: now },
-        changes: nothingSynced(source),
-      }
-    }
-    const changes = applySourcePending(source)
+  adoptReplacedSources(source)
+  const { checksum, parts } = await readSourceParts(source)
+  dropOtherParts(source.id, new Set(parts.map((part) => part.name)))
+  const checked = readCheckedParts(source.id)
+  const due = parts.filter(
+    ({ name, hash }) => force || !hash || checked.get(name) !== hash,
+  )
+  const waiting =
+    !!previous?.newCount ||
+    readChangedSongs(source.id).some((song) => !song.edited)
+  const synced: SyncedSongs = { added: [], updated: [] }
+  if (previous && due.length === 0 && !(syncsOnItsOwn(source) && waiting)) {
     return {
       update: {
         ...previous,
         name: source.name,
-        newCount: 0,
-        changedCount: readChangedSongs(source.id).length,
-        imported: changes.added.count,
-        updated: changes.updated.count,
-        checkedAt: now,
+        checksum,
+        checkedAt: Date.now(),
+        error: undefined,
+        httpStatus: undefined,
       },
-      changes,
+      synced,
     }
   }
 
-  const found = await findSourceUpdates(source)
-  // What the source's reading left (about 200 MB for 26,000 songs) is let go
-  // before syncing adds to it: on its own the collector kept it all, and a
-  // first start's sync went 300 MB over.
-  Bun.gc(true)
-  const changes = run.autoUpdate
-    ? applySourcePending(source)
-    : nothingSynced(source)
+  let stoppedBy: unknown
+  try {
+    // What an earlier check left waiting, before syncing was on.
+    if (syncsOnItsOwn(source)) {
+      await applySourcePending(source, synced, hooks.rest)
+    }
+    const matcher = createExactMatcher({ nameIsEnough: !source.catalogue })
+    const fresh: string[] = []
+    for (const [place, part] of due.entries()) {
+      await comparePart(source, part, {
+        ...hooks,
+        matcher,
+        known: force ? new Map() : knownSimilarOfPart(source.id, part.name),
+      })
+      fresh.push(...newSongsOfPart(source.id, part.name))
+      const isLast = place === due.length - 1
+      if (!isLast && fresh.length < SONGS_PER_WRITE) continue
+      if (!syncsOnItsOwn(source)) continue
+      // A full write now, the rest with the next parts' songs.
+      const songs = fresh.splice(0, isLast ? fresh.length : SONGS_PER_WRITE)
+      const before = synced.added.length
+      await applySourcePending(source, synced, hooks.rest, songs)
+      matcher.learn(synced.added.slice(before).map((song) => song.id as number))
+    }
+  } catch (error) {
+    stoppedBy = error
+  }
   return {
     update: {
       sourceId: source.id,
       name: source.name,
-      checksum,
-      newCount: run.autoUpdate ? 0 : found.newCount,
-      similarCount: found.similarCount,
-      changedCount: run.autoUpdate ? found.editedCount : found.changedCount,
-      imported: changes.added.count,
-      updated: changes.updated.count,
-      checkedAt: now,
+      checksum: stoppedBy ? (previous?.checksum ?? '') : checksum,
+      ...countWaitingSongs(source),
+      imported: synced.added.length,
+      updated: synced.updated.length,
+      checkedAt: stoppedBy ? (previous?.checkedAt ?? 0) : Date.now(),
     },
-    changes,
+    synced,
+    stoppedBy,
   }
 }

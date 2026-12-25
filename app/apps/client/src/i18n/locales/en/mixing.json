@@ -241,13 +241,15 @@
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
       "configuration": "Switched to {{name}}",
-      "aiMixing": "Imported from AI Mixing"
+      "aiMixing": "Copied from AI Mixing"
     },
     "loadFailed": "Couldn't read the changes.",
     "otherMixer": "Not undone: it was made on another console. Connect that console first.",
     "snapshot": "Snapshot",
     "marker": "Marker",
     "markerName": "Marker {{number}}",
+    "markerNote": "The marker's note",
+    "markerNotePlaceholder": "What happened? Agents read it too.",
     "goBack": "Go back here",
     "goBackTo": "Go back to {{name}}",
     "takeSnapshot": "Take a snapshot",
@@ -368,7 +370,6 @@
     "locatorRemoved": "Removed {{name}}.",
     "sceneTitle": "{{a}} against {{b}}",
     "locatorName": "Marker name",
-    "renameLocator": "Rename",
     "removeLocator": "Remove the marker",
     "closeCompare": "Close the comparison",
     "comparing": "Comparing…",
@@ -1478,7 +1479,8 @@
       "interrupted": "Interrupted",
       "interruptedWhy": "Interrupted. {{why}}",
       "dropped": "{{lost}} lost",
-      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording",
+      "incomplete": "Incomplete"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1550,7 +1552,7 @@
     "import": {
       "open": "Import",
       "title": "Import a recording",
-      "hint": "Choose a session (Waveform, Reaper, Ableton Live) or a folder of audio files on the computer running Church Hub.",
+      "hint": "Choose a session (Waveform, Reaper, Ableton Live), a folder of audio files, or a copy of AI Mixing's recordings folder, on the computer running Church Hub.",
       "path": "Folder",
       "audioHere_one": "{{count}} audio file in this folder",
       "audioHere_other": "{{count}} audio files in this folder",
@@ -1570,6 +1572,34 @@
       "start_one": "Import {{count}} track",
       "start_other": "Import {{count}} tracks",
       "back": "Back"
+    },
+    "aiMixing": {
+      "title": "AI Mixing's recordings",
+      "onComputer_one": "{{count}} AI Mixing recording on this computer",
+      "onComputer_other": "{{count}} AI Mixing recordings on this computer",
+      "inFolder_one": "{{count}} AI Mixing recording in this folder",
+      "inFolder_other": "{{count}} AI Mixing recordings in this folder",
+      "choose": "Choose",
+      "hint": "Each comes with its name, date, tracks, channels and notes. The sound is copied, so it plays here even without AI Mixing.",
+      "looking": "Looking at the recordings…",
+      "none": "No AI Mixing recordings here.",
+      "all": "Select all",
+      "interrupted": "It was cut short while recording.",
+      "state": {
+        "here": "Already here",
+        "importing": "Importing",
+        "running": "Still recording",
+        "silent": "No sound left"
+      },
+      "space": "{{size}} needed, {{free}} free",
+      "noSpace": "{{size}} needed, only {{free}} free. Choose fewer.",
+      "start_one": "Import {{count}} recording",
+      "start_other": "Import {{count}} recordings",
+      "progress": "Import from AI Mixing",
+      "importing_one": "Importing from AI Mixing: {{done}} of {{count}} recording",
+      "importing_other": "Importing from AI Mixing: {{done}} of {{count}} recordings",
+      "waiting": "Waiting. {{why}} It goes on by itself.",
+      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again."
     },
     "settings": {
       "title": "Recording settings",
@@ -2409,40 +2439,55 @@
       "main": "the main mix"
     },
     "aiMixing": {
-      "unreadable": "\"{{file}}\" can't be read: it isn't one of AI Mixing's files, or it is damaged.",
-      "notAiMixing": "\"{{file}}\" isn't one of the two files: choose broadcast.json and audio-engine.json.",
-      "noMix": "broadcast.json is missing: it holds the mixer.",
-      "empty": "AI Mixing's virtual mixer has no channels, so there's nothing to import.",
-      "changedSince": "AI Mixing saved its setup again just now. Look over what comes, then import.",
-      "blocked": {
-        "live": "A service is live. You can import once it ends.",
-        "onAir": "The broadcast mix is on air. Switch it off, then import."
-      },
       "left": {
         "plugin": "An installed {{format}} plug-in on {{at}} (effect {{place}} in its chain). The broadcast mix runs only Church Hub's own effects.",
         "effect": "The effect \"{{effect}}\" on {{at}}. Church Hub doesn't have it.",
-        "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values come.",
+        "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values were copied.",
         "params": "These values of {{effect}} on {{at}}: {{params}}.",
-        "busKey": "On {{at}}, {{effect}} was set to listen to {{group}}, but AI Mixing does that only on channels. It comes the way it sounded, listening to {{at}} itself.",
+        "busKey": "On {{at}}, {{effect}} was set to listen to {{group}}, but AI Mixing does that only on channels. It was copied the way it sounded, listening to {{at}} itself.",
         "tooMany": "The last {{count}} effects on {{at}}. A chain holds 8.",
-        "renamed": "\"{{from}}\" becomes \"{{to}}\", because each channel needs its own name.",
+        "renamed": "\"{{from}}\" is now \"{{to}}\", because each channel needs its own name.",
         "profileDelay": "In the profile \"{{profile}}\", a value on {{at}} that would shift the sound in time.",
-        "noConsole": "The sound card \"{{card}}\". Connect your console, then import again to bring it.",
         "card": "The sound card \"{{card}}\" isn't on this computer. The console's own USB card is used.",
-        "noCardFile": "The sound card settings. Choose audio-engine.json too to bring them.",
+        "noCardFile": "The sound card settings. AI Mixing hadn't saved any, so the console's own USB card is used.",
         "hostFx_one": "{{count}} Host FX chain for the console. It isn't part of the virtual mixer.",
         "hostFx_other": "{{count}} Host FX chains for the console. They aren't part of the virtual mixer.",
         "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
         "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
-        "output": "Where the mix goes. AI Mixing sent it through its own OBS plug-in; here you choose it in Output.",
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
       }
+    },
+    "aiMixingRecordings": {
+      "missing": {
+        "details": "Its details file was missing or damaged, so its tracks are named after their files.",
+        "sound": "No sound was found for: {{tracks}}.",
+        "notes": "Some of its notes couldn't be read."
+      },
+      "interrupted": "AI Mixing stopped before the end. The sound up to that moment is here.",
+      "interruptedWhy": "It was cut short in AI Mixing: {{why}}",
+      "hold": {
+        "live": "A service is live, so the import waits until it ends.",
+        "recording": "A recording is running, so the import waits until it ends.",
+        "aiMixing": "AI Mixing is recording, so the import waits until it ends."
+      },
+      "noSpace": "There isn't enough free space on this computer. Choose fewer recordings.",
+      "gone": "Some of these recordings aren't there anymore. Go back and choose again."
+    },
+    "obsSound": {
+      "live": "A service is live. You can switch once it ends.",
+      "switching": "The sound is being switched already. Wait a moment.",
+      "notConnected": "OBS isn't connected. Connect it, then try again.",
+      "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
+      "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
+      "notHeard": "Church Hub's mix didn't reach OBS, so OBS keeps the sound it had. If AI Mixing is open, it may be holding the sound card. Close it, then try again.",
+      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first."
     }
   },
   "terminals": {
     "locked": "Ask someone who may use terminals to give you access.",
     "empty": "No terminals are running.",
-    "sessions": "Sessions",
+    "emptyHint": "Press + at the top to start one.",
+    "sessions": "Terminals",
     "watching_one": "{{count}} watching",
     "watching_other": "{{count}} watching",
     "status": {
@@ -2465,28 +2510,18 @@
       "failed": "{{label}} couldn't start: {{error}}"
     },
     "agents": {
-      "claude-code": "Claude Code",
+      "claude-code": "Claude",
       "codex": "Codex",
       "shell": "Shell"
     },
     "new": {
-      "title": "New session",
-      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
-      "agent": "Run",
-      "missing": "It isn't installed on this computer. Install it with:",
-      "folder": "Working folder",
-      "folders": {
-        "own": "Its own folder",
-        "choose": "Choose a folder"
-      },
-      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
-      "folderPath": "Folder path",
-      "folderPlaceholder": "~/Recordings",
-      "permissions": "What it may do without asking",
-      "modeOpen": "Change it in Settings › Mixing › AI agents",
-      "start": "Start",
+      "start": "New {{agent}} ({{shortcut}})",
+      "choose": "Choose what to start",
+      "withPlus": "Starts with +",
+      "notInstalled": "Not installed",
+      "missing": "{{agent}} isn't installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",
-      "cancel": "Cancel"
+      "dismiss": "Dismiss"
     },
     "keys": {
       "label": "Terminal keys",
@@ -2519,10 +2554,8 @@
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Click to show it.",
-      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",
       "close": "Closes this session. A running one asks first.",
-      "new": "Starts another session.",
       "search": "Find in the terminal ({{shortcut}}).",
       "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
     },
@@ -4137,46 +4170,6 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automatic"
-    },
-    "import": {
-      "open": "Import from AI Mixing",
-      "title": "Import from AI Mixing",
-      "description": "Brings its virtual mixer here. AI Mixing's own files are only read.",
-      "looking": "Looking for AI Mixing on this computer…",
-      "notFound": "AI Mixing isn't on this computer.",
-      "bringFiles": "On the computer that has it, copy these two files, then choose them here:",
-      "folders": "They are in this folder:",
-      "chooseFiles": "Choose files",
-      "otherFiles": "Use other files",
-      "foundIn": "Found in {{folder}}, saved {{when}}",
-      "fromFiles": "From {{files}}",
-      "brings": "What comes",
-      "channels_one": "{{count}} channel",
-      "channels_other": "{{count}} channels",
-      "usb": "USB {{n}}",
-      "noEffects": "no effects",
-      "groups": "Groups",
-      "fx": "Effects buses",
-      "master": "Master",
-      "profiles": "Profiles",
-      "rules": "Profile rules",
-      "rulesCount_one": "{{count}} rule",
-      "rulesCount_other": "{{count}} rules",
-      "loudness": "Loudness",
-      "card": "Sound card",
-      "cardRate": "{{card}}, {{khz}} kHz",
-      "buffer": "Buffer",
-      "samples": "{{count}} samples",
-      "withEffects_one": "{{name}} ({{count}} effect)",
-      "withEffects_other": "{{name}} ({{count}} effects)",
-      "left": "What stays behind or works differently",
-      "replaces_one": "It takes the place of the setup here now ({{count}} channel). One Undo brings that back.",
-      "replaces_other": "It takes the place of the setup here now ({{count}} channels). One Undo brings that back.",
-      "same": "All of this is here already: there's nothing to import.",
-      "apply": "Import",
-      "cancel": "Cancel",
-      "done_one": "Imported {{count}} channel from AI Mixing.",
-      "done_other": "Imported {{count}} channels from AI Mixing."
     }
   },
   "shown": {

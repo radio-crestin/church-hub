@@ -34,7 +34,7 @@ export function ShortcutScopeToggle({
       role="switch"
       aria-checked={isSystem}
       aria-label={t('sections.shortcuts.scope.toggle', { shortcut })}
-      title={t(
+      data-tooltip={t(
         isSystem
           ? 'sections.shortcuts.scope.systemHint'
           : 'sections.shortcuts.scope.appHint',

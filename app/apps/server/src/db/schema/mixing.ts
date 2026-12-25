@@ -150,6 +150,12 @@ export const mixingLocators = sqliteTable(
     name: text('name').notNull(),
     // The moment it marks (Unix ms).
     at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    // What happened there, for people and agents; '' when nothing was written.
+    note: text('note').notNull().default(''),
+    // The recording that ran when it was put; its notes show it (listRecordingNotes).
+    recordingId: text('recording_id'),
+    // Where in that recording (pauses left out); null: the whole take.
+    recordingAtMs: integer('recording_at_ms'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('idx_mixing_locators_at').on(table.at)],

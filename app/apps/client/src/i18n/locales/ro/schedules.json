@@ -145,6 +145,8 @@
     "current": "Activă"
   },
   "insertSlide": {
+    "largeHeading": "Titlu mare",
+    "smallHeading": "Titlu mic",
     "title": "Adaugă slide",
     "editTitle": "Editează slide-ul",
     "selectTemplate": "Alege șablonul",
@@ -690,7 +692,7 @@
     "remove": "Scoate",
     "sync": "Sincronizează strofele",
     "resetSync": "Distribuie strofele uniform",
-    "synced": "Strofe sincronizate manual",
+    "synced": "Strofe sincronizate cu muzica",
     "splitEvenly": "Strofe la intervale egale pe durata muzicii",
     "attached": "Fișier MIDI adăugat",
     "notMidi": "Fișierul nu a putut fi deschis ca MIDI. Alege un fișier MIDI și încearcă din nou.",
@@ -711,7 +713,11 @@
     "earlier": "Cu o jumătate de secundă mai devreme",
     "later": "Cu o jumătate de secundă mai târziu",
     "allMarked": "Toate strofele sunt marcate",
-    "keys": "Space: strofa următoare · Backspace: anulează · ← →: 3 secunde · Esc: pauză"
+    "keys": "Space: strofa următoare · Backspace: anulează · ← →: 3 secunde · Esc: pauză",
+    "songMusic": "Muzica acestei cântări",
+    "use": "Folosește",
+    "useNamed": "Folosește {{name}}",
+    "useFailed": "Fișierul MIDI nu a putut fi adăugat. Încearcă din nou."
   },
   "addProgram": {
     "search": "Caută prezentări",

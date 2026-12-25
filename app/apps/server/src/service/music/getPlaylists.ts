@@ -7,7 +7,18 @@ import type {
   MusicPlaylistWithItems,
 } from './types'
 import { getDatabase } from '../../db'
-import { musicFiles, musicPlaylistItems, musicPlaylists } from '../../db/schema'
+import {
+  musicFiles,
+  musicPlaylistItems,
+  musicPlaylists,
+  songMusicLinks,
+  songs,
+} from '../../db/schema'
+import {
+  confirmedLinkOfFile,
+  linkedSongColumns,
+  songOfLink,
+} from '../song-music/linkedSongJoin'
 
 export function getPlaylists(): MusicPlaylist[] {
   const db = getDatabase()
@@ -40,9 +51,12 @@ export function getPlaylistById(id: number): MusicPlaylistWithItems | null {
     .select({
       item: musicPlaylistItems,
       file: musicFiles,
+      song: linkedSongColumns,
     })
     .from(musicPlaylistItems)
     .innerJoin(musicFiles, eq(musicPlaylistItems.fileId, musicFiles.id))
+    .leftJoin(songMusicLinks, confirmedLinkOfFile)
+    .leftJoin(songs, songOfLink)
     .where(eq(musicPlaylistItems.playlistId, id))
     .orderBy(asc(musicPlaylistItems.sortOrder))
     .all()
@@ -53,7 +67,7 @@ export function getPlaylistById(id: number): MusicPlaylistWithItems | null {
     fileId: row.item.fileId,
     sortOrder: row.item.sortOrder,
     createdAt: row.item.createdAt.getTime(),
-    file: toMusicFile(row.file),
+    file: toMusicFile(row.file, row.song),
   }))
 
   return {

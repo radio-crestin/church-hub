@@ -34,6 +34,14 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   // its analysis deconvolves every recording.
   ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
   ['POST', /^\/api\/mixing\/mcp$/],
+  // A MIDI file is rendered and its verses timed before it plays or shows.
+  ['GET', /^\/api\/songs\/\d+\/music$/],
+  ['GET', /^\/api\/music\/files\/\d+\/timing$/],
+  ['POST', /^\/api\/music\/files\/\d+\/timing\/play$/],
+  ['POST', /^\/api\/music\/song-show\/show$/],
+  ['POST', /^\/api\/schedules\/\d+\/run$/],
+  ['POST', /^\/api\/schedules\/\d+\/items\/\d+\/midi\/play$/],
+  ['PUT', /^\/api\/schedules\/\d+\/items\/\d+\/midi\/song-music$/],
   // An open phone test-signal page's live stream.
   ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]

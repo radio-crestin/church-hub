@@ -2,7 +2,9 @@ export type { MpvStatus } from './mpv-player'
 export {
   applyQueueOrder,
   executeCommand,
+  getCurrentTrack,
   getMpvStatus,
+  getPlaybackSeconds,
   getPlayerState,
   initializeMusicPlayer,
   isPlayerAvailable,

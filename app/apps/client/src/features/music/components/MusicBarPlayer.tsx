@@ -39,6 +39,7 @@ export function MusicBarPlayer() {
         />
         <PlayerControls
           isPlaying={state.isPlaying}
+          isPreparing={state.isPreparing}
           canPlayPrevious={player.canPlayPrevious}
           canPlayNext={player.canPlayNext}
           onPlayPause={player.togglePlayPause}

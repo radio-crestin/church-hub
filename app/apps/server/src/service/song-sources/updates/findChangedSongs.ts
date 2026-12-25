@@ -33,6 +33,8 @@ export interface ChangedSongFact {
 export interface ChangedSong {
   songId: number
   song: SourceSong
+  /** The part of the source it came in (see readSourceParts). */
+  part?: string
   /**
    * Changed here since the source gave it (by hand, or its lyrics no longer
    * the source's): never updated on its own, only offered as a new version.

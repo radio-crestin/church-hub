@@ -1,3 +1,6 @@
+import type { AudioFormat } from '../music/types'
+import type { LinkedSong } from '../song-music/types'
+
 /** What plays next: as added, at random, or by how often each was played. */
 export type QueueOrder = 'in_order' | 'random' | 'most_played' | 'least_played'
 
@@ -18,10 +21,14 @@ export interface QueueItemSummary {
   title?: string
   artist?: string
   duration?: number
+  /** The song it plays, once a person confirmed it. */
+  song: LinkedSong | null
 }
 
 export interface MusicPlayerState {
   isPlaying: boolean
+  /** The current track is a MIDI file whose audio is being made. */
+  isPreparing: boolean
   currentTime: number
   duration: number
   volume: number
@@ -49,6 +56,7 @@ export interface CurrentTrack {
   artist?: string
   album?: string
   duration?: number
+  song: LinkedSong | null
 }
 
 export interface NowPlayingItem {
@@ -65,6 +73,8 @@ export interface NowPlayingItem {
     album: string | null
     duration: number | null
     playCount: number
+    format: AudioFormat
+    song: LinkedSong | null
   }
 }
 

@@ -27,6 +27,7 @@ This worker provides a stateless OAuth flow using:
 | `/health/ready` | GET | Readiness: 503 `{status:"starting"}` while the Node runtime's startup sync probe is pending (at most about 2 min: each probe has a 20 s deadline, retried after 2, 10 and 30 s), else 200 with `sync`: `enabled`, `disabled` (every startup probe failed; /sync answers 503 and the probe runs again every 5 min until one passes) or `off`. Always ready on the Worker. Use it for readiness/startup probes and `/health` for liveness |
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
+| `/feedback` | POST | What people send with the app's Feedback button: a message, a marked-up picture, or both. Kept privately, read in the admin panel (see [Feedback](#feedback-feedback)) |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
 | `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
@@ -493,6 +494,24 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   Both are rate-limited like the public pages, and refuse an unknown
   address like a bad token (401).
 
+## Feedback (`/feedback`)
+
+`src/routes/feedback.ts` and `src/feedback/`. The app's server passes on what
+a person sends with the sidebar's Feedback button: a message (at most 5000
+characters), a picture of the page with their drawing and notes (at most
+5 MB), an optional email, and the page, window size and versions.
+
+- **Private**: kept in cloud backup's private bucket, under
+  `feedback/messages/` and `feedback/pictures/`; never published, sent on or
+  answered back. Only the admin panel's Feedback section lists them, opens a
+  picture and deletes them (`/admin/api/feedback`), audited like the rest.
+- **No key in the app**: anyone may call it, so it is limited per IP:
+  `FEEDBACK_RATE_LIMIT_PER_MINUTE` (default 5) and
+  `FEEDBACK_RATE_LIMIT_PER_DAY` (default 50).
+- **Kept a year**: the backup maintenance deletes older ones.
+- Without cloud backup's bucket, or on the Worker, it answers 503
+  (`not_configured`).
+
 ## Cloud backup (`/backup/*`)
 
 Free backups of a church's database, only for people signed in with Google
@@ -589,7 +608,9 @@ backups and usage against its quota, change its quota (0-50 GiB, or back to
 the default), pause or resume its uploads, reconcile its usage, delete it
 (typing its email to confirm), and read the audit log.
 
-It is also where the Church Hub Library is curated (`adminLibraryRoutes.ts`,
+It is also where the [feedback](#feedback-feedback) people send is read
+(`adminFeedbackRoutes.ts`, under `/admin/api/feedback`), and where the Church
+Hub Library is curated (`adminLibraryRoutes.ts`,
 under `/admin/api/library`): the queue of songs churches sent, each with its
 lyrics, note and likely duplicates; approve one as a new library song, merge
 it into a library song, or reject it; and the featured sources every app

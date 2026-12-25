@@ -205,7 +205,7 @@ export function LocalBackupPanel({
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <code
                   className="min-w-0 flex-1 truncate rounded-[10px] bg-field px-3 py-2 text-xs text-fg-body"
-                  title={localBackupPath ?? undefined}
+                  data-tooltip={localBackupPath ?? undefined}
                   data-testid="local-backup-path"
                 >
                   {isLoading ? (
@@ -334,7 +334,9 @@ export function LocalBackupPanel({
                 <button
                   type="button"
                   onClick={() => setBrowseDir(null)}
-                  title={t('sections.backup.local.restoreFrom.stopBrowsing')}
+                  aria-label={t(
+                    'sections.backup.local.restoreFrom.stopBrowsing',
+                  )}
                   className="shrink-0 rounded-md p-1 text-fg-label hover:bg-hover hover:text-fg"
                 >
                   <X strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -349,7 +351,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={() => local.refetch()}
                 disabled={!(hasPath || browseDir) || local.isFetching}
-                title={t('sections.backup.list.refresh')}
+                aria-label={t('sections.backup.list.refresh')}
                 className="rounded-lg p-1.5 text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
               >
                 <RefreshCw
@@ -395,7 +397,9 @@ export function LocalBackupPanel({
                         <button
                           type="button"
                           onClick={() => setPendingRestore(file)}
-                          title={t('sections.backup.local.restoreFrom.restore')}
+                          aria-label={t(
+                            'sections.backup.local.restoreFrom.restore',
+                          )}
                           data-testid="local-backup-restore"
                           className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                         >
@@ -407,7 +411,7 @@ export function LocalBackupPanel({
                           <button
                             type="button"
                             onClick={() => setPendingDelete(file)}
-                            title={t('sections.backup.list.delete')}
+                            aria-label={t('sections.backup.list.delete')}
                             className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-danger"
                           >
                             <Trash2 strokeWidth={1.5} className="h-4 w-4" />

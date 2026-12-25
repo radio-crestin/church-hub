@@ -51,7 +51,7 @@ export function ProposeButton({
       // Nothing picked: still focusable, so its hint is read and shown.
       aria-disabled={!request || undefined}
       onClick={() => request && openProposeDialog(request)}
-      title={tooltip}
+      data-tooltip={tooltip}
       className={BUTTON_CLASS}
       data-testid="propose-button"
       data-state={isSending ? 'sending' : isWaiting ? 'proposed' : undefined}

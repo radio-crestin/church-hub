@@ -76,11 +76,10 @@ async function expectEveryPreviewMirrors(page: Page, screen: ScreenSummary) {
       String(screen.id),
       { timeout: 15000 },
     )
-    // The icon's tooltip says what it does and the screen shown now.
-    await expect(page.getByTestId('preview-screen-picker')).toHaveAttribute(
-      'title',
-      new RegExp(`: ${screen.name}$`),
-    )
+    // The icon's name, which its tooltip shows, says the screen shown now.
+    await expect(
+      page.getByTestId('preview-screen-picker'),
+    ).toHaveAccessibleName(new RegExp(`: ${screen.name}$`))
     // The chords are the song's own choice.
     await expect(page.getByTestId('chord-version-picker')).toHaveCount(0)
     await expect
@@ -132,7 +131,6 @@ test.describe('The previews mirror the screen chosen for them', () => {
       const picker = page.getByTestId('preview-screen-picker')
       const name = `Schimbă ecranul din previzualizare: ${main.name}`
       await expect(picker).toHaveAccessibleName(name, { timeout: 15000 })
-      await expect(picker).toHaveAttribute('title', name)
       await expect(page.getByTestId('chord-version-picker')).toHaveCount(0)
     } finally {
       await request.delete(`/api/schedules/${id}`)

@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { useCanUseMusic } from '~/features/music/hooks/useCanUseMusic'
+import { useSongMusic } from '~/features/song-music/hooks/useSongMusic'
 import { useToast } from '~/ui/toast'
 import { ScheduleMidiSyncModal } from './ScheduleMidiSyncModal'
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover'
@@ -18,8 +20,8 @@ interface ScheduleItemMidiProps {
 const POPOVER_WIDTH = 280
 
 /**
- * A song item's MIDI music, beside the item: attach a .mid file, sync its
- * verses by ear, or remove it. When the running presentation reaches the
+ * A song item's MIDI music, beside the item: use the song's own file from the
+ * Music page or attach another, sync its verses by ear, or remove it. When the running presentation reaches the
  * item the music plays and each verse goes up at its time.
  */
 export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
@@ -29,11 +31,32 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
   const [syncing, setSyncing] = useState(false)
   const { buttonRef, popoverRef, anchor, open, close } =
     useAnchoredPopover(POPOVER_WIDTH)
-  const { upload, remove, setVerseTimes } = useScheduleItemMidi(
+  const { upload, attachSongFile, remove, setVerseTimes } = useScheduleItemMidi(
     scheduleId,
     item.id,
   )
   const midi = item.midi
+  const canUseMusic = useCanUseMusic()
+  const songMusic = useSongMusic(
+    item.songId ?? 0,
+    canUseMusic && !!item.songId && !!anchor,
+  )
+  const songFiles =
+    songMusic.data?.filter(
+      (file) =>
+        file.format === 'midi' &&
+        !file.suggestedBy &&
+        file.filename !== midi?.fileName,
+    ) ?? []
+
+  const onSongFile = async (fileId: number) => {
+    try {
+      await attachSongFile.mutateAsync(fileId)
+      showToast(t('midi.attached'), 'success')
+    } catch {
+      showToast(t('midi.useFailed'), 'error')
+    }
+  }
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -59,7 +82,7 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
           else open()
         }}
         onDoubleClick={(e) => e.stopPropagation()}
-        title={t('midi.title')}
+        data-tooltip={t('midi.title')}
         data-testid="schedule-item-midi"
         data-attached={midi ? 'true' : undefined}
         className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs tabular-nums ${
@@ -115,6 +138,35 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
                 >
                   {midi.verseTimes ? t('midi.synced') : t('midi.splitEvenly')}
                 </p>
+              </div>
+            )}
+            {songFiles.length > 0 && (
+              <div className="mt-3 text-xs">
+                <p className="font-medium text-fg-label">
+                  {t('midi.songMusic')}
+                </p>
+                {songFiles.map((file) => (
+                  <div
+                    key={file.fileId}
+                    className="mt-1 flex items-center gap-2"
+                    data-testid="schedule-item-song-music"
+                  >
+                    <span className="min-w-0 flex-1 truncate tabular-nums text-fg-body">
+                      {file.filename}
+                      {file.timing && ` · ${formatClock(file.timing.seconds)}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="rounded-lg bg-field px-2.5 py-1 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                      disabled={attachSongFile.isPending}
+                      onClick={() => void onSongFile(file.fileId)}
+                      aria-label={t('midi.useNamed', { name: file.filename })}
+                      data-testid="schedule-item-song-music-use"
+                    >
+                      {t('midi.use')}
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
             <div className="mt-3 flex flex-wrap justify-end gap-1">

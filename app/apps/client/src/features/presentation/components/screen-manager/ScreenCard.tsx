@@ -236,7 +236,7 @@ export function ScreenCard({
             variant="secondary"
             size="sm"
             onClick={() => onEdit()}
-            title={t('sections.screens.actions.editTooltip')}
+            data-tooltip={t('sections.screens.actions.editTooltip')}
           >
             <Edit size={16} strokeWidth={1.5} />
             <span className="ml-1">{t('sections.screens.actions.edit')}</span>

@@ -14,6 +14,7 @@ const error = (description: string) => ({
 })
 const ok = (description: string) => ({ description, content: { 'application/json': {} } })
 const accountId = { name: 'accountId', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
+const feedbackId = { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^\\d{13}-[A-Za-z0-9_-]{16}$' } }
 const cursor = { name: 'cursor', in: 'query', description: 'The nextCursor of the previous page', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' } }
 const refused = { '403': error('Not a signed-in admin, or no CSRF token (forbidden, csrf)'), '429': error('Too many requests (rate_limited)') }
 
@@ -54,6 +55,13 @@ export const adminOpenApiPaths = {
   '/admin/api/accounts/{accountId}/reconcile': { post: call('Recompute its usage from the bucket', { parameters: [accountId] }) },
   '/admin/api/tombstones': { get: call('What deleted accounts keep (limits only), until purged') },
   '/admin/api/tombstones/{accountId}': { delete: call('Purge a deleted account’s limits now', { parameters: [accountId] }) },
+  '/admin/api/feedback': {
+    get: call('What people sent with the app’s Feedback button, newest first, 50 a page', {
+      parameters: [{ name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } }],
+    }),
+  },
+  '/admin/api/feedback/{id}/picture': { get: call('Its picture, as a data URL', { parameters: [feedbackId] }) },
+  '/admin/api/feedback/{id}': { delete: call('Delete it, with its picture', { parameters: [feedbackId] }) },
   '/admin/api/audit': {
     get: call('The newest audit entries: admins’ panel calls and sign-ins, super admins’ church openings (open_church) and the revocation of their devices (revoke_admin_device)', {
       parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500 } }],

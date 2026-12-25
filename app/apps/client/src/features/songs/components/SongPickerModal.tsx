@@ -81,6 +81,7 @@ export function SongPickerModal({
             {t('picker.selectSong')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={handleClose}
             disabled={isProcessing}

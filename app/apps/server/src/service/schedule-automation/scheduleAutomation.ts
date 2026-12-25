@@ -23,6 +23,7 @@ import {
 } from '../presentation/presentation-state'
 import { flattenScheduleItems } from '../schedules/flattenScheduleItems'
 import { getScheduleById } from '../schedules/getSchedules'
+import { prepareScheduleMidi } from '../schedules/prepareScheduleMidi'
 import type { Schedule, ScheduleItem } from '../schedules/types'
 import { endScreenShareSession } from '../screen-share/session'
 
@@ -183,7 +184,9 @@ export async function startScheduleAutomation(
   await endItemMidi({ stop: true })
   endScreenShareSession()
   await setMusicVolume(schedule.automation.musicVolume)
-  await presentStep(scheduleId, flattenScheduleItems(schedule.items), steps, 0)
+  const items = flattenScheduleItems(schedule.items)
+  prepareScheduleMidi(items)
+  await presentStep(scheduleId, items, steps, 0)
 
   const { autoplaySeconds, loop } = schedule.automation
   if (!autoplaySeconds && !firstStep.item.midi) return state

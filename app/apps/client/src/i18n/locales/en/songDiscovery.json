@@ -7,7 +7,8 @@
   "selectPrompt": "Choose a song from the list to review and edit before importing.",
   "allPresent": "You already have every song from this source in your library.",
   "error": {
-    "failed": "Couldn't load the catalog. Check your connection and try again."
+    "failed": "Couldn't load the catalog. Check your connection and try again.",
+    "openFailed": "Couldn’t open the song. Check the sources again."
   },
   "untitled": "(Untitled)",
   "editorHint": "Your edits are saved only to the copy you import.",
@@ -19,7 +20,10 @@
     "checkingAll": "Checking sources…",
     "upToDate": "Up to date",
     "downloadFailed": "Couldn’t download the songs ({{status}}). Try again.",
-    "checkFailed": "Couldn't check the source. {{error}}"
+    "checkFailed": "Couldn't check the source. {{error}}",
+    "terms": {
+      "free-no-selling": "Free to use and share, not to sell."
+    }
   },
   "verdict": {
     "new": "New",
@@ -64,6 +68,8 @@
     "enableLabel": "Sync new songs and updates automatically",
     "checkNow": "Check now",
     "enableHint": "When automatic sync is off, you can sync everything from the notification or review each change in “Download songs.”",
+    "sourcesLabel": "Sources to sync",
+    "sourcesHint": "A source you turn off is no longer checked and adds no more songs. The songs you already have stay.",
     "pendingCount_one": "{{count}} song to approve",
     "pendingCount_other": "{{count}} songs to approve"
   },
@@ -154,7 +160,12 @@
   "songs": {
     "title": "Songs",
     "selectAll": "Select all songs",
-    "selected": "{{selected}} of {{total}} selected"
+    "selected": "{{selected}} of {{total}} selected",
+    "number": "No. {{number}}"
+  },
+  "collections": {
+    "all": "All books and themes",
+    "other": "Miscellaneous"
   },
   "addLink": {
     "label": "Link to a song file",

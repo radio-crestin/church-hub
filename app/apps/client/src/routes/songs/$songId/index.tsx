@@ -5,6 +5,7 @@ import {
   Compass,
   Download,
   Eye,
+  FileMusic,
   FileText,
   ImageOff,
   Layers,
@@ -20,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ChordVersionPicker } from '~/features/chord-versions'
 import { usePageShortcutEvent } from '~/features/keyboard-shortcuts/utils'
+import { useCanUseMusic } from '~/features/music/hooks/useCanUseMusic'
 import {
   clearSectionLastVisited,
   setSongsLastVisited,
@@ -70,6 +72,7 @@ import {
 } from '~/features/song-key'
 import { useSubmitToLibraryAction } from '~/features/song-library'
 import { useShareSongLinkAction } from '~/features/song-links'
+import { SongMusicPanel } from '~/features/song-music/components/SongMusicPanel'
 import {
   CategoryEditDialog,
   type CategoryEditDialogHandle,
@@ -79,10 +82,10 @@ import {
   SongControlPanel,
   SongEditor,
   SongLoadError,
+  SongPanelSheet,
   SongSlidesPanel,
   SongStageBoard,
   SongVersionsPanel,
-  SongVersionsSheet,
 } from '~/features/songs/components'
 import type { SongEditorMode } from '~/features/songs/components/song-editor/SongEditorModeSwitch'
 import {
@@ -138,14 +141,14 @@ interface SongSearchParams {
 
 /**
  * Where each panel starts out on the classic song page: verses on the left, the
- * control panel (with the live preview) in the middle with the song's versions
- * under it, and Marcaje / Programe stacked on the right. Operators drag them
+ * control panel (with the live preview) in the middle with the song's music and
+ * versions under it, and Marcaje / Programe stacked on the right. Operators drag them
  * anywhere from there.
  */
 const CLASSIC_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['slides'] },
-    { id: 'col-2', panelIds: ['control', 'versions'] },
+    { id: 'col-2', panelIds: ['control', 'music', 'versions'] },
     { id: 'col-3', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
   ],
 }
@@ -169,7 +172,13 @@ const POWERPOINT_WORKSPACE_LAYOUT: WorkspaceLayout = {
     { id: 'col-1', panelIds: ['stage'] },
     {
       id: 'col-2',
-      panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules', 'versions'],
+      panelIds: [
+        'bookmarks',
+        PROPOSALS_PANEL_ID,
+        'schedules',
+        'music',
+        'versions',
+      ],
     },
   ],
 }
@@ -291,6 +300,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const { t: tSchedules } = useTranslation('schedules')
   const { t: tSidebar } = useTranslation('sidebar')
   const { t: tProposals } = useTranslation('proposals')
+  const { t: tMusic } = useTranslation('music')
   const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditSong = hasPermission('songs.edit')
@@ -403,8 +413,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const isPhone = useIsPhone()
   // A phone opens the song's versions from its ⋯ menu, in a sheet; a song
   // opened from them shows its own lyrics.
-  const [phoneVersionsOpen, setPhoneVersionsOpen] = useState(false)
-  useEffect(() => setPhoneVersionsOpen(false), [numericId])
+  const [phonePanel, setPhonePanel] = useState<'versions' | 'music' | null>(
+    null,
+  )
+  useEffect(() => setPhonePanel(null), [numericId])
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
@@ -429,6 +441,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     'song-detail:versions-open',
     true,
   )
+  const [musicOpen, setMusicOpen] = usePersistedBoolean(
+    'song-detail:music-open',
+    true,
+  )
+  const canUseMusic = useCanUseMusic()
   const [showSameThemeModal, setShowSameThemeModal] = useState(false)
   // Plain black behind the lyrics in this page's previews (both layouts), so
   // they are easy to read. Never changes what the screens show. Only an image
@@ -963,7 +980,19 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     />
   )
 
-  // Marcaje / Propuneri / Programe / Versiuni: side panels on a computer,
+  const renderMusicPanel = (onClose?: () => void) => (
+    <SongMusicPanel
+      songId={song.id}
+      songTitle={song.title}
+      isCollapsed={isLargeScreen && !musicOpen}
+      onToggleCollapse={
+        isLargeScreen ? () => setMusicOpen(!musicOpen) : undefined
+      }
+      onClose={onClose}
+    />
+  )
+
+  // Marcaje / Propuneri / Programe / Muzică / Versiuni: side panels on a computer,
   // tabs under the verses on a tablet, where each is always open (the tab is
   // the toggle). An unavailable panel keeps its stored slot for when it
   // returns.
@@ -1013,6 +1042,17 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           }
         />
       ),
+    },
+    {
+      id: 'music',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
+      title: tMusic('songs.panel.title'),
+      available: canUseMusic,
+      collapsed: !musicOpen,
+      // Its title row and a file: the preview above it keeps its size.
+      defaultSize: '14%',
+      openMinHeight: 100,
+      render: () => renderMusicPanel(),
     },
     {
       id: 'versions',
@@ -1088,6 +1128,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           id: 'control',
           title: t('layout.controlPanel'),
           defaultSize: '62%',
+          // The preview stays readable however many panels open under it.
+          openMinHeight: 300,
           pinned: true,
           available: canSeeScreen,
           render: () =>
@@ -1182,8 +1224,20 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 : t('versions.title'),
             description: t('actionsMenu.versionsDescription'),
             icon: <Layers size={16} strokeWidth={1.5} />,
-            onSelect: () => setPhoneVersionsOpen(true),
+            onSelect: () => setPhonePanel('versions'),
             testId: 'song-versions',
+          },
+        ]
+      : []),
+    ...(isPhone && canUseMusic
+      ? [
+          {
+            id: 'music',
+            label: tMusic('songs.panel.title'),
+            description: tMusic('songs.panel.description'),
+            icon: <FileMusic size={16} strokeWidth={1.5} />,
+            onSelect: () => setPhonePanel('music'),
+            testId: 'song-music',
           },
         ]
       : []),
@@ -1292,7 +1346,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                   onClick={handleOpenCategoryDialog}
                   disabled={!canEditSong}
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
-                  title={canEditSong ? t('categoryDialog.title') : undefined}
+                  data-tooltip={
+                    canEditSong ? t('categoryDialog.title') : undefined
+                  }
                 >
                   <Tag className="w-3 h-3" />
                   {song.category.name}
@@ -1305,7 +1361,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                     onClick={() => setShowResetCountConfirm(true)}
                     disabled={!canEditSong}
                     className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
-                    title={
+                    data-tooltip={
                       canEditSong ? t('resetCountDialog.title') : undefined
                     }
                   >
@@ -1320,7 +1376,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                   disabled={!canSetKey}
                   data-testid="song-key-button"
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
-                  title={canSetKey ? t('actions.setKeyLine') : undefined}
+                  data-tooltip={canSetKey ? t('actions.setKeyLine') : undefined}
                 >
                   <Music2 className="w-3 h-3" />
                   {song.keyLine}
@@ -1350,7 +1406,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={() => setShowAddToScheduleModal(true)}
                 aria-label={t('actions.addToSchedule')}
-                title={t('actions.addToSchedule')}
                 data-testid="song-add-to-schedule"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
@@ -1362,7 +1417,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={handleOpenKeyLineDialog}
                 aria-label={t('actions.setKeyLine')}
-                title={t('actions.setKeyLine')}
                 data-testid="song-set-key-line"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
@@ -1387,7 +1441,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={handleEdit}
                 data-testid="song-edit"
-                title={t('actionsMenu.editDescription')}
+                data-tooltip={t('actionsMenu.editDescription')}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${PHONE_PRIMARY_ACTION}`}
               >
                 <Pencil size={16} strokeWidth={1.5} className="shrink-0" />
@@ -1473,12 +1527,22 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       />
 
       {isPhone && (
-        <SongVersionsSheet
-          isOpen={phoneVersionsOpen}
-          onClose={() => setPhoneVersionsOpen(false)}
+        <SongPanelSheet
+          isOpen={phonePanel === 'versions'}
+          onClose={() => setPhonePanel(null)}
+          testId="song-versions-sheet"
         >
-          {renderVersionsPanel(() => setPhoneVersionsOpen(false))}
-        </SongVersionsSheet>
+          {renderVersionsPanel(() => setPhonePanel(null))}
+        </SongPanelSheet>
+      )}
+      {isPhone && (
+        <SongPanelSheet
+          isOpen={phonePanel === 'music'}
+          onClose={() => setPhonePanel(null)}
+          testId="song-music-sheet"
+        >
+          {renderMusicPanel(() => setPhonePanel(null))}
+        </SongPanelSheet>
       )}
 
       <SameThemeModal

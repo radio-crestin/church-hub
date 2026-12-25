@@ -1,7 +1,7 @@
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { saveKeptSongs } from './keptSongsStore'
 import { recountSourceSongs } from './recountSourceSongs'
-import { recordSyncedNotification, toSongSet } from './songSyncNotifications'
+import { recordSyncedNotification, toChanges } from './songSyncNotifications'
 import { updateLibrarySongs } from './updateLibrarySongs'
 import { clearSearchCache } from '../../songs'
 import { findSongSource } from '../listSongSources'
@@ -27,12 +27,7 @@ export function resolveChangedSongs(
     const songs = updateLibrarySongs(sourceId, picked, { chosen: true })
     updated = songs.length
     recordSyncedNotification(`songs-synced:${Date.now()}`, [
-      {
-        sourceId,
-        name: source.name,
-        added: toSongSet([]),
-        updated: toSongSet(songs),
-      },
+      toChanges(source, { added: [], updated: songs }),
     ])
     clearSearchCache()
   } else {

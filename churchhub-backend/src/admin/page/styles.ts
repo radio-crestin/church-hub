@@ -158,6 +158,17 @@ const curation = `
 .block{display:grid;gap:8px}
 `
 
+const feedback = `
+.fb-message{color:var(--fg);white-space:pre-line;overflow-wrap:anywhere}
+.fb-notes{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.picture{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--field);cursor:zoom-in}
+.picture img{display:block;width:100%;height:auto}
+.picture-dialog{width:fit-content;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);padding:0;border:0;border-radius:12px;background:var(--panel);cursor:zoom-out}
+.picture-dialog::backdrop{background:var(--scrim)}
+.picture-dialog img{display:block;max-width:100%;max-height:calc(100vh - 32px)}
+.picture-dialog .btn{position:absolute;top:8px;right:8px}
+`
+
 const phones = `
 @media (max-width:899px){
   .shell{grid-template-columns:minmax(0,1fr)}
@@ -189,4 +200,4 @@ const phones = `
  * The admin page's styles: DESIGN.md's tokens (pageTokens) in both themes,
  * following the system's colour scheme, and the panel's few components.
  */
-export const adminStyles = tokens + base + controls + shell + panels + tables + curation + phones
+export const adminStyles = tokens + base + controls + shell + panels + tables + curation + feedback + phones

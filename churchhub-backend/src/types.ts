@@ -231,6 +231,9 @@ export interface Bindings {
   /** Per-IP and per-account abuse guards (optional bindings). */
   BACKUP_RATE_LIMITER?: RateLimit
   BACKUP_ACCOUNT_RATE_LIMITER?: RateLimit
+  /** Per-IP limits of POST /feedback, a minute and a day; without both it answers 503. */
+  FEEDBACK_RATE_LIMITER?: RateLimit
+  FEEDBACK_DAILY_RATE_LIMITER?: RateLimit
 }
 
 export interface OAuthState {

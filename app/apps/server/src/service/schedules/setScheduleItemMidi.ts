@@ -1,27 +1,20 @@
 import { and, eq } from 'drizzle-orm'
 
-import type { OperationResult } from './types'
+import type { OperationResult, ScheduleItemMidi } from './types'
 import { getDatabase } from '../../db'
 import { scheduleItems } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('schedules')
 
-export interface ScheduleItemMidiInput {
-  hash: string
-  fileName: string
-  durationSeconds: number
-}
-
 /**
  * Attaches a MIDI file to a song item of a presentation (null takes it off).
- * A new file starts with its slides split evenly: times synced for another
- * file would not fit it.
+ * It comes with its own times: ones synced for another file would not fit it.
  */
 export function setScheduleItemMidi(
   scheduleId: number,
   itemId: number,
-  midi: ScheduleItemMidiInput | null,
+  midi: ScheduleItemMidi | null,
 ): OperationResult {
   const updated = getDatabase()
     .update(scheduleItems)
@@ -29,7 +22,8 @@ export function setScheduleItemMidi(
       midiFile: midi?.hash ?? null,
       midiFileName: midi?.fileName ?? null,
       midiDurationSeconds: midi?.durationSeconds ?? null,
-      midiVerseTimes: null,
+      midiRepeats: midi?.repeats ?? 1,
+      midiVerseTimes: midi?.verseTimes ? JSON.stringify(midi.verseTimes) : null,
       updatedAt: new Date(),
     })
     .where(

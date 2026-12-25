@@ -8,7 +8,8 @@
   "selectPrompt": "Alege o cântare din listă ca s-o verifici și s-o editezi înainte de import.",
   "allPresent": "Ai deja în bibliotecă toate cântările din această sursă.",
   "error": {
-    "failed": "Nu s-a putut încărca catalogul. Verifică conexiunea și încearcă din nou."
+    "failed": "Nu s-a putut încărca catalogul. Verifică conexiunea și încearcă din nou.",
+    "openFailed": "Nu s-a putut deschide cântarea. Verifică din nou sursele."
   },
   "untitled": "(Fără titlu)",
   "editorHint": "Modificările se salvează doar în copia pe care o imporți.",
@@ -20,7 +21,10 @@
     "checkingAll": "Se verifică sursele…",
     "upToDate": "La zi",
     "downloadFailed": "Nu s-au putut descărca cântările ({{status}}). Încearcă din nou.",
-    "checkFailed": "Nu s-a putut verifica sursa. {{error}}"
+    "checkFailed": "Nu s-a putut verifica sursa. {{error}}",
+    "terms": {
+      "free-no-selling": "Cântările se pot folosi și împărți gratuit, dar nu se pot vinde."
+    }
   },
   "verdict": {
     "new": "Nouă",
@@ -68,6 +72,8 @@
     "enableLabel": "Sincronizează automat cântările noi și actualizările",
     "checkNow": "Verifică acum",
     "enableHint": "Când sincronizarea automată e oprită, poți sincroniza totul din notificare sau poți verifica fiecare modificare la „Descarcă cântări”.",
+    "sourcesLabel": "Surse sincronizate",
+    "sourcesHint": "O sursă oprită nu mai este verificată și nu mai adaugă cântări. Cântările pe care le ai deja rămân.",
     "pendingCount_one": "{{count}} cântare de aprobat",
     "pendingCount_few": "{{count}} cântări de aprobat",
     "pendingCount_other": "{{count}} de cântări de aprobat"
@@ -160,7 +166,12 @@
   "songs": {
     "title": "Cântări",
     "selectAll": "Selectează toate cântările",
-    "selected": "{{selected}} din {{total}} selectate"
+    "selected": "{{selected}} din {{total}} selectate",
+    "number": "Nr. {{number}}"
+  },
+  "collections": {
+    "all": "Toate cărțile și temele",
+    "other": "Diverse"
   },
   "addLink": {
     "label": "Link către un fișier cu cântări",

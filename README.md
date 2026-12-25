@@ -170,7 +170,7 @@ Back up to a folder or Google Drive and restore anywhere. Church Hub Cloud keeps
 </tr>
 </table>
 
-**Also:** a gallery of images and videos for backgrounds, a slide theme editor, MIDI controllers and keyboard shortcuts, kiosk screens, light and dark themes, in Romanian and English.
+**Also:** a gallery of images and videos for backgrounds, a slide theme editor, MIDI controllers and keyboard shortcuts, kiosk screens, light and dark themes, a Feedback button that sends us a marked-up picture of the page, in Romanian and English.
 
 ## Development
 

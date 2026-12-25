@@ -1,34 +1,6 @@
 import { closeSync, openSync, writeSync } from 'node:fs'
 
-/** RIFF, a JUNK chunk kept for RF64's ds64, fmt, then data: the samples start here. */
-const HEADER_BYTES = 80
-const MAX_RIFF_DATA = 0xffffffff - HEADER_BYTES
-
-function header(sampleRate: number, dataBytes: number): Buffer {
-  const h = Buffer.alloc(HEADER_BYTES)
-  const rf64 = dataBytes > MAX_RIFF_DATA
-  h.write(rf64 ? 'RF64' : 'RIFF', 0, 'ascii')
-  h.writeUInt32LE(rf64 ? 0xffffffff : HEADER_BYTES - 8 + dataBytes, 4)
-  h.write('WAVE', 8, 'ascii')
-  h.write(rf64 ? 'ds64' : 'JUNK', 12, 'ascii')
-  h.writeUInt32LE(28, 16)
-  if (rf64) {
-    h.writeBigUInt64LE(BigInt(HEADER_BYTES - 8 + dataBytes), 20)
-    h.writeBigUInt64LE(BigInt(dataBytes), 28)
-    h.writeBigUInt64LE(BigInt(dataBytes / 3), 36)
-  }
-  h.write('fmt ', 48, 'ascii')
-  h.writeUInt32LE(16, 52)
-  h.writeUInt16LE(1, 56) // PCM
-  h.writeUInt16LE(1, 58) // mono
-  h.writeUInt32LE(sampleRate, 60)
-  h.writeUInt32LE(sampleRate * 3, 64)
-  h.writeUInt16LE(3, 68)
-  h.writeUInt16LE(24, 70)
-  h.write('data', 72, 'ascii')
-  h.writeUInt32LE(rf64 ? 0xffffffff : dataBytes, 76)
-  return h
-}
+import { WAV_HEADER_BYTES, wavHeader } from './wavHeader'
 
 /** A mono 24-bit PCM WAV written a block at a time, as recordings are (RF64 past 4 GB). */
 export class WavWriter24 {
@@ -40,7 +12,7 @@ export class WavWriter24 {
     readonly sampleRate: number,
   ) {
     this.fd = openSync(file, 'w')
-    writeSync(this.fd, header(sampleRate, 0))
+    writeSync(this.fd, wavHeader(sampleRate, 0))
   }
 
   /** Appends samples in -1..1 (beyond that, clipped). */
@@ -60,9 +32,9 @@ export class WavWriter24 {
   close(): void {
     writeSync(
       this.fd,
-      header(this.sampleRate, this.dataBytes),
+      wavHeader(this.sampleRate, this.dataBytes),
       0,
-      HEADER_BYTES,
+      WAV_HEADER_BYTES,
       0,
     )
     closeSync(this.fd)
