@@ -8,10 +8,13 @@ import {
   getRawDatabase,
   initializeDatabase,
 } from '../../db/connection'
+import { saveWaitingWrites } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../bible/search'
+import { withHeavyJobsPaused } from '../heavy-work/runHeavyJob'
+import { savePresentationRow } from '../presentation/state/presentationRow'
 import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
 import { withSongUpdatesPaused } from '../song-sources/updates/songUpdatesRunner'
@@ -85,7 +88,8 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Properly handles WAL mode by serializing the source database
  * The song updates' worker, the other connection to it, is stopped meanwhile,
  * and so is cloud sync: a cycle under way belongs to the database it read.
- * A backup's snapshot being read ends first (inDatabaseTurn).
+ * A backup's snapshot being read ends first (inDatabaseTurn), and the heavy
+ * jobs, with connections of their own, start again after.
  * The new one is copied next to it first (`onCopied` hears how far that is),
  * while the app goes on with the current one: only the swap closes it.
  */
@@ -95,7 +99,9 @@ export function importDatabase(
 ): Promise<ImportResult> {
   return withSongUpdatesPaused(() =>
     withCloudSyncStopped(() =>
-      inDatabaseTurn(() => replaceDatabase(sourcePath, onCopied)),
+      inDatabaseTurn(() =>
+        withHeavyJobsPaused(() => replaceDatabase(sourcePath, onCopied)),
+      ),
     ),
   )
 }
@@ -162,6 +168,7 @@ async function replaceDatabase(
       // If checkpoint fails, continue anyway
     }
 
+    saveWaitingWrites()
     closeDatabase()
 
     // 6. Keep the current database to fall back on
@@ -183,6 +190,8 @@ async function replaceDatabase(
     try {
       await moveFile(incomingPath, destPath)
       await initializeDatabase()
+      // The projector goes on with what it shows.
+      savePresentationRow()
     } catch (error) {
       logger.error(
         `Database import failed after closing the database: ${error}`,
@@ -264,6 +273,8 @@ const IMPORT_TABLES = {
 const EXCLUDED_TABLES = [
   // SQLite internal tables
   'sqlite_sequence',
+  // The heavy jobs under way (service/heavy-work)
+  'heavy_job_steps',
   // FTS virtual tables (will be rebuilt after import)
   'songs_fts',
   'songs_fts_trigram',

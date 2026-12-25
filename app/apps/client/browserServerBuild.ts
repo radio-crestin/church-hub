@@ -54,6 +54,8 @@ const SHIMS: Record<string, string> = {
 /** The server files the browser replaces (paths under apps/server/src/). */
 const SERVER_FILE_SWAPS: Record<string, string> = {
   'db/connection.ts': shim('connection.ts'),
+  'db/writeSoon.ts': shim('writeSoon.ts'),
+  'service/heavy-work/runHeavyJob.ts': shim('runHeavyJob.ts'),
   'service/analytics/analyticsConfig.ts': shim('analyticsConfig.ts'),
   'db/fixtures/readFixtureFile.ts': shim('readFixtureFile.ts'),
   'service/sync/cloud/getInstallation.ts': shim('installation.ts'),

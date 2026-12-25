@@ -6,6 +6,9 @@ import './service/midi/coreMidiWarmUpEntry'
 // Also first: as the stdio MCP bridge (`--mcp`, service/mixing/mcp/stdio)
 // it serves an agent and never starts the server.
 import './service/mixing/mcp/stdio/mcpBridgeEntry'
+// Also first: as a heavy job's helper (`--heavy-job`, service/heavy-work) it
+// does that job and never starts the server.
+import './service/heavy-work/helper/heavyJobEntry'
 // Before anything that may load werift: see reflectMetadata.ts.
 import './reflectMetadata'
 
@@ -29,6 +32,8 @@ import process from 'node:process'
 import { closeDatabase, initializeDatabase } from './db'
 import { runAsRequest } from './db/actingUser'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
+import { saveWaitingWrites } from './db/writeSoon'
+import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
 import { upsertSetting } from './service'
@@ -48,6 +53,7 @@ import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
 import { startVideoPublisher } from './service/church-videos'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
+import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
 import {
   isLanAccessOn,
   openLanListeners,
@@ -538,7 +544,11 @@ async function startRealServer(): Promise<void> {
   serveOptions.fetch = function (req, server) {
     // A backup or an import may send nothing for minutes before it answers.
     if (isLongRunningRequest(req)) server.timeout(req, 0)
-    return runAsRequest(() => handleRequest.call(this, req, server))
+    const answer = () =>
+      runAsRequest(() => handleRequest.call(this, req, server))
+    return maySave(req.method, new URL(req.url).pathname)
+      ? saveInTurn(answer)
+      : answer()
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
@@ -677,6 +687,7 @@ let shuttingDown = false
 async function shutdown() {
   if (shuttingDown) return
   shuttingDown = true
+  stopHeavyJobs()
   // At once: a relay or camera stream ends properly (its playlist closed, its
   // YouTube broadcast ended; the shell waits for it, src/server.rs), the PC
   // lets the live state go, so a browser can present, and closes its room,
@@ -691,6 +702,7 @@ async function shutdown() {
     clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()
+    saveWaitingWrites()
     closeDatabase()
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Shutdown failure for the logs
