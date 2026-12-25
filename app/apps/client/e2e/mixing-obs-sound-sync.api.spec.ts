@@ -187,5 +187,12 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       mix.play(request),
     ])
     await expect.poll(card, { timeout: 15_000 }).toBe('mix')
+
+    // It played the mix before anyone chose: put back, it still does.
+    await mixingTool(request, 'obs_sound_put_back')
+    expect(await mixingTool(request, 'obs_sound')).toMatchObject({
+      source: 'church-hub',
+      setSince: null,
+    })
   })
 })
