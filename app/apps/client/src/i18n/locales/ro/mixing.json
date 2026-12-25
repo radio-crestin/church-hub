@@ -1360,7 +1360,7 @@
       "estimated": "Întârzierea sunetului a fost calculată, nu măsurată. Măsoară camerele ca să fie exactă.",
       "changedInObs": "O întârziere a fost schimbată în OBS. Măsoară din nou camerele.",
       "newCamera": "Nu toate camerele au fost măsurate cu acest sunet. Măsoară din nou camerele.",
-      "stalled": "Calculatorul s-a blocat o clipă, așa că sunetul poate întârzia. Church Hub îl potrivește la loc după ce se termină transmisiunea."
+      "stalled": "Calculatorul s-a blocat o clipă, așa că sunetul poate întârzia. Church Hub îl potrivește din nou după ce se termină transmisiunea."
     },
     "scene": "Scenă",
     "onAir": "În emisie",
