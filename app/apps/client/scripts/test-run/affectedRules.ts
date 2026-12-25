@@ -28,6 +28,8 @@ export interface AffectedRule {
   specs?: RegExp
   smoke?: boolean
   unit?: UnitSuite
+  /** Adds its specs to those the file's name chooses, which a rule alone would replace. */
+  addsToNames?: boolean
 }
 
 export const AFFECTED_RULES: AffectedRule[] = [
@@ -122,6 +124,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/features\/(livestream|church-videos|[^/]+\/loaders)\/|^app\/apps\/client\/src\/routes\/[^/]+\/index\.tsx$|^app\/apps\/client\/src\/i18n\/[^/]+\.ts$/,
     specs: /^instant-pages\./,
+    addsToNames: true,
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
