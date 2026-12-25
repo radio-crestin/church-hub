@@ -14,6 +14,7 @@ import { getDatabase } from '../../db'
 import { songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
 import { yieldToRequests } from '../../utils/requestPriority'
+import { HeavyJobStoppedError } from '../heavy-work/errors'
 import { runHeavyJob } from '../heavy-work/runHeavyJob'
 
 const logger = createLogger('song-discovery')
@@ -161,6 +162,8 @@ export async function matchCandidatesAgainstLibrary(
         (exact.get(tempId) ?? versions.get(tempId)) as DiscoveryMatchResult,
     )
   } catch (error) {
+    // Not "new", which would add songs the library has: it may be tried again.
+    if (error instanceof HeavyJobStoppedError) throw error
     logger.error(`matchCandidatesAgainstLibrary failed: ${error}`)
     // Fail open: treat everything as new so the operator can still review/import
     // rather than losing the whole batch to one bad query.

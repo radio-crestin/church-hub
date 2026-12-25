@@ -123,6 +123,11 @@ export function superviseHelper(
     void helper.exited.then((how) =>
       finish({ type: 'stopped', why: stuck ? 'stopped answering' : how }),
     )
-    helper.send(run)
+    try {
+      helper.send(run)
+    } catch {
+      // Gone while it waited for a job, not noticed yet: another one is started.
+      helper.stop()
+    }
   })
 }

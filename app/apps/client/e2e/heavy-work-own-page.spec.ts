@@ -153,3 +153,43 @@ test('what starts by itself waits while a slide is on the projector', async () =
   await expect.poll(() => songsOf('Waited'), SLOW).toBe(SONGS)
   await expect.poll(() => readdirSync(folder).length, SLOW).toBe(1)
 })
+
+test('a delete or a comparison that keeps stopping says so, and is tried again', async () => {
+  const stopEachTry = async (job: string) => {
+    for (const attempt of [1, 2, 3]) await breakJob(api, job, { attempt })
+  }
+  const songs = inventedSongs('Kept', 60)
+  const { id: categoryId } = await answerOf<{ id: number }>(
+    await api.post('/api/categories', { data: { name: 'Kept' } }),
+  )
+  await answerOf(
+    await api.post('/api/songs/batch', { data: { songs, categoryId } }),
+  )
+
+  const remove = () => api.delete(`/api/categories/${categoryId}`, SLOW)
+  const [removed] = await Promise.all([remove(), stopEachTry('songs-delete')])
+  expect(removed.status()).toBe(503)
+  expect(await removed.json()).toEqual({ error: 'heavy_job_stopped' })
+
+  // Never "new" songs, which would be added a second time.
+  const compare = () =>
+    api.post('/api/songs/discovery/match', {
+      ...SLOW,
+      data: {
+        candidates: [
+          { tempId: 'a', title: inventedTitle('Shown', 0), lyrics: 'Shown' },
+        ],
+      },
+    })
+  const [compared] = await Promise.all([
+    compare(),
+    stopEachTry('songs-exact-match'),
+  ])
+  expect(compared.status()).toBe(503)
+  expect(await compared.json()).toEqual({ error: 'heavy_job_stopped' })
+
+  const [match] = await answerOf<Array<{ verdict: string }>>(await compare())
+  expect(match.verdict).toMatch(/^exact/)
+  await answerOf(await remove())
+  expect(songsOf('Kept')).toBe(0)
+})

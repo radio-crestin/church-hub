@@ -15,6 +15,18 @@ const logger = createLogger('heavy-work')
 /** A job that hung or crashed this often isn't started again by itself. */
 const TRIES = 3
 const TRY_AGAIN_AFTER_MS = 500
+/**
+ * What someone asked of the library they had: never done to the one a
+ * restore puts in its place, where the same ids are other songs.
+ */
+const FOR_THIS_LIBRARY: ReadonlySet<HeavyJobName> = new Set<HeavyJobName>([
+  'songs-import',
+  'songs-delete',
+  'bible-import',
+  'bible-delete',
+  'database-import',
+  'factory-reset',
+])
 
 export interface HeavyJobOptions extends Partial<HelperListener> {
   /** Stops it for good: `runHeavyJob` rejects with the signal's reason. */
@@ -41,6 +53,8 @@ const helpers = new Set<Helper>()
 const idle = new Map<HeavyJobName, { helper: Helper; end: () => void }>()
 /** While a restore replaces the database, no job runs. */
 let paused: Promise<void> | null = null
+/** How many restores there were: another number, another library. */
+let restores = 0
 /** The server ends: no job starts any more. */
 let isEnding = false
 
@@ -56,7 +70,10 @@ export const listHeavyJobs = (): RunningHeavyJob[] =>
 function newHelper(): Helper {
   const helper = startHelper()
   helpers.add(helper)
-  void helper.exited.then(() => helpers.delete(helper))
+  void helper.exited.then(() => {
+    helpers.delete(helper)
+    for (const [job, kept] of idle) if (kept.helper === helper) idle.delete(job)
+  })
   return helper
 }
 
@@ -94,6 +111,8 @@ export async function runHeavyJob<Result>(
   const { signal, keepMs } = options
   const jobId = randomUUID()
   const actor = getRequestActor()
+  // Asked for while one is under way: of the library that goes.
+  const library = paused ? restores - 1 : restores
   const run: Run = {
     job,
     pid: null,
@@ -110,6 +129,9 @@ export async function runHeavyJob<Result>(
       signal?.throwIfAborted()
       // Not a failure to tell or save: nobody waits for the answer any more.
       if (isEnding) return await new Promise<never>(() => {})
+      if (library !== restores && FOR_THIS_LIBRARY.has(job)) {
+        throw new HeavyJobStoppedError(job)
+      }
       run.attempt++
       const helper = takeIdle(job) ?? newHelper()
       run.helper = helper
@@ -171,6 +193,7 @@ export async function withHeavyJobsPaused<T>(
   paused = new Promise((resolve) => {
     goOn = resolve
   })
+  restores++
   try {
     await stopHelpers()
     return await replace()

@@ -11,6 +11,7 @@ import { getDatabase, getRawDatabase } from '../../db'
 import { songCategories, songs } from '../../db/schema'
 import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
+import { HeavyJobStoppedError } from '../heavy-work/errors'
 
 const logger = createLogger('song-categories')
 
@@ -229,6 +230,7 @@ export async function deleteCategory(id: number): Promise<OperationResult> {
     logger.info(`Category deleted: ${id}, with ${deleted} songs`)
     return { success: true }
   } catch (error) {
+    if (error instanceof HeavyJobStoppedError) throw error
     logger.error(`Failed to delete category: ${error}`)
     return { success: false, error: String(error) }
   }

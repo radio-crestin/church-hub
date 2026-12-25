@@ -5173,7 +5173,8 @@ export function createFetchHandler(): (
             headers: { 'Content-Type': 'application/json' },
           }),
         )
-      } catch {
+      } catch (error) {
+        if (error instanceof HeavyJobStoppedError) throw error
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
