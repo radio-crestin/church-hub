@@ -85,12 +85,13 @@ test.describe('Slide templates', () => {
     try {
       await page.goto(`/settings/screens?screen=${screen.id}`)
       const card = screenCard(page, screen.id)
-      // Every template is drawn on the screen's page: one click uses it.
-      await card
-        .getByTestId('screen-template-gallery')
+      // The selector opens every template drawn as it looks: a click uses it.
+      await card.getByTestId('screen-theme-picker').click()
+      await page
+        .getByTestId('screen-theme-picker-dialog')
         .getByTestId(`template-choice-${red.id}`)
         .click()
-      await expect(card.getByTestId('screen-template-name')).toHaveText(
+      await expect(card.getByTestId('screen-theme-picker-value')).toHaveText(
         red.name,
       )
       await expect

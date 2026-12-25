@@ -1,33 +1,48 @@
-import { detectBeeps } from './detectBeeps'
 import { detectFlashes } from './detectFlashes'
 import { gridFor } from './gridFor'
+import { hearBeeps } from './hearBeeps'
 import { measureDelay } from './measureDelay'
+import { measureOther } from './measureOther'
 import { planSync } from './planSync'
-import { AUDIO_RATE, readSyncClip } from './readSyncClip'
+import { readSyncClip } from './readSyncClip'
+import { splitRounds } from './splitRounds'
+import { SYNC_PATTERN } from './syncPattern'
 import type { CameraResult, SyncRun } from '../types'
 
 const SPEED_OF_SOUND = 343
 
-/** Measures every camera in the test clip against the mixer's beeps, and plans the OBS settings. */
+/**
+ * Measures every camera in the test clip against the mixer's beeps, and
+ * plans the OBS settings; the mixer's sound by its other way into OBS too,
+ * when the test had a second round for it.
+ */
 export async function measureClip(
   clip: string,
-  run: Pick<SyncRun, 'cameras' | 'audio' | 'pattern' | 'micDistanceM'>,
+  run: Pick<
+    SyncRun,
+    'cameras' | 'audio' | 'other' | 'pattern' | 'micDistanceM'
+  >,
 ): Promise<Partial<SyncRun>> {
   const data = await readSyncClip(
     clip,
     gridFor(run.cameras.length),
     run.cameras.length,
   )
-  const detection = detectBeeps(data.audio, AUDIO_RATE, run.pattern.beepHz)
+  const seen = run.cameras.map((camera, i) => ({
+    ...camera,
+    ...detectFlashes(data.frameTimes, data.tiles[i] ?? []),
+  }))
   const travel = run.micDistanceM / SPEED_OF_SOUND
-  const beeps = detection.onsets.map((t) => data.audioStart + t - travel)
-  const expected = run.pattern.offsetsMs.length
-  const frameMs = Math.round(data.frameMs * 10) / 10
-  const beepSummary = {
-    found: beeps.length,
-    expected,
-    snrDb: Math.round(detection.snrDb),
+  const hear = (from?: number, to?: number) => {
+    const heard = hearBeeps(data, run.pattern.beepHz, from, to)
+    return { ...heard, at: heard.at.map((t) => t - travel) }
   }
+  const expected = SYNC_PATTERN.offsetsMs.length
+  const clearest = [...seen].sort((a, b) => b.contrast - a.contrast)[0]
+  const changeAt = splitRounds(clearest?.onsets ?? [], run.pattern)
+  const { at: beeps, snrDb } = hear(undefined, changeAt ?? undefined)
+  const frameMs = Math.round(data.frameMs * 10) / 10
+  const beepSummary = { found: beeps.length, expected, snrDb }
   if (beeps.length < Math.min(5, expected)) {
     return {
       status: 'failed',
@@ -39,16 +54,13 @@ export async function measureClip(
           : `Only ${beeps.length} of ${expected} beeps reached OBS on "${run.audio.name}": turn the volume up, or hold the speaker closer to the mic.`,
     }
   }
-  const results: CameraResult[] = run.cameras.map((camera, i) => {
-    const flashes = detectFlashes(data.frameTimes, data.tiles[i] ?? [])
-    return {
-      name: camera.name,
-      renderDelayMs: camera.renderDelayMs,
-      ...measureDelay(beeps, flashes.onsets, expected, data.frameMs),
-      flashContrast: Math.round(flashes.contrast),
-      flashArea: Math.round(flashes.flashArea * 100) / 100,
-    }
-  })
+  const results: CameraResult[] = seen.map((camera) => ({
+    name: camera.name,
+    renderDelayMs: camera.renderDelayMs,
+    ...measureDelay(beeps, camera.onsets, expected, data.frameMs),
+    flashContrast: Math.round(camera.contrast),
+    flashArea: Math.round(camera.flashArea * 100) / 100,
+  }))
   const usable = results.filter((r) => r.confidence !== 'low')
   if (usable.length === 0) {
     return {
@@ -66,7 +78,26 @@ export async function measureClip(
       name: r.name,
       delayMs: r.delayMs,
       renderDelayMs: r.renderDelayMs,
+      userDelayMs:
+        run.cameras.find(({ name }) => name === r.name)?.userDelayMs ?? 0,
     })),
   )
-  return { status: 'measured', beeps: beepSummary, frameMs, results, plan }
+  const measured = { status: 'measured' as const, beeps: beepSummary, frameMs }
+  if (!run.other || changeAt === null) return { ...measured, results, plan }
+  const { other, planned } = measureOther(
+    run.other,
+    hear(changeAt),
+    plan.cameras.map((c) => ({
+      flashes: seen.find((s) => s.name === c.name)?.onsets ?? [],
+      addedMs: c.renderDelayToMs - c.renderDelayFromMs,
+    })),
+    expected,
+    data.frameMs,
+  )
+  return {
+    ...measured,
+    results,
+    other,
+    plan: { ...plan, ...(planned && { other: planned }) },
+  }
 }

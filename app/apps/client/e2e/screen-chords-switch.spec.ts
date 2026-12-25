@@ -193,6 +193,9 @@ test.describe('The Show chords switch', () => {
     const card = page.locator(
       `[data-testid="screen-card"][data-screen-id="${screenId}"]`,
     )
+    const openMoreOptions = () =>
+      card.getByText(label('settings', 'sections.screens.groups.more')).click()
+    await openMoreOptions()
     const toggle = card.getByTestId('screen-show-chords')
     await expect(toggle).toHaveAttribute('aria-checked', 'false', {
       timeout: 10000,
@@ -206,6 +209,7 @@ test.describe('The Show chords switch', () => {
     await expect.poll(showsChords).toBe(true)
 
     await page.reload()
+    await openMoreOptions()
     await expect(toggle).toHaveAttribute('aria-checked', 'true', {
       timeout: 10000,
     })

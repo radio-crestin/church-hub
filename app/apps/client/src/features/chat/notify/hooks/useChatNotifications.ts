@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
-import { useChatIdentity } from '../../hooks/useChatIdentity'
 import { useChatRooms } from '../../hooks/useChatRooms'
 import type { ChatRoom } from '../../types'
 import { writeChatRoomChoice } from '../../utils/chatRoomChoice'
@@ -16,17 +15,16 @@ import { showSystemNotification } from '../service/systemNotifications'
 type Known = Map<number, number>
 
 /**
- * Tells of a new message from someone else, in a room nobody here is
- * looking at: by the system when the page is out of view and allowed to,
- * else in the app, with a way to open the room. Never for this person's own
- * messages, nor with this device's notifications off.
+ * Tells of a new message in a room nobody here is looking at: by the system
+ * when the page is out of view and allowed to, else in the app, with a way
+ * to open the room. Never for what this device sent (the same person's
+ * other devices are told of it), nor with this device's notifications off.
  */
 export function useChatNotifications(): void {
   const { t } = useTranslation('chat')
   const { showToast } = useToast()
   const navigate = useNavigate()
   const { data: rooms } = useChatRooms()
-  const { isMine } = useChatIdentity()
   const known = useRef<Known | null>(null)
 
   useEffect(() => {
@@ -42,7 +40,7 @@ export function useChatNotifications(): void {
     for (const room of rooms) {
       const last = room.last
       if (!last || last.id <= (before.get(room.id) ?? 0)) continue
-      if (isMine(last) || isRoomOnScreen(room.id)) continue
+      if (last.own || isRoomOnScreen(room.id)) continue
       const sender =
         last.senderName ||
         (last.senderId === null ? t('controlRoom') : t('member'))
@@ -65,5 +63,5 @@ export function useChatNotifications(): void {
         })
       }
     }
-  }, [rooms, isMine, navigate, showToast, t])
+  }, [rooms, navigate, showToast, t])
 }

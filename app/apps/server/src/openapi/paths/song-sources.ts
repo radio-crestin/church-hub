@@ -40,6 +40,11 @@ const songUpdates = {
           sourceId: { type: 'string' },
           name: { type: 'string' },
           checksum: { type: 'string' },
+          songCount: {
+            type: 'integer',
+            description:
+              'How many songs it has; left out until a check reads them',
+          },
           newCount: {
             type: 'integer',
             description: 'New songs waiting for approval',
@@ -259,7 +264,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'The shared libraries in the public catalog',
       description:
-        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source. Requires `songs.view`.',
+        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source; without this church’s own and those Church Hub offers by default (GET /api/song-sources). Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -289,7 +294,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'List song sources',
       description:
-        'Built-in sources first, then sources added from links. Requires `songs.view`.',
+        'Built-in sources first (Resurse Creștine at the top), then sources added from links. Requires `songs.view`.',
       security,
       responses: {
         '200': {

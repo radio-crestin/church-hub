@@ -8,6 +8,7 @@ import {
   test as setup,
 } from '@playwright/test'
 
+import { closeAfterUpdateNotices } from './helpers/close-after-update-notices'
 import { TEST_SERVERS } from '../playwright.config'
 import { USAGE_DATA_ANSWER_KEY } from '../src/features/analytics/services/usageDataAnswerKey'
 
@@ -51,6 +52,10 @@ setup('authenticate as super admin', async () => {
         data: { enabled: false },
       })
       expect(usageDataRes.ok()).toBeTruthy()
+      // A test database kept from an older version would open "What's new"
+      // or offer the cloud backups over every page (their own specs:
+      // whats-new and after-update-cloud-backup, on servers of their own).
+      await closeAfterUpdateNotices(chromium)
       // The church network reaches every suite server, as on an install
       // that has made a link before: specs of phones and screens on the
       // network meet their link, not the first-link question (T-286, whose

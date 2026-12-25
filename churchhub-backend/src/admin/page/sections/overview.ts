@@ -9,6 +9,7 @@ const markup = `
     ${stat('statAccounts', '#backups', 'accounts')}
     ${stat('statWaiting', '#curation', 'waiting')}
     ${stat('statFeatured', '#curation', 'featured')}
+    ${stat('statStorage', '#storage', 'storage')}
   </div>
   <div class="panel">
     <div class="panel-head"><h2 data-t="overview.recent"></h2><a class="text-link" href="#audit" data-t="overview.openAudit"></a></div>
@@ -20,14 +21,14 @@ const markup = `
 </section>`
 
 const script = `
-const STATS = ['statChurches', 'statAccounts', 'statWaiting', 'statFeatured']
+const STATS = ['statChurches', 'statAccounts', 'statWaiting', 'statFeatured', 'statStorage']
 
 async function loadOverview() {
   for (const id of STATS) $(id).replaceChildren(el('span', { className: 'skeleton' }))
   showLoading($('overviewAudit'), 4)
   try {
     const o = await api('/directory/overview')
-    const values = [count(o.churches.count) + (o.churches.more ? '+' : ''), count(o.accounts), count(o.submissionsWaiting), count(o.featuredSources)]
+    const values = [count(o.churches.count) + (o.churches.more ? '+' : ''), count(o.accounts), count(o.submissionsWaiting), count(o.featuredSources), count(o.storageRequests)]
     STATS.forEach((id, index) => { $(id).textContent = values[index] })
     if (!o.recentAudit.length) return showState($('overviewAudit'), 4, t('overview.empty'))
     showRows($('overviewAudit'), o.recentAudit.map((entry) => el('tr', {},

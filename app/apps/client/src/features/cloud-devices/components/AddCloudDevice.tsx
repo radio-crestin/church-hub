@@ -16,10 +16,13 @@ import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast'
+import { CloudTurnsOnNote } from './CloudTurnsOnNote'
 import type { useCloudDevices } from '../hooks/useCloudDevices'
+import type { useCloudForLinks } from '../hooks/useCloudForLinks'
 
 interface AddCloudDeviceProps {
   add: ReturnType<typeof useCloudDevices>['add']
+  cloud: ReturnType<typeof useCloudForLinks>
 }
 
 /**
@@ -27,7 +30,7 @@ interface AddCloudDeviceProps {
  * the join link and its QR code (shown once: the token is in it). A link for
  * an administrator's account asks first: whoever opens it controls everything.
  */
-export function AddCloudDevice({ add }: AddCloudDeviceProps) {
+export function AddCloudDevice({ add, cloud }: AddCloudDeviceProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const { data: users = [] } = useUsers()
@@ -40,6 +43,17 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
 
   const create = async () => {
     if (!account) return
+    try {
+      await cloud.connectFirst()
+    } catch (error) {
+      showToast(
+        t('sections.cloudDevices.connectFailed', {
+          error: (error as Error).message,
+        }),
+        'error',
+      )
+      return
+    }
     await remoteAccess.turnOnIfOff()
     add.mutate(
       { userId: account.id, name: name.trim() || account.name },
@@ -111,13 +125,19 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
           onChange={(event) => setName(event.target.value)}
         />
       </div>
+      {cloud.connectsWithLink && <CloudTurnsOnNote />}
       {remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
       <Button
         onClick={askOrCreate}
-        disabled={!account || add.isPending || remoteAccess.isTurningOn}
+        disabled={
+          !account ||
+          add.isPending ||
+          cloud.isConnecting ||
+          remoteAccess.isTurningOn
+        }
         data-testid="cloud-device-create"
       >
-        {add.isPending
+        {add.isPending || cloud.isConnecting
           ? t('sections.cloudDevices.creating')
           : t('sections.cloudDevices.create')}
       </Button>

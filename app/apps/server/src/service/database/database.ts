@@ -1,5 +1,7 @@
 import { copyFile, stat, unlink } from 'node:fs/promises'
 
+import { copyFileInParts } from './copyFileInParts'
+import { moveFile } from './moveFile'
 import { Database, type SQLQueryBindings } from 'bun:sqlite'
 import {
   closeDatabase,
@@ -8,6 +10,7 @@ import {
 } from '../../db/connection'
 import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
+import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../bible/search'
 import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
@@ -82,16 +85,28 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Properly handles WAL mode by serializing the source database
  * The song updates' worker, the other connection to it, is stopped meanwhile,
  * and so is cloud sync: a cycle under way belongs to the database it read.
+ * A backup's snapshot being read ends first (inDatabaseTurn).
+ * The new one is copied next to it first (`onCopied` hears how far that is),
+ * while the app goes on with the current one: only the swap closes it.
  */
-export function importDatabase(sourcePath: string): Promise<ImportResult> {
+export function importDatabase(
+  sourcePath: string,
+  onCopied?: (done: number, total: number) => void,
+): Promise<ImportResult> {
   return withSongUpdatesPaused(() =>
-    withCloudSyncStopped(() => replaceDatabase(sourcePath)),
+    withCloudSyncStopped(() =>
+      inDatabaseTurn(() => replaceDatabase(sourcePath, onCopied)),
+    ),
   )
 }
 
-async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
+async function replaceDatabase(
+  sourcePath: string,
+  onCopied?: (done: number, total: number) => void,
+): Promise<ImportResult> {
   const destPath = getDatabasePath()
   const backupPath = `${destPath}.backup`
+  const incomingPath = `${destPath}.incoming`
 
   try {
     // 1. Validate source file exists
@@ -136,7 +151,10 @@ async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
       // Ignore WAL check errors
     }
 
-    // 4. Backup current database before replacing using file copy (no memory issues)
+    // 4. The new database, whole and next to the current one, still in use
+    await copyFileInParts(sourcePath, incomingPath, onCopied)
+
+    // 5. The current one, whole in its file, is closed
     const currentSqlite = getRawDatabase()
     try {
       currentSqlite.run('PRAGMA wal_checkpoint(TRUNCATE)')
@@ -144,15 +162,14 @@ async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
       // If checkpoint fails, continue anyway
     }
 
-    // 5. Close current database connection before file operations
     closeDatabase()
 
-    // 6. Keep a copy of the current database to fall back on
+    // 6. Keep the current database to fall back on
     let backedUp = true
     try {
-      await copyFile(destPath, backupPath)
+      await moveFile(destPath, backupPath)
     } catch (error) {
-      // A new or empty database may have nothing to copy
+      // A new or empty database may have nothing to keep
       logger.warning(`Could not back up the current database: ${error}`)
       backedUp = false
     }
@@ -164,7 +181,7 @@ async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
     // 8. Swap the source in and reopen; from here on a failure must reopen
     // the previous database, or the server is left with none until restart
     try {
-      await copyFile(sourcePath, destPath)
+      await moveFile(incomingPath, destPath)
       await initializeDatabase()
     } catch (error) {
       logger.error(
@@ -196,6 +213,8 @@ async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
       requiresRestart: false,
       error: message,
     }
+  } finally {
+    await unlink(incomingPath).catch(() => {})
   }
 }
 

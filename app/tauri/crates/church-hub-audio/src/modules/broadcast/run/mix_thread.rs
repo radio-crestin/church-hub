@@ -5,6 +5,7 @@
 
 use super::super::graph::Graph;
 use super::super::offline::playback::Playback;
+use super::super::output::mix_queue::MixBlock;
 use super::commands::{Command, Garbage};
 use super::shared::{ChannelLevels, Levels, Shared};
 use crate::out::Out;
@@ -52,7 +53,7 @@ pub fn spawn(mix: MixThread) -> Result<std::thread::JoinHandle<()>, String> {
 struct State {
     graph: Box<Graph>,
     playback: Option<Box<Playback>>,
-    output: Option<rtrb::Producer<f32>>,
+    output: Option<rtrb::Producer<MixBlock>>,
     garbage: Sender<Garbage>,
 }
 
@@ -88,6 +89,8 @@ fn run(mix: MixThread) {
             continue;
         }
         let whole = pending.len() / (BLOCK * width);
+        let read = reader.position().unwrap_or_default();
+        let first = read - (pending.len() / width) as u64;
         for b in 0..whole {
             let started = Instant::now();
             let input = &pending[b * BLOCK * width..(b + 1) * BLOCK * width];
@@ -96,9 +99,8 @@ fn run(mix: MixThread) {
             }
             let block = state.graph.process(input, width, BLOCK);
             if let Some(queue) = state.output.as_mut() {
-                if let Ok(chunk) = queue.write_chunk_uninit(block.len()) {
-                    chunk.fill_from_iter(block.iter().copied());
-                }
+                // Full: the output is far behind, and has the backup.
+                let _ = queue.push(MixBlock::new(first + (b * BLOCK) as u64, block));
             }
             let percent = started.elapsed().as_secs_f32() / block_seconds * 100.0;
             shared.record_cpu(percent);

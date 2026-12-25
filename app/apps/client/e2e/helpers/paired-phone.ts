@@ -5,6 +5,9 @@ import { recordIceServers } from './turn-relay'
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+export const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36'
+
 /**
  * The account's token, the room its phone was paired with, and the
  * computer's address on the church Wi-Fi as the pairing code gave it.
@@ -23,6 +26,26 @@ export interface PhoneApp {
   openedWith?: string
   /** A folder to film the phone's screen into (a task's demo video). */
   videoDir?: string
+  /** What the phone says it is; an iPhone unless given. */
+  userAgent?: string
+}
+
+/**
+ * The shell's own commands the phone app may call
+ * (app/tauri/capabilities/mobile.json); Tauri refuses every other one.
+ */
+const PHONE_COMMANDS = [
+  'get_server_config',
+  'get_pending_import',
+  'clear_pending_import',
+]
+
+/** The commands the phone app asked for and was refused, since it loaded. */
+export function refusedCommands(app: Page): Promise<string[]> {
+  return app.evaluate(
+    () =>
+      (window as unknown as { __refusedCommands: string[] }).__refusedCommands,
+  )
 }
 
 /** A hub link tapped while the app runs (`onOpenUrl`), as the phone hands it over. */
@@ -35,7 +58,7 @@ export async function tapAppLink(app: Page, link: string) {
 }
 
 /**
- * The paired Church Hub app on an iPhone: its HTTP client (Tauri's) does
+ * The paired Church Hub app on a phone: its HTTP client (Tauri's) does
  * real requests. Away from the church Wi-Fi, `computer` is an address that
  * refuses; on it, the computer's LAN address.
  */
@@ -48,12 +71,12 @@ export function openPairedPhone(
 }
 
 /**
- * The Church Hub app on an iPhone, its native side played here: Tauri's
+ * The Church Hub app on a phone, its native side played here: Tauri's
  * HTTP client (real requests) and the app links (deep-link plugin).
  */
 export async function openPhoneApp(
   browser: Browser,
-  { pairing, openedWith, videoDir }: PhoneApp,
+  { pairing, openedWith, videoDir, userAgent = IPHONE_UA }: PhoneApp,
   baseURL?: string,
 ) {
   const phone = await browser.newContext({
@@ -61,12 +84,12 @@ export async function openPhoneApp(
     ...(videoDir && { recordVideo: { dir: videoDir, size: PHONE } }),
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
-    userAgent: IPHONE_UA,
+    userAgent,
   })
   const app = await phone.newPage()
   await recordIceServers(app)
   await app.addInitScript(
-    ({ pairing, openedWith }) => {
+    ({ pairing, openedWith, phoneCommands }) => {
       // Paired once: what the app stores since (an invite's pairing, or
       // no computer after Cancel or a sign-out) stays.
       if (pairing && !localStorage.getItem('e2e-phone-paired')) {
@@ -91,7 +114,9 @@ export async function openPhoneApp(
       // same after the app reloads.
       const LINK_KEY = 'phone-current-link'
       let currentLink = sessionStorage.getItem(LINK_KEY) ?? openedWith ?? null
+      const refused: string[] = []
       Object.assign(window, {
+        __refusedCommands: refused,
         __tapAppLink: (link: string) => {
           currentLink = link
           sessionStorage.setItem(LINK_KEY, link)
@@ -158,13 +183,18 @@ export async function openPhoneApp(
               return rid
             }
             if (command === 'plugin:http|fetch_cancel') {
-              requests.get(args?.rid as number)?.abort.abort()
+              const rid = args?.rid as number
+              const request = requests.get(rid)
+              // As Rust does: an answered request is gone from its table.
+              if (!request) throw `The resource id ${rid} is invalid.`
+              request.abort.abort()
               return null
             }
             if (command === 'plugin:http|fetch_send') {
               const request = requests.get(args?.rid as number)
               if (!request) throw new Error('unknown request')
               const res = await fetch(request.url, request.init)
+              requests.delete(args?.rid as number)
               const rid = nextRid++
               bodies.set(rid, new Uint8Array(await res.arrayBuffer()))
               const headers: Array<[string, string]> = []
@@ -190,12 +220,16 @@ export async function openPhoneApp(
               bodies.delete(args?.rid as number)
               return null
             }
+            if (!command.includes(':') && !phoneCommands.includes(command)) {
+              refused.push(command)
+              throw `${command} not allowed. Permissions associated with this command: app-commands`
+            }
             return null
           },
         },
       })
     },
-    { pairing, openedWith },
+    { pairing, openedWith, phoneCommands: PHONE_COMMANDS },
   )
   await app.goto('/')
   return { phone, app }

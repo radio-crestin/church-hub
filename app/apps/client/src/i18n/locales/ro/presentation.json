@@ -235,7 +235,15 @@
       "unavailable": {
         "image": "Imagine indisponibilă",
         "video": "Videoclip indisponibil",
-        "hint": "Pe calculatorul bisericii"
+        "hint": "Pe calculatorul bisericii",
+        "why": {
+          "offline": "Calculatorul bisericii nu răspunde. Verifică dacă e pornit și conectat la internet.",
+          "missing": "Calculatorul bisericii nu are acum acest fișier.",
+          "forbidden": "Contul tău nu are dreptul să vadă acest fișier.",
+          "broken": "Fișierul e deteriorat și nu poate fi citit.",
+          "unsupported": "Dispozitivul acesta nu poate reda formatul videoclipului. Pe ecrane s-ar putea să meargă.",
+          "too_large": "Fișierul e prea mare ca să-l deschizi pe telefon. Pe ecrane îl poți afișa."
+        }
       }
     },
     "general": {
@@ -272,6 +280,8 @@
     },
     "songOptions": {
       "title": "Setări cântare",
+      "showTitle": "Afișează titlul cântării",
+      "showTitleDescription": "Titlul apare pe fiecare slide al cântării.",
       "displayKeyLine": "Afișează gama",
       "displayKeyLineDescription": "Afișează gama cântării pe primul slide.",
       "chordScale": "Mărimea acordurilor",
@@ -402,7 +412,6 @@
     "prev": "Anterior",
     "next": "Următor",
     "clear": "Golește slide-ul",
-    "show": "Afișează",
     "hide": "Ascunde",
     "screenHidden": "Ecranul este ascuns",
     "screenDisplayed": "Ecranul este vizibil",
@@ -571,11 +580,6 @@
       "error": "Nu s-a putut actualiza tema. Încearcă din nou."
     },
     "screen": {
-      "description": "Alege o temă pentru toate slide-urile de pe acest ecran.",
-      "follows": {
-        "label": "Folosește temele prezentărilor",
-        "description": "Dacă o prezentare are propria temă, ecranul o folosește."
-      },
       "scenes": {
         "title": "Teme pentru scene OBS",
         "description": "Folosește altă temă cât timp o scenă OBS e live.",
@@ -662,5 +666,11 @@
   "openScreen": {
     "label": "Deschide un ecran aici",
     "close": "Închide ecranul"
+  },
+  "screensProblem": {
+    "offline": "Calculatorul bisericii nu răspunde, așa că ecranele nu s-au schimbat. Verifică dacă e pornit și încearcă din nou.",
+    "missing": "Calculatorul bisericii nu mai are acest conținut, așa că nu-l poate afișa.",
+    "forbidden": "Contul tău nu are dreptul să schimbe ce e pe ecrane.",
+    "failed": "Ecranele nu s-au schimbat. Încearcă din nou."
   }
 }

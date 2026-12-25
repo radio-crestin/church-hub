@@ -232,7 +232,15 @@
       "unavailable": {
         "image": "Image not available",
         "video": "Video not available",
-        "hint": "On the church computer"
+        "hint": "On the church computer",
+        "why": {
+          "offline": "The church computer isn’t answering. Check that it’s on and connected to the internet.",
+          "missing": "The church computer doesn’t have this file now.",
+          "forbidden": "Your account isn’t allowed to see this file.",
+          "broken": "The file is damaged and can’t be read.",
+          "unsupported": "This device can’t play this video’s format. The screens may still play it.",
+          "too_large": "The file is too large to open on a phone. You can still show it on the screens."
+        }
       }
     },
     "general": {
@@ -269,6 +277,8 @@
     },
     "songOptions": {
       "title": "Song settings",
+      "showTitle": "Show the song title",
+      "showTitleDescription": "Shows the title on every slide of the song.",
       "displayKeyLine": "Show song key",
       "displayKeyLineDescription": "Shows the song key on the first slide.",
       "chordScale": "Chord size",
@@ -399,7 +409,6 @@
     "prev": "Previous",
     "next": "Next",
     "clear": "Clear slide",
-    "show": "Show",
     "hide": "Hide",
     "screenHidden": "Screen is hidden",
     "screenDisplayed": "Screen is visible",
@@ -568,11 +577,6 @@
       "error": "Couldn’t update the theme. Try again."
     },
     "screen": {
-      "description": "Choose a theme for all slides on this screen.",
-      "follows": {
-        "label": "Use presentation themes",
-        "description": "If a presentation has its own theme, this screen uses it."
-      },
       "scenes": {
         "title": "Themes by OBS scene",
         "description": "Use a different theme while an OBS scene is live.",
@@ -659,5 +663,11 @@
   "openScreen": {
     "label": "Open a screen here",
     "close": "Close screen"
+  },
+  "screensProblem": {
+    "offline": "The church computer isn’t answering, so the screens didn’t change. Check that it’s on, then try again.",
+    "missing": "The church computer doesn’t have this now, so it can’t show it.",
+    "forbidden": "Your account isn’t allowed to change what’s on the screens.",
+    "failed": "The screens didn’t change. Try again."
   }
 }

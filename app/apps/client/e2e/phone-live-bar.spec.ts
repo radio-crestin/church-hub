@@ -6,16 +6,16 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { addRoom, deleteRooms, openRoom } from './helpers/chat-api'
 import { contrastRatio } from './helpers/contrast'
 
 /**
- * A phone's live bar (CH-318): the screen (the way to the control room, its
- * picture alone, no word) as wide as the row leaves it, then the live
- * content's icon, Stop in danger's rose (a filled square, its name still
- * "Hide"), Previous and Next, all one height. It is on every page, live or
- * not, and steps aside while a message is typed or the on-screen keyboard
- * shows, back after.
+ * A phone's live bar (CH-318, CH-393): the screen (the way to the control
+ * room, its picture alone, no word) at the left, at one size on every page
+ * whatever is beside it, and at the right the live content's icon, Stop in
+ * danger's rose (a filled square, its name still "Hide"), Previous and Next,
+ * all one height. It is on every page, live or not (on the control room, with
+ * nothing on the screens, the screen alone), and steps aside while the
+ * on-screen keyboard shows, back after.
  */
 
 const PHONES = [
@@ -93,7 +93,7 @@ test.describe('The live bar on a phone', () => {
 
   for (const theme of THEMES) {
     for (const phone of PHONES) {
-      test(`${theme}, ${phone.width} px: the screen fills the free room, then the icon, a rose Stop, Previous and Next`, async ({
+      test(`${theme}, ${phone.width} px: the screen at the left, then the icon, a rose Stop, Previous and Next`, async ({
         page,
         request,
       }) => {
@@ -132,8 +132,8 @@ test.describe('The live bar on a phone', () => {
           /Live/i,
         )
 
-        // In order: the screen, taking the free room, the song's icon, Stop,
-        // Previous and Next, all one height, spread evenly to the edge.
+        // In order: the screen at the left edge, the song's icon beside it,
+        // then Stop, Previous and Next at the right edge, all one height.
         const box = async (id: string) =>
           (await page.getByTestId(`song-phone-${id}`).boundingBox()) ?? {
             x: 0,
@@ -149,11 +149,14 @@ test.describe('The live bar on a phone', () => {
         expect(next.height).toBeGreaterThanOrEqual(56)
         expect(next.width).toBeGreaterThanOrEqual(56)
         expect(prev.width).toBe(next.width)
+        expect(room.x).toBe(12)
         expect(room.width).toBeGreaterThan(next.width + 30)
         const gaps = row
           .slice(1)
           .map((b, i) => Math.round(b.x - (row[i].x + row[i].width)))
-        expect(new Set(gaps).size).toBe(1)
+        const [toIcon, toStop, ...between] = gaps
+        expect([toIcon, ...between]).toEqual([8, 8, 8])
+        expect(toStop).toBeGreaterThanOrEqual(8)
         expect(Math.round(phone.width - (next.x + next.width))).toBe(12)
         await expect(
           page.getByTestId('song-phone-live-thumbnail'),
@@ -170,46 +173,24 @@ test.describe('The live bar on a phone', () => {
     }
   }
 
-  test('while a message is typed or the keyboard shows the bar steps aside, back after', async ({
+  // Typing with it, in every kind of phone: phone-keyboard.spec.ts.
+  test('the on-screen keyboard takes the bar aside, back after', async ({
     page,
-    request,
   }) => {
     await page.setViewportSize(PHONES[0])
-    const room = await addRoom(request, `E2E Bar ${Date.now()}`)
-    try {
-      await page.goto('/chat')
-      await openRoom(page, room.name)
-      const strip = page.getByTestId('mobile-live-strip')
-      await expect(strip).toBeVisible()
-      const composer = page.getByTestId('chat-composer').getByRole('textbox')
-
-      await composer.focus()
-      await expect(strip).toBeHidden()
-      await expect(page.getByTestId('mobile-tab-bar')).toBeVisible()
-      await page.keyboard.type('Ne vedem la 10')
-      await expect(strip).toBeHidden()
-
-      await composer.blur()
-      await expect(strip).toBeVisible()
-
-      // The on-screen keyboard (as followKeyboard marks it) takes a page's
-      // own bar aside too, and the tab bar; it comes back when it closes.
-      await page.goto('/bible')
-      const controls = page.getByTestId('bible-phone-controls')
-      await expect(controls).toBeVisible()
-      const keyboard = (open: boolean) =>
-        page.evaluate((o) => {
-          if (o) document.documentElement.dataset.keyboardOpen = ''
-          else delete document.documentElement.dataset.keyboardOpen
-        }, open)
-      await keyboard(true)
-      await expect(controls).toBeHidden()
-      await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
-      await keyboard(false)
-      await expect(controls).toBeVisible()
-    } finally {
-      await deleteRooms(request, [room])
-    }
+    await page.goto('/bible')
+    const controls = page.getByTestId('bible-phone-controls')
+    await expect(controls).toBeVisible()
+    const keyboard = (open: boolean) =>
+      page.evaluate((o) => {
+        if (o) document.documentElement.dataset.keyboardOpen = ''
+        else delete document.documentElement.dataset.keyboardOpen
+      }, open)
+    await keyboard(true)
+    await expect(controls).toBeHidden()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+    await keyboard(false)
+    await expect(controls).toBeVisible()
   })
 
   test('on every page, live or not: nothing live, the screen and a grey Stop', async ({
@@ -222,7 +203,6 @@ test.describe('The live bar on a phone', () => {
       ['/songs', 'mobile-live-strip'],
       [`/songs/${songId}`, 'song-phone'],
       ['/bible', 'bible-phone'],
-      ['/present', 'control-room-phone'],
     ]) {
       await page.goto(path)
       const screen = page.getByTestId(`${id}-live-thumbnail`)
@@ -230,6 +210,118 @@ test.describe('The live bar on a phone', () => {
       await expect(screen).toHaveAttribute('data-live', 'false')
       await expect(page.getByTestId(`${id}-hide`)).toBeDisabled()
       await expect(page.getByTestId(`${id}-content`)).toHaveCount(0)
+    }
+  })
+
+  for (const phone of PHONES) {
+    test(`${phone.width} px: the screen keeps its place and size on every page, live, with Show beside it, or with nothing on`, async ({
+      page,
+      request,
+    }) => {
+      const program = await request.post('/api/schedules', {
+        data: { title: `E2E Live bar ${Date.now()}` },
+      })
+      const programId = (await program.json()).data.id as number
+      const added = await request.post(`/api/schedules/${programId}/items`, {
+        data: { songId },
+      })
+      expect(added.ok()).toBe(true)
+      try {
+        await page.setViewportSize(phone)
+        const pages = [
+          ['/songs', 'mobile-live-strip'],
+          [`/songs/${songId}`, 'song-phone'],
+          ['/bible', 'bible-phone'],
+          [`/schedules/${programId}`, 'schedule-phone'],
+          ['/present', 'control-room-phone'],
+        ]
+        const seen: Record<string, unknown> = {}
+        const measure = async (when: string, live: boolean) => {
+          for (const [path, id] of pages) {
+            await page.goto(path)
+            const screen = page.getByTestId(`${id}-live-thumbnail`)
+            await expect(screen).toHaveAttribute('data-live', String(live))
+            seen[`${when} ${id}`] = await screen.boundingBox()
+          }
+        }
+        await measure('live', true)
+
+        // A verse found, not on the screens yet: Show, whole, beside it.
+        await page.goto('/bible')
+        await page.getByRole('button', { name: 'Geneza', exact: true }).click()
+        await page
+          .getByRole('button', { name: '1', exact: true })
+          .first()
+          .click()
+        await expect(page.getByText('La început, Dumnezeu')).toBeVisible()
+        await page.goto(`${page.url()}&verse=3&select=true`)
+        const show = page.getByTestId('bible-phone-project')
+        await expect(show).toBeVisible({ timeout: 15000 })
+        await expect(show).toHaveAccessibleName(/Afișează/)
+        expect(
+          await show.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true)
+        seen['with Show'] = await page
+          .getByTestId('bible-phone-live-thumbnail')
+          .boundingBox()
+
+        await request.post('/api/presentation/clear-temporary')
+        await measure('nothing on', false)
+        const [first, ...others] = Object.values(seen)
+        expect(first).toBeTruthy()
+        expect(others, JSON.stringify(seen)).toEqual(others.map(() => first))
+      } finally {
+        await request.delete(`/api/schedules/${programId}`)
+      }
+    })
+  }
+
+  test('the control room with nothing on the screens has no Show, Stop, Previous or Next, on a phone and on a PC; back as soon as something is on', async ({
+    page,
+    request,
+  }) => {
+    for (const [size, id] of [
+      [PHONES[0], 'control-room-phone'],
+      [{ width: 1440, height: 900 }, 'control-room'],
+    ] as const) {
+      await page.setViewportSize(size)
+      await page.request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+      await page.goto('/present')
+      const lamp = page.getByTestId('control-room-live')
+      const next = page.getByTestId(`${id}-next`)
+      const prev = page.getByTestId(`${id}-prev`)
+      const showOrHide = page.getByRole('button', {
+        name: /^(Afișează|Ascunde)/,
+      })
+      await expect(lamp).toHaveAttribute('data-live', 'true')
+      await expect(next).toBeEnabled()
+      await expect(showOrHide).toHaveCount(1)
+
+      // Hidden: which song a Show would bring up can't be told from here.
+      await showOrHide.click()
+      await expect(lamp).toHaveAttribute('data-live', 'false')
+      for (const control of [next, prev, showOrHide]) {
+        await expect(control).toHaveCount(0)
+      }
+
+      // Nothing there at all: the same.
+      await request.post('/api/presentation/clear-temporary')
+      await page.reload()
+      await expect(lamp).toHaveAttribute('data-live', 'false')
+      for (const control of [next, prev, showOrHide]) {
+        await expect(control).toHaveCount(0)
+      }
+
+      // Something put on the screens elsewhere: they are back, with no reload.
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 1 },
+      })
+      await expect(lamp).toHaveAttribute('data-live', 'true')
+      await expect(next).toBeEnabled()
+      await expect(prev).toBeEnabled()
+      await expect(showOrHide).toHaveCount(1)
     }
   })
 })

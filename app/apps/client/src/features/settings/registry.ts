@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
   Cable,
+  CalendarDays,
   Clapperboard,
   Cloud,
   CloudUpload,
@@ -241,6 +242,14 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         visible: canEdit,
         subpages: BIBLE_SETTINGS_SUBPAGES,
       },
+      {
+        id: 'presentations',
+        labelKey: 'nav.items.presentations',
+        icon: CalendarDays,
+        to: '/settings/presentations',
+        visible: canEdit,
+        settings: ['schedules:settings.sungMarks.label'],
+      },
     ],
   },
   {
@@ -254,10 +263,13 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         to: '/settings/screens',
         visible: canEdit,
         settings: [
+          'settings:sections.screens.groups.theme',
           'settings:sections.screens.idle.clock.label',
           'settings:sections.screens.closeOnEscape.label',
           'settings:sections.screens.openOnStartup.label',
           'presentation:screens.monitor.label',
+          'settings:sections.screens.showChords.label',
+          'settings:sections.screens.followsPresentation.label',
           'settings:sections.screens.previewScreen.label',
           'settings:sections.screens.fullscreen.label',
           'settings:sections.screens.alwaysOnTop.label',

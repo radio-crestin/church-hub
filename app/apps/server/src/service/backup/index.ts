@@ -48,6 +48,8 @@ export {
   createDriveAuthUrl,
   type WorkerDriveTokens,
 } from './oauth'
+export { getBackupJob } from './progress/runBackupJob'
+export type { BackupJob } from './progress/types'
 export { type RestoreBackupResult, restoreBackup } from './restoreBackup'
 export {
   type RestoreLocalBackupInput,

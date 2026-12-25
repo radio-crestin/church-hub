@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
+import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
+import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
@@ -22,6 +24,7 @@ import { applySongUpdated } from './applySongUpdated'
 import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
+import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
@@ -171,6 +174,21 @@ export function handleServerMessage(
         void queryClient.invalidateQueries({ queryKey })
       }
       break
+    case 'backup_job':
+      // A backup or a restore went on (useBackupJob); one that ended changed
+      // the Backup page's lists and dates.
+      queryClient.setQueryData(BACKUP_JOB_QUERY_KEY, data.payload)
+      if (data.payload.status !== 'running') {
+        void queryClient.invalidateQueries({ queryKey: ['backup'] })
+      }
+      break
+    case 'cloud_account_changed':
+      // Signed in or out of Church Hub Cloud, or connected to it, in any
+      // window: what each says of it (an invitation's form, the settings,
+      // the backups) reads again.
+      void queryClient.invalidateQueries({ queryKey: ['sync'] })
+      void queryClient.invalidateQueries({ queryKey: cloudBackupQueryKey })
+      break
     case 'notifications_changed':
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
       break
@@ -244,6 +262,9 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
       queryKey: ['settings', 'selected_bible_translations'],
     })
     void queryClient.refetchQueries({ queryKey: ['bible'] })
+  }
+  if (key === SHOW_SUNG_MARKS_SETTING) {
+    void queryClient.invalidateQueries({ queryKey: ['settings', key] })
   }
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({

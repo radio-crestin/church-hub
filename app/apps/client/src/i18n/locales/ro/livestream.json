@@ -163,6 +163,7 @@
       "title": "Conectează OBS Studio",
       "install": "Instalează aplicația gratuită OBS Studio pe calculatorul de pe care transmiți. Ea trimite imaginea camerei și textul din Church Hub către YouTube.",
       "connect": "În OBS, deschide Tools → WebSocket Server Settings și pornește serverul. Folosește parola din setările OBS din Church Hub ca să conectezi cele două aplicații.",
+      "sound": "Church Hub îi pregătește apoi singur și sunetul. Dacă OBS are deja sunetul lui, rămâne așa până îl schimbi din setările OBS.",
       "openSetup": "Deschide setările OBS",
       "download": "Descarcă OBS Studio"
     },
@@ -361,18 +362,41 @@
     },
     "sound": {
       "title": "Sunetul din OBS",
-      "description": "Alege al cui mixaj se aude în OBS, pe transmisiune.",
+      "description": "Alege de unde ia OBS sunetul transmisiunii. Se aude doar unul.",
+      "church-hub": {
+        "title": "Church Hub",
+        "caption": "În OBS se aude mixajul transmisiunii din Church Hub, cu sunetul mixerului ca rezervă."
+      },
+      "mixer": {
+        "title": "Direct din mixer",
+        "caption": "OBS ia singur sunetul din mixer, fără mixajul din Church Hub."
+      },
       "ai-mixing": {
         "title": "AI Mixing",
         "caption": "În OBS se aude sunetul din sursa AI Mixing."
       },
-      "church-hub": {
-        "title": "Church Hub",
-        "caption": "În OBS se aude mixajul transmisiunii din Church Hub. Sursa AI Mixing rămâne în OBS, ascunsă, ca să poți reveni la ea."
+      "live": "Slujba e în direct. Schimbarea aleasă acum se face după ce se termină.",
+      "waiting": "Sunetul trece pe „{{name}}” la aproximativ un minut după ce se termină slujba.",
+      "keep": "Nu-l schimba",
+      "own": "Acum OBS are sunetul lui: {{names}}. Rămâne așa până alegi tu.",
+      "connectFirst": "Conectează mai sus OBS, iar Church Hub îi pregătește sunetul.",
+      "needsSetup": "Ca să schimbi sunetul, ai nevoie de permisiunea de configurare a mixajului.",
+      "confirm": {
+        "title": "Schimbi sunetul din OBS?",
+        "message": "Asta se schimbă în OBS. Poți pune oricând totul la loc.",
+        "confirm": "Schimbă sunetul",
+        "cancel": "Lasă-l așa",
+        "addsMix": "Mixajul transmisiunii din Church Hub se adaugă în fiecare scenă.",
+        "usesMixer": "Se folosește intrarea mixerului; dacă OBS nu are una, se adaugă.",
+        "mutes": "Fără sunet: {{names}}",
+        "hidesAiMixing": "Sursa AI Mixing se ascunde."
       },
-      "live": "O slujbă e în direct. Poți schimba după ce se termină.",
-      "connectFirst": "Ca să schimbi, conectează mai sus OBS.",
-      "needsSetup": "Ca să schimbi, ai nevoie de permisiunea de configurare a mixajului.",
+      "putBack": {
+        "since": "Church Hub se ocupă de sunetul din OBS din {{date}}.",
+        "action": "Pune OBS la loc",
+        "title": "Pui OBS la loc, cum era?",
+        "message": "Sunetul, întârzierea lui și întârzierile camerelor din OBS revin la cum erau pe {{date}}. Ce a adăugat Church Hub se șterge."
+      },
       "broughtOver": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
       "left": "Ce nu s-a copiat sau funcționează altfel",
       "open": "Deschide mixajul transmisiunii"
@@ -495,14 +519,20 @@
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
       "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
       "preview": "Adresa transmisiunii",
-      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod scurt.",
+      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod pe care nu-l poate ghici nimeni.",
       "test": "Testează conexiunea",
       "testing": "Se testează…",
       "testOk": "Conexiunea funcționează",
       "testFailed": "Nu s-a putut testa conexiunea ({{error}}). Verifică setările bucketului.",
       "save": "Salvează",
       "saved": "Setările HLS și S3 au fost salvate",
-      "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou."
+      "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
+      "watchPage": {
+        "ready": "Conexiunea funcționează, iar paginile de vizionare pot reda din acest bucket.",
+        "not_public": "Conexiunea funcționează, dar adresa publică nu deschide fișierele, așa că paginile de vizionare nu le pot reda. Permite citirea publică a bucketului sau verifică adresa publică.",
+        "no_cors": "Conexiunea funcționează, dar paginile de vizionare nu pot reda din acest bucket. Church Hub nu a putut adăuga regula CORS: permite GET de la {{origin}} în setările CORS ale bucketului.",
+        "lists_files": "Conexiunea funcționează, dar oricine poate vedea lista fișierelor din bucket, așa că adresa unui video duce la toate celelalte. Oprește listarea publică și păstrează citirea publică."
+      }
     },
     "lastStream": {
       "title": "Ultima transmisiune",

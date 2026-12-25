@@ -1,9 +1,8 @@
-import { Eraser, Eye, EyeOff, Loader2 } from 'lucide-react'
-import { type ReactNode, useMemo } from 'react'
+import { Eraser, EyeOff, Loader2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
-import { useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { ShareButton } from '~/features/shared-links'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
@@ -22,7 +21,6 @@ import {
   useClearSlide,
   useMoveLive,
   usePresentationState,
-  useShowSlide,
 } from '../hooks'
 import {
   useClearSlideHighlights,
@@ -63,16 +61,6 @@ export function ControlRoom({
 
   const { data: state } = usePresentationState()
   const clearSlide = useClearSlide()
-  const showSlideCommand = useShowSlide()
-
-  // Get configured showSlide shortcut for display
-  const { shortcuts } = useAppShortcuts()
-  const showSlideShortcut = useMemo(() => {
-    const action = shortcuts.actions.showSlide
-    return action?.enabled && action.shortcuts.length > 0
-      ? action.shortcuts[0]
-      : undefined
-  }, [shortcuts])
 
   // Highlight management (auto-clear is handled globally in AppLayout)
   const { data: highlights } = useSlideHighlights()
@@ -83,15 +71,13 @@ export function ControlRoom({
   const isHidden = state?.isHidden ?? true
   const hasContent = hasScreenContent(state)
 
-  // Hide covers what is on the projection, as Escape does, and Show
-  // uncovers it: one undoes the other.
-  const handleShow = () => showSlideCommand.mutateAsync()
-  const handleHide = () => clearSlide.mutateAsync()
+  // Hide covers what is on the projection, as Escape does.
+  const handleHide = () => clearSlide.mutate()
 
-  // What the LIVE lamp reports, and what the header's button acts on:
-  // something is on the projection right now. Stopping the content leaves the
-  // screen unhidden with only the clock on it, which is not live and has
-  // nothing to hide.
+  // What the LIVE lamp reports, and when the controls are there: something is
+  // on the projection right now. With nothing on it this page can't say what a
+  // Show or Next would bring up, so it offers neither. Stopping the content
+  // leaves the screen unhidden with only the clock on it, which is not live.
   const isLive = !isHidden && hasContent
   // Prev/Next walk the live presentation, else the song or passage on screen.
   const canMove = !!liveProgram || (hasTemporaryContent && !isHidden)
@@ -175,8 +161,8 @@ export function ControlRoom({
               )}
               {/* On a desktop the screen picker sits in the Previous / Next row */}
               {isPhone && <PreviewScreenPicker placement="down" />}
-              {/* Hide/Show Button (on a phone, in the bottom bar) */}
-              {isPhone || !canPresent ? null : isLive ? (
+              {/* Hide Button (on a phone, in the bottom bar) */}
+              {isLive && canPresent && !isPhone && (
                 <button
                   type="button"
                   onClick={handleHide}
@@ -196,28 +182,6 @@ export function ControlRoom({
                   <span>{t('presentation:controls.hide')}</span>
                   <KeyboardShortcutBadge shortcut="Escape" />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleShow}
-                  disabled={!hasContent || showSlideCommand.isPending}
-                  className={HEADER_BUTTON_CLASS}
-                  data-tooltip={t('presentation:controls.show')}
-                >
-                  {showSlideCommand.isPending ? (
-                    <Loader2
-                      size={16}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Eye size={16} strokeWidth={1.5} />
-                  )}
-                  <span>{t('presentation:controls.show')}</span>
-                  {showSlideShortcut && (
-                    <KeyboardShortcutBadge shortcut={showSlideShortcut} />
-                  )}
-                </button>
               )}
             </div>
           </div>
@@ -232,6 +196,7 @@ export function ControlRoom({
                   canPrev={canMove}
                   canNext={canMove}
                   isBusy={isMoving}
+                  showSteps={isLive}
                   testIdPrefix="control-room"
                 />
               )
@@ -256,6 +221,7 @@ export function ControlRoom({
         <PhoneSlideControls
           testId="control-room-phone"
           keepsTabBar
+          onlyWhileLive
           onPrev={goPrev}
           onNext={goNext}
           canPrev={canMove}
@@ -264,11 +230,6 @@ export function ControlRoom({
           isLive={isLive}
           onHide={handleHide}
           isHiding={clearSlide.isPending}
-          project={
-            isHidden && hasContent
-              ? { onClick: handleShow, isPending: showSlideCommand.isPending }
-              : undefined
-          }
         />
       )}
     </div>

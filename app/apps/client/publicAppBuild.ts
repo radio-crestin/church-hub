@@ -33,6 +33,8 @@ const LANDING_PAGES = /^\/(en\/?)?(\?|$)/
  * headers let the landing frame it; the precached page's forbid framing.
  */
 const DEMO_PAGES = /^\/demo([/?]|$)/
+/** A livestream's player in another website: likewise, any site may frame it. */
+const EMBED_PAGES = /^\/embed\//
 /** The files iOS and Android read off the hub (appLinkFiles): never the app. */
 const WELL_KNOWN = /^\/\.well-known\//
 
@@ -179,6 +181,7 @@ export function publicAppPlugins(): PluginOption[] {
           OTHER_SERVICES,
           LANDING_PAGES,
           DEMO_PAGES,
+          EMBED_PAGES,
           WELL_KNOWN,
         ],
         // `/` is not the app's page by default: on the hub it is the landing.

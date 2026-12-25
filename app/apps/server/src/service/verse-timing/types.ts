@@ -17,9 +17,17 @@ export interface MidiLyric {
   text: string
 }
 
+/** How long a beat lasts from a second of the file on. */
+export interface MidiTempo {
+  start: number
+  beatSeconds: number
+}
+
 export interface MidiMusic {
   /** Its length in seconds. */
   duration: number
+  /** At least one, rising from 0. */
+  tempos: MidiTempo[]
   voices: MidiVoice[]
   lyrics: MidiLyric[]
 }
@@ -30,14 +38,21 @@ export interface TimedSlide {
   text: string
 }
 
+/** A part of a file, from one second of it to another, and when it plays. */
+export interface PlayedPart {
+  at: number
+  from: number
+  to: number
+}
+
 /**
- * When each slide of a song starts in its MIDI file. A tune that plays fewer
- * verses than the song has repeats (`repeats` times in all), and the times
- * go on over the repeats.
+ * When each slide of a song starts in its MIDI file. A tune shorter than the
+ * song plays in several parts, one after another: the whole of it for each
+ * verse, or only its refrain where only that comes next.
  */
 export interface VerseTiming {
-  repeats: number
-  /** The length of the music with its repeats. */
+  parts: PlayedPart[]
+  /** The length of the music, all its parts played. */
   seconds: number
   /** One per slide, rising, the first at 0. */
   times: number[]

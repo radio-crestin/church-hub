@@ -8,7 +8,7 @@ import { SceneGrid } from './SceneGrid'
 import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
-import { HlsLivePanel } from '../hls'
+import { HlsLivePanel, WatchPageCard } from '../hls'
 import { useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
@@ -41,6 +41,8 @@ export function LiveStreamPage() {
         <HlsLivePanel />
 
         {showScenes && <SceneGrid />}
+        {/* Last: it waits for the hub, and must not push the scenes down. */}
+        <WatchPageCard />
       </div>
     </div>
   )

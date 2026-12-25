@@ -40,14 +40,14 @@ export function ScreenBackground({
 }: ScreenBackgroundProps) {
   const type = background?.type ?? 'color'
   const opacity = background?.opacity ?? 1
-  const { src, unavailable } = useMediaUrl(
-    type === 'image' ? background?.imageUrl : background?.videoUrl,
-  )
+  const url = type === 'image' ? background?.imageUrl : background?.videoUrl
+  const asStill = thumbnail || (type === 'video' && !playVideo)
+  // A still never needs the file itself (it comes whole to a phone).
+  const { src, unavailable } = useMediaUrl(asStill ? null : url)
 
   if (type === 'transparent') return null
 
   if (type === 'image' || type === 'video') {
-    const asStill = thumbnail || (type === 'video' && !playVideo)
     return (
       <div
         data-testid={testId}
@@ -55,15 +55,15 @@ export function ScreenBackground({
         className={LAYER_CLASS}
         style={{ backgroundColor: background?.color ?? DEFAULT_COLOR }}
       >
-        {src && asStill && (
+        {url && asStill && (
           <MediaStill
             kind={type}
-            src={src}
+            url={url}
             opacity={opacity}
             testId={`screen-background-${type}-still`}
           />
         )}
-        {src && !asStill && type === 'image' && (
+        {src && type === 'image' && (
           <div
             data-testid="screen-background-image"
             className={MEDIA_CLASS}
@@ -75,10 +75,12 @@ export function ScreenBackground({
             }}
           />
         )}
-        {src && !asStill && type === 'video' && (
+        {src && type === 'video' && (
           <ScreenBackgroundVideo src={src} opacity={opacity} />
         )}
-        {unavailable && <MediaUnavailable kind={type} compact />}
+        {unavailable && (
+          <MediaUnavailable kind={type} problem={unavailable} size="label" />
+        )}
       </div>
     )
   }

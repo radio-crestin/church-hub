@@ -1,5 +1,6 @@
 import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
+import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
 import { obsRequester } from '../obsRequester'
 import { upsertSyncProfile } from '../profiles/upsertSyncProfile'
@@ -20,6 +21,7 @@ export async function saveSyncProfile(
     obs,
     audio.name,
     cameras.map((c) => c.name),
+    pickOtherSound(inventory, audio)?.name,
   )
   return upsertSyncProfile({ name, scene, settings, runId: null })
 }
