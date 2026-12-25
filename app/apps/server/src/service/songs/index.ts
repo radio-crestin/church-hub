@@ -65,9 +65,9 @@ export {
 export { findSameThemeSongs } from './song-themes/findSameThemeSongs'
 // The library's version index
 export {
+  awaitLibraryVersionIndex,
   takeChangedLibrarySongs,
   trackLibrarySongChanges,
-  warmUpLibraryVersionIndex,
 } from './song-versions/libraryVersionIndex'
 // Songs
 export {

@@ -2,6 +2,7 @@ import { contentWords, lyricsTokens, tokenize } from './versionWords'
 import { toWordSet, type WordSet, wordSetSize } from './wordSet'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { yieldToRequests } from '../../../utils/requestPriority'
 
 const logger = createLogger('song-versions')
 
@@ -51,19 +52,28 @@ FROM songs s`
  * Songs read at a time: about 10 ms each, and never the whole library's
  * lyrics in memory at once (that took hundreds of MB).
  */
-const SONGS_PER_PAGE = 60
+const SONGS_PER_PAGE = 20
+
+/** How long the warm-up reads before it lets others in. */
+const STEP_MS = 10
 
 const pageQuery = () =>
   getRawDatabase().query(
     `${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id LIMIT ?`,
   )
 
+/** Pages between two garbage collections: after each one, some held the server for 50 ms. */
+const PAGES_PER_COLLECTION = 24
+
 /** An index being read in song id order, up to `lastId`. */
 interface IndexBuild {
   index: LibraryVersionIndex
   lastId: number
+  pages: number
   /** The warm-up that reads it. */
   done?: Promise<void>
+  /** A request waits for it: until then every other request goes first. */
+  awaited?: boolean
 }
 
 let cached: LibraryVersionIndex | null = null
@@ -81,7 +91,7 @@ let changedSongs: Set<number> | null = null
 export function getLibraryVersionIndex(): LibraryVersionIndex {
   if (cached) return cached
   const start = performance.now()
-  const build = warming ?? { index: emptyIndex(), lastId: 0 }
+  const build = warming ?? { index: emptyIndex(), lastId: 0, pages: 0 }
   const page = pageQuery()
   let more = true
   while (more) more = readPage(build, page)
@@ -89,20 +99,27 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
 }
 
 /**
- * Builds the index at start-up in short steps, letting the requests waiting
- * in between be answered: built in one go it held every request for seconds
- * on a large library, the projection's first slide included (T-139). A song
- * saved meanwhile goes into the build, never throws it away: a first use
- * after that would build it in one go again. A request that needs the index
- * waits for it here first.
+ * Builds the index in the background (at start-up, or once the whole library
+ * changed) in short steps, every request going first: built in one go it held
+ * them all for seconds on a large library, the projection's first slide
+ * included (T-139), and a song search waited behind it. A song saved
+ * meanwhile goes into the build, never throws it away: a first use after
+ * that would build it in one go again.
  */
 export function warmUpLibraryVersionIndex(): Promise<void> {
   if (cached) return Promise.resolve()
   if (warming?.done) return warming.done
-  const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
+  const build: IndexBuild = { index: emptyIndex(), lastId: 0, pages: 0 }
   warming = build
   build.done = readInSteps(build)
   return build.done
+}
+
+/** For a request that needs the index: waits for it, its steps no longer giving way. */
+export function awaitLibraryVersionIndex(): Promise<void> {
+  const done = warmUpLibraryVersionIndex()
+  if (warming) warming.awaited = true
+  return done
 }
 
 async function readInSteps(build: IndexBuild): Promise<void> {
@@ -110,14 +127,20 @@ async function readInSteps(build: IndexBuild): Promise<void> {
   const page = pageQuery()
   // Until a first use finished it, or the whole library changed.
   while (warming === build) {
-    if (!readPage(build, page)) {
+    const until = performance.now() + STEP_MS
+    let more = true
+    while (more && performance.now() < until) more = readPage(build, page)
+    if (!more) {
       finish(build, start)
       return
     }
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    if (build.awaited) await new Promise((resolve) => setTimeout(resolve, 0))
+    else await yieldToRequests()
   }
-  // Read anew since: that one is the one to wait for.
-  if (!cached) await warming?.done
+  // The library changed since: it is read anew, and that is the one to wait for.
+  await (build.awaited
+    ? awaitLibraryVersionIndex()
+    : warmUpLibraryVersionIndex())
 }
 
 /** From now on, remembers the songs saved or deleted here (the song sync's process tells the server). */
@@ -185,9 +208,9 @@ function readPage(
   const rows = page.all(build.lastId, SONGS_PER_PAGE) as SongRow[]
   for (const row of rows) addSong(build.index, row)
   build.lastId = rows.at(-1)?.id ?? build.lastId
-  // The page's lyrics are garbage now: collected in the background, they
+  // The pages' lyrics are garbage now: collected in the background, they
   // never pile up (about 40 MB of a 26,000-song library's index build).
-  Bun.gc(false)
+  if (++build.pages % PAGES_PER_COLLECTION === 0) Bun.gc(false)
   return rows.length === SONGS_PER_PAGE
 }
 

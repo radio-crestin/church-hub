@@ -1,23 +1,27 @@
 import { getRawDatabase } from '../../../db'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
+import { libraryIndexGeneration } from '../../songs/song-versions/libraryVersionIndex'
 import type { SongSuggestion } from '../types'
 
 let last: { version: string; suggestions: Promise<SongSuggestion[]> } | null =
   null
 
-/** Changes with the songs, the library's files and their links. */
+/**
+ * Changes with the songs, the library's files and their links. The songs are
+ * counted in memory: finding the last one changed reads them all.
+ */
 function readLibraryVersion() {
   return getRawDatabase()
-    .query<{ files: number; version: string }, []>(`
+    .query<{ files: number; version: string }, [number]>(`
       SELECT
         (SELECT count(*) FROM music_files) AS files,
         json_array(
-          (SELECT json_array(count(*), max(updated_at)) FROM songs),
+          ?,
           (SELECT json_array(count(*), max(id)) FROM music_files),
           (SELECT json_array(count(*), sum(status = 'confirmed'), max(updated_at))
              FROM song_music_links)
         ) AS version`)
-    .get()
+    .get(libraryIndexGeneration())
 }
 
 /**

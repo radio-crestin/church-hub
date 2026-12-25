@@ -48,9 +48,10 @@ export async function readVocabularyInSlices(
     await nextTask()
   }
   rows.sort((a, b) => (a.term < b.term ? -1 : a.term > b.term ? 1 : 0))
+  // Its rows' sizes, not its rows: those are read whole to be counted.
   const documentCount =
     getRawDatabase()
-      .query<{ c: number }, []>(`SELECT COUNT(*) AS c FROM ${ftsTable}`)
+      .query<{ c: number }, []>(`SELECT COUNT(*) AS c FROM ${ftsTable}_docsize`)
       .get()?.c ?? 0
   return {
     terms: rows.map((row) => row.term),

@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { getHiddenCategoryIds } from './categories'
 import { normalizeForIndex } from './search'
 import { findLibraryVersions } from './song-versions/findLibraryVersions'
-import { warmUpLibraryVersionIndex } from './song-versions/libraryVersionIndex'
+import { awaitLibraryVersionIndex } from './song-versions/libraryVersionIndex'
 import { fillContentHashes } from './source-link/fillContentHashes'
 import type {
   DiscoveryCandidateInput,
@@ -265,7 +265,7 @@ export async function matchVersionsInTurns(
   candidates: readonly DiscoveryCandidateInput[],
 ): Promise<DiscoveryMatchResult[]> {
   const results: DiscoveryMatchResult[] = []
-  if (candidates.length > 0) await warmUpLibraryVersionIndex()
+  if (candidates.length > 0) await awaitLibraryVersionIndex()
   for (let at = 0; at < candidates.length; at += MATCHED_PER_TURN) {
     if (at > 0) await yieldToRequests()
     results.push(...matchVersions(candidates.slice(at, at + MATCHED_PER_TURN)))
