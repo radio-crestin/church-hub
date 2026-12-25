@@ -89,6 +89,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/scripts\/(check-button-tooltips|button-tooltips\/)|^app\/apps\/client\/src\/ui\/tooltip\//,
     specs: /button-tooltips/,
   },
+  // A phone's keyboard: the bars it hides and the fields it covers.
+  {
+    files:
+      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|expected-keyboard-height|raises-keyboard|app-layout)/,
+    specs:
+      /^phone-(keyboard|live-bar)|chat-composer-pinned|song-text-editor-phone/,
+  },
   {
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,

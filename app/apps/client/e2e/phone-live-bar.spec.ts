@@ -6,7 +6,6 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { addRoom, deleteRooms, openRoom } from './helpers/chat-api'
 import { contrastRatio } from './helpers/contrast'
 
 /**
@@ -15,8 +14,8 @@ import { contrastRatio } from './helpers/contrast'
  * whatever is beside it, and at the right the live content's icon, Stop in
  * danger's rose (a filled square, its name still "Hide"), Previous and Next,
  * all one height. It is on every page, live or not (on the control room, with
- * nothing on the screens, the screen alone), and steps aside while a message is typed or the on-screen keyboard
- * shows, back after.
+ * nothing on the screens, the screen alone), and steps aside while the
+ * on-screen keyboard shows, back after.
  */
 
 const PHONES = [
@@ -174,46 +173,24 @@ test.describe('The live bar on a phone', () => {
     }
   }
 
-  test('while a message is typed or the keyboard shows the bar steps aside, back after', async ({
+  // Typing with it, in every kind of phone: phone-keyboard.spec.ts.
+  test('the on-screen keyboard takes the bar aside, back after', async ({
     page,
-    request,
   }) => {
     await page.setViewportSize(PHONES[0])
-    const room = await addRoom(request, `E2E Bar ${Date.now()}`)
-    try {
-      await page.goto('/chat')
-      await openRoom(page, room.name)
-      const strip = page.getByTestId('mobile-live-strip')
-      await expect(strip).toBeVisible()
-      const composer = page.getByTestId('chat-composer').getByRole('textbox')
-
-      await composer.focus()
-      await expect(strip).toBeHidden()
-      await expect(page.getByTestId('mobile-tab-bar')).toBeVisible()
-      await page.keyboard.type('Ne vedem la 10')
-      await expect(strip).toBeHidden()
-
-      await composer.blur()
-      await expect(strip).toBeVisible()
-
-      // The on-screen keyboard (as followKeyboard marks it) takes a page's
-      // own bar aside too, and the tab bar; it comes back when it closes.
-      await page.goto('/bible')
-      const controls = page.getByTestId('bible-phone-controls')
-      await expect(controls).toBeVisible()
-      const keyboard = (open: boolean) =>
-        page.evaluate((o) => {
-          if (o) document.documentElement.dataset.keyboardOpen = ''
-          else delete document.documentElement.dataset.keyboardOpen
-        }, open)
-      await keyboard(true)
-      await expect(controls).toBeHidden()
-      await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
-      await keyboard(false)
-      await expect(controls).toBeVisible()
-    } finally {
-      await deleteRooms(request, [room])
-    }
+    await page.goto('/bible')
+    const controls = page.getByTestId('bible-phone-controls')
+    await expect(controls).toBeVisible()
+    const keyboard = (open: boolean) =>
+      page.evaluate((o) => {
+        if (o) document.documentElement.dataset.keyboardOpen = ''
+        else delete document.documentElement.dataset.keyboardOpen
+      }, open)
+    await keyboard(true)
+    await expect(controls).toBeHidden()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+    await keyboard(false)
+    await expect(controls).toBeVisible()
   })
 
   test('on every page, live or not: nothing live, the screen and a grey Stop', async ({
