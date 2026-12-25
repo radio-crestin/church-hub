@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 import type { MeasuredBrowser, MeasuredWindow } from './measured-window'
 import { windowCounters } from './measured-window'
 import {
@@ -80,6 +82,9 @@ async function openFrom(setup: Setup, screen: Screen, path: string) {
     quietMs: 300,
     capMs: 4000,
   })
+  // A screen that asks before it is left would be measured in place of the next.
+  const at = new URL(page.url()).pathname
+  if (at !== NEUTRAL) throw new Error(`still on ${at}`)
   const before = { ...window.requests }
   const cpu = await cpuNow(setup)
   const counters = await windowCounters(window)
@@ -268,12 +273,25 @@ async function measureTyping(window: MeasuredWindow, screen: Screen) {
   // As it was: nothing typed, nothing to save.
   for (const _ of words) await page.keyboard.press('Backspace')
   await Bun.sleep(300)
+  await leaveUnsaved(page)
   return {
     keys: words.length,
     slowKeys: keys.filter((ms) => ms > 50).length,
     worstKeyMs: Math.max(0, ...keys),
     longestTaskMs: longest,
   }
+}
+
+/** Leaves the screen, and says yes when it asks to throw away what was typed. */
+async function leaveUnsaved(page: Page) {
+  await page.evaluate(openScreen, {
+    path: NEUTRAL,
+    ready: null,
+    quietMs: 300,
+    capMs: 4000,
+  })
+  const question = page.locator('dialog[open]')
+  if (await question.count()) await question.getByRole('button').last().click()
 }
 
 /** Opens and leaves the screen a few times: what memory it didn't give back. */
