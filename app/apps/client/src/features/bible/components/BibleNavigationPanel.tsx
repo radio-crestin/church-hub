@@ -319,15 +319,14 @@ export function BibleNavigationPanel({
     }
   }, [localQuery, onSearchQueryChange, setSearchQuery])
 
-  // Clear search results when query changes
+  // Clear search results when query changes. A search the address brings back
+  // (Back from one of its results) shows its results again.
   useEffect(() => {
     if (isAISearchActive) {
       setIsAISearchActive(false)
       setAiSearchResults([])
     }
-    if (isTextSearchTriggered) {
-      setIsTextSearchTriggered(false)
-    }
+    setIsTextSearchTriggered(localQuery !== '' && !isUserTypingRef.current)
   }, [localQuery])
 
   // Reset focused index when search results change

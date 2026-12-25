@@ -104,6 +104,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /mixing-obs-/,
   },
   {
+    files:
+      /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
+    specs:
+      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+  },
+  {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
     specs: /web-app-|instant-pages/,
   },

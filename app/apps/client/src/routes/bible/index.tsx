@@ -1,6 +1,7 @@
 import {
   createFileRoute,
   Link,
+  useLocation,
   useNavigate,
   useSearch,
 } from '@tanstack/react-router'
@@ -34,17 +35,25 @@ import {
   useVerses,
   type VerseMenuTarget,
 } from '~/features/bible'
-import { bibleOpeningRedirect } from '~/features/bible/loaders/bibleOpeningRedirect'
+import {
+  bibleOpeningRedirect,
+  reopeningState,
+} from '~/features/bible/loaders/bibleOpeningRedirect'
 import { warmBiblePage } from '~/features/bible/loaders/warmBiblePage'
 import { BibleTopicsPanel } from '~/features/bible/topics'
-import { bibleBackTarget } from '~/features/bible/utils/bibleBackTarget'
 import {
   type BibleLocation,
   bibleLocationName,
 } from '~/features/bible/utils/bibleLocationName'
+import { bibleParent } from '~/features/bible/utils/bibleParent'
 import { getVerseSlideshow } from '~/features/bible/utils/getVerseSlideshow'
 import { lastReadChapterSearch } from '~/features/bible/utils/lastReadChapterSearch'
 import { presentedBibleTarget } from '~/features/bible/utils/presentedBibleTarget'
+import {
+  arrivedThroughHistory,
+  usePageBack,
+  usePageBefore,
+} from '~/features/history-navigation'
 import {
   useFocusSearchEvent,
   usePageShortcutEvent,
@@ -95,7 +104,6 @@ import {
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
-import { usePhoneBack } from '~/hooks/usePhoneBack'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
@@ -137,12 +145,19 @@ interface BibleSearchParams {
   select?: boolean
 }
 
+/** A passage's address: the book by id too, where it is known. */
+type PassageSearch = Pick<
+  BibleSearchParams,
+  'book' | 'bookName' | 'chapter' | 'verse' | 'select'
+>
+
 export const Route = createFileRoute('/bible/')({
   component: BiblePage,
   // Opened from elsewhere without a verse: straight to the chapter last
-  // read. Inside the Bible a bare address is the books (Back walks up to it).
-  beforeLoad: ({ search, cause }) => {
+  // read. Inside the Bible, and gone back to, a bare address is the books.
+  beforeLoad: ({ search, cause, location }) => {
     if (cause === 'stay') return
+    if (location.state.isSearchBehind || arrivedThroughHistory()) return
     if (search.q || search.book || search.chapter !== undefined) return
     return bibleOpeningRedirect()
   },
@@ -205,6 +220,28 @@ function BiblePage() {
     useCallback(() => {
       setFocusTrigger((prev) => prev + 1)
     }, []),
+  )
+
+  // Each step of the way (a book, a chapter) is one page of the history: a
+  // chapter picked from another one takes its place, so Back goes to the search
+  // or the books, not through every passage read.
+  const hasBookOpen = urlBookName !== undefined
+  const hasChapterOpen = urlChapter !== undefined
+  const openBook = useCallback(
+    (book: number, bookName: string) => {
+      navigate({
+        to: '/bible',
+        search: { book, bookName },
+        replace: hasBookOpen,
+      })
+    },
+    [navigate, hasBookOpen],
+  )
+  const openPassage = useCallback(
+    (search: PassageSearch) => {
+      navigate({ to: '/bible', search, replace: hasChapterOpen })
+    },
+    [navigate, hasChapterOpen],
   )
 
   const {
@@ -271,7 +308,11 @@ function BiblePage() {
   // On a phone the panels are tabs: picking a verse out of Istoric, Marcaje
   // or Programe opens it in the Bible tab.
   const [phoneTab, setPhoneTab] = useState('navigation')
-  const hasNavigatedOnOpen = useRef(false)
+  // Gone back to, the books stay: only an opened Bible reopens its chapter.
+  const isSearchBehind = useLocation({
+    select: ({ state }) => state.isSearchBehind === true,
+  })
+  const hasNavigatedOnOpen = useRef(isSearchBehind || arrivedThroughHistory())
   // Track when user is browsing away from presented verse (disables sync)
   const isBrowsingRef = useRef(false)
   // Track previous translations to detect changes for re-presentation
@@ -279,17 +320,6 @@ function BiblePage() {
   const prevSecondaryTranslationIdRef = useRef<number | null | undefined>(
     undefined,
   )
-  // Track whether the user navigated internally (from within Bible) or externally (direct URL, sidebar)
-  // When external, back should use hierarchical navigation (verses → chapters → books)
-  // When internal, back should use browser history to return to previous Bible state
-  const navigatedInternallyRef = useRef(false)
-  // Pending flag to detect internal navigation in URL sync effect
-  const pendingInternalNavRef = useRef(false)
-  // The address's place, and the one before it while Back walks the history:
-  // the header's way back names it.
-  const urlLocationRef = useRef<BibleLocation>({})
-  const [cameFrom, setCameFrom] = useState<BibleLocation | null>(null)
-
   // Track screen size for responsive layout
   useEffect(() => {
     const checkScreenSize = () => {
@@ -345,23 +375,6 @@ function BiblePage() {
       return // Skip if URL hasn't changed
     }
     urlSyncRef.current = urlKey
-
-    // Detect if this URL change was from internal navigation (callback set pending flag)
-    // or external navigation (direct URL, browser back/forward, sidebar)
-    if (pendingInternalNavRef.current) {
-      // Internal navigation - use browser history for back
-      navigatedInternallyRef.current = true
-      pendingInternalNavRef.current = false
-    } else {
-      // External navigation - use hierarchical back (verses → chapters → books)
-      navigatedInternallyRef.current = false
-    }
-    setCameFrom(navigatedInternallyRef.current ? urlLocationRef.current : null)
-    urlLocationRef.current = {
-      searchQuery: urlSearchQuery,
-      bookName: urlBookName,
-      chapter: urlChapter,
-    }
 
     // Derive level from URL params
     if (urlSearchQuery && !urlBookId && urlChapter === undefined) {
@@ -520,7 +533,14 @@ function BiblePage() {
       primaryTranslation.id,
       verseOnScreen,
     )
-    if (search) navigate({ to: '/bible', search, replace: true })
+    if (search) {
+      navigate({
+        to: '/bible',
+        search,
+        replace: true,
+        state: reopeningState(),
+      })
+    }
   }, [
     navigate,
     primaryTranslation,
@@ -619,12 +639,22 @@ function BiblePage() {
         // Server moved to a different chapter, sync the UI
         // Set guard so auto-present effect skips redundant re-presentation
         serverNavigatedChapterRef.current = true
-        navigation.navigateToChapter({
-          bookId: serverBookId,
-          bookName: book.bookName,
-          chapter: serverChapter,
-          verseIndex: serverVerseIndex,
-        })
+        if (hasChapterOpen) {
+          navigation.navigateToChapter({
+            bookId: serverBookId,
+            bookName: book.bookName,
+            chapter: serverChapter,
+            verseIndex: serverVerseIndex,
+          })
+        } else {
+          // From the books: a page of its own, so Back returns to them.
+          openPassage({
+            book: serverBookId,
+            bookName: book.bookName,
+            chapter: serverChapter,
+            verse: serverVerseIndex + 1,
+          })
+        }
       } else if (
         currentChapter === serverChapter &&
         currentBookId === serverBookId &&
@@ -645,6 +675,8 @@ function BiblePage() {
     primaryBooks,
     navigation,
     primaryTranslation,
+    hasChapterOpen,
+    openPassage,
   ])
 
   // Re-present current verse when primary or secondary translation changes
@@ -948,17 +980,13 @@ function BiblePage() {
       const book = primaryBooks.find((b) => b.bookName === target.bookName)
 
       isBrowsingRef.current = true
-      pendingInternalNavRef.current = true
       setPhoneTab('navigation')
-      navigate({
-        to: '/bible',
-        search: {
-          book: book?.id,
-          bookName: target.bookName,
-          chapter: target.chapter,
-          verse: target.verse,
-          select: true,
-        },
+      openPassage({
+        book: book?.id,
+        bookName: target.bookName,
+        chapter: target.chapter,
+        verse: target.verse,
+        select: true,
       })
     },
     [primaryBooks, navigate],
@@ -1172,11 +1200,8 @@ function BiblePage() {
       (prevChapter.bookId !== bookId || prevChapter.chapter !== chapter)
     isBrowsingRef.current = false
     setPhoneTab('navigation')
-    navigate({
-      to: '/bible',
-      search: { book: bookId, bookName, chapter, verse: verseIndex + 1 },
-    })
-  }, [verseOnScreen, navigate])
+    openPassage({ book: bookId, bookName, chapter, verse: verseIndex + 1 })
+  }, [verseOnScreen, openPassage])
 
   // Handle verse selection - immediately present it
   const handleSelectVerse = useCallback(
@@ -1257,20 +1282,15 @@ function BiblePage() {
       isBrowsingRef.current = true
       // Mark as navigated so sync effect works for subsequent chapter changes
       hasNavigatedOnOpen.current = true
-      // Mark as internal navigation (from search results) so back uses browser history
-      pendingInternalNavRef.current = true
 
       // Navigate via URL - this will trigger the sync effect to update navigation state
       // Pass select=true to only select the verse without presenting it
-      navigate({
-        to: '/bible',
-        search: {
-          book: result.bookId,
-          bookName: result.bookName,
-          chapter: result.chapter,
-          verse: result.verse,
-          select: true,
-        },
+      openPassage({
+        book: result.bookId,
+        bookName: result.bookName,
+        chapter: result.chapter,
+        verse: result.verse,
+        select: true,
       })
     },
     [navigate],
@@ -1465,17 +1485,13 @@ function BiblePage() {
   const selectPanelVerse = useCallback(
     (target: VerseTarget & { bookName: string }) => {
       isBrowsingRef.current = true
-      pendingInternalNavRef.current = true
       setPhoneTab('navigation')
-      navigate({
-        to: '/bible',
-        search: {
-          book: target.bookId,
-          bookName: target.bookName,
-          chapter: target.chapter,
-          verse: target.verse,
-          select: true,
-        },
+      openPassage({
+        book: target.bookId,
+        bookName: target.bookName,
+        chapter: target.chapter,
+        verse: target.verse,
+        select: true,
       })
     },
     [navigate],
@@ -1524,55 +1540,37 @@ function BiblePage() {
     ],
   )
 
-  // Handle go back - use browser history when navigated internally, hierarchical when external
-  const backInBible = useCallback(() => {
-    // Check if user navigated internally (from within Bible - e.g., search results, chapter selection)
-    // or externally (direct URL, sidebar click from another page)
-    if (navigatedInternallyRef.current) {
-      // Internal navigation - use browser's native back to return to previous Bible state
-      window.history.back()
-    } else {
-      // External navigation - use hierarchical navigation (verses → chapters → books)
-      // and update URL to match the new state
-      const { level, bookId, bookName, searchQuery } = navigation.state
-      if (level === 'verses' && bookId && bookName) {
-        // Go back to chapters view
-        navigate({
-          to: '/bible',
-          search: { book: bookId, bookName },
-          replace: true,
-        })
-      } else if (level === 'chapters') {
-        // Go back to books view
-        navigate({
-          to: '/bible',
-          search: {},
-          replace: true,
-        })
-      } else if (level === 'books' && searchQuery) {
-        // At books level with search - clear the search to show books
-        navigation.clearSearch()
-        navigate({
-          to: '/bible',
-          search: {},
-          replace: true,
-        })
-      } else {
-        // Already at books level without search, use browser back
-        window.history.back()
-      }
-    }
-  }, [navigation.state, navigation.clearSearch, navigate])
-  // A phone goes back where the user came from (a program, a song, a
-  // search), the Bible's own way back only when nothing came before.
-  const phoneBack = usePhoneBack(backInBible)
-  const handleGoBack = useCallback(() => {
+  const locationNames = {
+    bible: t('title'),
+    search: t('navigation.search'),
+  }
+  const parent = bibleParent(navigation.state)
+  const isOnBooks = navigation.state.level === 'books'
+  /** Up one level (a chapter to its book, a book or a search to the books). */
+  const openParent = () => {
+    if (!parent) return
+    if (isOnBooks) navigation.clearSearch()
+    navigate({
+      to: '/bible',
+      search: parent.bookName
+        ? { book: parent.bookId, bookName: parent.bookName }
+        : {},
+      replace: true,
+    })
+  }
+  const parentName = parent ? bibleLocationName(parent, locationNames) : ''
+  const pageBack = usePageBack({ name: parentName, open: openParent })
+  // On a computer, Back (and Esc) on a search first clears it.
+  const clearsSearch = isOnBooks && !isPhone
+  const backDestination = clearsSearch ? parentName : pageBack.destination
+  const handleGoBack = () => {
     // If there's a verse being presented, enable browse mode to prevent sync from snapping back
     if (tempContentType === 'bible') {
       isBrowsingRef.current = true
     }
-    phoneBack()
-  }, [tempContentType, phoneBack])
+    if (clearsSearch) openParent()
+    else pageBack.goBack()
+  }
 
   // Enable keyboard shortcuts (for chapters and verses levels, or books level with search)
   const isVersesLevel = navigation.state.level === 'verses'
@@ -1615,6 +1613,14 @@ function BiblePage() {
         }
       : undefined
 
+  // The search the chapter was opened from: the menu reopens it behind it.
+  const pageBefore = usePageBefore()
+  const searchBefore =
+    pageBefore?.pathname.startsWith('/bible') &&
+    typeof pageBefore.search.q === 'string'
+      ? pageBefore.search.q
+      : undefined
+
   // Save Bible navigation state to localStorage when at verses level
   useEffect(() => {
     const {
@@ -1640,9 +1646,10 @@ function BiblePage() {
         chapter,
         // Save whichever index is set (presented takes priority, then searched)
         verseIndex: presentedIndex ?? searchedIndex ?? undefined,
+        searchQuery: searchBefore,
       })
     }
-  }, [navigation.state])
+  }, [navigation.state, searchBefore])
 
   // Every Bible view the operator can rearrange. On a tablet the preview stays
   // pinned on top and the rest are tabs under it (previous, hide and next
@@ -1701,26 +1708,14 @@ function BiblePage() {
               onNextVerse={handleNextVerse}
               onPreviousVerse={handlePreviousVerse}
               focusTrigger={focusTrigger}
-              onNavigateToBook={(bookId, bookName) => {
-                // Mark as internal navigation (from within Bible) so back uses
-                // browser history
-                pendingInternalNavRef.current = true
-                navigate({
-                  to: '/bible',
-                  search: { book: bookId, bookName },
-                })
-              }}
+              onNavigateToBook={openBook}
               onNavigateToChapter={(bookId, bookName, chapter, verse) => {
-                pendingInternalNavRef.current = true
-                navigate({
-                  to: '/bible',
-                  search: {
-                    book: bookId,
-                    bookName,
-                    chapter,
-                    verse,
-                    select: verse !== undefined ? true : undefined,
-                  },
+                openPassage({
+                  book: bookId,
+                  bookName,
+                  chapter,
+                  verse,
+                  select: verse !== undefined ? true : undefined,
                 })
               }}
               onSearchQueryChange={(query) => {
@@ -1802,17 +1797,13 @@ function BiblePage() {
             // Select only, the same as a bookmark: the operator reads it in
             // its chapter before presenting it.
             isBrowsingRef.current = true
-            pendingInternalNavRef.current = true
             setPhoneTab('navigation')
-            navigate({
-              to: '/bible',
-              search: {
-                book: verse.bookId,
-                bookName: verse.bookName,
-                chapter: verse.chapter,
-                verse: verse.verse,
-                select: true,
-              },
+            openPassage({
+              book: verse.bookId,
+              bookName: verse.bookName,
+              chapter: verse.chapter,
+              verse: verse.verse,
+              select: true,
             })
           }}
         />
@@ -1845,10 +1836,6 @@ function BiblePage() {
 
   const editLayoutAction = useEditLayoutAction('bible')
 
-  const locationNames = {
-    bible: t('title'),
-    search: t('navigation.search'),
-  }
   const { state } = navigation
   const currentLocation: BibleLocation =
     state.level === 'verses'
@@ -1856,7 +1843,6 @@ function BiblePage() {
       : state.level === 'chapters'
         ? { bookName: state.bookName }
         : {}
-  const backTarget = bibleBackTarget(navigation.state, cameFrom)
 
   const bookmarkLabel = isCurrentVerseBookmarked
     ? t('bookmarks.remove')
@@ -1889,9 +1875,9 @@ function BiblePage() {
       <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
         <PageHeader
           back={
-            backTarget && (
+            parent && (
               <BackButton
-                destination={bibleLocationName(backTarget, locationNames)}
+                destination={backDestination}
                 onClick={handleGoBack}
                 escapeGoesBack={keyboardShortcutsEnabled && !isPresentingBible}
                 compactOnPhone
