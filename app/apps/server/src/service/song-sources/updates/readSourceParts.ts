@@ -1,5 +1,7 @@
 import { openSourceSongs, type SourceSongReader } from './openSourceSongs'
-import { readSourceChecksum } from '../readSourceChecksum'
+import { parseManifest } from '../bundle/parseManifest'
+import { fetchLink } from '../links/fetchLink'
+import { readPublishedChecksum } from '../readPublishedChecksum'
 import { openShard } from '../shards/openShard'
 import { readShardsIndex } from '../shards/readShardsIndex'
 import type { SongSource } from '../types'
@@ -15,6 +17,8 @@ export interface SourcePart {
 
 export interface SourceParts {
   checksum: string
+  /** How many songs it has, when it says so without its songs being read. */
+  songCount?: number
   parts: SourcePart[]
 }
 
@@ -26,9 +30,10 @@ export async function readSourceParts(
   source: SongSource,
 ): Promise<SourceParts> {
   if (source.format === 'song-shards') {
-    const { checksum, shards } = await readShardsIndex(source.url)
+    const { checksum, songCount, shards } = await readShardsIndex(source.url)
     return {
       checksum,
+      songCount,
       parts: shards.map((shard) => ({
         name: shard.path,
         hash: shard.hash,
@@ -36,9 +41,16 @@ export async function readSourceParts(
       })),
     }
   }
-  const checksum = await readSourceChecksum(source.id)
-  return {
+  const whole = (checksum: string, songCount?: number): SourceParts => ({
     checksum,
+    songCount,
     parts: [{ name: '', hash: checksum, open: () => openSourceSongs(source) }],
+  })
+  if (source.format === 'song-bundle-folder') {
+    const { checksum, songs } = parseManifest(
+      new TextDecoder().decode(await fetchLink(source.url)),
+    )
+    return whole(checksum ?? '', songs.length)
   }
+  return whole(await readPublishedChecksum(source.url))
 }

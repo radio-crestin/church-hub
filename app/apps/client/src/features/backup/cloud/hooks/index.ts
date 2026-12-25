@@ -1,4 +1,5 @@
 export { useCloudBackupError } from './useCloudBackupError'
+export { useCloudBackupOffer } from './useCloudBackupOffer'
 export {
   cloudBackupQueryKey,
   useCloudBackupAction,

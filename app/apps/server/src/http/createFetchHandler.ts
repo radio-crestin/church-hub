@@ -3,6 +3,7 @@ import process from 'node:process'
 import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
+import { tellCloudAccountChange } from './tellCloudAccountChange'
 import { setRequestActor } from '../db/actingUser'
 import type { RequestContext } from '../middleware'
 import {
@@ -20,6 +21,10 @@ import { isTrustedOrigin, refuseUntrustedRequest } from '../middleware/origins'
 import { checkRoutePermission } from '../middleware/route-permissions'
 import { getOpenApiSpec, getScalarDocs } from '../openapi'
 import { handleAccessLinkRoutes } from '../routes/access-links'
+import {
+  AFTER_UPDATE_PATH,
+  handleAfterUpdateRoutes,
+} from '../routes/after-update'
 import {
   handleAnalyticsConsentRead,
   handleAnalyticsRoutes,
@@ -115,6 +120,7 @@ import {
   deleteBackup,
   deleteLocalBackup,
   getBackupConfig,
+  getBackupJob,
   getBackupStatus,
   inspectBackup,
   listBackups,
@@ -272,6 +278,7 @@ import {
   updateScheduleSlide,
   upsertSchedule,
 } from '../service/schedules'
+import { SHOW_SUNG_MARKS_SETTING } from '../service/schedules/sungMarksSetting'
 import { endScreenShareSession } from '../service/screen-share'
 import {
   deleteSearch,
@@ -976,6 +983,8 @@ export function createFetchHandler(): (
       //    which pages it lists) → readable by any authenticated user.
       //  - selected/default bible translation: needed to render the Bible
       //    page → gated by `bible.view`, not `settings.view`.
+      //  - presentations_show_sung_marks: how a presentation's items are
+      //    listed → gated by `programs.view`.
       const isSidebarConfig =
         table === 'app_settings' && key === 'sidebar_configuration'
       const isBibleSelection =
@@ -992,6 +1001,9 @@ export function createFetchHandler(): (
         // Readable by any authenticated user.
       } else if (isBibleSelection) {
         const permError = checkPermission('bible.view')
+        if (permError) return permError
+      } else if (table === 'app_settings' && key === SHOW_SUNG_MARKS_SETTING) {
+        const permError = checkPermission('programs.view')
         if (permError) return permError
       } else {
         const permError = checkPermission('settings.view')
@@ -1634,6 +1646,18 @@ export function createFetchHandler(): (
       if (noticeResponse) return handleCors(req, noticeResponse)
     }
 
+    // What the first start after an update shows an administrator here
+    // (routes/after-update.ts)
+    if (
+      url.pathname === AFTER_UPDATE_PATH ||
+      url.pathname.startsWith(`${AFTER_UPDATE_PATH}/`)
+    ) {
+      const guard = await localGuard('admin')
+      if (guard) return guard
+      const afterUpdateResponse = handleAfterUpdateRoutes(req, url)
+      if (afterUpdateResponse) return handleCors(req, afterUpdateResponse)
+    }
+
     // Church Hub Cloud backup (free, Google sign-in): this machine, and
     // each route's permission (routes/cloud-backup-permissions.ts)
     if (url.pathname.startsWith('/api/backup/cloud/')) {
@@ -1648,7 +1672,10 @@ export function createFetchHandler(): (
         )
       if (refused) return refused
       const cloudBackupResponse = await handleCloudBackupRoutes(req, url)
-      if (cloudBackupResponse) return handleCors(req, cloudBackupResponse)
+      if (cloudBackupResponse) {
+        tellCloudAccountChange(req, url, cloudBackupResponse)
+        return handleCors(req, cloudBackupResponse)
+      }
     }
 
     // GET /api/backup/status - Drive connection + auto-backup settings
@@ -1662,6 +1689,20 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: status }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/backup/job - The backup or restore under way, or the last one
+    // since the server started; every device of who may back up shows it
+    if (req.method === 'GET' && url.pathname === '/api/backup/job') {
+      const denied = checkPermission('settings.edit')
+      if (denied) return denied
+      return handleCors(
+        req,
+        Response.json(
+          { data: { job: getBackupJob() } },
+          { headers: { 'Cache-Control': 'no-store' } },
+        ),
       )
     }
 
@@ -2387,7 +2428,10 @@ export function createFetchHandler(): (
         checkAdmin,
         _context,
       )
-      if (cloudSyncResponse) return handleCors(req, cloudSyncResponse)
+      if (cloudSyncResponse) {
+        tellCloudAccountChange(req, url, cloudSyncResponse)
+        return handleCors(req, cloudSyncResponse)
+      }
     }
 
     // GET /api/users - List all users

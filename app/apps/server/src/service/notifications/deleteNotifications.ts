@@ -28,6 +28,14 @@ export function deleteNotificationsOfKind(
   if (changes > 0) broadcastNotificationsChanged()
 }
 
+/** Every notification whose id starts with `prefix`. */
+export function deleteNotificationsWithPrefix(prefix: string): void {
+  const { changes } = getRawDatabase()
+    .query('DELETE FROM notifications WHERE substr(id, 1, ?) = ?')
+    .run(prefix.length, prefix)
+  if (changes > 0) broadcastNotificationsChanged()
+}
+
 /** Notifications older than the 60 days they are kept. */
 export function deleteOldNotifications(now = Date.now()): number {
   const result = getRawDatabase()

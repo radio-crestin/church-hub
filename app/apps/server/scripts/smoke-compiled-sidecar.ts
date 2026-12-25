@@ -50,6 +50,7 @@ import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { runWindowsPowerShell } from './runWindowsPowerShell'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
+import { smokeBackup } from './smokeBackup'
 import { smokeMcpBridge } from './smokeMcpBridge'
 import { smokeMidiSound } from './smokeMidiSound'
 import { smokeTerminal } from './smokeTerminal'
@@ -625,6 +626,11 @@ async function main() {
       "a MIDI file gets its verses' times and its sound in the MIDI worker, with the embedded SoundFont",
       async () =>
         smokeMidiSound(BASE_URL, await adminCookie(), join(workDir, 'data')),
+    )
+    await check(
+      'a backup is made in its worker thread and restored over the open database',
+      async () =>
+        smokeBackup(BASE_URL, await adminCookie(), join(workDir, 'data')),
     )
     await check('the song updates run in their worker thread', async () => {
       const cookie = await adminCookie()

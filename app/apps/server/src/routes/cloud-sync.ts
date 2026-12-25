@@ -14,6 +14,12 @@ import {
   revokeCloudDevice,
   signOutOfChurchHubCloud,
 } from '../service/sync'
+import { getCloudConnection } from '../service/sync/cloud/getCloudConnection'
+import { getSyncServiceUrl } from '../service/sync/cloud/getSyncServiceUrl'
+import {
+  getOwnerSession,
+  isOwnerSessionCaller,
+} from '../service/sync/cloud/ownerSession'
 import type { Permission } from '../service/users/types'
 import { createLogger } from '../utils/logger'
 import { toErrorMessage } from '../utils/toErrorMessage'
@@ -37,9 +43,10 @@ function failure(error: unknown): Response {
 
 /**
  * Cloud sync (T-171): this server's church on the sync service.
- * POST   /api/sync/cloud                     { serviceUrl? } → { churchId, readUrl } (localhost)
+ * POST   /api/sync/cloud                     { serviceUrl? } → { churchId, readUrl } (users.edit; from elsewhere only once someone signed in here)
  * DELETE /api/sync/cloud                     → disconnected (localhost)
  * POST   /api/sync/cloud/sign-out            sign out of Church Hub Cloud: backup, owner, owned sync (localhost)
+ * GET    /api/sync/cloud/connection          → { connected, signedIn, canConnect }, for making a link (users.view)
  * GET    /api/sync/cloud/device              → this server's own device (any signed-in user)
  * GET    /api/sync/cloud/devices             → the church's devices (users.edit)
  * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit; only as a user mayActAs allows)
@@ -75,8 +82,12 @@ export async function handleCloudSyncRoutes(
   }
 
   if (url.pathname === '/api/sync/cloud' && req.method === 'POST') {
-    const denied = localhostGuard() ?? checkPermission('users.edit')
+    // From a phone too, once someone signed in on this computer: making a
+    // link there connects the church, as it does here (CH-386).
+    const denied = checkPermission('users.edit')
     if (denied) return denied
+    const notHere = localhostGuard()
+    if (notHere && !(await getCloudConnection()).signedIn) return notHere
     const body = (await req.json().catch(() => ({}))) as {
       serviceUrl?: unknown
     }
@@ -86,13 +97,33 @@ export async function handleCloudSyncRoutes(
         { status: 400 },
       )
     }
+    // Only this computer picks another service to send the library to.
+    if (notHere && body.serviceUrl) return notHere
     try {
-      // The first upload starts at once, in the background.
-      const church = await connectCloudSync(body.serviceUrl || undefined)
+      // The first upload starts at once, in the background. Whoever signed
+      // in here with Google already owns the church with no second sign-in;
+      // their ticket acts on this computer only, as on the owner's routes.
+      const serviceUrl = body.serviceUrl || getSyncServiceUrl()
+      const owner =
+        !notHere && isOwnerSessionCaller(context) ? getOwnerSession() : null
+      const church = await connectCloudSync(
+        serviceUrl,
+        owner?.serviceUrl === serviceUrl ? owner.ticket : undefined,
+      )
       return Response.json({ data: church })
     } catch (error) {
       return failure(error)
     }
+  }
+
+  if (url.pathname === '/api/sync/cloud/connection' && req.method === 'GET') {
+    const denied = checkPermission('users.view')
+    if (denied) return denied
+    const connection = await getCloudConnection()
+    const canConnect =
+      checkPermission('users.edit') === null &&
+      (connection.signedIn || localhostGuard() === null)
+    return Response.json({ data: { ...connection, canConnect } })
   }
 
   if (url.pathname === '/api/sync/cloud' && req.method === 'DELETE') {

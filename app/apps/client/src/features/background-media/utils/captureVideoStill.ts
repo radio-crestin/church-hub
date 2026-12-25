@@ -1,5 +1,9 @@
 import { drawStill } from './drawStill'
 import { STILL_FILE } from './stillFile'
+import { MediaProblemError } from '../service'
+
+/** After this the video is let go: one that never answers holds a connection. */
+const TIMEOUT_MS = 10_000
 
 /**
  * Loads a video once, draws its first frame into a canvas and lets the player
@@ -33,9 +37,14 @@ function captureFrame(src: string): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video')
     const release = () => {
+      clearTimeout(late)
       video.removeAttribute('src')
       video.load()
     }
+    const late = setTimeout(() => {
+      release()
+      reject(new MediaProblemError('offline', `${src} did not load in time`))
+    }, TIMEOUT_MS)
 
     video.muted = true
     video.playsInline = true
@@ -59,7 +68,12 @@ function captureFrame(src: string): Promise<HTMLCanvasElement> {
       () => {
         const code = video.error?.code
         release()
-        reject(new Error(`Could not load ${src} (media error ${code})`))
+        reject(
+          new MediaProblemError(
+            code === MediaError.MEDIA_ERR_NETWORK ? 'offline' : 'unsupported',
+            `Could not load ${src} (media error ${code})`,
+          ),
+        )
       },
       { once: true },
     )

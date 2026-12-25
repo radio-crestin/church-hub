@@ -1,6 +1,8 @@
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useShowSungMarks } from '../hooks/useShowSungMarks'
+
 interface ScheduleSungToggleProps {
   isSung: boolean
   onToggle: () => void
@@ -17,6 +19,9 @@ interface ScheduleSungToggleProps {
  * The done-marker every program item carries: songs, readings, announcements,
  * Versete Tineri and OBS scenes alike. One component so the circle, the tick
  * and the colours can never drift between the lists that show them.
+ *
+ * Hidden unless Settings › Presentations turns it on: it renders nothing, so
+ * the row's title takes the room.
  */
 export function ScheduleSungToggle({
   isSung,
@@ -25,6 +30,9 @@ export function ScheduleSungToggle({
   testId = 'schedule-item-sung-toggle',
 }: ScheduleSungToggleProps) {
   const { t } = useTranslation('schedules')
+  const { enabled } = useShowSungMarks()
+
+  if (!enabled) return null
 
   const title =
     variant === 'read'

@@ -85,8 +85,8 @@ export function ControlRoom({
 
   // Hide covers what is on the projection, as Escape does, and Show
   // uncovers it: one undoes the other.
-  const handleShow = () => showSlideCommand.mutateAsync()
-  const handleHide = () => clearSlide.mutateAsync()
+  const handleShow = () => showSlideCommand.mutate()
+  const handleHide = () => clearSlide.mutate()
 
   // What the LIVE lamp reports, and what the header's button acts on:
   // something is on the projection right now. Stopping the content leaves the
