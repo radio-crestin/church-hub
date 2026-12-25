@@ -14,18 +14,31 @@ import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { rawRequest } from './helpers/raw-request'
 import { signedInUser } from './helpers/signed-in-user'
 import { SyncService } from './helpers/sync-service'
+import { renderWrittenNotes } from '../src/features/release-notes/service/writtenNotesBlock'
 
 /**
  * The first start after an update offers the cloud backups (CH-387) to an
  * administrator on the church computer who doesn't have them: never on a
  * new install, never over a presentation, a stream or a recording; "Not
  * now" lasts until the next update, and the one button signs in with
- * Google and turns the daily backups on. The server says which version it
- * is through APP_VERSION, as the desktop shell tells it.
+ * Google and turns the daily backups on. It has a window of its own, and
+ * what's new in the version (whats-new.spec.ts) opens only after it. The
+ * server says which version it is through APP_VERSION, as the desktop
+ * shell tells it.
  */
 
 const OWNER = { sub: 'google-update-1', email: 'update.owner@example.com' }
 const SOON = { timeout: 15_000 }
+/** What's new in every version here. */
+const notes = (title: string) => ({
+  highlights: [{ title, text: '…' }],
+  features: [],
+  bugFixes: [],
+})
+const NOTES = renderWrittenNotes({
+  en: notes('Songs by number'),
+  ro: notes('Cântări după număr'),
+}).join('\n')
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -60,26 +73,48 @@ async function openApp(
     viewport,
   })
   const page = await context.newPage()
-  // These versions have no "What's new" (whats-new.spec.ts), so the offer
-  // stands alone.
-  await page.route('https://api.github.com/**', (route) =>
-    route.fulfill({ status: 404, json: { message: 'Not Found' } }),
-  )
+  await page.route('https://api.github.com/**', (route) => {
+    const tag = route
+      .request()
+      .url()
+      .match(/\/tags\/(.+)$/)?.[1]
+    const published_at = '2026-12-26T10:00:00Z'
+    return route.fulfill({
+      json: tag ? { tag_name: tag, body: NOTES, published_at } : [],
+    })
+  })
   await setAppLanguage(page, language)
   await page.goto('/settings/about')
   await expect(page.locator('main').first()).toBeVisible(SOON)
   return page
 }
 
-const message = (page: Page) => page.getByTestId('after-update')
+const message = (page: Page) => page.getByTestId('cloud-backup-offer')
+const whatsNew = (page: Page) => page.getByTestId('whats-new')
+
+/** Neither window is open. */
+async function expectNothing(page: Page) {
+  await expect(message(page)).toHaveCount(0, SOON)
+  await expect(whatsNew(page)).toHaveCount(0)
+}
 
 /** The app asked and had its answer: what isn't shown now won't come by itself. */
-async function expectNoMessage(page: Page) {
+async function expectNothingAtStart(page: Page) {
   await page.reload()
   await page.waitForResponse((r) => r.url().endsWith('/api/after-update'))
   await expect(page.locator('main').first()).toBeVisible(SOON)
   await page.waitForLoadState('networkidle')
-  await expect(message(page)).toHaveCount(0)
+  await expectNothing(page)
+}
+
+/** What was on air is over: not a word until the next start, then the sign-in alone. */
+async function expectMessageAtNextStart(page: Page) {
+  await expect.poll(async () => (await afterUpdate()).onAir, SOON).toBe(false)
+  await page.waitForResponse((r) => r.url().endsWith('/api/after-update'))
+  await expectNothing(page)
+  await page.reload()
+  await expect(message(page)).toBeVisible(SOON)
+  await expect(whatsNew(page)).toHaveCount(0)
 }
 
 async function present() {
@@ -130,11 +165,11 @@ test.describe
     test('a new install has no update to speak of', async ({ browser }) => {
       expect(await afterUpdate()).toEqual({ update: null, onAir: false })
       const page = await openApp(browser)
-      await expectNoMessage(page)
+      await expectNothingAtStart(page)
       await page.context().close()
     })
 
-    test('after an update it waits for what is on air to end, and goes when something starts', async ({
+    test('after an update it waits for a start with nothing on air, and goes when something starts', async ({
       browser,
     }) => {
       await api.put('/api/livestream/obs/config', {
@@ -148,26 +183,26 @@ test.describe
       await present()
       const page = await openApp(browser)
       await test.step('over a presentation: nothing', async () => {
-        await expectNoMessage(page)
+        await expectNothingAtStart(page)
         await api.post('/api/presentation/stop')
-        await expect(message(page)).toBeVisible(SOON)
+        await expectMessageAtNextStart(page)
         await present()
-        await expect(message(page)).toHaveCount(0)
+        await expectNothing(page)
         await api.post('/api/presentation/stop')
-        await expect(message(page)).toBeVisible(SOON)
+        await expectMessageAtNextStart(page)
       })
       await test.step('over a recording or a live stream: nothing', async () => {
         const connected = await api.post('/api/livestream/obs/connect')
         expect(connected.ok()).toBe(true)
         obs.setRecording(true)
-        await expect(message(page)).toHaveCount(0, SOON)
-        await expectNoMessage(page)
+        await expectNothing(page)
+        await expectNothingAtStart(page)
         obs.setRecording(false)
-        await expect(message(page)).toBeVisible(SOON)
+        await expectMessageAtNextStart(page)
         obs.setStreaming(true)
-        await expect(message(page)).toHaveCount(0, SOON)
+        await expectNothing(page)
         obs.setStreaming(false)
-        await expect(message(page)).toBeVisible(SOON)
+        await expectMessageAtNextStart(page)
       })
       await page.context().close()
     })
@@ -196,29 +231,41 @@ test.describe
       await expect(message(page)).toBeVisible(SOON)
       await page.goto('/settings/about?standalone=true')
       await page.waitForLoadState('networkidle')
-      await expect(message(page)).toHaveCount(0)
+      await expectNothing(page)
       await page.context().clearCookies()
       await page
         .context()
         .addCookies([{ name: 'user_auth', value: token, url: server.baseURL }])
       await page.goto('/songs')
       await page.waitForLoadState('networkidle')
-      await expect(message(page)).toHaveCount(0)
+      await expectNothing(page)
       await page.context().close()
     })
 
-    test('"Not now" closes it until the next update, which brings it back, in Romanian and on a narrow window too', async ({
+    test('"Not now" goes on to what is new, until the next update brings both back, in Romanian and on a narrow window too', async ({
       browser,
     }) => {
       const page = await openApp(browser)
+      await expect(message(page)).toBeVisible(SOON)
+      await expect(whatsNew(page)).toHaveCount(0)
+      // A stray press beside it is no answer.
+      await page.mouse.click(5, 5)
       await message(page).getByRole('button', { name: 'Not now' }).click()
       await expect(message(page)).toHaveCount(0)
-      await expectNoMessage(page)
+      await test.step('then what is new, alone', async () => {
+        await expect(whatsNew(page)).toContainText('Songs by number')
+        await expect(whatsNew(page).getByText('Google')).toHaveCount(0)
+        await page.reload()
+        await expect(whatsNew(page)).toBeVisible(SOON)
+        await expect(message(page)).toHaveCount(0)
+        await whatsNew(page).getByRole('button', { name: 'Got it' }).click()
+        await expectNothingAtStart(page)
+      })
       await page.context().close()
 
       await startVersion('9.1.0')
       const again = await openApp(browser)
-      await expectNoMessage(again)
+      await expectNothingAtStart(again)
       await again.context().close()
 
       await startVersion('9.2.0')
@@ -227,16 +274,20 @@ test.describe
       await expect(message(phone)).toContainText('Păstrează datele bisericii')
       const box = await message(phone).boundingBox()
       expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
+      await phone.keyboard.press('Escape')
+      await expect(message(phone)).toHaveCount(0)
+      await expect(whatsNew(phone)).toContainText('Cântări după număr')
       await phone.context().close()
     })
 
-    test('its button signs in with Google and turns the daily backups on; whoever has them is never told again', async ({
+    test('its button signs in with Google, turns the daily backups on and goes on to what is new; whoever has them is never told again', async ({
       browser,
     }) => {
+      await startVersion('9.3.0')
       const page = await openApp(browser)
       const popup = page.waitForEvent('popup')
       await message(page)
-        .getByRole('button', { name: 'Sign in with Google' })
+        .getByRole('button', { name: 'Continue with Google' })
         .click()
       await expect((await popup).locator('body')).toContainText(
         'Signed in to Church Hub Cloud',
@@ -244,6 +295,7 @@ test.describe
       )
       await expect(message(page)).toHaveCount(0, SOON)
       await expect(page.getByText('Cloud backups are on')).toBeVisible()
+      await expect(whatsNew(page)).toBeVisible()
       const status = (await (await api.get('/api/backup/cloud/status')).json())
         .data
       expect(status).toMatchObject({
@@ -253,10 +305,11 @@ test.describe
       })
       await page.context().close()
 
-      await startVersion('9.3.0')
+      await startVersion('9.4.0')
       expect((await afterUpdate()).update).toMatchObject({ closed: [] })
       const later = await openApp(browser)
-      await expectNoMessage(later)
+      await expect(whatsNew(later)).toBeVisible(SOON)
+      await expect(message(later)).toHaveCount(0)
       await later.context().close()
       // Nor does an invitation ask to sign in, after the restart (CH-386).
       const connection = await api.get('/api/sync/cloud/connection')
