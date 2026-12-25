@@ -72,6 +72,16 @@ interface Measured {
   plan: { audio: { toMs: number }; other?: { name: string; toMs: number } }
 }
 
+/**
+ * The measurement once it says it ended, measured or failed. Till then FFmpeg records and reads its clip, for as long
+ * as the computer is busy: that is no part of the test's own time.
+ */
+function ended(request: APIRequestContext): Promise<Measured> {
+  const waitSeconds = 120
+  test.setTimeout(test.info().timeout + waitSeconds * 1000)
+  return call(request, 'obs_sync_status', { waitSeconds })
+}
+
 async function measure(request: APIRequestContext, start: object = {}) {
   const started = await call<{ status: string; page: { path: string } }>(
     request,
@@ -87,7 +97,7 @@ async function measure(request: APIRequestContext, start: object = {}) {
   expect(ready.go).toBe(true)
   expect(ready.pattern.offsetsMs).toHaveLength(8)
   await call(request, 'obs_sync_signal', { event: 'done' })
-  return call<Measured>(request, 'obs_sync_status', { waitSeconds: 60 })
+  return ended(request)
 }
 
 /** A test with two sounds: the flash screen changes OBS to the second one between its two rounds. */
@@ -105,7 +115,7 @@ async function measureBoth(
   await call(request, 'obs_sync_signal', { event: 'switch' })
   betweenRounds()
   await call(request, 'obs_sync_signal', { event: 'done' })
-  return call<Measured>(request, 'obs_sync_status', { waitSeconds: 60 })
+  return ended(request)
 }
 
 /** The app's socket, as a page has it: what Church Hub tells every screen. */
@@ -504,7 +514,7 @@ test.describe('OBS camera sync', () => {
       expect(
         (await phone.post(`${started.page.path}done`, { data: {} })).ok(),
       ).toBe(true)
-      await call(request, 'obs_sync_status', { waitSeconds: 60 })
+      await ended(request)
       const state = await (await phone.get(`${started.page.path}state`)).json()
       expect(state.status).toBe('measured')
       expect(state.cameras[0].name).toBe('Close-up')

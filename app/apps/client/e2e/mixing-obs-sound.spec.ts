@@ -53,6 +53,12 @@ test.describe('Settings: whose sound OBS plays', () => {
     const page = await context.newPage()
     await setAppLanguage(page, lang)
     await page.goto(OBS_SETTINGS)
+    // The app has started, and the server said what OBS plays.
+    await page
+      .getByTestId('obs-settings-sound')
+      .getByRole('radio')
+      .first()
+      .waitFor()
     return page
   }
 
@@ -84,6 +90,10 @@ test.describe('Settings: whose sound OBS plays', () => {
     await confirm.getByRole('button', { name: 'Change the sound' }).click()
     await expect(churchHub).toHaveAttribute('aria-busy', 'true')
     await church.playMix()
+    // Not switching any more: OBS plays the mix, or the page would say why it doesn't.
+    await churchHub
+      .and(page.locator('[aria-busy=true]'))
+      .waitFor({ state: 'detached' })
     await expect(churchHub).toBeChecked()
     await expect(aiMixing).not.toBeChecked()
     await expect.poll(() => church.obs.shownIn(AI_MIXING)).toEqual([])
@@ -156,6 +166,7 @@ test.describe('Settings: whose sound OBS plays', () => {
     await setAppLanguage(page, 'en')
     await page.goto(OBS_SETTINGS)
     const section = page.getByTestId('obs-settings-sound')
+    await section.getByRole('radio').first().waitFor()
     await expect(section.getByRole('radio')).toHaveCount(2)
     await expect(section.getByTestId('obs-sound-church-hub')).toBeChecked()
     await expect(section.getByTestId('obs-sound-hint')).toHaveText(
