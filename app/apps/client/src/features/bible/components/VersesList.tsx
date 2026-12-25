@@ -204,11 +204,15 @@ export function VersesList({
       userTookOverScrollRef.current = true
     }
 
-    const gestures = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const
+    const gestures = ['wheel', 'touchmove', 'keydown'] as const
     for (const gesture of gestures) {
       container.addEventListener(gesture, takeOverScroll, { passive: true })
     }
+    // A press anywhere: Hide takes the phone's live bar away, and centering
+    // again in the taller page would slide the list.
+    document.addEventListener('pointerdown', takeOverScroll, { passive: true })
     return () => {
+      document.removeEventListener('pointerdown', takeOverScroll)
       for (const gesture of gestures) {
         container.removeEventListener(gesture, takeOverScroll)
       }
