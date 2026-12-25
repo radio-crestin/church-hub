@@ -52,6 +52,9 @@ const ADDED_ON_PC = `E2E Added On The Computer ${stamp}`
 const ON_THE_PHONE = `E2E Changed On The Phone ${stamp}`
 const ON_THE_COMPUTER = `E2E Changed On The Computer ${stamp}`
 const WRITTEN_OFFLINE = `E2E Written With No Internet ${stamp}`
+const PROGRAM = `E2E Program ${stamp}`
+const ITEM_ON_PHONE = `E2E Item From The Phone ${stamp}`
+const ITEM_ON_COMPUTER = `E2E Item From The Computer ${stamp}`
 
 /** A Bible only this church has. */
 const BIBLE = {
@@ -168,6 +171,14 @@ const titlesOnPc = async (api: APIRequestContext, title: string) => {
     .filter((found) => found === title)
 }
 
+/** What a program holds, in order: its songs' titles, its slides' text. */
+const itemsOf = (program: unknown) =>
+  (
+    program as {
+      items: { song: { title: string } | null; slideContent: string | null }[]
+    }
+  ).items.map(({ song, slideContent }) => song?.title ?? slideContent)
+
 test.describe
   .serial('The phone app with the church computer off', () => {
     test.setTimeout(300_000)
@@ -175,6 +186,9 @@ test.describe
     let invite = ''
     let churchId = ''
     let deviceId = ''
+    /** Another person's: they may edit the programs. */
+    let leaderInvite = ''
+    let program = { id: 0, uuid: '' }
     let phone: BrowserContext
     let app: Page
     /** The song's page, by the church's uuid: the same on every server. */
@@ -247,6 +261,28 @@ test.describe
       deviceId = (devices.data as { id: string; name: string }[]).find(
         ({ name }) => name === 'E2E phone',
       )?.id as string
+      const scheduled = await api.post('/api/schedules', {
+        data: { title: PROGRAM },
+      })
+      program = (await scheduled.json()).data
+      const item = await api.post(`/api/schedules/${program.id}/items`, {
+        data: { songId: (await song.json()).data.id },
+      })
+      expect(item.status(), await item.text()).toBe(201)
+      const leader = await api.post('/api/users', {
+        data: {
+          name: 'E2E Leader',
+          permissions: ['songs.view', 'programs.view', 'programs.edit'],
+        },
+      })
+      const leaderUrl = new URL(
+        await mintDevice(
+          api,
+          (await leader.json()).data.user.id,
+          'E2E leader phone',
+        ),
+      )
+      leaderInvite = `${HUB}${leaderUrl.pathname}${leaderUrl.hash}`
       await syncPc(api)
       const get = async (path: string) =>
         (await (await api.get(path)).json()).data
@@ -365,6 +401,7 @@ test.describe
       await test.step('a page that needs the computer says so, under its own name', async () => {
         for (const [path, name] of [
           ['/music', 'Music'],
+          ['/mixing', 'Mixing'],
           ['/present', 'Control room'],
         ]) {
           await app.goto(path)
@@ -541,6 +578,85 @@ test.describe
       await api.dispose()
       await pc.stop()
       await expectRuntime(app, 'browser')
+    })
+
+    test('a program opens with the computer off, and what the phone and the computer each add to it is there once, on the same page', async ({
+      browser,
+      baseURL,
+    }) => {
+      const opened = await openPhoneApp(browser, {}, baseURL)
+      const leader = opened.app
+      try {
+        await hubIsTheService(opened.phone)
+        await opened.phone.addInitScript(
+          (key) => localStorage.setItem(key, 'declined'),
+          USAGE_DATA_ANSWER_KEY,
+        )
+        await leader.reload()
+        await tapAppLink(leader, leaderInvite)
+        await expectRuntime(leader, 'browser')
+        const findProgram = async () =>
+          (
+            (await pageApi(leader, 'GET', '/api/schedules')).json?.data as
+              | { id: number; title: string }[]
+              | undefined
+          )?.find(({ title }) => title === PROGRAM)?.id
+        await expect.poll(findProgram, { timeout: 240_000 }).toBeTruthy()
+        const programPage = `/schedules/${program.uuid}`
+        await leader.goto(programPage)
+        await expect(leader.getByText(ON_THE_PHONE).first()).toBeVisible({
+          timeout: 30_000,
+        })
+
+        isOffline = true
+        const added = await pageApi(
+          leader,
+          'POST',
+          `/api/schedules/${await findProgram()}/items`,
+          { slideType: 'announcement', slideContent: ITEM_ON_PHONE },
+        )
+        expect(added.status, JSON.stringify(added.json)).toBe(201)
+        await pc.start(pcEnv)
+        const api = await pc.adminRequest()
+        const addedOnPc = await api.post(`/api/schedules/${program.id}/items`, {
+          data: { slideType: 'announcement', slideContent: ITEM_ON_COMPUTER },
+        })
+        expect(addedOnPc.status(), await addedOnPc.text()).toBe(201)
+        await syncPc(api)
+
+        isOffline = false
+        await expectRuntime(leader, 'churchPc')
+        expect(new URL(leader.url()).pathname).toBe(programPage)
+        await syncPc(api)
+        const both = [ON_THE_PHONE, ITEM_ON_COMPUTER, ITEM_ON_PHONE].sort()
+        await expect
+          .poll(
+            async () => {
+              const got = await api.get(`/api/schedules/${program.id}`)
+              return itemsOf((await got.json()).data).sort()
+            },
+            { timeout: 60_000 },
+          )
+          .toEqual(both)
+
+        await api.dispose()
+        await pc.stop()
+        await expectRuntime(leader, 'browser')
+        expect(new URL(leader.url()).pathname).toBe(programPage)
+        await expect
+          .poll(
+            async () => {
+              const id = await findProgram()
+              const got = await pageApi(leader, 'GET', `/api/schedules/${id}`)
+              return itemsOf(got.json?.data).sort()
+            },
+            { timeout: 60_000 },
+          )
+          .toEqual(both)
+      } finally {
+        isOffline = false
+        await opened.phone.close()
+      }
     })
 
     test('an invite taken back loses the church, the computer off', async () => {
