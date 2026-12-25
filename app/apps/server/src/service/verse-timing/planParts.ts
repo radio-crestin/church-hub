@@ -4,7 +4,7 @@ import type { MidiTempo, PlayedPart, VerseTiming } from './types'
 const SHORTEST_BREATH = 0.6
 const LONGEST_BREATH = 1.2
 /** The next verse goes up during the breath: people read, then sing. */
-const READ_AHEAD_SECONDS = 0.6
+export const READ_AHEAD_SECONDS = 0.6
 
 function breathAt(tempos: readonly MidiTempo[], second: number): number {
   const tempo = tempos.findLast(({ start }) => start < second) ?? tempos[0]

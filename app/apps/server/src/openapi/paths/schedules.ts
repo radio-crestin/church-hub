@@ -867,7 +867,7 @@ export const schedulesPaths = {
       tags: ['Schedules'],
       summary: 'Save when each slide starts in the MIDI music',
       description:
-        'verseTimes: the second each slide (choruses expanded) starts at, rising, for the way the file plays now (repeat-verses). Null finds them in its notes again, or, for a file played once, splits the song evenly. Needs programs.edit',
+        'verseTimes: the second each slide (choruses expanded) starts at, rising, for the way the file plays now (repeat-verses). Null goes back to the ones found in its notes, or, for a file played once that never repeated, splits the song evenly. Needs programs.edit',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {

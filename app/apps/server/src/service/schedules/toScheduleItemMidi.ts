@@ -1,6 +1,7 @@
 import type { ScheduleItemMidi } from './types'
 import { wholeFile } from '../midi-audio'
 import type { MusicTiming } from '../song-music'
+import { timesPlayedOnce } from '../verse-timing'
 
 interface MidiColumns {
   midiFile: string | null
@@ -17,8 +18,10 @@ export function toScheduleItemMidi(
 ): ScheduleItemMidi | null {
   if (!record.midiFile) return null
   const file = { hash: record.midiFile, fileName: record.midiFileName ?? '' }
-  if (record.midiRepeatsVerses && record.midiRepeated) {
-    const repeated = JSON.parse(record.midiRepeated) as MusicTiming
+  const repeated = record.midiRepeated
+    ? (JSON.parse(record.midiRepeated) as MusicTiming)
+    : null
+  if (record.midiRepeatsVerses && repeated) {
     return {
       ...file,
       repeatsVerses: true,
@@ -28,15 +31,24 @@ export function toScheduleItemMidi(
       timesSource: repeated.source,
     }
   }
-  const once = wholeFile(file.hash, record.midiDurationSeconds ?? 0)
-  return {
+  const { parts, seconds } = wholeFile(
+    file.hash,
+    record.midiDurationSeconds ?? 0,
+  )
+  const once = {
     ...file,
     repeatsVerses: false,
-    parts: once.parts,
-    durationSeconds: once.seconds,
-    verseTimes: record.midiVerseTimes
-      ? (JSON.parse(record.midiVerseTimes) as number[])
-      : null,
-    timesSource: record.midiVerseTimes ? 'ear' : 'even',
+    parts,
+    durationSeconds: seconds,
   }
+  if (record.midiVerseTimes) {
+    const byEar = JSON.parse(record.midiVerseTimes) as number[]
+    return { ...once, verseTimes: byEar, timesSource: 'ear' }
+  }
+  // Known from how it repeats, unless that was a guess.
+  if (repeated && repeated.source !== 'even') {
+    const found = timesPlayedOnce(repeated, seconds)
+    return { ...once, verseTimes: found, timesSource: 'found' }
+  }
+  return { ...once, verseTimes: null, timesSource: 'even' }
 }

@@ -263,7 +263,7 @@ export const scheduleSchemas = {
         items: { type: 'number' },
         nullable: true,
         description:
-          'The second each slide (choruses expanded) starts at; null = the song split evenly across its slides',
+          'The second each slide (choruses expanded) starts at; null = the song split evenly across its slides. A slide that shares its start with the next, or starts as the music ends, has no music in a file played once and does not go up',
       },
       timesSource: {
         type: 'string',

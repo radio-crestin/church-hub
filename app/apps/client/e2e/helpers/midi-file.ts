@@ -74,12 +74,15 @@ function midiFile(notes: Note[], name = 'E2E'): Buffer {
   ])
 }
 
-/** A C-major scale up and down, half a second each note, for `seconds`. */
-export function buildMidiFile(seconds: number): Buffer {
+/**
+ * A C-major scale up and down, half a second each note, for `seconds`. As a
+ * `bass`, no melody in it says where the verses are.
+ */
+export function buildMidiFile(seconds: number, { bass = false } = {}): Buffer {
   const scale = [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62]
   return midiFile(
     Array.from({ length: seconds * 2 }, (_, i) => ({
-      pitch: scale[i % scale.length] as number,
+      pitch: (scale[i % scale.length] as number) - (bass ? 24 : 0),
       seconds: 0.5,
     })),
   )

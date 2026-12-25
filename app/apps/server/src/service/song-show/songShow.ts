@@ -18,14 +18,13 @@ import {
 import { getPresentationState } from '../presentation/presentation-state'
 import { endScreenShareSession } from '../screen-share/session'
 import { getMusicTiming, getTimedSlides, type LinkedSong } from '../song-music'
+import { LAST_CHORD_SECONDS } from '../verse-timing'
 
 const logger = createLogger('song-show')
 
 const TICK_MS = 250
 /** A slide goes up this much before its first note: people read, then sing. */
 const LEAD_SECONDS = 0.3
-/** No verse begins on the chord a tune ends with. */
-const LAST_CHORD_SECONDS = 1
 
 const OFF: SongShowState = {
   showing: false,

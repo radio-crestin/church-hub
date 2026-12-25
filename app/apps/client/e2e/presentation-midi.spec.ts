@@ -123,16 +123,14 @@ test.describe('Presentation MIDI music', () => {
       request,
       id,
       itemId,
-      buildMidiFile(MIDI_SECONDS),
+      buildMidiFile(MIDI_SECONDS, { bass: true }),
     )
     expect(upload.ok()).toBeTruthy()
-    const once = await request.put(
-      `/api/schedules/${id}/items/${itemId}/midi/repeat-verses`,
-      { data: { repeat: false } },
-    )
-    expect((await once.json()).data).toMatchObject({
+    const midi = (await upload.json()).data
+    expect(midi).toMatchObject({
       fileName: 'intro.mid',
       durationSeconds: MIDI_SECONDS,
+      repeatsVerses: false,
       verseTimes: null,
     })
 
@@ -255,8 +253,15 @@ test.describe('Presentation MIDI music', () => {
 
     await test.step('each way keeps the times set for it', async () => {
       const once = await put('repeat-verses', { repeat: false })
-      expect(once).toMatchObject({ repeatsVerses: false, verseTimes: null })
+      expect(once).toMatchObject({ repeatsVerses: false, timesSource: 'found' })
       expect(once.durationSeconds).toBeCloseTo(HYMN_SECONDS, 1)
+      // The file has music for one verse and its refrain: no other goes up.
+      const over = once.durationSeconds
+      expect(once.verseTimes).toEqual([
+        0,
+        midi.verseTimes[1],
+        ...[over, over, over, over],
+      ])
       const byEar = [0, 1, 2, 3, 4, 5]
       await put('verse-times', { verseTimes: byEar })
       const repeated = await put('repeat-verses', { repeat: true })
@@ -272,6 +277,9 @@ test.describe('Presentation MIDI music', () => {
         timesSource: 'ear',
       })
       expect(await put('verse-times', { verseTimes: null })).toEqual(midi)
+      await put('repeat-verses', { repeat: false })
+      expect(await put('verse-times', { verseTimes: null })).toEqual(once)
+      await put('repeat-verses', { repeat: true })
     })
 
     await test.step('the run shows every slide on time, also when switched meanwhile', async () => {
@@ -289,9 +297,11 @@ test.describe('Presentation MIDI music', () => {
       }
     })
 
-    await test.step('played once, it is over after one verse', async () => {
+    await test.step('played once, its verse and refrain go up in time, then it is over', async () => {
       await request.post(`/api/schedules/${id}/run`)
       const seen = await watchSteps(request, 6)
+      expect([...seen.keys()]).toEqual([0, 1, 6])
+      expect(Math.abs((seen.get(1) as number) - REFRAIN_AT)).toBeLessThan(1.5)
       expect(seen.get(6)).toBeGreaterThan(HYMN_SECONDS - 1.5)
       expect(seen.get(6)).toBeLessThan(HYMN_SECONDS + 3)
     })

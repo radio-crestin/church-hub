@@ -218,11 +218,7 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
                       onClick={() => setVerseTimes.mutate(null)}
                       data-testid="schedule-item-midi-reset"
                     >
-                      {t(
-                        midi.repeatsVerses
-                          ? 'midi.findTimes'
-                          : 'midi.resetSync',
-                      )}
+                      {t('midi.resetSync')}
                     </button>
                   )}
                 </>
