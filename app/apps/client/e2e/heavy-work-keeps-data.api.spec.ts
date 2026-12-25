@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 import { runOnServerCode } from './helpers/heavy-work/run-on-server-code'
+import { writeProblemMix } from './helpers/problem-mix'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
  * T-400: what heavy jobs (docs/heavy-work.md) must never do to a church's
@@ -176,4 +178,40 @@ test('an upload under way never puts back the address a signed-out device knows'
     await pushChanges(await getCloudIdentity(), [{ type: 'song', uuid: 'a', op: 'delete', baseVersion: 1 }])
     answer((await getCloudIdentity()).readUrl)`)
   expect(readUrl).toBe('http://127.0.0.1/new')
+})
+
+test('what the Mixer saves after a while waits for the heavy job that writes', async () => {
+  const mix = makeTempDir('church-hub-mix-')
+  try {
+    writeProblemMix(mix, 'Mix')
+    const recordings = await runOnServerCode(`
+      const { takeWriteTurn } = await load('db/writeTurns.ts')
+      const { listRecordings } = await load('service/mixing/recordings/listRecordings.ts')
+      const { startImport } = await load('service/mixing/recordings/import/startImport.ts')
+      const { importContext } = await load('service/mixing/recordings/import/importContext.ts')
+      const { deleteRecording } = await load('service/mixing/recordings/deleteRecording.ts')
+      const seen = []
+      const whileAnotherWrites = async (work) => {
+        const endTurn = await takeWriteTurn()
+        const saving = work()
+        await Bun.sleep(2000)
+        seen.push({ meanwhile: listRecordings().length })
+        endTurn()
+        const saved = await saving
+        seen.push({ after: listRecordings().length })
+        return saved
+      }
+      const context = await importContext()
+      const { id } = await whileAnotherWrites(() => startImport(${JSON.stringify(mix)}, {}, context))
+      await whileAnotherWrites(() => deleteRecording(id))
+      answer(seen)`)
+    expect(recordings).toEqual([
+      { meanwhile: 0 },
+      { after: 1 },
+      { meanwhile: 1 },
+      { after: 0 },
+    ])
+  } finally {
+    removeTempDir(mix)
+  }
 })
