@@ -40,6 +40,7 @@ import {
   runCloudSyncCycle,
 } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
 import { onTokenRefused } from '../../../../../server/src/service/sync/cloud/tokenRefused'
+import { hasPendingChanges } from '../../../../../server/src/service/sync/hasPendingChanges'
 import { stopSyncScheduler } from '../../../../../server/src/service/sync/scheduler'
 import { createLogger } from '../../../../../server/src/utils/logger'
 
@@ -157,8 +158,13 @@ async function stop(): Promise<void> {
   post({ type: 'stopped' })
 }
 
-/** Sends what was edited here and not sent yet, in a cycle of its own. */
+/**
+ * Sends what was edited here and not sent yet, in a cycle of its own.
+ * Nothing: it is done at once, even while the church's first copy, which
+ * takes a slow phone a minute, is still coming in.
+ */
 async function sendUnsent(): Promise<void> {
+  if (!hasPendingChanges()) return post({ type: 'sent', done: true })
   const { success } = await runCloudSyncCycle({ waitsItsTurn: true })
   post({ type: 'sent', done: success })
 }
