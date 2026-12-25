@@ -214,6 +214,19 @@ test('a role’s rights count, and its people get that role and no other', async
   expect(rows.has('role:office')).toBe(false)
 })
 
+test('who chats sees who else may chat, by name, and nothing more of their rights', async () => {
+  const other = person('other', ['chat.use', 'songs.edit'])
+  await write(person('chatter', ['chat.use']), other)
+  const seenBy = async (userId: string) =>
+    (await readAll((await addressOf((await join(userId)).token)).readUrl)).rows
+  const chats = await seenBy('chatter')
+  expect(chats.get('user:other')).toMatchObject({ name: 'Name of other', permissions: ['chat.use'] })
+  // The super admin chats too, but is not shown as one.
+  expect(chats.get('user:pastor')).toMatchObject({ permissions: ['chat.use'], isSuperAdmin: 0 })
+  expect(chats.get('user:singer')).toMatchObject({ permissions: [] })
+  expect((await seenBy('singer')).get('user:other')).toMatchObject({ permissions: [] })
+})
+
 test('a right given or taken away makes the device start over, with what it may read now', async () => {
   const { readUrl } = await addressOf((await join('singer')).token)
   const before = await readAll(readUrl)

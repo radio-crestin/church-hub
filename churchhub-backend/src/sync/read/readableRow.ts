@@ -44,14 +44,17 @@ export function mayRead(view: ReadView, type: EntityType, uuid: string): boolean
   return part !== undefined && view.parts.has(part)
 }
 
-/** Another person's account, as anyone in the church sees it: a name on what they made. */
-const nameOnly = (user: Row): Row => ({
+/**
+ * Another person's account, as anyone in the church sees it: a name on what
+ * they made, and on their messages for who chats too.
+ */
+const nameOnly = (user: Row, mayChat: boolean): Row => ({
   uuid: user.uuid,
   name: user.name,
   isActive: user.isActive,
   isSuperAdmin: 0,
   roleUuid: null,
-  permissions: [],
+  permissions: mayChat ? ['chat.use'] : [],
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 })
@@ -60,5 +63,5 @@ const nameOnly = (user: Row): Row => ({
 export function readableRow(view: ReadView, type: EntityType, uuid: string, row: Row): Row | null {
   if (!mayRead(view, type, uuid)) return null
   const own = uuid === view.userId
-  return type === 'user' && !own && !view.parts.has('people') ? nameOnly(row) : row
+  return type === 'user' && !own && !view.parts.has('people') ? nameOnly(row, view.mayChat(uuid)) : row
 }

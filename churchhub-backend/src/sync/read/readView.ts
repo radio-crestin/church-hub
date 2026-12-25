@@ -15,6 +15,7 @@ const PARTS = {
   people: ['users.view', 'users.create', 'users.edit', 'users.delete'],
   screens: ['displays.view'],
   live: ['control_room.view'],
+  chat: ['chat.use'],
 } as const
 
 export type ReadPart = keyof typeof PARTS
@@ -27,6 +28,14 @@ export interface ReadView {
   parts: ReadonlySet<ReadPart>
   /** The whole library, as the church PC keeps it: a super admin's. */
   whole: boolean
+  /** Whether another person may chat: who chats too sees whose message is whose. */
+  mayChat(userId: string): boolean
+}
+
+/** Whether the church's roles and accounts give `userId` the permission now. */
+function holds(access: Access, userId: string, permission: string): boolean {
+  const granted = loadPermissions(access, { isServer: false, userId })
+  return granted === ALL_PERMISSIONS || (granted?.has(permission) ?? false)
 }
 
 /**
@@ -37,11 +46,14 @@ export function readView(access: Access, userId: string | null): ReadView | null
   const granted = loadPermissions(access, { isServer: false, userId })
   if (granted === null) return null
   const whole = granted === ALL_PERMISSIONS
-  const parts = Object.entries(PARTS).filter(
-    ([, permissions]) => whole || permissions.some((permission) => granted.has(permission))
+  const parts = new Set(
+    (Object.keys(PARTS) as ReadPart[]).filter(
+      (part) => whole || PARTS[part].some((permission) => granted.has(permission))
+    )
   )
   const roleId = access.users.find((user) => user.id === userId)?.roleId ?? null
-  return { userId, roleId, whole, parts: new Set(parts.map(([part]) => part as ReadPart)) }
+  const mayChat = (other: string) => parts.has('chat') && holds(access, other, 'chat.use')
+  return { userId, roleId, whole, parts, mayChat }
 }
 
 /**
