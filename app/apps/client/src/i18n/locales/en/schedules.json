@@ -1,4 +1,10 @@
 {
+  "settings": {
+    "sungMarks": {
+      "label": "Show a circle to tick beside each item",
+      "description": "Tick an item once it has been sung or read. What you ticked stays ticked while the circles are hidden."
+    }
+  },
   "title": "Presentations",
   "keyLine": {
     "missing": "No key"
@@ -662,7 +668,9 @@
     "replace": "Replace file",
     "remove": "Remove",
     "sync": "Sync verses",
-    "resetSync": "Space verses evenly",
+    "resetSync": "Undo sync",
+    "timesFound": "Verse times found in the music",
+    "repeatFailed": "Couldn’t change how the music plays. Try again.",
     "synced": "Verses synced to the music",
     "splitEvenly": "Verses spaced evenly across the music",
     "attached": "MIDI file attached",

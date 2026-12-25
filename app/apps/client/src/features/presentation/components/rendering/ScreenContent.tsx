@@ -1,6 +1,7 @@
 import { Book, Megaphone, Music, User } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
+import { MediaStill } from '~/features/background-media/components/MediaStill'
 import { DeckSlideRenderer } from '~/features/slides-deck/components/DeckSlideRenderer'
 import { ChordDiagram } from '~/features/songs/components/ChordDiagram'
 import { AnimatedText } from './AnimatedText'
@@ -12,12 +13,14 @@ import { ScreenShareQr } from './ScreenShareQr'
 import { ScreenVideo } from './ScreenVideo'
 import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
+import { arrangeSongBoxes } from './utils/arrangeSongBoxes'
 import { resolveSongElementConfig } from './utils/resolveSongElementConfig'
 import { scaleTextStyle } from './utils/scaleTextStyle'
 import {
   calculatePixelBounds,
   clampBoundsToScreen,
   getBackgroundCSS,
+  type PixelBounds,
 } from './utils/styleUtils'
 import { withLyricsExit } from './utils/withLyricsExit'
 import type {
@@ -77,6 +80,11 @@ export interface ScreenContentProps {
   /** A video item plays its sound here (a main display, not a preview). */
   videoSound?: boolean
   /**
+   * A full-screen image or video is a small still: a phone's thumbnail of
+   * the screen, where the file would first have to come over whole.
+   */
+  mediaStills?: boolean
+  /**
    * Drawn on a box of other proportions than the screen's (a phone): the
    * slide's text may grow to fill its box there, not only to the screen's
    * scale (`Math.min` of the two), so it is as large as the box allows.
@@ -100,6 +108,7 @@ export function ScreenContent({
   onMainTextEdit,
   textVersion,
   videoSound = false,
+  mediaStills = false,
   fitText = false,
 }: ScreenContentProps) {
   const [activeChord, setActiveChord] = useState<string | null>(null)
@@ -176,6 +185,26 @@ export function ScreenContent({
     height: bounds.height * scaleY,
   })
 
+  // The song's title, on every slide of the song (renderSongTitle)
+  const titleConfig = songConfig?.songTitle
+  const titleText = formatSongTitle(
+    contentData?.songTitle,
+    contentData?.songTitleNumber,
+    titleConfig?.showNumber,
+  )
+
+  const songBoxes =
+    songConfig && hasElement(config, 'mainText')
+      ? arrangeSongBoxes(
+          {
+            words: config.mainText,
+            title: titleConfig?.hidden || !titleText ? undefined : titleConfig,
+            strip: screen.nextSlideConfig,
+          },
+          screen,
+        )
+      : undefined
+
   // Render main text
   const renderMainText = () => {
     if (!hasElement(config, 'mainText')) {
@@ -198,12 +227,9 @@ export function ScreenContent({
     // applySlideStyleOverride.
     const slideFontScale = resolveSlideFontScale(contentData?.styleOverrides)
 
-    const bounds = calculatePixelBounds(
-      mt.constraints,
-      mt.size,
-      canvasWidth,
-      canvasHeight,
-    )
+    const bounds =
+      songBoxes?.words ??
+      calculatePixelBounds(mt.constraints, mt.size, canvasWidth, canvasHeight)
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.mainText
 
@@ -405,16 +431,19 @@ export function ScreenContent({
     layoutElement: ReferenceTextConfig | undefined,
     elementContentKey: string,
     content = contentData?.[name] ?? '',
+    placed?: PixelBounds,
   ) => {
     const element = withLyricsExit(layoutElement, config)
     if (!element || element.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      element.constraints,
-      element.size,
-      canvasWidth,
-      canvasHeight,
-    )
+    const bounds =
+      placed ??
+      calculatePixelBounds(
+        element.constraints,
+        element.size,
+        canvasWidth,
+        canvasHeight,
+      )
     const scaledBounds = scaleBounds(bounds)
 
     return (
@@ -456,19 +485,14 @@ export function ScreenContent({
   // The song's title, set on the `song` layout alone and shown on every slide
   // of the song. Keyed by the title, so it stays put from verse to verse and
   // only changes with the song.
-  const renderSongTitle = () => {
-    const title = formatSongTitle(
-      contentData?.songTitle,
-      contentData?.songTitleNumber,
-      songConfig?.songTitle?.showNumber,
-    )
-    return renderSongElement(
+  const renderSongTitle = () =>
+    renderSongElement(
       'songTitle',
-      songConfig?.songTitle,
-      `songTitle-${title}`,
-      title,
+      titleConfig,
+      `songTitle-${titleText}`,
+      titleText,
+      songBoxes?.title,
     )
-  }
 
   // Render person label
   const renderPersonLabel = () => {
@@ -714,6 +738,7 @@ export function ScreenContent({
     return (
       <div
         key="nextSlide"
+        data-testid="next-slide-strip"
         className="absolute overflow-hidden"
         style={{
           left: scaledBounds.x,
@@ -777,6 +802,14 @@ export function ScreenContent({
     )
   }
 
+  const videoUrl = contentData?.videoUrl
+  const imageUrl = contentData?.imageUrl
+  const galleryMedia = videoUrl
+    ? { kind: 'video' as const, url: videoUrl }
+    : imageUrl
+      ? { kind: 'image' as const, url: imageUrl }
+      : null
+
   return (
     <div
       className="relative"
@@ -796,7 +829,10 @@ export function ScreenContent({
       )}
       {/* First, so the content's text is drawn over it; the screen background
           belongs to the parent and stays below */}
-      {contentData?.videoUrl && (
+      {mediaStills && galleryMedia && isVisible && (
+        <MediaStill {...galleryMedia} fit="contain" testId="screen-still" />
+      )}
+      {!mediaStills && contentData?.videoUrl && (
         <ScreenVideo
           url={contentData.videoUrl}
           loop={contentData.videoLoop === true}
@@ -805,8 +841,8 @@ export function ScreenContent({
         />
       )}
       <ScreenImage
-        url={contentData?.imageUrl}
-        isVisible={isVisible && !!contentData?.imageUrl}
+        url={mediaStills ? undefined : contentData?.imageUrl}
+        isVisible={isVisible && !mediaStills && !!contentData?.imageUrl}
       />
       {renderMainText()}
       {renderContentText()}

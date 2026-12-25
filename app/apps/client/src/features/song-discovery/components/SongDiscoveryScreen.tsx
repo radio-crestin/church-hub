@@ -10,8 +10,8 @@ import { ChangedSongList } from './ChangedSongList'
 import { ChangedSongPanel } from './ChangedSongPanel'
 import { CollectionFilter } from './CollectionFilter'
 import { DiscoveryHeader } from './DiscoveryHeader'
-import { LibraryCatalog } from './LibraryCatalog'
 import { SongChecklist } from './SongChecklist'
+import { SongLibraries } from './SongLibraries'
 import { SourceChecklist } from './SourceChecklist'
 import { StagedSongPanel } from './StagedSongPanel'
 import {
@@ -211,7 +211,7 @@ export function SongDiscoveryScreen({
             errors={errors}
           />
           <AddSourceLink />
-          <LibraryCatalog sources={sources} />
+          <SongLibraries />
           {changed.items.length > 0 && (
             <ChangedSongList
               items={visibleChanged}

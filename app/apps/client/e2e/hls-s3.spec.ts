@@ -74,7 +74,7 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     .getByLabel(/Public bucket address|Adresa publică a bucketului/)
     .fill(`${s3.endpoint}/${BUCKET}`)
   await expect(page.getByTestId('hls-url-preview')).toHaveText(
-    `${s3.endpoint}/${BUCKET}/${PREFIX}/2026-12-13_10-00_ab12cd34/index.m3u8`,
+    `${s3.endpoint}/${BUCKET}/${PREFIX}/2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654/index.m3u8`,
   )
   await storage
     .getByRole('button', { name: /Test connection|Testează conexiunea/ })
@@ -267,6 +267,11 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     const keptTest = await rig.api.post('/api/livestream/hls/test', {
       data: { ...rig.hlsConfig(false), secretAccessKey: '' },
     })
-    expect((await keptTest.json()).data).toEqual({ success: true })
+    expect((await keptTest.json()).data).toEqual({
+      success: true,
+      // The bucket lets the hub's watch pages play from it (T-366).
+      watchPage: 'ready',
+      hubOrigin: 'https://hub.radiocrestin.ro',
+    })
   })
 })

@@ -27,18 +27,23 @@ interface Assembly {
 
 let nextId = 0
 
-export function sendFramed(send: (text: string) => void, message: unknown) {
+/** The data channel messages one message travels as. */
+export function* framed(message: unknown): Generator<string> {
   const text = JSON.stringify(message)
   if (text.length <= PIECE) {
-    send(text)
+    yield text
     return
   }
   const id = ++nextId
   const count = Math.ceil(text.length / PIECE)
   for (let index = 0; index < count; index++) {
     const data = text.slice(index * PIECE, (index + 1) * PIECE)
-    send(JSON.stringify({ piece: id, index, count, data } satisfies Piece))
+    yield JSON.stringify({ piece: id, index, count, data } satisfies Piece)
   }
+}
+
+export function sendFramed(send: (text: string) => void, message: unknown) {
+  for (const text of framed(message)) send(text)
 }
 
 const isWhole = (value: unknown, below: number): value is number =>

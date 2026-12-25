@@ -22,6 +22,7 @@ import { Route as PresentIndexRouteImport } from './routes/present/index'
 import { Route as MusicIndexRouteImport } from './routes/music/index'
 import { Route as MixingIndexRouteImport } from './routes/mixing/index'
 import { Route as LivestreamIndexRouteImport } from './routes/livestream/index'
+import { Route as LivestreamVideosIndexRouteImport } from './routes/livestream-videos/index'
 import { Route as LiveTranslationIndexRouteImport } from './routes/live-translation/index'
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -41,6 +42,7 @@ import { Route as SettingsSharedLinksRouteImport } from './routes/settings/share
 import { Route as SettingsScreensRouteImport } from './routes/settings/screens'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
+import { Route as SettingsPresentationsRouteImport } from './routes/settings/presentations'
 import { Route as SettingsPhonesRouteImport } from './routes/settings/phones'
 import { Route as SettingsMidiRouteImport } from './routes/settings/midi'
 import { Route as SettingsLogsRouteImport } from './routes/settings/logs'
@@ -159,6 +161,11 @@ const LivestreamIndexRoute = LivestreamIndexRouteImport.update({
   path: '/livestream/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LivestreamVideosIndexRoute = LivestreamVideosIndexRouteImport.update({
+  id: '/livestream-videos/',
+  path: '/livestream-videos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LiveTranslationIndexRoute = LiveTranslationIndexRouteImport.update({
   id: '/live-translation/',
   path: '/live-translation/',
@@ -252,6 +259,11 @@ const SettingsProfileRoute = SettingsProfileRouteImport.update({
 const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsPresentationsRoute = SettingsPresentationsRouteImport.update({
+  id: '/presentations',
+  path: '/presentations',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsPhonesRoute = SettingsPhonesRouteImport.update({
@@ -550,6 +562,7 @@ export interface FileRoutesByFullPath {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
+  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -569,6 +582,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
+  '/livestream-videos/': typeof LivestreamVideosIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
   '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
@@ -629,6 +643,7 @@ export interface FileRoutesByTo {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
+  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -648,6 +663,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/gallery': typeof GalleryIndexRoute
   '/live-translation': typeof LiveTranslationIndexRoute
+  '/livestream-videos': typeof LivestreamVideosIndexRoute
   '/livestream': typeof LivestreamIndexRoute
   '/mixing': typeof MixingIndexRoute
   '/music': typeof MusicIndexRoute
@@ -716,6 +732,7 @@ export interface FileRoutesById {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
+  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -735,6 +752,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
+  '/livestream-videos/': typeof LivestreamVideosIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
   '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
@@ -804,6 +822,7 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
+    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -823,6 +842,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
+    | '/livestream-videos/'
     | '/livestream/'
     | '/mixing/'
     | '/music/'
@@ -883,6 +903,7 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
+    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -902,6 +923,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/gallery'
     | '/live-translation'
+    | '/livestream-videos'
     | '/livestream'
     | '/mixing'
     | '/music'
@@ -969,6 +991,7 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
+    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -988,6 +1011,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
+    | '/livestream-videos/'
     | '/livestream/'
     | '/mixing/'
     | '/music/'
@@ -1051,6 +1075,7 @@ export interface RootRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   GalleryIndexRoute: typeof GalleryIndexRoute
   LiveTranslationIndexRoute: typeof LiveTranslationIndexRoute
+  LivestreamVideosIndexRoute: typeof LivestreamVideosIndexRoute
   LivestreamIndexRoute: typeof LivestreamIndexRoute
   MixingIndexRoute: typeof MixingIndexRoute
   MusicIndexRoute: typeof MusicIndexRoute
@@ -1155,6 +1180,13 @@ declare module '@tanstack/react-router' {
       path: '/livestream'
       fullPath: '/livestream/'
       preLoaderRoute: typeof LivestreamIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livestream-videos/': {
+      id: '/livestream-videos/'
+      path: '/livestream-videos'
+      fullPath: '/livestream-videos/'
+      preLoaderRoute: typeof LivestreamVideosIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live-translation/': {
@@ -1288,6 +1320,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/settings/privacy'
       preLoaderRoute: typeof SettingsPrivacyRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/presentations': {
+      id: '/settings/presentations'
+      path: '/presentations'
+      fullPath: '/settings/presentations'
+      preLoaderRoute: typeof SettingsPresentationsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/phones': {
@@ -1791,6 +1830,7 @@ interface SettingsRouteRouteChildren {
   SettingsLogsRoute: typeof SettingsLogsRoute
   SettingsMidiRoute: typeof SettingsMidiRoute
   SettingsPhonesRoute: typeof SettingsPhonesRoute
+  SettingsPresentationsRoute: typeof SettingsPresentationsRoute
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsScreensRoute: typeof SettingsScreensRoute
@@ -1819,6 +1859,7 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsLogsRoute: SettingsLogsRoute,
   SettingsMidiRoute: SettingsMidiRoute,
   SettingsPhonesRoute: SettingsPhonesRoute,
+  SettingsPresentationsRoute: SettingsPresentationsRoute,
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsScreensRoute: SettingsScreensRoute,
@@ -1856,6 +1897,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   GalleryIndexRoute: GalleryIndexRoute,
   LiveTranslationIndexRoute: LiveTranslationIndexRoute,
+  LivestreamVideosIndexRoute: LivestreamVideosIndexRoute,
   LivestreamIndexRoute: LivestreamIndexRoute,
   MixingIndexRoute: MixingIndexRoute,
   MusicIndexRoute: MusicIndexRoute,

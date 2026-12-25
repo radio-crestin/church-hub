@@ -16,6 +16,11 @@ export const songSourceSchemas = {
         enum: ['song-bundle-file', 'song-bundle-folder', 'song-shards'],
       },
       url: { type: 'string', format: 'uri' },
+      songCount: {
+        type: 'integer',
+        description:
+          'How many songs it had when this version was made; what the last check counted is in GET /api/song-sources/updates',
+      },
       homepage: { type: 'string', format: 'uri' },
       license: { type: 'string' },
       terms: {

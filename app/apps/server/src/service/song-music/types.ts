@@ -1,4 +1,5 @@
 import type { AudioFormat } from '../music/types'
+import type { PlayedPart } from '../verse-timing'
 
 /** The song a music file plays, as people see it. */
 export interface LinkedSong {
@@ -41,9 +42,9 @@ export type TimingSource =
 /** When each slide of a file's song shows while it plays. */
 export interface MusicTiming {
   source: TimingSource
-  /** How many times the tune plays; only a MIDI file's can repeat. */
-  repeats: number
-  /** The length of the music with its repeats. */
+  /** What plays of the file, in order; only a MIDI file's tune can repeat. */
+  parts: PlayedPart[]
+  /** The length of the music, all its parts played. */
   seconds: number
   /** The second each slide starts at. */
   times: number[]

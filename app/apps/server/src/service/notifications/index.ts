@@ -2,6 +2,7 @@ export {
   deleteAllNotifications,
   deleteNotification,
   deleteNotificationsOfKind,
+  deleteNotificationsWithPrefix,
   deleteOldNotifications,
 } from './deleteNotifications'
 export { listNotifications } from './listNotifications'

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect } from 'bun:test'
+import { afterEach, beforeEach } from 'bun:test'
 import app from '../../src/index'
 import { createLiveRegistry } from '../../src/live/createLiveRegistry'
 import { createMemoryHub } from '../../src/sharedScreens/createMemoryHub'
@@ -11,6 +11,7 @@ import { readChurch } from '../../src/sync/state/readChurch'
 import type { Bindings } from '../../src/types'
 import { MemoryS3 } from './memoryS3'
 import { memoryKv } from './memoryKv'
+import { readEvents, type StreamEvent } from './readEvents'
 
 /**
  * The /live tests' setting: an in-memory S3 behind `fetch`, the bindings
@@ -127,33 +128,8 @@ export const put = (churchId: string, token: string, state: object, extra: objec
 export const lease = (churchId: string, token: string, method: 'POST' | 'DELETE' = 'POST') =>
   call(`/live/churches/${churchId}/lease`, { method }, token)
 
-export type LiveEvent = { event: string; data: Record<string, unknown> }
+export type LiveEvent = StreamEvent
 
 /** A follower's stream (`query`: e.g. `?mesh=1`): each event as it comes, in order. */
-export async function follow(churchId: string, token: string, query = '') {
-  const response = await call(`/live/churches/${churchId}/stream${query}`, {}, token)
-  expect(response.status).toBe(200)
-  expect(response.headers.get('X-Accel-Buffering')).toBe('no')
-  const reader = response.body!.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  return {
-    async next(): Promise<LiveEvent> {
-      while (true) {
-        const end = buffer.indexOf('\n\n')
-        if (end >= 0) {
-          const block = buffer.slice(0, end)
-          buffer = buffer.slice(end + 2)
-          if (block.startsWith(':')) continue
-          const field = (name: string) =>
-            block.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim() ?? ''
-          return { event: field('event'), data: JSON.parse(field('data')) }
-        }
-        const { value, done } = await reader.read()
-        if (done) throw new Error('the stream ended')
-        buffer += decoder.decode(value)
-      }
-    },
-    cancel: () => reader.cancel(),
-  }
-}
+export const follow = async (churchId: string, token: string, query = '') =>
+  readEvents(await call(`/live/churches/${churchId}/stream${query}`, {}, token))
