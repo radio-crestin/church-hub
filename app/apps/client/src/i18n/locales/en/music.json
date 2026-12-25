@@ -97,7 +97,8 @@
       "most_played": "Most played",
       "least_played": "Least played"
     },
-    "preparing": "Preparing the sound…"
+    "preparing": "Preparing the sound…",
+    "stopping": "Stopping…"
   },
   "bar": {
     "openMusic": "{{title}}, open in Music"
@@ -199,5 +200,19 @@
       "unavailable": "This track’s length can’t be read, so its verses can’t be timed.",
       "failed": "Couldn’t open the verse times. Try again."
     }
+  },
+  "settings": {
+    "title": "Music settings",
+    "menuHint": "Fading out on Stop and the volume.",
+    "searchWords": "music volume sound fade stop pause windows",
+    "stopFade": "Fade out on Stop",
+    "stopFadeHint": "How long the music takes to go quiet after you press Stop. Press Play meanwhile to bring it back.",
+    "atOnce": "At once",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "zeroAfterStop": "Volume to 0 after Stop or Pause",
+    "zeroAfterStopHint": "The music then starts in silence, and you turn it up yourself.",
+    "syncWindows": "Same volume as Windows",
+    "syncWindowsHint": "The music’s volume and the computer’s move together, so everything else it plays gets louder or quieter too."
   }
 }

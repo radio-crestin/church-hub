@@ -100,7 +100,8 @@
       "most_played": "Cele mai des redate",
       "least_played": "Cele mai rar redate"
     },
-    "preparing": "Se pregătește sunetul…"
+    "preparing": "Se pregătește sunetul…",
+    "stopping": "Se oprește…"
   },
   "bar": {
     "openMusic": "{{title}}, deschide în Muzică"
@@ -204,5 +205,20 @@
       "unavailable": "Durata piesei nu poate fi citită, așa că strofele nu pot fi sincronizate.",
       "failed": "Timpii strofelor nu s-au putut deschide. Încearcă din nou."
     }
+  },
+  "settings": {
+    "title": "Setările muzicii",
+    "menuHint": "Oprirea treptată și volumul.",
+    "searchWords": "muzică volum sunet stingere oprire pauză windows",
+    "stopFade": "Oprire treptată",
+    "stopFadeHint": "În cât timp se stinge muzica după ce apeși „Oprește”. Dacă apeși „Redă” între timp, muzica revine.",
+    "atOnce": "Imediat",
+    "seconds_one": "O secundă",
+    "seconds_few": "{{count}} secunde",
+    "seconds_other": "{{count}} de secunde",
+    "zeroAfterStop": "Volumul la 0 după oprire sau pauză",
+    "zeroAfterStopHint": "Muzica pornește apoi fără sunet, iar volumul îl ridici tu.",
+    "syncWindows": "Același volum ca în Windows",
+    "syncWindowsHint": "Volumul muzicii și cel al calculatorului se mișcă împreună, așa că și celelalte sunete ale calculatorului se aud mai tare sau mai încet."
   }
 }

@@ -114,6 +114,12 @@ interface MusicStateMessage {
   payload: ServerPlayerState
 }
 
+/** The music's volume as it moves; the whole state follows once it rests. */
+interface MusicVolumeMessage {
+  type: 'music_volume'
+  payload: { volume: number }
+}
+
 interface SidebarNavigationMessage {
   type: 'sidebar_navigation'
   payload: {
@@ -179,6 +185,7 @@ export type ServerMessageData =
   | ChordVersionsUpdatedMessage
   | SettingsUpdatedMessage
   | MusicStateMessage
+  | MusicVolumeMessage
   | SidebarNavigationMessage
   | ScreenSizesMessage
   | SyncAppliedMessage

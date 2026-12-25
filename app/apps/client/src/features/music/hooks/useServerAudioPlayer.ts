@@ -2,11 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
-import type { QueueOrder, ServerPlayerState } from '../types'
+import type { MusicSettings, QueueOrder, ServerPlayerState } from '../types'
 
 const defaultState: ServerPlayerState = {
   isPlaying: false,
   isPreparing: false,
+  isStopping: false,
   currentTime: 0,
   duration: 0,
   volume: 0,
@@ -14,6 +15,10 @@ const defaultState: ServerPlayerState = {
   queueOrder: 'in_order',
   loop: false,
   startAtZeroVolume: false,
+  stopFadeSeconds: 0,
+  zeroVolumeAfterStop: false,
+  syncSystemVolume: false,
+  canSyncSystemVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
@@ -157,6 +162,13 @@ export function useServerAudioPlayer() {
     [send],
   )
 
+  const setSettings = useCallback(
+    (settings: Partial<MusicSettings>) => {
+      send({ type: 'music_settings', payload: settings })
+    },
+    [send],
+  )
+
   const currentTrack = state?.currentTrack
     ? {
         queueId: String(state.currentTrack.id),
@@ -198,6 +210,7 @@ export function useServerAudioPlayer() {
     setQueueOrder,
     toggleLoop,
     setStartAtZeroVolume,
+    setSettings,
   }
 }
 
