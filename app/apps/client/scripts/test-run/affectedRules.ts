@@ -121,7 +121,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/(server\/(scripts\/(build-)?cantari-crestine|src\/service\/song-sources\/)|client\/src\/features\/song-discovery\/)/,
-    specs: /^cantari-crestine/,
+    specs: /^(cantari-crestine|song-libraries)/,
   },
   {
     files: /^app\/packages\/permissions\//,
