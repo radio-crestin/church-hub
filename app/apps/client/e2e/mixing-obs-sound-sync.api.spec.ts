@@ -37,6 +37,13 @@ const soundSync = async (request: APIRequestContext) =>
   (await mixingTool<{ soundSync: object | null }>(request, 'obs_status'))
     .soundSync
 
+/** One look at OBS's sound, as Church Hub takes every 20 s: which way it follows the card's clock. */
+async function look(request: APIRequestContext): Promise<string | null> {
+  const res = await request.post('/api/mixing/test/obs-sound-look')
+  expect(res.ok(), await res.text()).toBe(true)
+  return (await res.json()).data.card?.run ?? null
+}
+
 async function setOutput(request: APIRequestContext, target: 'obs' | 'none') {
   await mixingTool(request, 'broadcast_output', { target })
   await expect
@@ -120,6 +127,8 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
   }) => {
     const before = offset(MIX)
     await mix.stop(request)
+    await look(request)
+    expect(offset(MIX), 'its delay is not known now').toBe(before)
     await setOutput(request, 'none')
     await setOutput(request, 'obs')
     await expect.poll(() => offset(MIX)).toBe(before)
@@ -166,5 +175,23 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       .get('Live')
       ?.push({ sceneItemId: 901, sourceName: 'New camera', enabled: true })
     expect(await soundSync(request)).toMatchObject({ again: 'newCamera' })
+  })
+
+  test('straight from the mixer: the mixer’s card is listened to, for OBS slips as its clock does', async ({
+    request,
+  }) => {
+    const card = () => look(request)
+    await expect.poll(card, { timeout: 15_000 }).toBe('mix')
+
+    await mixingTool(request, 'obs_sound_set', { source: 'mixer' })
+    // Lined up by the profile, together with the mix.
+    expect(await soundSync(request)).toMatchObject({ name: MIXER })
+    await expect.poll(card, { timeout: 30_000 }).toMatch(/^watch \d+$/)
+
+    await Promise.all([
+      mixingTool(request, 'obs_sound_set', { source: 'church-hub' }),
+      mix.play(request),
+    ])
+    await expect.poll(card, { timeout: 15_000 }).toBe('mix')
   })
 })

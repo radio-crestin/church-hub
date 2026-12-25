@@ -21,8 +21,10 @@ async function hold(sound: HeldSound): Promise<void> {
   if (now?.syncOffsetMs !== sound.setMs) return
   if (sound.delayMs === undefined) return
   const delayMs = await soundDelay(obs, sound.name)
+  // Not known now (OBS doesn't play it): its offset stays, for when it is heard again.
+  if (delayMs === null) return
   if (sound.delayMs === null) {
-    if (delayMs === null || Date.now() - sound.at > SAME_MS) return
+    if (Date.now() - sound.at > SAME_MS) return
     sound.delayMs = await soundDelay(obs, sound.name, sound.at)
     saveSyncState()
   }

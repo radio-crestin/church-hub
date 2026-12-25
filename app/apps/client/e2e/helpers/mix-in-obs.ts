@@ -103,6 +103,12 @@ export async function connectMixAndObs(
     .data
   await connectObs(request, obs)
   return async (then) => {
+    // Whose sound OBS plays is the server's, which other spec files use too.
+    const { setSince } = await mixingTool<{ setSince: number | null }>(
+      then,
+      'obs_sound',
+    )
+    if (setSince !== null) await mixingTool(then, 'obs_sound_put_back')
     await mixingTool(then, 'broadcast_output', { target: 'none' })
     await mixingTool(then, 'broadcast_enable', { enabled: false })
     await then.post('/api/livestream/obs/disconnect')
