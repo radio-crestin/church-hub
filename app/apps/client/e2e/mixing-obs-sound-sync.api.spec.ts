@@ -23,6 +23,10 @@ test.describe.configure({ mode: 'serial' })
 const MIXER = 'Mixer (X32 USB)'
 /** How much later the card's sound comes to the mix than to OBS (hold/estimateMix.ts). */
 const CARD_LATER_MS = 25
+/** How long OBS ran when Church Hub connected, and the slow card's clock: its sound slipped by 36 ms since. */
+const UP_MS = 60 * 60_000
+const SLOW_PPM = -10
+const SLIPPED_MS = -36
 /** The stand-in answers over a socket: its cursor is read a moment late. */
 const NEAR_MS = 15
 
@@ -44,14 +48,15 @@ const soundSync = async (request: APIRequestContext) =>
 
 /**
  * One look at OBS's sound, as Church Hub takes every 20 s: which way it follows the card's clock. `lateMs`: how late the
- * card's sound came, on a computer that stalls.
+ * card's sound came, on a computer that stalls. `cardPpm`: how fast the card's clock is known to run; null: not known.
  */
 async function look(
   request: APIRequestContext,
   lateMs?: number,
+  cardPpm?: number | null,
 ): Promise<string | null> {
   const res = await request.post('/api/mixing/test/obs-sound-look', {
-    data: { lateMs },
+    data: { lateMs, cardPpm },
   })
   expect(res.ok(), await res.text()).toBe(true)
   return (await res.json()).data.card?.run ?? null
@@ -115,9 +120,16 @@ async function setOutput(request: APIRequestContext, target: 'obs' | 'none') {
     .toBe(target === 'obs')
 }
 
+/** How late the mix is in an OBS that plays it `behindMs` behind the feed. */
+async function mixDelay(request: APIRequestContext, behindMs: number) {
+  const latency = (await mixOutput(request))?.latencyMs
+  return (latency?.mixMs ?? 0) + (latency?.queueMs ?? 0) + behindMs
+}
+
 test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
   test.beforeAll(async ({ request }) => {
     obs = await startFakeObsSync()
+    obs.setUpMs(UP_MS)
     disconnect = await connectMixAndObs(request, obs)
     await mixingTool(request, 'broadcast_enable', { enabled: true })
   })
@@ -128,6 +140,53 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await obs.close()
   })
 
+  test('in an OBS that ran for long, what a slow card slipped by is no part of the mix’s offset, nor left out of the mixer’s', async ({
+    request,
+  }) => {
+    const mixer = mixerInput()
+    const at = obs.inputs.indexOf(mixer)
+    const profile = { name: 'An hour later' }
+    /** Lined up as it is in OBS now. */
+    const lineUp = async () => {
+      await mixingTool(request, 'obs_sync_profile_save', profile)
+      await mixingTool(request, 'obs_sync_profile_apply', profile)
+    }
+    mixer.syncOffsetMs = 400
+    await lineUp()
+    await look(request, undefined, SLOW_PPM)
+    await setOutput(request, 'obs')
+    await mix.play(request, 190)
+    await look(request)
+    await expect.poll(() => offset(MIX), { timeout: 15_000 }).not.toBe(0)
+    const mixAt = offset(MIX) ?? 0
+    const later = (await mixDelay(request, 190)) + CARD_LATER_MS
+    expect(Math.abs(mixAt - (400 + SLIPPED_MS - later))).toBeLessThan(NEAR_MS)
+
+    // The other way: the mix is lined up, and the mixer's input never was.
+    await mixingTool(request, 'obs_sync_undo')
+    mixer.syncOffsetMs = 0
+    obs.inputs.splice(at, 1)
+    await lineUp()
+    obs.inputs.splice(at, 0, mixer)
+    await mixingTool(request, 'obs_sound_set', { source: 'mixer' })
+    expect(
+      Math.abs(mixer.syncOffsetMs - (mixAt + later - SLIPPED_MS)),
+    ).toBeLessThan(NEAR_MS)
+
+    // As it was: nothing lined up, the mix out of OBS, the card's clock not known.
+    await Promise.all([
+      mixingTool(request, 'obs_sound_put_back'),
+      mix.play(request),
+    ])
+    await mix.stop(request)
+    await setOutput(request, 'none')
+    await mixingTool(request, 'obs_sync_undo')
+    await mixingTool(request, 'obs_sync_profile_delete', profile)
+    await look(request, undefined, null)
+    obs.setUpMs(0)
+    mixer.muted = false
+  })
+
   test('the mix starts from the offset the mixer’s input had, less what it is later', async ({
     request,
   }) => {
@@ -135,6 +194,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     const mixer = mixerInput()
     mixer.syncOffsetMs = 400
     await setOutput(request, 'obs')
+    obs.requests.splice(0)
     await mix.play(request, 190)
     // The look every 20 s, just as OBS begins to read the mix: one lines it up, once.
     await Promise.all([look(request), look(request)])
@@ -145,8 +205,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
         requestData.inputAudioSyncOffset === 1,
     )
     expect(fromZero).toHaveLength(1)
-    const latency = (await mixOutput(request))?.latencyMs
-    const delay = (latency?.mixMs ?? 0) + (latency?.queueMs ?? 0) + 190
+    const delay = await mixDelay(request, 190)
     // 1 ms is only on the way there: OBS ignores the first change from 0.
     await expect.poll(() => offset(MIX), { timeout: 15_000 }).toBeGreaterThan(1)
     expect(

@@ -32,6 +32,11 @@ let run: { first: Look; latest: Look } | null = null
 /** The card's rate against this computer's clock, in parts per million; null until it was watched long enough once. */
 export const cardRate = () => syncState().cardPpm ?? null
 
+export function setCardRate(ppm: number | undefined): void {
+  syncState().cardPpm = ppm
+  saveSyncState()
+}
+
 /** The count `ms` later (or earlier), with nobody watching the card. */
 export function unwatched(count: CardCount, ms: number): CardCount {
   const rate = cardRate()
@@ -55,8 +60,7 @@ function learn({ first, latest }: { first: Look; latest: Look }): void {
   if (watched < LEARN_MS) return
   const rate = ((latest.aheadMs - first.aheadMs) / watched) * 1e6
   if (Math.abs(rate - (cardRate() ?? Number.POSITIVE_INFINITY)) < 0.5) return
-  syncState().cardPpm = Math.round(rate * 10) / 10
-  saveSyncState()
+  setCardRate(Math.round(rate * 10) / 10)
 }
 
 /** Keeps count of the card's clock; null: nobody watches it now, and its last known rate goes on. */

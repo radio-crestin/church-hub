@@ -360,6 +360,12 @@ export const mixingChangesPaths = {
               description:
                 "How late the mixer's sound card's sound came at worst since the last look, instead of what was measured: a computer that stalled.",
             },
+            cardPpm: {
+              type: 'number',
+              nullable: true,
+              description:
+                "The rate of the card's clock against the computer's, in parts per million, as if it had been learned; null: not known.",
+            },
           },
         }),
       },

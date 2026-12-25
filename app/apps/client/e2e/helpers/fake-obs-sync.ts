@@ -28,6 +28,8 @@ export interface FakeObsSync {
   setMediaCursor: (cursor: () => number | null) => void
   /** Its answer to where it plays is read this much later, as by a Church Hub that is busy starting. */
   setCursorLate: (ms: number) => void
+  /** How long it says it has been running, to a client that connects from now on. */
+  setUpMs: (ms: number) => void
   /** The room's sounds the stream heard, each time they changed: a microphone, the mixer, Church Hub's mix once it plays. */
   heard: { at: number; names: string[] }[]
   /** The computer's sound devices, as OBS offers them to an input. */
@@ -195,6 +197,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
   const heardNow = () => inputs.filter((i) => i.mixer && !i.muted)
   let mediaCursor: () => number | null = () => null
   let cursorLateMs = 0
+  let upMs = 0
   const requests: FakeObsSync['requests'] = []
   const devices: FakeObsSync['devices'] = []
   const isActive = ({ inputName }: FakeInput) =>
@@ -390,6 +393,8 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
           obsWebSocketVersion: '5.6.0',
           rpcVersion: 1,
         }
+      case 'GetStats':
+        return { renderTotalFrames: (upMs / 1000) * FPS }
       case 'GetVideoSettings':
         return {
           baseWidth: 1920,
@@ -719,6 +724,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     },
     setCursorLate: (ms) => {
       cursorLateMs = ms
+    },
+    setUpMs: (ms) => {
+      upMs = ms
     },
     heard,
     devices,

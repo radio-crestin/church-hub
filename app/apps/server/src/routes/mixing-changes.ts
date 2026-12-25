@@ -20,6 +20,7 @@ import {
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
+import { setCardRate } from '../service/mixing/obs/hold/cardClock'
 import { look } from '../service/mixing/obs/hold/watchSounds'
 import { CALM_MS } from '../service/mixing/obs/sound/applyWaiting'
 
@@ -165,7 +166,11 @@ export async function answerMixingChanges(
     }
     case 'POST /api/mixing/test/obs-sound-look': {
       if (!MIXING_TEST_HOOKS) return null
-      const { lateMs } = (await readBody(req)) as { lateMs?: number }
+      const { lateMs, cardPpm } = (await readBody(req)) as {
+        lateMs?: number
+        cardPpm?: number | null
+      }
+      if (cardPpm !== undefined) setCardRate(cardPpm ?? undefined)
       const card = await look({ now: Date.now() + CALM_MS, lateMs })
       return Response.json({ data: { looked: true, card } })
     }

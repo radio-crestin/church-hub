@@ -28,7 +28,11 @@ export async function estimateStraight(
     feedDelay(obs),
   ])
   if (!mix || delayMs === null) return
-  const offsetMs = Math.round(mix.syncOffsetMs + delayMs + CARD_LATER_MS)
+  // An input OBS opened long ago has slipped with the card's clock by now.
+  const slipMs = cardSlip(inputName)
+  const offsetMs = Math.round(
+    mix.syncOffsetMs + delayMs + CARD_LATER_MS - (slipMs ?? 0),
+  )
   await setAudioOffset(obs, inputName, offsetMs)
   mixingLogger.info('OBS sound: the mixer input took its offset from the mix', {
     inputName,
@@ -39,7 +43,7 @@ export async function estimateStraight(
     {
       name: inputName,
       offsetMs,
-      delayMs: cardSlip(inputName),
+      delayMs: slipMs,
       setMs: offsetMs,
       at: Date.now(),
       estimated: true,

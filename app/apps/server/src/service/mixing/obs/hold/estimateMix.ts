@@ -1,4 +1,5 @@
 import { feedDelay } from './feedDelay'
+import { heldOffset } from './heldOffset'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { mixingLogger } from '../../logger'
 import { pickOtherSound } from '../inventory/pickOtherSound'
@@ -19,16 +20,23 @@ export const CARD_LATER_MS = 25
  * the mix gets that offset, less what it is later. Close, not measured: the page asks for the camera test.
  */
 export async function estimateMix(obs: ObsRequester): Promise<void> {
-  if (syncState().sounds?.some(({ name }) => name === OBS_FEED)) return
+  const sounds = syncState().sounds ?? []
+  if (sounds.some(({ name }) => name === OBS_FEED)) return
   const inventory = await readInventory(obs)
   const mix = inventory.audioInputs.find(({ name }) => name === OBS_FEED)
   const straight = mix && pickOtherSound(inventory, mix)
   if (!straight || mix.syncOffsetMs !== 0 || straight.syncOffsetMs === 0) return
   const delayMs = await feedDelay(obs)
   if (delayMs === null) return
+  // Its offset follows the card's clock, which the mix doesn't slip with: where it is with the card on time.
+  const held = sounds.find(({ name }) => name === straight.name)
+  const onTimeMs =
+    held?.setMs === straight.syncOffsetMs
+      ? heldOffset(held, 0)
+      : straight.syncOffsetMs
   const offsetMs = Math.max(
     AUDIO_OFFSET_MIN_MS,
-    Math.round(straight.syncOffsetMs - (delayMs + CARD_LATER_MS)),
+    Math.round(onTimeMs - (delayMs + CARD_LATER_MS)),
   )
   await setAudioOffset(obs, OBS_FEED, offsetMs)
   mixingLogger.info('OBS sound: the mix took its offset from the mixer input', {
