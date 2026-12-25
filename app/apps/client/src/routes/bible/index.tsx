@@ -1397,11 +1397,11 @@ function BiblePage() {
   ])
 
   // Handle hide presentation (Escape) - clears slide but keeps selection
-  const handleHidePresentation = useCallback(async () => {
+  const handleHidePresentation = useCallback(() => {
     // Disable sync until user selects a new verse (prevents race with clearSlide API)
     isBrowsingRef.current = true
     navigation.clearPresentation()
-    await clearSlide.mutateAsync()
+    clearSlide.mutate()
   }, [navigation, clearSlide])
 
   // Handle presenting the searched verse (Enter) - presents the searched verse if not already presented
@@ -1428,7 +1428,12 @@ function BiblePage() {
             replace: true,
           })
         }
-        await presentCursorVerse(verse, searchedIndex)
+        try {
+          await presentCursorVerse(verse, searchedIndex)
+        } catch {
+          // The toast said why; the verse stays selected, to be shown again.
+          navigation.clearPresentation()
+        }
       }
     }
   }, [navigation, verses, presentCursorVerse, urlSelectOnly, navigate])
