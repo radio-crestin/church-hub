@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs'
-import { availableParallelism, loadavg } from 'node:os'
+import { availableParallelism, getPriority, loadavg } from 'node:os'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
@@ -164,15 +164,31 @@ test('slides come first while every heavy job runs at once', async () => {
   await expectSlidesFirst('Every heavy job at once', runEveryJob)
 })
 
+/** How far a process gives way to others: more, further than this test and its server. */
+function priorityOf(pid: number): number {
+  try {
+    return getPriority(pid)
+  } catch {
+    // It ended meanwhile.
+    return Number.POSITIVE_INFINITY
+  }
+}
+
 async function runEveryJob(round: string): Promise<OperatorReport> {
   for (const job of jobs) await job.prepare?.(`${round} ${nameOf(job)}`)
 
   const operator = await startOperator(server, api, shownSong)
   const seen = new Set<string>()
+  let lowest = Number.POSITIVE_INFINITY
   let running = true
   const watch = (async () => {
     while (running) {
-      for (const { job } of await runningJobs(api)) seen.add(job)
+      for (const { job, pid } of await runningJobs(api)) {
+        seen.add(job)
+        if (pid) lowest = Math.min(lowest, priorityOf(pid))
+      }
+      // Asked without a pause, it would be the heaviest work of a small computer.
+      await new Promise((resolve) => setTimeout(resolve, 50))
     }
   })()
   const ends = await Promise.allSettled(
@@ -187,6 +203,9 @@ async function runEveryJob(round: string): Promise<OperatorReport> {
       end.status === 'rejected' ? [`${nameOf(jobs[i]!)}: ${end.reason}`] : [],
     ),
   ).toEqual([])
+  expect(lowest, 'gives way to the server on a busy computer').toBeGreaterThan(
+    getPriority(),
+  )
   for (const job of jobs) {
     if (job.job)
       expect([...seen], 'ran in a process of its own').toContain(job.job)

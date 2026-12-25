@@ -1,8 +1,6 @@
 // First: a job's imports may reach werift (see reflectMetadata.ts).
 import '../../../reflectMetadata'
 
-import os from 'node:os'
-
 import { createWork } from './createWork'
 import { closeDatabase } from '../../../db'
 import { runAsRequest, setRequestActor } from '../../../db/actingUser'
@@ -14,21 +12,11 @@ import type { FromHelper, ToHelper } from '../types'
 
 const tell = (message: FromHelper) => process.send?.(message)
 
-/** The computer's other programs go first, the server with the slides too. */
-function givesWay(): void {
-  try {
-    os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL)
-  } catch {
-    // Not allowed here: the job runs like any other program.
-  }
-}
-
 /**
  * Serves the server that started this process: runs the jobs it sends, one
  * at a time, until it lets go of the channel (or is gone).
  */
 export async function runAsHelper(): Promise<never> {
-  givesWay()
   const { work, answer, startJob } = createWork(tell)
   saveThrough(work.write)
 

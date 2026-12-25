@@ -128,10 +128,13 @@ process.stdin.once('data', () => {
 process.stdout.write('ready\n')
 
 let due = Date.now()
+/** One press at a time, as the app's own buttons: the next goes out once this is answered. */
+let pressed = Promise.resolve()
 for (let count = 0; !stopped; count++) {
   due += EVERY_MS
   await sleep(Math.max(0, due - Date.now()))
-  void press(count, due)
+  const pressedAt = due
+  pressed = pressed.then(() => press(count, pressedAt))
   if (count % 2 === 0) {
     void timed(report.reads, due, ask('GET', '/api/songs/search?q=lumina'))
   } else {
@@ -145,6 +148,7 @@ for (let count = 0; !stopped; count++) {
 }
 
 const deadline = Date.now() + LAST_ANSWERS_MS
+await Promise.race([pressed, sleep(LAST_ANSWERS_MS)])
 while (Date.now() < deadline && (unanswered > 0 || toShow.length > 0)) {
   await sleep(20)
 }
