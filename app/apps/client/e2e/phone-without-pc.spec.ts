@@ -8,7 +8,9 @@ import {
 } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { followSignIn } from './helpers/follow-sign-in'
 import { mintDevice } from './helpers/mint-device'
 import { openPhoneApp, tapAppLink } from './helpers/paired-phone'
 import { SyncService } from './helpers/sync-service'
@@ -32,6 +34,7 @@ test.use({
 
 const HUB = 'https://hub.radiocrestin.ro'
 const s3 = new FakeS3()
+const google = new FakeGoogle()
 const service = new SyncService()
 /** The church computer: a server of its own, so the spec can turn it off. */
 const pc = new ExtraServer()
@@ -60,6 +63,8 @@ const BIBLE = {
 
 /** Whether the phone's internet is cut: nothing of the hub or the computer answers. */
 let isOffline = false
+/** Cut once the invite is accepted: before the church's data came. */
+let isCutAfterInvite = false
 
 /**
  * The hub's backend, answered by the test's sync service (its relay too),
@@ -71,7 +76,9 @@ let isOffline = false
 async function hubIsTheService(phone: BrowserContext) {
   const answer = async (route: Route) => {
     const { pathname, search } = new URL(route.request().url())
-    if (isOffline || pathname.endsWith('/stream')) {
+    const isCut =
+      isOffline || (isCutAfterInvite && pathname.includes('/sync/read/'))
+    if (isCut || pathname.endsWith('/stream')) {
       return route.abort('internetdisconnected')
     }
     const response = await route.fetch({
@@ -160,16 +167,37 @@ test.describe
     test.beforeAll(async () => {
       test.setTimeout(300_000)
       await s3.start()
-      await service.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
+      await google.start()
+      google.account = {
+        sub: 'google-phone-owner',
+        email: 'phone.owner@example.com',
+      }
+      await service.start(s3.endpoint, {
+        ...google.serviceEnv,
+        SYNC_COMPACT_AFTER: '100000',
+      })
       await pc.start(pcEnv)
       const api = await pc.adminRequest()
       expect(
         (await api.put('/api/remote-access', { data: { enabled: true } })).ok(),
       ).toBe(true)
-      const connected = await api.post('/api/sync/cloud', {
-        data: { serviceUrl: service.url, name: CHURCH },
+      // The church's owner connects it, and names it.
+      const signIn = await api.post('/api/sync/cloud/owner/sign-in', {
+        data: {
+          intent: 'connect',
+          profile: { name: CHURCH, city: 'Cluj-Napoca', country: 'RO' },
+        },
       })
-      expect(connected.status()).toBe(200)
+      expect(signIn.status()).toBe(200)
+      await followSignIn((await signIn.json()).data.authUrl)
+      await expect
+        .poll(
+          async () =>
+            (await (await api.get('/api/sync/status')).json()).data.cloud
+              ?.profile?.name,
+          { timeout: 60_000 },
+        )
+        .toBe(CHURCH)
       const song = await api.post('/api/songs', {
         data: {
           title: SONG,
@@ -222,6 +250,7 @@ test.describe
         await pc.dispose()
       } finally {
         await service.dispose()
+        await google.stop()
         await s3.stop()
       }
     })
@@ -239,11 +268,31 @@ test.describe
         USAGE_DATA_ANSWER_KEY,
       )
       await app.reload()
-      await tapAppLink(app, invite)
+
+      await test.step('no internet: it says so, and what to press', async () => {
+        isOffline = true
+        await tapAppLink(app, invite)
+        await expect(app.getByTestId('session-notice')).toHaveAttribute(
+          'data-notice',
+          'joinFailed.offline',
+          { timeout: 15_000 },
+        )
+      })
+      await test.step('cut in the middle of joining: it says so again', async () => {
+        isOffline = false
+        isCutAfterInvite = true
+        await app.getByTestId('session-notice').getByRole('button').click()
+        const retry = app.locator('#loading-retry')
+        await expect(retry).toBeVisible({ timeout: 30_000 })
+        await expectNoInternalAddress(app)
+        isCutAfterInvite = false
+        await retry.click()
+      })
 
       await expectRuntime(app, 'browser')
+      // Its whole library comes first: a minute on two cores, more on a busy machine.
       await expect
-        .poll(() => findSong(app, SONG), { timeout: 120_000 })
+        .poll(() => findSong(app, SONG), { timeout: 240_000 })
         .toBeTruthy()
       const me = await pageApi(app, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'E2E Singer' })
@@ -266,8 +315,16 @@ test.describe
         await expectNoInternalAddress(app)
         await app.keyboard.press('Escape')
       })
-      await test.step('Settings names the church, not an address', async () => {
-        await app.goto('/settings/connection')
+      await test.step('the account’s menu names the church, not an address, and offers nobody else’s account', async () => {
+        await app.getByTestId('phone-menu-button').first().click()
+        await app.getByRole('button', { name: /^(Account|Cont)$/ }).click()
+        const menu = app.getByRole('menu')
+        await expect(menu).toContainText(CHURCH)
+        await expect(menu).toContainText('E2E Singer')
+        // Its own copy knows the others' names (chat), asked for after the menu did.
+        const others = await pageApi(app, 'GET', '/api/auth/local-users')
+        expect(others.json?.data).not.toHaveLength(1)
+        await expect(menu).not.toContainText(/Switch user|Schimbă utilizatorul/)
         await expectNoInternalAddress(app)
       })
     })

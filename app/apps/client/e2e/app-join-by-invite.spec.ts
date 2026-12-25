@@ -45,10 +45,17 @@ async function createUser(
   return { id: data.user.id as number, token: data.token as string }
 }
 
-/** The hub's backend, answered by the test's sync service (its relay too). */
+/**
+ * The hub's backend, answered by the test's sync service (its relay too),
+ * but for its live stream: it never ends, which a routed answer can't pass
+ * on, and the phone looks for changes by itself without one.
+ */
 async function hubIsTheService(app: Page) {
   await app.context().route(`${HUB}/api/**`, async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/stream')) {
+      return route.abort('internetdisconnected')
+    }
     const response = await route.fetch({
       url: `${service.url}${url.pathname.replace(/^\/api/, '')}${url.search}`,
     })
@@ -86,6 +93,19 @@ async function pasteOnConnectScreen(app: Page, link: string) {
   await app.getByTestId('phone-start-connect').click()
   await app.locator('#api-url').fill(link)
   await app.getByRole('button', { name: 'Test connection' }).click()
+}
+
+/** The app runs on the church computer (a slow one: on its own copy first). */
+async function expectOnChurchPc(app: Page) {
+  await expect
+    .poll(
+      () =>
+        app
+          .evaluate(() => document.documentElement.dataset.appRuntime)
+          .catch(() => null),
+      { timeout: 60_000 },
+    )
+    .toBe('churchPc')
 }
 
 /** Who the app is signed in as on the computer it reaches. */
@@ -202,6 +222,7 @@ test.describe
             timeout: 60_000,
           })
           .toBe(inviteeName)
+        await expectOnChurchPc(app)
         expect(new URL(app.url()).hash).toBe('')
         await expect(app.getByTestId('phone-start')).toBeHidden()
 
@@ -231,10 +252,55 @@ test.describe
             timeout: 60_000,
           })
           .toBe(inviteeName)
+        await expectOnChurchPc(app)
         expect(new URL(app.url()).hash).toBe('')
         await expect(app.getByTestId('phone-start')).toBeHidden()
         await phone.close()
       })
+    })
+
+    test('a church that isn’t in the cloud, its computer off: the phone says it works only with the computer on, and opens by itself once it is', async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      await hubIsTheService(app)
+      let isPcOn = false
+      // The computer named another relay (the service's own address): at no
+      // start does the phone ask any but Church Hub's.
+      const relays = new Set<string>()
+      app.on('request', (sent) => {
+        const { origin, pathname } = new URL(sent.url())
+        if (pathname.includes('/signal/')) relays.add(origin)
+      })
+      // The relay hears nothing of the computer; the cloud has no library of it.
+      await phone.route(/\/signal\/[^/]+\/check$/, (route) =>
+        isPcOn ? route.fallback() : route.fulfill({ json: { active: false } }),
+      )
+      await phone.route('**/head.json', (route) =>
+        route.fulfill({ status: 404, body: '' }),
+      )
+
+      await tapAppLink(app, invite)
+      await expect(app.locator('#loading-message')).toHaveText(
+        'This church works only with its computer on',
+        { timeout: 15_000 },
+      )
+      await expect(app.locator('#loading-hint')).toContainText(
+        'Turn on the church computer',
+      )
+
+      await expect(app.locator('#loading-retry')).toBeVisible()
+
+      isPcOn = true
+      await expect
+        .poll(() => signedInAs(app, 'http://church-pc.invalid'), {
+          timeout: 60_000,
+        })
+        .toBe(inviteeName)
+      await expectOnChurchPc(app)
+      expect([...relays]).toEqual([HUB])
+      await phone.close()
     })
 
     test('signing out on the phone leaves the computer: it starts over on the Connect screen and doesn’t sign itself back in', async ({
