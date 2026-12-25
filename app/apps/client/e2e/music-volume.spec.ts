@@ -168,7 +168,7 @@ test('Stop fades out for as long as the settings say; Play brings the music back
   stopAudio = await startFakeAudioServer(AUDIO_PORT)
   const settings = await open(browser, '/settings/music')
   await settings.getByTestId('music-stop-fade').click()
-  await settings.getByRole('option', { name: '5 seconds' }).click()
+  await settings.getByRole('option', { name: '5 seconds', exact: true }).click()
 
   const page = await open(browser, '/music')
   await startPlaying(page)
