@@ -245,7 +245,22 @@ test('on an iPhone the room for the keyboard is there from the tap, as tall as i
     return box.y + box.height
   }
 
+  // iOS slides the page to where the field is as it gets the focus: above the
+  // page, it has nothing to slide to. The field is back in its place at once.
+  const bottomAtFocus = page.evaluate(
+    () =>
+      new Promise<number>((resolve) =>
+        window.addEventListener(
+          'focusin',
+          (event) =>
+            resolve((event.target as Element).getBoundingClientRect().bottom),
+          { once: true },
+        ),
+      ),
+  )
   await input.tap()
+  expect(await bottomAtFocus).toBeLessThan(0)
+  await expect(input).toBeInViewport({ ratio: 1 })
   // The first time a guess: about half the screen.
   expect(await boxBottom()).toBeLessThan(PHONE.height * 0.6)
   await shrink(page, KEYBOARD_PX, true)

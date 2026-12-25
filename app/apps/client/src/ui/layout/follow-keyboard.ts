@@ -85,6 +85,13 @@ export function followKeyboard(): () => void {
     scrolled = window.setTimeout(unscroll, SCROLL_REST_MS)
   }
 
+  // A field with more lines than there is room for marks the one typed on.
+  const showField = () => {
+    const field = document.activeElement
+    const line = field?.parentElement?.querySelector('[data-caret]')
+    ;(line ?? field)?.scrollIntoView({ block: 'nearest' })
+  }
+
   const update = () => {
     const height = ruler.offsetHeight
     if (window.innerWidth !== fullWidth || height > fullHeight) {
@@ -108,9 +115,7 @@ export function followKeyboard(): () => void {
       root.style.setProperty('--bottom-inset', '0px')
       stopWaiting()
       unscroll()
-      requestAnimationFrame(() =>
-        document.activeElement?.scrollIntoView({ block: 'nearest' }),
-      )
+      requestAnimationFrame(showField)
     } else {
       root.style.removeProperty('--bottom-inset')
     }
@@ -121,15 +126,15 @@ export function followKeyboard(): () => void {
     touched = event.target as Node
   }
 
-  // Right before the tap gives a field the focus: iOS then slides the page to
-  // put it in the middle, in view or not, unless it is focused like this. The
-  // tap goes on, and puts the caret where the finger was.
-  const onPress = (event: Event) => {
+  // iOS slides the page to put a tapped field in the middle, in view or not,
+  // by where the field is right now, once it has the focus. Above the page
+  // until the next frame, too short to see, it leaves nothing to slide to.
+  const onFocus = (event: Event) => {
     const field = event.target
-    if (!touch.matches || field === document.activeElement) return
-    if (field instanceof HTMLElement && raisesKeyboard(field)) {
-      field.focus({ preventScroll: true })
-    }
+    if (!touch.matches || !(field instanceof HTMLElement)) return
+    if (!raisesKeyboard(field) || !field.contains(touched)) return
+    field.style.translate = '0 -100vh'
+    requestAnimationFrame(() => field.style.removeProperty('translate'))
   }
 
   // A tap on a field: its first one, which moves the focus there (iOS looks
@@ -159,7 +164,7 @@ export function followKeyboard(): () => void {
   viewport.addEventListener('resize', update)
   window.addEventListener('scroll', onScroll)
   document.addEventListener('pointerdown', onTouch, true)
-  document.addEventListener('mousedown', onPress, true)
+  document.addEventListener('focusin', onFocus)
   document.addEventListener('focusin', onTap)
   document.addEventListener('click', onTap)
   document.addEventListener('focusout', giveUp)
@@ -168,7 +173,7 @@ export function followKeyboard(): () => void {
     window.removeEventListener('scroll', onScroll)
     window.clearTimeout(scrolled)
     document.removeEventListener('pointerdown', onTouch, true)
-    document.removeEventListener('mousedown', onPress, true)
+    document.removeEventListener('focusin', onFocus)
     document.removeEventListener('focusin', onTap)
     document.removeEventListener('click', onTap)
     document.removeEventListener('focusout', giveUp)
