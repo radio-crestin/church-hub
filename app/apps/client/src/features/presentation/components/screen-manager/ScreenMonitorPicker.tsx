@@ -103,7 +103,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
           {t('presentation:screens.monitor.description')}
         </p>
       </div>
-      <div className="flex items-center gap-1 @md:w-80 @md:shrink-0">
+      <div className="flex flex-wrap items-center gap-1 @md:w-80 @md:shrink-0">
         <Select
           options={
             options.some((option) => option.value === value)
@@ -123,7 +123,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
           testId="screen-monitor-picker"
           disabled={upsertScreen.isPending}
           aria-labelledby={labelId}
-          className="min-w-0 flex-1"
+          className="min-w-44 flex-1"
         />
         <Button
           variant="ghost"
