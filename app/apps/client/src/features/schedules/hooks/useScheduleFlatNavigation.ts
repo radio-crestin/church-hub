@@ -146,6 +146,7 @@ export function useScheduleFlatNavigation({
   // query is shared, so this is cheap).
   const { data: schedule, isLoading } = useSchedule(scheduleId ?? undefined)
   const loop = schedule?.automation.loop ?? false
+  const isKnown = !!schedule
 
   const items = useMemo(
     () => itemsOverride ?? schedule?.items ?? [],
@@ -536,7 +537,10 @@ export function useScheduleFlatNavigation({
     [readNavigationFlatIndex, presentFlatIndex, takeSelectedFlatIndex],
   )
 
-  const goNext = useCallback(() => {
+  const goNext = useCallback(async () => {
+    // Until its steps are known, a program's live step looks like its last one,
+    // whose Next hides the projection.
+    if (!isKnown) return
     // Whether this press starts the program: nothing of it is on the projector.
     const startsProgram = navigationFlatIndex < 0
     return enqueueProgramNavigation(async () => {
@@ -567,6 +571,7 @@ export function useScheduleFlatNavigation({
   }, [
     clearTemporary,
     flatItems.length,
+    isKnown,
     loop,
     navigationFlatIndex,
     presentFlatIndex,
