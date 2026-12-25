@@ -5,13 +5,17 @@ import {
   test,
 } from '@playwright/test'
 
-import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import {
+  type FakeObsSync,
+  PATTERN,
+  startFakeObsSync,
+} from './helpers/fake-obs-sync'
 
 /**
  * OBS camera sync (CH-296) end to end against a stand-in OBS whose cameras
- * are 120, 80 and 210 ms late and whose recordings are real clips: the
+ * are 120, 100 and 210 ms late and whose recordings are real clips: the
  * tools run on Livestream's one OBS connection, the test measures each
- * camera within a frame, apply lines them up (a second test reads 0),
+ * camera within a third of a frame, apply lines them up (a second test reads 0),
  * undo puts OBS back, profiles save and apply, and only mixing.control may
  * change anything. The phone's flash page is served by Church Hub itself.
  *
@@ -22,6 +26,8 @@ const SYNC_SCENE = 'Church Hub sync test'
 const SYNC_FILTER = 'Church Hub sync delay'
 /** One frame at the stand-in's 30 fps. */
 const FRAME_MS = 34
+/** How near a camera is measured: the flashes fall all over a frame, so nearer than one. */
+const NEAR_MS = 11
 
 let obs: FakeObsSync
 let savedObsConfig: { host: string; port: number }
@@ -95,7 +101,9 @@ async function measure(request: APIRequestContext, start: object = {}) {
     { event: 'ready' },
   )
   expect(ready.go).toBe(true)
-  expect(ready.pattern.offsetsMs).toHaveLength(8)
+  expect(ready.pattern.offsetsMs, 'the stand-in flashes them').toEqual(
+    PATTERN.offsetsMs,
+  )
   await call(request, 'obs_sync_signal', { event: 'done' })
   return ended(request)
 }
@@ -281,16 +289,19 @@ test.describe('OBS camera sync', () => {
     expect(again.status()).toBe(409)
     await call(request, 'obs_sync_cancel')
 
+    // Two frames from its place, as OBS may leave a sound whose offset is 0: it is measured where it belongs.
+    input('Mixer (X32 USB)').playsAtMs = 2 * FRAME_MS
     const run = await measure(request)
+    expect(input('Mixer (X32 USB)').syncOffsetMs).toBe(0)
     expect(run.status, run.error).toBe('measured')
     expect(Math.abs(delayOf(run.results, 'Stage wide') - 120)).toBeLessThan(
-      FRAME_MS,
+      NEAR_MS,
     )
-    expect(Math.abs(delayOf(run.results, 'Close-up') - 80)).toBeLessThan(
-      FRAME_MS,
+    expect(Math.abs(delayOf(run.results, 'Close-up') - 100)).toBeLessThan(
+      NEAR_MS,
     )
     expect(Math.abs(delayOf(run.results, 'Phone (NDI)') - 210)).toBeLessThan(
-      FRAME_MS,
+      NEAR_MS,
     )
     expect(run.summary[0]).toMatch(/picture \d+(\.\d)? ms after the sound/)
     // OBS is as it was.
@@ -316,7 +327,7 @@ test.describe('OBS camera sync', () => {
     expect(Math.abs(offset - 210)).toBeLessThan(FRAME_MS)
     expect(ownDelay('Phone (NDI)')).toBe(0)
     expect(Math.abs(ownDelay('Stage wide') - 90)).toBeLessThan(FRAME_MS * 2)
-    expect(Math.abs(ownDelay('Close-up') - 130)).toBeLessThan(FRAME_MS * 2)
+    expect(Math.abs(ownDelay('Close-up') - 110)).toBeLessThan(FRAME_MS * 2)
 
     const second = await measure(request)
     expect(second.status, second.error).toBe('measured')
@@ -518,7 +529,7 @@ test.describe('OBS camera sync', () => {
       const state = await (await phone.get(`${started.page.path}state`)).json()
       expect(state.status).toBe('measured')
       expect(state.cameras[0].name).toBe('Close-up')
-      expect(Math.abs(state.cameras[0].delayMs - 80)).toBeLessThan(FRAME_MS)
+      expect(Math.abs(state.cameras[0].delayMs - 100)).toBeLessThan(FRAME_MS)
 
       const wrong = await phone.get('/obs-sync/not-the-token-at-all/')
       expect(wrong.status()).toBe(404)

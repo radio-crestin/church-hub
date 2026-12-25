@@ -71,11 +71,11 @@ interface FakeSceneItem {
 }
 
 /** The pattern the server plays (service/mixing/obs/sync/syncPattern.ts). */
-const PATTERN = {
+export const PATTERN = {
   beepHz: 1000,
   beepMs: 50,
   flashMs: 100,
-  offsetsMs: [0, 1000, 2100, 3000, 4200, 5100, 6000, 7300],
+  offsetsMs: [0, 1035, 2127, 3025, 4217, 5105, 6014, 7320],
   countdownMs: 3000,
 }
 /** From the first round's start to the second one's, when the test has a second sound. */
@@ -136,11 +136,11 @@ const sound = (
   mixer,
 })
 
-/** Two cameras 120 and 80 ms late, an NDI feed 210 ms late, the mixer's USB audio, a mic and the desktop audio. */
+/** Two cameras 120 and 100 ms late, an NDI feed 210 ms late, the mixer's USB audio, a mic and the desktop audio. */
 function demoInputs(): FakeInput[] {
   return [
     camera('Stage wide', 'av_capture_input_v2', 120),
-    camera('Close-up', 'av_capture_input_v2', 80),
+    camera('Close-up', 'av_capture_input_v2', 100),
     camera('Phone (NDI)', 'ndi_source', 210),
     sound(
       'Mixer (X32 USB)',

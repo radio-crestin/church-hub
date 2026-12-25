@@ -51,7 +51,8 @@ Nothing tells the flash screen when a beep played into a console channel leaves 
 
 ## Accuracy
 
-- The median of the pairs is within a frame of the truth on the e2e stand-in's clips (cameras 120, 80 and 210 ms late at 30 fps).
+- A camera shows a flash up to a frame late. The flashes fall all over a frame (`syncPattern.ts`), so their median is within 6 ms of the truth at 24 to 60 frames a second, and their spread (the ± beside a result) is about a third of a frame even with a perfect camera. The e2e stand-in's clips hold it to a third of a frame (cameras 120, 100 and 210 ms late at 30 fps).
+- Just before it records, the test has OBS put each sound where its offset says (`retakeOffset.ts`): a busy computer can leave it a block (21 ms) from there.
 - What the test can't see: the flash screen's own display latency against its speaker (about a frame on phones; the page aims each flash at the frame that shows it), the speaker-to-mic distance (2.9 ms per metre: `micDistanceM`), and a TV or projector on the camera's way.
 - Cameras that auto-expose may need a moment to settle; the countdown gives them 3 s.
 
