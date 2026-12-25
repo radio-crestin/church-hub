@@ -23,7 +23,7 @@ export function useLeadsScreen(screenId: number): boolean {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
       const own = getCurrentWindow().label
       const labels = await windowLabelsOf(screenId)
-      if (!isGone) setLeads(!labels.includes(own) || labels[0] === own)
+      if (!isGone) setLeads(!!labels || !!own)
     }
     const onChange = () => {
       check().catch((error) => {

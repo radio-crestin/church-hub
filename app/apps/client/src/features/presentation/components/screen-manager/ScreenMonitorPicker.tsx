@@ -82,7 +82,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
   const handleTick = async (value: string) => {
     const isAdded = value !== AUTO && !chosen.includes(value)
     const monitorNames = isAdded
-      ? [...chosen, value]
+      ? [value]
       : chosen.filter((name) => value !== AUTO && name !== value)
     setChosen(monitorNames)
     // The number on the wall shows which monitor was just ticked.

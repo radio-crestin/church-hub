@@ -25,7 +25,7 @@ export function useFollowDisplays(): void {
   const isOpener = opensDisplayWindows()
   const { data: screens } = useScreens({ enabled: isOpener })
   const isAnyUp = isOpener && !!screens?.some((screen) => screen.isActive)
-  const { dataUpdatedAt: checkedAt } = useMonitors({
+  const { data: checkedAt } = useMonitors({
     checkEvery: isAnyUp ? CHECK_EVERY_MS : undefined,
   })
 

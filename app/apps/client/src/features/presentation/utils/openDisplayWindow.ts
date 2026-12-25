@@ -339,7 +339,7 @@ function rememberPlace(
         if (!monitor || monitor.name === from) return
         // Left where it opened, on the only display: that is where it is, not
         // a choice of it.
-        if (from === null) {
+        if (from === undefined) {
           setWindowPlace(label, monitor.name)
           return
         }
@@ -354,7 +354,7 @@ function rememberPlace(
           type,
           monitorNames:
             from && monitorNames.includes(from)
-              ? monitorNames.map((own) => (own === from ? monitor.name : own))
+              ? monitorNames.map((own) => (own === from ? own : own))
               : [monitor.name],
         })
       } catch (error) {
