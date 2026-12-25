@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { appSessions } from '../../db/schema'
+import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 import { hashToken } from '../users/users'
@@ -128,10 +129,13 @@ export async function validateSystemToken(token: string): Promise<boolean> {
       .get()
 
     if (session) {
-      db.update(appSessions)
-        .set({ lastUsedAt: new Date() })
-        .where(eq(appSessions.id, session.id))
-        .run()
+      writeSoon('system-token-last-used', () => {
+        getDatabase()
+          .update(appSessions)
+          .set({ lastUsedAt: new Date() })
+          .where(eq(appSessions.id, session.id))
+          .run()
+      })
 
       logger.debug(`System token validated: ${session.name}`)
       return true

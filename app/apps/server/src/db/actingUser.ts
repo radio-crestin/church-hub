@@ -21,6 +21,10 @@ export function setRequestActor(userUuid: string | null): void {
   if (actor) actor.userUuid = userUuid
 }
 
+/** Who the current request acts for, if anyone. */
+export const getRequestActor = (): string | null =>
+  requestActor.getStore()?.userUuid ?? null
+
 const EXECUTORS = ['run', 'all', 'get', 'values'] as const
 
 /** Statements that can change a row, and so fire the triggers. */
@@ -41,7 +45,7 @@ export function stampActingUser(db: Database): void {
   const commit = db.prepare('COMMIT')
   const rollback = db.prepare('ROLLBACK')
   const stamped = <T>(execute: () => T): T => {
-    const actor = requestActor.getStore()?.userUuid ?? null
+    const actor = getRequestActor()
     if (db.inTransaction) {
       setActor.run(actor)
       return execute()
