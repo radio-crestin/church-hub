@@ -1,4 +1,5 @@
-import { ListMusic, VolumeX } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { ListMusic, Settings, VolumeX } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -46,6 +47,7 @@ export function MusicPage() {
   const { t } = useTranslation('music')
   const { t: tCommon } = useTranslation('common')
   const player = useServerAudioPlayer()
+  const navigate = useNavigate()
   const isLargeScreen = useMediaQuery('(min-width: 1024px)')
   const [view, setView] = useState<LibraryView>({ kind: 'all' })
   const [phoneTab, setPhoneTab] = useState('tracks')
@@ -175,6 +177,14 @@ export function MusicPage() {
       player.setStartAtZeroVolume(!player.state.startAtZeroVolume),
     testId: 'music-start-at-zero-volume',
   }
+  const settingsAction = {
+    id: 'settings',
+    label: t('settings.title'),
+    description: t('settings.menuHint'),
+    icon: <Settings className="h-4 w-4" strokeWidth={1.5} />,
+    onSelect: () => navigate({ to: '/settings/music' }),
+    testId: 'music-open-settings',
+  }
 
   return (
     <Page>
@@ -197,8 +207,8 @@ export function MusicPage() {
             <ActionMenu
               items={
                 isLargeScreen
-                  ? [startAtZeroVolumeAction, editLayoutAction]
-                  : [startAtZeroVolumeAction]
+                  ? [startAtZeroVolumeAction, settingsAction, editLayoutAction]
+                  : [startAtZeroVolumeAction, settingsAction]
               }
               label={tCommon('actionsMenu.trigger')}
               testId="music-actions-menu"

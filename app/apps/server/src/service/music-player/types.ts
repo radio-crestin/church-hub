@@ -25,8 +25,23 @@ export interface QueueItemSummary {
   song: LinkedSong | null
 }
 
-export interface MusicPlayerState {
+/** The longest fade Stop can be given (Settings > Music). */
+export const MAX_STOP_FADE_SECONDS = 15
+
+/** Settings > Music. */
+export interface MusicSettings {
+  /** How long Stop fades the music out; 0 stops it at once. */
+  stopFadeSeconds: number
+  /** The volume goes to 0 after Stop or Pause is pressed. */
+  zeroVolumeAfterStop: boolean
+  /** The music's volume and the computer's own (Windows) are one. */
+  syncSystemVolume: boolean
+}
+
+export interface MusicPlayerState extends MusicSettings {
   isPlaying: boolean
+  /** Stopped, and fading out: Play brings it back, Stop ends it at once. */
+  isStopping: boolean
   /** The current track is a MIDI file whose audio is being made. */
   isPreparing: boolean
   currentTime: number
@@ -40,6 +55,8 @@ export interface MusicPlayerState {
   repeatVerses: boolean
   /** The volume starts at 0 when Church Hub starts, not at the last one set. */
   startAtZeroVolume: boolean
+  /** Whether this computer's own volume can be followed. */
+  canSyncSystemVolume: boolean
   currentIndex: number
   queueLength: number
   currentTrack: CurrentTrack | null
@@ -85,7 +102,8 @@ export interface NowPlayingItem {
 export type MusicPlayerCommand =
   | { type: 'play' }
   | { type: 'pause' }
-  | { type: 'stop' }
+  /** Fades out first, unless `atOnce`; `pressed` by a person, not by a program. */
+  | { type: 'stop'; atOnce?: boolean; pressed?: boolean }
   | { type: 'seek'; time: number }
   | { type: 'volume'; level: number }
   | { type: 'mute'; muted: boolean }
