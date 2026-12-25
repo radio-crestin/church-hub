@@ -16,8 +16,11 @@ const TEXTS = {
  * back on the internet, the phone tries again by itself. False: the app
  * doesn't show.
  */
-export function showNoChurch(reason: NoChurch, error?: unknown): false {
-  const startAgain = () => window.location.reload()
+export function showNoChurch(
+  reason: NoChurch,
+  error?: unknown,
+  startAgain = () => window.location.reload(),
+): false {
   const [title, hint] = TEXTS[reason]
   setLoadingError(
     startupText(title),

@@ -10,6 +10,13 @@ export function startOverWithoutPc(): void {
   window.location.reload()
 }
 
+/** Starts the page again on the church computer, given longer to answer. */
+export function startAgainOnPc(): void {
+  sessionStorage.setItem(MOVING_KEY, '1')
+  keepPlace()
+  window.location.reload()
+}
+
 /**
  * Starts the page again on the church computer, which answers now, where
  * the user is: once they saved what they wrote here, and `sendUnsent` sent
@@ -20,13 +27,11 @@ export async function startOverOnPc(
 ): Promise<boolean> {
   await untilNothingUnsaved()
   if (!(await sendUnsent())) return false
-  sessionStorage.setItem(MOVING_KEY, '1')
-  keepPlace()
-  window.location.reload()
+  startAgainOnPc()
   return true
 }
 
-/** Whether this start is a move to the church computer, which just answered. */
+/** Whether this start waits longer for the church computer (startAgainOnPc). */
 export function takeMoveToChurchPc(): boolean {
   const moving = sessionStorage.getItem(MOVING_KEY) !== null
   sessionStorage.removeItem(MOVING_KEY)

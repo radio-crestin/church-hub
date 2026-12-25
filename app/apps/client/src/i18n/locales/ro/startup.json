@@ -29,7 +29,7 @@
   "reachingChurchPc": "Căutăm calculatorul bisericii…",
   "errorWebStart": "Church Hub nu a putut porni în acest browser",
   "worksOnlyWithPc": "Biserica aceasta merge doar cu calculatorul ei pornit",
-  "worksOnlyWithPcHint": "Pornește calculatorul bisericii și deschide Church Hub, apoi încearcă din nou.",
+  "worksOnlyWithPcHint": "Pornește calculatorul bisericii și deschide Church Hub. Telefonul se conectează apoi singur.",
   "noInternet": "Fără internet",
   "noInternetHint": "Conectează telefonul la internet, apoi încearcă din nou.",
   "errorPhoneStart": "Church Hub nu a putut porni pe acest telefon",

@@ -19,6 +19,7 @@ import { churchInCloud } from './churchInCloud'
 import { leaveRemovedChurch } from './leaveRemovedChurch'
 import { hasOwnCopy, keepOwnCopy } from './ownCopies'
 import { showNoChurch } from './showNoChurch'
+import { waitForChurchPc } from './waitForChurchPc'
 
 const logger = createLogger('phone-join')
 
@@ -41,9 +42,10 @@ async function leaveIfRefused(church: ChurchBinding): Promise<void> {
  */
 export async function openOwnCopy(church: ChurchBinding): Promise<boolean> {
   const start = churchStart(church)
-  if (!start) return showNoChurch('worksOnlyWithPc')
+  if (!start) return waitForChurchPc(church)
   if (!hasOwnCopy(church)) {
     const answer = await churchInCloud(church)
+    if (answer === 'worksOnlyWithPc') return waitForChurchPc(church)
     if (answer !== 'found') return showNoChurch(answer)
   }
   setAppRuntime('browser')
