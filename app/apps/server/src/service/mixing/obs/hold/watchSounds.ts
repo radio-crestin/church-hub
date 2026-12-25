@@ -1,9 +1,11 @@
-import { noteCard } from './cardClock'
-import { noteObsStart } from './cardSlip'
+import { type CardLook, noteCard } from './cardClock'
 import { estimateMix } from './estimateMix'
 import { holdSounds } from './holdSounds'
+import { noteObsStart } from './inputOpened'
 import { mixOutput } from './mixOutput'
+import { stopCardWatch, watchCard } from './watchCard'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
+import type { OutputStatus } from '../../broadcast/types'
 import { mixingLogger } from '../../logger'
 import { obsRequester } from '../obsRequester'
 import { isSyncTestRunning } from '../run/isSyncTestRunning'
@@ -19,18 +21,26 @@ const SETTLES_MS = 2_500
 let timer: ReturnType<typeof setInterval> | null = null
 let settling: ReturnType<typeof setTimeout> | null = null
 
-/** One look at OBS's sound; `now`: a test's, past the wait after a service. */
-export async function look(now?: number): Promise<void> {
+/** What the mix's own feed says of the card's clock. */
+const mixLook = ({ cardAheadMs }: OutputStatus) =>
+  cardAheadMs === null ? null : { run: 'mix', aheadMs: cardAheadMs }
+
+/** One look at OBS's sound; `now`: a test's, past the wait after a service. Returns what it saw of the card's clock. */
+export async function look(now?: number): Promise<CardLook | null> {
   await settleObsSound(now)
   try {
     const output = await mixOutput()
-    noteCard(output?.cardAheadMs ?? null)
+    if (output) await stopCardWatch()
+    const card = output ? mixLook(output) : await watchCard()
+    noteCard(card)
     if (output?.feed.state === 'connected' && !isSyncTestRunning()) {
       await estimateMix(obsRequester())
     }
     await holdSounds()
+    return card
   } catch (error) {
     mixingLogger.debug('OBS sound: not checked', { error: String(error) })
+    return null
   }
 }
 
@@ -38,7 +48,14 @@ export async function look(now?: number): Promise<void> {
 export function watchSounds(connected: boolean): void {
   if (timer) clearInterval(timer)
   timer = null
-  if (!connected) return
+  if (!connected) {
+    stopCardWatch().catch((error: unknown) =>
+      mixingLogger.debug('OBS sound: the card is still watched', {
+        error: String(error),
+      }),
+    )
+    return
+  }
   maybeLive()
   newObsConnection()
   noteObsStart(obsRequester()).catch((error: unknown) =>

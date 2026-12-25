@@ -23,7 +23,7 @@ async function hold(sound: HeldSound): Promise<void> {
   const delayMs = await soundDelay(obs, sound.name)
   if (sound.delayMs === null) {
     if (delayMs === null || Date.now() - sound.at > SAME_MS) return
-    sound.delayMs = delayMs
+    sound.delayMs = await soundDelay(obs, sound.name, sound.at)
     saveSyncState()
   }
   const wanted = heldOffset(sound, delayMs)

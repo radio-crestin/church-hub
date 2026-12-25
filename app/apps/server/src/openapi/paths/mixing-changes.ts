@@ -358,7 +358,19 @@ export const mixingChangesPaths = {
             properties: {
               data: {
                 type: 'object',
-                properties: { looked: { type: 'boolean' } },
+                properties: {
+                  looked: { type: 'boolean' },
+                  card: {
+                    type: 'object',
+                    nullable: true,
+                    description:
+                      "The mixer's sound card's clock, by whoever counts it now: the mix's feed (`mix`), or a watch of the card while OBS plays it by itself (`watch <n>`).",
+                    properties: {
+                      run: { type: 'string' },
+                      aheadMs: { type: 'number' },
+                    },
+                  },
+                },
               },
             },
           }),

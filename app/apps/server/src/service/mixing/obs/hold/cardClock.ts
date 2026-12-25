@@ -6,45 +6,67 @@ const LEARN_MS = 3 * 60_000
 const FASTEST = 1e-3
 const UNEVEN_MS = 5
 
-interface Look {
-  at: number
+/** What the audio process says of the card's clock: how far it ran ahead since `run` began. */
+export interface CardLook {
+  run: string
   aheadMs: number
 }
+type Look = CardLook & { at: number }
 
-let total = 0
+/** How far the card ran ahead, and the time that passed while neither its clock nor its rate was known. */
+export interface CardCount {
+  aheadMs: number
+  blindMs: number
+}
+
+let counted: CardCount = { aheadMs: 0, blindMs: 0 }
 let last = Date.now()
-/** The feed's first look and its latest: one run of the same count. */
+/** The run's first look and its latest: one and the same count. */
 let run: { first: Look; latest: Look } | null = null
 
-const ppm = () => syncState().cardPpm ?? null
-
-/** How far the mixer's sound card ran ahead of this computer's clock since Church Hub started, in ms. */
-export const cardAhead = (): number =>
-  total + ((Date.now() - last) * (ppm() ?? 0)) / 1e6
-
 /** The card's rate against this computer's clock, in parts per million; null until it was watched long enough once. */
-export const cardRate = ppm
+export const cardRate = () => syncState().cardPpm ?? null
+
+/** The count `ms` later (or earlier), with nobody watching the card. */
+export function unwatched(count: CardCount, ms: number): CardCount {
+  const rate = cardRate()
+  return rate === null
+    ? { ...count, blindMs: count.blindMs + ms }
+    : { ...count, aheadMs: count.aheadMs + (ms * rate) / 1e6 }
+}
+
+/** The count now, since Church Hub started. */
+export const cardCount = (): CardCount => unwatched(counted, Date.now() - last)
+
+/** How far the card ran ahead of this computer's clock since `then`, in ms. */
+export function aheadSince(then: CardCount): number {
+  const now = cardCount()
+  const blindMs = now.blindMs - then.blindMs
+  return now.aheadMs - then.aheadMs + (blindMs * (cardRate() ?? 0)) / 1e6
+}
 
 function learn({ first, latest }: { first: Look; latest: Look }): void {
   const watched = latest.at - first.at
   if (watched < LEARN_MS) return
   const rate = ((latest.aheadMs - first.aheadMs) / watched) * 1e6
-  if (Math.abs(rate - (ppm() ?? Number.POSITIVE_INFINITY)) < 0.5) return
+  if (Math.abs(rate - (cardRate() ?? Number.POSITIVE_INFINITY)) < 0.5) return
   syncState().cardPpm = Math.round(rate * 10) / 10
   saveSyncState()
 }
 
-/**
- * Keeps count of the card's clock from what the running feed says (`cardAheadMs`; null: no feed runs, the last known
- * rate goes on).
- */
-export function noteCard(aheadMs: number | null): void {
+/** Keeps count of the card's clock; null: nobody watches it now, and its last known rate goes on. */
+export function noteCard(card: CardLook | null): void {
   const at = Date.now()
   const passed = at - last
-  const look = aheadMs === null ? null : { at, aheadMs }
-  const step = run && look ? look.aheadMs - run.latest.aheadMs : null
+  const look = card && { ...card, at }
+  const step =
+    look && run?.latest.run === look.run
+      ? look.aheadMs - run.latest.aheadMs
+      : null
   const same = step !== null && Math.abs(step) <= passed * FASTEST + UNEVEN_MS
-  total += same ? step : (passed * (ppm() ?? 0)) / 1e6
+  counted = same
+    ? { ...counted, aheadMs: counted.aheadMs + step }
+    : unwatched(counted, passed)
   last = at
   run = look && { first: same && run ? run.first : look, latest: look }
   if (run) learn(run)

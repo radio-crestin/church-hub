@@ -15,6 +15,8 @@ export interface SyncState {
   sounds?: HeldSound[]
   /** The mixer's sound card against this computer's clock, in parts per million, once it was watched long enough. */
   cardPpm?: number
+  /** When OBS opened an input that was made, or got another device, while OBS ran (epoch ms). */
+  inputsOpened?: Record<string, number>
 }
 
 export const ACTIVE_STATUSES: RunStatus[] = [

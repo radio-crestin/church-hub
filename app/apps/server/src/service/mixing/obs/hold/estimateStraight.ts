@@ -39,7 +39,7 @@ export async function estimateStraight(
     {
       name: inputName,
       offsetMs,
-      delayMs: cardSlip(),
+      delayMs: cardSlip(inputName),
       setMs: offsetMs,
       at: Date.now(),
       estimated: true,

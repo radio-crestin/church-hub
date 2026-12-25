@@ -27,7 +27,7 @@ The console's sound can reach OBS two ways: Church Hub's mix ([broadcast-mix.md]
 Between tests, `obs/hold/watchSounds.ts` looks every 20 s, and 2.5 s after OBS starts to read the mix, and keeps each measured sound where the test put it:
 
 - **The mix.** Its delay is known at any time (the mix, its queue, how long ago OBS joined), so a restart of OBS or of Church Hub, another lookahead or another hold moves its offset by exactly the difference. The backup takes over inside the same feed, at the same delay.
-- **Straight from the console.** OBS plays the card on the card's own clock, which runs a few millionths fast or slow: OBS lets the difference grow and then jumps. `cardAheadMs` says how far the card has run ahead, and the offset follows it.
+- **Straight from the console.** OBS plays the card on the card's own clock, which runs a few millionths fast or slow: OBS lets the difference grow and then jumps. How far the card has run ahead since OBS opened the input says where it is (`cardSlip.ts`, `inputOpened.ts`), and the offset follows it in steps of 8 ms. The mix's own feed counts the card (`cardAheadMs`); with no mix in OBS, the audio process listens to the card for its clock alone (`card.watch`, `watchCard.ts`), from the first time that sound is lined up. The card's rate is known after 3 minutes and kept, for the times nobody counts.
 - Never measured, but the other one is: its offset is worked out from the two delays (`estimateMix`, `estimateStraight`) and the page says it is an estimate.
 
 `obs_status`'s `soundSync` says whether the sound in use is matched, and when the test must be done again: never measured, the offset or a camera's delay changed in OBS by someone else, or a new camera. An offset someone else set is left alone.
