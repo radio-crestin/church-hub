@@ -10,7 +10,7 @@ import { stampSourceHashes } from '../source-link'
 import type { BatchImportResult, BatchImportSongInput } from '../types'
 
 /** Songs added in one write: about a tenth of a second, so saves hardly wait. */
-const SONGS_PER_WRITE = 100
+const SONGS_PER_WRITE = 50
 
 /** As a source's own sync adds them. */
 const asAdded = (song: BatchImportSongInput) =>

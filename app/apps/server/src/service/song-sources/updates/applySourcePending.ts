@@ -7,8 +7,11 @@ import type { SongRef, SongUpdatesHooks } from './types'
 import { updateLibrarySongs } from './updateLibrarySongs'
 import type { SongSource } from '../types'
 
-/** Songs written at a time: about a tenth of a second, so saves hardly wait. */
-export const SONGS_PER_WRITE = 100
+/** Songs added at a time: about a tenth of a second, so saves hardly wait. */
+export const SONGS_PER_WRITE = 50
+
+/** Songs brought up to date at a time: each takes as long as a user's own save of it. */
+export const UPDATES_PER_WRITE = 10
 
 /** What was synced so far; still there when a check stops half-way. */
 export interface SyncedSongs {
@@ -45,7 +48,7 @@ export async function applySourcePending(
   const isDue = (song: ChangedSong) => !song.edited
   for (;;) {
     const changed = readChangedSongs(source.id)
-    const due = new Set(changed.filter(isDue).slice(0, SONGS_PER_WRITE))
+    const due = new Set(changed.filter(isDue).slice(0, UPDATES_PER_WRITE))
     if (due.size === 0) return
     const updated = await write(() => {
       const saved = updateLibrarySongs(source.id, [...due])

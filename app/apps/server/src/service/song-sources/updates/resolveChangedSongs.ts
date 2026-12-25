@@ -1,4 +1,4 @@
-import { SONGS_PER_WRITE } from './applySourcePending'
+import { UPDATES_PER_WRITE } from './applySourcePending'
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { saveKeptSongs } from './keptSongsStore'
 import { recountSourceSongs } from './recountSourceSongs'
@@ -25,7 +25,7 @@ export async function resolveChangedSongs(
     const changed = readChangedSongs(sourceId)
     const picked = changed
       .filter((song) => ids.has(song.songId))
-      .slice(0, SONGS_PER_WRITE)
+      .slice(0, UPDATES_PER_WRITE)
     if (picked.length === 0) break
     if (action === 'update') {
       await write(() => {
