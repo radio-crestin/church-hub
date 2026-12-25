@@ -1,15 +1,20 @@
+import { mixIsAway } from './mixIsAway'
 import { setAudioOffset } from './setAudioOffset'
 import { heldOffset, STEP_MS } from '../hold/heldOffset'
 import { soundDelay } from '../hold/soundDelay'
 import type { ObsRequester } from '../obsRequester'
 import type { SoundOffset } from '../types'
 
-/** Sets a sound's offset in OBS, for how late the sound is by now; returns what it is set to and that delay. */
+/**
+ * Sets a sound's offset in OBS, for how late the sound is by now; returns what it is set to and that delay. A mix that
+ * is not in OBS now gets it when it comes back (createObsFeed).
+ */
 export async function placeSound(
   obs: ObsRequester,
   sound: SoundOffset,
 ): Promise<SoundOffset> {
   const { name } = sound
+  if (await mixIsAway(obs, name)) return sound
   const delayMs =
     sound.delayMs === undefined ? null : await soundDelay(obs, name)
   const then = {

@@ -8,6 +8,7 @@ import { isSyncTestRunning } from '../run/isSyncTestRunning'
 import { syncState } from '../run/syncState'
 import { CALM_MS, offAir } from '../sound/applyWaiting'
 import { isSwitchingObs } from '../sound/switchingObs'
+import type { HeldSound } from '../types'
 
 /** A card's sound comes this late on a computer that is only busy. */
 const BUSY_MS = 25
@@ -52,6 +53,10 @@ export function stalled(name: string): boolean {
   const opened = inputOpened(name)
   return opened !== null && (stalledAt.get(name) ?? 0) > opened.at
 }
+
+/** It was lined up where a stalled computer had put it, and OBS opened its card again since: it plays elsewhere now. */
+export const movedSince = ({ name, at, unsure }: HeldSound): boolean =>
+  unsure === true && (inputOpened(name)?.at ?? 0) > at
 
 /** The card was watched since OBS opened it, and nothing stalled: where OBS plays its sound is known. */
 function sure(name: string): boolean {

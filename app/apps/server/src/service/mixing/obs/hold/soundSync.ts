@@ -1,4 +1,4 @@
-import { stalled } from './surePlace'
+import { movedSince, stalled } from './surePlace'
 import { cameraDevice } from '../inventory/cameraDevice'
 import type { ObsRequester } from '../obsRequester'
 import { syncState } from '../run/syncState'
@@ -37,12 +37,13 @@ export async function soundSync(
   const { name } = heard
   const held = syncState().sounds?.find((sound) => sound.name === name)
   if (!held) return { name, measuredAt: null, again: 'never' }
-  const measuredAt = held.estimated ? null : new Date(held.at).toISOString()
+  const estimated = held.estimated || movedSince(held)
+  const measuredAt = estimated ? null : new Date(held.at).toISOString()
   if (held.setMs !== heard.syncOffsetMs) {
     return { name, measuredAt, again: 'changedInObs' }
   }
   if (stalled(name)) return { name, measuredAt, again: 'stalled' }
-  const again = held.estimated ? 'estimated' : null
+  const again = estimated ? 'estimated' : null
   return {
     name,
     measuredAt,

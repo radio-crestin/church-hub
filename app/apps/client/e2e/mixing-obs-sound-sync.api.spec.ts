@@ -225,27 +225,38 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     // What the page said before: the last test's new camera.
     expect(await soundSync(request)).toMatchObject({ again: 'newCamera' })
 
-    // Live, the page says that the sound may be late, and OBS is left alone.
+    // Live, the page says that the sound may be late, and OBS is left alone; off air it is put right.
     const live = async () =>
       (await mixingTool<{ live: boolean }>(request, 'obs_sound')).live
-    obs.setStreaming(true)
-    await expect.poll(live).toBe(true)
-    await look(request, 90)
-    expect(await soundSync(request)).toMatchObject({
-      name: MIXER,
-      again: 'stalled',
-    })
-    await look(request)
-    expect(reopened()).toEqual([])
-    obs.setStreaming(false)
-    await expect.poll(live).toBe(false)
-    await expect
-      .poll(async () => {
-        await look(request)
-        return soundSync(request)
+    const stallWhileLive = async (meanwhile?: () => Promise<unknown>) => {
+      obs.setStreaming(true)
+      await expect.poll(live).toBe(true)
+      await look(request, 90)
+      expect(await soundSync(request)).toMatchObject({
+        name: MIXER,
+        again: 'stalled',
       })
-      .toMatchObject({ name: MIXER, again: 'newCamera' })
-    expect(reopened()).toEqual(again)
+      await meanwhile?.()
+      await look(request)
+      expect(reopened()).toEqual([])
+      obs.setStreaming(false)
+      await expect.poll(live).toBe(false)
+      await expect
+        .poll(async () => {
+          await look(request)
+          return reopened()
+        })
+        .toEqual(again)
+      return soundSync(request)
+    }
+    expect(await stallWhileLive()).toMatchObject({ again: 'newCamera' })
+    // Lined up where the stall had put it, it is elsewhere once OBS opened the card again: measure it again.
+    const lineUp = () =>
+      mixingTool(request, 'obs_sync_profile_apply', { name: 'Sunday' })
+    expect(await stallWhileLive(lineUp)).toMatchObject({
+      measuredAt: null,
+      again: 'estimated',
+    })
 
     // A camera test measures it from a new start too.
     const { token } = await mixingTool<{ token: string }>(
@@ -261,6 +272,11 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       mix.play(request),
     ])
     await expect.poll(card, { timeout: 15_000 }).toBe('mix')
+    // Out of OBS then, the mix was lined up too.
+    expect(await soundSync(request)).toMatchObject({
+      name: MIX,
+      measuredAt: expect.any(String),
+    })
 
     // It played the mix before anyone chose: put back, it still does.
     await mixingTool(request, 'obs_sound_put_back')

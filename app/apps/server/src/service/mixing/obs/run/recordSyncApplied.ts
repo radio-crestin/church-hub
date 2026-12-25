@@ -1,4 +1,5 @@
 import { saveSyncState, syncState } from './syncState'
+import { stalled } from '../hold/surePlace'
 import type {
   AppliedSettings,
   HeldSound,
@@ -10,7 +11,12 @@ import type {
 const linedUp = ({ audio, other }: AppliedSettings): HeldSound[] =>
   [audio, other]
     .filter((sound) => sound !== undefined)
-    .map((sound) => ({ ...sound, at: Date.now(), setMs: sound.offsetMs }))
+    .map((sound) => ({
+      ...sound,
+      at: Date.now(),
+      setMs: sound.offsetMs,
+      ...(stalled(sound.name) && { unsure: true as const }),
+    }))
 
 /**
  * Keeps what Church Hub just set in OBS, and what it replaced, for undo; its sounds are kept in sync from now on.

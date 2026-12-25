@@ -136,6 +136,8 @@ export interface HeldSound extends SoundOffset {
   setMs: number
   /** Worked out from the mixer's other sound, not measured. */
   estimated?: true
+  /** Lined up on a computer that had stalled: right only until OBS opens its card again (hold/surePlace.ts). */
+  unsure?: true
 }
 
 /** The mixer audio's sync offset and each camera's Render Delay in OBS. */
