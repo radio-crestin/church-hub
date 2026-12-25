@@ -130,6 +130,10 @@
     "back": "Înapoi",
     "to": "Înapoi la {{name}}"
   },
+  "libraryArriving": {
+    "title": "Se sincronizează biblioteca bisericii…",
+    "hint": "Apare aici pe măsură ce se sincronizează. Poți folosi aplicația între timp."
+  },
   "libraryStuck": {
     "title": "Nu se poate sincroniza acum",
     "hint": "Verifică dacă dispozitivul are internet. Aplicația încearcă din nou și singură."
