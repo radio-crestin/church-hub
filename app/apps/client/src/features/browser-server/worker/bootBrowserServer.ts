@@ -1,3 +1,4 @@
+import { addDeviceAccount } from './addDeviceAccount'
 import {
   hasDatabaseFile,
   openDatabaseFile,
@@ -67,20 +68,19 @@ const opensBeforeSync = (church: ChurchConnection) =>
  * Signs the kept database in with the device it starts for. Joined again
  * with a new link, or as another of the church's people, it is another
  * device: it reads the church at its own address, whole again and with its
- * own user's rights (a view no head names).
+ * own user's rights (a view no head names), whom the page signs in before
+ * that read brings their row.
  */
 async function signInOnChurch(church: ChurchConnection): Promise<void> {
   const before = await getCloudIdentity()
-  const { deviceId, token: serverToken, readUrl } = church
+  const { deviceId, token: serverToken, readUrl, account } = church
+  const isAnotherDevice = before?.deviceId !== deviceId
   await updateCloudIdentity({
     serverToken,
     deviceId,
-    ...(before?.deviceId !== deviceId && {
-      readUrl,
-      headEtag: null,
-      readView: '',
-    }),
+    ...(isAnotherDevice && { readUrl, headEtag: null, readView: '' }),
   })
+  if (isAnotherDevice && account) addDeviceAccount(account)
 }
 
 /**
