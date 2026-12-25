@@ -247,113 +247,37 @@ export function clearTemporaryContent(): Promise<PresentationState> {
 /**
  * Present an announcement temporarily (bypasses queue)
  */
-export async function presentTemporaryAnnouncement(
+export function presentTemporaryAnnouncement(
   input: PresentTemporaryAnnouncementInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-announcement')
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-announcement`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(`Failed to present temporary announcement: ${response.status}`)
-    throw new Error('Failed to present temporary announcement')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary announcement presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-announcement', input)
 }
 
 /**
  * Present a Bible passage temporarily (bypasses queue)
  */
-export async function presentTemporaryBiblePassage(
+export function presentTemporaryBiblePassage(
   input: PresentTemporaryBiblePassageInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-bible-passage')
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-bible-passage`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(
-      `Failed to present temporary Bible passage: ${response.status}`,
-    )
-    throw new Error('Failed to present temporary Bible passage')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary Bible passage presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-bible-passage', input)
 }
 
 /**
  * Present versete tineri temporarily (bypasses queue)
  */
-export async function presentTemporaryVerseteTineri(
+export function presentTemporaryVerseteTineri(
   input: PresentTemporaryVerseteTineriInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-versete-tineri')
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-versete-tineri`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(
-      `Failed to present temporary versete tineri: ${response.status}`,
-    )
-    throw new Error('Failed to present temporary versete tineri')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary versete tineri presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-versete-tineri', input)
 }
 
 /**
  * Present a scene temporarily (shows empty slide, used for OBS scene switching)
  */
-export async function presentTemporaryScene(
+export function presentTemporaryScene(
   input: PresentTemporarySceneInput,
 ): Promise<PresentationState> {
-  logger.info('POST /api/presentation/temporary-scene', input.obsSceneName)
-  const response = await apiFetch(
-    `${getApiUrl()}/api/presentation/temporary-scene`,
-    {
-      method: 'POST',
-      headers: getHeaders('application/json'),
-      body: JSON.stringify(input),
-      credentials: 'include',
-    },
-  )
-
-  if (!response.ok) {
-    logger.error(`Failed to present temporary scene: ${response.status}`)
-    throw new Error('Failed to present temporary scene')
-  }
-
-  const result = await response.json()
-  logger.debug('Temporary scene presented', result.data?.updatedAt)
-  return result.data
+  return changeScreens('temporary-scene', input)
 }
 
 /** Puts a gallery image or video full screen on the displays. */

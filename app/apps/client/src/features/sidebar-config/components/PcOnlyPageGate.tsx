@@ -9,7 +9,10 @@ import {
 } from '~/features/app-runtime'
 import { useCloudChatStatus } from '~/features/chat-cloud'
 import { isSimulatedInDemo } from '~/features/demo'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePathname } from '~/hooks/usePathname'
+import { PageHeader } from '~/ui/page'
+import { BUILTIN_ITEMS } from '../constants'
 import { pcOnlyPageAt } from '../utils/pcOnlyPages'
 
 function PageWithNotice({
@@ -20,7 +23,7 @@ function PageWithNotice({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 lg:h-full">
+    <div className="flex flex-col gap-3 has-[[data-fits-page]]:h-full lg:h-full">
       <RemoteControlNotice text={text} />
       <div className="min-h-0 flex-1">{children}</div>
     </div>
@@ -36,10 +39,11 @@ function PageWithNotice({
  * on stand-ins, with a line saying what is simulated).
  */
 export function PcOnlyPageGate({ children }: { children: ReactNode }) {
-  const { t, i18n } = useTranslation('common')
+  const { t, i18n } = useTranslation(['common', 'sidebar'])
   const pathname = usePathname()
   const pageId = pcOnlyPageAt(pathname)
   const cloudChat = useCloudChatStatus()
+  const isPhone = useIsPhone()
 
   if (!pageId) return <>{children}</>
   if (isSimulatedInDemo(pageId)) {
@@ -58,7 +62,12 @@ export function PcOnlyPageGate({ children }: { children: ReactNode }) {
         </PageWithNotice>
       )
     }
-    return <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
+    return (
+      <>
+        {isPhone && <PageHeader title={t(BUILTIN_ITEMS[pageId].labelKey)} />}
+        <ChurchPcPageState reason={t(`churchPc.reasons.${pageId}`)} />
+      </>
+    )
   }
   if (!isWebApp) return <>{children}</>
   return (

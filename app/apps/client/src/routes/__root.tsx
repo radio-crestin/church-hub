@@ -7,6 +7,7 @@ import { AfterUpdateHost } from '~/features/after-update'
 import { UsageDataPrompt } from '~/features/analytics'
 import { MobileConnectionGuard } from '~/features/api-url-config'
 import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
+import { PcGoneNotice } from '~/features/app-runtime'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { CloudChatSync } from '~/features/chat-cloud'
@@ -183,6 +184,7 @@ function MainLayout() {
                   <ServerChangedNotice />
                   <SocketFollowsSignIn />
                   <ServerTabAsleepNotice />
+                  <PcGoneNotice />
                   <LoginPairingPrompt />
                   <LoginGate>
                     <ScreenShareProvider>

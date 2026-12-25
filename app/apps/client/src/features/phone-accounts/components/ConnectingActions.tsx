@@ -7,18 +7,28 @@ import { usePhoneAccounts } from '../hooks/usePhoneAccounts'
 import { leavePhoneAccount } from '../service/leavePhoneAccount'
 import { accountLabels } from '../utils/accountLabels'
 
+interface ConnectingActionsProps {
+  /** False once the phone stopped trying to connect. */
+  connecting?: boolean
+}
+
 /**
  * The ways out of a phone's connecting screen, shown from its first
  * moment: Cancel (back to the start screen, every retry stopped) and
  * Change account, which opens the chooser (open already when the phone
- * remembers more than one).
+ * remembers more than one). Once it stopped trying, the account can be
+ * opened again from the chooser.
  */
-export function ConnectingActions() {
+export function ConnectingActions({
+  connecting = true,
+}: ConnectingActionsProps) {
   const { t } = useTranslation('settings')
   const chooser = usePhoneAccounts()
   const [choosing, setChoosing] = useState(chooser.accounts.length > 1)
   const current = chooser.accounts.find((a) => a.id === chooser.currentId)
-  const label = current && accountLabels(current)
+  const label =
+    current &&
+    accountLabels(current, t('sections.apiUrl.accounts.unnamedChurch'))
 
   return (
     <div data-testid="connecting-actions" className="flex flex-col gap-3">
@@ -32,7 +42,10 @@ export function ConnectingActions() {
       )}
       {choosing && (
         <div className="max-h-[50dvh] overflow-y-auto">
-          <AccountChooser {...chooser} />
+          <AccountChooser
+            {...chooser}
+            currentId={connecting ? chooser.currentId : null}
+          />
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">

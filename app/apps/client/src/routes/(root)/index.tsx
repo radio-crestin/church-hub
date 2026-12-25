@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
+import { isPhoneWithoutPc } from '~/features/app-runtime'
 import { getKioskSettingsSync } from '~/features/kiosk'
 
 export const Route = createFileRoute('/(root)/')({
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/(root)/')({
       }
     }
 
-    // Default redirect to /present
-    throw redirect({ to: '/present' })
+    // The control room, unless its projector is out of reach.
+    throw redirect({ to: isPhoneWithoutPc() ? '/songs' : '/present' })
   },
 })

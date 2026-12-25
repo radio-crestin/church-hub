@@ -3,7 +3,7 @@ import type { Browser, Page } from '@playwright/test'
 import { recordIceServers } from './turn-relay'
 
 const PHONE = { width: 390, height: 844 }
-const IPHONE_UA =
+export const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 export const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36'
@@ -22,7 +22,7 @@ export interface PhonePairing {
 export interface PhoneApp {
   /** Absent: never paired, the app asks to connect. */
   pairing?: PhonePairing
-  /** The hub link the phone opened the app with (`getCurrent`). */
+  /** The hub link that started the app. */
   openedWith?: string
   /** A folder to film the phone's screen into (a task's demo video). */
   videoDir?: string
@@ -38,6 +38,7 @@ const PHONE_COMMANDS = [
   'get_server_config',
   'get_pending_import',
   'clear_pending_import',
+  'launch_link',
 ]
 
 /** The commands the phone app asked for and was refused, since it loaded. */
@@ -113,7 +114,37 @@ export async function openPhoneApp(
       // The phone answers with the last link it opened the app with, the
       // same after the app reloads.
       const LINK_KEY = 'phone-current-link'
-      let currentLink = sessionStorage.getItem(LINK_KEY) ?? openedWith ?? null
+      // An iPhone started by a link tells it through the app's own command
+      // (tauri/src/launch_link), Android through the plugin.
+      const isIphone = /iPhone/.test(navigator.userAgent)
+      let currentLink =
+        sessionStorage.getItem(LINK_KEY) ??
+        (isIphone ? null : (openedWith ?? null))
+      if (!isIphone) {
+        // An older Android WebView (before Chrome 130) reads no host in an
+        // address with a scheme of its own: `churchhub://host/x` has only
+        // the path `//host/x`.
+        const { host, pathname } = Object.getOwnPropertyDescriptors(
+          URL.prototype,
+        )
+        const ownScheme = (url: URL) =>
+          !/^(https?|wss?|blob|data):/.test(url.protocol)
+        Object.defineProperties(URL.prototype, {
+          host: {
+            ...host,
+            get(this: URL) {
+              return ownScheme(this) ? '' : host.get?.call(this)
+            },
+          },
+          pathname: {
+            ...pathname,
+            get(this: URL) {
+              const path = pathname.get?.call(this)
+              return ownScheme(this) ? `//${host.get?.call(this)}${path}` : path
+            },
+          },
+        })
+      }
       const refused: string[] = []
       Object.assign(window, {
         __refusedCommands: refused,
@@ -143,6 +174,9 @@ export async function openPhoneApp(
           invoke: async (command: string, args?: Record<string, unknown>) => {
             if (command === 'plugin:deep-link|get_current') {
               return currentLink ? [currentLink] : null
+            }
+            if (command === 'launch_link') {
+              return isIphone ? (openedWith ?? null) : null
             }
             if (command === 'plugin:event|listen') {
               const event = args?.event as string

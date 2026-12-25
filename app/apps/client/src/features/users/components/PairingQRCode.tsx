@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePairingChatKeys } from '~/features/chat-keys'
 import { LanLinkGate } from '~/features/lan-access'
+import { isTunnelAddress } from '~/service/api-url'
 import { Select, type SelectOption } from '~/ui/select'
 import { createLogger } from '~/utils/logger'
 import { LinkQRCode } from './LinkQRCode'
@@ -63,10 +64,10 @@ export function PairingQRCode({
 
   const params = new URLSearchParams(fragment.replace(/^#/, ''))
   if (chatKeys) params.set(CHAT_KEY_PARAM, chatKeys)
-  const authUrl =
-    (selected
-      ? getUserAuthUrlForIp(token, selected.address)
-      : getUserAuthUrl(token)) + (params.size > 0 ? `#${params}` : '')
+  const link = selected
+    ? getUserAuthUrlForIp(token, selected.address)
+    : getUserAuthUrl(token)
+  const authUrl = link + (params.size > 0 ? `#${params}` : '')
 
   return (
     <LanLinkGate anywhere={params.has('remote')}>
@@ -86,7 +87,8 @@ export function PairingQRCode({
           </div>
         )}
 
-        <LinkQRCode url={authUrl} />
+        {/* Through the tunnel, the computer's own address comes in a moment. */}
+        {!isTunnelAddress(link) && <LinkQRCode url={authUrl} />}
       </div>
     </LanLinkGate>
   )

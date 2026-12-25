@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ChatCloudLinkHint, CloudChatKeyHint } from '~/features/chat-cloud'
 import { ShareButton } from '~/features/shared-links'
 import { useIsPhone } from '~/hooks/useIsPhone'
@@ -16,7 +16,7 @@ import { ChatRooms } from './ChatRooms'
 export function ChatPage() {
   const { t } = useTranslation('chat')
   const isPhone = useIsPhone()
-  const share = !isWebApp && (
+  const share = hasPcTools() && (
     <ShareButton
       start={{ kind: 'access', account: 'worship_team' }}
       testId="chat-invite"

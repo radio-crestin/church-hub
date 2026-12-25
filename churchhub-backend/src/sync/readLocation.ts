@@ -1,10 +1,23 @@
-import { churchPrefix } from './churchPrefix'
+import type { Context } from 'hono'
+import type { Bindings } from '../types'
+import { publicBaseUrl } from '../utils/publicBaseUrl'
+import { deviceReadUrl } from './read/deviceReadUrl'
 import type { ChurchState, SyncStore } from './state/ChurchState'
+import type { SyncCaller } from './types'
 
-/** Where the church is read from now, after a write or a rotation. */
-export function readLocation(store: SyncStore, state: ChurchState) {
+/**
+ * Where the caller reads the church from now, after a write or a rotation.
+ * Only the church PC is told the path secret: any other device reads at an
+ * address of its own, what its user may (deviceReadUrl).
+ */
+export async function readLocation(
+  c: Context<{ Bindings: Bindings }>,
+  store: SyncStore,
+  state: ChurchState,
+  who: Pick<SyncCaller, 'deviceId' | 'isServer'>
+) {
   return {
-    pathSecret: state.pathSecret,
-    readUrl: store.bucket.publicUrl(churchPrefix(state.id, state.pathSecret)),
+    ...(who.isServer && { pathSecret: state.pathSecret }),
+    readUrl: await deviceReadUrl(store, state, who, publicBaseUrl(c.env, c.req.url)),
   }
 }

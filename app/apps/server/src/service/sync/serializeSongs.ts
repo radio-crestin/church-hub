@@ -1,3 +1,4 @@
+import { listOtherVersions } from './join-edits/otherVersionsStore'
 import type { RowFilter } from './rowFilter'
 import type { LibrarySong } from './types'
 import { getRawDatabase } from '../../db'
@@ -55,10 +56,13 @@ export async function serializeSongs(pick: RowFilter): Promise<LibrarySong[]> {
     )
     .all(...pick.params('song'))
     .map((row) => row.id)
+  const otherVersions = listOtherVersions('song')
   const songs: LibrarySong[] = []
   for (let i = 0; i < ids.length; i += PAGE_SIZE) {
     if (i > 0) await yieldToRequests()
-    songs.push(...readSongPage(ids.slice(i, i + PAGE_SIZE)))
+    for (const song of readSongPage(ids.slice(i, i + PAGE_SIZE))) {
+      songs.push({ ...song, otherVersions: otherVersions.get(song.uuid) ?? [] })
+    }
   }
   return songs
 }
