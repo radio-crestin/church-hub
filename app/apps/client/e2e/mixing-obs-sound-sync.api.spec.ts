@@ -21,8 +21,8 @@ import {
 test.describe.configure({ mode: 'serial' })
 
 const MIXER = 'Mixer (X32 USB)'
-/** What of the mix's delay the mixer's own input has too (hold/estimateMix.ts). */
-const STRAIGHT_MS = 10
+/** How much later the card's sound comes to the mix than to OBS (hold/estimateMix.ts). */
+const CARD_LATER_MS = 25
 /** The stand-in answers over a socket: its cursor is read a moment late. */
 const NEAR_MS = 15
 
@@ -150,7 +150,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     // 1 ms is only on the way there: OBS ignores the first change from 0.
     await expect.poll(() => offset(MIX), { timeout: 15_000 }).toBeGreaterThan(1)
     expect(
-      Math.abs((offset(MIX) ?? 0) - (400 - delay + STRAIGHT_MS)),
+      Math.abs((offset(MIX) ?? 0) - (400 - delay - CARD_LATER_MS)),
     ).toBeLessThan(NEAR_MS)
     expect(offset(MIXER), 'the user’s input is left alone').toBe(400)
 

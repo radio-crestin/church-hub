@@ -35,7 +35,7 @@ Between tests, `obs/hold/watchSounds.ts` looks every 20 s, and 2.5 s after OBS s
   A computer that stalls during a camera test leaves a result that is right only until OBS opens the card again: it is kept with the result (`unsure`), and with a profile saved from it, and the page asks for another test.
 
   While live OBS is left alone: the page says `stalled` until then. The mix carries its own times and doesn't move: with the card stalled for 120 and 250 ms, it stayed within 5 ms while the console's own input moved by more than 30.
-- Never measured, but the other one is: its offset is worked out from the two delays (`estimateMix`, `estimateStraight`) and the page says it is an estimate.
+- Never measured, but the other one is: its offset is worked out from the two delays (`estimateMix`, `estimateStraight`) and the page says it is an estimate: within 20 ms in eight measurements with OBS 32. The guess in it is how much later the card's sound reaches Church Hub than OBS (`CARD_LATER_MS`), 6 to 41 ms there.
 
 `obs_status`'s `soundSync` says whether the sound in use is matched, and when the test must be done again: never measured, the offset or a camera's delay changed in OBS by someone else, or a new camera. `stalled` needs no test: Church Hub puts the sound right itself once off air. An offset someone else set is left alone.
 

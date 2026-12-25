@@ -8,8 +8,11 @@ import { saveSyncState, syncState } from '../run/syncState'
 import { AUDIO_OFFSET_MIN_MS } from '../sync/planSync'
 import { setAudioOffset } from '../sync/setAudioOffset'
 
-/** How much of `feedDelay` the mixer's sound straight into OBS has too, in ms (measured in OBS 32). */
-export const STRAIGHT_MS = 10
+/**
+ * How much later than OBS Church Hub has the card's sound, in ms, which `feedDelay` leaves out: its recording buffer and
+ * the mix's block. 6 to 41 ms in OBS 32, on a calm computer and on a busy one.
+ */
+export const CARD_LATER_MS = 25
 
 /**
  * Church Hub's mix is new in this OBS, and the mixer's sound straight into it was already lined up with the cameras:
@@ -25,7 +28,7 @@ export async function estimateMix(obs: ObsRequester): Promise<void> {
   if (delayMs === null) return
   const offsetMs = Math.max(
     AUDIO_OFFSET_MIN_MS,
-    Math.round(straight.syncOffsetMs - (delayMs - STRAIGHT_MS)),
+    Math.round(straight.syncOffsetMs - (delayMs + CARD_LATER_MS)),
   )
   await setAudioOffset(obs, OBS_FEED, offsetMs)
   mixingLogger.info('OBS sound: the mix took its offset from the mixer input', {

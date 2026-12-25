@@ -1,5 +1,5 @@
 import { cardSlip } from './cardSlip'
-import { STRAIGHT_MS } from './estimateMix'
+import { CARD_LATER_MS } from './estimateMix'
 import { feedDelay } from './feedDelay'
 import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { mixingLogger } from '../../logger'
@@ -28,7 +28,7 @@ export async function estimateStraight(
     feedDelay(obs),
   ])
   if (!mix || delayMs === null) return
-  const offsetMs = Math.round(mix.syncOffsetMs + delayMs - STRAIGHT_MS)
+  const offsetMs = Math.round(mix.syncOffsetMs + delayMs + CARD_LATER_MS)
   await setAudioOffset(obs, inputName, offsetMs)
   mixingLogger.info('OBS sound: the mixer input took its offset from the mix', {
     inputName,
