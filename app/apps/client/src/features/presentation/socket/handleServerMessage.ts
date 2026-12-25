@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
+import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
@@ -171,6 +172,14 @@ export function handleServerMessage(
         ['sync'],
       ]) {
         void queryClient.invalidateQueries({ queryKey })
+      }
+      break
+    case 'backup_job':
+      // A backup or a restore went on (useBackupJob); one that ended changed
+      // the Backup page's lists and dates.
+      queryClient.setQueryData(BACKUP_JOB_QUERY_KEY, data.payload)
+      if (data.payload.status !== 'running') {
+        void queryClient.invalidateQueries({ queryKey: ['backup'] })
       }
       break
     case 'cloud_account_changed':

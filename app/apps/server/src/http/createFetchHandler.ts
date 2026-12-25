@@ -120,6 +120,7 @@ import {
   deleteBackup,
   deleteLocalBackup,
   getBackupConfig,
+  getBackupJob,
   getBackupStatus,
   inspectBackup,
   listBackups,
@@ -1688,6 +1689,20 @@ export function createFetchHandler(): (
         new Response(JSON.stringify({ data: status }), {
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+
+    // GET /api/backup/job - The backup or restore under way, or the last one
+    // since the server started; every device of who may back up shows it
+    if (req.method === 'GET' && url.pathname === '/api/backup/job') {
+      const denied = checkPermission('settings.edit')
+      if (denied) return denied
+      return handleCors(
+        req,
+        Response.json(
+          { data: { job: getBackupJob() } },
+          { headers: { 'Cache-Control': 'no-store' } },
+        ),
       )
     }
 
