@@ -254,12 +254,13 @@ test.describe('Mixing meters', () => {
       const draws = (window as unknown as { __meterDraws: Map<string, number> })
         .__meterDraws
       draws.clear()
-      await new Promise((done) => setTimeout(done, 1000))
+      // Longer than the practice voice stands still between two phrases (1.6 s).
+      await new Promise((done) => setTimeout(done, 3000))
       return Object.fromEntries(draws)
     })
     // The voice moves its meter; most strips have nothing turned down.
-    expect(drawn['mixing-meter-ch/13']).toBeGreaterThan(5)
-    expect(drawn['mixing-meter-ch/13']).toBeLessThan(40)
+    expect(drawn['mixing-meter-ch/13']).toBeGreaterThan(15)
+    expect(drawn['mixing-meter-ch/13']).toBeLessThan(120)
     const still = await page
       .locator('canvas[data-testid^="mixing-gr-"]')
       .evaluateAll((all) => all.map((node) => node.dataset.testid ?? ''))
