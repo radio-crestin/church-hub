@@ -5,6 +5,7 @@ import { mixingLogger } from '../logger'
 const UNSAVED = new Set([
   'SetInputMute',
   'SetInputAudioSyncOffset',
+  'SetInputSettings',
   'SetSceneItemEnabled',
   'CreateSourceFilter',
   'SetSourceFilterSettings',

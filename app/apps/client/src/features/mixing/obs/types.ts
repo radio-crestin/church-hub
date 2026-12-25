@@ -117,7 +117,7 @@ export interface SyncApplied {
 export interface SoundSync {
   name: string
   measuredAt: string | null
-  again: 'never' | 'estimated' | 'changedInObs' | 'newCamera' | null
+  again: 'never' | 'estimated' | 'changedInObs' | 'newCamera' | 'stalled' | null
 }
 
 export interface ObsStatus {

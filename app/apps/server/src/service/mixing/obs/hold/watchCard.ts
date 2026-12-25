@@ -28,13 +28,14 @@ export async function watchCard(): Promise<CardLook | null> {
   }
   if (Date.now() < notBefore) return null
   try {
-    const { run, aheadMs } = await audioRequest<{
+    const { run, aheadMs, lateMs } = await audioRequest<{
       run: number
       aheadMs: number | null
+      lateMs: number
     }>('card.watch', await broadcastDevice())
     watching = true
     notBefore = 0
-    return aheadMs === null ? null : { run: `watch ${run}`, aheadMs }
+    return aheadMs === null ? null : { run: `watch ${run}`, aheadMs, lateMs }
   } catch (error) {
     // Said once: a mixer that is off stays off for days.
     if (notBefore === 0) {

@@ -38,6 +38,15 @@ export async function noteObsStart(obs: ObsRequester): Promise<void> {
   obsStart = openedAt(at)
 }
 
+/** OBS opened this input's sound card just now. */
+export function noteOpened(name: string): void {
+  const state = syncState()
+  const opened = openedAt(Date.now())
+  later.set(name, opened)
+  state.inputsOpened = { ...state.inputsOpened, [name]: opened.at }
+  saveSyncState()
+}
+
 /** Notes each capture of a sound card made in OBS, or given another device, while OBS runs. */
 export function noteInputsOpened(): void {
   obsConnection.onEvent((type, { inputName, inputKind }) => {
@@ -51,11 +60,7 @@ export function noteInputsOpened(): void {
       type === 'InputSettingsChanged' &&
       (state.sounds?.some(({ name }) => name === inputName) ||
         state.inputsOpened?.[inputName] !== undefined)
-    if (!made && !changed) return
-    const opened = openedAt(Date.now())
-    later.set(inputName, opened)
-    state.inputsOpened = { ...state.inputsOpened, [inputName]: opened.at }
-    saveSyncState()
+    if (made || changed) noteOpened(inputName)
   })
 }
 

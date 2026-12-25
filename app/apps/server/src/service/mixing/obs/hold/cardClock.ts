@@ -13,6 +13,8 @@ const UNEVEN_MS = 5
 export interface CardLook {
   run: string
   aheadMs: number
+  /** How late its sound came at worst since the last look, where OBS plays the card by itself. */
+  lateMs?: number
 }
 type Look = CardLook & { at: number }
 

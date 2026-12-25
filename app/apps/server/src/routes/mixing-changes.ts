@@ -165,7 +165,8 @@ export async function answerMixingChanges(
     }
     case 'POST /api/mixing/test/obs-sound-look': {
       if (!MIXING_TEST_HOOKS) return null
-      const card = await look(Date.now() + CALM_MS)
+      const { lateMs } = (await readBody(req)) as { lateMs?: number }
+      const card = await look({ now: Date.now() + CALM_MS, lateMs })
       return Response.json({ data: { looked: true, card } })
     }
     default:

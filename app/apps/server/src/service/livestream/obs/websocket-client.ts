@@ -29,6 +29,11 @@ interface OBSMessage {
   d: Record<string, unknown>
 }
 
+export interface OBSRequest {
+  requestType: string
+  requestData?: Record<string, unknown>
+}
+
 type HelloData = {
   obsStudioVersion: string
   obsWebSocketVersion: string
@@ -422,6 +427,13 @@ export class OBSWebSocketClient {
         break
       }
 
+      case OP.RequestBatchResponse: {
+        const requestId = message.d.requestId as string
+        this.pendingRequests.get(requestId)?.resolve(message.d.results)
+        this.pendingRequests.delete(requestId)
+        break
+      }
+
       case OP.RequestResponse: {
         const requestId = message.d.requestId as string
         const pending = this.pendingRequests.get(requestId)
@@ -658,6 +670,28 @@ export class OBSWebSocketClient {
     requestType: string,
     requestData?: Record<string, unknown>,
   ): Promise<T> {
+    return this.ask(requestType, OP.Request, { requestType, requestData })
+  }
+
+  /** Requests OBS works through by itself, one after the other, a `Sleep` between them too: all are tried. */
+  async callInTurn(requests: OBSRequest[]): Promise<void> {
+    const results = await this.ask<
+      {
+        requestType: string
+        requestStatus: { result: boolean; code: number; comment?: string }
+      }[]
+    >('RequestBatch', OP.RequestBatch, { requests, haltOnFailure: false })
+    const failed = results.find(({ requestStatus }) => !requestStatus.result)
+    if (!failed) return
+    const { code, comment } = failed.requestStatus
+    throw new ObsRequestError(failed.requestType, code, comment)
+  }
+
+  private async ask<T>(
+    what: string,
+    op: number,
+    d: Record<string, unknown>,
+  ): Promise<T> {
     if (!this.identified) {
       throw new Error('Not connected to OBS')
     }
@@ -670,20 +704,13 @@ export class OBSWebSocketClient {
         reject,
       })
 
-      this.send({
-        op: OP.Request,
-        d: {
-          requestType,
-          requestId,
-          requestData,
-        },
-      })
+      this.send({ op, d: { ...d, requestId } })
 
       // Timeout after 30 seconds
       setTimeout(() => {
         if (this.pendingRequests.has(requestId)) {
           this.pendingRequests.delete(requestId)
-          reject(new Error(`Request ${requestType} timed out`))
+          reject(new Error(`Request ${what} timed out`))
         }
       }, 30000)
     })

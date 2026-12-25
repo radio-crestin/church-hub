@@ -1339,7 +1339,8 @@
       "never": "Sound and cameras haven’t been matched yet. Measure the cameras.",
       "estimated": "The sound’s delay was worked out, not measured. Measure the cameras to get it exact.",
       "changedInObs": "A delay was changed in OBS. Measure the cameras again.",
-      "newCamera": "Not every camera has been measured with this sound. Measure the cameras again."
+      "newCamera": "Not every camera has been measured with this sound. Measure the cameras again.",
+      "stalled": "The computer froze for a moment, so the sound may come late. Church Hub puts it right once you’re off air."
     },
     "scene": "Scene",
     "onAir": "On air",

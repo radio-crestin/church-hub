@@ -7,7 +7,9 @@ import { recoverSyncTest } from './recoverSyncTest'
 import { signalPageUrls } from './signalPageUrls'
 import { liveRun, setLiveRun } from './syncState'
 import { scheduleSync } from './syncTimer'
+import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { MixingConflictError } from '../../console/mixingErrors'
+import { reopenInput } from '../hold/reopenInput'
 import { soundDelay } from '../hold/soundDelay'
 import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
@@ -75,6 +77,12 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
   )
   const audio = await pickMixerAudio(obs, inventory, options.audioInput)
   const other = pickOtherSound(inventory, audio)
+  // Measured where OBS plays the card's sound from the start, and nobody hears the gap.
+  for (const sound of inventory.streaming ? [] : [audio, other]) {
+    if (sound?.looksLikeMixer && sound.name !== OBS_FEED) {
+      await reopenInput(obs, sound.name)
+    }
+  }
   const restore = await prepareTestScene(
     obs,
     cameras.map((c) => c.name),

@@ -156,9 +156,15 @@ export interface AppliedSettings extends SyncSettings {
 
 /**
  * Why the sound must be measured again: it never was; it was only worked out from the mixer's other sound; its offset
- * or a camera's Render Delay was changed in OBS since; a camera is new or shows another device.
+ * or a camera's Render Delay was changed in OBS since; a camera is new or shows another device. `stalled`: the computer
+ * did, so OBS may play the sound late; Church Hub puts it right once off air.
  */
-export type MeasureAgain = 'never' | 'estimated' | 'changedInObs' | 'newCamera'
+export type MeasureAgain =
+  | 'never'
+  | 'estimated'
+  | 'changedInObs'
+  | 'newCamera'
+  | 'stalled'
 
 /** Whether the mixer's sound OBS plays now is lined up with the cameras. */
 export interface SoundSync {

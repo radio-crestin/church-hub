@@ -37,11 +37,33 @@ const soundSync = async (request: APIRequestContext) =>
   (await mixingTool<{ soundSync: object | null }>(request, 'obs_status'))
     .soundSync
 
-/** One look at OBS's sound, as Church Hub takes every 20 s: which way it follows the card's clock. */
-async function look(request: APIRequestContext): Promise<string | null> {
-  const res = await request.post('/api/mixing/test/obs-sound-look')
+/**
+ * One look at OBS's sound, as Church Hub takes every 20 s: which way it follows the card's clock. `lateMs`: how late the
+ * card's sound came, on a computer that stalls.
+ */
+async function look(
+  request: APIRequestContext,
+  lateMs?: number,
+): Promise<string | null> {
+  const res = await request.post('/api/mixing/test/obs-sound-look', {
+    data: { lateMs },
+  })
   expect(res.ok(), await res.text()).toBe(true)
   return (await res.json()).data.card?.run ?? null
+}
+
+/** The devices OBS was told to open for the mixer's own input since the last call, one after the other. */
+function reopened(): unknown[] {
+  return obs.requests
+    .splice(0)
+    .filter(
+      ({ requestType, requestData }) =>
+        requestType === 'SetInputSettings' && requestData.inputName === MIXER,
+    )
+    .map(
+      ({ requestData }) =>
+        (requestData.inputSettings as Record<string, unknown>).device_id,
+    )
 }
 
 async function setOutput(request: APIRequestContext, target: 'obs' | 'none') {
@@ -181,6 +203,58 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     // Lined up by the profile, together with the mix.
     expect(await soundSync(request)).toMatchObject({ name: MIXER })
     await expect.poll(card, { timeout: 30_000 }).toMatch(/^watch \d+$/)
+
+    // How late OBS plays it since it opened the card isn't known: off air, it opens the card again, once.
+    const device = obs.inputs.find((i) => i.inputName === MIXER)?.settings
+      .device_id
+    expect(device).toBeTruthy()
+    const again = ['church-hub-closed', device]
+    await expect
+      .poll(
+        async () => {
+          await look(request)
+          return reopened()
+        },
+        { timeout: 15_000 },
+      )
+      .toEqual(again)
+    await look(request)
+    // A busy computer is no stalled one.
+    await look(request, 30)
+    expect(reopened()).toEqual([])
+    // What the page said before: the last test's new camera.
+    expect(await soundSync(request)).toMatchObject({ again: 'newCamera' })
+
+    // Live, the page says that the sound may be late, and OBS is left alone.
+    const live = async () =>
+      (await mixingTool<{ live: boolean }>(request, 'obs_sound')).live
+    obs.setStreaming(true)
+    await expect.poll(live).toBe(true)
+    await look(request, 90)
+    expect(await soundSync(request)).toMatchObject({
+      name: MIXER,
+      again: 'stalled',
+    })
+    await look(request)
+    expect(reopened()).toEqual([])
+    obs.setStreaming(false)
+    await expect.poll(live).toBe(false)
+    await expect
+      .poll(async () => {
+        await look(request)
+        return soundSync(request)
+      })
+      .toMatchObject({ name: MIXER, again: 'newCamera' })
+    expect(reopened()).toEqual(again)
+
+    // A camera test measures it from a new start too.
+    const { token } = await mixingTool<{ token: string }>(
+      request,
+      'obs_sync_start',
+    )
+    expect(token).toBeTruthy()
+    expect(reopened()).toEqual(again)
+    await mixingTool(request, 'obs_sync_cancel')
 
     await Promise.all([
       mixingTool(request, 'obs_sound_set', { source: 'church-hub' }),

@@ -1,8 +1,9 @@
 //! `card.*`: a sound card's clock against this computer's, for when OBS plays the card by itself and slips as that
 //! clock does (docs/obs-sync.md).
-//! - `card.watch {deviceId, sampleRate?}` → `{run, aheadMs}`: how far the card's own count of its sound has run
-//!   ahead since the watch `run` began, null for its first seconds. The first call starts the watch, each one keeps
-//!   it going: it gives the card up to anyone who needs it (`Engine::add_guest`), and the next call begins another.
+//! - `card.watch {deviceId, sampleRate?}` → `{run, aheadMs, lateMs}`: how far the card's own count of its sound has run
+//!   ahead since the watch `run` began, null for its first seconds, and the latest its sound came since the last call.
+//!   The first call starts the watch, each one keeps it going: it gives the card up to anyone who needs it
+//!   (`Engine::add_guest`), and the next call begins another.
 //! - `card.stop`.
 
 mod clock_node;
@@ -10,7 +11,7 @@ mod clock_node;
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use audio_io::{NodeId, StreamOptions};
-use clock_node::{Ahead, ClockNode};
+use clock_node::{Clock, ClockNode};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -20,7 +21,7 @@ const BUFFER_FRAMES: u32 = 1_024;
 struct Watch {
     device: String,
     node: NodeId,
-    ahead: Ahead,
+    clock: Clock,
 }
 
 #[derive(Default)]
@@ -53,7 +54,7 @@ impl Card {
                 output: false,
                 ..Default::default()
             };
-            let (node, ahead) = ClockNode::new();
+            let (node, clock) = ClockNode::new();
             let node = ctx
                 .engine
                 .add_guest(&a.device_id, &options, Box::new(node))
@@ -62,11 +63,15 @@ impl Card {
             self.watch = Some(Watch {
                 device: a.device_id,
                 node,
-                ahead,
+                clock,
             });
         }
-        let ahead = self.watch.as_ref().and_then(|w| w.ahead.ms());
-        Ok(json!({ "run": self.runs, "aheadMs": ahead }))
+        let clock = self.watch.as_ref().map(|w| &w.clock);
+        Ok(json!({
+            "run": self.runs,
+            "aheadMs": clock.and_then(Clock::ahead_ms),
+            "lateMs": clock.map(Clock::take_late_ms),
+        }))
     }
 
     fn stop(&mut self, ctx: &mut Ctx) {

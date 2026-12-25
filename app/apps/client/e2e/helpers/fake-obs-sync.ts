@@ -95,6 +95,8 @@ const OP = {
   Event: 5,
   Request: 6,
   RequestResponse: 7,
+  RequestBatch: 8,
+  RequestBatchResponse: 9,
 }
 
 /** The event subscription for InputVolumeMeters. */
@@ -630,6 +632,29 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
           }, 50)
         }
         send(ws, OP.Identified, { negotiatedRpcVersion: 1 })
+        return
+      }
+      if (op === OP.RequestBatch) {
+        // OBS works through them by itself, whoever asked is there or not.
+        const results = []
+        for (const { requestType, requestData = {} } of d.requests as {
+          requestType: string
+          requestData?: Record<string, unknown>
+        }[]) {
+          requests.push({ requestType, requestData })
+          if (requestType === 'Sleep') {
+            await new Promise((r) =>
+              setTimeout(r, Number(requestData.sleepMillis)),
+            )
+          } else {
+            await answer(requestType, requestData)
+          }
+          results.push({
+            requestType,
+            requestStatus: { result: true, code: 100 },
+          })
+        }
+        send(ws, OP.RequestBatchResponse, { requestId: d.requestId, results })
         return
       }
       if (op !== OP.Request) return

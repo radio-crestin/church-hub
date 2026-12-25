@@ -1,3 +1,4 @@
+import { stalled } from './surePlace'
 import { cameraDevice } from '../inventory/cameraDevice'
 import type { ObsRequester } from '../obsRequester'
 import { syncState } from '../run/syncState'
@@ -40,6 +41,7 @@ export async function soundSync(
   if (held.setMs !== heard.syncOffsetMs) {
     return { name, measuredAt, again: 'changedInObs' }
   }
+  if (stalled(name)) return { name, measuredAt, again: 'stalled' }
   const again = held.estimated ? 'estimated' : null
   return {
     name,

@@ -350,6 +350,19 @@ export const mixingChangesPaths = {
       description:
         'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: what Church Hub does every 20 s while OBS is connected, as if a minute had gone by since the last service. Needs `mixing.setup`.',
       security,
+      requestBody: {
+        required: false,
+        content: json({
+          type: 'object',
+          properties: {
+            lateMs: {
+              type: 'number',
+              description:
+                "How late the mixer's sound card's sound came at worst since the last look, instead of what was measured: a computer that stalled.",
+            },
+          },
+        }),
+      },
       responses: {
         '200': {
           description: 'It looked',
@@ -368,6 +381,11 @@ export const mixingChangesPaths = {
                     properties: {
                       run: { type: 'string' },
                       aheadMs: { type: 'number' },
+                      lateMs: {
+                        type: 'number',
+                        description:
+                          'How late its sound came at worst since the last look, while the card is watched.',
+                      },
                     },
                   },
                 },

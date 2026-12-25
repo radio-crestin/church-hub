@@ -1,5 +1,8 @@
 import { savesScenes } from './savesScenes'
-import { obsConnection } from '../../livestream/obs/websocket-client'
+import {
+  type OBSRequest,
+  obsConnection,
+} from '../../livestream/obs/websocket-client'
 import { MixingConflictError } from '../console/mixingErrors'
 import { text } from '../planText/planText'
 
@@ -9,6 +12,8 @@ export interface ObsRequester {
     requestType: string,
     requestData?: Record<string, unknown>,
   ): Promise<T>
+  /** Requests OBS works through by itself, one after the other, whatever becomes of Church Hub meanwhile. */
+  requestInTurn(requests: OBSRequest[]): Promise<void>
   waitForEvent<T = Record<string, unknown>>(
     eventType: string,
     match: (data: T) => boolean,
@@ -38,6 +43,11 @@ export function obsRequester(): ObsRequester {
       const response = await obsConnection.call<T>(type, data)
       savesScenes(type)
       return response
+    },
+    requestInTurn: async (requests) => {
+      // Saved once OBS is through with them.
+      for (const { requestType } of requests) savesScenes(requestType)
+      await obsConnection.callInTurn(requests)
     },
     waitForEvent: <T>(
       eventType: string,

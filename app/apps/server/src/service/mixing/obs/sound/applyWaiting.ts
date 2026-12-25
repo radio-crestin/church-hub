@@ -14,14 +14,20 @@ export function maybeLive(): void {
   lastLive = Date.now()
 }
 
-/** The sound chosen while a service was live is switched to once it has ended. */
-export async function applyWaiting(now = Date.now()): Promise<void> {
+/** No service is live, nor was one a moment ago. */
+export function offAir(now: number): boolean {
   if (serviceLiveNow()) {
     maybeLive()
-    return
+    return false
   }
+  return now - lastLive >= CALM_MS
+}
+
+/** The sound chosen while a service was live is switched to once it has ended. */
+export async function applyWaiting(now = Date.now()): Promise<void> {
+  if (!offAir(now)) return
   const { waiting, failed } = readObsSound()
-  if (!waiting || now - lastLive < CALM_MS) return
+  if (!waiting) return
   // The mixer is off, as after most services: the choice waits for it, once OBS had no sound straight from it either.
   if (!isConsoleConnected() && (waiting === 'church-hub' || failed)) return
   await applyObsSound(waiting, systemWriter('OBS sound'))
