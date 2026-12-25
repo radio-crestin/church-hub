@@ -13,6 +13,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 pub use output::{OpenOutput, Output};
+#[cfg(windows)]
+pub use windows_output::open as open_windows_output;
 
 /// How often the volume is read while somebody waits for it to change.
 const LOOK_EVERY: Duration = Duration::from_millis(100);
@@ -49,7 +51,7 @@ impl SystemVolume {
     /// The computer's own; none where a system's volume can't be followed.
     pub fn new() -> Option<Self> {
         #[cfg(windows)]
-        return Some(Self::of(Box::new(windows_output::open)));
+        return Some(Self::of(Box::new(open_windows_output)));
         #[cfg(not(windows))]
         None
     }
