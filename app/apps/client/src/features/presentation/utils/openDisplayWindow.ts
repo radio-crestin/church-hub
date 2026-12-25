@@ -1,5 +1,5 @@
 import type { WebviewWindow } from '@tauri-apps/api/webviewWindow'
-import type { Window } from '@tauri-apps/api/window'
+import { getCurrentWindow, type Window } from '@tauri-apps/api/window'
 
 import { getServerPort, isMobile } from '~/config'
 import { demoScreenUrl, isDemoPage } from '~/features/demo'
@@ -12,18 +12,22 @@ import {
   windowDesktopPosition,
   windowDesktopSize,
 } from './desktopUnits'
+import {
+  forgetWindowPlace,
+  setWindowPlace,
+  windowPlace,
+} from './displayWindows'
 import { setWindowFullscreen } from './fullscreen'
 import {
-  findMonitorByName,
-  getDefaultProjectionMonitor,
   getPrimaryMonitor,
+  isMonitorConnected,
   monitorAtPoint,
   monitorContains,
   monitorInLogicalUnits,
   type ScreenMonitor,
 } from './monitors'
 import { reclaimFocusSeries } from './reclaimFocusSeries'
-import { upsertScreen } from '../service/screens'
+import { getScreenById, upsertScreen } from '../service/screens'
 import type { Screen } from '../types'
 
 // Versioned: earlier entries were physical pixels, which on macOS mean
@@ -44,8 +48,8 @@ interface WindowState {
   height: number
 }
 
-/** How long a drag settles before the screen records its new monitor. */
-const MONITOR_SAVE_DELAY_MS = 500
+/** How long a drag settles before the window's new place is recorded. */
+const PLACE_SAVE_DELAY_MS = 500
 
 /**
  * When the control window asks for the keyboard back after a projection
@@ -116,9 +120,13 @@ export function isTauri(): boolean {
   return isTauriCached
 }
 
-/** Projection windows are the desktop app's: the phone app has one window. */
+/**
+ * Whether this window opens and closes the projections: the desktop app's main
+ * one. A page in a window of its own runs the same app and would open them a
+ * second time; the phone app has one window.
+ */
 export function opensDisplayWindows(): boolean {
-  return isTauri() && !isMobile()
+  return isTauri() && !isMobile() && getCurrentWindow().label === 'main'
 }
 
 /**
@@ -136,13 +144,17 @@ export function getFrontendUrl(): string {
   return window.location.origin + appPath('')
 }
 
+/** A screen's windowed geometry is kept for each display it is shown on. */
+const stateKey = (displayId: number, monitorName: string | null) =>
+  monitorName ? `${displayId}@${monitorName}` : `${displayId}`
+
 /**
  * Saves window state to localStorage
  */
-function saveWindowState(displayId: number, state: WindowState): void {
+function saveWindowState(key: string, state: WindowState): void {
   try {
     const states = getStoredStates()
-    states[displayId] = state
+    states[key] = state
     localStorage.setItem(WINDOW_POSITIONS_KEY, JSON.stringify(states))
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Error logging
@@ -153,7 +165,7 @@ function saveWindowState(displayId: number, state: WindowState): void {
 /**
  * Gets stored window states
  */
-function getStoredStates(): Record<number, WindowState> {
+function getStoredStates(): Record<string, WindowState> {
   try {
     const stored = localStorage.getItem(WINDOW_POSITIONS_KEY)
     return stored ? JSON.parse(stored) : {}
@@ -163,11 +175,19 @@ function getStoredStates(): Record<number, WindowState> {
 }
 
 /**
- * Gets stored state for a specific display
+ * Where a screen's window sat on a display. One kept before each display had
+ * its own is under the screen alone.
  */
-function getStoredState(displayId: number): WindowState | null {
+function getStoredState(
+  displayId: number,
+  monitorName: string | null,
+): WindowState | null {
   const states = getStoredStates()
-  return states[displayId] || null
+  return (
+    states[stateKey(displayId, monitorName)] ??
+    states[stateKey(displayId, null)] ??
+    null
+  )
 }
 
 /**
@@ -292,81 +312,65 @@ async function currentMonitorOf(
   }
 }
 
-/**
- * The monitor each screen's window was last seen on, so a drag that ends where
- * it started does not write to the database.
- */
-const lastKnownMonitor = new Map<number, string | null>()
-const monitorSaveTimers = new Map<number, ReturnType<typeof setTimeout>>()
+const placeSaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 /**
- * Records the monitor a projection window has been dragged onto, so it comes
- * back to the same one. Dragging the window and picking the display in the
- * screens settings write the same field — whichever the operator does last is
- * where the screen projects.
+ * Records where the operator left a projection window: its geometry and, once
+ * it was dragged onto another monitor, that monitor in place of the one it was
+ * on, so it comes back there. Dragging a window and picking the displays in
+ * the screens settings write the same field — whichever the operator does last
+ * is where the screen projects. Dragged onto a display with a window of its
+ * own, it is still its old display's window.
  */
-function rememberMonitor(screen: Screen, x: number, y: number): void {
-  clearTimeout(monitorSaveTimers.get(screen.id))
-  monitorSaveTimers.set(
-    screen.id,
+function rememberPlace(
+  screenId: number,
+  label: string,
+  geometry: WindowState,
+): void {
+  const from = windowPlace(label)
+  clearTimeout(placeSaveTimers.get(label))
+  placeSaveTimers.set(
+    label,
     setTimeout(async () => {
-      monitorSaveTimers.delete(screen.id)
+      placeSaveTimers.delete(label)
       try {
-        const monitor = await monitorAtPoint(x, y)
-        if (!monitor) return
-        if (monitor.name === lastKnownMonitor.get(screen.id)) return
-        lastKnownMonitor.set(screen.id, monitor.name)
+        const monitor = await monitorAtPoint(geometry.x, geometry.y)
+        saveWindowState(stateKey(screenId, monitor?.name ?? null), geometry)
+        if (!monitor || monitor.name === from) return
+        // Left where it opened, on the only display: that is where it is, not
+        // a choice of it.
+        if (from === null) {
+          setWindowPlace(label, monitor.name)
+          return
+        }
+        const { name, type, monitorNames } = await getScreenById(screenId)
+        if (monitorNames.includes(monitor.name)) return
+        if (windowPlace(label) !== undefined) {
+          setWindowPlace(label, monitor.name)
+        }
         await upsertScreen({
-          id: screen.id,
-          name: screen.name,
-          type: screen.type,
-          monitorName: monitor.name,
+          id: screenId,
+          name,
+          type,
+          monitorNames:
+            from && monitorNames.includes(from)
+              ? monitorNames.map((own) => (own === from ? monitor.name : own))
+              : [monitor.name],
         })
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: Error logging
-        console.error('[rememberMonitor] Failed to record monitor:', error)
+        console.error('[rememberPlace] Failed to record monitor:', error)
       }
-    }, MONITOR_SAVE_DELAY_MS),
+    }, PLACE_SAVE_DELAY_MS),
   )
 }
 
-/**
- * Opens a screen's projection window.
- *
- * The screen carries everything the window needs — the monitor it belongs on,
- * whether it runs fullscreen, whether it floats above other windows — so the
- * window is built at its final geometry instead of being nudged into place after
- * it is already on screen.
- *
- * Set `focus` to false to open without stealing focus from the control room
- * (used for auto-open on startup and auto-reopen after Escape).
- */
-export async function openDisplayWindow(
-  screen: Screen,
-  openMode: 'native' | 'browser' = 'native',
-  focus = true,
-): Promise<void> {
-  // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-  console.log(
-    `[openDisplayWindow] Opening display ${screen.id} in ${openMode} mode, isTauri: ${isTauri()}, fullscreen: ${screen.isFullscreen}, monitor: ${screen.monitorName ?? 'auto'}, alwaysOnTop: ${screen.alwaysOnTop}, focus: ${focus}`,
-  )
+/** The page a screen's window shows. */
+export function screenUrl(screenId: number): string {
   // The landing page's demo shows on its own screen page, on its own server.
-  const displayUrl = isDemoPage()
-    ? demoScreenUrl(screen.id)
-    : `${getFrontendUrl()}/screen/${screen.id}`
-  // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-  console.log(`[openDisplayWindow] URL: ${displayUrl}`)
-
-  if (openMode === 'browser') {
-    // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-    console.log('[openDisplayWindow] Opening in browser mode')
-    await openInBrowser(displayUrl)
-    return
-  }
-
-  // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-  console.log('[openDisplayWindow] Opening in native mode')
-  await openInNativeWindow(screen, displayUrl, focus)
+  return isDemoPage()
+    ? demoScreenUrl(screenId)
+    : `${getFrontendUrl()}/screen/${screenId}`
 }
 
 /**
@@ -513,12 +517,23 @@ function handBackKeyboardWhileSettling(
  * window, maximising and only then going fullscreen — three transitions in front
  * of the congregation, on whichever monitor the OS happened to pick.
  */
-async function openInNativeWindow(
+export async function openInNativeWindow(
   screen: Screen,
-  url: string,
-  focus = true,
+  windowLabel: string,
+  monitor: ScreenMonitor | null,
+  {
+    focus,
+    onClosedByHand,
+    onDisplayGone,
+  }: {
+    focus: boolean
+    onClosedByHand: () => void
+    /** Its display was unplugged, and the system moved it to another. */
+    onDisplayGone: () => void
+  },
 ): Promise<void> {
   const displayId = screen.id
+  const url = screenUrl(displayId)
   const alwaysOnTop = screen.alwaysOnTop
   // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
   console.log(`[openInNativeWindow] called, isTauri: ${isTauri()}`)
@@ -533,42 +548,19 @@ async function openInNativeWindow(
       // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
       console.log('[openInNativeWindow] WebviewWindow imported:', WebviewWindow)
 
-      const windowLabel = `display-${displayId}`
       // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
       console.log(`[openInNativeWindow] Window label: ${windowLabel}`)
       const generation = (windowGenerations.get(windowLabel) ?? 0) + 1
 
-      // Check if window already exists
-      // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-      console.log('[openInNativeWindow] Checking for existing window')
-      const existingWindow = await WebviewWindow.getByLabel(windowLabel)
-      // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-      console.log('[openInNativeWindow] existingWindow:', existingWindow)
-      if (existingWindow) {
-        // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-        console.log(`[openInNativeWindow] Window exists, focus=${focus}`)
-        if (focus) {
-          await existingWindow.setFocus()
-        }
-        await existingWindow.setAlwaysOnTop(alwaysOnTop)
-        return
-      }
-
-      // Where it sat last time it was windowed, and the monitor it belongs on.
-      const storedState = getStoredState(displayId)
-      // A screen that names a display gets that display. One that names none
-      // goes to a display the control room is not on, so the projection never
-      // opens over Church Hub itself.
-      const monitor =
-        (await findMonitorByName(screen.monitorName)) ??
-        (await getDefaultProjectionMonitor())
-      // Seeded with the display the window is about to open on, not with the
-      // one the screen names. Opening a screen that names no display would
-      // otherwise look like a drag onto the display we just chose for it, and
-      // the screen would be pinned there — after which moving the control room
-      // to that monitor would leave the projection sitting on top of it. It
-      // stays unassigned until the operator drags it somewhere themselves.
-      lastKnownMonitor.set(displayId, monitor?.name ?? screen.monitorName)
+      // Where it sat last time it was windowed on this display.
+      const storedState = getStoredState(displayId, monitor?.name ?? null)
+      // The display the window is about to open on, whether or not the screen
+      // names it. Opening a screen that names no display would otherwise look
+      // like a drag onto the display we just chose for it, and the screen would
+      // be pinned there — after which moving the control room to that monitor
+      // would leave the projection sitting on top of it. It stays unassigned
+      // until the operator drags it somewhere themselves.
+      setWindowPlace(windowLabel, monitor?.name ?? null)
       // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
       console.log(
         '[openInNativeWindow] Stored state:',
@@ -789,13 +781,17 @@ async function openInNativeWindow(
           if (windowGenerations.get(windowLabel) !== generation) return
           if (closingWindows.has(windowLabel)) return
           try {
+            const place = windowPlace(windowLabel)
+            if (place && !(await isMonitorConnected(place))) {
+              onDisplayGone()
+              return
+            }
             const win = await WebviewWindow.getByLabel(windowLabel)
             if (!win) return
             if ((await win.isFullscreen()) || (await win.isMaximized())) return
             const position = await windowDesktopPosition(win)
             const size = await windowDesktopSize(win)
-            saveWindowState(displayId, { ...position, ...size })
-            rememberMonitor(screen, position.x, position.y)
+            rememberPlace(displayId, windowLabel, { ...position, ...size })
           } catch {
             // Window might be closed
           }
@@ -809,6 +805,9 @@ async function openInNativeWindow(
         ])
         webview.once('tauri://destroyed', () => {
           for (const stop of unlisten) stop()
+          if (windowGenerations.get(windowLabel) !== generation) return
+          // Still in its place: nobody here closed it, so the operator did.
+          if (windowPlace(windowLabel) !== undefined) onClosedByHand()
         })
 
         if (mainWindowToRefocus && keyboardHandback) {
@@ -835,14 +834,22 @@ async function openInNativeWindow(
         }
       })
 
-      webview.once('tauri://error', (e) => {
-        // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
-        console.error('[openInNativeWindow] tauri://error event:', e)
-        keyboardHandback?.stop()
+      // Resolves once the window exists (or could not be made), so whoever
+      // looks for the screen's windows next finds it.
+      const settled = new Promise<void>((resolve) => {
+        webview.once('tauri://created', () => resolve())
+        webview.once('tauri://error', (e) => {
+          // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
+          console.error('[openInNativeWindow] tauri://error event:', e)
+          forgetWindowPlace(windowLabel)
+          keyboardHandback?.stop()
+          resolve()
+        })
       })
 
       // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
       console.log('[openInNativeWindow] Event listeners attached')
+      await settled
     } catch (error) {
       // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
       console.error('[openInNativeWindow] Error opening native window:', error)
@@ -858,189 +865,32 @@ async function openInNativeWindow(
   }
 }
 
-/** Whether a screen's native display window is currently up. */
-export async function isDisplayWindowOpen(displayId: number): Promise<boolean> {
-  if (!isTauri()) return false
+/** Closes one projection window, and waits until it is gone. */
+export async function closeNativeWindow(windowLabel: string): Promise<void> {
   try {
     const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    return (await WebviewWindow.getByLabel(`display-${displayId}`)) !== null
-  } catch {
-    return false
-  }
-}
-
-/**
- * Closes a native display window
- */
-export async function closeDisplayWindow(displayId: number): Promise<void> {
-  // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri
-  console.log(
-    `[closeDisplayWindow] Closing display ${displayId}, isTauri: ${isTauri()}`,
-  )
-  if (!isTauri()) return
-
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const windowLabel = `display-${displayId}`
-    // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri
-    console.log(`[closeDisplayWindow] Looking for window: ${windowLabel}`)
     const win = await WebviewWindow.getByLabel(windowLabel)
     // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri
-    console.log(`[closeDisplayWindow] Window found: ${!!win}`)
-    if (win) {
-      closingWindows.add(windowLabel)
-      try {
-        await win.close()
-        // `close()` returns once the request is in, not once the window is
-        // gone. A reopen that follows straight away would still find the old
-        // window under its label and keep it instead of building the new one.
-        for (let attempt = 0; attempt < CLOSE_SETTLE_ATTEMPTS; attempt++) {
-          if (!(await WebviewWindow.getByLabel(windowLabel))) break
-          await new Promise((resolve) => setTimeout(resolve, CLOSE_POLL_MS))
-        }
-      } finally {
-        closingWindows.delete(windowLabel)
+    console.log(`[closeNativeWindow] ${windowLabel}, found: ${!!win}`)
+    if (!win) return
+    closingWindows.add(windowLabel)
+    forgetWindowPlace(windowLabel)
+    try {
+      await win.close()
+      // `close()` returns once the request is in, not once the window is
+      // gone. A reopen that follows straight away would still find the old
+      // window under its label and keep it instead of building the new one.
+      for (let attempt = 0; attempt < CLOSE_SETTLE_ATTEMPTS; attempt++) {
+        if (!(await WebviewWindow.getByLabel(windowLabel))) break
+        await new Promise((resolve) => setTimeout(resolve, CLOSE_POLL_MS))
       }
-      // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri
-      console.log('[closeDisplayWindow] Window closed successfully')
-    } else {
-      // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri
-      console.warn(`[closeDisplayWindow] Window not found: ${windowLabel}`)
+    } finally {
+      closingWindows.delete(windowLabel)
     }
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Error logging
-    console.error('[closeDisplayWindow] Failed to close display window:', error)
+    console.error(`[closeNativeWindow] Failed to close ${windowLabel}:`, error)
   }
-}
-
-/**
- * Toggles fullscreen mode for a native display window
- */
-export async function toggleDisplayFullscreen(
-  displayId: number,
-): Promise<void> {
-  if (!isTauri()) return
-
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const windowLabel = `display-${displayId}`
-    const win = await WebviewWindow.getByLabel(windowLabel)
-    if (win) {
-      const isFullscreen = await win.isFullscreen()
-      await win.setFullscreen(!isFullscreen)
-    }
-  } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: Error logging
-    console.error(
-      '[toggleDisplayFullscreen] Failed to toggle fullscreen:',
-      error,
-    )
-  }
-}
-
-/**
- * Sets fullscreen mode for a native display window.
- *
- * Goes through `setWindowFullscreen` rather than the raw Tauri call so the
- * window comes out of fullscreen the way the toolbar's own toggle leaves it:
- * chrome back on, macOS simple fullscreen cleared, and small enough to grab.
- */
-export async function setDisplayFullscreen(
-  displayId: number,
-  fullscreen: boolean,
-): Promise<void> {
-  if (!isTauri()) return
-
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const windowLabel = `display-${displayId}`
-    const win = await WebviewWindow.getByLabel(windowLabel)
-    if (win) {
-      await setWindowFullscreen(win, fullscreen)
-    }
-  } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: Error logging
-    console.error('[setDisplayFullscreen] Failed to set fullscreen:', error)
-  }
-}
-
-/**
- * Sets always-on-top mode for a native display window
- */
-export async function setDisplayAlwaysOnTop(
-  displayId: number,
-  alwaysOnTop: boolean,
-): Promise<void> {
-  if (!isTauri()) return
-
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const windowLabel = `display-${displayId}`
-    const win = await WebviewWindow.getByLabel(windowLabel)
-    if (win) {
-      await win.setAlwaysOnTop(alwaysOnTop)
-    }
-  } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: Error logging
-    console.error('[setDisplayAlwaysOnTop] Failed to set always on top:', error)
-  }
-}
-
-/**
- * Opens the screens the operator wants up as soon as the app launches.
- *
- * `isActive` alone used to decide this, which meant the startup set was
- * whatever happened to be open last. `openOnStartup` makes it an explicit,
- * per-screen choice: turn it off and the window stays closed at launch, yet
- * `reopenMissingActiveScreens` still brings it up the moment something is
- * presented — after which it behaves like every other screen.
- */
-export async function openAllActiveScreens(screens: Screen[]): Promise<void> {
-  const activeScreens = screens.filter((s) => s.isActive && s.openOnStartup)
-
-  for (const screen of activeScreens) {
-    // Always use 'native' mode (matching ScreenManager behavior).
-    // focus: false keeps the control room focused during startup.
-    await openDisplayWindow(screen, 'native', false)
-    // Small delay to prevent overwhelming the system
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-}
-
-/**
- * Reopens active screen windows that the user manually closed (e.g. clicked X).
- * `screen.isActive` stays true on manual close, so when presentation state
- * changes we re-check and respawn any missing windows.
- */
-export async function reopenMissingActiveScreens(
-  screens: Screen[],
-): Promise<number> {
-  if (!isTauri()) return 0
-
-  let reopened = 0
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const activeScreens = screens.filter((s) => s.isActive)
-
-    for (const screen of activeScreens) {
-      const windowLabel = `display-${screen.id}`
-      const existing = await WebviewWindow.getByLabel(windowLabel)
-      if (existing) continue
-
-      // focus: false so the user keeps interacting with the control room
-      // while a closed display window auto-reopens behind the scenes.
-      await openDisplayWindow(screen, 'native', false)
-      reopened += 1
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-  } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: Error logging
-    console.error(
-      '[reopenMissingActiveScreens] Failed to reopen screen window(s):',
-      error,
-    )
-  }
-  return reopened
 }
 
 /**

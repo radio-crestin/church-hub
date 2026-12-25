@@ -13,9 +13,9 @@ import { contrastRatio } from './helpers/contrast'
  * room, its picture alone, no word) at the left, at one size on every page
  * whatever is beside it, and at the right the live content's icon, Stop in
  * danger's rose (a filled square, its name still "Hide"), Previous and Next,
- * all one height. It is on every page, live or not (on the control room, with
- * nothing on the screens, the screen alone), and steps aside while the
- * on-screen keyboard shows, back after.
+ * all one height. It is on every page while something is on the screens, gone
+ * whole while nothing is, and steps aside while the on-screen keyboard shows,
+ * back after.
  */
 
 const PHONES = [
@@ -24,11 +24,11 @@ const PHONES = [
 ]
 const THEMES = ['light', 'dark'] as const
 
-async function createSong(request: APIRequestContext) {
+async function createSong(request: APIRequestContext, slideCount = 3) {
   const response = await request.post('/api/songs', {
     data: {
       title: `E2E Live bar ${Date.now()}`,
-      slides: [0, 1, 2].map((i) => ({
+      slides: Array.from({ length: slideCount }, (_, i) => ({
         content: `<p>Strofa ${i + 1}</p>`,
         sortOrder: i,
       })),
@@ -36,6 +36,13 @@ async function createSong(request: APIRequestContext) {
   })
   expect(response.status()).toBe(201)
   return ((await response.json()).data as { id: number }).id
+}
+
+async function openGenesisOne(page: Page) {
+  await page.goto('/bible')
+  await page.getByRole('button', { name: 'Geneza', exact: true }).click()
+  await page.getByRole('button', { name: '1', exact: true }).first().click()
+  await expect(page.getByText('La început, Dumnezeu')).toBeVisible()
 }
 
 async function isHidden(request: APIRequestContext) {
@@ -193,28 +200,49 @@ test.describe('The live bar on a phone', () => {
     await expect(controls).toBeVisible()
   })
 
-  test('on every page, live or not: nothing live, the screen and a grey Stop', async ({
-    page,
-    request,
-  }) => {
-    await request.post('/api/presentation/clear-temporary')
-    await page.setViewportSize(PHONES[0])
-    for (const [path, id] of [
-      ['/songs', 'mobile-live-strip'],
-      [`/songs/${songId}`, 'song-phone'],
-      ['/bible', 'bible-phone'],
-    ]) {
-      await page.goto(path)
-      const screen = page.getByTestId(`${id}-live-thumbnail`)
-      await expect(screen).toBeInViewport()
-      await expect(screen).toHaveAttribute('data-live', 'false')
-      await expect(page.getByTestId(`${id}-hide`)).toBeDisabled()
-      await expect(page.getByTestId(`${id}-content`)).toHaveCount(0)
-    }
-  })
+  for (const theme of THEMES) {
+    test(`${theme}: with nothing on the screens no page has the bar, the tab bar alone; it comes and goes with what is on`, async ({
+      page,
+      request,
+    }) => {
+      await inTheme(page, theme)
+      await page.setViewportSize(PHONES[0])
+      for (const [path, bar] of [
+        ['/songs', 'mobile-live-strip'],
+        [`/songs/${songId}`, 'song-phone-controls'],
+        ['/bible', 'bible-phone-controls'],
+        ['/present', 'control-room-phone-controls'],
+      ]) {
+        await page.goto(path)
+        const live = page.getByTestId(bar)
+        const tabs = page.getByTestId('mobile-tab-bar')
+        await expect(live).toBeInViewport()
+        const tabsPlace = await tabs.boundingBox()
+
+        // Hidden, as Stop does: no screen, no button, no gap left behind.
+        await request.post('/api/presentation/clear')
+        await expect(live).toHaveCount(0)
+        await expect(
+          page.locator('[data-testid$="-live-thumbnail"]'),
+        ).toHaveCount(0)
+        expect(await tabs.boundingBox()).toEqual(tabsPlace)
+        const scrollEnd = await page
+          .locator('[data-page-scroll]')
+          .first()
+          .evaluate((area) => area.getBoundingClientRect().bottom)
+        expect(Math.abs(scrollEnd - (tabsPlace?.y ?? 0))).toBeLessThanOrEqual(1)
+
+        // Something put on elsewhere: it is back, with no reload.
+        await request.post('/api/presentation/temporary-song', {
+          data: { songId, slideIndex: 1 },
+        })
+        await expect(live).toBeInViewport()
+      }
+    })
+  }
 
   for (const phone of PHONES) {
-    test(`${phone.width} px: the screen keeps its place and size on every page, live, with Show beside it, or with nothing on`, async ({
+    test(`${phone.width} px: the screen keeps its place and size on every page, and with Show beside it`, async ({
       page,
       request,
     }) => {
@@ -236,24 +264,15 @@ test.describe('The live bar on a phone', () => {
           ['/present', 'control-room-phone'],
         ]
         const seen: Record<string, unknown> = {}
-        const measure = async (when: string, live: boolean) => {
-          for (const [path, id] of pages) {
-            await page.goto(path)
-            const screen = page.getByTestId(`${id}-live-thumbnail`)
-            await expect(screen).toHaveAttribute('data-live', String(live))
-            seen[`${when} ${id}`] = await screen.boundingBox()
-          }
+        for (const [path, id] of pages) {
+          await page.goto(path)
+          const screen = page.getByTestId(`${id}-live-thumbnail`)
+          await expect(screen).toBeVisible()
+          seen[id] = await screen.boundingBox()
         }
-        await measure('live', true)
 
-        // A verse found, not on the screens yet: Show, whole, beside it.
-        await page.goto('/bible')
-        await page.getByRole('button', { name: 'Geneza', exact: true }).click()
-        await page
-          .getByRole('button', { name: '1', exact: true })
-          .first()
-          .click()
-        await expect(page.getByText('La început, Dumnezeu')).toBeVisible()
+        // A verse found, the song still on the screens: Show, whole, beside it.
+        await openGenesisOne(page)
         await page.goto(`${page.url()}&verse=3&select=true`)
         const show = page.getByTestId('bible-phone-project')
         await expect(show).toBeVisible({ timeout: 15000 })
@@ -265,8 +284,6 @@ test.describe('The live bar on a phone', () => {
           .getByTestId('bible-phone-live-thumbnail')
           .boundingBox()
 
-        await request.post('/api/presentation/clear-temporary')
-        await measure('nothing on', false)
         const [first, ...others] = Object.values(seen)
         expect(first).toBeTruthy()
         expect(others, JSON.stringify(seen)).toEqual(others.map(() => first))
@@ -275,6 +292,108 @@ test.describe('The live bar on a phone', () => {
       }
     })
   }
+
+  test('a verse chosen with nothing on the screens: its Show alone in the bar, gone with the choice', async ({
+    page,
+    request,
+  }) => {
+    await request.post('/api/presentation/clear-temporary')
+    await page.setViewportSize(PHONES[0])
+    await openGenesisOne(page)
+    const bar = page.getByTestId('bible-phone-controls')
+    await expect(bar).toHaveCount(0)
+    await page.goto(`${page.url()}&verse=3&select=true`)
+    const show = page.getByTestId('bible-phone-project')
+    await expect(show).toBeVisible({ timeout: 15000 })
+    await expect(show).toHaveAccessibleName(/Afișează/)
+    await expect(bar.locator('button')).toHaveCount(1)
+    await show.click()
+    await expect.poll(() => isHidden(request)).toBe(false)
+    await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
+    await expect(show).toHaveCount(0)
+  })
+
+  test('the bar coming covers no line tapped, and going moves nothing under the finger', async ({
+    page,
+    request,
+  }) => {
+    const long = await createSong(request, 30)
+    const program = await request.post('/api/schedules', {
+      data: { title: `E2E Live bar ${Date.now()}` },
+    })
+    const programId = (await program.json()).data.id as number
+    await request.post(`/api/schedules/${programId}/items`, {
+      data: { songId: long },
+    })
+    try {
+      await page.setViewportSize(PHONES[0])
+      for (const [path, bar, rows] of [
+        [`/songs/${long}`, 'song-phone-controls', /^song-slide-\d+$/],
+        ['/bible', 'bible-phone-controls', 'bible-verse-row'],
+        [
+          `/schedules/${programId}`,
+          'schedule-phone-controls',
+          /^schedule-sub-item-\d+$/,
+        ],
+      ] as const) {
+        await request.post('/api/presentation/clear-temporary')
+        if (path === '/bible') await openGenesisOne(page)
+        else await page.goto(path)
+        if (path.startsWith('/schedules')) {
+          await page
+            .getByTestId('schedule-item')
+            .first()
+            .getByText('E2E Live bar')
+            .click()
+        }
+        const row = page.getByTestId(rows)
+        const live = page.getByTestId(bar)
+        await expect(row.first()).toBeVisible()
+        await expect(live).toHaveCount(0)
+
+        // The row right above the tab bar, where the bar comes: it goes on
+        // and ends up clear of it.
+        const tabsTop = (await page.getByTestId('mobile-tab-bar').boundingBox())
+          ?.y as number
+        const nearest = await row.evaluateAll(
+          (rows, bottom) =>
+            rows.findLastIndex(
+              (el) => el.getBoundingClientRect().top < bottom - 10,
+            ),
+          tabsTop,
+        )
+        const picked = row.nth(nearest)
+        const place = async () => {
+          const box = await picked.boundingBox()
+          return {
+            top: box?.y ?? 0,
+            bottom: (box?.y ?? 0) + (box?.height ?? 0),
+          }
+        }
+        const start = await place()
+        expect(start.bottom, path).toBeGreaterThan(tabsTop - 65)
+        await page.mouse.click(150, start.top + 6)
+        await expect(live).toBeInViewport()
+        const barTop = (await live.boundingBox())?.y ?? 0
+        let before = start
+        await expect
+          .poll(async () => {
+            const last = before
+            before = await place()
+            return before.bottom <= barTop && before.top === last.top
+          }, path)
+          .toBe(true)
+
+        const stop = live.getByRole('button', { name: 'Ascunde' })
+        await stop.click()
+        await expect(stop).toHaveCount(0)
+        expect(await place(), path).toEqual(before)
+      }
+    } finally {
+      await request.delete(`/api/schedules/${programId}`)
+      await request.delete(`/api/songs/${long}`)
+    }
+  })
 
   test('the control room with nothing on the screens has no Show, Stop, Previous or Next, on a phone and on a PC; back as soon as something is on', async ({
     page,

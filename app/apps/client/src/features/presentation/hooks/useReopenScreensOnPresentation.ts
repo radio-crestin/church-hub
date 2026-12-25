@@ -7,8 +7,8 @@ import type { PresentationState } from '../types'
 import {
   opensDisplayWindows,
   reclaimControlWindowFocus,
-  reopenMissingActiveScreens,
 } from '../utils/openDisplayWindow'
+import { reopenMissingActiveScreens } from '../utils/screenWindows'
 
 const logger = createLogger('app:screen')
 

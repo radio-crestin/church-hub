@@ -189,8 +189,7 @@ test.describe('Songs on a phone', () => {
     await page.goBack()
     await page.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-    // The strip stays, its screen empty and Stop grey.
-    await expect(strip).toBeVisible()
-    await expect(page.getByTestId('mobile-live-strip-hide')).toBeDisabled()
+    // Nothing on the screens: no strip (CH-393).
+    await expect(strip).toHaveCount(0)
   })
 })

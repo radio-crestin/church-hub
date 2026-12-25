@@ -8,18 +8,11 @@ import { usePreviewScreen } from '../hooks/usePreviewScreen'
 /**
  * The way to the control room at the start of a phone's live bar: the
  * screen itself, one size on every page (only a phone under 360 px gets it
- * smaller), outlined as live while something is (the picture says where it
- * goes; its name is spoken). An account that may not see the screens gets
+ * smaller), outlined as live (the picture says where it goes; its name is
+ * spoken). An account that may not see the screens gets
  * an icon in place of the picture.
  */
-export function LiveThumbnailButton({
-  testId,
-  isLive,
-}: {
-  testId: string
-  /** Something is on the screens: outlined in the projector's red. */
-  isLive: boolean
-}) {
+export function LiveThumbnailButton({ testId }: { testId: string }) {
   const { t } = useTranslation('presentation')
   const navigate = useNavigate()
   const { previewScreen, canView } = usePreviewScreen()
@@ -30,8 +23,7 @@ export function LiveThumbnailButton({
       onClick={() => navigate({ to: '/present' })}
       aria-label={t('livePreview.openControlRoom')}
       data-testid={`${testId}-live-thumbnail`}
-      data-live={isLive ? 'true' : 'false'}
-      className={`flex h-14 w-[min(6rem,26.5vw)] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${isLive ? 'ring-2 ring-live' : 'ring-1 ring-line'}`}
+      className="flex h-14 w-[min(6rem,26.5vw)] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ring-2 ring-live"
     >
       {canView ? (
         // Black while the screen is still on its way, like the screen itself.

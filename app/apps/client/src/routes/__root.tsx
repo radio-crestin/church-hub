@@ -32,6 +32,7 @@ import { WebSocketProvider } from '~/features/presentation/context'
 import {
   useAutoOpenScreens,
   useCloseScreensOnHide,
+  useFollowDisplays,
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
 import { QuickScreenEditHost } from '~/features/presentation/quick-screen-edit'
@@ -86,6 +87,12 @@ function AutoReopenScreensOnPresentation() {
  */
 function AutoCloseScreensOnHide() {
   useCloseScreensOnHide()
+  return null
+}
+
+/** Keeps the open screens on their displays as those come and go. */
+function ScreensFollowDisplays() {
+  useFollowDisplays()
   return null
 }
 
@@ -190,6 +197,7 @@ function MainLayout() {
                               <AutoOpenScreens />
                               <AutoReopenScreensOnPresentation />
                               <AutoCloseScreensOnHide />
+                              <ScreensFollowDisplays />
                               <AutoOpenPageWindows />
                               <SidebarNavigationListener />
                               <GlobalAppShortcutManager />
