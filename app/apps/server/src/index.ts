@@ -47,6 +47,7 @@ import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
 import { startVideoPublisher } from './service/church-videos'
+import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import {
   isLanAccessOn,
@@ -359,9 +360,13 @@ async function main() {
 
   // Start the Drive library sync scheduler (no-op unless sync is enabled).
   // Also performs the on-startup "import changes made elsewhere" sync.
-  // After each cloud sync, the gallery and the church's storage are made
-  // the same (uploads both ways, deletes).
-  setCloudSyncFollowUp(syncCloudMediaIfChanged)
+  // After each cloud sync, the church's Bibles go up for its phones to read
+  // with this PC off, and the gallery and the church's storage are made the
+  // same (uploads both ways, deletes).
+  setCloudSyncFollowUp(async () => {
+    await publishCloudBibles()
+    await syncCloudMediaIfChanged()
+  })
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the

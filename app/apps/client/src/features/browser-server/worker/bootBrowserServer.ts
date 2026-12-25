@@ -6,7 +6,7 @@ import {
   saveToFile,
   useDatabaseFile,
 } from './database'
-import { BIBLE_FIXTURES } from './fillLibrary'
+import { BIBLE_TOPICS } from './fillBible'
 import { markSongLibraryPending, setSongLibraryWrite } from './fillSongLibrary'
 import { joinChurchDatabase, syncChurchDatabase } from './joinChurchDatabase'
 import { adoptLegacyDatabase } from './legacyPool'
@@ -41,8 +41,11 @@ import { setBootReady } from '../../../../../server/src/utils/bootState'
  */
 const GUEST_FIXTURES = [FIRST_SONGS]
 
-/** Downloads what a church's first start reads (its seed fixtures) ahead of it. */
-export const prefetchChurchStart = () => prefetchFixtures(BIBLE_FIXTURES)
+/**
+ * Downloads what a church's first start reads (its seed fixtures) ahead of
+ * it; its Bibles are its own, read once it is known (fillBible).
+ */
+export const prefetchChurchStart = () => prefetchFixtures([BIBLE_TOPICS])
 
 function databaseFile(start: StartMessage): string {
   return start.mode === 'church'
