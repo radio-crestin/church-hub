@@ -67,10 +67,11 @@ async function startOn(page: Page, size: Size, address: string) {
   await page.goto(address)
 }
 
-/** Presses a page of the menu: the sidebar, on a phone behind its button. */
+/** Presses a page of the menu: the sidebar, a phone's tab bar. */
 async function openFromMenu(page: Page, size: Size, id: 'songs' | 'bible') {
-  if (size.phone) await page.getByTestId('phone-menu-button').click()
-  await page.getByTestId(`sidebar-link-${id}`).click()
+  await page
+    .getByTestId(size.phone ? `mobile-tab-${id}` : `sidebar-link-${id}`)
+    .click()
 }
 
 const title = (page: Page) => page.getByTestId('page-title')
@@ -152,6 +153,7 @@ test.describe('Back goes to the section’s own search', () => {
         await request.post('/api/presentation/temporary-song', {
           data: { songId: songB.id, slideIndex: 0 },
         })
+        if (size.phone) await page.getByTestId('song-actions-menu').click()
         await page.getByTestId('song-open-on-screen').click()
         await expectSong(page, songB)
         await page.goBack()
