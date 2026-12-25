@@ -1,10 +1,11 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { measureElement, useVirtualizer } from '@tanstack/react-virtual'
 import { memo, type ReactNode, useRef } from 'react'
 
 import { useListScrollElement } from '~/ui/scroll/useListScrollElement'
 import type { LibraryTrack } from '../types'
 
-const ESTIMATED_ROW_HEIGHT = 54
+/** A row's height until one is on screen. */
+const ESTIMATED_ROW_HEIGHT = 44
 const ROW_GAP = 2
 
 interface RowProps {
@@ -30,11 +31,23 @@ export function TrackRows({
 }) {
   const listRef = useRef<HTMLDivElement>(null)
   const scroll = useListScrollElement(listRef)
+  // Most rows are plain ones, the lowest there are: how high that is depends
+  // on the list's width and the text size, so it is read off the screen.
+  const plainHeight = useRef(Number.POSITIVE_INFINITY)
   const virtualizer = useVirtualizer({
     count: tracks.length,
     getScrollElement: () => scroll.element,
     scrollMargin: scroll.offset,
-    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    estimateSize: () =>
+      Number.isFinite(plainHeight.current)
+        ? plainHeight.current
+        : ESTIMATED_ROW_HEIGHT,
+    measureElement: (row, entry, instance) => {
+      const height = measureElement(row, entry, instance)
+      if (height > 0)
+        plainHeight.current = Math.min(plainHeight.current, height)
+      return height
+    },
     gap: ROW_GAP,
     overscan: 10,
     getItemKey: (index) => tracks[index].playlistItemId ?? tracks[index].id,

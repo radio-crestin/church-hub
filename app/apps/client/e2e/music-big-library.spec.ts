@@ -47,6 +47,17 @@ for (const size of [
     await expect(row(page, 1)).toBeInViewport({ timeout: 20_000 })
     expect(await rows(page).count()).toBeLessThan(60)
 
+    await test.step('it is as long as all its tracks, so the scrollbar tells where you are', async () => {
+      const long = await page
+        .getByTestId('music-track-list')
+        .evaluate((list) => list.getBoundingClientRect().height)
+      const [first, tenth] = await Promise.all(
+        [1, 10].map(async (n) => (await row(page, n).boundingBox())!.y),
+      )
+      const all = ((tenth! - first!) / 9) * TRACKS
+      expect(Math.abs(long - all)).toBeLessThan(all / 100)
+    })
+
     await test.step('scrolling reaches the last track, and comes back', async () => {
       await rows(page).nth(3).hover()
       await expect
