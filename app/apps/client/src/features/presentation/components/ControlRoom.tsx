@@ -214,7 +214,7 @@ export function ControlRoom({
                   canPrev={isLive ? canMove : !!liveProgram?.canNavigatePrev}
                   canNext={canMove}
                   isBusy={isMoving}
-                  showSteps={isLive || queueWaits}
+                  showSteps={isLive}
                   testIdPrefix="control-room"
                 />
               )
