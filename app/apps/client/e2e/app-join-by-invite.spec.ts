@@ -279,7 +279,7 @@ test.describe
       await phone.close()
     })
 
-    test('joining is quick: the computer answers a phone’s offer at once, its poll held by the hub; its first reply on a new connection isn’t held up; each sign-in asks the hub about the device', async ({
+    test('joining is quick: the hub’s word is enough to join, and the computer answers the phone’s one offer at once, its poll held by the hub', async ({
       browser,
       baseURL,
     }) => {
@@ -296,26 +296,16 @@ test.describe
         .toBe(inviteeName)
       await phone.close()
 
-      // Two connections: the join's, then the app's own at its start. With
-      // the computer polling every 2 s, an answer took up to 2 s more.
-      expect(timeline.answers).toHaveLength(2)
-      for (const { offered, answered } of timeline.answers) {
-        expect(answered - offered).toBeLessThan(1500)
-      }
+      // One connection, the app's own at its start: the hub's word is enough
+      // to join. With the computer polling every 2 s, an answer took up to
+      // 2 s more.
+      expect(timeline.answers).toHaveLength(1)
+      const [{ offered, answered }] = timeline.answers
+      expect(answered - offered).toBeLessThan(1500)
       const log = service.log.slice(logBefore)
       expect(log).toMatch(heldOffersPoll)
-      // The join connects, signs in over the new connection, then reloads
-      // the app: the computer's first reply on it took a second more while
-      // its WebRTC stack reused a DTLS record number the phone dropped.
-      const joined = timeline.answers[0].answered
-      const reload = timeline.loads.find((at) => at > joined)
-      expect(reload).toBeDefined()
-      expect((reload ?? 0) - joined).toBeLessThan(800)
-      // Each of the two sign-ins (the join's, the app's at its start) asks
-      // the hub about the device.
-      expect(
-        (log.match(/GET \/sync\/churches\/:churchId\/device /g) ?? []).length,
-      ).toBe(2)
+      // The app, signed in, starts right after.
+      expect(timeline.loads.some((at) => at > answered)).toBe(false)
     })
 
     test('an invite that no longer works, or isn’t one, says so, by link or pasted; a web page’s address never passes for a church computer', async ({
