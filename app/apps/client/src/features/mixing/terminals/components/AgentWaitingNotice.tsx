@@ -21,12 +21,12 @@ export function AgentWaitingNotice() {
   const { hasAnyPermission } = usePermissions()
   const canWatch = hasAnyPermission(TERMINAL_VIEW_PERMISSIONS)
   const list = useTerminals(canWatch)
-  const location = useLocation()
   const navigate = useNavigate()
   const [later, setLater] = useState<string[]>([])
-  const onAgents =
-    location.pathname === '/mixing' &&
-    (location.search as { view?: string }).view === 'agents'
+  const onAgents = useLocation({
+    select: ({ pathname, search }) =>
+      pathname === '/mixing' && (search as { view?: string }).view === 'agents',
+  })
   const shown = localStorage.getItem(SELECTED_TERMINAL_KEY)
   const terminal = (list.data?.terminals ?? [])
     .filter(

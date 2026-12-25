@@ -1,9 +1,4 @@
-import {
-  createRootRoute,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from '@tanstack/react-router'
+import { createRootRoute, Outlet, useNavigate } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
@@ -48,6 +43,7 @@ import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageG
 import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
+import { usePathname } from '~/hooks/usePathname'
 import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
@@ -234,28 +230,28 @@ function MainLayout() {
 }
 
 function RootComponent() {
-  const location = useLocation()
+  const pathname = usePathname()
 
   // A monitor badge is a plate with a number on it, up for three seconds.
   // It reads nothing and talks to nobody, so it gets no providers at all.
-  if (location.pathname.startsWith('/monitor-badge/')) {
+  if (pathname.startsWith('/monitor-badge/')) {
     return <Outlet />
   }
 
   // The phone test-signal page: whoever holds the phone at the mics opens
   // its link with no sign-in; it talks only to its own session.
-  if (isSignalPage(location.pathname)) {
+  if (isSignalPage(pathname)) {
     return <Outlet />
   }
 
   // A shared song or screen opened from its link in the phone app: the web
   // app's page as it is, with no church computer behind it.
-  if (isStandalonePage(location.pathname)) {
+  if (isStandalonePage(pathname)) {
     return <Outlet />
   }
 
   // Use minimal layout for screen routes (display windows)
-  if (location.pathname.startsWith('/screen/')) {
+  if (pathname.startsWith('/screen/')) {
     return <ScreenLayout />
   }
 

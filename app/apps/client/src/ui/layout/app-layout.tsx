@@ -1,4 +1,3 @@
-import { useLocation } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
@@ -18,6 +17,7 @@ import { WebviewRouteManager } from '~/features/sidebar-config/components/Webvie
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useIsStandalone } from '~/hooks/useIsStandalone'
+import { usePathname } from '~/hooks/usePathname'
 import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
@@ -37,7 +37,7 @@ interface AppLayoutProps {
 const TYPING_HIDES = 'group-has-[[data-message-input]:focus-within]/main:hidden'
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const location = useLocation()
+  const pathname = usePathname()
   const { isDebugMode } = useDebugMode()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [phoneBottomBarSlot, setPhoneBottomBarSlot] =
@@ -86,7 +86,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(lockPageScroll, [])
 
   // Full-screen mode for screen/display windows
-  if (location.pathname.startsWith('/screen/')) {
+  if (pathname.startsWith('/screen/')) {
     return <>{children}</>
   }
 

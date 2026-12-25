@@ -1,8 +1,9 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { ShieldX, WifiOff } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
 import { getFirstAccessibleRoute } from './utils/getFirstAccessibleRoute'
 import { useSidebarConfig } from '../features/sidebar-config/hooks'
 import type { Permission } from '../features/users/types'
@@ -68,7 +69,7 @@ export function PagePermissionGuard({
   const { config: sidebarConfig, isLoading: isSidebarLoading } =
     useSidebarConfig()
   const navigate = useNavigate()
-  const location = useLocation()
+  const pathname = usePathname()
   const [hasAttemptedRedirect, setHasAttemptedRedirect] = useState(false)
 
   const isPermissionDenied =
@@ -80,7 +81,7 @@ export function PagePermissionGuard({
       const firstAccessibleRoute = getFirstAccessibleRoute(
         sidebarConfig,
         hasPermission,
-        location.pathname,
+        pathname,
       )
 
       if (firstAccessibleRoute) {
@@ -94,7 +95,7 @@ export function PagePermissionGuard({
     isSidebarLoading,
     hasPermission,
     navigate,
-    location.pathname,
+    pathname,
     hasAttemptedRedirect,
   ])
 

@@ -1,10 +1,10 @@
-import { useLocation } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useIsPhone } from '~/hooks/useIsPhone'
+import { usePathname } from '~/hooks/usePathname'
 import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
@@ -61,12 +61,12 @@ export function Sidebar({
   const [internalMobileMenuOpen, setInternalMobileMenuOpen] = useState(false)
   const isMobileMenuOpen = externalMobileMenuOpen ?? internalMobileMenuOpen
   const setIsMobileMenuOpen = onMobileMenuChange ?? setInternalMobileMenuOpen
-  const location = useLocation()
+  const pathname = usePathname()
   // Defensive: /screen/* renders fullscreen via app-layout and never
   // mounts the sidebar. If something ever does mount it here (HMR race,
   // a future layout wrapper), this guard keeps the notifications bell and
   // the Feedback button off projector windows.
-  const isScreenRoute = location.pathname.startsWith('/screen/')
+  const isScreenRoute = pathname.startsWith('/screen/')
   const { t } = useTranslation(['sidebar', 'common'])
   const { hasPermission } = usePermissions()
 
@@ -168,7 +168,7 @@ export function Sidebar({
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false)
-  }, [location.pathname])
+  }, [pathname])
 
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
@@ -302,8 +302,8 @@ export function Sidebar({
                     to: item.to,
                     isCollapsed,
                     isActive:
-                      location.pathname === item.to ||
-                      location.pathname.startsWith(`${item.to}/`),
+                      pathname === item.to ||
+                      pathname.startsWith(`${item.to}/`),
                     className: 'md:flex',
                     onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
                       handleSidebarItemClick(item.to, e),
@@ -366,7 +366,7 @@ export function Sidebar({
             {isWebApp && (
               <AdminSidebarItem
                 isCollapsed={isCollapsed}
-                isActive={location.pathname.startsWith('/admin')}
+                isActive={pathname.startsWith('/admin')}
                 onClick={(e) => handleSidebarItemClick('/admin', e)}
               />
             )}
