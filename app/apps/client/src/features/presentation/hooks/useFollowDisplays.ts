@@ -25,16 +25,18 @@ export function useFollowDisplays(): void {
   const isOpener = opensDisplayWindows()
   const { data: screens } = useScreens({ enabled: isOpener })
   const isAnyUp = isOpener && !!screens?.some((screen) => screen.isActive)
-  const { data: monitors } = useMonitors({
+  const { dataUpdatedAt: checkedAt } = useMonitors({
     checkEvery: isAnyUp ? CHECK_EVERY_MS : undefined,
   })
 
+  // At every check, not only when the list of displays differs from the last:
+  // one that went and came back in between has lost its window.
   useEffect(() => {
-    if (!isAnyUp || !screens || !monitors) return
+    if (!isAnyUp || !screens || !checkedAt) return
     followDisplays(screens).catch((error) => {
       logger.error('Failed to follow the displays:', error)
     })
-  }, [isAnyUp, screens, monitors])
+  }, [isAnyUp, screens, checkedAt])
 
   useEffect(() => {
     if (!isOpener) return
