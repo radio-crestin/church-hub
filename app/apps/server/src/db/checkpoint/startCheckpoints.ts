@@ -16,19 +16,21 @@ const LARGE_JOURNAL_BYTES = 4 * 1024 * 1024
  * long as writing a thousand pages takes.
  */
 export function startCheckpoints(): void {
-  let doneAt = 0
+  let done = ''
   let running = false
   const run = async () => {
     const journal = statSync(`${getDatabasePath()}-wal`, {
       throwIfNoEntry: false,
     })
     if (running || !journal || journal.size < LARGE_JOURNAL_BYTES) return
-    // Nothing saved since the last time.
-    if (journal.mtimeMs === doneAt) return
+    // Nothing saved since the last time. Its size too: Windows may keep the
+    // time of a file that stays open.
+    const saved = `${journal.mtimeMs} ${journal.size}`
+    if (saved === done) return
     running = true
     try {
       await runHeavyJob('database-checkpoint', null)
-      doneAt = journal.mtimeMs
+      done = saved
     } catch (error) {
       logger.warning(`The database's journal stays large: ${error}`)
     } finally {

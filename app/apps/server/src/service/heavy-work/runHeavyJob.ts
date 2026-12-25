@@ -36,9 +36,13 @@ interface Run extends RunningHeavyJob {
 }
 
 const runs = new Set<Run>()
+/** Every helper whose process isn't gone: at work, kept, or told to end. */
+const helpers = new Set<Helper>()
 const idle = new Map<HeavyJobName, { helper: Helper; end: () => void }>()
 /** While a restore replaces the database, no job runs. */
 let paused: Promise<void> | null = null
+/** The server ends: no job starts any more. */
+let isEnding = false
 
 /** The heavy jobs at work now. */
 export const listHeavyJobs = (): RunningHeavyJob[] =>
@@ -48,6 +52,13 @@ export const listHeavyJobs = (): RunningHeavyJob[] =>
     attempt,
     startedAt,
   }))
+
+function newHelper(): Helper {
+  const helper = startHelper()
+  helpers.add(helper)
+  void helper.exited.then(() => helpers.delete(helper))
+  return helper
+}
 
 function takeIdle(job: HeavyJobName): Helper | null {
   const kept = idle.get(job)
@@ -97,8 +108,10 @@ export async function runHeavyJob<Result>(
     for (;;) {
       while (paused) await paused
       signal?.throwIfAborted()
+      // Not a failure to tell or save: nobody waits for the answer any more.
+      if (isEnding) return await new Promise<never>(() => {})
       run.attempt++
-      const helper = takeIdle(job) ?? startHelper()
+      const helper = takeIdle(job) ?? newHelper()
       run.helper = helper
       run.pid = helper.pid
       const end = await superviseHelper(
@@ -118,8 +131,9 @@ export async function runHeavyJob<Result>(
         throw new HeavyJobError(end.failure)
       }
       signal?.throwIfAborted()
-      // Stopped for a restore, not by a fault: this try doesn't count.
-      if (paused) {
+      // Stopped for a restore or the server's end, not by a fault: this try
+      // doesn't count.
+      if (paused || isEnding) {
         run.attempt--
         continue
       }
@@ -138,12 +152,11 @@ export async function runHeavyJob<Result>(
   }
 }
 
-/** Stops every helper and waits until it is gone (and with it, its hold on app.db). */
-async function stopHelpers(): Promise<void> {
-  for (const { end } of [...idle.values()]) end()
-  const helpers = [...runs].flatMap(({ helper }) => helper ?? [])
+/** Stops every helper; each lets go of app.db once its process is gone. */
+function stopHelpers(): Promise<unknown> {
+  idle.clear()
   for (const helper of helpers) helper.stop()
-  await Promise.all(helpers.map((helper) => helper.exited))
+  return Promise.all([...helpers].map((helper) => helper.exited))
 }
 
 /**
@@ -167,8 +180,8 @@ export async function withHeavyJobsPaused<T>(
   }
 }
 
-/** The server ends: its helpers with it, even one that hangs. */
+/** The server ends: its helpers with it, even one that hangs, for good. */
 export function stopHeavyJobs(): void {
-  for (const { helper } of idle.values()) helper.stop()
-  for (const { helper } of runs) helper?.stop()
+  isEnding = true
+  void stopHelpers()
 }
