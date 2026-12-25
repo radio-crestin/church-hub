@@ -27,6 +27,8 @@ const CARD_LATER_MS = 20
 /** How long OBS ran when Church Hub connected, and the slow card's clock: its sound slipped by 36 ms since. */
 const UP_MS = 60 * 60_000
 const SLOW_PPM = -10
+/** A card so slow that by now OBS is about to put its sound back on the computer's clock: 62 of the 70 ms it lets pass. */
+const NEAR_RESET_PPM = (-62 / UP_MS) * 1e6
 const SLIPPED_MS = -36
 /** The stand-in answers over a socket: its cursor is read a moment late. */
 const NEAR_MS = 15
@@ -195,6 +197,36 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await look(request, undefined, null)
     obs.setUpMs(0)
     mixer.muted = false
+  })
+
+  test('where OBS may have put a slow card’s sound back or not, it is kept half way: the later sound comes here, the sooner', async ({
+    request,
+  }) => {
+    const mixer = mixerInput()
+    const profile = { name: 'Near the reset' }
+    /** Ten looks: how late the card's sound usually comes. */
+    const usually = async (lateMs: number) => {
+      for (let n = 0; n < 10; n++) await look(request, lateMs, NEAR_RESET_PPM)
+      return mixer.syncOffsetMs
+    }
+    mixer.syncOffsetMs = 400
+    await mixingTool(request, 'obs_sync_profile_save', profile)
+    await mixingTool(request, 'obs_sync_profile_apply', profile)
+    // During a stream, when OBS can't be told to open the card again.
+    obs.setStreaming(true)
+    await expect
+      .poll(() => look(request, 1), { timeout: 30_000 })
+      .toMatch(/^watch \d+$/)
+
+    expect(await usually(1), 'on time: not put back yet').toBe(400)
+    const halfWay = 400 - (62 - 35)
+    expect(Math.abs((await usually(12)) - halfWay)).toBeLessThan(NEAR_MS)
+
+    obs.setStreaming(false)
+    await mixingTool(request, 'obs_sync_undo')
+    await mixingTool(request, 'obs_sync_profile_delete', profile)
+    await usually(1)
+    await look(request, undefined, null)
   })
 
   test('the mix starts from the offset the mixer’s input had, less what it is later', async ({

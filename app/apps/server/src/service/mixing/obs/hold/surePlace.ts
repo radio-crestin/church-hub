@@ -1,3 +1,4 @@
+import { BUSY_MS, noteLate } from './cardLate'
 import { cardSlip, JUMP_MS } from './cardSlip'
 import { inputOpened } from './inputOpened'
 import { reopenInput } from './reopenInput'
@@ -10,8 +11,6 @@ import { CALM_MS, offAir } from '../sound/applyWaiting'
 import { isSwitchingObs } from '../sound/switchingObs'
 import type { SoundOffset } from '../types'
 
-/** A card's sound comes this late on a computer that is only busy. */
-const BUSY_MS = 25
 /** OBS and Church Hub don't get the card's sound at the same moment. */
 const NEAR_MS = 10
 /** A card that keeps getting lost isn't opened over and over. */
@@ -33,6 +32,7 @@ export function noteStall(lateMs: number | null): void {
   }
   const now = Date.now()
   watched ??= { since: now, late: now }
+  noteLate(lateMs)
   if (lateMs < BUSY_MS) return
   watched.late = now
   for (const name of straightInputs()) {
