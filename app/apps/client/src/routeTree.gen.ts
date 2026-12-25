@@ -42,7 +42,6 @@ import { Route as SettingsSharedLinksRouteImport } from './routes/settings/share
 import { Route as SettingsScreensRouteImport } from './routes/settings/screens'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
-import { Route as SettingsPresentationsRouteImport } from './routes/settings/presentations'
 import { Route as SettingsPhonesRouteImport } from './routes/settings/phones'
 import { Route as SettingsMidiRouteImport } from './routes/settings/midi'
 import { Route as SettingsLogsRouteImport } from './routes/settings/logs'
@@ -259,11 +258,6 @@ const SettingsProfileRoute = SettingsProfileRouteImport.update({
 const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsPresentationsRoute = SettingsPresentationsRouteImport.update({
-  id: '/presentations',
-  path: '/presentations',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsPhonesRoute = SettingsPhonesRouteImport.update({
@@ -562,7 +556,6 @@ export interface FileRoutesByFullPath {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -643,7 +636,6 @@ export interface FileRoutesByTo {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -732,7 +724,6 @@ export interface FileRoutesById {
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
   '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/presentations': typeof SettingsPresentationsRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
@@ -822,7 +813,6 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
-    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -903,7 +893,6 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
-    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -991,7 +980,6 @@ export interface FileRouteTypes {
     | '/settings/logs'
     | '/settings/midi'
     | '/settings/phones'
-    | '/settings/presentations'
     | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
@@ -1320,13 +1308,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/settings/privacy'
       preLoaderRoute: typeof SettingsPrivacyRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/presentations': {
-      id: '/settings/presentations'
-      path: '/presentations'
-      fullPath: '/settings/presentations'
-      preLoaderRoute: typeof SettingsPresentationsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/phones': {
@@ -1830,7 +1811,6 @@ interface SettingsRouteRouteChildren {
   SettingsLogsRoute: typeof SettingsLogsRoute
   SettingsMidiRoute: typeof SettingsMidiRoute
   SettingsPhonesRoute: typeof SettingsPhonesRoute
-  SettingsPresentationsRoute: typeof SettingsPresentationsRoute
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsScreensRoute: typeof SettingsScreensRoute
@@ -1859,7 +1839,6 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsLogsRoute: SettingsLogsRoute,
   SettingsMidiRoute: SettingsMidiRoute,
   SettingsPhonesRoute: SettingsPhonesRoute,
-  SettingsPresentationsRoute: SettingsPresentationsRoute,
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsScreensRoute: SettingsScreensRoute,

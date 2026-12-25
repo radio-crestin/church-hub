@@ -112,11 +112,6 @@ export const settingsPaths = {
     get: {
       tags: ['Settings'],
       summary: 'Get a setting by key',
-      description:
-        'Needs `settings.view`, except the keys a page itself reads: ' +
-        '`sidebar_configuration` and `divider.*` (any signed-in user), the ' +
-        'chosen Bible translations (`bible.view`) and ' +
-        '`presentations_show_sung_marks` (`programs.view`).',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {

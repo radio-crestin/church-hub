@@ -1,10 +1,4 @@
 {
-  "settings": {
-    "sungMarks": {
-      "label": "Arată un cerc de bifat lângă fiecare element",
-      "description": "Bifează un element după ce a fost cântat sau citit. Ce ai bifat rămâne bifat și când cercurile sunt ascunse."
-    }
-  },
   "title": "Prezentări",
   "keyLine": {
     "missing": "Fără gamă"
