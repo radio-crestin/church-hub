@@ -11,9 +11,6 @@ interface TemplateGridProps {
   onChoose: (templateId: number | null) => void
   /** Offered first when given: "no template of its own" (e.g. the screen's). */
   noneLabel?: string
-  disabled?: boolean
-  /** Fewer, smaller columns, for a settings panel. */
-  dense?: boolean
 }
 
 function Choice({
@@ -21,7 +18,6 @@ function Choice({
   label,
   detail,
   onClick,
-  disabled,
   children,
   testId,
 }: {
@@ -29,7 +25,6 @@ function Choice({
   label: string
   detail?: string
   onClick: () => void
-  disabled: boolean
   children: React.ReactNode
   testId: string
 }) {
@@ -37,10 +32,9 @@ function Choice({
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
       data-testid={testId}
       aria-pressed={selected}
-      className={`relative flex min-w-0 flex-col gap-1.5 rounded-lg border border-line p-2 text-left transition-colors disabled:opacity-60 ${
+      className={`relative flex min-w-0 flex-col gap-1.5 rounded-lg border border-line p-2 text-left transition-colors ${
         selected ? 'bg-selected' : 'hover:bg-hover'
       }`}
     >
@@ -63,26 +57,17 @@ export function TemplateGrid({
   value,
   onChoose,
   noneLabel,
-  disabled = false,
-  dense = false,
 }: TemplateGridProps) {
   const { t } = useTranslation('presentation')
   const { data: templates = [] } = useSlideTemplates()
 
   return (
-    <div
-      className={`grid gap-3 ${
-        dense
-          ? 'grid-cols-2 sm:grid-cols-3'
-          : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-      }`}
-    >
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {noneLabel && (
         <Choice
           selected={value === null}
           label={noneLabel}
           onClick={() => onChoose(null)}
-          disabled={disabled}
           testId="template-choice-none"
         >
           <span className="flex aspect-video items-center justify-center rounded-md bg-field">
@@ -101,7 +86,6 @@ export function TemplateGrid({
           label={templateDisplayName(template, t)}
           detail={template.bundledKey ? t('templates.bundledBadge') : undefined}
           onClick={() => onChoose(template.id)}
-          disabled={disabled}
           testId={`template-choice-${template.id}`}
         >
           <TemplateThumbnail template={template} />

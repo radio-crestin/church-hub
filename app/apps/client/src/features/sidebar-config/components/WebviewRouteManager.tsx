@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
 import { usePathname } from '~/hooks/usePathname'
 import { hideAllCustomPageWebviews } from '../service/webviewManager'
+import { hasPageWebviews } from '../utils/hasPageWebviews'
 
 /**
  * Extracts the page ID from a custom page path
@@ -19,11 +19,11 @@ function extractPageId(path: string): string | null {
  */
 export function WebviewRouteManager() {
   const pathname = usePathname()
-  const [isInTauri] = useState(() => isTauri())
+  const [hasWebviews] = useState(hasPageWebviews)
   const previousPath = useRef<string>(pathname)
 
   useEffect(() => {
-    if (!isInTauri) return
+    if (!hasWebviews) return
 
     const currentPath = pathname
     const previousPageId = extractPageId(previousPath.current)
@@ -45,7 +45,7 @@ export function WebviewRouteManager() {
     }
 
     previousPath.current = currentPath
-  }, [pathname, isInTauri])
+  }, [pathname, hasWebviews])
 
   // This component doesn't render anything
   return null
