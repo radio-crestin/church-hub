@@ -1,7 +1,8 @@
-import { deleteTranslation } from './translations'
-import type { OperationResult } from './types'
-import { getRawDatabase } from '../../db'
-import { yieldToRequests } from '../../utils/requestPriority'
+import { getRawDatabase } from '../../../db'
+import { saveInBackground } from '../../../db/writeTurns'
+import { yieldToRequests } from '../../../utils/requestPriority'
+import { deleteTranslation } from '../translations'
+import type { OperationResult } from '../types'
 
 /** Verses deleted per transaction: a few milliseconds, even on a phone. */
 const VERSES_PER_SLICE = 2000
@@ -24,7 +25,7 @@ export async function deleteTranslationInSlices(
         .changes
     })()
   }
-  while (deleteSlice() > 0) await yieldToRequests()
+  while ((await saveInBackground(deleteSlice)) > 0) await yieldToRequests()
   // Its books and the translation itself are a moment's work.
-  return deleteTranslation(id)
+  return saveInBackground(() => deleteTranslation(id))
 }

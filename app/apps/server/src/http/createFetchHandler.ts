@@ -134,7 +134,7 @@ import {
   upsertBackupConfig,
 } from '../service/backup'
 import {
-  deleteTranslation,
+  deleteBible,
   getAllTranslations,
   getBooksByTranslation,
   getChaptersForBook,
@@ -321,9 +321,8 @@ import {
   deleteCategory,
   deleteSong,
   deleteSongSlide,
-  deleteSongsByIds,
+  deleteSongs,
   deleteTag,
-  deleteUncategorizedSongs,
   exportSongs,
   findSameThemeSongs,
   getAllCategories,
@@ -5329,56 +5328,21 @@ export function createFetchHandler(): (
       const permError = checkPermission('songs.delete')
       if (permError) return permError
 
-      try {
-        const body = (await req.json()) as { ids: number[] }
-
-        if (!body.ids || !Array.isArray(body.ids)) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing ids array' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const result = deleteSongsByIds(body.ids)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        // Remove from search index
-        for (const id of body.ids) {
-          removeFromSearchIndex(id)
-        }
-
+      const body = (await req.json().catch(() => null)) as {
+        ids?: number[]
+      } | null
+      if (!Array.isArray(body?.ids)) {
         return handleCors(
           req,
-          new Response(
-            JSON.stringify({
-              data: { success: true, deletedCount: result.deletedCount },
-            }),
-            {
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
-      } catch (_error) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid request body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          Response.json({ error: 'Missing ids array' }, { status: 400 }),
         )
       }
+
+      const deletedCount = await deleteSongs({ ids: body.ids })
+      return handleCors(
+        req,
+        Response.json({ data: { success: true, deletedCount } }),
+      )
     }
 
     // POST /api/songs/:id/reset-presentation-count - Reset presentation count to 0
@@ -6098,7 +6062,7 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       const id = parseInt(deleteTranslationMatch[1], 10)
-      const result = deleteTranslation(id)
+      const result = await deleteBible(id)
 
       if (!result.success) {
         return handleCors(
@@ -6561,33 +6525,11 @@ export function createFetchHandler(): (
       const permError = checkPermission('songs.delete')
       if (permError) return permError
 
-      const result = deleteUncategorizedSongs()
-
-      if (!result.success) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: result.error }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-
-      // Remove deleted songs from search index
-      for (const id of result.deletedIds) {
-        removeFromSearchIndex(id)
-      }
+      const deletedCount = await deleteSongs({ categoryId: null })
 
       return handleCors(
         req,
-        new Response(
-          JSON.stringify({
-            data: { success: true, deletedCount: result.deletedCount },
-          }),
-          {
-            headers: { 'Content-Type': 'application/json' },
-          },
-        ),
+        Response.json({ data: { success: true, deletedCount } }),
       )
     }
 
@@ -6598,7 +6540,7 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       const id = parseInt(deleteCategoryMatch[1], 10)
-      const result = deleteCategory(id)
+      const result = await deleteCategory(id)
 
       if (!result.success) {
         return handleCors(

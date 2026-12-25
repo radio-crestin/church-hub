@@ -43,9 +43,11 @@ export async function importTranslation(
 }
 
 export async function deleteTranslation(id: number): Promise<void> {
-  await fetcher(`/api/bible/translations/${id}`, {
-    method: 'DELETE',
-  })
+  const { error } = await fetcher<{ error?: string }>(
+    `/api/bible/translations/${id}`,
+    { method: 'DELETE', timeout: HEAVY_JOB_TIMEOUT_MS },
+  )
+  if (error) throw new Error(error)
 }
 
 // Book operations

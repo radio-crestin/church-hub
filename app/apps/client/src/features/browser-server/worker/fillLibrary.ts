@@ -9,7 +9,7 @@ import {
   unfinishedBibleIds,
 } from '../../../../../server/src/db/migrations/seed-bibles'
 import { retryDelay } from '../../../../../server/src/service/backend'
-import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/deleteTranslationInSlices'
+import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/delete/deleteTranslationInSlices'
 import { resetVerseSearchState } from '../../../../../server/src/service/bible/text-search/verseSearchState'
 import { getCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'

@@ -610,43 +610,6 @@ export function deleteSong(id: number): OperationResult {
 }
 
 /**
- * Deletes multiple songs by their IDs in a single query
- */
-export function deleteSongsByIds(
-  ids: number[],
-): OperationResult & { deletedCount: number } {
-  try {
-    if (ids.length === 0) {
-      return { success: true, deletedCount: 0 }
-    }
-
-    logger.debug(`Deleting ${ids.length} songs`)
-
-    const db = getDatabase()
-
-    // Snapshot membership BEFORE the delete; see `deleteSong` for why.
-    const affectedGroupIds = getGroupIdsForSongs(ids)
-    detachLibrarySongs(inArray(songs.id, ids))
-
-    // Slides are deleted automatically via CASCADE
-    const deletedCount = db
-      .delete(songs)
-      .where(inArray(songs.id, ids))
-      .returning({ id: songs.id })
-      .all().length
-
-    cleanupGroupsAfterSongDelete(affectedGroupIds)
-    if (deletedCount > 0) emitMixingEvent({ type: 'mixes' })
-
-    logger.info(`Songs deleted: ${deletedCount}`)
-    return { success: true, deletedCount }
-  } catch (error) {
-    logger.error(`Failed to delete songs: ${error}`)
-    return { success: false, error: String(error), deletedCount: 0 }
-  }
-}
-
-/**
  * Compares the slide content of an imported song against an existing song's slides.
  * Returns true if the content is identical (ignoring whitespace differences).
  */

@@ -1,5 +1,6 @@
-import { desc, eq, isNull, sql } from 'drizzle-orm'
+import { desc, eq, sql } from 'drizzle-orm'
 
+import { deleteSongs } from './delete/deleteSongs'
 import type {
   OperationResult,
   ReorderCategoriesInput,
@@ -8,8 +9,8 @@ import type {
 } from './types'
 import { getDatabase, getRawDatabase } from '../../db'
 import { songCategories, songs } from '../../db/schema'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
-import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 
 const logger = createLogger('song-categories')
 
@@ -214,76 +215,22 @@ export function upsertCategory(
   }
 }
 
-/**
- * Deletes a category and all songs belonging to it
- * Songs' slides are automatically deleted via CASCADE
- */
-export function deleteCategory(id: number): OperationResult {
+/** Deletes a category and all its songs (deleteSongs: in pieces). */
+export async function deleteCategory(id: number): Promise<OperationResult> {
   try {
-    logger.debug(`Deleting category: ${id}`)
-
-    const db = getDatabase()
-
-    // Bands' songs linked to them keep their title, key and tempo, sound-only.
-    detachLibrarySongs(eq(songs.categoryId, id))
-
-    // Delete all songs belonging to this category first
-    // (song_slides are deleted automatically via CASCADE on songs table)
-    const deletedSongs = db
-      .delete(songs)
-      .where(eq(songs.categoryId, id))
-      .returning({ id: songs.id })
-      .all()
-
-    logger.debug(
-      `Deleted ${deletedSongs.length} songs belonging to category ${id}`,
+    const deleted = await deleteSongs({ categoryId: id })
+    await saveInBackground(() =>
+      getDatabase()
+        .delete(songCategories)
+        .where(eq(songCategories.id, id))
+        .run(),
     )
 
-    // Delete the category
-    db.delete(songCategories).where(eq(songCategories.id, id)).run()
-
-    logger.info(`Category deleted: ${id}`)
+    logger.info(`Category deleted: ${id}, with ${deleted} songs`)
     return { success: true }
   } catch (error) {
     logger.error(`Failed to delete category: ${error}`)
     return { success: false, error: String(error) }
-  }
-}
-
-/**
- * Deletes all songs without a category (categoryId is null)
- * Songs' slides are automatically deleted via CASCADE
- */
-export function deleteUncategorizedSongs(): OperationResult & {
-  deletedCount: number
-  deletedIds: number[]
-} {
-  try {
-    logger.debug('Deleting uncategorized songs')
-
-    const db = getDatabase()
-
-    detachLibrarySongs(isNull(songs.categoryId))
-
-    // Delete all songs without a category
-    const deletedSongs = db
-      .delete(songs)
-      .where(isNull(songs.categoryId))
-      .returning({ id: songs.id })
-      .all()
-
-    const deletedIds = deletedSongs.map((s) => s.id)
-
-    logger.info(`Deleted ${deletedSongs.length} uncategorized songs`)
-    return { success: true, deletedCount: deletedSongs.length, deletedIds }
-  } catch (error) {
-    logger.error(`Failed to delete uncategorized songs: ${error}`)
-    return {
-      success: false,
-      error: String(error),
-      deletedCount: 0,
-      deletedIds: [],
-    }
   }
 }
 

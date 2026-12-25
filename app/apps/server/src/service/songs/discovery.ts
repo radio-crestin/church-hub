@@ -14,6 +14,7 @@ import { getDatabase } from '../../db'
 import { songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
 import { yieldToRequests } from '../../utils/requestPriority'
+import { runHeavyJob } from '../heavy-work/runHeavyJob'
 
 const logger = createLogger('song-discovery')
 
@@ -22,6 +23,9 @@ const MATCHED_PER_TURN = 10
 
 /** Below this fuzzy score a candidate is treated as genuinely new, not similar. */
 const SIMILAR_MIN_SCORE = 0.55
+
+/** The page sends its songs 500 at a time: the next ones find the process ready. */
+const KEEP_MS = 10_000
 
 /** How many fuzzy version matches to surface per candidate. */
 const SIMILAR_LIMIT = 5
@@ -131,16 +135,20 @@ function hasExactName(
  *   5. fuzzy version match against the whole library (findLibraryVersions)
  *      → 'similar' (with matches) else 'new'
  *
- * The library snapshot (filename + normalized-title maps) is built ONCE for
- * the whole batch, so the per-candidate cost of the two exact passes is a
- * couple of hash lookups regardless of library size.
+ * The exact passes read the whole library, in a helper (exactMatchJob); the
+ * fuzzy one uses the index this process keeps, some songs at a time.
  */
 export async function matchCandidatesAgainstLibrary(
   candidates: readonly DiscoveryCandidateInput[],
 ): Promise<DiscoveryMatchResult[]> {
   if (candidates.length === 0) return []
   try {
-    const exact = createExactMatcher().match(candidates)
+    const inLibrary = await runHeavyJob<DiscoveryMatchResult[]>(
+      'songs-exact-match',
+      candidates,
+      { keepMs: KEEP_MS },
+    )
+    const exact = new Map(inLibrary.map((match) => [match.tempId, match]))
     const others = candidates.filter((c) => !exact.has(c.tempId))
     const versions = new Map(
       (await matchVersionsInTurns(others)).map((match) => [

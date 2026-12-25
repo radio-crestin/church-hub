@@ -9,6 +9,7 @@ export {
   getNextBook,
 } from './books'
 // Import operations
+export { deleteBible } from './delete/deleteBible'
 export { importBibleFromRequest } from './import/importBible'
 // OSIS parser
 export { parseOsisXml } from './import-osis'
@@ -29,7 +30,6 @@ export {
 export { searchVersesByText } from './text-search/searchVersesByText'
 // Translation operations
 export {
-  deleteTranslation,
   getAllTranslations,
   getDefaultTranslation,
   getTranslationByAbbreviation,

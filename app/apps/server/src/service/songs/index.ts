@@ -9,12 +9,12 @@ export {
 // Categories
 export {
   deleteCategory,
-  deleteUncategorizedSongs,
   getAllCategories,
   getCategoryById,
   reorderCategories,
   upsertCategory,
 } from './categories'
+export { deleteSongs } from './delete/deleteSongs'
 // Discovery (external-source import)
 export {
   createExactMatcher,
@@ -74,7 +74,6 @@ export {
   batchImportSongs,
   DEFAULT_SONGS_PAGE_SIZE,
   deleteSong,
-  deleteSongsByIds,
   getSongById,
   getSongsPaginated,
   getSongWithSlides,
