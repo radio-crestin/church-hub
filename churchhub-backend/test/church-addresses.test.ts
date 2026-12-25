@@ -156,7 +156,7 @@ test('a short join link’s address and token find the church, its device and wh
   expect(await joined.json()).toMatchObject({
     churchId,
     readUrl: expect.stringMatching(
-      `^https://[^/]+/sync/read/${churchId}/${phone.deviceId}/[0-9a-f]{64}$`
+      new RegExp(`^https://[^/]+/sync/read/${churchId}/${phone.deviceId}/[0-9a-f]{64}$`)
     ),
     deviceId: phone.deviceId,
     userId: 'singer',
