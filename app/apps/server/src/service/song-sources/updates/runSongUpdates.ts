@@ -38,6 +38,7 @@ const lastResult = (
   sourceId: source.id,
   name: source.name,
   checksum: last?.checksum ?? '',
+  songCount: last?.songCount,
   newCount: last?.newCount ?? 0,
   similarCount: last?.similarCount ?? 0,
   changedCount: last?.changedCount ?? 0,
