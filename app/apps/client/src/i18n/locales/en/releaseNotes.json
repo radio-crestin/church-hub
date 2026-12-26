@@ -16,6 +16,8 @@
     "watch": "Watch the video",
     "loadingVideo": "Loading the video",
     "needsInternet": "The video needs internet.",
+    "videoNotThere": "The video isn't available yet.",
+    "videoFailed": "The video couldn't be loaded.",
     "tryAgain": "Try again",
     "fullNotes": "Full release notes",
     "done": "Got it",
