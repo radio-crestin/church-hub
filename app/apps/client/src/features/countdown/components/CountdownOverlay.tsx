@@ -1,7 +1,9 @@
 import { useRef } from 'react'
 
 import { TextContent } from '~/features/presentation/components/rendering/TextContent'
+import { clockBounds } from '~/features/presentation/components/rendering/utils/clockBounds'
 import type {
+  ContentType,
   ScreenWithConfigs,
   TextStyle,
 } from '~/features/presentation/types'
@@ -13,6 +15,8 @@ import { formatTimeLeft, hasHours } from '../utils/formatTimeLeft'
 interface CountdownOverlayProps {
   countdown: ShownCountdown | undefined
   screen: ScreenWithConfigs
+  /** The kind of slide it stands over: whether the clock shows is its own. */
+  contentType: ContentType
   containerWidth: number
   containerHeight: number
   isVisible: boolean
@@ -22,18 +26,20 @@ interface CountdownOverlayProps {
  * The countdown over what a screen shows, in the church's announcement
  * design: on an empty announcement it is a slide of its own; over a slide it
  * stands on a dark plate, readable on any of them. It stays put while the
- * slides under it change.
+ * slides under it change, but for a clock coming up in its place.
  */
 export function CountdownOverlay({
   countdown,
+  contentType,
   isVisible,
   ...props
 }: CountdownOverlayProps) {
-  // Kept while it fades out.
-  const last = useRef(countdown)
-  if (countdown) last.current = countdown
-  if (!last.current) return null
   const shown = isVisible && !!countdown
+  // Kept while it fades out, over what may be another kind of slide already.
+  const last =
+    useRef<Pick<CountdownTextProps, 'countdown' | 'contentType'>>(null)
+  if (shown) last.current = { countdown, contentType }
+  if (!last.current) return null
   return (
     <div
       data-testid="countdown-overlay"
@@ -42,26 +48,32 @@ export function CountdownOverlay({
       className="absolute inset-0 transition-opacity duration-300 ease-out starting:opacity-0 motion-reduce:transition-none"
       style={{ opacity: shown ? 1 : 0 }}
     >
-      <CountdownText {...props} countdown={last.current} />
+      <CountdownText {...props} {...last.current} />
     </div>
   )
 }
 
+type CountdownTextProps = Omit<
+  CountdownOverlayProps,
+  'isVisible' | 'countdown'
+> & { countdown: ShownCountdown }
+
 function CountdownText({
   countdown,
   screen,
+  contentType,
   containerWidth,
   containerHeight,
-}: Omit<CountdownOverlayProps, 'isVisible' | 'countdown'> & {
-  countdown: ShownCountdown
-}) {
+}: CountdownTextProps) {
   const seconds = useSecondsLeft(countdown)
   const { config } = countdown
   const over = config.display === 'over'
+  const container = { width: containerWidth, height: containerHeight }
   const layout = countdownLayout(
     config,
-    { width: containerWidth, height: containerHeight },
+    container,
     hasHours(seconds),
+    clockBounds(screen, contentType, container),
   )
   const { box, padding } = layout
   const width = box.width - 2 * padding.x

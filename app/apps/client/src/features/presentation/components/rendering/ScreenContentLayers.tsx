@@ -61,6 +61,7 @@ export function ScreenContentLayers({
       <CountdownOverlay
         countdown={props.contentData?.countdown}
         screen={props.screen}
+        contentType={props.contentType}
         containerWidth={props.containerWidth}
         containerHeight={props.containerHeight}
         isVisible={props.isVisible ?? true}

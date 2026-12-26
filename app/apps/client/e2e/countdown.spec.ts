@@ -325,6 +325,121 @@ test('added to a presentation over its next slides, their words keep clear of it
   }
 })
 
+/** Runs a presentation of a countdown over its next slides, then a song. */
+async function runOverSong(
+  request: APIRequestContext,
+  change: Record<string, unknown> = {},
+) {
+  await turnCountdown(request, true)
+  const song = await request.post('/api/songs', {
+    data: {
+      title: `E2E Countdown ${Date.now()}`,
+      slides: [{ content: '<p>Mare este Domnul</p>', sortOrder: 1 }],
+    },
+  })
+  const songId = (await song.json()).data.id as number
+  const presentation = await request.post('/api/schedules', {
+    data: { title: `E2E Countdown ${Date.now()}` },
+  })
+  const { id } = (await presentation.json()).data
+  const config = countdownConfig({ display: 'over', size: 9, ...change })
+  for (const data of [
+    { media: { itemType: 'countdown', itemConfig: config } },
+    { songId },
+  ]) {
+    const item = await request.post(`/api/schedules/${id}/items`, { data })
+    expect(item.status(), await item.text()).toBe(201)
+  }
+  const run = await request.post(`/api/schedules/${id}/run`)
+  expect(run.ok(), await run.text()).toBeTruthy()
+}
+
+test('it and the clock of the screen never cover each other, in any corner', async ({
+  page,
+  request,
+}) => {
+  await runOverSong(request, { place: 'bottom-right' })
+  await page.goto(`/screen/${screenId}`)
+  await expect(timeOn(page)).toBeVisible()
+
+  const corners = ['bottom-right', 'top-right', 'top-left', 'bottom-left']
+  // As the projector is, and in a window of another shape.
+  for (const size of [page.viewportSize()!, { width: 900, height: 900 }]) {
+    await page.setViewportSize(size)
+    for (const place of corners) {
+      const config = countdownConfig({ display: 'over', size: 9, place })
+      await request.patch('/api/countdown', { data: { config } })
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const overlay = document.querySelector(
+                '[data-testid=countdown-overlay]',
+              )!
+              const plate = overlay.firstElementChild!.getBoundingClientRect()
+              const texts = document.createTreeWalker(
+                document.body,
+                NodeFilter.SHOW_TEXT,
+              )
+              const range = document.createRange()
+              while (texts.nextNode()) {
+                const { currentNode } = texts
+                if (overlay.contains(currentNode)) continue
+                if (!/^\d\d:\d\d$/.test(currentNode.textContent!.trim()))
+                  continue
+                range.selectNodeContents(currentNode)
+                const clock = range.getBoundingClientRect()
+                return {
+                  corner: [
+                    plate.top + plate.bottom < innerHeight ? 'top' : 'bottom',
+                    plate.left + plate.right < innerWidth ? 'left' : 'right',
+                  ].join('-'),
+                  covered:
+                    plate.left < clock.right &&
+                    plate.right > clock.left &&
+                    plate.top < clock.bottom &&
+                    plate.bottom > clock.top,
+                }
+              }
+              return 'no clock'
+            }),
+          { message: `${place} in ${size.width}×${size.height}` },
+        )
+        .toEqual({ corner: place, covered: false })
+    }
+  }
+})
+
+test('in the narrowest window beside a presentation, every button over the preview can be reached', async ({
+  page,
+  request,
+}) => {
+  // The longer of the two languages.
+  await setAppLanguage(page, 'ro')
+  await runOverSong(request)
+  for (const width of [1024, 1100]) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.goto('/present')
+    const panel = page.getByTestId('control-room-panel')
+    const bar = panel.getByTestId('countdown-bar')
+    await expect(bar.getByRole('button')).toHaveCount(5)
+    for (const button of [
+      ...(await bar.getByRole('button').all()),
+      panel.getByRole('button', { name: /^Ascunde/ }),
+      panel.getByTestId('control-room-prev'),
+      panel.getByTestId('control-room-next'),
+    ]) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+    }
+    // The last ones in it, by a real click.
+    await bar.getByTestId('countdown-change').click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('countdown-dialog')).toHaveCount(0)
+  }
+  await page.getByTestId('countdown-stop').click()
+  await expect(page.getByTestId('countdown-bar')).toHaveCount(0)
+})
+
 test('the Control Room shows, pauses, moves, changes and stops it, without a presentation', async ({
   page,
   request,
