@@ -276,8 +276,9 @@ test.describe
     test('a video not on the hub yet, or refused by it, is not blamed on the internet, and plays once it is there', async ({
       browser,
     }) => {
-      const video = '/releases/v9.1.0/whats-new-en.mp4'
-      const picture = '/releases/v9.1.0/whats-new-en.jpg'
+      // Settings › About opens the version of this window's own build.
+      const video = `/releases/v${bundledVersion}/whats-new-en.mp4`
+      const picture = `/releases/v${bundledVersion}/whats-new-en.jpg`
       downloads.objects.delete(video)
       downloads.objects.delete(picture)
       const page = await openApp(browser)
