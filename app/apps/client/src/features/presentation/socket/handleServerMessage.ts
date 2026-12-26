@@ -7,6 +7,7 @@ import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTo
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
 import { chordVersionsQueryKey } from '~/features/chord-versions/hooks/useChordVersions'
+import { interruptedSlideKey } from '~/features/interrupted-slide/hooks/interruptedSlideKey'
 import {
   applyLivestreamMessage,
   isLivestreamMessage,
@@ -106,6 +107,9 @@ export function handleServerMessage(
       }))
       break
     }
+    case 'interrupted_slide':
+      queryClient.setQueryData(interruptedSlideKey, data.payload)
+      break
     case 'screen_config_updated':
       // The list carries the per-screen switches (close on hide, always on
       // top, …), so a change made in another window lands here too; the

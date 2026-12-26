@@ -685,7 +685,7 @@ pub fn run() {
             RunEvent::ExitRequested { .. } | RunEvent::Exit => {
                 // Only shutdown sidecar on desktop in release mode (we started it)
                 #[cfg(all(desktop, not(debug_assertions)))]
-                if let Err(e) = server::shutdown_server(app_handle) {
+                if let Err(e) = server::shutdown_server(app_handle, server::StopReason::of_exit()) {
                     println!("[sidecar] Failed to shut down server on exit: {e}");
                 }
             }

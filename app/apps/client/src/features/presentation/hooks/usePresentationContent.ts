@@ -23,6 +23,7 @@ import { useSongUpdateTimestamp } from '../socket/socketStore'
 import type {
   ContentType,
   PresentationBackground,
+  PresentationState,
   ScreenBackgroundConfig,
   ScreenWithConfigs,
   SongContentConfig,
@@ -100,6 +101,11 @@ interface UsePresentationContentOptions {
    * this, so external screens are unaffected.
    */
   previewContent?: TemporaryContent | null
+  /**
+   * Another state to draw, as the screens would, in place of the one they
+   * show now: a picture of an earlier slide (features/interrupted-slide).
+   */
+  state?: PresentationState
   /**
    * A song shows with the chords the viewer picked (their chord version, or
    * the song's own), not the presenter's: a person's own previews. Screens
@@ -243,10 +249,12 @@ export function usePresentationContent({
   obsSceneName = null,
   getNextVerse,
   previewContent = null,
+  state,
   ownChords = false,
 }: UsePresentationContentOptions): UsePresentationContentResult {
-  const { data: presentationState, isLoading: stateLoading } =
-    usePresentationState()
+  const { data: liveState, isLoading } = usePresentationState()
+  const presentationState = state ?? liveState
+  const stateLoading = !state && isLoading
   const shownContent = previewContent ?? presentationState?.temporaryContent
   const { pickedChords } = useChordVersions(
     ownChords && shownContent?.type === 'song'

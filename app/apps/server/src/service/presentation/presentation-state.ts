@@ -211,7 +211,7 @@ function parseTemporaryContent(json: string | null): TemporaryContent | null {
 /**
  * Converts database record to API format
  */
-function toPresentationState(
+export function toPresentationState(
   record: typeof presentationState.$inferSelect,
 ): PresentationState {
   return {

@@ -154,14 +154,15 @@ export class ExtraServer {
    * streams and closes its rooms first. Never a signal: on Windows,
    * kill('SIGTERM') terminates the process at once, so nothing of that runs.
    * One that has not exited in time is killed and the stop fails, so a hung
-   * shutdown shows and still leaves no server behind.
+   * shutdown shows and still leaves no server behind. `line`: what the shell
+   * tells it, SIDECAR RESTART when the app comes right back.
    */
-  async stop(): Promise<void> {
+  async stop(line = 'SIDECAR SHUTDOWN'): Promise<void> {
     const child = this.process
     this.process = undefined
     if (!child || child.exitCode !== null || child.signalCode !== null) return
     const exited = new Promise((resolve) => child.once('exit', resolve))
-    child.stdin?.end('SIDECAR SHUTDOWN\n')
+    child.stdin?.end(`${line}\n`)
     let timer: ReturnType<typeof setTimeout> | undefined
     const timedOut = new Promise<'timeout'>((resolve) => {
       timer = setTimeout(() => resolve('timeout'), STOP_TIMEOUT_MS)
@@ -171,8 +172,15 @@ export class ExtraServer {
     if (outcome !== 'timeout') return
     await killAndWait([child])
     throw new Error(
-      `extra server did not exit within ${STOP_TIMEOUT_MS / 1000} s of SIDECAR SHUTDOWN; killed it:\n${this.output.slice(-2000)}`,
+      `extra server did not exit within ${STOP_TIMEOUT_MS / 1000} s of ${line}; killed it:\n${this.output.slice(-2000)}`,
     )
+  }
+
+  /** Ends it at once with no chance to clean up: a crash, or the power cut. */
+  async crash(): Promise<void> {
+    const child = this.process
+    this.process = undefined
+    if (child) await killAndWait([child])
   }
 
   /**
