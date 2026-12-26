@@ -7,8 +7,8 @@
  *   dshow / v4l2 + PulseAudio. Not a later one while it carries libsrt's
  *   master from 2026-11-10 on: that cuts off every OBS whose libsrt is older
  *   than 1.5.4 (OBS 32's is) after 3 s, waiting for a second key such an OBS
- *   never confirms (github.com/Haivision/srt/pull/3387). The test "an OBS
- *   with an older SRT" in stream-source-obs-old-srt.spec.ts guards it.
+ *   never confirms (github.com/Haivision/srt/pull/3387). The test for an OBS
+ *   with an older SRT in stream-source-obs-problems.spec.ts guards it.
  * - macOS: FFmpeg 9.1, Martin Riedl's release builds
  *   (ffmpeg.martin-riedl.de), signed.
  *   VideoToolbox, AVFoundation; a released libsrt, without that change.
