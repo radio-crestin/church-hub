@@ -1,0 +1,23 @@
+# The legacy host's signaling calls, passed on to the current backend
+# (src/legacy-relay/worker.ts, docs/backend-endpoint.md "The old address").
+# A Worker on a route runs in front of the one on the same host's custom
+# domain, so the old Worker (wrangler.toml) stays as it is for every other
+# path, and deleting this one gives it its signaling calls back.
+#   wrangler deploy -c wrangler.legacy-relay.toml
+name = "churchhub-legacy-relay"
+main = "src/legacy-relay/worker.ts"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "churchub-backend.radiocrestin.ro/signal/*", zone_name = "radiocrestin.ro" }
+]
+
+[vars]
+BACKEND_URL = "https://hub.radiocrestin.ro/api"
+
+[observability.logs]
+enabled = true
+# Off: an invocation log records each request's full URL, and the signaling
+# routes carry room secrets in the path.
+invocation_logs = false
