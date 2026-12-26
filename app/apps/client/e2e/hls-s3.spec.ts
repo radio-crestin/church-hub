@@ -356,6 +356,9 @@ test('a public address without the bucket is named and corrected, the last link 
       // In the folder it was uploaded to, not the one set since.
       await expect(lastStream).toContainText(linkAt(right))
       expect((await rig.status()).hlsUrl).toBe(linkAt(right))
+      // What the page shows once Church Hub has restarted, as after an update.
+      const config = await rig.api.get('/api/livestream/hls/config')
+      expect((await config.json()).data.lastHlsUrl).toBe(linkAt(right))
       expect(await (await fetch(linkAt(right))).text()).toContain('#EXTM3U')
       // Nothing of the tests stays in the bucket.
       expect(
