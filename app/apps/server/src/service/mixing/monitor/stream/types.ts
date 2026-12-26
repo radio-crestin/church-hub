@@ -43,6 +43,8 @@ export type MonitorEndCode =
   | 'usbLost'
   | 'released'
   | 'lost'
+  /** The listener's account may not hear it any more. */
+  | 'refused'
 
 /** What a listener hears before its socket closes: the code, and the server's words for logs and agents. */
 export interface MonitorEnd {

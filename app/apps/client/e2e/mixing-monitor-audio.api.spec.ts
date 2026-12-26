@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { lanBaseUrl } from './helpers/lan-address'
+import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
@@ -162,6 +162,61 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     } finally {
       await request.delete(`/api/users/${listener}`)
       await request.delete(`/api/users/${outsider}`)
+    }
+  })
+
+  test('a listener whose access is taken away is told and hears no more; the others go on', async ({
+    request,
+    baseURL,
+  }) => {
+    // The LAN stand-in by its number: Node's WebSocket can't look its name up.
+    const elsewhere = lanBaseUrl().replace(LAN_HOST, '127.0.0.1')
+    const listenAs = async (userId: number) => {
+      const token = await loginToken(baseURL as string, userId)
+      const listener = listen(elsewhere, '', `main&token=${token}`)
+      await expect
+        .poll(() => listener.packets.length, { timeout: 10_000 })
+        .toBeGreaterThan(5)
+      return listener
+    }
+    const cutOff = async (listener: Listener) => {
+      await listener.closed
+      expect(listener.texts.at(-1)).toMatchObject({
+        type: 'error',
+        code: 'refused',
+      })
+    }
+    const ids = [
+      await createUser(request, ['mixing.view']),
+      await createUser(request, ['mixing.view']),
+    ] as const
+    const stays = listen(baseURL as string, await cookieOf(request), 'main')
+    try {
+      const [demoted, deleted] = [
+        await listenAs(ids[0]),
+        await listenAs(ids[1]),
+      ]
+      const taken = await request.put(`/api/users/${ids[0]}/permissions`, {
+        data: { permissions: ['songs.view'] },
+      })
+      expect(taken.status(), await taken.text()).toBe(200)
+      await cutOff(demoted)
+      expect(deleted.socket.readyState).toBe(WebSocket.OPEN)
+
+      await request.delete(`/api/users/${ids[1]}`)
+      await cutOff(deleted)
+
+      const heard = stays.packets.length
+      await expect
+        .poll(() => stays.packets.length, { timeout: 5_000 })
+        .toBeGreaterThan(heard + 50)
+      expect((await streams(request)).streams).toEqual([
+        { mixKey: 'main', listeners: 1 },
+      ])
+    } finally {
+      stays.socket.close()
+      await stays.closed
+      for (const id of ids) await request.delete(`/api/users/${id}`)
     }
   })
 })

@@ -1,10 +1,12 @@
 import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
+import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
 import { MixingInputError } from '../service/mixing'
 import { monitorStatus } from '../service/mixing/monitor/routing/monitorStatus'
 import { monitorStreamsStatus } from '../service/mixing/monitor/stream/monitorStreamsStatus'
 import { MONITOR_STREAM_PATH } from '../websocket/listenerSignIn'
+import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -68,7 +70,12 @@ export async function handleMixingMonitorRoutes(
       )
     }
     const upgraded = server.upgrade(req, {
-      data: { clientId: '', monitor: { mixKey } },
+      data: {
+        clientId: '',
+        local: isLocalhost(req),
+        tokens: socketTokens(req, url),
+        monitor: { mixKey },
+      },
     })
     return upgraded
       ? SOCKET_UPGRADED
