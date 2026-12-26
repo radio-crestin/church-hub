@@ -15,6 +15,7 @@ import {
   removeFakeAgents,
   signOutFakeCodex,
 } from './helpers/fake-agents'
+import { openAgent } from './helpers/open-agent'
 
 /**
  * Mixing › Agents as a conversation (CH-282): Claude Code and Codex run
@@ -33,9 +34,7 @@ async function closeAll(request: APIRequestContext) {
 }
 
 async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
-  await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-new-menu').click()
-  await page.getByTestId(`mixing-terminal-new-${agent}`).click()
+  await openAgent(page, agent)
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-connected', 'true')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')

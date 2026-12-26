@@ -136,4 +136,33 @@ test.describe('Settings › Mixing', () => {
       )
       .toBe('plan')
   })
+  test('who reaches the terminals from other devices is set here, on by default, and no longer in Mixing › Agents', async ({
+    page,
+    request,
+  }) => {
+    const otherDevices = async () =>
+      (await (await request.get('/api/mixing/terminals')).json()).data
+        .otherDevices
+    await page.goto('/settings/mixing/agents')
+    const row = page.getByTestId('mixing-terminals-other-devices')
+    await expect(row).toBeVisible()
+    await expect(row).toHaveAttribute('aria-checked', 'true')
+    try {
+      await row.click()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
+      await expect.poll(otherDevices).toBe(false)
+      await page.reload()
+      await expect(row).toHaveAttribute('aria-checked', 'false')
+      await row.click()
+      await expect.poll(otherDevices).toBe(true)
+    } finally {
+      await request.put('/api/mixing/terminals/settings', {
+        data: { otherDevices: true },
+      })
+    }
+
+    await page.goto('/mixing?view=agents')
+    await expect(page.getByTestId('mixing-terminals-row')).toBeVisible()
+    await expect(row).toHaveCount(0)
+  })
 })
