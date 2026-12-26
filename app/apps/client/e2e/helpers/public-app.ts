@@ -150,7 +150,7 @@ export class PublicAppServer {
   async start(): Promise<void> {
     const dist = this.build()
     const indexHtml = await readFile(join(dist, 'index.html'), 'utf8')
-    const ownServices = ['http://127.0.0.1:*']
+    const ownServices = ['http://127.0.0.1:*', 'http://localhost:*']
     const appHeaders = securityHeaders(indexHtml, ownServices)
     const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
     const embedHeaders = securityHeaders(indexHtml, ownServices, '*')

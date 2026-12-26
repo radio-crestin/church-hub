@@ -123,6 +123,24 @@ const CONTROLS_HIDE_MS = 3_000
 
 const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
 
+/** The livestream's video as the hub gives it to whoever watches. */
+const published = async (): Promise<{ hlsUrl: string; posterUrl: string }> =>
+  (await fetch(`${service.url}/videos/${videoIdOf(watchUrl)}`)).json()
+
+/** Saves another public address for the church's bucket. */
+async function savePublicAddress(publicBaseUrl: string): Promise<void> {
+  const saved = await rig.api.put('/api/livestream/hls/config', {
+    data: { ...rig.hlsConfig(true), publicBaseUrl },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+}
+
+/** The bucket's public address, and the same bucket by another name of this computer. */
+const publicAddresses = () => {
+  const right = `${rig.s3.endpoint}/${BUCKET}`
+  return { right, other: right.replace('127.0.0.1', 'localhost') }
+}
+
 /** Past livestreams, as the church PC published them, a day apart; their ids, newest first. */
 async function publishOlder(count: number): Promise<string[]> {
   const church = withDatabase(rig.server.databasePath, (db) =>
@@ -332,6 +350,23 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
     [],
   )
 
+  // A mistyped public address saved meanwhile leaves them where they watch;
+  // one that opens takes the video along.
+  const { right, other } = publicAddresses()
+  const { hlsUrl: playing } = await published()
+  await savePublicAddress(`${rig.s3.endpoint}/gresit`)
+  // The hub would have heard of it by then.
+  await watch.waitForTimeout(6_000)
+  expect((await published()).hlsUrl).toBe(playing)
+  await expectPlaying(watch)
+  await savePublicAddress(other)
+  const moved = playing.replace(right, other)
+  await expect.poll(async () => (await published()).hlsUrl).toBe(moved)
+  await play(watch)
+  await expectPlaying(watch)
+  await savePublicAddress(right)
+  await expect.poll(async () => (await published()).hlsUrl).toBe(playing)
+
   // The livestream let the watch page in, beside the site already there.
   expect(rig.s3.corsRules.get(BUCKET)).toContain(othersRule)
   expect(corsRules()).toBe(2)
@@ -472,24 +507,14 @@ test('another website shows the video with the copied code, and only the embed',
 test('a corrected public address of the bucket reaches the video’s page, once nobody can list it there', async ({
   browser,
 }) => {
-  const published = async (): Promise<{ hlsUrl: string; posterUrl: string }> =>
-    (await fetch(`${service.url}/videos/${videoIdOf(watchUrl)}`)).json()
   const before = await published()
-  const right = `${rig.s3.endpoint}/${BUCKET}`
-  // The same bucket by another name of this computer.
-  const corrected = right.replace('127.0.0.1', 'localhost')
+  const { right, other: corrected } = publicAddresses()
   const folder = before.hlsUrl.split('/').at(-2) as string
-  const save = async (publicBaseUrl: string) => {
-    const saved = await rig.api.put('/api/livestream/hls/config', {
-      data: { ...rig.hlsConfig(true), publicBaseUrl },
-    })
-    expect(saved.ok(), await saved.text()).toBe(true)
-  }
 
   // One that opens nothing changes no page; one that lists the bucket waits.
-  await save(rig.s3.endpoint)
+  await savePublicAddress(rig.s3.endpoint)
   rig.s3.listsPublicly = ''
-  await save(corrected)
+  await savePublicAddress(corrected)
   await expect
     .poll(async () =>
       JSON.parse(
@@ -503,7 +528,7 @@ test('a corrected public address of the bucket reaches the video’s page, once 
   expect(await published()).toEqual(before)
 
   rig.s3.listsPublicly = null
-  await save(corrected)
+  await savePublicAddress(corrected)
   await expect.poll(published).toEqual({
     ...before,
     hlsUrl: before.hlsUrl.replace(right, corrected),
@@ -512,10 +537,11 @@ test('a corrected public address of the bucket reaches the video’s page, once 
   const watch = await openPage(browser)
   const playlist = watch.waitForResponse(/localhost.*\/index\.m3u8$/)
   await watch.goto(watchUrl)
-  await watch.getByTestId('player-start').click()
   expect((await playlist).status()).toBe(200)
+  await play(watch)
+  await expectPlaying(watch)
 
-  await save(right)
+  await savePublicAddress(right)
   await expect.poll(published).toEqual(before)
 })
 
