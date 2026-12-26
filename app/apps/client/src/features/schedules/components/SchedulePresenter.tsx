@@ -804,7 +804,7 @@ export function SchedulePresenter({
             onNextSlide={handleNextSlide}
           />
         ) : (
-          <PhoneStage testId="schedule-phone-stage" isLive={isLive} />
+          <PhoneStage testId="schedule-phone-stage" />
         ),
     },
     {

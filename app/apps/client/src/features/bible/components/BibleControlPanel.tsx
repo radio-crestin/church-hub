@@ -69,10 +69,10 @@ export function BibleControlPanel({
   return (
     <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
       {/* Header — the title chip is the only elastic part: it shrinks and
-          ellipsises so the LIVE badge and the hide button never get pushed out
-          of the panel, however long the song title or passage reference is. */}
+          ellipsises so the hide button never gets pushed out of the panel,
+          however long the song title or passage reference is. */}
       <div className="flex items-center justify-between gap-2 p-2 lg:p-3 border-b border-line overflow-hidden">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-h-8 min-w-0 flex-1">
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
@@ -93,20 +93,6 @@ export function BibleControlPanel({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2 py-1">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                !isHidden ? 'bg-live' : 'bg-line-strong'
-              }`}
-            />
-            <span
-              className={`text-xs font-semibold ${
-                !isHidden ? 'text-live' : 'text-fg-hint'
-              }`}
-            >
-              {t('common:indicators.live')}
-            </span>
-          </div>
           {!canPresent ? null : !isHidden ? (
             <button
               type="button"

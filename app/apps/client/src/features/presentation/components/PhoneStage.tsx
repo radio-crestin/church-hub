@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ContentTypeButton } from './ContentTypeButton'
-import { LiveBadge } from './LiveBadge'
 import { LivePreview } from './LivePreview'
 import { PreviewScreenPicker } from './PreviewScreenPicker'
 import { useCanPresent } from '../hooks/useCanPresent'
@@ -15,14 +14,14 @@ import {
 import type { TemporaryContent } from '../types'
 
 interface PhoneStageProps {
-  /** What this page shows is on the screens: the LIVE chip lights up. */
-  isLive: boolean
   testId: string
-  /** The page's own switches between the LIVE chip and the screen button (the song's Preview mode and chords). */
+  /** The page's own switches before the screen button (the song's Preview mode and chords). */
   headerActions?: ReactNode
   /** Staged content shown in the preview while not yet projected. */
   previewContent?: TemporaryContent | null
   hideBackground?: boolean
+  /** Leave the screen's clock out of the preview (the song page). */
+  hideClock?: boolean
 }
 
 /**
@@ -32,11 +31,11 @@ interface PhoneStageProps {
  * sit at the bottom instead (PhoneSlideControls).
  */
 export function PhoneStage({
-  isLive,
   testId,
   headerActions,
   previewContent,
   hideBackground,
+  hideClock,
 }: PhoneStageProps) {
   const { t } = useTranslation('bible')
   const { data: state } = usePresentationState()
@@ -70,7 +69,6 @@ export function PhoneStage({
             </button>
           )}
         </div>
-        <LiveBadge isLive={isLive} />
         {headerActions}
         <PreviewScreenPicker placement="down" previewContent={previewContent} />
       </div>
@@ -79,11 +77,11 @@ export function PhoneStage({
           <LivePreview
             previewContent={previewContent}
             hideBackground={hideBackground}
+            hideClock={hideClock}
             playVideo={false}
           />
         </div>
         <div className="hidden min-w-0 flex-1 flex-col items-start gap-2 group-data-[stuck=true]/pinned:flex [&>*]:max-w-full">
-          <LiveBadge isLive={isLive} />
           {content && <ContentTypeButton temporaryContent={content} />}
         </div>
       </div>

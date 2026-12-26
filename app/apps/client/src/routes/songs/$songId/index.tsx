@@ -1179,7 +1179,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             ) : (
               <PhoneStage
                 testId="song-phone-stage"
-                isLive={isThisSongLive}
                 headerActions={
                   <>
                     {canPresent && (
@@ -1193,6 +1192,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 }
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
+                hideClock
               />
             ),
         },

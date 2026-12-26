@@ -148,7 +148,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|song-preview-without-clock|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files:
