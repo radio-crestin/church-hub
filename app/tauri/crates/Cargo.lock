@@ -127,6 +127,7 @@ dependencies = [
  "log",
  "rtrb",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

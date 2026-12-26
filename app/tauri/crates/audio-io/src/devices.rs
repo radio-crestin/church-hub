@@ -100,6 +100,7 @@ pub fn list_devices(refresh: bool) -> Vec<DeviceInfo> {
     let mut listed = LISTED.lock().unwrap_or_else(|p| p.into_inner());
     if refresh || listed.is_none() {
         let mut devices: Vec<DeviceInfo> = hosts().into_iter().flat_map(host_devices).collect();
+        devices.extend(crate::test_cards::listed());
         devices.push(null_device());
         *listed = Some(devices);
     }
@@ -221,14 +222,23 @@ fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
     })
 }
 
-/// Opens a cpal device by its saved id, in the host the id names, else by name in every host.
+/// Whether opening `id` loads an ASIO driver, of which a process runs one at a time.
+pub fn is_asio(id: &str) -> bool {
+    id.parse::<cpal::DeviceId>()
+        .is_ok_and(|id| id.host().name() == "ASIO")
+}
+
+/// Opens a cpal device by its saved id, in the host the id names, else by name in every host: ASIO only for an ASIO
+/// id or a bare name, as looking there loads each driver in turn, and a card that is gone is looked for every few
+/// seconds.
 pub(crate) fn find_cpal_device(id: &str) -> Option<(cpal::HostId, cpal::Device)> {
-    if let Ok(device_id) = id.parse::<cpal::DeviceId>() {
+    let device_id = id.parse::<cpal::DeviceId>().ok();
+    if let Some(device_id) = &device_id {
         let host_id = device_id.host();
         let _asio = asio_lock(host_id);
         if let Some(device) = cpal::host_from_id(host_id)
             .ok()
-            .and_then(|h| h.device_by_id(&device_id))
+            .and_then(|h| h.device_by_id(device_id))
         {
             return Some((host_id, device));
         }
@@ -236,7 +246,11 @@ pub(crate) fn find_cpal_device(id: &str) -> Option<(cpal::HostId, cpal::Device)>
     let name = find_device_info(id)
         .map(|d| d.name)
         .unwrap_or_else(|| id.to_string());
-    hosts().into_iter().find_map(|host_id| {
+    let skip_asio = device_id.is_some_and(|id| id.host().name() != "ASIO");
+    let hosts = hosts()
+        .into_iter()
+        .filter(|host| !(skip_asio && host.name() == "ASIO"));
+    hosts.into_iter().find_map(|host_id| {
         let _asio = asio_lock(host_id);
         let host = cpal::host_from_id(host_id).ok()?;
         let mut devices = host.devices().ok()?;
