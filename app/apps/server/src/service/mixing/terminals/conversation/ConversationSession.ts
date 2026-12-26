@@ -73,6 +73,8 @@ export class ConversationSession {
   private readonly viewers = new Map<number, Viewer>()
   private nextViewer = 1
   private proc: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | null = null
+  /** Lines for the agent from before it runs: a switched session is shown while its old program still ends. */
+  private readonly early: string[] = []
   private busy = false
   private exited = false
   private exitCode: number | null = null
@@ -140,6 +142,7 @@ export class ConversationSession {
     })
     void this.proc.exited.then((code) => this.markExited(code))
     this.protocol.start()
+    for (const line of this.early.splice(0)) this.toAgent(line)
   }
 
   info(): TerminalInfo {
@@ -218,12 +221,6 @@ export class ConversationSession {
     const id = `ui-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
     this.upsert({ id, kind: 'ui', text, ui })
     return id
-  }
-
-  /** A clip the agent hears itself, in its running turn; false when it can't (not Codex on an audio model, ended). */
-  hear(path: string, text: string): boolean {
-    if (this.exited) return false
-    return this.protocol.hear?.(path, text) ?? false
   }
 
   /** The conversation so far, for a session replacing this one. */
@@ -370,9 +367,15 @@ export class ConversationSession {
   }
 
   private writeLine(message: unknown): void {
-    if (!this.proc || this.exited) return
-    this.proc.stdin.write(`${JSON.stringify(message)}\n`)
-    this.proc.stdin.flush()
+    if (this.exited) return
+    const line = `${JSON.stringify(message)}\n`
+    if (this.proc) this.toAgent(line)
+    else this.early.push(line)
+  }
+
+  private toAgent(line: string): void {
+    this.proc?.stdin.write(line)
+    this.proc?.stdin.flush()
   }
 
   private broadcast(message: ConversationControl): void {

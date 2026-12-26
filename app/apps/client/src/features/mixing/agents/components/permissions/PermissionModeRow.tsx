@@ -2,26 +2,24 @@ import { useTranslation } from 'react-i18next'
 
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
+import { COMMAND_MODES, type CommandMode } from '../../permissionModes'
 
-interface PermissionModeRowProps<T extends string> {
-  /** `claudeCode` or `codex`: its strings under `agents.permissions.modes`. */
+interface PermissionModeRowProps {
   agent: 'claudeCode' | 'codex'
   name: string
-  modes: readonly T[]
-  value: T | undefined
+  value: CommandMode | undefined
   disabled: boolean
-  onChange: (mode: T) => void
+  onChange: (mode: CommandMode) => void
 }
 
-/** One agent's permission mode: the choice, and a line on what it lets the agent do. */
-export function PermissionModeRow<T extends string>({
+/** Whether one agent runs commands: the choice, and a line on what it lets the agent do. */
+export function PermissionModeRow({
   agent,
   name,
-  modes,
   value,
   disabled,
   onChange,
-}: PermissionModeRowProps<T>) {
+}: PermissionModeRowProps) {
   const { t } = useTranslation('mixing')
   const id = `mixing-permission-${agent}`
   return (
@@ -37,15 +35,15 @@ export function PermissionModeRow<T extends string>({
             value={value}
             disabled={disabled}
             onChange={onChange}
-            options={modes.map((mode) => ({
+            options={COMMAND_MODES.map((mode) => ({
               value: mode,
-              label: t(`agents.permissions.modes.${agent}.${mode}.label`),
+              label: t(`agents.permissions.modes.${mode}.label`),
             }))}
           />
         )}
         {value && (
           <p className="text-sm text-fg-hint" data-testid={`${id}-description`}>
-            {t(`agents.permissions.modes.${agent}.${value}.description`)}
+            {t(`agents.permissions.modes.${value}.description`)}
           </p>
         )}
       </div>

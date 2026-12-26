@@ -1,13 +1,10 @@
 import { codexItem } from './codexItem'
-import type { CodexMode } from '../../../agents/permissions/agentPermissionModes'
+import {
+  CODEX_POLICY,
+  type CommandMode,
+} from '../../../agents/permissions/agentPermissionModes'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
 import type { ConversationAnswer, EndErrorKey, NoticeKey } from '../types'
-
-/** Codex's own approval policy and sandbox for each permission mode (as agentPermissionArgs' flags). */
-const POLICY: Record<CodexMode, { approvalPolicy: string; sandbox: string }> = {
-  'full-access': { approvalPolicy: 'never', sandbox: 'danger-full-access' },
-  ask: { approvalPolicy: 'on-request', sandbox: 'workspace-write' },
-}
 
 /** The approvals Codex asks for, by method, and what the conversation names them. */
 const APPROVALS: Record<string, string> = {
@@ -26,11 +23,9 @@ interface RpcLine {
 
 export interface CodexProtocolOptions {
   cwd: string
-  mode: CodexMode
+  mode: CommandMode
   /** The thread to continue; null starts one. */
   threadId: string | null
-  /** It runs on an audio model and may hear clips (Settings › Mixing › Hearing): audio_hear puts them in its turn. */
-  hearsAudio: boolean
 }
 
 /**
@@ -232,7 +227,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
           () => {
             host.write({ method: 'initialized' })
             // Resumed or new, the thread runs in today's permission mode.
-            const policy = { cwd: options.cwd, ...POLICY[options.mode] }
+            const policy = { cwd: options.cwd, ...CODEX_POLICY[options.mode] }
             if (threadId) {
               request('thread/resume', { threadId, ...policy }, onThread)
             } else request('thread/start', policy, onThread)
@@ -304,25 +299,6 @@ export function codexProtocol(options: CodexProtocolOptions) {
         // Still waiting for its thread: nothing ran yet, so it ends here.
         queued.splice(0)
         endTurn(String(Date.now()), false, null, 'stopped')
-      },
-      hear: (path, text) => {
-        if (!options.hearsAudio || !threadId || !turnId) return false
-        // Into the turn running now (the audio_hear call's): the model hears it right after the tool's result.
-        request(
-          'turn/steer',
-          {
-            threadId,
-            expectedTurnId: turnId,
-            input: [
-              { type: 'text', text },
-              { type: 'localAudio', path },
-            ],
-          },
-          (line) => {
-            if (line.error) notice(line.error.message, 'codexFailed')
-          },
-        )
-        return true
       },
       ended: cancelAll,
     }

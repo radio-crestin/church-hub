@@ -1,10 +1,16 @@
-import type { AgentPermissionModes } from './agentPermissionModes'
+import {
+  type AgentPermissionModes,
+  CODEX_TERMINAL_POLICY,
+} from './agentPermissionModes'
+
+/** Claude Code's tools that run a command. */
+const CLAUDE_COMMAND_TOOLS = 'Bash,PowerShell,Monitor'
 
 /**
- * The command-line flags that start an agent in its permission mode
- * (Settings › Mixing › AI agents); none for an agent without a mode. Pure:
- * whoever starts the agent reads the modes (readAgentPermissionModes) and
- * puts these after the program's name.
+ * The command-line flags that start an agent in its mode (Settings › Mixing ›
+ * AI agents); none for an agent without one. Pure: whoever starts the agent
+ * reads the modes (readAgentPermissionModes) and puts these after the
+ * program's name.
  */
 export function agentPermissionArgs(
   agentId: string,
@@ -12,33 +18,26 @@ export function agentPermissionArgs(
 ): string[] {
   if (agentId === 'claude-code') {
     switch (modes.claudeCode) {
-      case 'bypass':
+      case 'free':
         return ['--dangerously-skip-permissions']
-      case 'accept-edits':
-        return ['--permission-mode', 'acceptEdits']
       case 'ask':
         return ['--permission-mode', 'default']
-      case 'plan':
-        return ['--permission-mode', 'plan']
+      case 'off':
+        return [
+          '--permission-mode',
+          'default',
+          '--disallowedTools',
+          CLAUDE_COMMAND_TOOLS,
+        ]
     }
   }
   if (agentId === 'codex') {
-    switch (modes.codex) {
-      case 'full-access':
-        return [
-          '--ask-for-approval',
-          'never',
-          '--sandbox',
-          'danger-full-access',
-        ]
-      case 'ask':
-        return [
-          '--ask-for-approval',
-          'on-request',
-          '--sandbox',
-          'workspace-write',
-        ]
-    }
+    const { approvalPolicy, sandbox } = CODEX_TERMINAL_POLICY[modes.codex]
+    return [
+      `approval_policy='${approvalPolicy}'`,
+      `sandbox_mode='${sandbox}'`,
+      ...(modes.codex === 'off' ? ['features.shell_tool=false'] : []),
+    ].flatMap((value) => ['-c', value])
   }
   return []
 }

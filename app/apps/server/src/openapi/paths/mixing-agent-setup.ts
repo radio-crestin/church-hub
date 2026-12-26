@@ -1,9 +1,6 @@
 import { errorBody, json, security } from './mixing-schemas'
 import { AGENT_IDS, CLI_AGENTS } from '../../service/mixing/agents/cli/agentIds'
-import {
-  CLAUDE_CODE_MODES,
-  CODEX_MODES,
-} from '../../service/mixing/agents/permissions/agentPermissionModes'
+import { COMMAND_MODES } from '../../service/mixing/agents/permissions/agentPermissionModes'
 
 const agentStatus = {
   type: 'object',
@@ -35,15 +32,14 @@ const agentStatus = {
 const modeProperties = {
   claudeCode: {
     type: 'string',
-    enum: CLAUDE_CODE_MODES,
+    enum: COMMAND_MODES,
     description:
-      'Claude Code started by Church Hub: `bypass` (`--dangerously-skip-permissions`), `accept-edits` (`--permission-mode acceptEdits`, the default), `ask` (`--permission-mode default`) or `plan` (`--permission-mode plan`).',
+      "Claude Code started by Church Hub: `ask` (asks before each command or edit, the default), `free` (never asks) or `off` (runs no command). Church Hub's own tools never ask.",
   },
   codex: {
     type: 'string',
-    enum: CODEX_MODES,
-    description:
-      'Codex started by Church Hub: `full-access` (`--ask-for-approval never --sandbox danger-full-access`) or `ask` (`--ask-for-approval on-request --sandbox workspace-write`, the default).',
+    enum: COMMAND_MODES,
+    description: 'Codex started by Church Hub: the same three.',
   },
 }
 
@@ -99,17 +95,17 @@ export const mixingAgentSetupPaths = {
   '/api/mixing/agents/permissions': {
     get: {
       tags: ['Mixing agents'],
-      summary: "Agents' permission modes",
+      summary: 'Which agents run commands',
       description:
-        'How much Claude Code and Codex may do without asking when Church Hub starts them in a terminal. Needs `mixing.setup`.',
+        'Whether Claude Code and Codex, when Church Hub starts them, run commands on this computer: after asking, freely, or never. Needs `mixing.setup`; `canChange` says whether this caller may change it.',
       security,
       responses: { '200': { description: 'The modes', content: modesAnswer } },
     },
     put: {
       tags: ['Mixing agents'],
-      summary: "Change agents' permission modes",
+      summary: 'Change which agents run commands',
       description:
-        'Sets either mode or both; the other stays. Only an administrator (a super admin or the system token), with `mixing.setup`.',
+        'Sets either mode or both; the other stays. Only who may run a terminal here: an administrator (a super admin or the system token) holding `mixing.terminals_run` and `mixing.setup`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never an agent.',
       security,
       requestBody: {
         required: true,

@@ -19,7 +19,7 @@ import type { LaunchPlan, TerminalAgent } from '../types'
 
 export interface LaunchContext {
   agent: TerminalAgent
-  /** Settings › Mixing › AI agents: how much each agent may do without asking. */
+  /** Settings › Mixing › AI agents: whether each agent runs commands, and asks first. */
   modes: AgentPermissionModes
   terminalId: string
   label: string
@@ -32,8 +32,6 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
-  /** The model Codex runs on (GPT-6.3 Astra when it may hear clips); null: Codex's own default. */
-  codexModel: string | null
   /** Proposals-only: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
   review: boolean
 }
@@ -56,12 +54,14 @@ function claudeSessionArgs(ctx: LaunchContext): string[] {
 }
 
 /**
- * Codex's arguments: the app server for a conversation (its permission
- * mode then goes with the thread, codexProtocol), else its terminal,
+ * Codex's arguments: the app server for a conversation (its mode goes with
+ * the thread too, codexProtocol: a resumed one keeps its old one), else its terminal,
  * resuming the conversation's thread when there is one.
  */
 function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
-  if (ctx.mode === 'conversation') return [...codexConfig(ctx), 'app-server']
+  if (ctx.mode === 'conversation') {
+    return [...modeArgs, ...codexConfig(ctx), 'app-server']
+  }
   const resume =
     ctx.resumable && ctx.agentSessionId ? ['resume', ctx.agentSessionId] : []
   return [...resume, ...modeArgs, ...codexConfig(ctx)]
@@ -82,6 +82,8 @@ function codexServer(ctx: LaunchContext): string[] {
     `bearer_token_env_var=${toml(TOKEN_ENV)}`,
     "http_headers={ X-Church-Hub-Agent = 'Codex' }",
     `tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
+    // Church Hub's own tools don't ask, whatever the mode; Codex would ask for each that writes.
+    "default_tools_approval_mode='approve'",
   ]
 }
 
@@ -99,7 +101,6 @@ function codexConfig(ctx: LaunchContext): string[] {
     : codexServer(ctx).map((entry) => `mcp_servers.${MCP_SERVER_NAME}.${entry}`)
   return [
     ...servers,
-    ...(ctx.codexModel ? [`model=${toml(ctx.codexModel)}`] : []),
     `projects={ ${toml(ctx.sessionDir)} = { trust_level = 'trusted' } }`,
   ].flatMap((value) => ['-c', value])
 }
