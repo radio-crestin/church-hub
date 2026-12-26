@@ -3,6 +3,8 @@ import { Headphones } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorNowPlaying } from '~/features/mixing/monitor/components/MonitorNowPlaying'
+import { errorPlanText } from '~/features/mixing/utils/errorPlanText'
+import { planText } from '~/features/mixing/utils/planText'
 import { Button } from '~/ui/button/Button'
 import { useHearMix } from '../../../hooks/useHearMix'
 
@@ -16,8 +18,9 @@ interface ObsSoundListenProps {
 /** Church Hub's virtual mixer heard on this device before OBS is given its sound. */
 export function ObsSoundListen({ live, switching }: ObsSoundListenProps) {
   const { t } = useTranslation('livestream')
-  const { player, listen, starting, notStarted, running } =
-    useHearMix(switching)
+  const { t: tMixing } = useTranslation('mixing')
+  const { player, listen, starting, failed, running } = useHearMix(switching)
+  const why = errorPlanText(failed)
   return (
     <div
       className="mt-4 space-y-3 border-t border-line pt-3"
@@ -56,13 +59,15 @@ export function ObsSoundListen({ live, switching }: ObsSoundListenProps) {
           </Button>
         )}
       </div>
-      {notStarted && (
+      {failed !== null && (
         <p
           role="alert"
           className="text-sm text-danger"
           data-testid="obs-sound-listen-error"
         >
-          {t('obsSettings.sound.listen.notStarted')}
+          {why
+            ? planText(why, tMixing)
+            : t('obsSettings.sound.listen.notStarted')}
         </p>
       )}
       {player.state.kind !== 'idle' && <MonitorNowPlaying player={player} />}

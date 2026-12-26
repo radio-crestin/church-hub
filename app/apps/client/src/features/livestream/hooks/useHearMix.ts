@@ -22,17 +22,19 @@ const START_TIMEOUT_MS = 40_000
 
 /**
  * Church Hub's broadcast mix on this device, before OBS or the stream gets it. Off, it is switched on to be heard,
- * and off again once this device stops listening, unless it goes out by then or OBS is being switched to it.
+ * and off again once this device stops listening, unless it goes out by then or OBS is being switched to it. One that
+ * would go out at once isn't started (`toHear`).
  */
 export function useHearMix(switching: boolean) {
   const player = useMonitorPlayer()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
   const { mutateAsync: enable, isPending } = useMixingToolAction<
-    { enabled: boolean },
+    { enabled: boolean; toHear?: boolean },
     { status: BroadcastStatus }
   >('broadcast', 'broadcast_enable', { timeoutMs: START_TIMEOUT_MS })
-  const [notStarted, setNotStarted] = useState(false)
+  /** Why the mix didn't start to be heard. */
+  const [failed, setFailed] = useState<unknown>(null)
   const startedHere = useRef(false)
   const left = useRef(false)
   const isSwitching = useRef(switching)
@@ -55,15 +57,15 @@ export function useHearMix(switching: boolean) {
   const running = status.data?.running === true
   const { listen: play, listening } = player
   const listen = async () => {
-    setNotStarted(false)
+    setFailed(null)
     if (!running) {
       try {
         startedHere.current = saved.data?.live.enabled === false
-        const { status: now } = await enable({ enabled: true })
+        const { status: now } = await enable({ enabled: true, toHear: true })
         if (!now.running) throw new Error(now.problem ?? 'It did not start')
       } catch (error) {
         logger.warn('The mix could not be started to be heard', error)
-        setNotStarted(true)
+        setFailed(error)
         letGo()
         return
       }
@@ -87,5 +89,5 @@ export function useHearMix(switching: boolean) {
     }
   }, [letGo])
 
-  return { player, listen, starting: isPending, notStarted, running }
+  return { player, listen, starting: isPending, failed, running }
 }

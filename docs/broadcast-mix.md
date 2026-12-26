@@ -111,6 +111,7 @@ after an update, until someone chooses. Up to v0.1.119 it was one, `ai-mixing`: 
 
 An empty mix can't be chosen, also not to wait for a service's end. With channels, **Listen** plays the mix on this
 device before OBS gets it (`useHearMix`): a mix that is off is switched on with no output, and off again after.
+One that is off with its output still on OBS or the relay isn't started (`toHear`): its sound would go there at once.
 
 Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_sound_put_back`.
 

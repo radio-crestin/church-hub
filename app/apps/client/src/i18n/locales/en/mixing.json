@@ -2499,6 +2499,7 @@
       "measuring": "The cameras are being measured. Change the sound once that ends.",
       "notConnected": "OBS isn't connected. Connect it, then try again.",
       "emptyMix": "Church Hub's virtual mixer has no channels yet, so OBS would play silence.",
+      "goesOut": "The virtual mixer is off, and once it starts its sound goes straight to OBS or the stream. To hear it first, set its Output to “Nowhere”.",
       "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
       "notHeard": "The sound of Church Hub's virtual mixer didn't reach OBS, so OBS keeps the sound it had. If another sound program is open, it may be keeping the sound card busy. Close it, then try again.",
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",

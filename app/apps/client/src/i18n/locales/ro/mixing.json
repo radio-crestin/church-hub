@@ -2557,6 +2557,7 @@
       "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
       "emptyMix": "Mixerul virtual Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "goesOut": "Mixerul virtual e oprit, iar când pornește, sunetul lui merge direct în OBS sau în transmisiune. Ca să-l asculți întâi, alege „Nicăieri” la Ieșire.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
       "notHeard": "Sunetul mixerului virtual Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă e deschis alt program de sunet, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
       "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",

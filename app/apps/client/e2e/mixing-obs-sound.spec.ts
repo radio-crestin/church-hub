@@ -96,6 +96,12 @@ test.describe('Settings: whose sound OBS plays', () => {
     await expect(section.getByRole('radio', { checked: true })).toHaveCount(0)
     await expect(section).not.toContainText('AI Mixing')
   }
+  /** What Church Hub changed in OBS since its `before`th request. */
+  const changesIn = (before: number) =>
+    church.obs
+      .requests()
+      .slice(before)
+      .filter((r) => /^(Set|Create|Remove)/.test(r))
   const OWN =
     'OBS plays its own sound now. It stays like this until you choose.'
 
@@ -145,12 +151,7 @@ test.describe('Settings: whose sound OBS plays', () => {
     await expect
       .poll(() => church.tool('broadcast_status'))
       .toMatchObject({ enabled: false, running: false })
-    expect(
-      church.obs
-        .requests()
-        .slice(before)
-        .filter((r) => /^(Set|Create|Remove)/.test(r)),
-    ).toEqual([])
+    expect(changesIn(before)).toEqual([])
     await expectOwnSound(section, OWN)
     await page.context().close()
   })
@@ -186,6 +187,20 @@ test.describe('Settings: whose sound OBS plays', () => {
     await expect.poll(() => church.obs.shownIn(AI_MIXING)).toEqual([])
     await expect(section.getByTestId('obs-sound-own')).toHaveCount(0)
     await expect(section.getByTestId('obs-sound-listen')).toHaveCount(0)
+
+    // Switched off, the mix still leads to OBS: it isn't started only to be heard.
+    await church.tool('broadcast_enable', { enabled: false })
+    await expectOwnSound(section, OWN)
+    const before = church.obs.requests().length
+    await section.getByRole('button', { name: 'Listen' }).click()
+    await expect(section.getByTestId('obs-sound-listen-error')).toContainText(
+      'its sound goes straight to OBS or the stream',
+    )
+    expect(await church.tool('broadcast_status')).toMatchObject({
+      enabled: false,
+    })
+    expect(changesIn(before)).toEqual([])
+    await expectOwnSound(section, OWN)
 
     await section.getByTestId('obs-sound-put-back').click()
     await page
