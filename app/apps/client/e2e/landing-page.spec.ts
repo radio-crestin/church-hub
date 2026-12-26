@@ -341,7 +341,9 @@ test.describe('Landing page', () => {
         ['windows-x64', download('latest', 'church-hub-windows-x64.exe')],
         ['linux-x64', download('latest', 'church-hub-linux-x64.AppImage')],
       ])
-      await expect(hero(page).getByText('versiune de test')).toBeHidden()
+      await expect(
+        hero(page).getByText('versiune de test').filter({ visible: true }),
+      ).toHaveCount(0)
       await context.close()
     } finally {
       await unlisted.stop()
