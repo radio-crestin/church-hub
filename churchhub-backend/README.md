@@ -755,7 +755,7 @@ production). It writes nothing to the
 local disk, so it runs with a read-only root filesystem.
 
 ```bash
-npm ci && npm run build:node        # dist/server.mjs, and dist/releases-worker.mjs, its thread for the release copies
+npm ci && npm run build:node        # dist/server.mjs, and dist/releases-worker.mjs, its process for the release copies
 PORT=8787 node dist/server.mjs      # or, in development: bun src/node/server.ts
 ```
 

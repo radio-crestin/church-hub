@@ -19,7 +19,7 @@ Releases are still built and published on GitHub. The hub copies them into its b
 - **What stays on GitHub**: the source code, the issues, the star count, and the release page itself.
 
 ## How the hub copies
-A thread of the backend (`src/node/releases/startReleasesWorker.ts`) does one thing at a time, on its own clock. No request from outside can start it or choose what it copies.
+A process of its own next to the backend's (`src/node/releases/startReleasesWorker.ts`) does one thing at a time, on its own clock. Whatever goes wrong in it, running out of memory too, the hub goes on; it starts again 15 minutes later. No request from outside can start it or choose what it copies.
 
 | What | How often | From |
 |---|---|---|

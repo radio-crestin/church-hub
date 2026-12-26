@@ -298,7 +298,7 @@ describe('the song site', () => {
       await expect(readSiteSongs(API)).rejects.toThrow()
       expect(warnings.mock.calls.flat().join()).toContain('the answer is longer than')
       expect(warnings).toHaveBeenCalledTimes(1)
-      expect(sent).toBeLessThan(70)
+      expect(sent).toBeLessThan(10)
       expect(limits[0]).toBe(10 * 60 * 1000)
     } finally {
       timeouts.mockRestore()

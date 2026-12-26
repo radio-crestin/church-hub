@@ -53,13 +53,13 @@ function installerOf(release: HubRelease, platform: Platform) {
   )
 }
 
-/** The version offered to everyone, the ones before it, then any pre-release. */
+/** The version offered to everyone (when there is one), the ones before it, then any pre-release. */
 function byPreference({ latest, releases }: HubReleases) {
   const newest = releases.findIndex(({ tag }) => tag === latest)
   return [
-    ...(newest === -1 ? [] : releases.slice(newest)).filter(
-      (release) => !release.prerelease,
-    ),
+    ...releases
+      .slice(Math.max(newest, 0))
+      .filter((release) => !release.prerelease),
     ...releases.filter((release) => release.prerelease),
   ]
 }

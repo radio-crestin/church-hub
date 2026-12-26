@@ -94,7 +94,7 @@ const maintenance = [
 for (const timer of maintenance) timer.unref()
 
 // The app's releases and song sources, copied from GitHub (docs/auto-update.md).
-startReleasesWorker()
+void startReleasesWorker()
 
 function shutdown(): void {
   console.log('[server] shutting down')

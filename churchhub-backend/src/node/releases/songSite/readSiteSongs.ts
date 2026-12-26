@@ -24,7 +24,9 @@ interface SitePage {
 /** The most songs the API gives at once: the whole site is 64 pages. */
 const PAGE_SIZE = 500
 const MAX_PAGES = 200
-/** All the pages together: the site is about 42 MB, and much more wouldn't fit in this thread. */
+/** A page is under 1 MB. */
+const MAX_PAGE_BYTES = 4 * 1024 * 1024
+/** All the pages together: the site is about 42 MB, and much more wouldn't fit in this process. */
 const MAX_BYTES = 64 * 1024 * 1024
 /** The whole site takes about 3 minutes. Past this it waits for later: a new version waits behind it. */
 const MAX_MS = 10 * 60 * 1000
@@ -48,7 +50,7 @@ async function askPage(api: string, page: number, budget: Budget): Promise<SiteP
   const signal = AbortSignal.any([budget.end, AbortSignal.timeout(TIMEOUT_MS)])
   const response = await fetchWithin(url.href, { signal })
   if (!response.ok) throw new Error(`page ${page}: HTTP ${response.status}`)
-  const bytes = await readWithin(response, budget.bytes)
+  const bytes = await readWithin(response, Math.min(MAX_PAGE_BYTES, budget.bytes))
   budget.bytes -= bytes.byteLength
   const body = JSON.parse(new TextDecoder().decode(bytes)) as SitePage
   if (!body.paginatie || !body.rezultate) throw new Error(`page ${page} is not a page of songs`)
