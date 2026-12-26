@@ -56,8 +56,7 @@ async function moveFaders(request: APIRequestContext, levels: number[]) {
 }
 
 const pane = (page: Page) => page.getByTestId('mixing-changes')
-const rows = (page: Page) =>
-  pane(page).locator('[data-testid^="mixing-change-"]')
+const rows = (page: Page) => pane(page).getByTestId(/^mixing-change-\d+$/)
 const seeChanges = (page: Page) =>
   page.getByTestId('mixing-conversation-open-changes').last().click()
 const scope = (page: Page, id: string) =>

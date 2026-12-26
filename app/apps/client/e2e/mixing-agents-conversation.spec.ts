@@ -265,6 +265,24 @@ test.describe('Mixing › Agents: a conversation', () => {
     expect(fakeAgentCalls('claude').at(-1)).toContain('--resume ')
   })
 
+  test('a message written right after switching to the conversation, while the terminal still ends, is answered', async ({
+    page,
+  }) => {
+    installFakeAgent('claude', { endsSlowly: true })
+    try {
+      await openAgent(page, 'claude-code', 'terminal')
+      await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+      await page.getByTestId('mixing-session-mode-conversation').click()
+      await write(page, 'written early')
+      await expect(page.getByText('Echo: written early')).toBeVisible()
+      await expect(page.getByTestId('mixing-conversation-working')).toHaveCount(
+        0,
+      )
+    } finally {
+      installFakeAgent('claude')
+    }
+  })
+
   test('Codex answers through its app server, and its approvals are Allow and Deny', async ({
     page,
   }) => {

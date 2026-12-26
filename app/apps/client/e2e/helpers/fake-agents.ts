@@ -50,7 +50,11 @@ const CONFIGS: Record<Program, { dirVar: string; file: string; body: string }> =
     },
   }
 
-function unixScript(program: Program, fails: boolean): string {
+function unixScript(
+  program: Program,
+  fails: boolean,
+  endsSlowly: boolean,
+): string {
   const { dirVar, file, body } = CONFIGS[program]
   const log = join(BIN, `${program}.log`)
   if (fails) {
@@ -73,6 +77,13 @@ function unixScript(program: Program, fails: boolean): string {
     'if [ "$2" = "add" ]; then',
     `  mkdir -p "$${dirVar}"`,
     `  printf '%s\\n' '${body}' > "$${dirVar}/${file}"`,
+    ...(endsSlowly
+      ? [
+          'else',
+          "  trap 'sleep 1; exit 0' HUP TERM",
+          '  while :; do sleep 0.1; done',
+        ]
+      : []),
     'fi',
     '',
   ].join('\n')
@@ -98,13 +109,20 @@ function windowsScript(program: Program, fails: boolean): string {
   ].join('\r\n')
 }
 
-/** Puts a stand-in for `program` where the test server looks for it. */
-export function installFakeAgent(program: Program, { fails = false } = {}) {
+/**
+ * Puts a stand-in for `program` where the test server looks for it.
+ * `endsSlowly` (not on Windows): in a terminal it runs until it is closed,
+ * and takes a second over it, as a real agent does.
+ */
+export function installFakeAgent(
+  program: Program,
+  { fails = false, endsSlowly = false } = {},
+) {
   mkdirSync(BIN, { recursive: true })
   const path = join(BIN, isWindows ? `${program}.cmd` : program)
   const script = isWindows
     ? windowsScript(program, fails)
-    : unixScript(program, fails)
+    : unixScript(program, fails, endsSlowly)
   writeFileSync(path, script, { mode: 0o755 })
 }
 
