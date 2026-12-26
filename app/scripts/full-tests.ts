@@ -54,6 +54,8 @@ const suite = Bun.spawn(['bun', 'run', 'test:full'], {
   cwd: `${REPO_ROOT}app`,
   stdio: ['inherit', 'inherit', 'inherit'],
 })
+// What starts from here on inherits it: the checks, not the suite.
+setPriority(constants.priority.PRIORITY_BELOW_NORMAL)
 const results = await Promise.all(
   CHECKS.map(async ({ cwd, command, env }) => {
     const child = Bun.spawn(command, {
@@ -62,7 +64,6 @@ const results = await Promise.all(
       stdout: 'pipe',
       stderr: 'pipe',
     })
-    setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL)
     const [out, err, code] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),

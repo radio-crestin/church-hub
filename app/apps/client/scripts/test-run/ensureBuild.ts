@@ -1,5 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 
 import { e2eBuildStamp } from './e2eBuildStamp'
 import { E2E_BUILDS, type E2eBuild, type E2eBuildName } from './e2eBuilds'
@@ -28,6 +34,9 @@ export function ensureBuild(name: E2eBuildName): void {
       existsSync(stampFile) &&
       readFileSync(stampFile, 'utf8').trim() === stamp
     ) {
+      // As new as its sources, one of which may be saved again as it was:
+      // require-built-client.ts goes by the time.
+      utimesSync(stampFile, new Date(), new Date())
       process.stdout.write(`[test] the ${name} build is up to date\n`)
       return
     }
