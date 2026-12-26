@@ -11,7 +11,7 @@ interface SettingsSubpageProps {
   meta?: ReactNode
   /** Buttons on the right of the title. */
   actions?: ReactNode
-  /** Buttons beside the description (under it on a phone). */
+  /** Buttons on the description's line, which is cut to leave them room. */
   descriptionActions?: ReactNode
   /** A bar kept at the bottom of the pane (e.g. Save). */
   footer?: ReactNode

@@ -2618,7 +2618,7 @@
     "review": "Proposes only"
   },
   "stage": {
-    "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",
+    "description": "What is plugged in, and who stands there. Nothing here changes the mixer.",
     "loading": "Reading the stage…",
     "failed": "The stage couldn’t be read. Try again.",
     "addMic": "Add mic",
@@ -2715,7 +2715,7 @@
     }
   },
   "people": {
-    "description": "Who sings, plays and preaches, how their voice behaves and what they want to hear; the bands with the sound they aim for and their songs. Agents read it before they touch a voice.",
+    "description": "Who sings, plays and preaches, and the bands. Agents read it too.",
     "loading": "Reading…",
     "failed": "People and bands couldn’t be read. Try again.",
     "tabs": {
@@ -2868,7 +2868,7 @@
     }
   },
   "equipment": {
-    "description": "The mics on the stage and the measurement mics: how each one colours the sound, its pickup pattern and the EQ that evens it out, with where each value comes from.",
+    "description": "The mics you use, and how each one sounds.",
     "loading": "Reading…",
     "failed": "The equipment couldn’t be read. Try again.",
     "list": "Mics",

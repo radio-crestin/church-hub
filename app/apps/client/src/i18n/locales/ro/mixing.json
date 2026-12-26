@@ -2679,7 +2679,7 @@
     "review": "Doar propune"
   },
   "stage": {
-    "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",
+    "description": "Ce e conectat și cine stă acolo. Nimic de aici nu schimbă mixerul.",
     "loading": "Se citește scena…",
     "failed": "Scena nu a putut fi citită. Încearcă din nou.",
     "addMic": "Adaugă microfon",
@@ -2776,7 +2776,7 @@
     }
   },
   "people": {
-    "description": "Cine cântă, cântă la instrument și predică, cum sună vocea lor și ce vor să audă; formațiile, cu sunetul spre care țintesc și cântările lor. Agenții le citesc înainte să umble la o voce.",
+    "description": "Cine cântă, cine predică și formațiile. Agenții le citesc și ei.",
     "loading": "Se citește…",
     "failed": "Oamenii și formațiile nu s-au putut citi. Încearcă din nou.",
     "tabs": {
@@ -2931,7 +2931,7 @@
     }
   },
   "equipment": {
-    "description": "Microfoanele de pe scenă și cele de măsurare: cum colorează fiecare sunetul, cum captează și ce EQ îl echilibrează, cu sursa fiecărei valori.",
+    "description": "Microfoanele folosite și cum sună fiecare.",
     "loading": "Se citește…",
     "failed": "Echipamentul nu s-a putut citi. Încearcă din nou.",
     "list": "Microfoane",
