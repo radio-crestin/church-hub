@@ -43,9 +43,18 @@ export const youtubeConfig = sqliteTable('youtube_config', {
     .notNull()
     .default(true),
   thumbnailUrl: text('thumbnail_url'),
-  descriptionChapters: integer('description_chapters', { mode: 'boolean' })
+  descriptionVerses: integer('description_verses', { mode: 'boolean' })
     .notNull()
     .default(true),
+  descriptionSongs: integer('description_songs', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  timelineVerses: integer('timeline_verses', { mode: 'boolean' })
+    .notNull()
+    .default(true),
+  timelineSongs: integer('timeline_songs', { mode: 'boolean' })
+    .notNull()
+    .default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),

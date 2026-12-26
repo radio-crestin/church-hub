@@ -50,10 +50,23 @@ const settings = {
     type: 'string',
     description: 'Image uploaded as each new broadcast’s thumbnail',
   },
-  descriptionChapters: {
+  descriptionVerses: {
     type: 'boolean',
     description:
-      'During the stream, the songs and verses shown are written into the description: a chapter for each, then their full text. On by default',
+      'During the stream, the full text of each Bible verse shown is added once to the description. On by default',
+  },
+  descriptionSongs: {
+    type: 'boolean',
+    description: 'The same for each song shown. Off by default',
+  },
+  timelineVerses: {
+    type: 'boolean',
+    description:
+      'During the stream, each Bible verse becomes a chapter in the description’s timeline, once, from when it was first shown. The timeline is left out under three chapters. On by default',
+  },
+  timelineSongs: {
+    type: 'boolean',
+    description: 'The same for each song shown. Off by default',
   },
 }
 
