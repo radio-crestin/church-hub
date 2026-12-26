@@ -58,6 +58,7 @@ let songs: Buffer
 
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(300_000)
+test.use({ actionTimeout: 30_000 })
 
 test.beforeAll(async () => {
   test.setTimeout(300_000)
@@ -106,7 +107,9 @@ test.beforeAll(async () => {
     CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
     HTTPS_PROXY: network.url,
   })
-  api = await server.adminRequest()
+  api = await server.adminRequest({ showsUpdate: true })
+  // Answered: the cloud's sign-in, which comes first, has its own spec.
+  await api.delete('/api/after-update/cloud-backup')
 })
 
 test.afterAll(async () => {
@@ -147,6 +150,23 @@ test('with GitHub unreachable, the app still has its update, versions, notes, vi
 }) => {
   const { page, askedGithub } = await openApp(browser)
 
+  await test.step('the first start after the update shows "What\'s new": it plays the video and leads to the version\'s notes', async () => {
+    await page.goto('/songs')
+    const window = page.getByTestId('whats-new')
+    await window.getByRole('button', { name: 'Watch the video, 0:05' }).click()
+    const video = window.getByTestId('whats-new-video')
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), SOON)
+      .toBeGreaterThan(0)
+    await window.getByTestId('whats-new-full-notes').click()
+    await expect(window).toHaveCount(0)
+    await expect(page).toHaveURL(/\/settings\/about#release-notes$/)
+    const notes = page.getByTestId('release-notes-section')
+    await expect(notes).toBeInViewport()
+    await expect(notes).toContainText('Songs by number, in the notes.', SOON)
+    await expect(notes).not.toContainText('Only for testing')
+  })
+
   await test.step('the updates page offers the Latest version with its notes, never the one for testing', async () => {
     await page.goto('/settings/updates')
     const panel = page.getByTestId('update-panel')
@@ -161,25 +181,6 @@ test('with GitHub unreachable, the app still has its update, versions, notes, vi
     await expect(
       panel.getByRole('link', { name: 'Open the download page' }),
     ).toHaveAttribute('href', `${HUB}/en/#download`)
-  })
-
-  await test.step('Settings › About lists the version, and its "What\'s new" plays the video and leads to the notes', async () => {
-    await page.goto('/settings/about')
-    const notes = page.getByTestId('release-notes-section')
-    await expect(notes).toContainText('Songs by number, in the notes.', SOON)
-    await expect(notes).not.toContainText('Only for testing')
-
-    await page.getByRole('button', { name: "See what's new" }).click()
-    const window = page.getByTestId('whats-new')
-    await window.getByRole('button', { name: 'Watch the video, 0:05' }).click()
-    const video = window.getByTestId('whats-new-video')
-    await expect
-      .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), SOON)
-      .toBeGreaterThan(0)
-    await window.getByTestId('whats-new-full-notes').click()
-    await expect(window).toHaveCount(0)
-    await expect(page).toHaveURL(/\/settings\/about#release-notes$/)
-    await expect(notes).toBeInViewport()
   })
 
   await test.step('the song file is read whole from the hub', async () => {

@@ -1,17 +1,5 @@
-import { execFile } from 'node:child_process'
-import {
-  copyFileSync,
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   type APIRequestContext,
   expect,
@@ -22,13 +10,16 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
+import { HubTap } from './helpers/hub-tap'
 import { withDatabase } from './helpers/plain-secrets'
 import { checkSource, setAutoUpdate } from './helpers/song-folder-source'
+import { SyncService } from './helpers/sync-service'
 
 /**
  * Cântări Creștine: every song on cantaricrestine.ro as one source, by book
- * and theme. A script reads the whole site into small files and an index of
- * them, or writes nothing. The app syncs the source by default, in the
+ * and theme. The hub, here a real backend over a stand-in bucket, reads the
+ * whole site into small files and an index of them, or leaves what is there.
+ * The app syncs the source from the hub by default, in the
  * background: it downloads only the files that changed, waits while
  * something is projected, never doubles a song the church has and never
  * brings back one it deleted. The songs imported from the two books it
@@ -38,7 +29,6 @@ import { checkSource, setAutoUpdate } from './helpers/song-folder-source'
 const SOURCE = 'cantari-crestine'
 const INDEX = `${SOURCE}.json`
 const SETTINGS = '/settings/songs/get-songs'
-const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../server')
 const tag = String(Date.now()).replace(/\d/g, (d) => 'abcdefghij'[Number(d)])
 
 const siteSong = (
@@ -88,85 +78,51 @@ const version = siteSong(
 )
 const versionTitle = `Pe cale ${tag} (v2)`
 const silent = siteSong('15', LAUDELE, '14', `Fara versuri ${tag}`, '')
-/** The site's songs now; a test changes them, then builds the archive again. */
+/** The site's songs now; a test changes them, and the hub reads them again. */
 let onSite = [known, otherBook, carol, version, silent]
 
 let site: Server
 /** Songs the site says it has beyond those it gives: its answer is not whole. */
-let missingFromAnswer = 0
-let dir: string
-/** What the last build wrote. */
-let out: string
-let builds = 0
-let s3: FakeS3
+let missingFromAnswer = 1
+const s3 = new FakeS3()
+const hub = new SyncService()
+/** What the app asks the hub. */
+const tap = new HubTap(hub.url)
 let server: ExtraServer
 let api: APIRequestContext
 /** The library's song from the replaced book. */
 let linkedId: number
 
-/**
- * Runs the archive script against the stand-in site, given the published
- * index like the workflow; its exit code and output.
- */
-function buildArchive(minSongs = 1): Promise<{ code: number; log: string }> {
-  const { port } = site.address() as AddressInfo
-  out = join(dir, `build-${++builds}`)
-  return new Promise((resolve) => {
-    execFile(
-      'bun',
-      [
-        'scripts/build-cantari-crestine-archive.ts',
-        out,
-        join(dir, 'published.json'),
-      ],
-      {
-        cwd: SERVER_DIR,
-        timeout: 60_000,
-        env: {
-          ...process.env,
-          CANTARI_CRESTINE_API_URL: `http://127.0.0.1:${port}/api.php`,
-          CANTARI_CRESTINE_MIN_SONGS: String(minSongs),
-        },
-      },
-      (error, stdout, stderr) =>
-        resolve({ code: error ? 1 : 0, log: stdout + stderr }),
-    )
-  })
+interface SongIndex {
+  checksum: string
+  shards: { name: string; hash: string }[]
 }
 
-/** What the last build wrote: the index last, as it is uploaded. */
-const written = () =>
-  existsSync(out)
-    ? readdirSync(out).sort((a, b) =>
-        a === INDEX ? 1 : b === INDEX ? -1 : a.localeCompare(b),
-      )
-    : []
-
-/** Publishes the last build to the stand-in release, as the workflow does; the song files it sent. */
-function publish(): string[] {
-  for (const name of written()) {
-    s3.objects.set(`/song-sources/${name}`, readFileSync(join(out, name)))
-  }
-  copyFileSync(join(out, INDEX), join(dir, 'published.json'))
-  return written().filter((name) => name !== INDEX)
+/** The index the hub gives now, or null. */
+async function readIndex(): Promise<SongIndex | null> {
+  const res = await fetch(`${hub.url}/cdn/releases/song-sources/${INDEX}`)
+  return res.ok ? res.json() : null
 }
 
-/** Changes the site's songs and publishes them; the song files that changed. */
+/** Changes the site's songs and waits for the hub's index of them; the song files that changed. */
 async function publishSite(songs: typeof onSite): Promise<string[]> {
+  const before = await readIndex()
   onSite = songs
-  const built = await buildArchive()
-  expect(built.code, built.log).toBe(0)
-  return publish()
+  await expect
+    .poll(async () => (await readIndex())?.checksum, { timeout: 60_000 })
+    .not.toBe(before?.checksum)
+  const hashes = new Set(before?.shards.map((shard) => shard.hash))
+  const after = (await readIndex()) as SongIndex
+  return after.shards
+    .filter((shard) => !hashes.has(shard.hash))
+    .map((shard) => shard.name)
 }
 
 /** What the app downloads of the source while `act` runs. */
 async function downloadsOf(act: () => Promise<unknown>): Promise<string[]> {
-  const from = s3.reads.length
+  const from = tap.asked.length
   await act()
-  return s3.reads
-    .slice(from)
-    .map((read) => read.path.replace('/song-sources/', ''))
-    .filter((path) => path.startsWith(SOURCE))
+  return tap.asked.slice(from).filter((name) => name.startsWith(SOURCE))
 }
 
 async function songsTitled(title: string) {
@@ -191,11 +147,6 @@ async function updatesState() {
   return (await res.json()).data as { offSourceIds: string[] }
 }
 
-const readIndex = () =>
-  JSON.parse(readFileSync(join(dir, 'published.json'), 'utf8')) as {
-    shards: { path: string }[]
-  }
-
 /** The source's songs in a server's library, with their sync ids. */
 const sourceSongs = async (of: ExtraServer) =>
   withDatabase(
@@ -219,8 +170,8 @@ const listed = [
 
 /** `updates`: 'false' for no check of its own, or how soon it starts and goes on. */
 const serverEnv = (updates: string) => ({
-  CHURCH_HUB_SONG_SOURCES_RELEASE_URL: `${s3.endpoint}/song-sources`,
-  CHURCH_HUB_ONLINE_PROBE_URL: s3.endpoint,
+  CHURCH_HUB_SONG_SOURCES_RELEASE_URL: `${tap.url}/cdn/releases/song-sources`,
+  CHURCH_HUB_ONLINE_PROBE_URL: tap.url,
   CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
   CHURCH_HUB_SONG_UPDATES_AT_START: updates,
 })
@@ -230,12 +181,15 @@ test.use({ actionTimeout: 30_000 })
 
 test.beforeAll(async () => {
   test.setTimeout(300_000)
-  dir = mkdtempSync(join(tmpdir(), 'cantari-crestine-'))
   // Two songs a page, like the site's own pages of 5,000.
   site = createServer((req, res) => {
-    const page = Number(
-      new URL(req.url ?? '', 'http://site').searchParams.get('pagina'),
-    )
+    const { pathname, searchParams } = new URL(req.url ?? '', 'http://site')
+    // It stands in for GitHub too, which has nothing for this spec.
+    if (pathname !== '/api.php') {
+      res.writeHead(404).end()
+      return
+    }
+    const page = Number(searchParams.get('pagina'))
     const songs = onSite.slice((page - 1) * 2, page * 2)
     res.setHeader('content-type', 'application/json')
     res.end(
@@ -249,8 +203,16 @@ test.beforeAll(async () => {
     )
   })
   await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve))
-  s3 = new FakeS3()
   await s3.start()
+  const { port } = site.address() as AddressInfo
+  await hub.start(s3.endpoint, {
+    RELEASES_SOURCE_URL: `http://127.0.0.1:${port}`,
+    RELEASES_CHECK_SECONDS: '1',
+    CANTARI_CRESTINE_API_URL: `http://127.0.0.1:${port}/api.php`,
+    CANTARI_CRESTINE_CHECK_SECONDS: '1',
+    CANTARI_CRESTINE_MIN_SONGS: '5',
+  })
+  await tap.start()
   server = new ExtraServer()
   await server.start(serverEnv('false'))
   api = await server.adminRequest()
@@ -259,32 +221,36 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await api?.dispose()
   await server?.dispose()
-  await s3?.stop()
+  await tap.stop()
+  await hub.dispose()
+  await s3.stop()
   site?.close()
-  rmSync(dir, { recursive: true, force: true })
 })
 
-test('the archive holds the whole site, and an answer that is not whole changes nothing', async () => {
-  missingFromAnswer = 1
-  const partial = await buildArchive()
-  expect(partial.code).toBe(1)
-  expect(partial.log).toContain('but the site has 6')
-  expect(written()).toEqual([])
-  missingFromAnswer = 0
+test('the hub gives the whole site, and an answer that is not whole changes nothing', async () => {
+  const logged = (line: string | RegExp) =>
+    expect.poll(() => hub.log, { timeout: 60_000 }).toMatch(line)
+  await logged(/but the site has 6/)
+  expect(await readIndex()).toBeNull()
 
   // Far fewer songs than the site has.
-  const tooFew = await buildArchive(100)
-  expect(tooFew.code).toBe(1)
-  expect(written()).toEqual([])
+  const whole = onSite
+  onSite = onSite.slice(0, 2)
+  missingFromAnswer = 0
+  await logged(/the site gave 2 songs, fewer than 5/)
+  expect(await readIndex()).toBeNull()
 
-  const built = await buildArchive()
-  expect(built.log).toContain("4 songs of the site's 5")
-  expect(built.code).toBe(0)
-  publish()
-
+  const files = await publishSite(whole)
+  await logged(/4 songs of the site's 5, (\d+) of \1 files changed/)
   // The same songs again: nothing to upload.
-  expect((await buildArchive()).code).toBe(0)
-  expect(written()).toEqual([])
+  await logged(new RegExp(`site's 5, 0 of ${files.length + 1} files changed`))
+  // Nothing of it is anywhere but with the releases.
+  expect(
+    [...s3.objects.keys()].filter((key) => key.includes(SOURCE)),
+  ).toHaveLength(files.length + 1)
+  for (const key of s3.objects.keys()) {
+    if (key.includes(SOURCE)) expect(key).toContain('/releases/files/')
+  }
 })
 
 test('waiting for approval, its songs are offered by book, and known ones stay linked', async () => {
@@ -449,14 +415,14 @@ test('a file that cannot be downloaded leaves the library as it is, and the next
   const files = await publishSite([...onSite, ...added])
   expect(files).toHaveLength(added.length)
   const broken = files.at(-1) as string
-  s3.statuses.set(`/song-sources/${broken}`, 503)
+  tap.statuses.set(broken, 503)
 
   const failed = (await checkSource(api, SOURCE)) as { error?: string }
   expect(failed.error).toContain('503')
   expect(await songsTitled(versionTitle)).toHaveLength(1)
   expect((await api.get('/api/songs')).ok()).toBe(true)
 
-  s3.statuses.clear()
+  tap.statuses.clear()
   const downloads = await downloadsOf(() => checkSource(api, SOURCE))
   expect(downloads).toEqual([INDEX, broken])
   for (const song of added) {
@@ -475,9 +441,9 @@ test('turned off in Settings it is not checked, also after a restart; turned on 
   await setAppLanguage(page, 'en')
   const sourceSwitch = page.getByRole('switch', { name: 'Cântări Creștine' })
   const failure = page.getByText(/Couldn’t download the songs/)
-  s3.statuses.set(`/song-sources/${INDEX}`, 503)
+  tap.statuses.set(INDEX, 503)
   await checkSource(api, SOURCE)
-  s3.statuses.clear()
+  tap.statuses.clear()
   await page.goto(SETTINGS)
   await expect(sourceSwitch).toBeChecked()
   await expect(failure).toContainText('503')
@@ -522,19 +488,20 @@ test('a new install syncs it by itself, waits while something is projected and g
   const second = new ExtraServer(601)
   let guest: APIRequestContext | undefined
   try {
-    const files = readIndex().shards.map((shard) => shard.path)
+    const files = ((await readIndex()) as SongIndex).shards.map(
+      (shard) => shard.name,
+    )
     const [first, held] = files as [string, string]
-    s3.holdBack = new RegExp(held)
-    const asked = s3.requests.length
-    const from = s3.reads.length
+    tap.holdBack = new RegExp(held)
+    const from = tap.asked.length
     const timesRead = (name: string) =>
-      s3.reads.slice(from).filter((r) => r.path.endsWith(name)).length
+      tap.asked.slice(from).filter((asked) => asked === name).length
     await second.start(serverEnv('300'))
     guest = await second.adminRequest()
     // The first file is compared once the next one is asked for.
     await expect
-      .poll(() => s3.requests.slice(asked), { timeout: 60_000 })
-      .toContain(`GET /song-sources/${held}`)
+      .poll(() => tap.asked.slice(from), { timeout: 60_000 })
+      .toContain(held)
 
     // Something goes on the projector in the middle of the first sync.
     const song = await guest.post('/api/songs/batch', {
@@ -553,7 +520,7 @@ test('a new install syncs it by itself, waits while something is projected and g
         data: { songId, slideIndex: 0 },
       })
     expect((await project())?.ok()).toBe(true)
-    s3.release()
+    tap.release()
     await expect
       .poll(() => second.log, { timeout: 60_000 })
       .toContain('A service is live')
@@ -581,7 +548,7 @@ test('a new install syncs it by itself, waits while something is projected and g
       expect(uuid).toBe(here.get(source_song_id))
     }
   } finally {
-    s3.release()
+    tap.release()
     await guest?.dispose()
     await second.dispose()
   }
