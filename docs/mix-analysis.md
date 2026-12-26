@@ -14,8 +14,10 @@ taps).
 | `audio_analyze {captureId \| recordingId, tracks?, startS?, durationS?, pairs?, masking?}` | `mixing.view` | Measures a capture or a recording (the audio process's `acoustics.analyzeMix`). |
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
-| `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, only while an administrator allows it (CH-327, below). |
-| `app_hearing_settings {allowed?, provider?, model?, codex?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Hearing; turning it on or choosing where clips go is an administrator's. |
+| `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, unless hearing was turned off (CH-327, CH-413, below). |
+| `app_hearing_settings {allowed?, provider?, model?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Hearing; turning it on or choosing where clips go is an administrator's. |
+| `app_hearing_codex` | `mixing.setup` | Whether this computer's Codex can listen, or what is missing. |
+| `app_hearing_codex_sign_in` | `mixing.setup` | Starts Codex's "Sign in with ChatGPT" and returns its page; an administrator's, never an agent's. |
 
 All of them are MCP tools and also `POST /api/mixing/tools/{name}`, both in the OpenAPI spec.
 
@@ -140,21 +142,27 @@ the build-up is gone, that a send in the proposal is listed in `notSimulated`, a
 Every Windows build of the audio process has the ASIO host. The SDK is used under its GPLv3 licence; see
 `audio-process.md`, under "Build and bundle".
 
-## Hearing (CH-327)
+## Hearing (CH-327, CH-413)
 
 Measures say what the numbers are; `audio_hear {captureId, track, question, fromS?, seconds?}` says what a listener
 would notice. It cuts one capture track to a 16-bit mono WAV of at most 30 s (the audio process's `acoustics.render`
 with no operations) and has an audio model hear it with the agent's question.
 
-- **Off until an administrator turns it on**, in Settings › Mixing › Hearing (`app_hearing_settings`), because the
-  audio leaves the computer. Only an administrator can turn it on or choose where clips go; anyone who may set up
-  Mixing, agents included, can turn it off. While it is off, `audio_hear` is refused and nothing is sent.
-- **Where clips go:** Gemini with Settings › Live translation's key, Gemini through OpenRouter with its own key (sealed
-  in `mixing_hearing`, sent only to the address it was saved for; a new address drops it), or OpenAI with Live
-  translation's key. OpenRouter and OpenAI get the clip as an `input_audio` part in Chat Completions; Gemini as inline
-  data. The model is the provider's default unless one is set.
-- **Codex hears natively.** While hearing is on with Codex's own hearing (the default), a new Codex conversation runs
-  on `gpt-6.3-astra` (`-c model=…`), the only Codex model that takes audio in. Its `audio_hear` puts the clip into the
-  turn running now (app-server `turn/steer` with a `localAudio` item), so the model hears it right after the tool
-  result; nothing goes to the other providers. A terminal (PTY) session can't be given audio and keeps Codex's default.
+- **On until someone turns it off**, in Settings › Mixing › Hearing (`app_hearing_settings`). Only an administrator can
+  turn it on again or choose where clips go; anyone who may set up Mixing, agents included, can turn it off. While it is
+  off, `audio_hear` is refused and nothing is sent. The page says in plain words that clips go to OpenAI.
+- **Codex listens, with no key.** By default the clip goes to this computer's Codex, signed in with ChatGPT, whichever
+  agent asks: `codex app-server` runs for that one question and ends with it (`hearing/codex/`). Its thread is kept
+  nowhere and can only listen: no commands, files, web, apps or MCP servers (Church Hub's own included), and no API key
+  from the environment. The clip is a `localAudio` part of its turn, so the model hears the sound itself, and the
+  answer comes back in words. The model is the first in Codex's `model/list` that takes audio in (`gpt-6.3-astra` in
+  0.180). Codex missing, signed out, signed in with a key, or too old: nothing is sent, the agent is told to measure,
+  and the page shows the one button that fixes it.
+- **Why Claude Code asks Codex:** Claude takes no sound in. Its Read tool refuses a .wav, and an MCP tool's
+  `AudioContent` is saved to a file whose name is all the model gets (tried on 2.1.358, December 2026).
+- **A service with a key** hears instead when an administrator chooses one: Gemini with Settings › Live translation's
+  key, Gemini through OpenRouter with its own key (sealed in `mixing_hearing`, sent only to the address it was saved
+  for; a new address drops it), or OpenAI with Live translation's key. OpenRouter and OpenAI get the clip as an
+  `input_audio` part in Chat Completions; Gemini as inline data.
+- **From v0.1.119:** a service saved without its key becomes Codex; one with its key stays, and off stays off.
 - **The chat says so.** Before a clip leaves, the caller's chat shows how many seconds of which channel went where.
