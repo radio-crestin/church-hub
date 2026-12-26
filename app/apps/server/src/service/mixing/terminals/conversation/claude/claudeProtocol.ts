@@ -1,5 +1,7 @@
 import { type ClaudeMessageLine, claudeItems } from './claudeItems'
 import { userContent } from './userContent'
+import { OTHERS_CODE_TOOLS } from '../../../agents/permissions/othersCodeTools'
+import { MCP_SERVER_NAME } from '../../constants'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
 import { toolDetail } from '../toolDetail'
 import type { AgentQuestion, ConversationAnswer, EndErrorKey } from '../types'
@@ -38,6 +40,10 @@ const END_ERRORS: Record<string, EndErrorKey> = {
 interface RuleSuggestion {
   type: 'addRules'
 }
+
+/** A tool that takes any package's name: each one is asked for, as a rule would cover them all. */
+const isOthersCode = (name: string | undefined) =>
+  OTHERS_CODE_TOOLS.some((tool) => name === `mcp__${MCP_SERVER_NAME}__${tool}`)
 
 /**
  * What "Allow always" gives: Claude Code's suggested rules for this very
@@ -110,7 +116,9 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
       // The whole command: what is cut off could be what matters.
       detail:
         typeof input.command === 'string' ? input.command : toolDetail(input),
-      canAlways: alwaysRules(request.permission_suggestions ?? []).length > 0,
+      canAlways:
+        !isOthersCode(request.tool_name) &&
+        alwaysRules(request.permission_suggestions ?? []).length > 0,
       status: 'pending',
     })
   }

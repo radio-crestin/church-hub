@@ -4,6 +4,7 @@ import {
   type CommandMode,
 } from '../../../agents/permissions/agentPermissionModes'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
+import { toolDetail } from '../toolDetail'
 import type { ConversationAnswer, EndErrorKey, NoticeKey } from '../types'
 
 /** The approvals Codex asks for, by method, and what the conversation names them. */
@@ -11,6 +12,25 @@ const APPROVALS: Record<string, string> = {
   'item/commandExecution/requestApproval': 'Shell',
   'item/fileChange/requestApproval': 'Edit',
   'item/permissions/requestApproval': 'Permissions',
+}
+
+/** Codex asks before an MCP tool as if the tool's server asked the person something. */
+const ELICITATION = 'mcpServer/elicitation/request'
+
+/** The MCP tool Codex asks about, as an agent names it, with what it is called with; null for any other question. */
+function toolAsked(line: RpcLine): { name: string; detail: string } | null {
+  if (line.method !== ELICITATION) return null
+  const { serverName, message, _meta } = (line.params ?? {}) as {
+    serverName?: string
+    message?: string
+    _meta?: { codex_approval_kind?: string; tool_params?: unknown } | null
+  }
+  if (_meta?.codex_approval_kind !== 'mcp_tool_call') return null
+  const tool = /tool "([^"]+)"/.exec(message ?? '')?.[1]
+  return {
+    name: tool ? `mcp__${serverName}__${tool}` : String(serverName),
+    detail: toolDetail(_meta.tool_params) || String(message ?? ''),
+  }
 }
 
 interface RpcLine {
@@ -44,7 +64,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
     const replies = new Map<number, (line: RpcLine) => void>()
     const approvals = new Map<
       string,
-      { rpcId: number | string; itemId: string }
+      { rpcId: number | string; itemId: string; isTool: boolean }
     >()
     const queued: unknown[][] = []
 
@@ -147,9 +167,10 @@ export function codexProtocol(options: CodexProtocolOptions) {
     }
 
     const onServerRequest = (line: RpcLine & { id: number | string }) => {
-      const name = line.method && APPROVALS[line.method]
+      const tool = toolAsked(line)
+      const name = tool?.name ?? (line.method && APPROVALS[line.method])
       if (!name) {
-        // Nothing here can answer it (an elicitation, a form): say so at once.
+        // Nothing here can answer it (a server's own question, a form): say so at once.
         host.write({
           id: line.id,
           error: { code: -32601, message: 'Church Hub does not answer this' },
@@ -159,14 +180,19 @@ export function codexProtocol(options: CodexProtocolOptions) {
       const params = line.params ?? {}
       const requestId = String(line.id)
       const itemId = `ask-${requestId}`
-      approvals.set(requestId, { rpcId: line.id, itemId })
+      approvals.set(requestId, {
+        rpcId: line.id,
+        itemId,
+        isTool: tool !== null,
+      })
       host.upsert({
         id: itemId,
         kind: 'ask',
         requestId,
         name,
-        detail: String(params.command ?? params.reason ?? ''),
-        canAlways: true,
+        detail: tool?.detail ?? String(params.command ?? params.reason ?? ''),
+        // Always would cover the tool, whatever it is called with next.
+        canAlways: tool === null,
         status: 'pending',
       })
     }
@@ -276,13 +302,19 @@ export function codexProtocol(options: CodexProtocolOptions) {
         approvals.delete(answer.requestId)
         host.write({
           id: waiting.rpcId,
-          result: {
-            decision: answer.allow
-              ? answer.always
-                ? 'acceptForSession'
-                : 'accept'
-              : 'decline',
-          },
+          result: waiting.isTool
+            ? {
+                action: answer.allow ? 'accept' : 'decline',
+                content: answer.allow ? {} : null,
+                _meta: null,
+              }
+            : {
+                decision: answer.allow
+                  ? answer.always
+                    ? 'acceptForSession'
+                    : 'accept'
+                  : 'decline',
+              },
         })
         host.upsert({ ...item, status: answer.allow ? 'allowed' : 'denied' })
         return true

@@ -905,7 +905,7 @@
       "title": "Analysis",
       "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Each is downloaded the first time an agent needs it, never just because Church Hub starts or updates.",
       "allow": "Let agents install Python and Rust",
-      "allowHint": "On this computer only, and on unless you turn it off. Agents then install them when they need them, without asking you.",
+      "allowHint": "On this computer only, and on unless you turn it off. Agents then install them when they need them, without asking you. An extra library counts as a command, so it asks like one.",
       "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
       "python": "Python",
       "rust": "Rust",

@@ -1,7 +1,8 @@
 /**
  * Whether an agent that Church Hub starts runs commands on this computer:
  * after asking for each one, without asking, or never. Church Hub's own
- * tools go on without asking in every mode.
+ * tools go on without asking in every mode, but for those that put someone
+ * else's code here (OTHERS_CODE_TOOLS), which count as a command.
  */
 export const COMMAND_MODES = ['ask', 'free', 'off'] as const
 
@@ -39,9 +40,12 @@ export const CODEX_POLICY: Record<CommandMode, CodexPolicy> = {
 }
 
 /**
- * The same in Codex's own terminal, whose config refuses `untrusted`: there a
- * command that only reads goes on, and one that would change anything or use
- * the network can't, unless the person allows it.
+ * The same in Codex's own terminal. Its config refuses `untrusted`, so to ask
+ * first it opens the session's folder as one it doesn't trust, where it asks
+ * for every command (launchPlan). Only where the person's own Codex config
+ * says when to ask, which wins over that, does this `ask` count: a command
+ * that only reads goes on, and one that would change anything or use the
+ * network can't, unless the person allows it.
  */
 export const CODEX_TERMINAL_POLICY: Record<CommandMode, CodexPolicy> = {
   ...CODEX_POLICY,

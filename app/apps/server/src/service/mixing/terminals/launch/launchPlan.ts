@@ -6,8 +6,14 @@ import { AGENT_PROGRAMS } from '../../agents/cli/agentIds'
 import { checkBatchArgs } from '../../agents/cli/checkBatchArgs'
 import { findAgentProgram } from '../../agents/cli/findAgentProgram'
 import { agentPermissionArgs } from '../../agents/permissions/agentPermissionArgs'
-import type { AgentPermissionModes } from '../../agents/permissions/agentPermissionModes'
+import type {
+  AgentPermissionModes,
+  CommandMode,
+} from '../../agents/permissions/agentPermissionModes'
+import { codexSetsApproval } from '../../agents/permissions/codexSetsApproval'
+import { OTHERS_CODE_TOOLS } from '../../agents/permissions/othersCodeTools'
 import {
+  CLAUDE_ASK_FILE,
   CLAUDE_MCP_FILE,
   MCP_SERVER_NAME,
   SESSION_ENV,
@@ -58,13 +64,22 @@ function claudeSessionArgs(ctx: LaunchContext): string[] {
  * the thread too, codexProtocol: a resumed one keeps its old one), else its terminal,
  * resuming the conversation's thread when there is one.
  */
-function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
+function codexArgs(ctx: LaunchContext): string[] {
   if (ctx.mode === 'conversation') {
-    return [...modeArgs, ...codexConfig(ctx), 'app-server']
+    return [
+      ...agentPermissionArgs('codex', ctx.modes),
+      ...codexConfig(ctx, true),
+      'app-server',
+    ]
   }
+  const untrusted = ctx.modes.codex === 'ask' && !codexSetsApproval()
   const resume =
     ctx.resumable && ctx.agentSessionId ? ['resume', ctx.agentSessionId] : []
-  return [...resume, ...modeArgs, ...codexConfig(ctx)]
+  return [
+    ...resume,
+    ...agentPermissionArgs('codex', ctx.modes, untrusted),
+    ...codexConfig(ctx, !untrusted),
+  ]
 }
 
 /**
@@ -75,6 +90,17 @@ function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
 const toml = (text: string) =>
   /['\r\n]/.test(text) ? JSON.stringify(text) : `'${text}'`
 
+/** What Codex does with the tools that put someone else's code here, by the setting for commands. */
+const OTHERS_CODE: Record<CommandMode, string[]> = {
+  ask: [
+    `tools={ ${OTHERS_CODE_TOOLS.map((tool) => `${tool} = { approval_mode = 'prompt' }`).join(', ')} }`,
+  ],
+  free: [],
+  off: [
+    `disabled_tools=[${OTHERS_CODE_TOOLS.map((tool) => toml(tool)).join(', ')}]`,
+  ],
+}
+
 /** Church Hub over HTTP, the session's token from the environment: one MCP server's TOML keys. */
 function codexServer(ctx: LaunchContext): string[] {
   return [
@@ -82,8 +108,9 @@ function codexServer(ctx: LaunchContext): string[] {
     `bearer_token_env_var=${toml(TOKEN_ENV)}`,
     "http_headers={ X-Church-Hub-Agent = 'Codex' }",
     `tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
-    // Church Hub's own tools don't ask, whatever the mode; Codex would ask for each that writes.
+    // Church Hub's own tools don't ask, whatever the mode (Codex would ask for each that writes), but for those that count as a command.
     "default_tools_approval_mode='approve'",
+    ...OTHERS_CODE[ctx.modes.codex],
   ]
 }
 
@@ -91,9 +118,10 @@ function codexServer(ctx: LaunchContext): string[] {
  * Codex's MCP config, as `-c` overrides. A proposals-only session sets the whole
  * `mcp_servers` table, which replaces the person's own (Codex's
  * `--strict-mcp-config`): a Church Hub registered there with the shared
- * agent token would let the review write to a mixer.
+ * agent token would let the review write to a mixer. The folder is trusted, or
+ * not where Codex should ask for every command: it does that by itself there.
  */
-function codexConfig(ctx: LaunchContext): string[] {
+function codexConfig(ctx: LaunchContext, trusted: boolean): string[] {
   const servers = ctx.review
     ? [
         `mcp_servers={ ${MCP_SERVER_NAME} = { ${codexServer(ctx).join(', ')} } }`,
@@ -101,7 +129,7 @@ function codexConfig(ctx: LaunchContext): string[] {
     : codexServer(ctx).map((entry) => `mcp_servers.${MCP_SERVER_NAME}.${entry}`)
   return [
     ...servers,
-    `projects={ ${toml(ctx.sessionDir)} = { trust_level = 'trusted' } }`,
+    `projects={ ${toml(ctx.sessionDir)} = { trust_level = '${trusted ? 'trusted' : 'untrusted'}' } }`,
   ].flatMap((value) => ['-c', value])
 }
 
@@ -134,11 +162,13 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
   }
   // Its permission mode's flags come right after the program's name (after
   // `resume <thread>` for Codex).
-  const modeArgs = agentPermissionArgs(ctx.agent, ctx.modes)
   const args =
     ctx.agent === 'claude-code'
       ? [
-          ...modeArgs,
+          ...agentPermissionArgs(ctx.agent, ctx.modes),
+          ...(ctx.modes.claudeCode === 'ask'
+            ? ['--settings', join(ctx.sessionDir, CLAUDE_ASK_FILE)]
+            : []),
           '--mcp-config',
           join(ctx.sessionDir, CLAUDE_MCP_FILE),
           ...(ctx.review ? ['--strict-mcp-config'] : []),
@@ -149,7 +179,7 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
           ...claudeSessionArgs(ctx),
           ...(ctx.mode === 'conversation' ? CLAUDE_HEADLESS : []),
         ]
-      : codexArgs(ctx, modeArgs)
+      : codexArgs(ctx)
   checkBatchArgs(command, args)
   return {
     command,
