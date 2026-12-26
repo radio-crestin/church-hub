@@ -5,8 +5,11 @@
  * reset or removed) leaves the CDN within a day.
  */
 export const IMMUTABLE = 'public, max-age=31536000, s-maxage=86400, immutable'
+/** A release's file, under an address that names its content: a year everywhere, the edge too. */
+export const RELEASE_FILE = 'public, max-age=31536000, immutable'
 /**
- * Moves with every write (a church's head.json, its media index): the
+ * Moves with every write (a church's head.json, its media index,
+ * the releases' list): the
  * browser always asks again, the edge answers for 5 s, so many listeners of
  * one church cost the origin one request per 5 s.
  */

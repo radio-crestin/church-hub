@@ -1,3 +1,4 @@
+import { AwsClient } from 'aws4fetch'
 import type { Context } from 'hono'
 import type { Bindings } from '../types'
 import { cdnCacheControl, NO_STORE } from './cdnCacheControl'
@@ -23,17 +24,39 @@ export function emptyAnswer(status: number) {
   return new Response(null, { status, headers: { ...PUBLIC_HEADERS, 'Cache-Control': NO_STORE } })
 }
 
+interface ProxyOptions {
+  /** Instead of the one its kind of object has. */
+  cacheControl?: string
+  /** Instead of the type it was stored with. */
+  contentType?: string
+  /** Read with the service's own keys: a prefix the bucket shows nobody else. */
+  signed?: boolean
+}
+
+/** The fetch an object is read with: anonymous, or signed with the service's keys. */
+function bucketFetch(env: Bindings, signed: boolean): typeof fetch {
+  if (!signed) return fetch
+  const client = new AwsClient({
+    accessKeyId: env.S3_ACCESS_KEY_ID ?? '',
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? '',
+    service: 's3',
+    region: env.S3_REGION || 'auto',
+    retries: 1,
+  })
+  return client.fetch.bind(client) as typeof fetch
+}
+
 /**
  * One public bucket object (`key`, checked by the caller), read anonymously
- * and passed on: conditional and range requests pass through, the type is
- * one the service publishes or bytes (an attachment), the cache rule is by
- * the object's kind unless the caller sets one (`cacheControl`). The
- * bucket's address never reaches the reader.
+ * (or `signed`) and passed on as it arrives, never held whole: conditional
+ * and range requests pass through, the type is one the service publishes or
+ * bytes (an attachment), the cache rule is by the object's kind unless the
+ * caller sets one. The bucket's address never reaches the reader.
  */
 export async function proxyBucketObject(
   c: Context<{ Bindings: Bindings }>,
   key: string,
-  cacheControl = cdnCacheControl(key)
+  { cacheControl = cdnCacheControl(key), contentType, signed = false }: ProxyOptions = {}
 ): Promise<Response> {
   const { S3_ENDPOINT, S3_BUCKET } = c.env
   if (!S3_ENDPOINT || !S3_BUCKET) return emptyAnswer(404)
@@ -42,7 +65,7 @@ export async function proxyBucketObject(
     const value = c.req.header(name)
     if (value) headers.set(name, value)
   }
-  const upstream = await fetch(`${S3_ENDPOINT.replace(/\/+$/, '')}/${S3_BUCKET}/${key}`, {
+  const upstream = await bucketFetch(c.env, signed)(`${S3_ENDPOINT.replace(/\/+$/, '')}/${S3_BUCKET}/${key}`, {
     method: c.req.method,
     headers,
     redirect: 'manual',
@@ -62,7 +85,7 @@ export async function proxyBucketObject(
     const value = upstream.headers.get(name)
     if (value) answer.set(name, value)
   }
-  const type = safeContentType(upstream.headers.get('Content-Type'))
+  const type = safeContentType(contentType ?? upstream.headers.get('Content-Type'))
   answer.set('Content-Type', type)
   // Anything but what the service publishes (an HTML, SVG or XML file
   // among them) is a download, never a page.

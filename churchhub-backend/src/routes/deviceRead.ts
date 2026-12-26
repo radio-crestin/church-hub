@@ -107,7 +107,9 @@ deviceRead.on(['GET', 'HEAD'], `${READ}/media/:hash{[0-9a-f]{64}}`, async (c) =>
   const reading = await reader(c)
   if (!reading || !showsMedia(reading.view)) return nothing(c)
   const prefix = churchPrefix(reading.state.id, reading.state.pathSecret)
-  return proxyBucketObject(c, mediaKey(prefix, c.req.param('hash')), PRIVATE_IMMUTABLE)
+  return proxyBucketObject(c, mediaKey(prefix, c.req.param('hash')), {
+    cacheControl: PRIVATE_IMMUTABLE,
+  })
 })
 
 /** The church's Bible translations; 403 to who may not open the Bible, who needs none. */
@@ -123,7 +125,9 @@ deviceRead.get(`${READ}/bibles/:hash{[0-9a-f]{64}}`, async (c) => {
   const reading = await reader(c)
   if (!reading?.view.parts.has('bible')) return nothing(c)
   const prefix = churchPrefix(reading.state.id, reading.state.pathSecret)
-  return proxyBucketObject(c, bibleKey(prefix, c.req.param('hash')), PRIVATE_IMMUTABLE)
+  return proxyBucketObject(c, bibleKey(prefix, c.req.param('hash')), {
+    cacheControl: PRIVATE_IMMUTABLE,
+  })
 })
 
 export default deviceRead
