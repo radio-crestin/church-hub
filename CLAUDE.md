@@ -72,7 +72,7 @@ A test exists to catch a real bug in code nobody has read yet. Whoever reviews a
 - Wait for the event itself (`expect(locator)`, `expect.poll`, a response, a state on the server), never for a time. A fixed wait stays only where time is what is tested ("nothing changes for 500 ms"), with a comment saying so.
 - Never build on speed: no frame count or millisecond limit outside the timed specs (`TIMED_SPECS` in `scripts/test-full.ts`), which run alone. Under load a page can stall for a second.
 - Create the data the test needs and remove it after; count on nothing another spec left, only on what a new database is seeded with. Missing data fails the test: `test.skip` is for what the machine can't do (another OS, a missing browser feature), with the reason in its text.
-- A flaky test is a bug, in the test or in the app: find the cause. A retry or a longer timeout is not a fix. The limits in `playwright.config.ts` only say when a test is stuck: a shorter one of its own makes a spec fail on a busy machine.
+- A flaky test is a bug, in the test or in the app: find the cause. A retry or a longer timeout is not a fix. The limits in `playwright.config.ts` only say when a test is stuck: a shorter one of its own makes a spec fail on a busy machine, and is only for what the app would put right by itself in the meantime (a pop-up that closes after 12 s), with a comment saying so.
 - A test deleted, skipped or loosened gets a line `Test change: <why>` in its commit, naming what still covers it. Someone other than its author reviews it.
 
 ## Cross-platform

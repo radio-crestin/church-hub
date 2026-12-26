@@ -115,7 +115,8 @@ test.describe('Notifications', () => {
         /1 new song added|1 cântare nouă adăugată/,
       )
       await popup.getByRole('button', { name: /^(Close|Închide)$/ }).click()
-      await expect(popup).toHaveCount(0)
+      // Well before the 12 s after which it goes by itself.
+      await expect(popup).toHaveCount(0, { timeout: 5_000 })
 
       // Seen: no second pop-up, but the dot on the sidebar bell.
       const item = page.getByTestId('sidebar-notifications-bell')
