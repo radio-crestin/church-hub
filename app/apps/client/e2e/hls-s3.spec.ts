@@ -286,12 +286,20 @@ test('a public address without the bucket is named and corrected, the last link 
   browser,
 }) => {
   const right = `${rig.s3.endpoint}/${BUCKET}`
-  // As v0.1.119 let it be saved: the S3 address alone.
+  // A stream with what v0.1.119 let be saved: the S3 address alone.
   const saved = await rig.api.put('/api/livestream/hls/config', {
     data: { ...rig.hlsConfig(true), publicBaseUrl: rig.s3.endpoint },
   })
   expect(saved.ok(), await saved.text()).toBe(true)
-  const { folder } = await rig.status()
+  const { folder, started } = await rig.startStream()
+  const producer = startFakeHlsProducer(rig.hlsDir(folder))
+  await started
+  await expect
+    .poll(() => rig.object(folder, 'index.m3u8'), { timeout: 30_000 })
+    .toBeTruthy()
+  producer.stop()
+  await rig.stopStream()
+  await rig.uploadDone()
   const linkAt = (address: string) =>
     `${address}/${PREFIX}/${folder}/index.m3u8`
   expect((await fetch(linkAt(rig.s3.endpoint))).status).toBe(404)
