@@ -12,6 +12,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
+import { routeHubReleases } from './helpers/hub-releases'
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 import { renderWrittenNotes } from '../src/features/release-notes/service/writtenNotesBlock'
@@ -23,7 +24,7 @@ import writtenNotes from '../src/features/release-notes/written-notes.json' with
 /**
  * The first start after an update shows what's new in the version (CH-388):
  * its highlights and the video about them, in the app's language, from the
- * version's GitHub release (stood in by a route and a file server). It
+ * hub's copy of its release (stood in by a route and a file server). It
  * opens only on a start with nothing on air, once, and again from Settings
  * › About. Without internet the build's own list still shows, and the
  * video is asked for only when it is played.
@@ -60,7 +61,7 @@ const [bundledVersion, bundledNotes] = Object.entries(
   writtenNotes as Record<string, WrittenNotes>,
 ).find(([, { en }]) => en.highlights && en.videoSeconds)!
 
-/** GitHub's downloads. */
+/** The hub's downloads. */
 const downloads = new FakeS3()
 const server = new ExtraServer(600)
 let api: APIRequestContext
@@ -89,7 +90,7 @@ async function startVersion(version: string, { online = true } = {}) {
 interface OpenOptions {
   language?: 'en' | 'ro'
   viewport?: { width: number; height: number }
-  /** The version's notes on GitHub; null when GitHub can't be reached. */
+  /** The versions' notes on the hub; null when it can't be reached. */
   released?: WrittenNotes | null
 }
 
@@ -107,23 +108,15 @@ async function openApp(
     viewport,
   })
   const page = await context.newPage()
-  await page.route('https://api.github.com/**', (route) => {
-    if (!released) return route.abort('internetdisconnected')
-    const version = route
-      .request()
-      .url()
-      .match(/\/tags\/v(.+)$/)?.[1]
-    if (!version) return route.fulfill({ json: [] })
-    return route.fulfill({
-      json: {
-        tag_name: `v${version}`,
-        body: renderWrittenNotes(released).join('\n'),
-        published_at: '2026-12-26T10:00:00Z',
-        draft: false,
+  await routeHubReleases(
+    page,
+    released &&
+      ['9.1.0', ...Object.keys(writtenNotes)].map((version) => ({
+        tag: `v${version}`,
+        notes: renderWrittenNotes(released).join('\n'),
         prerelease: true,
-      },
-    })
-  })
+      })),
+  )
   await setAppLanguage(page, language)
   await page.goto('/settings/about')
   await expect(page.locator('main').first()).toBeVisible(SOON)
@@ -247,7 +240,7 @@ test.describe
       )
       await expect(window.getByTestId('whats-new-full-notes')).toHaveAttribute(
         'href',
-        'https://github.com/radio-crestin/church-hub/releases/tag/v9.1.0',
+        '/settings/about#release-notes',
       )
 
       const play = window.getByRole('button', { name: 'Watch the video, 1:12' })

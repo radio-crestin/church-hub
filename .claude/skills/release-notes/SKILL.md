@@ -7,10 +7,10 @@ description: Write a Church Hub version's release notes in plain English, have C
 
 What people read and watch about a version, in English and Romanian:
 
-- **The "What's new" window**, on the first start after the update and from Settings > About: a few **highlights**, a **video** that shows them, and a link to the full notes on GitHub.
+- **The "What's new" window**, on the first start after the update and from Settings > About: a few **highlights**, a **video** that shows them, and a link to the full notes in Settings > About.
 - **The full notes**, in Settings > About and on the updates page before they install: `features` and `bugFixes`.
 
-You, the agent cutting the release, write the English; **Codex makes the Romanian translation**; the videos are filmed and voiced on this computer. No API key is needed. All of it reaches the app from the version's GitHub release: the words in its body, the videos in its files. `scripts/release.sh` refuses to bump a version until everything is there.
+You, the agent cutting the release, write the English; **Codex makes the Romanian translation**; the videos are filmed and voiced on this computer. No API key is needed. All of it goes on the version's GitHub release, the words in its body and the videos in its files; the hub copies it, and the app reads it there (`docs/release-downloads.md`). `scripts/release.sh` refuses to bump a version until everything is there.
 
 ## Steps
 

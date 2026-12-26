@@ -1,34 +1,16 @@
 import { getVersion } from '@tauri-apps/api/app'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 
-import {
-  backOffGithub,
-  compareVersions,
-  isGithubBackingOff,
-} from '~/features/release-notes'
+import { compareVersions, readHubReleases } from '~/features/release-notes'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('app-update')
 
-const GITHUB_REPO = 'radio-crestin/church-hub'
-const GITHUB_RELEASES_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases`
-
-export interface GithubRelease {
-  tag_name: string
-  name: string
-  body: string
-  html_url: string
-  published_at: string
-  draft: boolean
-  prerelease: boolean
-}
-
 export interface UpdateInfo {
   currentVersion: string
   latestVersion: string
   hasUpdate: boolean
-  releaseUrl: string
   releaseNotes: string
   publishedAt: string
   /**
@@ -58,16 +40,11 @@ export async function getCurrentVersion(): Promise<string> {
   return __appVersion
 }
 
-function releaseUrlFor(version: string): string {
-  return `https://github.com/${GITHUB_REPO}/releases/tag/v${version}`
-}
-
 function upToDate(currentVersion: string): UpdateInfo {
   return {
     currentVersion,
     latestVersion: currentVersion,
     hasUpdate: false,
-    releaseUrl: `https://github.com/${GITHUB_REPO}/releases`,
     releaseNotes: '',
     publishedAt: '',
     installable: false,
@@ -76,10 +53,9 @@ function upToDate(currentVersion: string): UpdateInfo {
 
 /**
  * Desktop: the updater plugin reads the signed manifest of the latest
- * published release (`latest.json`), compares versions as semver in Rust
- * and hands back a handle for the download when a newer build exists for
- * this machine. Nothing here touches the GitHub API, so there is no rate
- * limit to run into.
+ * published release (`latest.json`, from the hub, else from GitHub:
+ * tauri.conf.json), compares versions as semver in Rust and hands back a
+ * handle for the download when a newer build exists for this machine.
  */
 async function checkWithUpdater(): Promise<UpdateCheck> {
   const update = await check()
@@ -99,7 +75,6 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
       currentVersion: update.currentVersion,
       latestVersion: update.version,
       hasUpdate: true,
-      releaseUrl: releaseUrlFor(update.version),
       releaseNotes: update.body ?? '',
       publishedAt,
       installable: true,
@@ -110,43 +85,20 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
 
 /**
  * Browser: a tab controlling the app from another machine cannot install
- * anything, but it can still say a newer release exists. The GitHub API is
- * used because it answers cross-origin requests; the release download URLs
- * do not.
+ * anything, but it can still say a newer release exists.
  */
-async function checkWithGithub(currentVersion: string): Promise<UpdateInfo> {
-  // GitHub allows few anonymous requests an hour per network: once it says
-  // so, ask again only after its limit resets.
-  if (isGithubBackingOff()) {
-    logger.debug('GitHub rate limit not reset yet: update check skipped')
-    return upToDate(currentVersion)
-  }
-  const response = await fetch(GITHUB_RELEASES_URL, {
-    headers: { Accept: 'application/vnd.github.v3+json' },
-  })
-  if (response.status === 403 || response.status === 429) {
-    const retryAt = backOffGithub(response)
-    logger.warn(
-      `GitHub rate limit reached: next update check after ${retryAt.toISOString()}`,
-    )
-    return upToDate(currentVersion)
-  }
-  if (!response.ok) {
-    throw new Error(`Failed to fetch releases: ${response.statusText}`)
-  }
+async function checkWithHub(currentVersion: string): Promise<UpdateInfo> {
+  const { latest, releases } = await readHubReleases()
+  const release = releases.find(({ tag }) => tag === latest)
+  if (!release) return upToDate(currentVersion)
 
-  const releases: GithubRelease[] = await response.json()
-  const latestRelease = releases.find((r) => !r.draft && !r.prerelease)
-  if (!latestRelease) return upToDate(currentVersion)
-
-  const latestVersion = latestRelease.tag_name.replace(/^v/, '')
+  const latestVersion = release.tag.replace(/^v/, '')
   return {
     currentVersion,
     latestVersion,
     hasUpdate: compareVersions(latestVersion, currentVersion) > 0,
-    releaseUrl: latestRelease.html_url,
-    releaseNotes: latestRelease.body,
-    publishedAt: latestRelease.published_at,
+    releaseNotes: release.notes,
+    publishedAt: release.publishedAt,
     installable: false,
   }
 }
@@ -168,7 +120,7 @@ export async function checkForUpdates(): Promise<UpdateCheck> {
 
   const currentVersion = await getCurrentVersion()
   try {
-    return { info: await checkWithGithub(currentVersion), update: null }
+    return { info: await checkWithHub(currentVersion), update: null }
   } catch (error) {
     logger.warn('Update check failed (offline?):', error)
     return { info: upToDate(currentVersion), update: null }

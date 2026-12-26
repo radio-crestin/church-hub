@@ -3,14 +3,14 @@ import { Code, HandHeart, Lock, type LucideIcon, WifiOff } from 'lucide-react'
 import { GitHubMark } from './GitHubMark'
 import { usePage } from './PageContext'
 import { fill } from '../i18n/fill'
-import { GITHUB_REPO, GITHUB_URL, RELEASES_URL } from '../site'
+import { GITHUB_REPO, GITHUB_URL } from '../site'
 
 /** In the order of trust.points: free, offline, private, open. */
 const POINT_ICONS: LucideIcon[] = [HandHeart, WifiOff, Lock, Code]
 
 function RepoCard() {
   const { strings, downloads } = usePage()
-  const { trust, download } = strings
+  const { trust } = strings
   const latest = downloads.latest
   return (
     <div className="repo-card">
@@ -31,9 +31,6 @@ function RepoCard() {
             {fill(trust.repo.latest, { version: latest.version })}
           </span>
         )}
-        <a href={RELEASES_URL} className="text-link focus-ring">
-          {download.allReleases}
-        </a>
       </p>
       <a
         href={GITHUB_URL}

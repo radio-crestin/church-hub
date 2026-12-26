@@ -260,6 +260,10 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /signal|webrtc|live-mesh|shared-screen|relay/,
   },
   {
+    files: /^churchhub-backend\/src\/(node\/)?releases\//,
+    specs: /releases-from-hub|cantari-crestine/,
+  },
+  {
     files: /^churchhub-backend\/src\/(accounts|sync|backup|admin|cdn)\//,
     specs: /cloud|sync|web-accounts|super-admin-web|account-deletion/,
   },

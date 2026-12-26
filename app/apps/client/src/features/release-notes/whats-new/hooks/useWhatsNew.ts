@@ -16,8 +16,8 @@ export interface WhatsNew {
 }
 
 /**
- * A version's highlights: the build's own at once, then its GitHub
- * release's. `whatsNew` is null while they are looked for (`isPending`) and
+ * A version's highlights: the build's own at once, then the published
+ * ones. `whatsNew` is null while they are looked for (`isPending`) and
  * for a version that has none.
  */
 export function useWhatsNew(version: string | null | undefined) {

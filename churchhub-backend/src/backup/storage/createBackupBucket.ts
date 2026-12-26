@@ -37,7 +37,10 @@ export interface UploadedPart {
   size: number
 }
 
-/** The private backup bucket: only this service holds its keys. */
+/**
+ * A bucket only this service holds the keys of: the private backup bucket,
+ * and the releases' files (src/releases).
+ */
 export interface BackupBucket {
   /** The object and its ETag, or null when it doesn't exist. */
   get(key: string): Promise<{ text: string; etag: string } | null>
@@ -59,6 +62,13 @@ export interface BackupBucket {
     uploadId: string,
     partNumber: number,
     contentLength: number
+  ): Promise<string>
+  /** Sends one part from this service itself; its ETag. */
+  uploadPart(
+    key: string,
+    uploadId: string,
+    partNumber: number,
+    bytes: Uint8Array
   ): Promise<string>
   /** Multipart uploads not completed nor aborted yet, under `prefix`. */
   listMultipartUploads(prefix: string): Promise<InFlightUpload[]>
@@ -301,6 +311,18 @@ export function createBackupBucket(settings: BackupBucketSettings): BackupBucket
         { partNumber: String(partNumber), uploadId },
         { 'content-length': String(contentLength) }
       )
+    },
+    async uploadPart(key, uploadId, partNumber, bytes) {
+      const response = await send(
+        'UploadPart',
+        objectUrl(key, { partNumber: String(partNumber), uploadId }),
+        { method: 'PUT', body: bytes },
+        { timeoutMs: putDeadlineMs(bytes.byteLength) }
+      )
+      if (response.status === 404) {
+        throw new StoreRequestError('UploadPart', 404, 'NoSuchUpload')
+      }
+      return response.headers.get('ETag') ?? ''
     },
     async listMultipartUploads(prefix) {
       const uploads: InFlightUpload[] = []

@@ -6,19 +6,17 @@ import {
   test,
 } from '@playwright/test'
 
-import { LandingServer } from './helpers/landing-page'
+import { LANDING_RELEASES_FILE, LandingServer } from './helpers/landing-page'
 
 /**
  * The public landing page (app/apps/landing), built against saved releases
  * (fixtures/landing-releases.json) and served as static files with
- * production's security headers. GitHub is never called: the API answers
- * from the test or not at all.
+ * production's security headers. GitHub and the live hub are never called:
+ * they answer from the test or not at all.
  */
 
-const REPO = 'https://github.com/radio-crestin/church-hub'
-const RELEASES = `${REPO}/releases`
-const download = (tag: string, file: string) =>
-  `${RELEASES}/download/${tag}/${file}`
+const RELEASES = 'https://hub.radiocrestin.ro/cdn/releases'
+const download = (tag: string, file: string) => `${RELEASES}/${tag}/${file}`
 
 const CHROME_VERSION = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0'
 const AGENTS = {
@@ -81,8 +79,10 @@ test.describe('Landing page', () => {
     await context.route(/\/demo(\/screen)?(\?.*)?$/, (route) =>
       route.fulfill({ status: 204 }),
     )
-    // GitHub's API unreachable: the page keeps the releases it was built with.
-    await context.route('https://api.github.com/**', (route) => route.abort())
+    // Neither reachable: the page keeps the releases it was built with.
+    for (const host of ['api.github.com', 'hub.radiocrestin.ro']) {
+      await context.route(`https://${host}/**`, (route) => route.abort())
+    }
     return context
   }
 
@@ -125,9 +125,12 @@ test.describe('Landing page', () => {
           ),
         ),
       )
-      // GitHub's API answers, as it does for a visitor.
+      // GitHub's API and the hub answer, as they do for a visitor.
       await context.route('https://api.github.com/**', (route) =>
         route.fulfill({ json: {} }),
+      )
+      await context.route(`${RELEASES}/**`, (route) =>
+        route.fulfill({ path: LANDING_RELEASES_FILE }),
       )
       const page = await context.newPage()
       page.on('console', (message) => {
@@ -231,5 +234,62 @@ test.describe('Landing page', () => {
         await context.close()
       })
     }
+  })
+
+  test('a version published after the build is offered at once, never one for testing in its place, and no link leads to a GitHub release', async ({
+    browser,
+  }) => {
+    const context = await newVisitor(browser, WINDOWS_X64)
+    const file = (tag: string, name: string) => ({
+      name: `church-hub-${name.replace('{v}', tag.slice(1))}`,
+      size: 60_000_000,
+    })
+    const release = (tag: string, prerelease: boolean, names: string[]) => ({
+      tag,
+      prerelease,
+      publishedAt: '2026-03-12T10:00:00Z',
+      files: names.map((name) => file(tag, name)),
+    })
+    await context.route(`${RELEASES}/index.json`, (route) =>
+      route.fulfill({
+        json: {
+          latest: 'v9.9.3',
+          releases: [
+            release('v9.9.4', true, [
+              'windows-x64-v-{v}.exe',
+              'linux-x64-v-{v}.AppImage',
+            ]),
+            release('v9.9.3', false, [
+              'windows-x64-v-{v}.exe',
+              'macos-arm64-v-{v}.dmg',
+            ]),
+            release('v9.9.1', false, ['linux-x64-v-{v}.AppImage']),
+          ],
+        },
+      }),
+    )
+    const page = await context.newPage()
+    await page.goto(landing.url)
+    await expect(heroLink(page)).toHaveAttribute(
+      'href',
+      download('v9.9.3', 'church-hub-windows-x64-v-9.9.3.exe'),
+    )
+    await expect(hero(page).locator('[data-cta-meta]')).toHaveText(
+      'Versiunea 9.9.3 · 60 MB · .exe',
+    )
+    // The newest version has no Linux build: the one before it, not the test one.
+    await expect(page.locator('[data-download="linux-x64"]')).toHaveAttribute(
+      'href',
+      download('v9.9.1', 'church-hub-linux-x64-v-9.9.1.AppImage'),
+    )
+    // No version the hub keeps has one for an Intel Mac any more.
+    await expect(page.locator('[data-platform="macos-x64"]')).toBeHidden()
+    const links = await page
+      .locator('a')
+      .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
+    expect(
+      links.filter((href) => /github\.com\/.*\/releases/.test(href)),
+    ).toEqual([])
+    await context.close()
   })
 })

@@ -2,7 +2,8 @@ import {
   SONG_SHARDS_FORMAT,
   SONG_SHARDS_VERSION,
   type SongShardsIndex,
-} from './types'
+} from '@church-hub/song-formats'
+
 import { fetchLink } from '../links/fetchLink'
 
 /** Downloads a sharded source's index (a few KB). */

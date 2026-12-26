@@ -1,11 +1,10 @@
-import { ChevronDown, Download, ExternalLink } from 'lucide-react'
+import { ChevronDown, Download } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 
 import { usePage } from './PageContext'
 import { installerVersion } from '../release/describeInstaller'
 import { installerHref } from '../release/installerHref'
 import { PLATFORMS, type Platform } from '../release/pickDownloads'
-import { RELEASES_URL } from '../site'
 
 interface DownloadCtaProps {
   /** `inverse`: white on the blue download slab. */
@@ -23,10 +22,10 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
     <a
       role="menuitem"
       tabIndex={-1}
-      href={installerHref(installer)}
+      href={installerHref(platform, installer)}
       className="download-menu-item"
       data-cta-menu-item={platform}
-      // A system the build's release lacks appears once GitHub has it.
+      // A system the build's release lacks appears once a newer one has it.
       hidden={!installer}
     >
       <span className="download-menu-name">
@@ -45,7 +44,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
   )
 }
 
-/** Every installer of the release, and every release on GitHub. */
+/** Every installer of the release. */
 function DownloadMenu({ id }: { id: string }) {
   const { cta } = usePage().strings
   return (
@@ -60,17 +59,6 @@ function DownloadMenu({ id }: { id: string }) {
       {PLATFORMS.map((platform) => (
         <DownloadMenuItem key={platform} platform={platform} />
       ))}
-      <div role="separator" className="download-menu-separator" />
-      <a
-        role="menuitem"
-        tabIndex={-1}
-        href={RELEASES_URL}
-        className="download-menu-item download-menu-releases"
-        data-cta-menu-releases
-      >
-        {cta.allReleases}
-        <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-      </a>
     </div>
   )
 }

@@ -63,10 +63,6 @@
         "title": "Întrebări",
         "body": "Vezi ce întreabă bisericile înainte de instalare."
       },
-      "releases": {
-        "title": "Vezi versiunile",
-        "body": "Află pe GitHub ce e nou în fiecare versiune."
-      },
       "github": {
         "title": "GitHub",
         "body": "Oricine poate citi codul aplicației."
@@ -97,8 +93,7 @@
       "phone": "Deschide pagina pe calculatorul bisericii ca să descarci și să instalezi Church Hub."
     },
     "moreSystems": "Alte sisteme",
-    "menuLabel": "Descarcă pentru alt sistem",
-    "allReleases": "Toate versiunile pe GitHub"
+    "menuLabel": "Descarcă pentru alt sistem"
   },
   "systems": {
     "macos-arm64": {
@@ -437,9 +432,7 @@
     "yourSystem": "Sistemul tău",
     "button": "Descarcă {{format}}",
     "release": "Publicată la {{date}}.",
-    "allReleases": "Toate versiunile pe GitHub",
     "testVersion": "versiune de test",
-    "unavailable": "Vezi pe GitHub",
     "linuxNote": "Pe Linux, folosește chmod +x ca să poți rula fișierul, apoi deschide-l."
   },
   "faq": {
@@ -480,7 +473,6 @@
     "product": "Produs",
     "resources": "Resurse",
     "github": "Codul pe GitHub",
-    "releases": "Vezi toate versiunile",
     "issues": "Semnalează o problemă",
     "privacy": "Confidențialitate",
     "language": "Limba"

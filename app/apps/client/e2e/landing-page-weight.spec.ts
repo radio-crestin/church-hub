@@ -29,11 +29,13 @@ const sentMb = (wanted: (path: string) => boolean = () => true) =>
     .filter(({ path }) => wanted(path))
     .reduce((sum, { bytes }) => sum + bytes, 0) / 1e6
 
-/** Keeps the page off GitHub; a Playwright route would turn its cache off. */
-async function blockGitHub(page: Page) {
+/** Keeps the page off GitHub and the live hub; a Playwright route would turn its cache off. */
+async function blockOtherHosts(page: Page) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Network.enable')
-  await cdp.send('Network.setBlockedURLs', { urls: ['*://api.github.com/*'] })
+  await cdp.send('Network.setBlockedURLs', {
+    urls: ['*://api.github.com/*', '*://hub.radiocrestin.ro/*'],
+  })
 }
 
 /** CPU seconds of every renderer process (the page, its frames, their workers). */
@@ -80,7 +82,7 @@ test.describe
         locale: 'en-US',
       })
       const page = await context.newPage()
-      await blockGitHub(page)
+      await blockOtherHosts(page)
       const core = await publicApp.chunkPath('router')
       const otherPages = await Promise.all(
         ['schedules', 'livestream', 'music'].map((name) =>

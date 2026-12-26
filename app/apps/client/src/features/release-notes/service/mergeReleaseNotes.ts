@@ -9,10 +9,10 @@ function hasContent(notes: VersionNotes): boolean {
 }
 
 /**
- * Merges the bundled (offline) changelog with notes fetched from GitHub.
+ * Merges the bundled (offline) changelog with notes fetched from the hub.
  *
  * The bundled data is the source of truth for versions it covers (structured,
- * reliable). GitHub contributes versions newer than the build — i.e. an
+ * reliable). The hub contributes versions newer than the build — i.e. an
  * update the user hasn't installed yet — so they still see what's coming, and
  * the written notes of a version this build only has the commits of.
  */
