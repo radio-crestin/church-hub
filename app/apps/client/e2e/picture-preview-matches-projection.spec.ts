@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import {
   type BrowserContext,
   expect,
@@ -475,6 +476,13 @@ test.describe('The preview looks exactly like the projector', () => {
     )
     const size = { width: 1920, height: 1080 }
     await page.setViewportSize(size)
+    // WebKit on GitHub's Ubuntu draws a soft shadow so slowly that the fades
+    // stand still for seconds. It changes nothing in how the text is fitted.
+    await page.addInitScript(() => {
+      const noShadows = new CSSStyleSheet()
+      noShadows.replaceSync('* { text-shadow: none !important }')
+      document.adoptedStyleSheets = [noShadows]
+    })
     await page.goto(`/screen/${main.id}`)
     await expect(
       page.getByText('Amin').filter({ visible: true }).first(),
@@ -485,19 +493,24 @@ test.describe('The preview looks exactly like the projector', () => {
       .getByText(/țâșnește/)
       .filter({ visible: true })
       .first()
-    /** A fade that has yet to start holds still as well. */
+    /**
+     * Every fade done, the "Amin!" under the words too: one that has yet to
+     * start, or that a slow browser holds, looks still as well.
+     */
     const fadedIn = () =>
       expect
-        .poll(() =>
-          slide.evaluate((element) => {
-            let opacity = 1
-            for (let e: Element | null = element; e; e = e.parentElement) {
-              opacity *= Number(getComputedStyle(e).opacity)
-            }
-            return opacity
-          }),
+        .poll(
+          () =>
+            slide.evaluate((element) => {
+              let opacity = 1
+              for (let e: Element | null = element; e; e = e.parentElement) {
+                opacity *= Number(getComputedStyle(e).opacity)
+              }
+              return { opacity, fading: document.getAnimations().length }
+            }),
+          { timeout: 15000 },
         )
-        .toBe(1)
+        .toEqual({ opacity: 1, fading: 0 })
 
     const fontAsked = page.waitForRequest(/fira-sans-latin-ext.*\.woff2/)
     currentSlideIndex = 1
@@ -533,9 +546,8 @@ test.describe('The preview looks exactly like the projector', () => {
       late,
       await settled(),
     )
-    await test
-      .info()
-      .attach('compared.png', { body: sheet, contentType: 'image/png' })
+    // A file, not only an attachment: GitHub keeps a failed test's folder.
+    await writeFile(test.info().outputPath('compared.png'), sheet)
     expect(differing).toBeLessThan(MAX_DIFFERING)
   })
 })
