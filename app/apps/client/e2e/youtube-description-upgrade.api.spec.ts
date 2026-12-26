@@ -11,7 +11,8 @@ import { ExtraServer } from './helpers/extra-server'
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 })
 
-const WRITTEN = 'Biserica Exemplu\n\nVă așteptăm!'
+/** With a divider of the operator's own, which is no list of Church Hub's. */
+const WRITTEN = 'Biserica Exemplu\n\n———\n\nVă așteptăm!'
 const LISTED =
   '\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\nCe mare ești\nO, Doamne mare'
 

@@ -20,6 +20,9 @@ test.describe.configure({ mode: 'serial', timeout: 300_000 })
 /** YouTube's shortest chapter: what is shown for less is passed over. */
 const CHAPTER_MS = 10_200
 const DESCRIPTION = 'Biserica Exemplu: serviciul de duminică.'
+/** With a divider of the operator's own, which is no list of Church Hub's. */
+const DIVIDED = `${DESCRIPTION}\n\n———\n\nVă așteptăm!`
+const SEPARATOR = '─── • ───'
 
 interface Verse {
   id: number
@@ -260,7 +263,7 @@ test('by default the description and the timeline list only the Bible verses, ea
     `${romans} 8:28-29`,
   ])
   const [base, separator, , ...texts] = description.split('\n\n')
-  expect([base, separator]).toEqual([DESCRIPTION, '———'])
+  expect([base, separator]).toEqual([DESCRIPTION, SEPARATOR])
   expect(texts).toEqual([
     `${john} 3:16\n${await lines('JHN', 3, 16)}`,
     `${john} 3:17-18\n${await lines('JHN', 3, 17, 18)}`,
@@ -335,7 +338,7 @@ test('under three chapters there is no timeline, and what an earlier stream list
   expect(past.description).toBe('Seara de rugăciune.')
 
   await configure({
-    description: `${DESCRIPTION}\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\nCe mare ești\nO, Doamne mare`,
+    description: `${DIVIDED}\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\nCe mare ești\nO, Doamne mare`,
     descriptionVerses: true,
     descriptionSongs: false,
     timelineVerses: true,
@@ -344,16 +347,16 @@ test('under three chapters there is no timeline, and what an earlier stream list
   const written = await stream([() => showVerse('PSA', 23, 1)])
   const psalms = (await versesOf('PSA', 23, 1)).book.bookName
   expect(written.at(-1)).toBe(
-    `${DESCRIPTION}\n\n———\n\n${psalms} 23:1\n${await lines('PSA', 23, 1)}`,
+    `${DIVIDED}\n\n${SEPARATOR}\n\n${psalms} 23:1\n${await lines('PSA', 23, 1)}`,
   )
 })
 
 test('with nothing chosen the description stays as it was written', async () => {
   await configure({
-    description: DESCRIPTION,
+    description: `${DIVIDED}\n\n${SEPARATOR}\n\nPsalmii 1:1\n1 Ferice de omul`,
     descriptionVerses: false,
     timelineVerses: false,
   })
   const written = await stream([() => showVerse('PSA', 23, 1)])
-  for (const description of written) expect(description).toBe(DESCRIPTION)
+  for (const description of written) expect(description).toBe(DIVIDED)
 })
