@@ -45,7 +45,7 @@ function buildStamp(env: Record<string, string>): string {
     'bun',
     [
       '-e',
-      "import { clientBuildStamp } from './scripts/test-run/clientBuildStamp'; console.log(clientBuildStamp())",
+      "import { E2E_BUILDS } from './scripts/test-run/e2eBuilds'; import { e2eBuildStamp } from './scripts/test-run/e2eBuildStamp'; console.log(e2eBuildStamp(E2E_BUILDS.client))",
     ],
     {
       cwd: CLIENT,

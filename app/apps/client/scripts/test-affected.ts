@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
 import { changedFiles } from './test-run/changedFiles'
-import { ensureClientBuild } from './test-run/ensureClientBuild'
+import { ensureBuild } from './test-run/ensureBuild'
 import { freeWorkerCount } from './test-run/freeWorkerCount'
 import { listSpecFiles } from './test-run/listSpecFiles'
 import { CLIENT_DIR, E2E_PREFIX } from './test-run/repoPaths'
@@ -69,7 +69,7 @@ const testList = [
   ...specs.map((spec) => spec.slice(E2E_PREFIX.length)),
   ...smoke,
 ]
-let passed = runUnitSuites(selection.unit)
+let passed = await runUnitSuites(selection.unit)
 if (testList.length > 0) {
   // Beside the reports: Playwright empties test-results/ before it reads it.
   const listFile = `${CLIENT_DIR}e2e-affected-tests.txt`
@@ -77,7 +77,7 @@ if (testList.length > 0) {
   const port = testPort()
   const files = specs.length + smokeFiles.length
   const workers = await freeWorkerCount(port, Math.min(e2eWorkers(), files))
-  ensureClientBuild()
+  ensureBuild('client')
   say(`[test] ${files} spec file(s) on ${workers} worker(s), from port ${port}`)
   const code = runPlaywright({
     args: ['--test-list', listFile],

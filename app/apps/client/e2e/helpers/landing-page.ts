@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import {
   createServer,
@@ -7,20 +6,12 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { extname, join, posix } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { fileInside } from './file-inside'
 import { freePort } from './free-port'
-import { makeTempDir, removeTempDir } from './temp-dir'
+import { sharedBuild } from './shared-build'
 import { urlOnHost } from './url-on-host'
 import { securityHeaders } from '../../../landing/deploy/securityHeaders'
-
-const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
-/** The releases the build bakes in: no call to GitHub from the test. */
-export const LANDING_RELEASES_FILE = fileURLToPath(
-  new URL('../fixtures/landing-releases.json', import.meta.url),
-)
-const BUILD_TIMEOUT_MS = 120_000
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -60,8 +51,8 @@ async function forward(
 }
 
 /**
- * The landing page (app/apps/landing) as the host serves it: `bun run
- * build` into a folder of its own, static files, `/` and `/en/` their
+ * The landing page (app/apps/landing) as the host serves it: its build
+ * with saved releases (e2eBuilds.ts), static files, `/` and `/en/` their
  * index.html; every answer with production's security headers (CSP).
  * Any other path is `upstream`'s when given (the web app, as on the hub,
  * where the landing frames its /demo), else a 404.
@@ -69,38 +60,11 @@ async function forward(
 export class LandingServer {
   url = ''
   private server: Server | undefined
-  private dist: string | undefined
 
   constructor(private readonly upstream?: string) {}
 
-  private build(): string {
-    const outDir = makeTempDir('church-hub-landing-')
-    const result = spawnSync(
-      process.platform === 'win32' ? 'bun.exe' : 'bun',
-      ['run', 'build'],
-      {
-        cwd: LANDING_DIR,
-        stdio: 'pipe',
-        timeout: BUILD_TIMEOUT_MS,
-        env: {
-          ...process.env,
-          LANDING_OUT_DIR: outDir,
-          LANDING_RELEASES_FILE,
-        },
-      },
-    )
-    if (result.status !== 0) {
-      removeTempDir(outDir)
-      throw new Error(
-        `landing build failed:\n${result.stdout?.toString()}\n${result.stderr?.toString()}`,
-      )
-    }
-    return outDir
-  }
-
   async start(): Promise<void> {
-    const dist = this.build()
-    this.dist = dist
+    const dist = sharedBuild('landing')
     const headers = securityHeaders(
       (
         await Promise.all(
@@ -143,7 +107,5 @@ export class LandingServer {
       server.closeAllConnections()
       await new Promise<void>((resolve) => server.close(() => resolve()))
     }
-    if (this.dist) removeTempDir(this.dist)
-    this.dist = undefined
   }
 }
