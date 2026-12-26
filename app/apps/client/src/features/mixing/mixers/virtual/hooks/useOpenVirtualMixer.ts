@@ -8,7 +8,7 @@ export function useOpenVirtualMixer(): (id: string) => void {
     (mixer) =>
       void navigate({
         to: '/mixing',
-        search: { view: 'stream', place: 'broadcast', mixer },
+        search: { mixer },
       }),
     [navigate],
   )

@@ -3,14 +3,9 @@ import { countEditsSince } from './configurations/countEditsSince'
 import { currentConfiguration } from './configurations/currentConfiguration'
 import { DEFAULT_CONFIGURATION } from './configurations/defaultConfiguration'
 import { listConsoleConfigurations } from './configurations/listConsoleConfigurations'
-<<<<<<< HEAD
 import { virtualTag } from './consoleTag'
-import type { ActiveConfiguration, MixerSummary } from './types'
-import { readVirtualMixers } from './virtual/store/readVirtualMixers'
-=======
-import { VIRTUAL_MIXER } from './consoleTag'
 import type { MixerConfiguration, MixerRef, MixerSummary } from './types'
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
+import { readVirtualMixers } from './virtual/store/readVirtualMixers'
 import { listVirtualConfigs } from './virtual/virtualConfigs'
 import { readBroadcast } from '../broadcast/store/readBroadcast'
 import { getMixingStatus } from '../console/consoleConnection'
@@ -53,10 +48,8 @@ export function listMixers(): MixerSummary[] {
       ),
     }
   })
-<<<<<<< HEAD
   const { mixers, playing } = readVirtualMixers()
   const virtuals = mixers.map((saved): MixerSummary => {
-    const configurations = listVirtualConfigs(saved.id)
     const { config, live } = readBroadcast(saved.id)
     return {
       ...virtualTag(saved),
@@ -67,22 +60,11 @@ export function listMixers(): MixerSummary[] {
         channels: config.channels.length,
       },
       active: false,
-      configurations,
-      ...onConfiguration(
-        saved.id,
-        configurations.map((c) => c.id),
-        on[saved.id],
+      ...configurationsOf(
+        { kind: 'virtual', id: saved.id },
+        listVirtualConfigs(saved.id),
       ),
     }
   })
   return [...consoles, ...virtuals]
-=======
-  const virtual: MixerSummary = {
-    ...VIRTUAL_MIXER,
-    connected: chosen !== null && connected,
-    active: false,
-    ...configurationsOf(VIRTUAL_MIXER, listVirtualConfigs()),
-  }
-  return [...consoles, virtual]
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 }

@@ -1,16 +1,5 @@
-<<<<<<< HEAD
-import {
-  ChevronLeft,
-  ListChecks,
-  Plus,
-  Radio,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ListChecks, Plus, Radio, SlidersHorizontal } from 'lucide-react'
 import { useContext, useState } from 'react'
-=======
-import { ListChecks, Radio } from 'lucide-react'
-import { useState } from 'react'
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -27,14 +16,12 @@ import { ProfilesDialog } from './ProfilesDialog'
 import { SoloBar } from './SoloBar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
-<<<<<<< HEAD
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
 import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
-=======
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
+import { MixerInObs } from '../../obs/components/MixerInObs'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
 import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
@@ -43,13 +30,8 @@ import { atName } from '../utils/atName'
 const BROADCAST = ['broadcast'] as const
 
 /**
-<<<<<<< HEAD
- * A virtual mixer's desk, full width: its switch, what is on air and how loud, the strips, and the selected strip's chain of
+ * A virtual mixer's desk (Mixer, on a virtual mixer): its switch, what is on air and how loud, the strips, and the selected strip's chain of
  * effects below; its inputs, output, profiles and own settings in dialogs. Its meters stream only while it runs and the page is seen.
-=======
- * The virtual mixer's desk (Mixer, on the virtual mixer): its switch: what is on air and how loud, the strips, and the selected strip's chain of
- * effects below; its output and profiles in dialogs. Its meters stream only while it runs and the page is seen.
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
  */
 export function BroadcastView() {
   const { t } = useTranslation('mixing')
@@ -77,22 +59,8 @@ export function BroadcastView() {
       data-testid="broadcast-view"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-<<<<<<< HEAD
-        <button
-          type="button"
-          onClick={onBack}
-          data-testid="broadcast-back"
-          className="-ml-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-        >
-          <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          {t('broadcast.back')}
-        </button>
         <h1 className="sr-only">{name}</h1>
         <BroadcastSwitch label={name} />
-=======
-        <h1 className="sr-only">{t('mixers.virtual')}</h1>
-        <BroadcastSwitch />
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
         <span className="ml-auto flex flex-wrap gap-2">
           {canControl && (
             <Button
@@ -134,6 +102,9 @@ export function BroadcastView() {
           </Button>
         </span>
       </header>
+      {/* Before OBS: it never gets an empty mix where AI Mixing's setup can come over first. */}
+      <AiMixingSetup />
+      {mixer && <MixerInObs mixer={mixer} status={status.data} />}
       {!running && mixer && (
         <MixStopped
           saved={saved.data}
@@ -153,7 +124,6 @@ export function BroadcastView() {
           <PlaybackBar playback={status.data.playback} />
         </>
       )}
-      <AiMixingSetup />
       {config && (
         <>
           <BroadcastDesk
@@ -178,7 +148,7 @@ export function BroadcastView() {
         <VirtualMixerSettingsDialog
           mixer={mixer}
           onClose={() => setDialog(null)}
-          onRemoved={onBack}
+          onRemoved={() => setDialog(null)}
         />
       )}
       {dialog === 'output' && config && (

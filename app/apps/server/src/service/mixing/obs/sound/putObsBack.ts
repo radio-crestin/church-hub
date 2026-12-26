@@ -8,6 +8,7 @@ import type { BroadcastWriter } from '../../broadcast/changes/types'
 import { OBS_FEED, OBS_STRAIGHT } from '../../broadcast/output/obsFeedNames'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
+import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
 import { text } from '../../planText/planText'
 import { obsRequester } from '../obsRequester'
 import { saveSyncState, syncState } from '../run/syncState'
@@ -36,7 +37,13 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     }
     // It played the mix already: that is heard again before the rest goes.
     const mixAgain = before.source === 'church-hub'
-    if (mixAgain) await churchHubRoute.start(writer)
+    if (mixAgain) {
+      const { mixer } = before
+      await churchHubRoute.start(
+        writer,
+        mixer && isVirtualMixer(mixer) ? mixer : undefined,
+      )
+    }
     const { inputs } = await obs.request<{ inputs: { inputName: string }[] }>(
       'GetInputList',
     )
@@ -61,6 +68,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
           )
         : [],
       waiting: null,
+      waitingMixer: null,
       failed: null,
     })
     if (!mixAgain) await churchHubRoute.stop(writer, before.source ?? 'mixer')

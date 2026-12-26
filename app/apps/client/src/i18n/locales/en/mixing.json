@@ -259,11 +259,8 @@
     "count_other": "{{count}} changes",
     "countOn_one": "{{count}} change on {{name}}",
     "countOn_other": "{{count}} changes on {{name}}",
-<<<<<<< HEAD
-    "mixerRemoved": "Not undone: that mixer was removed since. Undo its removal first."
-=======
+    "mixerRemoved": "Not undone: that mixer was removed since. Undo its removal first.",
     "redo": "Redo"
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
   },
   "follow": {
     "following": "Following the service",
@@ -2503,7 +2500,8 @@
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
-      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back."
+      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back.",
+      "anotherPlays": "Another virtual mixer plays now, and only one plays at a time. Switch that one off to hear this one."
     },
     "mixer": {
       "noInputs": "{{name}} has no sound inputs yet, so listeners would hear nothing: add one first",
@@ -3968,8 +3966,6 @@
     "notConnected": "That console isn’t connected. Pick it first.",
     "pickerLabel": "Mixers",
     "consoles": "Consoles",
-    "virtualFedBy": "From {{name}} over USB, processed for the stream",
-    "virtualNoConsole": "Fed by a console over USB: connect one first",
     "connected": "Connected",
     "chosen": "Not answering",
     "connect": "Connect",
@@ -4001,7 +3997,6 @@
     "switched_other": "Switched to {{name}}: {{count}} changes.",
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
     "switchedSame": "Already on {{name}}: nothing differs.",
-<<<<<<< HEAD
     "changes": {
       "there": "there",
       "notThere": "not there",
@@ -4015,8 +4010,7 @@
         "soloLoop": "Solo loop",
         "sourceConsoleId": "Console it takes sound from"
       }
-    }
-=======
+    },
     "add": "Add mixer",
     "configuration": "Configuration",
     "configurationLabel": "Configuration {{name}}. Choose another one",
@@ -4026,17 +4020,15 @@
     "deleteTitle": "Delete {{name}}?",
     "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
     "deleteOther": "Nothing changes on the mixer. The configuration can’t be brought back.",
-    "choose": "Choose it"
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
+    "choose": "Choose it",
+    "onComputer": "Mixed on this computer",
+    "asleep": "Mixed on this computer · asleep until you use it",
+    "on": "On"
   },
   "broadcast": {
     "title": "Broadcast mix",
     "desk": "Broadcast desk",
-<<<<<<< HEAD
     "noChannels": "No sounds yet: add this computer's, or switch the mix on to take the console's USB inputs.",
-=======
-    "noChannels": "No channels yet. Switch the broadcast mix on: it takes them from the console's USB inputs.",
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
     "place": {
       "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
       "enable": "Broadcast mix",
@@ -4313,6 +4305,22 @@
       "removeMessage": "Its channels, effects and configurations go too. Undo in Changes brings it all back.",
       "removePlaying": "It plays now: its sound stops at once. Its channels, effects and configurations go too. Undo in Changes brings it all back.",
       "removed": "{{name}} is removed."
+    },
+    "obs": {
+      "label": "Where it is heard",
+      "use": "Use in OBS",
+      "listen": "Listen",
+      "plays": "OBS is playing this mixer.",
+      "silent": "OBS is set to this mixer, but doesn’t play it now.",
+      "switching": "Setting it up in OBS…",
+      "notConnected": "OBS isn’t connected.",
+      "playsOther": "OBS is playing {{name}}.",
+      "playsConsole": "OBS gets its sound straight from the console.",
+      "playsOwn": "OBS plays its own sound.",
+      "playsNone": "OBS doesn’t play this mixer yet.",
+      "empty": "Add an input first. OBS never gets an empty mixer.",
+      "waiting": "OBS switches to {{name}} about a minute after the service ends.",
+      "keep": "Don’t change it"
     }
   }
 }

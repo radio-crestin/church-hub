@@ -1,6 +1,7 @@
 import { hearMix } from './hearMix'
 import { hideAiMixing } from './hideAiMixing'
 import { rememberBefore } from './rememberBefore'
+import { whyEmptyMix } from './routes/whyEmptyMix'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { isSwitchingObs } from './switchingObs'
@@ -10,10 +11,10 @@ import { obsRequester } from '../obsRequester'
 
 /**
  * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, a Redo): the other
- * sounds go out of OBS, so the stream never carries both.
+ * sounds go out of OBS, so the stream never carries both. An empty mix silences none: once it gets its first channel.
  */
 export async function mixFeedHeard(): Promise<void> {
-  if (!obsConnection.isConnected()) return
+  if (!obsConnection.isConnected() || whyEmptyMix()) return
   try {
     const { source, before } = readObsSound()
     const switched = source !== 'church-hub'

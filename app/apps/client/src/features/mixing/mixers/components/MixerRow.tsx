@@ -2,9 +2,9 @@ import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
-import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
+import { mixerName } from '../virtual/utils/mixerName'
 
 interface MixerRowProps {
   mixer: Mixer
@@ -20,23 +20,22 @@ interface MixerRowProps {
  */
 export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
   const { t } = useTranslation('mixing')
-  const { data: mixers } = useMixers()
   const { open } = useOpenMixer()
   const { connect } = useSavedConsoleActions()
   const isVirtual = mixer.kind === 'virtual'
   const needsConnecting = !isVirtual && !mixer.active
   const Icon = isVirtual ? Cpu : SlidersHorizontal
-  const feeding = mixers?.find((entry) => entry.active)
 
-  const detail = isVirtual
-    ? feeding
-      ? t('mixers.virtualFedBy', { name: feeding.name })
-      : t('mixers.virtualNoConsole')
+  const detail = mixer.virtual
+    ? t(mixer.virtual.channels > 0 ? 'mixers.onComputer' : 'mixers.asleep')
     : mixer.console?.kind === 'practice'
       ? t('setup.practice.title')
       : mixer.console?.host
+  const isOn = mixer.virtual?.enabled ?? mixer.active
   const state = isVirtual
-    ? null
+    ? isOn
+      ? t('mixers.on')
+      : null
     : needsConnecting
       ? t('mixers.connect')
       : mixer.connected
@@ -73,13 +72,13 @@ export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-fg">
-          {isVirtual ? t('mixers.virtual') : mixer.name}
+          {mixerName(mixer, t)}
         </span>
         <span className="block text-xs text-fg-hint">{detail}</span>
       </span>
       {state && (
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-hint">
-          {mixer.active && (
+          {isOn && (
             <span
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${mixer.connected ? 'bg-ok' : 'bg-fg-hint'}`}

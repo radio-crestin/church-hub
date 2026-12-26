@@ -42,6 +42,7 @@ import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
+import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -282,7 +283,7 @@ function MixingWorkspace({
               onOpenSetup={openSetup}
             />
           )}
-          {showsVirtual && <BroadcastView />}
+          {showsVirtual && <BroadcastView key={openMixer.id} />}
           {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
@@ -329,6 +330,7 @@ function MixingWorkspace({
     ? allPanels.filter((panel) => panel.id !== 'detail')
     : allPanels
   return (
+    <VirtualMixerContext value={showsVirtual ? openMixer.id : null}>
     <ControlBarSlotContext.Provider value={barSlots}>
       <Page testId="mixing-page">
         {!isPhone ? (
@@ -377,5 +379,6 @@ function MixingWorkspace({
         </div>
       </Page>
     </ControlBarSlotContext.Provider>
+    </VirtualMixerContext>
   )
 }

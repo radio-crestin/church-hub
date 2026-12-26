@@ -263,11 +263,8 @@
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
     "countOn_other": "{{count}} de modificări pe {{name}}",
-<<<<<<< HEAD
-    "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui."
-=======
+    "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui.",
     "redo": "Refă"
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
   },
   "follow": {
     "following": "Urmează slujba",
@@ -2561,7 +2558,8 @@
       "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
       "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
       "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
-      "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc."
+      "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc.",
+      "anotherPlays": "Acum merge alt mixer virtual, iar pe rând merge doar unul. Oprește-l pe acela ca să-l auzi pe acesta."
     },
     "mixer": {
       "noInputs": "{{name}} nu are încă nicio intrare de sunet, deci nu s-ar auzi nimic: adaugă mai întâi una",
@@ -4050,8 +4048,6 @@
     "notConnected": "Consola aceea nu e conectată. Alege-o mai întâi.",
     "pickerLabel": "Mixere",
     "consoles": "Console",
-    "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
-    "virtualNoConsole": "Primește sunetul de la o consolă prin USB: conectează una mai întâi",
     "connected": "Conectată",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
@@ -4087,7 +4083,6 @@
     "switched_other": "Trecut pe {{name}}: {{count}} de schimbări.",
     "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
     "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
-<<<<<<< HEAD
     "changes": {
       "there": "era",
       "notThere": "nu era",
@@ -4101,8 +4096,7 @@
         "soloLoop": "Bucla de solo",
         "sourceConsoleId": "Consola de la care ia sunetul"
       }
-    }
-=======
+    },
     "add": "Adaugă mixer",
     "configuration": "Configurație",
     "configurationLabel": "Configurația {{name}}. Alege alta",
@@ -4112,17 +4106,15 @@
     "deleteTitle": "Ștergi {{name}}?",
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
     "deleteOther": "Pe mixer nu se schimbă nimic. Configurația nu mai poate fi readusă.",
-    "choose": "Alege-o"
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
+    "choose": "Alege-o",
+    "onComputer": "Se mixează pe acest calculator",
+    "asleep": "Se mixează pe acest calculator · doarme până îl folosești",
+    "on": "Pornit"
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",
     "desk": "Pupitrul transmisiunii",
-<<<<<<< HEAD
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
-=======
-    "noChannels": "Încă nu sunt canale. Pornește mixajul transmisiunii: le ia din intrările USB ale consolei.",
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",
@@ -4404,6 +4396,22 @@
       "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
       "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
       "removed": "{{name}} a fost eliminat."
+    },
+    "obs": {
+      "label": "Unde se aude",
+      "use": "Folosește în OBS",
+      "listen": "Ascultă",
+      "plays": "OBS redă acest mixer.",
+      "silent": "OBS e setat pe acest mixer, dar acum nu îl redă.",
+      "switching": "Se configurează în OBS…",
+      "notConnected": "OBS nu e conectat.",
+      "playsOther": "OBS redă {{name}}.",
+      "playsConsole": "OBS ia sunetul direct de la consolă.",
+      "playsOwn": "OBS are sunetul lui.",
+      "playsNone": "OBS nu redă încă acest mixer.",
+      "empty": "Adaugă întâi o intrare. OBS nu primește niciodată un mixer gol.",
+      "waiting": "OBS trece pe {{name}} la vreun minut după ce se termină slujba.",
+      "keep": "Nu schimba"
     }
   }
 }

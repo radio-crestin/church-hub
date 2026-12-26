@@ -25,13 +25,7 @@ interface MixingSearch {
   section?: SetupSection
   /** Routing & FX's open section. */
   part?: RoutingFxPart
-<<<<<<< HEAD
-  /** Stream's place opened full width: the broadcast mix's desk. */
-  place?: StreamPlace
-  /** The virtual mixer the desk shows, by its id; without it, the one that plays. */
-=======
   /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
->>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
   mixer?: string
 }
 

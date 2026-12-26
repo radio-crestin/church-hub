@@ -10,6 +10,7 @@ import type {
   BroadcastSaved,
   BroadcastStatus,
 } from '~/features/mixing/broadcast/types'
+import { useVirtualMixerArg } from '~/features/mixing/mixers/virtual/context/VirtualMixerContext'
 import { useMonitorPlayer } from '~/features/mixing/monitor/hooks/useMonitorPlayer'
 import { createLogger } from '~/utils/logger'
 
@@ -23,14 +24,15 @@ const START_TIMEOUT_MS = 40_000
 /**
  * Church Hub's broadcast mix on this device, before OBS or the stream gets it. Off, it is switched on to be heard,
  * and off again once this device stops listening, unless it goes out by then or OBS is being switched to it. One that
- * would go out at once isn't started (`toHear`).
+ * would go out at once isn't started (`toHear`). On a virtual mixer's desk it is that one, else the one that plays.
  */
 export function useHearMix(switching: boolean) {
+  const { mixer } = useVirtualMixerArg()
   const player = useMonitorPlayer()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
   const { mutateAsync: enable, isPending } = useMixingToolAction<
-    { enabled: boolean; toHear?: boolean },
+    { enabled: boolean; toHear?: boolean; mixer?: string },
     { status: BroadcastStatus }
   >('broadcast', 'broadcast_enable', { timeoutMs: START_TIMEOUT_MS })
   /** Why the mix didn't start to be heard. */
@@ -45,14 +47,14 @@ export function useHearMix(switching: boolean) {
     startedHere.current = false
     if (isSwitching.current) return
     // Read now, not what this page last showed: someone may have sent the mix out meanwhile.
-    callMixingTool<BroadcastSaved>('broadcast_get', {})
+    callMixingTool<BroadcastSaved>('broadcast_get', { mixer })
       .then(({ config }) =>
-        config.output.target === 'none' ? enable({ enabled: false }) : null,
+        config.output.target === 'none' ? enable({ enabled: false, mixer }) : null,
       )
       .catch((error: unknown) =>
         logger.warn('The mix started to be heard did not stop', error),
       )
-  }, [enable])
+  }, [enable, mixer])
 
   const running = status.data?.running === true
   const { listen: play, listening } = player
@@ -61,7 +63,11 @@ export function useHearMix(switching: boolean) {
     if (!running) {
       try {
         startedHere.current = saved.data?.live.enabled === false
-        const { status: now } = await enable({ enabled: true, toHear: true })
+        const { status: now } = await enable({
+          enabled: true,
+          toHear: true,
+          mixer,
+        })
         if (!now.running) throw new Error(now.problem ?? 'It did not start')
       } catch (error) {
         logger.warn('The mix could not be started to be heard', error)

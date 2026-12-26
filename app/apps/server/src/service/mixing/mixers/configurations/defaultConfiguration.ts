@@ -47,7 +47,7 @@ export async function keepDefault(
   scene?: ConsoleScene,
 ): Promise<void> {
   if (mixer.kind === 'virtual') {
-    upsertVirtualDefault(mixer.id, captureVirtualSettings())
+    upsertVirtualDefault(mixer.id, captureVirtualSettings(mixer.id))
     return
   }
   const { lines, family, missing } = scene ?? (await readConsoleScene())

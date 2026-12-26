@@ -20,6 +20,7 @@ export async function rememberBefore(obs: ObsRequester): Promise<void> {
   const before: ObsBefore = saved.before ?? {
     at: Date.now(),
     source: saved.source,
+    mixer: playingMixerId(),
     sounds: [],
     cameras: [],
     held: structuredClone(syncState().sounds ?? []),

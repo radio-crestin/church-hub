@@ -394,7 +394,13 @@
         "addsMix": "The sound of Church Hub’s virtual mixer is added to every scene.",
         "usesMixer": "The mixer’s input is used, or added if OBS doesn’t have one.",
         "mutes": "Muted: {{names}}",
-        "hidesOwn": "The sound OBS plays now is hidden, so only one is heard."
+        "hidesOwn": "The sound OBS plays now is hidden, so only one is heard.",
+        "useTitle": "Use {{name}} in OBS?",
+        "useMessage": "Church Hub sets it up in OBS for you. OBS’s earlier sound is remembered: “Put OBS back” brings it back.",
+        "use": "Use in OBS",
+        "addsMixer": "{{name}} is added to every scene.",
+        "replaces": "{{name}} is heard in OBS in place of {{other}}.",
+        "later": "A service is live. OBS changes about a minute after it ends."
       },
       "putBack": {
         "since": "Church Hub has set OBS’s sound since {{date}}.",
