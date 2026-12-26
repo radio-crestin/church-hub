@@ -699,7 +699,7 @@
     },
     "empty": {
       "snapshot": "No snapshots yet. Take one to keep the mix as it is now.",
-      "backup": "No backups yet. One is made each time this mixer connects."
+      "backup": "No backups yet."
     },
     "origin": {
       "manual": "Snapshot · {{when}}",
@@ -4211,6 +4211,7 @@
     "nameHint": "What Church Hub calls this mixer.",
     "save": "Save",
     "backups": "Backups",
+    "backupsNote": "One is made each time this mixer connects.",
     "remove": "Remove mixer",
     "removeTitle": "Remove {{name}}?",
     "gone": "This mixer is no longer in your list."

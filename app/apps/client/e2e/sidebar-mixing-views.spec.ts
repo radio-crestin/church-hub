@@ -181,7 +181,7 @@ test.describe('Sidebar: Mixing views', () => {
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/view=service/)
       await page.keyboard.press('End')
-      await expect(rowOf(page, 'agents')).toBeFocused()
+      await expect(page.getByTestId('sidebar-mixing-settings')).toBeFocused()
       await page.keyboard.press('ArrowLeft')
       await expect(toggle).toBeFocused()
       await page.keyboard.press('ArrowLeft')

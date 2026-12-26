@@ -708,7 +708,7 @@
     },
     "empty": {
       "snapshot": "Niciun instantaneu încă. Fă unul ca să păstrezi mixul cum e acum.",
-      "backup": "Nicio copie încă. Se face una de fiecare dată când se conectează mixerul."
+      "backup": "Nicio copie încă."
     },
     "origin": {
       "manual": "Instantaneu · {{when}}",
@@ -4299,6 +4299,7 @@
     "nameHint": "Numele pe care îl vezi în Church Hub.",
     "save": "Salvează",
     "backups": "Copii de rezervă",
+    "backupsNote": "Se face una de fiecare dată când se conectează mixerul.",
     "remove": "Scoate mixerul",
     "removeTitle": "Scoți {{name}}?",
     "gone": "Mixerul nu mai e în listă."

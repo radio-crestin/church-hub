@@ -25,8 +25,7 @@ interface PageHeaderProps {
   /** A line under the title saying what the page holds. */
   description?: string
   /**
-   * Buttons on the description's line, right: the description is cut to that
-   * line to leave them room (whole, above them, on a phone).
+   * Buttons beside the description, right (under it on a phone).
    */
   descriptionActions?: ReactNode
 }
@@ -53,12 +52,9 @@ export function PageHeader({
   usePageHeaderMount(shell)
   const onPhone = useContext(PhoneTopBarSlotContext) !== undefined
   const about = descriptionActions ? (
-    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-6">
       {description && (
-        <p
-          data-tooltip={description}
-          className="min-w-0 basis-full text-sm text-fg-hint md:flex-1 md:basis-auto md:truncate"
-        >
+        <p className="min-w-0 basis-full text-sm text-fg-hint md:flex-1 md:basis-auto">
           {description}
         </p>
       )}

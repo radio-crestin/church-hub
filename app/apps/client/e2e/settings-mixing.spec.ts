@@ -71,6 +71,8 @@ test.describe('Settings › Mixing', () => {
   }) => {
     await page.goto('/settings/mixing')
     await expect(page.getByTestId('settings-overview')).toContainText('Mixing')
+    // Far down the rail, it is scrolled to: the menu shows where one is.
+    await expect(page.getByTestId('settings-subpage-devices')).toBeInViewport()
     for (const group of [
       'Devices and recording',
       'Band and stage',

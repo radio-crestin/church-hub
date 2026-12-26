@@ -17,6 +17,8 @@ interface SceneListProps {
   consoleId?: string
   /** It may take one now: the console connected is this one. */
   canTake: boolean
+  /** Said above the list in place of its name (a page that names it already). */
+  note?: string
   /** Filters by name (the browser's search). */
   query?: string
   testId: string
@@ -30,6 +32,7 @@ export function SceneList({
   kind,
   consoleId,
   canTake,
+  note,
   query = '',
   testId,
 }: SceneListProps) {
@@ -48,9 +51,13 @@ export function SceneList({
   return (
     <section data-testid={testId} className="flex flex-col gap-1">
       <div className="flex items-center gap-1 pl-2">
-        <h3 className="min-w-0 flex-1 truncate text-xs text-fg-hint">
-          {t(`scenes.title.${kind}`)}
-        </h3>
+        {note ? (
+          <p className="min-w-0 flex-1 text-xs text-fg-hint">{note}</p>
+        ) : (
+          <h3 className="min-w-0 flex-1 truncate text-xs text-fg-hint">
+            {t(`scenes.title.${kind}`)}
+          </h3>
+        )}
         {canControl && (
           <>
             <HeaderIconButton

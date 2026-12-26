@@ -103,6 +103,7 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
             kind="backup"
             consoleId={saved.id}
             canTake={isConnected}
+            note={t('mixersPage.backupsNote')}
             testId="mixer-backup-list"
           />
           <BackupComparison />
