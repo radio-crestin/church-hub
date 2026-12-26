@@ -7,7 +7,7 @@ import { mixingScenes } from '../../../db/schema'
 
 export interface SceneFilter {
   kind?: SceneKind
-  /** One saved console's (Settings › Consoles). */
+  /** One saved console's (Settings › Mixing › Devices). */
   consoleId?: string
 }
 

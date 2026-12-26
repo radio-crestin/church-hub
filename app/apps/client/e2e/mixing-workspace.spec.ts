@@ -167,13 +167,13 @@ test.describe('Mixing workspace', () => {
   }) => {
     // Loads a page ten times.
     test.setTimeout(90_000)
-    await page.goto('/mixing?view=settings')
+    await page.goto('/settings/mixing/devices')
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+    await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
     await expect(page.getByTestId('mixing-phones')).toBeVisible()
     // Each section says what it holds, in words, never a raw text key.
-    await expect(page.getByTestId('mixing-setup-devices')).toContainText(
+    await expect(page.getByTestId('mixing-settings-devices')).toContainText(
       'The mixer this computer uses',
     )
 
@@ -713,12 +713,12 @@ test.describe('Mixing workspace', () => {
     await expect(eqSwitch).toHaveAttribute('aria-pressed', String(wasOn))
   })
 
-  test('Settings › Consoles lists the practice mixer, renames it and forgets it', async ({
+  test('Settings › Mixing › Devices lists the practice mixer, renames it and forgets it', async ({
     page,
     request,
   }) => {
     try {
-      await page.goto('/mixing?view=settings')
+      await page.goto('/settings/mixing/devices')
       const card = page.getByTestId('mixing-saved-consoles')
       const row = card.locator(
         '[data-testid^="mixing-saved-console-"][data-active="true"]',
@@ -819,7 +819,7 @@ test.describe('Mixing workspace', () => {
         44,
       )
       await devicesRow.click()
-      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
       await page.getByTestId('mixing-setup-back').click()
       await expect(devicesRow).toBeVisible()
 

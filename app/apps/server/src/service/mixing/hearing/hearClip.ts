@@ -28,7 +28,7 @@ export type Heard =
 
 /**
  * audio_hear: a capture track's clip heard by an audio model, only while an administrator allows audio to leave
- * this computer (Settings › Mixing › Hearing). A Codex conversation on GPT-6.3 Astra hears it itself, in its own
+ * this computer (Settings › Mixing › Listening and analysis). A Codex conversation on GPT-6.3 Astra hears it itself, in its own
  * turn; any other caller gets the provider's answer. The caller's chat says what left and where to, before it goes.
  */
 export async function hearClip(
@@ -38,7 +38,7 @@ export async function hearClip(
   const settings = readHearingSettings()
   if (!settings.allowed) {
     throw new MixingPermissionError(
-      'Hearing is off on this computer: the clip would leave it, so an administrator turns it on in Settings › Mixing › Hearing. Measure instead (audio_analyze, audio_spectrogram).',
+      'Hearing is off on this computer: the clip would leave it, so an administrator turns it on in Settings › Mixing › Listening and analysis. Measure instead (audio_analyze, audio_spectrogram).',
     )
   }
   const clip = await cutClip(

@@ -1,7 +1,9 @@
+import { Cog } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SidebarSubmenu } from '~/ui/sidebar/sidebar-submenu'
+import { MixingSidebarRow } from './MixingSidebarRow'
 import { MixingSidebarViewLink } from './MixingSidebarViewLink'
 import { useCurrentMixingView } from '../../hooks/useCurrentMixingView'
 import { useVisibleMixingViews } from '../../hooks/useVisibleMixingViews'
@@ -12,7 +14,7 @@ interface MixingSidebarSubmenuProps
   onNavigate: () => void
 }
 
-/** Mixing's views in the sidebar, in their order (the keys 1-8): one place to switch them. */
+/** Mixing's views in the sidebar, in their order (the keys 1-7), and the way to its settings: one place to switch them. */
 export function MixingSidebarSubmenu({
   onNavigate,
   ...submenu
@@ -31,6 +33,15 @@ export function MixingSidebarSubmenu({
           onNavigate={onNavigate}
         />
       ))}
+      <MixingSidebarRow
+        name={t('mixingViews.settings')}
+        icon={Cog}
+        isCurrent={false}
+        isCollapsed={submenu.isCollapsed}
+        testId="sidebar-mixing-settings"
+        to="/settings/mixing"
+        onClick={onNavigate}
+      />
     </SidebarSubmenu>
   )
 }

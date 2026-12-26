@@ -11,7 +11,7 @@ The server side of Mixing: one sound console per Church Hub PC, over OSC, throug
 | x32, practice | 32 (`ch/01`) | 8 aux in (`auxin/01`), 8 FX returns (`fxrtn/01`) | 16 (`bus/01`) | none | 6 (`mtx/01`) | 8 (`dca/1`) | `main/st` | 8 (`fx/1`) | 16 |
 | xair | 16 (`ch/01`) | aux (`rtn/aux`), 4 FX returns (`rtn/1`) | 6 (`bus/1`) | 4 (`fxsend/1`) | none | 4 (`dca/1`) | `lr` | 4 (`fx/1`) | 10 (7-10 feed the FX sends) |
 
-Several consoles can be saved (Settings › Consoles, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
+Several consoles can be saved (Settings › Mixing › Devices, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
 
 ## State model (`types.ts`)
 
@@ -162,7 +162,7 @@ Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collecte
 
 Church Hub mixes on two kinds of mixer, and every change, proposal and tool result says which (`MixerRef { kind, id }`, `MixerTag` adds its name):
 
-- **The console** (`kind: console`, id: the saved console's id): the desk in the room, changed over OSC. Several can be saved (Settings › Consoles); one is connected at a time, and it is where a change goes when none is named (`activeMixer`). Each practice console keeps its own scene (`practice`, `practice-2`, …), so a second one is a second mixer.
+- **The console** (`kind: console`, id: the saved console's id): the desk in the room, changed over OSC. Several can be saved (Settings › Mixing › Devices); one is connected at a time, and it is where a change goes when none is named (`activeMixer`). Each practice console keeps its own scene (`practice`, `practice-2`, …), so a second one is a second mixer.
 - **The virtual mixer** (`kind: virtual`, id `virtual`): Church Hub's own processing of the connected console's USB channels for the broadcast: Host FX and the broadcast mix (CH-295, CH-299). Its insert slots return into the console and change what the room hears; its feed plugins are heard on the stream only.
 
 `mixing_changes.mixer_kind`/`mixer_id` log where each change went; `applyTracked` refuses a change named for another console (`resolveMixer`) or for the virtual mixer (its settings have their own tools), and an undo refuses one made on a console that isn't connected now (`other_mixer`). Locks need no mixer: they are cleared when the console disconnects.

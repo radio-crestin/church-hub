@@ -23,7 +23,8 @@ const scene = {
     },
     consoleId: {
       type: ['string', 'null'],
-      description: 'The saved console it was read from (Settings › Consoles).',
+      description:
+        'The saved console it was read from (Settings › Mixing › Devices).',
     },
     family: { type: 'string', enum: ['x32', 'xair'] },
     name: {

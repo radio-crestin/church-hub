@@ -4,7 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { englishWordsIn } from './helpers/english-words'
 
 /**
- * Settings › Equipment (CH-291): a library mic opens with its response chart,
+ * Settings › Mixing › Equipment (CH-291): a library mic opens with its response chart,
  * pickup pattern, starting EQ and the datasheet it was read from; a
  * measurement mic added here takes a calibration pasted as text, then goes.
  */
@@ -35,7 +35,7 @@ test.describe('Mixing setup: equipment', () => {
   test('a library mic shows its response, pattern, EQ and source', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     await page.getByTestId('mixing-equipment-filter-stage').click()
     await page.getByTestId('mixing-equipment-list-row-shure-sm58').click()
 
@@ -61,7 +61,7 @@ test.describe('Mixing setup: equipment', () => {
     page,
   }) => {
     const name = `E2E UMIK ${RUN}`
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     await page.getByTestId('mixing-equipment-add').click()
     await page.getByTestId('mixing-equipment-add-name').fill(name)
     await page
@@ -96,7 +96,7 @@ test.describe('Mixing setup: equipment', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const about = page
       .getByTestId('mixing-setup-equipment')
       .locator('p')
@@ -123,7 +123,7 @@ test.describe('Mixing setup: equipment', () => {
 
   test('in Romanian the equipment shows no English', async ({ page }) => {
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const section = page.getByTestId('mixing-setup-equipment')
     await expect(section).toContainText('Echipament')
     expect(await englishWordsIn(section)).toEqual([])

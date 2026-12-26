@@ -25,7 +25,7 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 3. **Listen.** **Listen** on a mix plays it on this device. The bar at the top shows the level (green, amber in the top
    6 dB, a red clip light held until tapped), the volume, and the delay and dropouts of the jitter buffer. The phone's
    screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Settings ›
-   Devices.
+   Mixing › Devices, on the mixer's page.
 
 The computer whose sound card carries the console's USB is found by itself (the first card that looks like a
 Behringer/Midas interface; the practice mixer's own card while it is connected). `?device=<id or name>` on the page

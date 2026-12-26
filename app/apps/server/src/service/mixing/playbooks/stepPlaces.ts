@@ -1,6 +1,6 @@
 /**
- * Where a step is done (`**Opens:**`): a Mixing view, or a section of its
- * Settings. The app opens it from the step.
+ * Where a step is done (`**Opens:**`): a Mixing view, or a page of
+ * Settings › Mixing (`settings/stage`; `settings/safety` is on AI agents). The app opens it from the step.
  */
 export const STEP_PLACES = [
   'service',

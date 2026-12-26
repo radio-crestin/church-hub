@@ -23,7 +23,6 @@ import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
-import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { InfoLine } from './workspace/InfoLine'
@@ -42,17 +41,12 @@ import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
-import type {
-  LayerRef,
-  MixingPane,
-  MixingView,
-  SetupSection,
-  StreamPlace,
-} from '../types'
+import type { LayerRef, MixingPane, MixingView, StreamPlace } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { infoLineSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
@@ -63,13 +57,11 @@ interface MixingPageProps {
   view: MixingView
   /** The mix opened from the browser, shown in the Service view. */
   layer: LayerRef | undefined
-  /** Setup's open section. */
-  section: SetupSection | undefined
   /** A place of the view opened full width: Stream's broadcast mix. */
   place: StreamPlace | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection; place?: StreamPlace },
+    options?: { layer?: LayerRef; place?: StreamPlace },
   ) => void
 }
 
@@ -128,7 +120,9 @@ export function MixingPage(props: MixingPageProps) {
         <MixSelectionProvider>
           <MixComparisonProvider>
             <MixingPanesProvider view={props.view} isWide={isWide}>
-              <MixingWorkspace {...props} isWide={isWide} />
+              <AddMixerProvider>
+                <MixingWorkspace {...props} isWide={isWide} />
+              </AddMixerProvider>
             </MixingPanesProvider>
           </MixComparisonProvider>
         </MixSelectionProvider>
@@ -140,7 +134,6 @@ export function MixingPage(props: MixingPageProps) {
 function MixingWorkspace({
   view,
   layer,
-  section,
   place,
   onNavigate,
   isWide,
@@ -160,11 +153,9 @@ function MixingWorkspace({
   const [infoLine] = usePersistedStore(infoLineSetting)
   const isPhone = useIsPhone()
   const { part } = useSearch({ from: '/mixing/' })
-  // An open section of Setup or Routing & FX is a page inside this one: on a
+  // An open section of Routing & FX is a page inside this one: on a
   // phone the top bar is its own, with the way back.
-  const sectionHasHeader =
-    tab === 'view' &&
-    ((view === 'settings' && !!section) || (view === 'console' && !!part))
+  const sectionHasHeader = tab === 'view' && view === 'console' && !!part
   const history = useUndoRedo(true)
   // The control bar's places for the view's own controls (ControlBarPortal)
   const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
@@ -179,8 +170,6 @@ function MixingWorkspace({
   // With Changes hidden too: undo needs what was moved on the console itself.
   useTimelineWatch()
   const selectedName = selected ? targetLabel(selected, mix, t) : ''
-  const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => {
       // On a phone, picking a view shows it, not the pane tab open before.
@@ -259,13 +248,9 @@ function MixingWorkspace({
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
           {view === 'service' && (
-            <ServiceView
-              layer={layer}
-              onOpenLayer={openLayer}
-              onOpenSetup={openSetup}
-            />
+            <ServiceView layer={layer} onOpenLayer={openLayer} />
           )}
-          {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+          {view === 'mixer' && <MixerView />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
@@ -276,7 +261,6 @@ function MixingWorkspace({
               onBrowse={() => toggle('browser', true)}
             />
           )}
-          {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
             <TerminalsView onOpenChanges={() => toggle('changes', true)} />
           )}
@@ -324,7 +308,6 @@ function MixingWorkspace({
               view={view}
               layout={layout}
               onTogglePane={toggle}
-              onAddMixer={() => openSetup()}
               history={history}
             />
           )
@@ -334,7 +317,6 @@ function MixingWorkspace({
           onView={onView}
           layout={layout}
           onTogglePane={toggle}
-          onOpenSetup={openSetup}
           history={history}
           isWide={isWide}
           showViews={showViews}

@@ -2,7 +2,6 @@ import {
   Bot,
   Cast,
   Church,
-  Cog,
   Disc,
   DoorOpen,
   type LucideIcon,
@@ -20,6 +19,5 @@ export const MIXING_VIEW_ICONS: Record<MixingView, LucideIcon> = {
   recordings: Disc,
   rooms: DoorOpen,
   stream: Cast,
-  settings: Cog,
   agents: Bot,
 }

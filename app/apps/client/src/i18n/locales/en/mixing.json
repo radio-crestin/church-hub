@@ -52,9 +52,8 @@
     "notAnsweringTitle": "The mixer isn’t answering",
     "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
     "disconnectedTitle": "No mixer connected",
-    "disconnectedHint": "Connect the church’s mixer in Settings, or try the demo mixer.",
-    "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
-    "openSetup": "Open Settings"
+    "disconnectedHint": "Choose a mixer at the top left, or add one.",
+    "askToConnect": "Ask whoever looks after the sound to connect the mixer."
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
@@ -104,8 +103,6 @@
   "setup": {
     "connect": "Connect",
     "current": {
-      "title": "This computer’s mixer",
-      "none": "No mixer chosen yet. Find one below or type its address.",
       "firmware": "Firmware {{version}}",
       "disconnect": "Disconnect"
     },
@@ -113,29 +110,8 @@
       "no_answer": "Nothing answered at this address. Check that the mixer is on and on the same network.",
       "connect_failed": "This computer couldn’t open a connection. Restart Church Hub and try again."
     },
-    "find": {
-      "title": "Find a mixer",
-      "description": "Looks for X32, M32 and X Air mixers on this computer’s network.",
-      "search": "Search",
-      "searching": "Searching…",
-      "failed": "The search didn’t work. Try again.",
-      "none": "No mixer answered. Check that it’s on and on the same network, or type its address.",
-      "connected": "Connected"
-    },
-    "address": {
-      "title": "Connect by address",
-      "description": "You’ll find the mixer’s IP address in its network settings.",
-      "kind": "Mixer",
-      "x32": "X32 or M32",
-      "xair": "X Air (XR12, XR16, XR18, MR18)",
-      "host": "IP address",
-      "port": "Port"
-    },
     "practice": {
-      "title": "Demo mixer",
-      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
-      "use": "Use the demo mixer",
-      "inUse": "In use"
+      "title": "Demo mixer"
     },
     "preacher": {
       "title": "Preacher’s channel",
@@ -143,41 +119,9 @@
       "none": "Not chosen"
     },
     "consoles": {
-      "title": "Consoles",
-      "description": "The mixers this computer knows. One is connected at a time.",
-      "none": "None saved yet. Connecting to one saves it here.",
-      "practiceAddress": "On this computer",
-      "kind": {
-        "x32": "X32",
-        "xair": "X Air"
-      },
-      "nameLabel": "Console name",
-      "rename": "Rename {{name}}",
       "forget": "Forget",
-      "forgetLabel": "Forget {{name}}",
-      "forgetTitle": "Forget {{name}}?",
       "forgetMessage": "It leaves the list. You can add it again by finding it or typing its address.",
       "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
-    },
-    "sections": {
-      "label": "Settings sections",
-      "devices": "Devices",
-      "playbooks": "Playbooks",
-      "stage": "Stage",
-      "people": "People and bands",
-      "equipment": "Equipment",
-      "console-setup": "Console setup"
-    },
-    "title": "Settings",
-    "groups": {
-      "band": "Band and stage",
-      "console": "Console",
-      "agents": "Agents",
-      "settings": "App settings"
-    },
-    "settingsLink": "Layout and AI agents",
-    "descriptions": {
-      "devices": "The mixer this computer uses, the others it knows, and how to add one."
     },
     "soloLoop": {
       "title": "Solo loop",
@@ -1173,6 +1117,7 @@
     }
   },
   "settings": {
+    "open": "Mixing settings",
     "strips": {
       "title": "Strips",
       "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
@@ -1268,7 +1213,7 @@
     "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
     "new": "New line check",
     "none": "No line check is running.",
-    "connectFirst": "Connect a console first (Settings › Devices).",
+    "connectFirst": "Connect a console first (Settings › Mixing › Devices).",
     "pageTitle": "Line check",
     "mics": "Mics to walk to",
     "channel": "Channel {{number}}",
@@ -1407,20 +1352,38 @@
   },
   "settingsPages": {
     "rail": {
-      "layout": "Layout",
+      "devices": "Devices",
+      "console-setup": "Console setup",
+      "recordings": "Recordings",
+      "effects": "Effects on this computer",
+      "stage": "Stage",
+      "people": "People and bands",
+      "equipment": "Equipment",
       "agents": "AI agents",
+      "playbooks": "Playbooks",
       "memory": "Agent memory",
-      "python": "Python",
-      "hearing": "Hearing",
-      "mixers": "Mixers"
+      "analysis": "Listening and analysis",
+      "layout": "Layout"
     },
     "overview": {
-      "layout": "Strips, the info line and the panes, on this device",
+      "devices": "Add a mixer, and each one’s name, headphones, backups and preferences",
+      "console-setup": "Plan the whole mixer from the stage: names, colours, monitors and effects",
+      "recordings": "The sound card they use, and whether backups keep the audio",
+      "effects": "The sound card they play through, and the plug-ins",
+      "stage": "What is plugged into each input, and who stands there",
+      "people": "Who sings, plays and preaches, and the bands",
+      "equipment": "Your microphones, and how each one sounds",
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
-      "memory": "What agents remember about the console, the room and how you mix",
-      "python": "The Python and Rust agents analyse the sound with",
-      "hearing": "An audio model hears clips for the agents",
-      "mixers": "Add a mixer, and each mixer’s own settings: name, headphones, backups, preferences"
+      "playbooks": "Step-by-step jobs an agent does with you",
+      "memory": "What agents remember about the mixer, the room and how you mix",
+      "analysis": "Whether an audio model may hear clips, and the tools agents measure sound with",
+      "layout": "Strips, the info line and the panes, on this device"
+    },
+    "groups": {
+      "devices": "Devices and recording",
+      "band": "Band and stage",
+      "agents": "Agents",
+      "device": "This device"
     },
     "status": {
       "active_one": "{{count}} working now",
@@ -1930,8 +1893,7 @@
       "missingFolder": "Not on this computer",
       "addFolder": "Add a folder to search",
       "folderPlaceholder": "Full path of a plug-in folder",
-      "add": "Add",
-      "done": "Done"
+      "add": "Add"
     },
     "logged": {
       "chain": "Effects",
@@ -3206,7 +3168,7 @@
     "cancel": "Cancel",
     "release": "Release",
     "releaseLabel": "Take {{name}} off USB and put the console back",
-    "connectFirst": "Connect a console first (Settings › Devices).",
+    "connectFirst": "Connect a console first (Settings › Mixing › Devices).",
     "lost": "The console lost this routing (a scene load?). Route it again.",
     "player": {
       "reconnecting": "Reconnecting…",
@@ -3217,7 +3179,7 @@
       "cantPlay": "This device couldn't play the stream.",
       "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
       "noConsole": "No console is connected.",
-      "noSoloLoop": "No solo loop is set up (Settings › Devices).",
+      "noSoloLoop": "No solo loop is set up (Settings › Mixing › Devices).",
       "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
       "noMix": "The console has no such mix.",
       "notOnUsb": "This mix isn't on USB any more. Route it again.",

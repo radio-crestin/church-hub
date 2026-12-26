@@ -46,13 +46,13 @@ Rules for this playbook:
 **Opens:** settings/console-setup
 **Playbook:** console-setup
 **Agent:** Run the `console-setup` playbook: `console_setup_plan` from the stage, explain it to the user, then `console_setup_apply` so it waits for their approval. On the console it sets names, colours, pre-fader monitor mixes, effects, DCAs, starting HPF, EQ and dynamics; it never touches gain, phantom or faders. `console_setup_get` says when it is applied.
-**User:** Review the setup in Mixing › Settings › Console setup and apply it.
+**User:** Review the setup in Settings › Mixing › Console setup and apply it.
 
 ### 5. Protect the preacher
 **Check:** preacher-channel-set
 **Opens:** settings/safety
-**Agent:** From `stage_get` and `room_list_inputs`, name the channel the sermon mic is on (headset or lapel) and the backup mic's channel. Ask the user to set the preacher's channel in Mixing › Settings › Safety (an agent can't set it). Once it is set, explain what it means: no agent and no automation step can mute or lower that channel or the main; only a person can. Note the backup channel with `device_memory_add_observation` (topic `channel`).
-**User:** Set the preacher's channel in Mixing › Settings › Safety.
+**Agent:** From `stage_get` and `room_list_inputs`, name the channel the sermon mic is on (headset or lapel) and the backup mic's channel. Ask the user to set the preacher's channel in Settings › Mixing › AI agents (an agent can't set it). Once it is set, explain what it means: no agent and no automation step can mute or lower that channel or the main; only a person can. Note the backup channel with `device_memory_add_observation` (topic `channel`).
+**User:** Set the preacher's channel in Settings › Mixing › AI agents.
 
 ### 6. The speakers and feedback margin
 **Mixer:** console

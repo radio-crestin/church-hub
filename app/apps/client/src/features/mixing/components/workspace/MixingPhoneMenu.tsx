@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { AudioLines, Sparkles } from 'lucide-react'
+import { AudioLines, Cog, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
@@ -18,7 +18,7 @@ interface MixingPhoneMenuProps {
 
 /**
  * What the Mixer's control bar holds on a computer and a phone's top bar has
- * no room for: the agent at work, Monitor audio, and what to show or hide.
+ * no room for: the agent at work, Monitor audio, what to show or hide, and Mixing's settings.
  */
 export function MixingPhoneMenu({
   view,
@@ -77,6 +77,13 @@ export function MixingPhoneMenu({
         },
         ...(view === 'mixer' ? sectionItems : []),
         ...paneItems,
+        {
+          id: 'settings',
+          label: t('settings.open'),
+          icon: <Cog strokeWidth={1.5} />,
+          onSelect: () => void navigate({ to: '/settings/mixing' }),
+          testId: 'mixing-open-settings',
+        },
       ]}
       label={t('common:actionsMenu.trigger')}
       testId="mixing-actions-menu"

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { AudioLines } from 'lucide-react'
+import { AudioLines, Cog } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useIsPhone } from '~/hooks/useIsPhone'
@@ -13,14 +13,13 @@ import { ViewSwitcher } from './ViewSwitcher'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
 import type { useUndoRedo } from '../../hooks/useUndoRedo'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
-import type { MixingPane, MixingView, SetupSection } from '../../types'
+import type { MixingPane, MixingView } from '../../types'
 
 interface ControlBarProps {
   view: MixingView
   onView: (view: MixingView) => void
   layout: PaneLayout
   onTogglePane: (pane: MixingPane, open?: boolean) => void
-  onOpenSetup: (section: SetupSection) => void
   history: ReturnType<typeof useUndoRedo>
   /** A wide screen: the panes are laid out with Edit layout; narrower, they are tabs. */
   isWide: boolean
@@ -37,7 +36,6 @@ export function ControlBar({
   onView,
   layout,
   onTogglePane,
-  onOpenSetup,
   history,
   isWide,
   showViews,
@@ -52,7 +50,7 @@ export function ControlBar({
       data-testid="mixing-control-bar"
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
-      {!isPhone && <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />}
+      {!isPhone && <MixerPicker />}
       {showViews && <ViewSwitcher value={view} onChange={onView} />}
       <div
         ref={tabsRef}
@@ -84,6 +82,16 @@ export function ControlBar({
                 className="h-4 w-4"
               />
             </BarIconButton>
+            {/* The sidebar lists it under the views. */}
+            {showViews && (
+              <BarIconButton
+                label={t('settings.open')}
+                onClick={() => void navigate({ to: '/settings/mixing' })}
+                testId="mixing-open-settings"
+              >
+                <Cog aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              </BarIconButton>
+            )}
             <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
             <div
               role="group"

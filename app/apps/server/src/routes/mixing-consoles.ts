@@ -50,7 +50,7 @@ const nameOf = (body: unknown) => {
 
 const CONSOLE = /^\/api\/mixing\/consoles\/([\w-]+)(\/connect)?$/
 
-/** /api/mixing/consoles: the consoles this computer knows (Settings › Consoles); one is connected at a time. */
+/** /api/mixing/consoles: the consoles this computer knows (Settings › Mixing › Devices); one is connected at a time. */
 export async function answerMixingConsoles(
   req: Request,
   url: URL,

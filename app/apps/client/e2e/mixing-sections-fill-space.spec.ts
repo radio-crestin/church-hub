@@ -163,7 +163,7 @@ for (const { name, ...viewport } of SIZE_NAMES) {
       })
     }
 
-    test('Settings › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
+    test('Settings › Mixing › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
       page,
     }) => {
       await page.route('**/api/mixing/discover', (route) =>
@@ -179,11 +179,11 @@ for (const { name, ...viewport } of SIZE_NAMES) {
           },
         }),
       )
-      await page.goto('/mixing?view=settings&section=devices')
+      await page.goto('/settings/mixing/devices')
       const find = page.getByTestId('mixing-find-consoles')
       await expect(find).toBeVisible()
       const cards = page.locator(
-        '[data-testid="mixing-setup-devices"] .bg-panel:not(.bg-panel .bg-panel)',
+        '[data-testid="mixing-settings-devices"] .bg-panel:not(.bg-panel .bg-panel)',
       )
       await expect(
         cards.filter({ has: page.getByRole('textbox') }),
@@ -291,7 +291,7 @@ test.describe('panes and lists', () => {
   test('Equipment lists over the whole width, and ends level with the microphone open beside it', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings&section=equipment')
+    await page.goto('/settings/mixing/equipment')
     const list = page.getByTestId('mixing-equipment-list')
     const section = page.getByTestId('mixing-equipment')
     const card = page.locator('section', { has: list }).last()
@@ -427,7 +427,7 @@ test('with a microphone open, the stage list beside it still shows what is on ea
       ).toBe(true)
     for (const width of [1200, 1280, 1366, 1600]) {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto('/mixing?view=settings&section=stage')
+      await page.goto('/settings/mixing/stage')
       const items = page.locator('[data-testid^="mixing-stage-item-mic-"]')
       await items.filter({ hasText: 'Mic Ana' }).click()
       await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
@@ -455,7 +455,7 @@ test.describe('on a phone', () => {
     page,
   }) => {
     for (const section of ['stage', 'people', 'equipment', 'devices']) {
-      await page.goto(`/mixing?view=settings&section=${section}`)
+      await page.goto(`/settings/mixing/${section}`)
       const tabs = page.getByTestId('workspace-pinned')
       const way = page.getByRole('button', { name: 'Înapoi la Setări' })
       await expect(async () => {

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { useMixWriter } from '../../hooks/useMixWriter'
-import type { LayerRef, SetupSection } from '../../types'
+import type { LayerRef } from '../../types'
 import { serviceStrips } from '../../utils/serviceStrips'
 import { ConsoleGate } from '../ConsoleGate'
 import { MixingStateBar } from '../MixingStateBar'
@@ -13,15 +13,10 @@ interface ServiceViewProps {
   /** The mix opened from the browser, if one is. */
   layer: LayerRef | undefined
   onOpenLayer: (layer: LayerRef | undefined) => void
-  onOpenSetup: (section?: SetupSection) => void
 }
 
 /** Sunday's screen: whether the mix follows the service, the mix being edited, and the strips that matter. */
-export function ServiceView({
-  layer,
-  onOpenLayer,
-  onOpenSetup,
-}: ServiceViewProps) {
+export function ServiceView({ layer, onOpenLayer }: ServiceViewProps) {
   const { t } = useTranslation('mixing')
   const write = useMixWriter()
 
@@ -31,7 +26,7 @@ export function ServiceView({
       {layer && (
         <MixEditor layer={layer} onClose={() => onOpenLayer(undefined)} />
       )}
-      <ConsoleGate onOpenSetup={() => onOpenSetup()}>
+      <ConsoleGate>
         {(mix, frozen) => (
           <>
             <StripDesk

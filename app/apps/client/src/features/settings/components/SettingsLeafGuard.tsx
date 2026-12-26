@@ -7,6 +7,7 @@ import {
   findItemById,
   findSubpageForPath,
   getFirstVisibleLeaf,
+  isItemOpenTo,
   isItemVisible,
 } from '../registry'
 
@@ -33,7 +34,7 @@ export function SettingsLeafGuard({
   const item = findItemById(itemId)
   const subpage = item && findSubpageForPath(item, pathname)
   const redirect =
-    item && !isItemVisible(item, ctx)
+    item && !isItemOpenTo(item, ctx)
       ? getFirstVisibleLeaf(ctx)
       : item && subpage && !isItemVisible(subpage, ctx)
         ? item.to

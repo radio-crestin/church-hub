@@ -77,10 +77,18 @@ import { Route as SettingsSongsYourSongsRouteImport } from './routes/settings/so
 import { Route as SettingsSongsSongSearchRouteImport } from './routes/settings/songs/song-search'
 import { Route as SettingsSongsShareSongsRouteImport } from './routes/settings/songs/share-songs'
 import { Route as SettingsSongsGetSongsRouteImport } from './routes/settings/songs/get-songs'
+import { Route as SettingsMixingStageRouteImport } from './routes/settings/mixing/stage'
+import { Route as SettingsMixingRecordingsRouteImport } from './routes/settings/mixing/recordings'
 import { Route as SettingsMixingPythonRouteImport } from './routes/settings/mixing/python'
+import { Route as SettingsMixingPlaybooksRouteImport } from './routes/settings/mixing/playbooks'
+import { Route as SettingsMixingPeopleRouteImport } from './routes/settings/mixing/people'
 import { Route as SettingsMixingMemoryRouteImport } from './routes/settings/mixing/memory'
 import { Route as SettingsMixingLayoutRouteImport } from './routes/settings/mixing/layout'
 import { Route as SettingsMixingHearingRouteImport } from './routes/settings/mixing/hearing'
+import { Route as SettingsMixingEquipmentRouteImport } from './routes/settings/mixing/equipment'
+import { Route as SettingsMixingEffectsRouteImport } from './routes/settings/mixing/effects'
+import { Route as SettingsMixingConsoleSetupRouteImport } from './routes/settings/mixing/console-setup'
+import { Route as SettingsMixingAnalysisRouteImport } from './routes/settings/mixing/analysis'
 import { Route as SettingsMixingAgentsRouteImport } from './routes/settings/mixing/agents'
 import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings/livestream/youtube'
 import { Route as SettingsLivestreamSourceRouteImport } from './routes/settings/livestream/source'
@@ -93,9 +101,9 @@ import { Route as SettingsBibleTranslationsRouteImport } from './routes/settings
 import { Route as SettingsBibleSearchRouteImport } from './routes/settings/bible/search'
 import { Route as SettingsBiblePresentingRouteImport } from './routes/settings/bible/presenting'
 import { Route as AuthYoutubeCallbackRouteImport } from './routes/auth/youtube/callback'
-import { Route as SettingsMixingMixersIndexRouteImport } from './routes/settings/mixing/mixers/index'
+import { Route as SettingsMixingDevicesIndexRouteImport } from './routes/settings/mixing/devices/index'
 import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/settings/livestream/scenes/index'
-import { Route as SettingsMixingMixersMixerIdRouteImport } from './routes/settings/mixing/mixers/$mixerId'
+import { Route as SettingsMixingDevicesMixerIdRouteImport } from './routes/settings/mixing/devices/$mixerId'
 import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
 import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
@@ -440,9 +448,30 @@ const SettingsSongsGetSongsRoute = SettingsSongsGetSongsRouteImport.update({
   path: '/get-songs',
   getParentRoute: () => SettingsSongsRouteRoute,
 } as any)
+const SettingsMixingStageRoute = SettingsMixingStageRouteImport.update({
+  id: '/stage',
+  path: '/stage',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingRecordingsRoute =
+  SettingsMixingRecordingsRouteImport.update({
+    id: '/recordings',
+    path: '/recordings',
+    getParentRoute: () => SettingsMixingRouteRoute,
+  } as any)
 const SettingsMixingPythonRoute = SettingsMixingPythonRouteImport.update({
   id: '/python',
   path: '/python',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingPlaybooksRoute = SettingsMixingPlaybooksRouteImport.update({
+  id: '/playbooks',
+  path: '/playbooks',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingPeopleRoute = SettingsMixingPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => SettingsMixingRouteRoute,
 } as any)
 const SettingsMixingMemoryRoute = SettingsMixingMemoryRouteImport.update({
@@ -458,6 +487,27 @@ const SettingsMixingLayoutRoute = SettingsMixingLayoutRouteImport.update({
 const SettingsMixingHearingRoute = SettingsMixingHearingRouteImport.update({
   id: '/hearing',
   path: '/hearing',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingEquipmentRoute = SettingsMixingEquipmentRouteImport.update({
+  id: '/equipment',
+  path: '/equipment',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingEffectsRoute = SettingsMixingEffectsRouteImport.update({
+  id: '/effects',
+  path: '/effects',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
+const SettingsMixingConsoleSetupRoute =
+  SettingsMixingConsoleSetupRouteImport.update({
+    id: '/console-setup',
+    path: '/console-setup',
+    getParentRoute: () => SettingsMixingRouteRoute,
+  } as any)
+const SettingsMixingAnalysisRoute = SettingsMixingAnalysisRouteImport.update({
+  id: '/analysis',
+  path: '/analysis',
   getParentRoute: () => SettingsMixingRouteRoute,
 } as any)
 const SettingsMixingAgentsRoute = SettingsMixingAgentsRouteImport.update({
@@ -525,10 +575,10 @@ const AuthYoutubeCallbackRoute = AuthYoutubeCallbackRouteImport.update({
   path: '/auth/youtube/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsMixingMixersIndexRoute =
-  SettingsMixingMixersIndexRouteImport.update({
-    id: '/mixers/',
-    path: '/mixers/',
+const SettingsMixingDevicesIndexRoute =
+  SettingsMixingDevicesIndexRouteImport.update({
+    id: '/devices/',
+    path: '/devices/',
     getParentRoute: () => SettingsMixingRouteRoute,
   } as any)
 const SettingsLivestreamScenesIndexRoute =
@@ -537,10 +587,10 @@ const SettingsLivestreamScenesIndexRoute =
     path: '/scenes/',
     getParentRoute: () => SettingsLivestreamRouteRoute,
   } as any)
-const SettingsMixingMixersMixerIdRoute =
-  SettingsMixingMixersMixerIdRouteImport.update({
-    id: '/mixers/$mixerId',
-    path: '/mixers/$mixerId',
+const SettingsMixingDevicesMixerIdRoute =
+  SettingsMixingDevicesMixerIdRouteImport.update({
+    id: '/devices/$mixerId',
+    path: '/devices/$mixerId',
     getParentRoute: () => SettingsMixingRouteRoute,
   } as any)
 const SettingsLivestreamScenesSceneIdRoute =
@@ -624,10 +674,18 @@ export interface FileRoutesByFullPath {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/analysis': typeof SettingsMixingAnalysisRoute
+  '/settings/mixing/console-setup': typeof SettingsMixingConsoleSetupRoute
+  '/settings/mixing/effects': typeof SettingsMixingEffectsRoute
+  '/settings/mixing/equipment': typeof SettingsMixingEquipmentRoute
   '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
+  '/settings/mixing/people': typeof SettingsMixingPeopleRoute
+  '/settings/mixing/playbooks': typeof SettingsMixingPlaybooksRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
+  '/settings/mixing/recordings': typeof SettingsMixingRecordingsRoute
+  '/settings/mixing/stage': typeof SettingsMixingStageRoute
   '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
   '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
   '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
@@ -643,9 +701,9 @@ export interface FileRoutesByFullPath {
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
+  '/settings/mixing/devices/$mixerId': typeof SettingsMixingDevicesMixerIdRoute
   '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
-  '/settings/mixing/mixers/': typeof SettingsMixingMixersIndexRoute
+  '/settings/mixing/devices/': typeof SettingsMixingDevicesIndexRoute
 }
 export interface FileRoutesByTo {
   '/join': typeof JoinRoute
@@ -708,10 +766,18 @@ export interface FileRoutesByTo {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/analysis': typeof SettingsMixingAnalysisRoute
+  '/settings/mixing/console-setup': typeof SettingsMixingConsoleSetupRoute
+  '/settings/mixing/effects': typeof SettingsMixingEffectsRoute
+  '/settings/mixing/equipment': typeof SettingsMixingEquipmentRoute
   '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
+  '/settings/mixing/people': typeof SettingsMixingPeopleRoute
+  '/settings/mixing/playbooks': typeof SettingsMixingPlaybooksRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
+  '/settings/mixing/recordings': typeof SettingsMixingRecordingsRoute
+  '/settings/mixing/stage': typeof SettingsMixingStageRoute
   '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
   '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
   '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
@@ -727,9 +793,9 @@ export interface FileRoutesByTo {
   '/songs/$songId': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
+  '/settings/mixing/devices/$mixerId': typeof SettingsMixingDevicesMixerIdRoute
   '/settings/livestream/scenes': typeof SettingsLivestreamScenesIndexRoute
-  '/settings/mixing/mixers': typeof SettingsMixingMixersIndexRoute
+  '/settings/mixing/devices': typeof SettingsMixingDevicesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -800,10 +866,18 @@ export interface FileRoutesById {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/analysis': typeof SettingsMixingAnalysisRoute
+  '/settings/mixing/console-setup': typeof SettingsMixingConsoleSetupRoute
+  '/settings/mixing/effects': typeof SettingsMixingEffectsRoute
+  '/settings/mixing/equipment': typeof SettingsMixingEquipmentRoute
   '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
+  '/settings/mixing/people': typeof SettingsMixingPeopleRoute
+  '/settings/mixing/playbooks': typeof SettingsMixingPlaybooksRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
+  '/settings/mixing/recordings': typeof SettingsMixingRecordingsRoute
+  '/settings/mixing/stage': typeof SettingsMixingStageRoute
   '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
   '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
   '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
@@ -819,9 +893,9 @@ export interface FileRoutesById {
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId_/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
+  '/settings/mixing/devices/$mixerId': typeof SettingsMixingDevicesMixerIdRoute
   '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
-  '/settings/mixing/mixers/': typeof SettingsMixingMixersIndexRoute
+  '/settings/mixing/devices/': typeof SettingsMixingDevicesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -893,10 +967,18 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/analysis'
+    | '/settings/mixing/console-setup'
+    | '/settings/mixing/effects'
+    | '/settings/mixing/equipment'
     | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
+    | '/settings/mixing/people'
+    | '/settings/mixing/playbooks'
     | '/settings/mixing/python'
+    | '/settings/mixing/recordings'
+    | '/settings/mixing/stage'
     | '/settings/songs/get-songs'
     | '/settings/songs/share-songs'
     | '/settings/songs/song-search'
@@ -912,9 +994,9 @@ export interface FileRouteTypes {
     | '/songs/$songId/'
     | '/schedules/$scheduleId/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
-    | '/settings/mixing/mixers/$mixerId'
+    | '/settings/mixing/devices/$mixerId'
     | '/settings/livestream/scenes/'
-    | '/settings/mixing/mixers/'
+    | '/settings/mixing/devices/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/join'
@@ -977,10 +1059,18 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/analysis'
+    | '/settings/mixing/console-setup'
+    | '/settings/mixing/effects'
+    | '/settings/mixing/equipment'
     | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
+    | '/settings/mixing/people'
+    | '/settings/mixing/playbooks'
     | '/settings/mixing/python'
+    | '/settings/mixing/recordings'
+    | '/settings/mixing/stage'
     | '/settings/songs/get-songs'
     | '/settings/songs/share-songs'
     | '/settings/songs/song-search'
@@ -996,9 +1086,9 @@ export interface FileRouteTypes {
     | '/songs/$songId'
     | '/schedules/$scheduleId/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
-    | '/settings/mixing/mixers/$mixerId'
+    | '/settings/mixing/devices/$mixerId'
     | '/settings/livestream/scenes'
-    | '/settings/mixing/mixers'
+    | '/settings/mixing/devices'
   id:
     | '__root__'
     | '/settings'
@@ -1068,10 +1158,18 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/analysis'
+    | '/settings/mixing/console-setup'
+    | '/settings/mixing/effects'
+    | '/settings/mixing/equipment'
     | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
+    | '/settings/mixing/people'
+    | '/settings/mixing/playbooks'
     | '/settings/mixing/python'
+    | '/settings/mixing/recordings'
+    | '/settings/mixing/stage'
     | '/settings/songs/get-songs'
     | '/settings/songs/share-songs'
     | '/settings/songs/song-search'
@@ -1087,9 +1185,9 @@ export interface FileRouteTypes {
     | '/songs/$songId/'
     | '/schedules/$scheduleId_/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
-    | '/settings/mixing/mixers/$mixerId'
+    | '/settings/mixing/devices/$mixerId'
     | '/settings/livestream/scenes/'
-    | '/settings/mixing/mixers/'
+    | '/settings/mixing/devices/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1605,11 +1703,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSongsGetSongsRouteImport
       parentRoute: typeof SettingsSongsRouteRoute
     }
+    '/settings/mixing/stage': {
+      id: '/settings/mixing/stage'
+      path: '/stage'
+      fullPath: '/settings/mixing/stage'
+      preLoaderRoute: typeof SettingsMixingStageRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/recordings': {
+      id: '/settings/mixing/recordings'
+      path: '/recordings'
+      fullPath: '/settings/mixing/recordings'
+      preLoaderRoute: typeof SettingsMixingRecordingsRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
     '/settings/mixing/python': {
       id: '/settings/mixing/python'
       path: '/python'
       fullPath: '/settings/mixing/python'
       preLoaderRoute: typeof SettingsMixingPythonRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/playbooks': {
+      id: '/settings/mixing/playbooks'
+      path: '/playbooks'
+      fullPath: '/settings/mixing/playbooks'
+      preLoaderRoute: typeof SettingsMixingPlaybooksRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/people': {
+      id: '/settings/mixing/people'
+      path: '/people'
+      fullPath: '/settings/mixing/people'
+      preLoaderRoute: typeof SettingsMixingPeopleRouteImport
       parentRoute: typeof SettingsMixingRouteRoute
     }
     '/settings/mixing/memory': {
@@ -1631,6 +1757,34 @@ declare module '@tanstack/react-router' {
       path: '/hearing'
       fullPath: '/settings/mixing/hearing'
       preLoaderRoute: typeof SettingsMixingHearingRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/equipment': {
+      id: '/settings/mixing/equipment'
+      path: '/equipment'
+      fullPath: '/settings/mixing/equipment'
+      preLoaderRoute: typeof SettingsMixingEquipmentRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/effects': {
+      id: '/settings/mixing/effects'
+      path: '/effects'
+      fullPath: '/settings/mixing/effects'
+      preLoaderRoute: typeof SettingsMixingEffectsRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/console-setup': {
+      id: '/settings/mixing/console-setup'
+      path: '/console-setup'
+      fullPath: '/settings/mixing/console-setup'
+      preLoaderRoute: typeof SettingsMixingConsoleSetupRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
+    '/settings/mixing/analysis': {
+      id: '/settings/mixing/analysis'
+      path: '/analysis'
+      fullPath: '/settings/mixing/analysis'
+      preLoaderRoute: typeof SettingsMixingAnalysisRouteImport
       parentRoute: typeof SettingsMixingRouteRoute
     }
     '/settings/mixing/agents': {
@@ -1717,11 +1871,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthYoutubeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/mixing/mixers/': {
-      id: '/settings/mixing/mixers/'
-      path: '/mixers'
-      fullPath: '/settings/mixing/mixers/'
-      preLoaderRoute: typeof SettingsMixingMixersIndexRouteImport
+    '/settings/mixing/devices/': {
+      id: '/settings/mixing/devices/'
+      path: '/devices'
+      fullPath: '/settings/mixing/devices/'
+      preLoaderRoute: typeof SettingsMixingDevicesIndexRouteImport
       parentRoute: typeof SettingsMixingRouteRoute
     }
     '/settings/livestream/scenes/': {
@@ -1731,11 +1885,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLivestreamScenesIndexRouteImport
       parentRoute: typeof SettingsLivestreamRouteRoute
     }
-    '/settings/mixing/mixers/$mixerId': {
-      id: '/settings/mixing/mixers/$mixerId'
-      path: '/mixers/$mixerId'
-      fullPath: '/settings/mixing/mixers/$mixerId'
-      preLoaderRoute: typeof SettingsMixingMixersMixerIdRouteImport
+    '/settings/mixing/devices/$mixerId': {
+      id: '/settings/mixing/devices/$mixerId'
+      path: '/devices/$mixerId'
+      fullPath: '/settings/mixing/devices/$mixerId'
+      preLoaderRoute: typeof SettingsMixingDevicesMixerIdRouteImport
       parentRoute: typeof SettingsMixingRouteRoute
     }
     '/settings/livestream/scenes/$sceneId': {
@@ -1820,24 +1974,40 @@ const SettingsLivestreamRouteRouteWithChildren =
 
 interface SettingsMixingRouteRouteChildren {
   SettingsMixingAgentsRoute: typeof SettingsMixingAgentsRoute
+  SettingsMixingAnalysisRoute: typeof SettingsMixingAnalysisRoute
+  SettingsMixingConsoleSetupRoute: typeof SettingsMixingConsoleSetupRoute
+  SettingsMixingEffectsRoute: typeof SettingsMixingEffectsRoute
+  SettingsMixingEquipmentRoute: typeof SettingsMixingEquipmentRoute
   SettingsMixingHearingRoute: typeof SettingsMixingHearingRoute
   SettingsMixingLayoutRoute: typeof SettingsMixingLayoutRoute
   SettingsMixingMemoryRoute: typeof SettingsMixingMemoryRoute
+  SettingsMixingPeopleRoute: typeof SettingsMixingPeopleRoute
+  SettingsMixingPlaybooksRoute: typeof SettingsMixingPlaybooksRoute
   SettingsMixingPythonRoute: typeof SettingsMixingPythonRoute
+  SettingsMixingRecordingsRoute: typeof SettingsMixingRecordingsRoute
+  SettingsMixingStageRoute: typeof SettingsMixingStageRoute
   SettingsMixingIndexRoute: typeof SettingsMixingIndexRoute
-  SettingsMixingMixersMixerIdRoute: typeof SettingsMixingMixersMixerIdRoute
-  SettingsMixingMixersIndexRoute: typeof SettingsMixingMixersIndexRoute
+  SettingsMixingDevicesMixerIdRoute: typeof SettingsMixingDevicesMixerIdRoute
+  SettingsMixingDevicesIndexRoute: typeof SettingsMixingDevicesIndexRoute
 }
 
 const SettingsMixingRouteRouteChildren: SettingsMixingRouteRouteChildren = {
   SettingsMixingAgentsRoute: SettingsMixingAgentsRoute,
+  SettingsMixingAnalysisRoute: SettingsMixingAnalysisRoute,
+  SettingsMixingConsoleSetupRoute: SettingsMixingConsoleSetupRoute,
+  SettingsMixingEffectsRoute: SettingsMixingEffectsRoute,
+  SettingsMixingEquipmentRoute: SettingsMixingEquipmentRoute,
   SettingsMixingHearingRoute: SettingsMixingHearingRoute,
   SettingsMixingLayoutRoute: SettingsMixingLayoutRoute,
   SettingsMixingMemoryRoute: SettingsMixingMemoryRoute,
+  SettingsMixingPeopleRoute: SettingsMixingPeopleRoute,
+  SettingsMixingPlaybooksRoute: SettingsMixingPlaybooksRoute,
   SettingsMixingPythonRoute: SettingsMixingPythonRoute,
+  SettingsMixingRecordingsRoute: SettingsMixingRecordingsRoute,
+  SettingsMixingStageRoute: SettingsMixingStageRoute,
   SettingsMixingIndexRoute: SettingsMixingIndexRoute,
-  SettingsMixingMixersMixerIdRoute: SettingsMixingMixersMixerIdRoute,
-  SettingsMixingMixersIndexRoute: SettingsMixingMixersIndexRoute,
+  SettingsMixingDevicesMixerIdRoute: SettingsMixingDevicesMixerIdRoute,
+  SettingsMixingDevicesIndexRoute: SettingsMixingDevicesIndexRoute,
 }
 
 const SettingsMixingRouteRouteWithChildren =

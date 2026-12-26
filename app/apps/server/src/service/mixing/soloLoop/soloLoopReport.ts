@@ -11,7 +11,7 @@ export interface SoloLoopReport extends SoloLoopStatus {
   usbSends: number[]
 }
 
-/** The chosen console's solo loop, whether it is safe, and where the computer hears it. Settings › Devices. */
+/** The chosen console's solo loop, whether it is safe, and where the computer hears it. Settings › Mixing › Devices. */
 export async function soloLoopReport(): Promise<SoloLoopReport> {
   const loop = activeSoloLoop() ?? null
   const status = await readSoloLoopStatus()

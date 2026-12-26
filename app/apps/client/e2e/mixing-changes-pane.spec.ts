@@ -17,7 +17,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * changes with Undo, and two buttons. A snapshot and a marker go in the list,
  * and "Go back here" on either is one change you can undo; a line opens who
  * made it and selects its strip; a snapshot is compared from the browser;
- * Settings › Consoles keeps each console's backups.
+ * Settings › Mixing › Devices keeps each console's backups.
  */
 
 interface Scene {
@@ -349,10 +349,10 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(one.locator('..')).toContainText('Super Admin')
   })
 
-  test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
+  test("Settings › Mixing › Devices keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings')
+    await page.goto('/settings/mixing/devices')
     const consoleRow = page.locator(
       '[data-testid^="mixing-saved-console-"][data-active="true"]',
     )

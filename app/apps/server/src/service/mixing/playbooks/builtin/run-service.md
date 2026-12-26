@@ -31,7 +31,7 @@ Rules for this playbook:
 **Mixer:** console
 **Check:** console-connected
 **Opens:** service
-**Agent:** `osc_get_state` and `osc_get_scene`: the console is connected, the soundcheck scene is what it holds, the preacher's channel is set (Mixing › Settings › Safety) and its mic and the backup are on their channels. List anything still open from the line check. Ask the user to open Mixing's Service view and keep it open.
+**Agent:** `osc_get_state` and `osc_get_scene`: the console is connected, the soundcheck scene is what it holds, the preacher's channel is set (Settings › Mixing › AI agents) and its mic and the backup are on their channels. List anything still open from the line check. Ask the user to open Mixing's Service view and keep it open.
 **User:** Check the batteries once more, put the backup mic in reach, and start the background music.
 
 ### 3. Start the recording

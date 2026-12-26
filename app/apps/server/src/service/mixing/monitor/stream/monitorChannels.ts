@@ -9,14 +9,14 @@ export async function monitorChannels(
   if (!status.mixes) {
     throw new MonitorRefusal(
       'noConsole',
-      'Connect the console first (Settings › Devices).',
+      'Connect the console first (Settings › Mixing › Devices).',
     )
   }
   if (mixKey === 'solo') {
     if (!status.solo) {
       throw new MonitorRefusal(
         'noSoloLoop',
-        'This console has no solo loop: set it in Settings › Devices.',
+        'This console has no solo loop: set it in Settings › Mixing › Devices.',
       )
     }
     if (status.solo.problem) {

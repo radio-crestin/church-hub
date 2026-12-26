@@ -6,21 +6,22 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useAddMixer } from '../mixers/hooks/useAddMixer'
 import type { MixState } from '../types'
 
 interface ConsoleGateProps {
-  onOpenSetup: () => void
   /** The page's strips; `frozen` while this user can't change them or the mixer isn't answering. */
   children: (mix: MixState, frozen: boolean) => ReactNode
 }
 
 /**
  * Shows the console's strips once it answers, or what to do when it doesn't:
- * connect one, wait while it connects, or check it while it isn't answering
+ * add one, wait while it connects, or check it while it isn't answering
  * (the last strips stay, frozen).
  */
-export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
+export function ConsoleGate({ children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
+  const addMixer = useAddMixer()
   const { status, isLoading, mix, isConnected, canControl, canSetup } =
     useMixingConsole()
   const state = status?.state ?? 'disconnected'
@@ -56,12 +57,8 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
         testId="mixing-no-console"
         action={
           canSetup && (
-            <Button
-              size="sm"
-              onClick={onOpenSetup}
-              data-testid="mixing-open-setup"
-            >
-              {t('empty.openSetup')}
+            <Button size="sm" onClick={addMixer} data-testid="mixing-add-mixer">
+              {t('mixersPage.addTitle')}
             </Button>
           )
         }

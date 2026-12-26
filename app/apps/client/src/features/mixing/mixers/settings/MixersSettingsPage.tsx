@@ -17,7 +17,7 @@ interface MixersSettingsPageProps {
   onAddingChange: (isAdding: boolean) => void
 }
 
-/** Settings › Mixing › Mixers: the mixers this computer knows, and one Add button. */
+/** Settings › Mixing › Devices: the mixers this computer knows, and one Add button. */
 export function MixersSettingsPage({
   isAdding,
   onAddingChange,
@@ -40,9 +40,9 @@ export function MixersSettingsPage({
 
   return (
     <SettingsSubpage
-      title={t('settingsPages.rail.mixers')}
+      title={t('settingsPages.rail.devices')}
       actions={mixers?.length ? addButton : undefined}
-      testId="mixing-settings-mixers"
+      testId="mixing-settings-devices"
     >
       {!canSetup && (
         <MixingNotice testId="mixing-setup-locked">

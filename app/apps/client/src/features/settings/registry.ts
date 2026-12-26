@@ -88,6 +88,11 @@ export interface SettingsSubpageDef {
   labelKey: string
   /** `namespace:key` i18n key of one line on what it holds, on the overview. */
   descriptionKey?: string
+  /**
+   * `namespace:key` i18n key of the group it is listed in on the overview, one
+   * after the other; an item with a few pages has none.
+   */
+  groupKey?: string
   icon?: LucideIcon
   /** TanStack `to`, below the parent item's. */
   to: string
@@ -111,6 +116,11 @@ export interface SettingsNavItemDef {
   icon: LucideIcon
   /** TanStack `to` — must match a leaf route file path exactly. */
   to: string
+  /**
+   * Opens it for someone who has this and may not see Settings: they get this
+   * item alone.
+   */
+  opensWith?: Permission
   /** Defaults to always-visible when omitted. */
   visible?: (ctx: SettingsVisibilityContext) => boolean
   /**
@@ -438,6 +448,8 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: SlidersHorizontal,
         to: '/settings/mixing',
         pcOnly: true,
+        // Who mixes sets it up too, without the app's other settings.
+        opensWith: 'mixing.view',
         visible: (ctx) => ctx.hasPermission('mixing.view'),
         subpages: MIXING_SETTINGS_SUBPAGES,
       },
@@ -555,6 +567,34 @@ export function isItemVisible(
   return item.visible ? item.visible(ctx) : true
 }
 
+/**
+ * What `pathname`, a page of Settings, takes to open: `settings.view`, or, for
+ * someone without it, what opens its item alone (`opensWith`).
+ */
+export function settingsPagePermission(
+  pathname: string,
+  ctx: SettingsVisibilityContext,
+): Permission {
+  if (ctx.hasPermission('settings.view')) return 'settings.view'
+  const item =
+    findItemForPath(pathname) ??
+    SETTINGS_GROUPS.flatMap((group) => group.items).find((candidate) =>
+      isItemOpenTo(candidate, ctx),
+    )
+  return item?.opensWith ?? 'settings.view'
+}
+
+/** Whether the user may open `item`: with Settings, or by what opens it alone. */
+export function isItemOpenTo(
+  item: SettingsNavItemDef,
+  ctx: SettingsVisibilityContext,
+): boolean {
+  const isAllowed =
+    ctx.hasPermission('settings.view') ||
+    (!!item.opensWith && ctx.hasPermission(item.opensWith))
+  return isAllowed && isItemVisible(item, ctx)
+}
+
 /** The subpages of `item` the user may open. */
 export function getVisibleSubpages(
   item: SettingsNavItemDef,
@@ -571,7 +611,7 @@ export function getVisibleGroups(ctx: SettingsVisibilityContext) {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
     items: group.items
-      .filter((item) => isItemVisible(item, ctx))
+      .filter((item) => isItemOpenTo(item, ctx))
       .map((item) =>
         item.subpages
           ? { ...item, subpages: getVisibleSubpages(item, ctx) }
@@ -584,7 +624,7 @@ export function getVisibleGroups(ctx: SettingsVisibilityContext) {
 export function getFirstVisibleLeaf(ctx: SettingsVisibilityContext): string {
   for (const group of SETTINGS_GROUPS) {
     for (const item of group.items) {
-      if (isItemVisible(item, ctx)) return item.to
+      if (isItemOpenTo(item, ctx)) return item.to
     }
   }
   // About is always visible, so this is a guaranteed fallback.
@@ -627,7 +667,7 @@ export function isVisibleLeafPath(
   ctx: SettingsVisibilityContext,
 ): boolean {
   const item = findItemForPath(pathname)
-  if (!item || !isItemVisible(item, ctx)) return false
+  if (!item || !isItemOpenTo(item, ctx)) return false
   const subpage = findSubpageForPath(item, pathname)
   return !subpage || isItemVisible(subpage, ctx)
 }

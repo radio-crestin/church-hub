@@ -41,7 +41,7 @@ export function MixerListRow({
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
           <Link
-            to="/settings/mixing/mixers/$mixerId"
+            to="/settings/mixing/devices/$mixerId"
             params={{ mixerId: mixer.id }}
             className="truncate text-sm font-medium text-fg after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-focus"
           >

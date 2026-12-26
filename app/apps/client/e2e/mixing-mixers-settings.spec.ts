@@ -9,7 +9,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { startFakeX32 } from './helpers/fake-x32'
 
 /**
- * Settings › Mixing › Mixers: the list and its one Add button. The Add window
+ * Settings › Mixing › Devices: the list and its one Add button. The Add window
  * searches the network by itself while it is open, adds what it finds with
  * one tap, and takes an address or a demo mixer; a demo never takes the place
  * of a real mixer in use.
@@ -17,7 +17,7 @@ import { startFakeX32 } from './helpers/fake-x32'
 
 test.describe.configure({ mode: 'serial' })
 
-const LIST = '/settings/mixing/mixers'
+const LIST = '/settings/mixing/devices'
 let mixer: Awaited<ReturnType<typeof startFakeX32>>
 
 async function savedMixers(request: APIRequestContext) {
@@ -131,7 +131,7 @@ test('nothing found: it says so, searches again, and closing stops it', async ({
   // The next thing the page asks comes after any round it would have started.
   await page.getByTestId('mixers-add').isVisible()
   await page.reload()
-  await expect(page.getByTestId('mixing-settings-mixers')).toBeVisible()
+  await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
   expect(asked).toBe(1)
 })
 

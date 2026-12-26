@@ -8,7 +8,7 @@ export type MixerKind = 'console' | 'virtual'
 /** The virtual mixer's id: one per computer, fed by the connected console. */
 export const VIRTUAL_MIXER_ID = 'virtual'
 
-/** Which mixer: a saved console by its id (Settings › Consoles), or the virtual mixer (`virtual`). */
+/** Which mixer: a saved console by its id (Settings › Mixing › Devices), or the virtual mixer (`virtual`). */
 export interface MixerRef {
   kind: MixerKind
   id: string

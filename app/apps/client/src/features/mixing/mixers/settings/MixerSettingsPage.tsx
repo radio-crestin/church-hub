@@ -6,6 +6,7 @@ import { SettingsSubpage } from '~/features/settings'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
+import { BackupComparison } from './BackupComparison'
 import { DemoBadge } from './DemoBadge'
 import { MixerNameSection } from './MixerNameSection'
 import { RemoveMixerSection } from './RemoveMixerSection'
@@ -13,12 +14,13 @@ import { MixingNotice } from '../../components/MixingNotice'
 import { SceneList } from '../../components/scenes/SceneList'
 import { SoloLoopCard } from '../../components/setup/SoloLoopCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
+import { MixComparisonProvider } from '../../hooks/useMixComparison'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useSavedConsoles } from '../../hooks/useSavedConsoles'
 import { PreferencesSection } from '../../routing-fx/preferences/PreferencesSection'
 
-/** Settings › Mixing › Mixers › one: its connection, name, headphones, backups and own preferences, and taking it off the list. */
+/** Settings › Mixing › Devices › one: its connection, name, headphones, backups and own preferences, and taking it off the list. */
 export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
@@ -30,7 +32,7 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
   if (!data) return null
   if (!saved) {
     return (
-      <SettingsSubpage title={t('settingsPages.rail.mixers')}>
+      <SettingsSubpage title={t('settingsPages.rail.devices')}>
         <EmptyState
           icon={SlidersHorizontal}
           title={t('mixersPage.gone')}
@@ -96,12 +98,15 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
       <MixerNameSection key={saved.id} saved={saved} canSetup={canSetup} />
       {saved.active && <SoloLoopCard canSetup={canSetup} />}
       <SettingsSection title={t('mixersPage.backups')} testId="mixer-backups">
-        <SceneList
-          kind="backup"
-          consoleId={saved.id}
-          canTake={isConnected}
-          testId="mixer-backup-list"
-        />
+        <MixComparisonProvider>
+          <SceneList
+            kind="backup"
+            consoleId={saved.id}
+            canTake={isConnected}
+            testId="mixer-backup-list"
+          />
+          <BackupComparison />
+        </MixComparisonProvider>
       </SettingsSection>
       {isConnected && saved.kind === 'xair' && (
         <SettingsSection
@@ -115,7 +120,7 @@ export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
       {canSetup && (
         <RemoveMixerSection
           saved={saved}
-          onRemoved={() => navigate({ to: '/settings/mixing/mixers' })}
+          onRemoved={() => navigate({ to: '/settings/mixing/devices' })}
         />
       )}
     </SettingsSubpage>

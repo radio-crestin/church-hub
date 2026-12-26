@@ -6,12 +6,8 @@ import { InPhoneTopBarContext } from '~/ui/layout/in-phone-top-bar'
 import { MixerPickerPanel } from './MixerPickerPanel'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { consoleTitle } from '../../utils/consoleTitle'
+import { useAddMixer } from '../hooks/useAddMixer'
 import { useMixers } from '../hooks/useMixers'
-
-interface MixerPickerProps {
-  /** Settings › Devices: to add a console or find one on the network. */
-  onOpenSetup: () => void
-}
 
 /**
  * The mixer in use and its configuration, at the start of the control bar.
@@ -19,12 +15,13 @@ interface MixerPickerProps {
  * mixer, each with its saved configurations. A dropdown on a wide screen, a
  * sheet from the bottom on a phone.
  */
-export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
+export function MixerPicker() {
   const { t } = useTranslation('mixing')
   // On a phone, the line under the page's name.
   const inTopBar = useContext(InPhoneTopBarContext)
   const { status } = useMixingConsole()
   const { data: mixers } = useMixers()
+  const addMixer = useAddMixer()
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -130,7 +127,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
           mixers={mixers ?? []}
           onAddConsole={() => {
             setIsOpen(false)
-            onOpenSetup()
+            addMixer()
           }}
           onClose={() => setIsOpen(false)}
         />

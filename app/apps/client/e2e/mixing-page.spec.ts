@@ -577,7 +577,7 @@ test.describe('Mixing page', () => {
     request,
   }) => {
     await request.post('/api/mixing/disconnect')
-    await page.goto('/mixing?view=settings')
+    await page.goto('/settings/mixing/devices')
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'No mixer chosen yet',
     )
@@ -609,7 +609,7 @@ test.describe('Mixing page', () => {
     // The preacher's channel: one row in Settings; the Mixing pages say nothing of it.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
-    await page.goto('/mixing?view=settings')
+    await page.goto('/settings/mixing/devices')
     await page
       .getByRole('combobox', { name: 'Preacher’s channel' })
       .selectOption({ label: 'Lead Vox (Ch 13)' })
@@ -696,7 +696,7 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=service/)
     expect(undos).toEqual([])
-    await watcher.goto('/mixing?view=settings')
+    await watcher.goto('/settings/mixing/devices')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)
     await expect(watcher.getByTestId('mixing-search-network')).toBeDisabled()

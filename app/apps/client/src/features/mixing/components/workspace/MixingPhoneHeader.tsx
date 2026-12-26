@@ -12,8 +12,6 @@ interface MixingPhoneHeaderProps {
   view: MixingView
   layout: PaneLayout
   onTogglePane: (pane: MixingPane, open?: boolean) => void
-  /** Settings › Devices, from the mixer picker. */
-  onAddMixer: () => void
   history: ReturnType<typeof useUndoRedo>
 }
 
@@ -26,14 +24,13 @@ export function MixingPhoneHeader({
   view,
   layout,
   onTogglePane,
-  onAddMixer,
   history,
 }: MixingPhoneHeaderProps) {
   const { t } = useTranslation('mixing')
   return (
     <PageHeader
       title={t('title')}
-      meta={<MixerPicker onOpenSetup={onAddMixer} />}
+      meta={<MixerPicker />}
       actions={
         <>
           <UndoRedoButtons history={history} />
