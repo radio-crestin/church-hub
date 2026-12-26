@@ -2,6 +2,12 @@ import { Eye, EyeOff, Play, Plus, Square, Trash2, X } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { HeldBackHint } from '~/features/automations/components/HeldBackHint'
+import {
+  contentSceneKey,
+  STREAM_START_SCENE,
+  STREAM_STOP_SCENE,
+} from '~/features/automations/constants'
 import { ShortcutRecorder } from '~/features/keyboard-shortcuts'
 import { Button } from '~/ui/button'
 import { Select } from '~/ui/select'
@@ -269,6 +275,9 @@ export function SceneSettingsForm({
                   </span>
                 </div>
               </button>
+              {isStartScene && (
+                <HeldBackHint type="scenes" keys={[STREAM_START_SCENE]} />
+              )}
 
               <button
                 type="button"
@@ -289,6 +298,9 @@ export function SceneSettingsForm({
                   </span>
                 </div>
               </button>
+              {isStopScene && (
+                <HeldBackHint type="scenes" keys={[STREAM_STOP_SCENE]} />
+              )}
             </div>
           )}
 
@@ -336,6 +348,10 @@ export function SceneSettingsForm({
                 ).map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
               />
             </div>
+            <HeldBackHint
+              type="scenes"
+              keys={(scene.contentTypes ?? []).map(contentSceneKey)}
+            />
           </div>
         </div>
 

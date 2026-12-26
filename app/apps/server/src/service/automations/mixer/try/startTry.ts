@@ -18,7 +18,7 @@ export function startTry(
   mixer: MixerRef | null,
   values: MixValue[],
   userId: number | null,
-): Promise<MixPreview & { endsAt: number }> {
+): Promise<MixPreview & { endsInMs: number }> {
   return inTurn(async () => {
     await endTry()
     const driver = mixerFor(mixer)
@@ -37,16 +37,15 @@ export function startTry(
         userId,
       })
     }
-    const endsAt = Date.now() + TRY_MS
     setRunningTry({
       mixer: { kind: driver.mixer.kind, id: driver.mixer.id },
       set: changing.map((one) => valueOf(one, one.after)),
       before: changing.map((one) => valueOf(one, one.before)),
       userId,
-      endsAt,
+      endsAt: Date.now() + TRY_MS,
       timer: setTimeout(() => void inTurn(endTry), TRY_MS),
     })
     automationsChanged()
-    return { mixer: driver.mixer, values: compared, endsAt }
+    return { mixer: driver.mixer, values: compared, endsInMs: TRY_MS }
   })
 }

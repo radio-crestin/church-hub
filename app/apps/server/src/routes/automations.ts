@@ -10,7 +10,6 @@ import {
   AUTOMATIONS_PERMISSIONS,
   ITEM_PATH,
   MIXER_AUTOMATION_PATH,
-  UNDO_PATH,
 } from './automations-permissions'
 import { readBody } from './mixing-request'
 import { errorStatus } from './mixingErrorStatus'
@@ -36,10 +35,9 @@ import {
   saveMixerAutomation,
   startTry,
   switchAutomation,
-  undoRun,
 } from '../service/automations'
 import { automationsLogger } from '../service/automations/logger'
-import { MixingConflictError, MixingNotFoundError } from '../service/mixing'
+import { MixingNotFoundError } from '../service/mixing'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { MixingPermissionError } from '../service/mixing/console/mixingErrors'
 
@@ -49,10 +47,15 @@ const PAGE = '/api/automations'
 const RUNS_PER_PAGE = 50
 const MAX_RUNS_PER_PAGE = 200
 
-/** The try going on now, as the page counts it down. */
+/** The try going on now, and in how long it ends: a phone's clock may be off, so never at what time. */
 function tryingNow() {
   const tried = runningTry()
-  return tried && { mixer: tried.mixer, endsAt: tried.endsAt }
+  return (
+    tried && {
+      mixer: tried.mixer,
+      endsInMs: Math.max(0, tried.endsAt - Date.now()),
+    }
+  )
 }
 
 const state = async (access: Access) => ({
@@ -81,7 +84,6 @@ async function answerOne(
   req: Request,
   { pathname }: URL,
   access: Access,
-  userId: number | null,
 ): Promise<unknown> {
   const key = ITEM_PATH.exec(pathname)?.[1]
   if (key !== undefined) {
@@ -101,12 +103,6 @@ async function answerOne(
     }
     const input = parseMixerAutomation(await readBody(req), saved)
     return saveMixerAutomation(input, saved.id)
-  }
-  const runId = UNDO_PATH.exec(pathname)?.[1]
-  if (runId !== undefined) {
-    const undone = await undoRun(Number(runId), userId)
-    if (!undone) throw new MixingConflictError('Nothing to undo')
-    return undone
   }
   return null
 }
@@ -156,7 +152,7 @@ async function answer(
       await inTurn(endTry)
       return { ended: true }
     default:
-      return answerOne(req, url, access, userId)
+      return answerOne(req, url, access)
   }
 }
 

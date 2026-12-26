@@ -113,7 +113,7 @@ const state = {
     trying: {
       type: ['object', 'null'],
       description: 'The mixer automation being tried now.',
-      properties: { mixer, endsAt: { type: 'integer' } },
+      properties: { mixer, endsInMs: { type: 'integer' } },
     },
   },
 }
@@ -134,7 +134,11 @@ const run = {
     changeGroup: {
       type: ['string', 'null'],
       description:
-        'The change group an undo takes back; null: nothing to undo.',
+        'The change group on the mixer, for `POST /api/mixing/changes/undo`; null: nothing to undo.',
+    },
+    undone: {
+      type: 'boolean',
+      description: 'All it changed was taken back since.',
     },
     at: { type: 'integer', description: 'Unix ms' },
   },
@@ -308,20 +312,6 @@ export const automationsPaths = {
       },
     },
   },
-  '/api/automations/runs/{id}/undo': {
-    post: {
-      tags: ['Automations'],
-      summary: 'Take back what the automations changed on the mixer',
-      description: `But for what someone moved since; it isn’t set again until its scene or song comes on another time. ${PEOPLE_ONLY}`,
-      security,
-      parameters: [idPath],
-      responses: {
-        '200': { description: 'What was taken back' },
-        '403': forbidden,
-        '409': { description: 'Nothing to undo', content: errorBody },
-      },
-    },
-  },
   '/api/automations/mixer': {
     post: {
       tags: ['Automations'],
@@ -393,7 +383,7 @@ export const automationsPaths = {
             type: 'object',
             properties: {
               ...preview.properties,
-              endsAt: { type: 'integer', description: 'Unix ms' },
+              endsInMs: { type: 'integer', example: 30000 },
             },
           }),
         },

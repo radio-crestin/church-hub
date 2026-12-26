@@ -25,6 +25,7 @@ const PC_ONLY_PREFIXES = [
   '/api/livestream',
   '/api/logs',
   '/api/midi',
+  '/api/automations',
   '/api/mixing',
   '/api/music',
   '/api/network',
@@ -58,7 +59,7 @@ const PC_ONLY_PATHS = [
  * upload, idle) and a scene switched (kept without OBS). Its OBS and
  * YouTube are stand-ins (demo/demoLivestream).
  */
-const DEMO_SIMULATED_PREFIXES = ['/api/mixing', '/api/music']
+const DEMO_SIMULATED_PREFIXES = ['/api/automations', '/api/mixing', '/api/music']
 const DEMO_PC_ONLY_PREFIXES = ['/api/mixing/discover']
 const DEMO_READ_ONLY_PREFIXES = ['/api/music/folders']
 const DEMO_LIVESTREAM_READS = [

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
@@ -16,15 +16,9 @@ import {
   isMixingView,
 } from '~/features/mixing/utils/isMixingView'
 import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
-import {
-  layerFromParam,
-  layerToParam,
-} from '~/features/mixing/utils/layerParam'
 
 interface MixingSearch {
   view?: MixingView
-  /** The mix open in the Service view: `default`, `scene:<name>`, `song:<id>`. */
-  layer?: string
   /** Setup's open section. */
   section?: SetupSection
   /** Routing & FX's open section. */
@@ -38,7 +32,6 @@ export const Route = createFileRoute('/mixing/')({
   // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
     view: isMixingView(search.view) ? search.view : undefined,
-    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
     section: isSetupSection(search.section) ? search.section : undefined,
     part: isRoutingFxPart(search.part) ? search.part : undefined,
     place:
@@ -46,6 +39,12 @@ export const Route = createFileRoute('/mixing/')({
         ? 'broadcast'
         : undefined,
   }),
+  // The Service view became the Automations page (v0.1.120): its old links still open.
+  beforeLoad: ({ location }) => {
+    if (new URLSearchParams(location.searchStr).get('view') === 'service') {
+      throw redirect({ to: '/automations', replace: true })
+    }
+  },
   component: MixingRoute,
   loader: () => warmMixingPage(),
 })
@@ -53,7 +52,6 @@ export const Route = createFileRoute('/mixing/')({
 function MixingRoute() {
   const {
     view = DEFAULT_MIXING_VIEW,
-    layer,
     section,
     place,
   } = Route.useSearch()
@@ -61,14 +59,12 @@ function MixingRoute() {
   return (
     <MixingPage
       view={view}
-      layer={layerFromParam(layer)}
       section={section}
       place={place}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
             ...(next === DEFAULT_MIXING_VIEW ? {} : { view: next }),
-            ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
             ...(next === 'settings' && options.section
               ? { section: options.section }
               : {}),

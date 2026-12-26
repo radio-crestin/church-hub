@@ -70,6 +70,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'sw.js',
   '.well-known',
   // The app's top-level routes.
+  'automations',
   'bible',
   'chat',
   'dashboard',

@@ -1,6 +1,6 @@
+import { readStepPlace } from '../stepPlaces'
 import type { MixerKind } from '../../mixers/types'
 import type { PlaybookCheckId } from '../checks/checkIds'
-import type { StepPlace } from '../stepPlaces'
 import type { PlaybookStep } from '../types'
 
 const STEP_HEADING = /^###\s+(?:Step\s+)?(\d+)\s*[.:)]\s*(.*)$/i
@@ -73,7 +73,7 @@ function parseStep({
     // Kept as written: validatePlaybook names a value it doesn't know.
     ...(fields.mixer && { mixer: fields.mixer as MixerKind }),
     ...(fields.check && { check: fields.check as PlaybookCheckId }),
-    ...(fields.opens && { opens: fields.opens as StepPlace }),
+    ...(fields.opens && { opens: readStepPlace(fields.opens) }),
     ...(fields.playbook && { playbook: fields.playbook }),
   }
 }

@@ -13,8 +13,10 @@ import {
   SlidersHorizontal,
   SquarePlay,
   TvMinimalPlay,
+  Workflow,
 } from 'lucide-react'
 
+import type { Permission } from '~/features/users/types'
 import type {
   BuiltInItemDefinition,
   BuiltInMenuItemId,
@@ -57,6 +59,7 @@ export const DEFAULT_ICON_COLORS: Record<BuiltInMenuItemId, IconColor> = {
   song_key: 'yellow',
   live_translation: 'blue',
   chat: 'gray',
+  automations: 'gray',
   mixing: 'gray',
   kiosk: 'gray',
   settings: 'gray',
@@ -120,6 +123,7 @@ export const PAGES_WITH_SEARCH: Record<BuiltInMenuItemId, boolean> = {
   song_key: false,
   live_translation: false,
   chat: false,
+  automations: false,
   mixing: false,
   kiosk: false,
   settings: false,
@@ -148,6 +152,7 @@ export const DEFAULT_FOCUS_SEARCH: Record<BuiltInMenuItemId, boolean> = {
   song_key: false,
   live_translation: false,
   chat: false,
+  automations: false,
   mixing: false,
   kiosk: false,
   settings: false,
@@ -170,6 +175,14 @@ export function getDefaultSidebarItemSettings(
     iconColor: builtinId ? DEFAULT_ICON_COLORS[builtinId] : 'gray',
   }
 }
+
+/** Who finds Automations in the menu: whoever looks after a part of the service that runs by itself. */
+export const AUTOMATIONS_PERMISSION: Permission[] = [
+  'mixing.view',
+  'settings.view',
+  'livestream.use',
+  'programs.edit',
+]
 
 /**
  * Static definitions of built-in sidebar items
@@ -255,6 +268,14 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     labelKey: 'sidebar:navigation.chat',
     to: '/chat',
     permission: 'chat.use',
+    pcOnly: true,
+  },
+  automations: {
+    id: 'automations',
+    icon: Workflow,
+    labelKey: 'sidebar:navigation.automations',
+    to: '/automations',
+    permission: AUTOMATIONS_PERMISSION,
     pcOnly: true,
   },
   mixing: {
@@ -376,10 +397,18 @@ export const DEFAULT_SIDEBAR_CONFIG: SidebarConfiguration = {
       settings: getDefaultSidebarItemSettings('chat'),
     },
     {
+      id: 'automations',
+      type: 'builtin',
+      builtinId: 'automations',
+      order: 11,
+      isVisible: true,
+      settings: getDefaultSidebarItemSettings('automations'),
+    },
+    {
       id: 'mixing',
       type: 'builtin',
       builtinId: 'mixing',
-      order: 11,
+      order: 12,
       isVisible: true,
       settings: getDefaultSidebarItemSettings('mixing'),
     },

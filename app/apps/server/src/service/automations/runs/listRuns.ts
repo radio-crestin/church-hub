@@ -1,14 +1,24 @@
 import { readRuns } from './readRuns'
 import type { Access } from '../access'
 import { maySee } from '../list/mayUse'
+import { getAppliedGroup } from '../../mixing/changes/log/getAppliedGroup'
 import { providerOf } from '../providers'
 import { AUTOMATION_TYPES, type AutomationRun } from '../types'
 
+/** A run as the history shows it: whether all it changed was taken back since. */
+export interface ListedRun extends AutomationRun {
+  undone: boolean
+}
+
 export interface RunsPage {
-  runs: AutomationRun[]
+  runs: ListedRun[]
   /** Where the next page starts (`before`); null at the oldest run. */
   next: number | null
 }
+
+const isUndone = ({ changeGroup }: AutomationRun) =>
+  changeGroup !== null &&
+  getAppliedGroup(changeGroup).every(({ undoneBy }) => undoneBy !== null)
 
 /**
  * What the automations did, the newest first, of those this person may see:
@@ -26,7 +36,7 @@ export function listRuns(
       return provider !== null && maySee(provider, access)
     })
   return {
-    runs: read.filter(seen),
+    runs: read.filter(seen).map((run) => ({ ...run, undone: isUndone(run) })),
     next: read.length === limit ? (read.at(-1)?.id ?? null) : null,
   }
 }
