@@ -132,7 +132,7 @@ test.describe('Programe panel on the song page', () => {
         // Add a passage the same way the schedule editor does.
         const translations = await request.get('/api/bible/translations')
         const translation = (await translations.json()).data?.[0]
-        test.skip(!translation, 'no bible translation seeded')
+        expect(translation, 'the seeded translation').toBeTruthy()
 
         const added = await request.post(
           `/api/schedules/${schedule.id}/items`,
@@ -151,7 +151,7 @@ test.describe('Programe panel on the song page', () => {
             },
           },
         )
-        test.skip(added.status() !== 201, 'passage could not be created')
+        expect(added.status(), await added.text()).toBe(201)
 
         await page.addInitScript((scheduleId: number) => {
           window.localStorage.setItem('bible-history-collapsed', 'false')
@@ -563,7 +563,7 @@ test.describe('Programe panel - reordering a mixed list', () => {
     try {
       const translations = await request.get('/api/bible/translations')
       const translation = (await translations.json()).data?.[0]
-      test.skip(!translation, 'no bible translation seeded')
+      expect(translation, 'the seeded translation').toBeTruthy()
 
       // song, announcement, passage — all three are listed, and all three can
       // be dragged past one another.
@@ -590,7 +590,7 @@ test.describe('Programe panel - reordering a mixed list', () => {
           },
         },
       )
-      test.skip(passage.status() !== 201, 'passage could not be created')
+      expect(passage.status(), await passage.text()).toBe(201)
 
       await page.addInitScript((scheduleId: number) => {
         window.localStorage.setItem('song-detail:schedules-open', 'true')

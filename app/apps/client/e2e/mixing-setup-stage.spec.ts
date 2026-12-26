@@ -1,9 +1,4 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { englishWordsIn } from './helpers/english-words'
@@ -20,10 +15,6 @@ import {
  */
 
 const RUN = `${Date.now()}`
-
-/** Screenshots for a review, only when SHOTS names the folder. */
-const SHOTS = process.env.SHOTS
-const SHOT_PREFIX = process.env.SHOT_PREFIX ?? ''
 
 interface Created {
   micIds: string[]
@@ -91,13 +82,6 @@ async function cleanUp(request: APIRequestContext, created: Created) {
     await request.post('/api/mixing/tools/room_remove_source', {
       data: { sourceId },
     })
-}
-
-/** The app's theme, whatever the test database saved. */
-async function setTheme(page: Page, theme: 'light' | 'dark') {
-  await page.route('**/api/settings/app_settings/theme', (route) =>
-    route.fulfill({ json: { data: { key: 'theme', value: theme } } }),
-  )
 }
 
 test.describe('Mixing setup: stage', () => {
@@ -308,38 +292,5 @@ test.describe('Mixing setup: stage', () => {
     await page.getByTestId('mixing-stage-add-mic').click()
     await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
     expect(await englishWordsIn(section)).toEqual([])
-  })
-
-  test('review screenshots, light and dark, desktop and phone', async ({
-    page,
-    request,
-  }) => {
-    test.skip(!SHOTS, 'only for a review (SHOTS=<folder>)')
-    await sharedChannel(request, created)
-    for (const theme of ['light', 'dark'] as const) {
-      await setAppLanguage(page, 'en')
-      await setTheme(page, theme)
-      for (const [device, size] of [
-        ['desktop', { width: 1440, height: 900 }],
-        ['phone', { width: 390, height: 844 }],
-      ] as const) {
-        await page.setViewportSize(size)
-        await page.goto('/mixing?view=settings&section=stage')
-        await expect(page.getByTestId('mixing-stage')).toBeVisible()
-        await expect(page.getByTestId('mixing-stage')).toContainText(
-          `Mic ${RUN}`,
-        )
-        await page.screenshot({
-          path: `${SHOTS}/${SHOT_PREFIX}stage-${device}-${theme}.png`,
-        })
-        for (const section of ['people', 'equipment']) {
-          await page.goto(`/mixing?view=settings&section=${section}`)
-          await expect(page.getByTestId(`mixing-${section}`)).toBeVisible()
-          await page.screenshot({
-            path: `${SHOTS}/${SHOT_PREFIX}${section}-${device}-${theme}.png`,
-          })
-        }
-      }
-    }
   })
 })

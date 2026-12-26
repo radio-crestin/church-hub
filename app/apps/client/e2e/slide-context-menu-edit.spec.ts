@@ -86,7 +86,7 @@ test.describe('slide right-click menu and editor dialog', () => {
   }) => {
     const screens = await (await request.get('/api/screens')).json()
     const screenId = (screens.data as Array<{ id: number }>)[0]?.id
-    test.skip(!screenId, 'no screens configured')
+    expect(screenId, 'the seeded screen').toBeTruthy()
     const song = await createSong(request, `E2E Slide Live ${Date.now()}`)
     try {
       await openSong(page, song.id, 'normal')

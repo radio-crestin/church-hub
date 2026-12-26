@@ -240,7 +240,7 @@ test('the stage follows the live slide moved from anywhere, but not while a slid
 }) => {
   const screens = await (await request.get('/api/screens')).json()
   const screenId = (screens.data as Array<{ id: number }>)[0]?.id
-  test.skip(!screenId, 'no screens configured')
+  expect(screenId, 'the seeded screen').toBeTruthy()
   const songId = await createSong(request, [
     'Slide one',
     'Slide two',

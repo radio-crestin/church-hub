@@ -194,7 +194,7 @@ test.describe('Bible bookmarks', () => {
         const english = translations.data.find(
           (t: { language: string }) => t.language === 'en',
         )
-        test.skip(!english, 'needs a second translation installed')
+        expect(english, 'the seeded English translation').toBeTruthy()
 
         const result = await (
           await request.post('/api/bible-bookmarks/import', {
