@@ -19,6 +19,8 @@ export type ScheduleItemType =
   | 'music'
   | 'video'
   | 'verses'
+  /** A countdown to the service (features/countdown), its `itemConfig`. */
+  | 'countdown'
   /** A deck of our own slides (features/slides-deck), its `itemConfig`. */
   | 'slides'
   /** Another presentation, played in its place (`childSchedule`). */
@@ -73,6 +75,14 @@ export interface AutomationTrigger {
   sceneName: string | null
 }
 
+/** The days of the week, and from what time, a presentation starts by itself. */
+export interface StartOnDays {
+  /** 0 (Sunday) to 6 (Saturday); at least one. */
+  days: number[]
+  /** HH:MM, on the church computer's clock. */
+  from: string
+}
+
 /**
  * How a presentation runs by itself: the server moves it on, each step after
  * its own time (see `utils/stepSeconds` and the server's
@@ -92,6 +102,8 @@ export interface ScheduleAutomationSettings {
   musicVolume: number | null
   /** Started by itself when Church Hub starts (one presentation at most). */
   startOnAppStart: boolean
+  /** Started by itself on these days, from this time; null = never. */
+  startOnDays: StartOnDays | null
   /** Started by itself when this happens in OBS; null = never. */
   startTrigger: AutomationTrigger | null
   /** Stopped (and taken off the screens) when this happens; null = never. */
@@ -183,6 +195,8 @@ export interface ScheduleItem {
    * passages of this run are in `verseteTineriEntries`.
    */
   itemConfig: ItemConfig | null
+  /** Left out when shown: a countdown while it is off in Settings. */
+  skipped: boolean
   /**
    * Every passage of a Versete Biblice slide that shows only some of them at
    * random (its `itemConfig.count`), for its editor; null otherwise.
@@ -288,7 +302,7 @@ export interface AddToScheduleInput {
   verseteTineriEntries?: VerseteTineriEntryInput[]
   // Scene fields
   obsSceneName?: string
-  /** A music, video or verses item and its settings. */
+  /** A music, video, verses or countdown item and its settings. */
   media?: { itemType: MediaItemType; itemConfig: ItemConfig }
   /** A Slides item: its deck. */
   slides?: SlideDeck

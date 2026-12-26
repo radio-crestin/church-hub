@@ -42,6 +42,7 @@ import { handleChurchVideoRoutes } from '../routes/church-videos'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
@@ -181,6 +182,7 @@ import {
   rotateChatKeyIfMemberLeft,
 } from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
+import { applyCountdownSetting, COUNTDOWN_SETTING } from '../service/countdown'
 import {
   getDatabaseInfo,
   type ImportOptions,
@@ -255,6 +257,7 @@ import {
 } from '../service/presentation/verse-loop'
 import {
   getScheduleAutomationState,
+  startDaysChanged,
   startScheduleAutomation,
   stopScheduleAutomation,
 } from '../service/schedule-automation'
@@ -990,6 +993,8 @@ export function createFetchHandler(): (
       //    page → gated by `bible.view`, not `settings.view`.
       //  - presentations_show_sung_marks: how a presentation's items are
       //    listed → gated by `programs.view`.
+      //  - presentations_countdown: whether the countdown is offered in a
+      //    presentation and in the Control Room → readable by any user.
       const isSidebarConfig =
         table === 'app_settings' && key === 'sidebar_configuration'
       const isBibleSelection =
@@ -1002,7 +1007,8 @@ export function createFetchHandler(): (
       // feature-only users.
       const isLayoutDivider =
         table === 'app_settings' && key.startsWith('divider.')
-      if (isSidebarConfig || isLayoutDivider) {
+      const isCountdown = table === 'app_settings' && key === COUNTDOWN_SETTING
+      if (isSidebarConfig || isLayoutDivider || isCountdown) {
         // Readable by any authenticated user.
       } else if (isBibleSelection) {
         const permError = checkPermission('bible.view')
@@ -1146,6 +1152,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === COUNTDOWN_SETTING) {
+          applyCountdownSetting()
+        }
         if (table === 'app_settings' && body.key === 'language') {
           nameDefaultAccounts()
         }
@@ -1196,6 +1205,9 @@ export function createFetchHandler(): (
       const result = deleteSetting(table, key)
       if (table === 'app_settings' && key === READING_SPEED_SETTING_KEY) {
         rescaleVerseLoop()
+      }
+      if (table === 'app_settings' && key === COUNTDOWN_SETTING) {
+        applyCountdownSetting()
       }
 
       if (!result.success) {
@@ -3147,6 +3159,9 @@ export function createFetchHandler(): (
             }),
           )
         }
+        if (body.automation?.startOnDays !== undefined) {
+          startDaysChanged(schedule.id, schedule.automation.startOnDays)
+        }
 
         return handleCors(
           req,
@@ -4522,6 +4537,19 @@ export function createFetchHandler(): (
     }
 
     // POST /api/presentation/temporary-image, /temporary-video - A gallery file
+    // The countdown before the service, on its own and while it runs
+    const countdownResponse = await handleCountdownRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      (state) => {
+        broadcastPresentationState(state)
+        triggerSceneAutomation(state)
+      },
+    )
+    if (countdownResponse) return countdownResponse
+
     const galleryMediaResponse = await handlePresentationGalleryMediaRoutes(
       req,
       url,

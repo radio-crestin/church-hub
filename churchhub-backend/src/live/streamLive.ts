@@ -95,12 +95,11 @@ export function streamLive(
     void send(
       'hello',
       JSON.stringify({
+        // Its `now` is the clock a mesh ticket's expiry is told by.
         ...snapshot,
         peerId,
         ...(mesh && {
           peers: registry.meshPeers(churchId).filter((peer) => peer.peerId !== peerId),
-          // The backend's clock, which tickets' expiry is told by.
-          now: Date.now(),
           ticket: mesh.ticket,
           ticketKey: mesh.ticketKey,
           iceServers: mesh.iceServers,

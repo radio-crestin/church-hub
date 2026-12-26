@@ -33,13 +33,16 @@ import type {
 import { serveTabs } from './serveTabs'
 import { workerTarget } from './workerTarget'
 import { createFetchHandler } from '../../../../../server/src/http/createFetchHandler'
+import { followCountdown } from '../../../../../server/src/service/countdown'
 import { createMeshBridge } from '../../../../../server/src/service/live-mesh/createMeshBridge'
 import {
   startLiveSync,
   stopLiveSync,
 } from '../../../../../server/src/service/live-sync'
 import { startMixing } from '../../../../../server/src/service/mixing'
+import { setScheduleCountdownResolver } from '../../../../../server/src/service/presentation/presentation-state'
 import { createTunnelSession } from '../../../../../server/src/service/remote-access/tunnelSession'
+import { stepCountdown } from '../../../../../server/src/service/schedule-automation'
 import {
   cloudSyncSettled,
   runCloudSyncCycle,
@@ -89,6 +92,8 @@ async function start(message: StartMessage): Promise<void> {
     )
     storage = booted.storage
     const isDemo = message.mode === 'demo'
+    setScheduleCountdownResolver(stepCountdown)
+    followCountdown()
     target = workerTarget(
       createFetchHandler(),
       (answer) => answerDurably(booted.storage, answer),

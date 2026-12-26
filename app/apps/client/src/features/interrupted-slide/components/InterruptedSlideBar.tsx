@@ -21,7 +21,12 @@ export function InterruptedSlideBar() {
 }
 
 function SlideBar({ slide }: { slide: InterruptedSlide }) {
-  const { t } = useTranslation(['presentation', 'gallery', 'schedules'])
+  const { t } = useTranslation([
+    'presentation',
+    'gallery',
+    'schedules',
+    'countdown',
+  ])
   const resume = useResumeInterruptedSlide(slide)
   const dismiss = useDismissInterruptedSlide()
   const isBusy = resume.isPending || dismiss.isPending

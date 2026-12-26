@@ -39,6 +39,8 @@
     "videoDescription": "Redă pe tot ecranul un videoclip din galerie.",
     "verses": "Versete după temă sau carte",
     "versesDescription": "Adaugă toate versetele unei teme sau câteva la întâmplare dintr-o temă ori dintr-o carte a Bibliei.",
+    "countdown": "Numărătoare inversă",
+    "countdownDescription": "Cât timp mai este până începe slujba.",
     "slides": "Slide-uri",
     "slidesDescription": "Creează slide-uri cu text, imagini, videoclipuri și animații.",
     "importPptx": "Importă fișier PowerPoint",

@@ -1,10 +1,10 @@
-import { putOnScreens } from './putOnScreens'
 import {
   clearTemporaryContent,
   getPresentationState,
   presentTemporarySong,
   updatePresentationState,
 } from '../presentation/presentation-state'
+import { putOnScreens } from '../presentation/putOnScreens'
 import type { TemporarySongContent } from '../presentation/types'
 
 /** The song on the screens, when it is this one and no presentation's. */

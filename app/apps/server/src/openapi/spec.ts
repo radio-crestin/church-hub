@@ -19,6 +19,7 @@ import {
   churchVideoPaths,
   cloudBackupPaths,
   conversionPaths,
+  countdownPaths,
   databasePaths,
   devicesPaths,
   feedbackPaths,
@@ -91,6 +92,7 @@ import {
   bibleSchemas,
   chordVersionSchemas,
   commonSchemas,
+  countdownSchemas,
   deviceSchemas,
   liveEventSchemas,
   musicSchemas,
@@ -220,6 +222,10 @@ export const openApiSpec = {
     },
     { name: 'Presentation', description: 'Presentation state control' },
     {
+      name: 'Countdown',
+      description: 'The countdown to the service on the screens',
+    },
+    {
       name: 'Music',
       description:
         "The music library, playlists and the audio player's status, for `music.use` (choosing the folders it reads needs `settings.edit`). The player itself is driven over the WebSocket (`/ws`, signed in with the session cookie or `?token=`): `music_play`, `music_pause`, `music_stop`, `music_next`, `music_previous`, `music_seek`, `music_volume`, `music_mute`, `music_play_file`, `music_play_index`, `music_loop`, `music_repeat_verses`, `music_start_at_zero_volume`, `music_settings` (`{ stopFadeSeconds?, zeroVolumeAfterStop?, syncSystemVolume? }`), `music_get_state` and the queue's `music_add_to_queue`, `music_remove_from_queue`, `music_clear_queue`, `music_queue_order`, each refused without `music.use` with a `command_refused` message (`{ command, permissions }`; a command no one may send is refused with no permissions, and `ping` is answered for anyone); `music_state` tells every page what plays, and `music_volume` (`{ volume }`) the volume as it moves.",
@@ -283,6 +289,7 @@ export const openApiSpec = {
     ...livestreamSourcePaths,
     ...livestreamObsPaths,
     ...settingsPaths,
+    ...countdownPaths,
     ...databasePaths,
     ...backupPaths,
     ...cloudBackupPaths,
@@ -362,6 +369,7 @@ export const openApiSpec = {
     securitySchemes,
     schemas: {
       ...commonSchemas,
+      ...countdownSchemas,
       ...deviceSchemas,
       ...songSchemas,
       ...songHistorySchemas,

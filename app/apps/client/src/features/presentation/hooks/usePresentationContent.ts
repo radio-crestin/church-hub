@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useChordVersions } from '~/features/chord-versions/hooks/useChordVersions'
 import { sameSlideChords } from '~/features/chord-versions/utils/sameSlideChords'
 import { withSlideChords } from '~/features/chord-versions/utils/withSlideChords'
+import type { ShownCountdown } from '~/features/countdown/types'
+import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
 import { useTemplatedScreen } from '~/features/slide-templates/hooks/useTemplatedScreen'
 import type { DeckShownSlide } from '~/features/slides-deck/types'
 import {
@@ -75,6 +77,8 @@ export interface ContentData {
   imageUrl?: string
   /** A presentation's looping background video (see `resolveScreenBackground`). */
   presentationBackground?: PresentationBackground | null
+  /** The countdown shown over it, or as the slide itself (CountdownOverlay). */
+  countdown?: ShownCountdown
   /** A Slides item's slide (DeckSlideRenderer). */
   deck?: DeckShownSlide
   /** A live link, shown as a full-screen QR code instead of the content. */
@@ -397,9 +401,14 @@ export function usePresentationContent({
         previewContent || presentationState?.isHidden
           ? null
           : presentationState?.temporaryContent?.presentationBackground
-      const shown = presentationBackground
-        ? { ...data, presentationBackground }
-        : data
+      const countdown = (previewContent ?? presentationState?.temporaryContent)
+        ?.countdown
+      const shown = {
+        ...data,
+        ...(presentationBackground && { presentationBackground }),
+        // The live link's QR code stands in for everything else.
+        ...(!data.shareQrUrl && isCountdownShown(countdown) && { countdown }),
+      }
       const slide = { type, data: shown, template: contentTemplateId }
       setMorphLines(sharesSlideLines(shownSlideRef.current, slide, screen))
       shownSlideRef.current = slide

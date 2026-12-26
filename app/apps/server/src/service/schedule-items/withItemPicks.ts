@@ -9,12 +9,13 @@ import type {
   VerseteItemConfig,
   VideoItemConfig,
 } from './types'
+import { isCountdownOn } from '../countdown/isCountdownOn'
 import type { ScheduleItem } from '../schedules/types'
 
 /**
  * Fills in what an item shows in the current run from its settings: a music
- * item's tracks, the video, the verses picked at random. Items without
- * settings come back as they are.
+ * item's tracks, the video, the verses picked at random; and whether it is
+ * left out. Items without settings come back as they are.
  */
 export function withItemPicks(item: ScheduleItem): ScheduleItem {
   const config = item.itemConfig
@@ -29,6 +30,8 @@ export function withItemPicks(item: ScheduleItem): ScheduleItem {
           pickVideo(config as VideoItemConfig),
         ),
       }
+    case 'countdown':
+      return { ...item, skipped: !isCountdownOn() }
     case 'verses':
       return {
         ...item,

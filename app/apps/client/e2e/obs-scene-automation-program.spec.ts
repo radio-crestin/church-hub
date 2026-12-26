@@ -1,5 +1,12 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import {
+  countdownConfig,
+  forgetCountdownSetting,
+  leaveSeconds,
+  turnCountdown,
+} from './helpers/countdown'
+
 /**
  * OBS scene automation across a program: song → scene item ("Solo") → song.
  * The scene item switches OBS to its own scene; the song after it must switch
@@ -168,6 +175,50 @@ test.describe('OBS scene automation in a program', () => {
       await request.delete(`/api/songs/${songA.id}`)
       await request.delete(`/api/songs/${songB.id}`)
       for (const scene of [camera, songScene, solo]) {
+        await request.delete(`/api/livestream/obs/scenes/${scene.id}`)
+      }
+      await resetSceneAutomation(request)
+    }
+  })
+
+  test('a countdown brings its scene and stopped, or at zero, OBS goes back', async ({
+    request,
+  }) => {
+    await deleteLeftoverE2EScenes(request)
+    const uniq = Date.now()
+    const camera = await createScene(request, `E2E Camera ${uniq}`)
+    const words = await createScene(request, `E2E Words ${uniq}`)
+    await request.put(`/api/livestream/obs/scenes/${words.id}`, {
+      data: { contentTypes: ['announcement'] },
+    })
+    await putSceneFirst(request, words.id)
+    try {
+      await turnCountdown(request, true)
+      await request.post('/api/presentation/stop')
+      await resetSceneAutomation(request)
+      await request.post(
+        `/api/livestream/obs/scene/${encodeURIComponent(camera.obsSceneName)}`,
+      )
+      const isOn = (scene: { obsSceneName: string }) =>
+        expect.poll(() => readCurrentScene(request)).toBe(scene.obsSceneName)
+      const show = () =>
+        request.post('/api/countdown', {
+          data: { config: countdownConfig({ atZero: 'clear' }) },
+        })
+
+      await isOn(camera)
+      await show()
+      await isOn(words)
+      await request.delete('/api/countdown')
+      await isOn(camera)
+      await show()
+      await isOn(words)
+      await leaveSeconds(request, 0.5)
+      await isOn(camera)
+    } finally {
+      await request.post('/api/presentation/stop')
+      await forgetCountdownSetting(request)
+      for (const scene of [camera, words]) {
         await request.delete(`/api/livestream/obs/scenes/${scene.id}`)
       }
       await resetSceneAutomation(request)

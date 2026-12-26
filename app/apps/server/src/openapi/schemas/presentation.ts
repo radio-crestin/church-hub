@@ -82,6 +82,12 @@ export const presentationSchemas = {
           "The looping video behind a presentation's step, from a video item set as the background of the steps after it",
         properties: { url: { type: 'string' } },
       },
+      countdown: {
+        allOf: [{ $ref: '#/components/schemas/ShownCountdown' }],
+        nullable: true,
+        description:
+          'The countdown over it, or, on an empty announcement, the slide itself',
+      },
     },
     oneOf: [
       {
