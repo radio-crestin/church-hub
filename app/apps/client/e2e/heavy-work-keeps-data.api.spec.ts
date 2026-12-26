@@ -242,3 +242,65 @@ test('a log file the disk is slow to write never holds the server', async () => 
   )
   expect(written).toEqual({ line: true, held: false })
 })
+
+/** Two slides, and a second connection that writes for as long as a test says. */
+const SLIDES = `
+  const { Database } = await import('bun:sqlite')
+  // First, as in the app: it and the slides import each other.
+  await load('websocket/index.ts')
+  const { getPresentationState, presentTemporaryAnnouncement, stopPresentation } = await load('service/presentation/presentation-state.ts')
+  const { dismissInterruptedSlide, getInterruptedSlide, keepInterruptedSlide } = await load('service/interrupted-slide/index.ts')
+  const other = new Database(process.env.DATABASE_PATH)
+  /** What the next start would find: the screens (1), and the slide kept beside them (2). */
+  const stored = () => Object.fromEntries(
+    other.query("SELECT id, json_extract(temporary_content, '$.data.content') AS slide FROM presentation_state").all().map(({ id, slide }) => [id, slide]))
+  const until = async (isTrue) => { while (!isTrue()) await Bun.sleep(5) }
+  /** Whether \`work\` went on at once: SQLite would wait 15 s for the other connection. */
+  const atOnce = (work) => { const start = performance.now(); work(); return performance.now() - start < 2000 }
+  presentTemporaryAnnouncement({ content: 'One' })
+  await until(() => stored()[1] === 'One')`
+
+test('the slide a crash left is kept, and let go, while a heavy job writes', async () => {
+  const seen = await runOnServerCode(`${SLIDES}
+    other.run('BEGIN IMMEDIATE')
+    // As the server starts, with the screens already read from the database.
+    getPresentationState()
+    const kept = atOnce(() => { keepInterruptedSlide(); stopPresentation() })
+    const offered = getInterruptedSlide()?.content.data.content
+    await Bun.sleep(300)
+    const crashedThen = stored()
+    other.run('COMMIT')
+    await until(() => stored()[1] === null)
+    const crashedLater = stored()
+
+    other.run('BEGIN IMMEDIATE')
+    const letGo = atOnce(() => { presentTemporaryAnnouncement({ content: 'Two' }); dismissInterruptedSlide() })
+    const stillOffered = getInterruptedSlide()
+    await Bun.sleep(300)
+    other.run('COMMIT')
+    await until(() => stored()[1] === 'Two')
+    answer({ kept, offered, crashedThen, crashedLater, letGo, stillOffered, after: stored() })`)
+  expect(seen).toEqual({
+    kept: true,
+    offered: 'One',
+    // Never both, nor none: whenever it stops again, the slide is offered.
+    crashedThen: { 1: 'One' },
+    crashedLater: { 1: null, 2: 'One' },
+    letGo: true,
+    stillOffered: null,
+    after: { 1: 'Two' },
+  })
+})
+
+test('a slide changed while another database takes its place is saved in it', async () => {
+  const seen = await runOnServerCode(`${SLIDES}
+    const { closeDatabase } = await load('db/index.ts')
+    closeDatabase()
+    presentTemporaryAnnouncement({ content: 'Two' })
+    await Bun.sleep(300)
+    const meanwhile = stored()
+    await initializeDatabase()
+    await until(() => stored()[1] === 'Two')
+    answer({ meanwhile, after: stored() })`)
+  expect(seen).toEqual({ meanwhile: { 1: 'One' }, after: { 1: 'Two' } })
+})

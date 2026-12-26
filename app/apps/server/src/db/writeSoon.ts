@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import { getRawDatabase } from './connection'
+import { getRawDatabase, isDatabaseOpen } from './connection'
+import { saveInTurn } from './writeTurns'
 import { createLogger } from '../utils/logger'
 
 const logger = createLogger('db')
@@ -8,7 +9,7 @@ const logger = createLogger('db')
 /** How long a write waits, so quick changes of one row are one save. */
 const SAVE_AFTER_MS = 30
 
-/** How soon the writes try again, once the database was busy. */
+/** How soon the writes try again, once the database was busy or closed. */
 const TRY_AGAIN_MS = 60
 
 interface WaitingWrite {
@@ -21,12 +22,12 @@ let timer: ReturnType<typeof setTimeout> | null = null
 
 /**
  * Saves something nobody waits for (the slide on the projector, a count, a
- * last use) a moment later. Unlike any other write of the server's, it never
- * waits for the database: while another connection writes (a heavy job), it
- * tries again. A second write with the same `key` takes the first one's
- * place. It counts as made by whoever asked for it (actingUser). Pages that
- * show what it saves read it again only at `onSaved`: before, they would
- * read the old one.
+ * last use) a moment later, or right after the piece a heavy job writes then
+ * (writeTurns). Unlike any other write of the server's, it never waits for
+ * the database: should another connection write all the same, it tries again.
+ * A second write with the same `key` takes the first one's place. It counts
+ * as made by whoever asked for it (actingUser). Pages that show what it saves
+ * read it again only at `onSaved`: before, they would read the old one.
  */
 export function writeSoon(
   key: string,
@@ -35,7 +36,7 @@ export function writeSoon(
 ): void {
   const asCaller = AsyncLocalStorage.snapshot()
   waiting.set(key, { write: () => asCaller(write), onSaved })
-  timer ??= setTimeout(saveWaiting, SAVE_AFTER_MS)
+  timer ??= setTimeout(saveInOurTurn, SAVE_AFTER_MS)
 }
 
 /** Saves what still waits, now: the database is about to close. */
@@ -57,23 +58,37 @@ function tell(saved: WaitingWrite[]): void {
   for (const { onSaved } of saved) onSaved?.()
 }
 
+function saveInOurTurn(): void {
+  void saveInTurn(saveWaiting)
+}
+
 function saveWaiting(): void {
   timer = null
+  // Saved meanwhile (saveWaitingWrites).
+  if (waiting.size === 0) return
+  let saved: WaitingWrite[] = []
+  try {
+    saved = withoutWaiting(saveAll)
+  } catch (error) {
+    const isFreeSoon = isBusy(error) || !isDatabaseOpen()
+    if (!isFreeSoon) logger.error(`Could not save, tried again: ${error}`)
+    timer = setTimeout(saveInOurTurn, isFreeSoon ? TRY_AGAIN_MS : 5000)
+  }
+  tell(saved)
+}
+
+/** While `save` runs, a busy database is an error at once, never a wait. */
+function withoutWaiting<T>(save: () => T): T {
   const db = getRawDatabase()
   const { timeout } = db.query('PRAGMA busy_timeout').get() as {
     timeout: number
   }
-  let saved: WaitingWrite[] = []
   db.run('PRAGMA busy_timeout = 0')
   try {
-    saved = saveAll()
-  } catch (error) {
-    if (!isBusy(error)) logger.error(`Could not save, tried again: ${error}`)
-    timer = setTimeout(saveWaiting, isBusy(error) ? TRY_AGAIN_MS : 5000)
+    return save()
   } finally {
     db.run(`PRAGMA busy_timeout = ${timeout}`)
   }
-  tell(saved)
 }
 
 /** One write that can't be saved never keeps the others from it. */

@@ -1,10 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
-
-import { getDatabase } from '../../../db'
-import { presentationState } from '../../../db/schema'
-import { writeSoon } from '../../../db/writeSoon'
-
-export type PresentationRow = Omit<typeof presentationState.$inferSelect, 'id'>
+import { type PresentationRow, readStoredRow, storeRow } from './storedRow'
 
 const NOTHING_PRESENTED: PresentationRow = {
   isPresenting: false,
@@ -24,14 +18,7 @@ let row: PresentationRow | null | undefined
  * for the next start: a slide changes at once, whatever else is writing.
  */
 export function readPresentationRow(): PresentationRow | null {
-  if (row === undefined) {
-    row =
-      getDatabase()
-        .select()
-        .from(presentationState)
-        .where(eq(presentationState.id, 1))
-        .get() ?? null
-  }
+  if (row === undefined) row = readStoredRow(1)
   return row
 }
 
@@ -43,21 +30,5 @@ export function changePresentationRow(change: Partial<PresentationRow>): void {
 
 /** Saves what the screens show: also after another database took its place. */
 export function savePresentationRow(): void {
-  if (!row) return
-  const saved = {
-    ...row,
-    // A slide deleted meanwhile is none (the row points at song_slides).
-    currentSongSlideId: existingSlide(row.currentSongSlideId),
-    lastSongSlideId: existingSlide(row.lastSongSlideId),
-  }
-  writeSoon('presentation-state', () => {
-    getDatabase()
-      .insert(presentationState)
-      .values({ ...saved, id: 1 })
-      .onConflictDoUpdate({ target: presentationState.id, set: saved })
-      .run()
-  })
+  if (row) storeRow(1, row)
 }
-
-const existingSlide = (id: number | null) =>
-  sql<number>`(SELECT id FROM song_slides WHERE id = ${id})`

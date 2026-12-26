@@ -13,6 +13,7 @@ import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
 import { withHeavyJobsPaused } from '../heavy-work/runHeavyJob'
+import { saveInterruptedSlide } from '../interrupted-slide/interruptedRow'
 import { forgetSceneAutomationState } from '../livestream/obs/scene-automation'
 import { savePresentationRow } from '../presentation/state/presentationRow'
 import { forgetCheckedSources } from '../song-sources/updates/forgetCheckedSources'
@@ -192,8 +193,10 @@ async function replaceDatabase(
     try {
       await moveFile(incomingPath, destPath)
       await initializeDatabase()
-      // The projector goes on with what it shows.
+      // The projector goes on with what it shows, and a slide that waits to
+      // be put back goes on waiting.
       savePresentationRow()
+      saveInterruptedSlide()
       forgetSceneAutomationState()
     } catch (error) {
       logger.error(

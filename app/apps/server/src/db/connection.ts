@@ -263,6 +263,11 @@ export function getDatabase(): BunSQLiteDatabase<typeof schema> {
   return db
 }
 
+/** Whether there is a database now: none while another one takes its place. */
+export function isDatabaseOpen(): boolean {
+  return sqlite !== null
+}
+
 /**
  * Returns the raw SQLite database connection
  * Used for FTS operations that cannot be expressed via Drizzle

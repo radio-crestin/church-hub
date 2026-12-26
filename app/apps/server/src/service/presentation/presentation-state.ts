@@ -6,9 +6,9 @@ import { secondaryVerseFields } from './secondaryVerseFields'
 import { getShareQr } from './shareQr'
 import {
   changePresentationRow,
-  type PresentationRow,
   readPresentationRow,
 } from './state/presentationRow'
+import type { PresentationRow } from './state/storedRow'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
 import { stepTopicVerse } from './stepTopicVerse'
 import type {

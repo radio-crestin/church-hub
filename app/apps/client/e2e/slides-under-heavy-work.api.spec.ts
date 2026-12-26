@@ -403,3 +403,73 @@ test('dozens of searches and pages asked for in one moment hold no slide', async
     return operator.stop()
   })
 })
+
+test('a crash under every heavy job offers the slide that was on the screens; a close offers none', async () => {
+  const showSlide = async (slideIndex: number) =>
+    (
+      await answerOf<{ updatedAt: number }>(
+        await api.post('/api/presentation/temporary-song', {
+          data: { songId: shownSong, slideIndex },
+        }),
+      )
+    ).updatedAt
+  const savedRow = (id: 1 | 2) =>
+    readRow<{ content: string | null; updatedAt: number } | undefined>(
+      server.databasePath,
+      'SELECT temporary_content AS content, updated_at AS updatedAt FROM presentation_state WHERE id = ?',
+      id,
+    )
+  const offer = async () =>
+    answerOf<{ shownAt: number } | null>(
+      await api.get('/api/presentation/interrupted'),
+    )
+  /**
+   * Slides change while every job works, each once the one before is saved;
+   * the last is on the screens for no time at all when `end` ends the server.
+   * Answers when the last two came, and how long each took to be saved.
+   */
+  async function endAmidJobs(round: string, end: () => Promise<void>) {
+    for (const job of jobs) await job.prepare?.(`${round} ${nameOf(job)}`)
+    // Cut off with the server, most of them.
+    const ends = Promise.allSettled(
+      jobs.map((job) => job.run(`${round} ${nameOf(job)}`)),
+    )
+    const savedAfter: number[] = []
+    let shownAt = 0
+    for (let slide = 0; slide < 30; slide++) {
+      shownAt = await showSlide(slide % 3)
+      while (savedRow(1)?.updatedAt !== shownAt) {
+        expect(Date.now() - shownAt, 'a slide not saved').toBeLessThan(15_000)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      }
+      savedAfter.push(Date.now() - shownAt)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    expect(await runningJobs(api), 'the jobs are at work').not.toEqual([])
+    const last = await showSlide(0)
+    await end()
+    await ends
+    // biome-ignore lint/suspicious/noConsole: the measured times, in the run's log
+    console.log(
+      `${round}: slides saved after ${middle(savedAfter)} ms (at worst ${worst(savedAfter)})`,
+    )
+    return { shownAt, last }
+  }
+
+  await test.step('a crash', async () => {
+    const { shownAt, last } = await endAmidJobs('Crash', () => server.crash())
+    await server.start(env())
+    expect([shownAt, last]).toContain((await offer())?.shownAt)
+    // The screens' own row is empty, and the slide is in the one beside it.
+    await expect.poll(() => savedRow(1)?.content).toBeNull()
+    expect([shownAt, last]).toContain(savedRow(2)?.updatedAt)
+  })
+
+  await test.step('a close', async () => {
+    await endAmidJobs('Close', () => server.stop())
+    expect(savedRow(1)?.content).toBeNull()
+    expect(savedRow(2)).toBeUndefined()
+    await server.start(env())
+    expect(await offer()).toBeNull()
+  })
+})
