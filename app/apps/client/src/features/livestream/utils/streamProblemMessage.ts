@@ -7,7 +7,7 @@ export function streamProblemMessage(
   { device, reason, name, usedBy }: StreamProblem,
   t: TFunction<'livestream'>,
 ): string {
-  if (usedBy === 'OBS') return t(`problem.${device}.usedByObs`, { name })
+  if (usedBy === 'OBS') return t('problem.camera.usedByObs', { name })
   if (reason === 'missing' && !name) return t(`problem.${device}.chosenMissing`)
   return t(`problem.${device}.${reason}`, { name })
 }
