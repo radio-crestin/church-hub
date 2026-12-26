@@ -1,15 +1,23 @@
-import type { Download } from './pickDownloads'
+import type { Download, Platform } from './pickDownloads'
 import { RELEASES_URL } from '../site'
 
-const RELEASE_DOWNLOADS = `${RELEASES_URL}/download/`
+const EXTENSIONS: Record<Platform, string> = {
+  'macos-arm64': 'dmg',
+  'macos-x64': 'dmg',
+  'windows-x64': 'exe',
+  'windows-arm64': 'exe',
+  'linux-x64': 'AppImage',
+}
 
 /**
- * Where an installer's link points: its file among this repository's
- * release downloads (`<tag>/<file>`, kept as one encoded path), else the
- * releases page.
+ * Where a system's installer downloads from: its file on the hub, or, while
+ * the page knows no version, the hub's fixed address for the newest one.
  */
-export function installerHref(installer: Download | undefined): string {
-  const url = installer?.url ?? ''
-  if (!url.startsWith(RELEASE_DOWNLOADS)) return RELEASES_URL
-  return RELEASE_DOWNLOADS + encodeURI(url.slice(RELEASE_DOWNLOADS.length))
+export function installerHref(
+  platform: Platform,
+  installer: Download | undefined,
+): string {
+  const file =
+    installer?.file ?? `latest/church-hub-${platform}.${EXTENSIONS[platform]}`
+  return `${RELEASES_URL}/${encodeURI(file)}`
 }

@@ -1,9 +1,8 @@
 /**
- * The installers the landing page offers, picked from GitHub's releases.
- * Runs at build time (baked into the page) and in the browser (refreshed
- * from the API), so it is plain data in, plain data out.
+ * The installers the landing page offers, picked from the hub's releases.
+ * Runs at build time (baked into the page) and in the browser (asked
+ * again), so it is plain data in, plain data out.
  */
-
 export const PLATFORMS = [
   'macos-arm64',
   'macos-x64',
@@ -13,97 +12,87 @@ export const PLATFORMS = [
 ] as const
 export type Platform = (typeof PLATFORMS)[number]
 
-/** Listed only when a release has one: no build makes it yet. */
-export const OPTIONAL_PLATFORMS: readonly Platform[] = ['windows-arm64']
+/** The hub's list of the app's versions (`/cdn/releases/index.json`). */
+export interface HubReleases {
+  /** The tag of the version offered to everyone. */
+  latest: string | null
+  /** Newest first. */
+  releases: HubRelease[]
+}
 
-/** The fields of GitHub's release JSON the page uses. */
-export interface GitHubRelease {
-  tag_name: string
-  draft: boolean
+interface HubRelease {
+  /** `v0.1.119` */
+  tag: string
   prerelease: boolean
-  published_at: string | null
-  html_url: string
-  assets: { name: string; browser_download_url: string; size?: number }[]
+  publishedAt: string
+  /** The files the hub keeps: none for an older version. */
+  files: { name: string; size: number }[]
 }
 
 export interface Download {
-  url: string
+  /** Under RELEASES_URL: `v0.1.102/church-hub-macos-arm64-v-0.1.102.dmg` */
+  file: string
   version: string
   publishedAt: string
-  /** In bytes, when GitHub says. */
-  size?: number
+  /** In bytes. */
+  size: number
   /** From a pre-release: the page says it is a test version. */
   prerelease: boolean
 }
 
 export interface Downloads {
   /** The newest stable release: its version and date head the page. */
-  latest?: { version: string; publishedAt: string; url: string }
+  latest?: { version: string; publishedAt: string }
   byPlatform: Partial<Record<Platform, Download>>
 }
 
-/** Version tags only: not the media or PR-build pre-releases. */
-const VERSION_TAG = /^v(\d+\.\d+\.\d+)$/
-
-/** `church-hub-macos-arm64-v-0.1.102.dmg`: assets are named by version. */
-function assetFor(release: GitHubRelease, platform: Platform) {
-  return release.assets.find((asset) =>
-    asset.name.startsWith(`church-hub-${platform}-v-`),
+/** `church-hub-macos-arm64-v-0.1.102.dmg`: files are named by version. */
+function installerOf(release: HubRelease, platform: Platform) {
+  return release.files.find((file) =>
+    file.name.startsWith(`church-hub-${platform}-v-`),
   )
 }
 
-function published(releases: GitHubRelease[]) {
-  return releases.filter(
-    (release) =>
-      !release.draft &&
-      release.published_at &&
-      VERSION_TAG.test(release.tag_name),
-  )
-}
-
-/** Newest first; a stable release before any pre-release. */
-function byPreference(releases: GitHubRelease[]) {
-  const newest = [...releases].sort((a, b) =>
-    (b.published_at ?? '').localeCompare(a.published_at ?? ''),
-  )
+/** The version offered to everyone, the ones before it, then any pre-release. */
+function byPreference({ latest, releases }: HubReleases) {
+  const newest = releases.findIndex(({ tag }) => tag === latest)
   return [
-    ...newest.filter((release) => !release.prerelease),
-    ...newest.filter((release) => release.prerelease),
+    ...(newest === -1 ? [] : releases.slice(newest)).filter(
+      (release) => !release.prerelease,
+    ),
+    ...releases.filter((release) => release.prerelease),
   ]
 }
 
-function versionOf(release: GitHubRelease) {
-  return release.tag_name.replace(VERSION_TAG, '$1')
-}
+const versionOf = (release: HubRelease) => release.tag.replace(/^v/, '')
 
 /**
- * Each platform's installer from the newest stable release that has one,
- * else from the newest pre-release that has one (Linux builds skipped some
- * stable releases).
+ * Each platform's installer from the version offered to everyone, else from
+ * the newest one before it that has one, else from the newest pre-release
+ * that has one (Linux builds skipped some stable releases).
  */
-export function pickDownloads(releases: GitHubRelease[]): Downloads {
-  const candidates = byPreference(published(releases))
-  const latestStable = candidates.find((release) => !release.prerelease)
+export function pickDownloads(hub: HubReleases): Downloads {
+  const candidates = byPreference(hub)
+  const latest = hub.releases.find(({ tag }) => tag === hub.latest)
   const byPlatform: Downloads['byPlatform'] = {}
   for (const platform of PLATFORMS) {
     for (const release of candidates) {
-      const asset = assetFor(release, platform)
-      if (!asset) continue
+      const file = installerOf(release, platform)
+      if (!file) continue
       byPlatform[platform] = {
-        url: asset.browser_download_url,
+        file: `${release.tag}/${file.name}`,
         version: versionOf(release),
-        size: asset.size,
-        publishedAt: release.published_at ?? '',
+        size: file.size,
+        publishedAt: release.publishedAt,
         prerelease: release.prerelease,
       }
       break
     }
   }
   return {
-    latest: latestStable && {
-      version: versionOf(latestStable),
-      publishedAt: latestStable.published_at ?? '',
-      url: latestStable.html_url,
+    latest: latest && {
+      version: versionOf(latest),
+      publishedAt: latest.publishedAt,
     },
     byPlatform,
   }

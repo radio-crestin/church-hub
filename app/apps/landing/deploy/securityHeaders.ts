@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto'
 
+import { SITE_URL } from '../src/site'
+
 /**
  * The landing page's security headers, for one of its pages: a CSP that
  * allows the page's inline scripts by their sha256 hashes only. nginx sends
  * them (writeSecurityHeaders.ts), and so does the e2e suite's landing server
  * (e2e/helpers/landing-page.ts), so the specs run under production's policy.
- * connect-src api.github.com: the download buttons ask GitHub for the
- * newest release (src/client/downloads.ts) and the GitHub buttons for the
- * star count (src/client/stars.ts). The inline scripts are the language
+ * connect-src: the download buttons ask the hub for the newest release
+ * (src/client/downloads.ts), the GitHub buttons api.github.com for the star
+ * count (src/client/stars.ts). The inline scripts are the language
  * redirect and the theme (src/pages/languageScript.ts, themeScript.ts).
  */
 export function securityHeaders(pageHtml: string): Record<string, string> {
@@ -33,7 +35,7 @@ export function securityHeaders(pageHtml: string): Record<string, string> {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self' https://api.github.com",
+    `connect-src 'self' ${SITE_URL} https://api.github.com`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'none'",

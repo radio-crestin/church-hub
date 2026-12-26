@@ -1,13 +1,7 @@
 import { LanguageSwitch } from './LanguageSwitch'
 import { usePage } from './PageContext'
 import { AppMark } from '../../../client/src/ui/brand/AppMark'
-import {
-  GITHUB_URL,
-  ISSUES_URL,
-  PRIVACY_URL,
-  RELEASES_URL,
-  SIGN_IN_URL,
-} from '../site'
+import { GITHUB_URL, ISSUES_URL, PRIVACY_URL, SIGN_IN_URL } from '../site'
 
 function LinkColumn({
   title,
@@ -65,7 +59,6 @@ export function SiteFooter() {
             title={footer.resources}
             links={[
               [GITHUB_URL, footer.github],
-              [RELEASES_URL, footer.releases],
               [ISSUES_URL, footer.issues],
               [PRIVACY_URL, footer.privacy],
             ]}
