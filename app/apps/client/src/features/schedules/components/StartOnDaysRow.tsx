@@ -22,24 +22,43 @@ export function StartOnDaysRow({ value, onChange }: StartOnDaysRowProps) {
   const [draft, setDraft] = useState(value ?? SUNDAY_MORNING)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+  /** What was picked here and is not on its way to be saved yet. */
+  const unsaved = useRef<StartOnDays | null>(null)
 
+  // Picking goes on while an earlier save answers: that answer is older.
   useEffect(() => {
-    if (value) setDraft(value)
+    if (value && !unsaved.current) setDraft(value)
   }, [value])
 
-  useEffect(() => {
-    if (!value || !draft.from || draft === value) return
-    const timer = setTimeout(() => onChangeRef.current(draft), SAVE_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [draft, value])
+  const save = () => {
+    const picked = unsaved.current
+    unsaved.current = null
+    if (picked?.from) onChangeRef.current(picked)
+  }
+  const saveRef = useRef(save)
+  saveRef.current = save
 
-  const toggle = (day: number) =>
-    setDraft(({ days, from }) => {
-      const others = days.filter((other) => other !== day)
-      if (others.length === days.length) return { days: [...days, day], from }
+  useEffect(() => {
+    if (draft !== unsaved.current) return
+    const timer = setTimeout(() => saveRef.current(), SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [draft])
+
+  // Closed before it settled: saved all the same.
+  useEffect(() => () => saveRef.current(), [])
+
+  const pick = (next: StartOnDays) => {
+    unsaved.current = next
+    setDraft(next)
+  }
+
+  const toggle = (day: number) => {
+    const others = draft.days.filter((other) => other !== day)
+    if (others.length === draft.days.length) {
+      pick({ ...draft, days: [...others, day] })
       // The last day stays: the switch is what turns it off.
-      return { days: others.length ? others : days, from }
-    })
+    } else if (others.length) pick({ ...draft, days: others })
+  }
 
   return (
     <div>
@@ -47,7 +66,10 @@ export function StartOnDaysRow({ value, onChange }: StartOnDaysRowProps) {
         label={t('automation.startOnDays')}
         description={t('automation.startOnDaysDescription')}
         checked={value !== null}
-        onCheckedChange={(on) => onChange(on ? SUNDAY_MORNING : null)}
+        onCheckedChange={(on) => {
+          unsaved.current = null
+          onChange(on ? SUNDAY_MORNING : null)
+        }}
         testId="automation-start-on-days"
       />
       {value && (
@@ -82,7 +104,7 @@ export function StartOnDaysRow({ value, onChange }: StartOnDaysRowProps) {
             {t('automation.startFrom')}
             <TimeField
               value={draft.from}
-              onChange={(from) => setDraft(({ days }) => ({ days, from }))}
+              onChange={(from) => pick({ ...draft, from })}
               testId="automation-start-from"
               className="!w-20 text-right"
             />

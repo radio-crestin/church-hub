@@ -5,6 +5,8 @@ import { msLeft, secondsLeft } from '../utils/secondsLeft'
 
 /** Past the turn of the second, for a timer that fires a moment early. */
 const PAST_TURN_MS = 5
+/** At 00:00 it still looks: this device's clock may only now be corrected. */
+const LOOK_AGAIN_MS = 1000
 
 /**
  * The seconds left of a countdown, drawn again at each turn of its own
@@ -19,13 +21,12 @@ export function useSecondsLeft(countdown: ShownCountdown): number {
     let timer: ReturnType<typeof setTimeout>
     const waitForTurn = () => {
       const left = msLeft(countdown)
-      if (left === 0) return
       timer = setTimeout(
         () => {
           redraw()
           waitForTurn()
         },
-        (left % 1000) + PAST_TURN_MS,
+        left === 0 ? LOOK_AGAIN_MS : (left % 1000) + PAST_TURN_MS,
       )
     }
     waitForTurn()

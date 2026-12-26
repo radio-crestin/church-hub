@@ -984,6 +984,7 @@ export function SchedulePresenter({
       available: showAutomationSection,
       render: () => (
         <ScheduleAutomationSection
+          key={schedule.id}
           schedule={schedule}
           items={items}
           onClose={() => setAutomationOpen(false)}
