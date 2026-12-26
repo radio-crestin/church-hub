@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
+import { useSilentMix } from '../hooks/useSilentMix'
 import type { MonitorStats } from '../types'
 
 /** The codes with a text of their own under `monitor.player.*`; any other reads as "the stream stopped". */
@@ -19,6 +20,8 @@ const CODES = new Set([
   'noMix',
   'notOnUsb',
   'noAudioDevice',
+  'channelNotOnCard',
+  'cardNotOpened',
   'audioProcess',
   'usbLost',
   'released',
@@ -31,8 +34,8 @@ const codeKey = (code: string) =>
 /**
  * The top of Monitor audio, like a console's phones section: what this
  * device hears, its level and clip light, the volume, the delay, and Stop;
- * "Reconnecting…" while the stream comes back, and a button to resume what
- * the device paused. Only this re-renders with the stats, twice a second.
+ * "Reconnecting…" while the stream comes back, a button to resume what the
+ * browser or the device holds back, and a word when the mix is silent. Only this re-renders with the stats, twice a second.
  */
 export function MonitorNowPlaying({
   player,
@@ -43,6 +46,7 @@ export function MonitorNowPlaying({
   const { state, suspended, volume, subscribeStats } = player
   const [stats, setStats] = useState<MonitorStats | null>(null)
   useEffect(() => subscribeStats(setStats), [subscribeStats])
+  const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
   return (
     <section
@@ -54,7 +58,9 @@ export function MonitorNowPlaying({
         <div className="min-w-0 flex-1" aria-live="polite">
           {playing ? (
             <>
-              <p className="text-xs text-fg-hint">{t('monitor.listening')}</p>
+              <p className="text-xs text-fg-hint">
+                {t(suspended ? 'monitor.paused' : 'monitor.listening')}
+              </p>
               <p
                 className="truncate text-base font-semibold text-fg"
                 data-testid="monitor-now-label"
@@ -116,7 +122,16 @@ export function MonitorNowPlaying({
           </button>
         </div>
       )}
-      {playing && (
+      {playing && silent && !suspended && (
+        <p
+          role="status"
+          data-testid="monitor-silent"
+          className="text-sm text-warning"
+        >
+          {t('monitor.silent')}
+        </p>
+      )}
+      {playing && !suspended && (
         <>
           <MonitorLevel
             peakDb={stats?.peakDb ?? Array(playing.channels).fill(-90)}
@@ -149,6 +164,9 @@ export function MonitorNowPlaying({
               ? `${t('monitor.delay', { ms: stats.delayMs })} · ${t('monitor.dropouts', { count: stats.dropouts })}`
               : t('monitor.connecting')}
           </p>
+          {!silent && (
+            <p className="text-xs text-fg-hint">{t('monitor.nothingHeard')}</p>
+          )}
         </>
       )}
     </section>

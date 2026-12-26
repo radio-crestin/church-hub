@@ -4,12 +4,14 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useIsPhone } from '~/hooks/useIsPhone'
-import { usePermissions } from '~/provider/permissions-provider'
-import { BackButton } from '~/ui/button'
+import { BackButton, Button } from '~/ui/button'
 import { PageHeader } from '~/ui/page'
+import { MonitorMixerLine } from './MonitorMixerLine'
 import { MonitorMixRow } from './MonitorMixRow'
+import { MonitorNoMixer } from './MonitorNoMixer'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { planText } from '../../utils/planText'
 import { useMonitorMixes } from '../hooks/useMonitorMixes'
@@ -22,19 +24,22 @@ const usbText = (channels: number[]) =>
     ? `${channels[0]}-${channels[1]}`
     : channels.join(', ')
 
+const NOTICE =
+  'rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-body'
+
 /**
  * Monitor audio (`/mixing/monitor`): a mix from the console heard live on
  * this phone or computer, in headphones. The solo first (what the console
  * solos, through its solo loop), then Main L/R and the buses; a mix not on
- * USB can be routed there by whoever may change the console.
+ * USB can be routed there by whoever may change the console. With no mixer
+ * connected, it finds one (MonitorNoMixer).
  */
 export function MonitorAudioPage() {
   const { t } = useTranslation('mixing')
   const isPhone = useIsPhone()
   const navigate = useNavigate()
-  const { hasPermission } = usePermissions()
-  const canControl = hasPermission('mixing.control')
-  const { data, error } = useMonitorMixes()
+  const { status, canControl, canSetup } = useMixingConsole()
+  const { data, error, isFetching, refetch } = useMonitorMixes()
   const player = useMonitorPlayer()
   const routing = useMonitorRouting(data?.consoleId, data?.mixes)
 
@@ -43,7 +48,12 @@ export function MonitorAudioPage() {
   }, [t])
 
   const listening = player.listening
-  const refused = error instanceof MixingRequestError && error.status === 403
+  const errorStatus =
+    error instanceof MixingRequestError ? error.status : undefined
+  // 409: the server has no mixer chosen. While it is read again, the answer may be the one from before a connect.
+  const noMixer =
+    status?.state === 'disconnected' || (errorStatus === 409 && !isFetching)
+  const mixer = noMixer ? null : status?.console
   const listenersOf = (mixKey: string) =>
     data?.streams.find((s) => s.mixKey === mixKey)?.listeners ?? 0
   const toggle = (mixKey: string) =>
@@ -123,16 +133,32 @@ export function MonitorAudioPage() {
 
         <MonitorNowPlaying player={player} />
 
-        {(error || (data && !data.mixes)) && (
-          <p
-            role="alert"
-            className="rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-body"
-          >
-            {t(refused ? 'monitor.player.refused' : 'monitor.connectFirst')}
+        {errorStatus === 403 ? (
+          <p role="alert" className={NOTICE}>
+            {t('monitor.player.refused')}
+          </p>
+        ) : noMixer ? (
+          <MonitorNoMixer canSetup={canSetup} />
+        ) : error && errorStatus !== 409 ? (
+          <div role="alert" className={`${NOTICE} flex items-center gap-3`}>
+            <p className="min-w-0 flex-1">{t('monitor.unreachable')}</p>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+              {t('monitor.retry')}
+            </Button>
+          </div>
+        ) : (
+          mixer && <MonitorMixerLine console={mixer} canSetup={canSetup} />
+        )}
+
+        {mixer && status?.state !== 'connected' && (
+          <p role="status" className={NOTICE}>
+            {status?.state === 'connecting'
+              ? t('empty.connecting')
+              : `${t('empty.notAnsweringTitle')}. ${t('empty.notAnsweringHint')}`}
           </p>
         )}
 
-        {data?.mixes && (
+        {!noMixer && data?.mixes && (
           <section className="rounded-xl border border-line bg-panel px-3">
             <h2 className="sr-only">{t('monitor.mixes')}</h2>
             <ul className="divide-y divide-line">
