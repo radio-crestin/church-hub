@@ -6,6 +6,7 @@
 //! PipeWire and PulseAudio serve through their ALSA plug-ins.
 
 use crate::null::{NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
+use crate::practice::PRACTICE_DEVICE_ID;
 use cpal::traits::{DeviceTrait, HostTrait};
 use serde::Serialize;
 use std::sync::{Mutex, MutexGuard};
@@ -120,11 +121,11 @@ pub fn listed_name(id: &str) -> Option<String> {
     Some(device.name.clone())
 }
 
-/// One device from the listing, by id (else by name: some systems change ids across replugs). One that is no hardware
-/// is found without a listing.
+/// One device from the listing, by id (else by name: some systems change ids across replugs). For one that is no
+/// hardware the drivers aren't asked; the practice card is in no listing.
 pub fn find_device_info(id: &str) -> Option<DeviceInfo> {
-    if let Some(device) = made_up().into_iter().find(|d| d.id == id) {
-        return Some(device);
+    if id == NULL_DEVICE_ID || id == PRACTICE_DEVICE_ID || crate::test_cards::find(id).is_some() {
+        return made_up().into_iter().find(|d| d.id == id);
     }
     let devices = list_devices(false);
     devices
