@@ -15,12 +15,14 @@ its page.
   groups, up to 4 effects buses and a master. The master always ends with a −1 dBTP true-peak limiter, and its
   loudness is measured (EBU R128) against a target (−16 LUFS by default). It runs in 10 ms blocks on a thread of its
   own. The inserts are Church Hub's Host FX effects ([CH-295](../app/apps/server/src/service/mixing/README.md#host-fx-hostfx-ch-295)).
+- **Several sound cards.** Channels may take inputs from other cards of this computer too (a USB microphone, line in):
+  [Several sound cards](#several-sound-cards).
 - **Following the console.** A channel set to *follow the console* is on the air only while the console has it open:
   its on switch, its DCAs and mute groups. Church Hub reads the routing once, then follows the console's own events, so
   there is no polling timer. *Always on* and *always off* ignore the console.
 - **Profiles.** Named sets of channels on or off and insert values ("Sermon", "Worship"). They are chosen by the OBS
-  scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection listens on a tap of its own and
-  compares each microphone with its own quiet level.
+  scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection hears the inputs as the mix does,
+  on a thread of its own, and compares each microphone with its own quiet level.
 - **Output.** The mix leaves by one feed on `127.0.0.1`. The backup, made from one or two USB inputs so it doesn't
   depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late: the mix
   waits 40 to 50 ms for its blocks, and 10 ms more each time a minute has ten late ones, up to 100 ms. Either:
@@ -40,6 +42,34 @@ its page.
 - **Offline.** A multitrack recording can be played into the live mix in place of some channels (`broadcast_play`), or
   rendered through the mix faster than real time (`broadcast_render`). A render reports the loudness per part, the
   speech-to-pause ratio, the tone, every insert's meters and the detection's decisions.
+
+## Several sound cards
+
+Every sound card runs on a clock of its own: two that both say 48 kHz drift apart by up to a few hundred millionths,
+which is a dropped or repeated piece of sound every few seconds if nothing is done.
+
+- **The mix's own card** (card 0, the console's) paces the mix, exactly as when it is the only one. If it goes, the mix
+  stops and is recovered as before. The console's state, the backup's inputs and a recording played or rendered through
+  the mix are about this card's inputs only: a channel on another card that follows the console is always open, plays on
+  live during a playback, and is silent in a render.
+- **The others** (up to 7) are brought to its clock (`audio_io::ClockedTap`). Both cards' callbacks note when their
+  blocks came, and a line through those times (`clock.rs`) says which of a card's frames came with which of the mix's;
+  a windowed-sinc resampler (`resampler.rs`) reads there, so 44.1 and 16 kHz cards fit in as well. The stretch follows
+  the clocks, not how full a buffer is, so the pitch doesn't waver.
+- **Their delay.** A card's sound waits for its longest block, plus 4 ms or more by how uneven its blocks come, and
+  5 ms more each time one still comes too late (at most 60, until the card opens again). Its channels are that much
+  behind the console's, 10-25 ms as a rule (`latencyMs` in the status says how much); a channel's own delay lines the
+  others up where it matters, as when two microphones hear the same voice.
+- **One that is late, unplugged or taken** never holds up the mix: its channels fade out in 5 ms and it is tried again
+  every 3 s, then fades back in. Each change is in the mix's events and `broadcast.state {cards}`.
+- **ASIO.** Its drivers run one card at a time, so an ASIO card can't join a mix that runs on another ASIO card: it is
+  shown as lost with that reason.
+- **Changing cards** keeps the others playing: a new graph hears the last blocks before it takes over, so its delays and
+  lookaheads are already full.
+
+In the code: `cards/` opens and watches them, `layout.rs` says which columns of a mixed block are whose inputs, and
+`run/inputs.rs` puts the block together on the mix thread. To try it with no hardware, use the test cards
+([audio-process.md](audio-process.md#modules)).
 
 ## The virtual mixer and the change log
 
