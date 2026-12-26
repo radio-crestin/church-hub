@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { BackButton } from '~/ui/button'
 import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -47,6 +48,7 @@ export function AutomationEditor({
 }: AutomationEditorProps) {
   const { t } = useTranslation('automations')
   const { showToast } = useToast()
+  const isPhone = useIsPhone()
   const may = useMayMake()
   const save = useSaveDraft()
   const [draft, setDraft] = useState(start)
@@ -97,9 +99,7 @@ export function AutomationEditor({
             {saved?.canChange && (
               <DeleteAutomation id={saved.id} onDeleted={onClose} />
             )}
-            {buttons && (
-              <span className="contents max-md:hidden">{buttons}</span>
-            )}
+            {!isPhone && buttons}
           </>
         }
       />
@@ -128,8 +128,8 @@ export function AutomationEditor({
           />
         </div>
       </div>
-      {buttons && (
-        <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-app px-4 py-3 md:hidden">
+      {isPhone && buttons && (
+        <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-app px-4 py-3">
           {buttons}
         </div>
       )}

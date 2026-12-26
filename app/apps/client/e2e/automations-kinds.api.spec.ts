@@ -8,6 +8,7 @@ import {
   switchAutomation,
 } from './helpers/automations'
 import { lanBaseUrl } from './helpers/lan-address'
+import { createScene, selectScene } from './helpers/livestream-scenes'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -42,16 +43,6 @@ async function createPresentation(request: Request, automation: unknown) {
   return id
 }
 
-async function createScene(request: Request, sceneName: string) {
-  const res = await request.post('/api/livestream/obs/scenes', {
-    data: { sceneName },
-  })
-  expect(res.status()).toBe(201)
-  const { id } = (await res.json()).data as { id: number }
-  scenes.push(id)
-  return id
-}
-
 /** The first scene of a content is the one that comes on: these go before the ones already there. */
 async function putScenesFirst(request: Request, sceneIds: number[]) {
   const res = await request.get('/api/livestream/obs/scenes')
@@ -61,11 +52,6 @@ async function putScenesFirst(request: Request, sceneIds: number[]) {
     data: { sceneIds: [...sceneIds, ...others] },
   })
   expect(reorder.ok()).toBe(true)
-}
-
-async function selectScene(request: Request, sceneName: string) {
-  const path = `/api/livestream/obs/scene/${encodeURIComponent(sceneName)}`
-  expect((await request.post(path)).ok()).toBe(true)
 }
 
 async function live(request: Request): Promise<number | null> {
@@ -94,8 +80,8 @@ test.describe.configure({ mode: 'serial' })
 test.describe('Automations kept where their own settings are', () => {
   test.beforeAll(async ({ request }) => {
     await request.post('/api/livestream/obs/disconnect')
-    await createScene(request, WELCOME)
-    await createScene(request, SERMON)
+    scenes.push(await createScene(request, WELCOME))
+    scenes.push(await createScene(request, SERMON))
   })
 
   test.afterEach(async ({ request }) => {
