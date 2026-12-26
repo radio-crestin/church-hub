@@ -1,6 +1,8 @@
 import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
+import { urlOnHost } from './url-on-host'
+
 /**
  * The way from one computer to a service (`target`), which a spec can
  * close: that computer alone then has no internet, as far as the service
@@ -24,7 +26,7 @@ export class GatedProxy {
         return
       }
       const passed = request(
-        new URL(incoming.url ?? '/', this.target),
+        urlOnHost(this.target, incoming.url),
         { method: incoming.method, headers: incoming.headers },
         (response) => {
           answer.writeHead(response.statusCode ?? 502, response.headers)

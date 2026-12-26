@@ -184,7 +184,8 @@ test('what the Mixer saves after a while waits for the heavy job that writes', a
   const mix = makeTempDir('church-hub-mix-')
   try {
     writeProblemMix(mix, 'Mix')
-    const recordings = await runOnServerCode(`
+    const recordings = await runOnServerCode(
+      `
       const { takeWriteTurn } = await load('db/writeTurns.ts')
       const { listRecordings } = await load('service/mixing/recordings/listRecordings.ts')
       const { startImport } = await load('service/mixing/recordings/import/startImport.ts')
@@ -202,9 +203,11 @@ test('what the Mixer saves after a while waits for the heavy job that writes', a
         return saved
       }
       const context = await importContext()
-      const { id } = await whileAnotherWrites(() => startImport(${JSON.stringify(mix)}, {}, context))
+      const { id } = await whileAnotherWrites(() => startImport(process.env.E2E_MIX, {}, context))
       await whileAnotherWrites(() => deleteRecording(id))
-      answer(seen)`)
+      answer(seen)`,
+      { E2E_MIX: mix },
+    )
     expect(recordings).toEqual([
       { meanwhile: 0 },
       { after: 1 },

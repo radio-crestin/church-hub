@@ -7,6 +7,8 @@ import {
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
+import { urlOnHost } from './url-on-host'
+
 const FILES = '/cdn/releases/files/'
 const nameOf = (req: IncomingMessage) =>
   (req.url ?? '').split('?')[0]?.split('/').at(-1) ?? ''
@@ -50,7 +52,7 @@ export class HubTap {
     }
     const pass = () => {
       const { method, headers } = req
-      const onward = request(new URL(req.url ?? '/', this.hub), {
+      const onward = request(urlOnHost(this.hub, req.url), {
         method,
         headers,
       })

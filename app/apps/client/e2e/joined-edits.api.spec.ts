@@ -1,4 +1,5 @@
 import { gunzipSync } from 'node:zlib'
+import { removeHtmlTags } from '@church-hub/song-formats'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
@@ -140,7 +141,7 @@ async function saveSong(
 }
 
 const versesOf = (slides: { content: string }[]) =>
-  slides.map(({ content }) => content.replace(/<[^>]+>/g, ''))
+  slides.map(({ content }) => removeHtmlTags(content))
 
 async function songOnComputer(computer: APIRequestContext, id: number) {
   const { data } = await (await computer.get(`/api/songs/${id}`)).json()
