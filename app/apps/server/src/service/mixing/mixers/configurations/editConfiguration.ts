@@ -2,7 +2,7 @@ import {
   listActiveConfigurations,
   upsertActiveConfiguration,
 } from './activeConfigurations'
-import { checkConfigurationOwner } from './checkConfigurationOwner'
+import { checkEditable } from './checkEditable'
 import { MixingInputError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
 import { deleteScene } from '../../scenes/deleteScene'
@@ -19,7 +19,7 @@ export function renameConfiguration(
   configId: number,
   name: string,
 ): MixerConfiguration {
-  checkConfigurationOwner(ref, configId)
+  checkEditable(ref, configId)
   const renamed =
     ref.kind === 'virtual'
       ? upsertVirtualConfig({ id: configId, name })
@@ -30,9 +30,9 @@ export function renameConfiguration(
   return { id, name: renamed.name, createdAt, updatedAt }
 }
 
-/** Deletes a mixer's configuration; a mixer on it is then on none. */
+/** Deletes a mixer's configuration; a mixer on it stays as it sounds, on its default one. */
 export function deleteConfiguration(ref: MixerRef, configId: number): void {
-  checkConfigurationOwner(ref, configId)
+  checkEditable(ref, configId)
   if (ref.kind === 'virtual') deleteVirtualConfig(configId)
   else deleteScene(configId)
   if (listActiveConfigurations()[ref.id]?.configId === configId) {

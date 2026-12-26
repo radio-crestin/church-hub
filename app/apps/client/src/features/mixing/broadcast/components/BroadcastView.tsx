@@ -1,9 +1,10 @@
-import { ChevronLeft, ListChecks, Radio } from 'lucide-react'
+import { ListChecks, Radio } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { BroadcastDesk } from './BroadcastDesk'
+import { BroadcastSwitch } from './BroadcastSwitch'
 import { DeviceChain } from './DeviceChain'
 import { LoudnessPanel } from './LoudnessPanel'
 import { OnAirBar } from './OnAirBar'
@@ -12,7 +13,6 @@ import { PlaybackBar } from './PlaybackBar'
 import { ProfilesDialog } from './ProfilesDialog'
 import { SoloBar } from './SoloBar'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
-import { MixerTag } from '../../mixers/components/MixerTag'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
 import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
@@ -21,10 +21,10 @@ import { atName } from '../utils/atName'
 const BROADCAST = ['broadcast'] as const
 
 /**
- * The broadcast mix's desk, full width: what is on air and how loud, the strips, and the selected strip's chain of
+ * The virtual mixer's desk (Mixer, on the virtual mixer): its switch: what is on air and how loud, the strips, and the selected strip's chain of
  * effects below; its output and profiles in dialogs. Its meters stream only while it runs and the page is seen.
  */
-export function BroadcastView({ onBack }: { onBack: () => void }) {
+export function BroadcastView() {
   const { t } = useTranslation('mixing')
   const saved = useBroadcast()
   const status = useBroadcastStatus()
@@ -41,19 +41,8 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
       data-testid="broadcast-view"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button
-          type="button"
-          onClick={onBack}
-          data-testid="broadcast-back"
-          className="-ml-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-        >
-          <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          {t('broadcast.back')}
-        </button>
-        <h1 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-fg">
-          {t('broadcast.title')}
-          <MixerTag kind="virtual" />
-        </h1>
+        <h1 className="sr-only">{t('mixers.virtual')}</h1>
+        <BroadcastSwitch />
         <span className="ml-auto flex flex-wrap gap-2">
           <Button
             variant="raised"

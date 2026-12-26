@@ -120,7 +120,7 @@ export const mixingScenes = sqliteTable(
   'mixing_scenes',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // 'snapshot' | 'backup' | 'configuration' (a mixer configuration, CH-324)
+    // 'snapshot' | 'backup' | 'configuration' (a mixer configuration, CH-324) | 'default' (its default one, CH-424)
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),

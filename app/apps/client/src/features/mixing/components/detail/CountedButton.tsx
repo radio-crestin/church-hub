@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
 
-import { HeaderIconButton } from '~/ui/button'
+import { Button } from '~/ui/button'
 
-interface CountedIconButtonProps {
+interface CountedButtonProps {
   icon: LucideIcon
-  /** What it opens, with how many when there are any: "Sound notes: 2". */
+  /** What it opens. */
   label: string
   /** How many are inside; no number at 0. */
   count: number
@@ -12,32 +12,33 @@ interface CountedIconButtonProps {
   testId: string
 }
 
-/** An icon button with a small number beside it: how much is inside. */
-export function CountedIconButton({
+/** A panel header's button with its name and how much is inside. */
+export function CountedButton({
   icon: Icon,
   label,
   count,
   onClick,
   testId,
-}: CountedIconButtonProps) {
+}: CountedButtonProps) {
   return (
-    <HeaderIconButton
-      label={label}
+    <Button
+      variant="ghost"
+      size="sm"
       aria-haspopup="dialog"
       onClick={onClick}
       data-testid={testId}
-      className="w-auto! min-w-11 gap-1 px-2 md:min-w-8"
+      className="shrink-0 gap-1.5! px-2! max-md:h-11"
     >
       <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+      {label}
       {count > 0 && (
         <span
-          aria-hidden="true"
           data-testid={`${testId}-count`}
-          className="text-xs font-medium tabular-nums"
+          className="text-xs tabular-nums text-fg-hint"
         >
           {count}
         </span>
       )}
-    </HeaderIconButton>
+    </Button>
   )
 }

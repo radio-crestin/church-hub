@@ -44,7 +44,7 @@ export function AiMixingCopy({ at, left }: AiMixingCopyProps) {
       )}
       <Link
         to="/mixing"
-        search={{ view: 'stream', place: 'broadcast' }}
+        search={{ mixer: 'virtual' }}
         className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-field px-3 py-2 font-medium text-fg hover:bg-hover"
         data-testid="obs-sound-open-mix"
       >

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
 import { GainReductionMeter } from './GainReductionMeter'
-import { useInfo } from '../../hooks/useInfoLine'
 import { useMeterStrip } from '../context/MeterStripContext'
 import { useMeterWatch } from '../hooks/useMeterWatch'
 
@@ -9,7 +8,7 @@ const LEVELS = ['levels'] as const
 
 interface DeviceReductionMeterProps {
   device: 'gate' | 'comp'
-  /** The device's name, for the info line. */
+  /** The device's name, for the tooltip. */
   name: string
 }
 
@@ -20,11 +19,11 @@ export function DeviceReductionMeter({
 }: DeviceReductionMeterProps) {
   const { t } = useTranslation('mixing')
   const stripId = useMeterStrip()
-  const info = useInfo(t('meters.deviceReductionInfo', { device: name }))
+  const info = t('meters.deviceReductionInfo', { device: name })
   useMeterWatch(LEVELS, null, stripId !== null)
   if (!stripId) return null
   return (
-    <div {...info} className="flex shrink-0">
+    <div data-tooltip={info} className="flex shrink-0">
       <GainReductionMeter
         stripId={stripId}
         device={device}

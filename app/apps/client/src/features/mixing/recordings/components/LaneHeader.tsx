@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
 import { LaneToggle } from './LaneToggle'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { LaneSettings, RecordingTrack } from '../types'
 
 interface LaneHeaderProps {
@@ -24,9 +23,7 @@ export function LaneHeader({
   dimmed,
 }: LaneHeaderProps) {
   const { t } = useTranslation('mixing')
-  const channelInfo = useInfo(
-    t('recordings.info.channel', { name: track.name }),
-  )
+  const channelInfo = t('recordings.info.channel', { name: track.name })
   return (
     <div
       data-testid={`mixing-recordings-lane-${track.index}`}
@@ -44,7 +41,7 @@ export function LaneHeader({
       <select
         aria-label={t('recordings.player.channelOf', { name: track.name })}
         value={lane.channel}
-        {...channelInfo}
+        data-tooltip={channelInfo}
         onChange={(e) => onChange({ channel: Number(e.target.value) })}
         className="h-7 w-24 shrink-0 rounded-md bg-field px-1.5 text-xs text-fg-label tabular-nums focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:hidden"
       >

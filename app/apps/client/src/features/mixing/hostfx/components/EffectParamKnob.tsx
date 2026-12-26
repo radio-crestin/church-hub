@@ -8,7 +8,7 @@ interface EffectParamKnobProps {
   param: EffectParamInfo
   /** Its value now; unset parameters sit at their default. */
   value: number | undefined
-  /** The effect's name, for the info line and screen readers: "Plate". */
+  /** The effect's name, for the tooltip and screen readers: "Plate". */
   effectName: string
   disabled: boolean
   /** The gesture's last value: one change per drag, typed value or key hold. */

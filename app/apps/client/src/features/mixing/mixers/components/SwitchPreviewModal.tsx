@@ -4,6 +4,7 @@ import { ConfirmModal } from '~/ui/modal'
 import { DiffRow } from '../../components/changes/DiffRow'
 import { useMixState } from '../../hooks/useMixState'
 import type { ConfigurationSwitch } from '../types'
+import { configurationName } from '../utils/configurationName'
 
 /** Rows of what changes shown before "and N more". */
 const SHOWN = 8
@@ -45,7 +46,9 @@ export function SwitchPreviewModal({
   return (
     <ConfirmModal
       isOpen
-      title={t('mixers.previewTitle', { name: configuration.name })}
+      title={t('mixers.previewTitle', {
+        name: configurationName(configuration, t),
+      })}
       message={message}
       confirmLabel={
         onConsole ? t('mixers.applyConsole') : t('mixers.applyVirtual')

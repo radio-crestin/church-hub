@@ -2,6 +2,7 @@ import { useSearch } from '@tanstack/react-router'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import {
   Workspace,
   type WorkspaceColumn,
@@ -15,7 +16,6 @@ import { Page } from '~/ui/page'
 import { useSidebarShown } from '~/ui/sidebar/use-sidebar-shown'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
-import { ChangesActions } from './changes/ChangesActions'
 import { ChangesPane } from './changes/ChangesPane'
 import { DetailPane } from './detail/DetailPane'
 import { StripMemoryButton } from './detail/StripMemoryButton'
@@ -26,35 +26,28 @@ import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
-import { InfoLine } from './workspace/InfoLine'
 import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
+import { PANE_KEYS } from './workspace/paneKeys'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
-import { InfoLineProvider } from '../hooks/useInfoLine'
+import { BroadcastView } from '../broadcast/components/BroadcastView'
 import { MixComparisonProvider } from '../hooks/useMixComparison'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { MixingPanesProvider, useMixingPanes } from '../hooks/useMixingPanes'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
-import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
-import type {
-  LayerRef,
-  MixingPane,
-  MixingView,
-  SetupSection,
-  StreamPlace,
-} from '../types'
+import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
-import { infoLineSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
 import { stripTarget } from '../utils/stripTarget'
 import { targetLabel } from '../utils/targetLabel'
@@ -65,11 +58,11 @@ interface MixingPageProps {
   layer: LayerRef | undefined
   /** Setup's open section. */
   section: SetupSection | undefined
-  /** A place of the view opened full width: Stream's broadcast mix. */
-  place: StreamPlace | undefined
+  /** The virtual mixer the address names. */
+  mixerId: string | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection; place?: StreamPlace },
+    options?: { layer?: LayerRef; section?: SetupSection; mixerId?: string },
   ) => void
 }
 
@@ -117,22 +110,28 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
  * view and the browser, Detail, Changes and agent panes as a Workspace, which
  * the operator rearranges and resizes like the Bible's and the songs' (Edit
- * layout), each pane shown or hidden per view; the info line at the bottom.
+ * layout), each pane shown or hidden per view.
  * On a phone the view and the panes are tabs.
  */
 export function MixingPage(props: MixingPageProps) {
   const isWide = useMediaQuery(WIDE)
   return (
     <PagePermissionGuard permission="mixing.view">
-      <InfoLineProvider>
-        <MixSelectionProvider>
-          <MixComparisonProvider>
-            <MixingPanesProvider view={props.view} isWide={isWide}>
+      <MixSelectionProvider>
+        <MixComparisonProvider>
+          <MixingPanesProvider view={props.view} isWide={isWide}>
+            <OpenMixerProvider
+              view={props.view}
+              addressed={props.mixerId}
+              onShow={(id) =>
+                props.onNavigate('mixer', { mixerId: id ?? undefined })
+              }
+            >
               <MixingWorkspace {...props} isWide={isWide} />
-            </MixingPanesProvider>
-          </MixComparisonProvider>
-        </MixSelectionProvider>
-      </InfoLineProvider>
+            </OpenMixerProvider>
+          </MixingPanesProvider>
+        </MixComparisonProvider>
+      </MixSelectionProvider>
     </PagePermissionGuard>
   )
 }
@@ -141,7 +140,6 @@ function MixingWorkspace({
   view,
   layer,
   section,
-  place,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
@@ -157,7 +155,6 @@ function MixingWorkspace({
     onHiddenPanelsChange,
     workspaceRef,
   } = useMixingPanes()
-  const [infoLine] = usePersistedStore(infoLineSetting)
   const isPhone = useIsPhone()
   const { part } = useSearch({ from: '/mixing/' })
   // An open section of Setup or Routing & FX is a page inside this one: on a
@@ -166,6 +163,14 @@ function MixingWorkspace({
     tab === 'view' &&
     ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
+  const { mixer: openMixer } = useOpenMixer()
+  const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
+  const showsDesk = view === 'mixer' && !showsVirtual
+  // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
+  const showsStrips =
+    showsDesk ||
+    view === 'service' ||
+    (isWide && layout.detail && !showsVirtual)
   // The control bar's places for the view's own controls (ControlBarPortal)
   const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
   const [barTools, setBarTools] = useState<HTMLElement | null>(null)
@@ -229,6 +234,17 @@ function MixingWorkspace({
     title,
     defaultSize,
     available: open[id],
+    edgeTab: layout[id]
+      ? null
+      : {
+          tooltip: t('bar.pane', {
+            pane: t(`panes.${id}`),
+            key: formatShortcutForDisplay(
+              `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
+            ),
+          }),
+          onOpen: () => toggle(id, true),
+        },
     render: () => (
       <WorkspacePane
         pane={id}
@@ -242,7 +258,8 @@ function MixingWorkspace({
     ),
   })
 
-  const panels: WorkspacePanel[] = [
+  // Detail is a console strip's: the virtual mixer's desk has its own under it.
+  const allPanels: WorkspacePanel[] = [
     {
       id: 'view',
       title: t(`sidebar:mixingViews.${view}`),
@@ -265,16 +282,13 @@ function MixingWorkspace({
               onOpenSetup={openSetup}
             />
           )}
-          {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+          {showsVirtual && <BroadcastView />}
+          {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (
-            <StreamView
-              place={place}
-              onPlace={(next) => onNavigate('stream', { place: next })}
-              onBrowse={() => toggle('browser', true)}
-            />
+            <StreamView onBrowse={() => toggle('browser', true)} />
           )}
           {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
@@ -286,7 +300,7 @@ function MixingWorkspace({
     pane(
       'browser',
       t('panes.browser'),
-      view === 'stream' ? (
+      view === 'stream' || showsVirtual ? (
         <EffectsBrowser />
       ) : (
         <BrowserPane open={layer ?? null} onOpen={openLayer} />
@@ -308,11 +322,12 @@ function MixingWorkspace({
         defaultSize: DETAIL_HEIGHT,
       },
     ),
-    pane('changes', t('panes.changes'), <ChangesPane />, {
-      actions: <ChangesActions />,
-    }),
+    pane('changes', t('panes.changes'), <ChangesPane />),
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
+  const panels = showsVirtual
+    ? allPanels.filter((panel) => panel.id !== 'detail')
+    : allPanels
   return (
     <ControlBarSlotContext.Provider value={barSlots}>
       <Page testId="mixing-page">
@@ -321,21 +336,16 @@ function MixingWorkspace({
         ) : (
           !sectionHasHeader && (
             <MixingPhoneHeader
-              view={view}
-              layout={layout}
-              onTogglePane={toggle}
-              onAddMixer={() => openSetup()}
-              history={history}
+              showsDesk={showsDesk}
+              showsStrips={showsStrips}
             />
           )
         )}
         <ControlBar
           view={view}
           onView={onView}
-          layout={layout}
-          onTogglePane={toggle}
-          onOpenSetup={openSetup}
-          history={history}
+          showsDesk={showsDesk}
+          showsStrips={showsStrips}
           isWide={isWide}
           showViews={showViews}
           tabsRef={setBarTabs}
@@ -345,7 +355,7 @@ function MixingWorkspace({
         {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
         <div
           className={`flex min-h-0 flex-1 flex-col ${
-            layout.detail
+            layout.detail && !showsVirtual
               ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
               : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
           }`}
@@ -353,6 +363,7 @@ function MixingWorkspace({
           <Workspace
             id="mixing"
             panels={panels}
+            centerPanelId="view"
             defaultLayout={MIXING_LAYOUT}
             defaultColumnSizes={columnSizes}
             stacked={!isWide}
@@ -364,7 +375,6 @@ function MixingWorkspace({
             className="min-h-0 flex-1"
           />
         </div>
-        {infoLine && <InfoLine />}
       </Page>
     </ControlBarSlotContext.Provider>
   )

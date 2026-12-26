@@ -68,7 +68,7 @@ export function ObsSoundNotes({
           {problem.key === 'obsSound.emptyMix' && (
             <Link
               to="/mixing"
-              search={{ view: 'stream', place: 'broadcast' }}
+              search={{ mixer: 'virtual' }}
               className="font-medium underline"
             >
               {t('obsSettings.sound.open')}
