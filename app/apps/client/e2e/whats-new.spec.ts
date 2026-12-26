@@ -6,6 +6,7 @@ import {
   type Browser,
   expect,
   type Page,
+  type Route,
   test,
 } from '@playwright/test'
 
@@ -189,7 +190,7 @@ test.describe
       const highlights = bundledNotes.ro.highlights ?? []
       await expect(window.getByRole('listitem')).toHaveCount(highlights.length)
       await expect(window).toContainText(highlights[0]?.title ?? '')
-      const offline = window.getByTestId('whats-new-video-offline')
+      const offline = window.getByTestId('whats-new-video-problem')
       await expect(offline).toContainText('Ai nevoie de internet', SOON)
       const box = await window.boundingBox()
       expect(box).toEqual({ x: 0, y: 0, width: 390, height: 844 })
@@ -270,6 +271,44 @@ test.describe
       await later.keyboard.press('Escape')
       await expect(whatsNew(later)).toHaveCount(0)
       await later.context().close()
+    })
+
+    test('a video not on the hub yet, or refused by it, is not blamed on the internet, and plays once it is there', async ({
+      browser,
+    }) => {
+      const video = '/releases/v9.1.0/whats-new-en.mp4'
+      const picture = '/releases/v9.1.0/whats-new-en.jpg'
+      downloads.objects.delete(video)
+      downloads.objects.delete(picture)
+      const page = await openApp(browser)
+      await page.getByRole('button', { name: "See what's new" }).click()
+      const window = whatsNew(page)
+      const problem = window.getByTestId('whats-new-video-problem')
+      await expect(problem).toContainText("isn't available yet", SOON)
+      await expect(problem).not.toContainText('internet')
+      await expect(window.getByRole('listitem')).toHaveCount(2)
+
+      // The hub is reached and answers with an error.
+      const failing = (route: Route) => route.fulfill({ status: 502 })
+      await page.route('**/api/whats-new/**', failing)
+      const tryAgain = problem.getByRole('button', { name: 'Try again' })
+      await tryAgain.click()
+      await expect(problem).toContainText("couldn't be loaded")
+      await page.unroute('**/api/whats-new/**', failing)
+
+      // The video alone is enough: its picture may be missing.
+      downloads.objects.set(video, VIDEO)
+      await tryAgain.click()
+      await window.getByTestId('whats-new-play').click()
+      await expect
+        .poll(() =>
+          window
+            .getByTestId('whats-new-video')
+            .evaluate((v: HTMLVideoElement) => v.currentTime),
+        )
+        .toBeGreaterThan(0)
+      downloads.objects.set(picture, PICTURE)
+      await page.context().close()
     })
 
     test('the release files reach only who is signed in, in parts too, and nothing else does', async () => {
