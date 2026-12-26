@@ -82,10 +82,14 @@ test.describe
       const page = await context.newPage()
       await blockGitHub(page)
       const core = await publicApp.chunkPath('router')
-      const mixingPage = await publicApp.chunkPath(
-        'src/routes/mixing/index.tsx?tsr-split=component',
+      const otherPages = await Promise.all(
+        ['schedules', 'livestream', 'music'].map((name) =>
+          publicApp.chunkPath(
+            `src/routes/${name}/index.tsx?tsr-split=component`,
+          ),
+        ),
       )
-      const isMixingPage = (path: string) => path === mixingPage
+      const isOtherPage = (path: string) => otherPages.includes(path)
       await page.goto(`${landing.url}/en/`)
       const scene = page.locator('[data-tour]')
       await expect(scene).toHaveAttribute('data-live', 'ready', {
@@ -99,7 +103,7 @@ test.describe
         description: `first ${SETTLE_MS / 1000} s after ready: ${firstLoadMb.toFixed(2)} MB; then ${settledCpu.toFixed(1)} % of a core`,
       })
       expect(sentMb(isLibrary)).toBe(0)
-      expect(sentMb(isMixingPage)).toBe(0)
+      expect(sentMb(isOtherPage)).toBe(0)
       expect(firstLoadMb).toBeLessThan(LANDING_BUDGET.firstLoadMb)
       const coreMb = sentMb((path) => path === core)
       expect(coreMb).toBeGreaterThan(0)
@@ -116,7 +120,7 @@ test.describe
       )
       await expect.poll(() => sentMb(isLibrary)).toBeGreaterThan(0)
       await expect
-        .poll(() => sentMb(isMixingPage), { timeout: 30_000 })
+        .poll(() => sentMb(isOtherPage), { timeout: 30_000 })
         .toBeGreaterThan(0)
       await context.close()
     })
