@@ -955,7 +955,11 @@ export async function handleLivestreamRoutes(
       return handleCors(
         req,
         new Response(
-          JSON.stringify({ error: result.error, refused: result.refused }),
+          JSON.stringify({
+            error: result.error,
+            refused: result.refused,
+            problem: result.problem,
+          }),
           { status, headers: { 'Content-Type': 'application/json' } },
         ),
       )
