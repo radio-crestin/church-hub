@@ -11,10 +11,10 @@ export const stripSizeSetting = createPersistedStore<StripSize>(
     STRIP_SIZES.includes(raw as StripSize) ? (raw as StripSize) : 'standard',
 )
 
-/** The line under the workspace that explains what is under the pointer. */
-export const infoLineSetting = createPersistedStore<boolean>(
-  'mixing-info-line',
-  (raw) => (typeof raw === 'boolean' ? raw : true),
+/** The virtual mixer the Mixer view last showed; null: the console. */
+export const openMixerSetting = createPersistedStore<string | null>(
+  'mixing-open-mixer',
+  (raw) => (typeof raw === 'string' && raw ? raw : null),
 )
 
 /** The control bar's groups of buttons that can be hidden (the Mixer view's). */

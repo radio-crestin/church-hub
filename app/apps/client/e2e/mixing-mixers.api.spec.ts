@@ -20,7 +20,7 @@ interface Mixer extends MixerTag {
   active: boolean
   console?: { kind: string; host: string; port: number }
   configurations: { id: number; name: string }[]
-  activeConfigId: number | null
+  activeConfigId: number
   editedSince: number
 }
 
@@ -149,6 +149,7 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     )
     now = (await mixers(request)).find((m) => m.id === desk.id) as Mixer
     expect(now.configurations.map((c) => c.name)).toEqual([
+      'Default',
       'Sunday service',
       'Youth evening',
     ])
@@ -195,7 +196,7 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     )
     expect(scenes.map((s) => s.name)).not.toContain('Sunday service')
 
-    // Renamed and deleted; a deleted one leaves the mixer on none.
+    // Renamed and deleted.
     await data(
       request.put(`${base}/${sunday.configuration.id}`, {
         data: { name: 'Sunday morning' },
@@ -203,7 +204,59 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     )
     await data(request.delete(`${base}/${sunday.configuration.id}`))
     now = (await mixers(request)).find((m) => m.id === desk.id) as Mixer
-    expect(now.configurations.map((c) => c.name)).toEqual(['Youth evening'])
+    expect(now.configurations.map((c) => c.name)).toEqual([
+      'Default',
+      'Youth evening',
+    ])
+  })
+
+  test('Default is always there and keeps itself: never renamed, deleted or saved over, back as it was', async ({
+    request,
+  }) => {
+    const desk = (await mixers(request)).find((m) => m.active) as Mixer
+    const base = `/api/mixing/mixers/${desk.id}/configurations`
+    const now = async () =>
+      (await mixers(request)).find((m) => m.id === desk.id) as Mixer
+    // Switched to at once: nothing is kept of it yet, so nothing changes.
+    const nothing = await data<{ planned: unknown[]; applied: number }>(
+      request.post(`${base}/0/apply`, { data: {} }),
+    )
+    expect(nothing).toMatchObject({ planned: [], applied: 0 })
+    expect((await now()).activeConfigId).toBe(0)
+
+    // Leaving it keeps it as it is at that moment.
+    await setLevel(request, 5, -11)
+    const saved = await data<{ configuration: { id: number } }>(
+      request.post(base, { data: { name: 'Baptism' } }),
+    )
+    await setLevel(request, 5, -31)
+    await data(request.post(`${base}/0/apply`, { data: {} }))
+    expect(await levelOf(request, 5)).toBeCloseTo(-11, 0)
+    expect((await now()).activeConfigId).toBe(0)
+
+    for (const refused of [
+      await request.put(`${base}/0`, { data: { name: 'Mine' } }),
+      await request.delete(`${base}/0`),
+      await request.post(`${base}/0/save`, { data: {} }),
+    ]) {
+      expect(refused.status(), refused.url()).toBe(400)
+    }
+    // Its scene is the mixer's own: not a snapshot, not another configuration.
+    const scenes = await data<{ name: string }[]>(
+      request.get('/api/mixing/scenes'),
+    )
+    expect(scenes.map((scene) => scene.name)).not.toContain('Default')
+
+    // The configuration in use deleted: on Default, as the console sounds now.
+    await data(
+      request.post(`${base}/${saved.configuration.id}/apply`, { data: {} }),
+    )
+    await setLevel(request, 5, -22)
+    const { length } = await changes(request, 'limit=200')
+    await data(request.delete(`${base}/${saved.configuration.id}`))
+    expect(await now()).toMatchObject({ activeConfigId: 0, editedSince: 0 })
+    expect(await levelOf(request, 5)).toBeCloseTo(-22, 0)
+    expect(await changes(request, 'limit=200')).toHaveLength(length)
   })
 
   test('a second practice console is a mixer of its own; another console refuses writes and undo', async ({
@@ -273,6 +326,9 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     expect(preview).toMatchObject({ sections: [], planned: [] })
     const virtual = (await mixers(request)).at(-1) as Mixer
     expect(virtual.activeConfigId).toBe(saved.configuration.id)
+    await data(request.post(`${base}/0/apply`, { data: {} }))
+    expect(((await mixers(request)).at(-1) as Mixer).activeConfigId).toBe(0)
     await data(request.delete(`${base}/${saved.configuration.id}`))
+    expect((await request.delete(`${base}/0`)).status()).toBe(400)
   })
 })

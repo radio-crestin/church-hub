@@ -1,7 +1,5 @@
 import { useTranslation } from 'react-i18next'
 
-import { useInfo } from '../../hooks/useInfoLine'
-
 interface EffectBypassProps {
   /** The effect's name: "Plate". */
   name: string
@@ -20,8 +18,9 @@ export function EffectBypass({
   testId,
 }: EffectBypassProps) {
   const { t } = useTranslation('mixing')
-  const infoProps = useInfo(
-    t(bypass ? 'hostFx.effect.bypassedInfo' : 'hostFx.effect.onInfo', { name }),
+  const tooltip = t(
+    bypass ? 'hostFx.effect.bypassedInfo' : 'hostFx.effect.onInfo',
+    { name },
   )
   return (
     <button
@@ -33,7 +32,7 @@ export function EffectBypass({
       onClick={onToggle}
       data-testid={testId}
       data-bypass={bypass}
-      {...infoProps}
+      data-tooltip={tooltip}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
     >
       <span

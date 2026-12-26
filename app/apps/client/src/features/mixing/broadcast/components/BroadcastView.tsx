@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import {
   ChevronLeft,
   ListChecks,
@@ -6,6 +7,10 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { useContext, useState } from 'react'
+=======
+import { ListChecks, Radio } from 'lucide-react'
+import { useState } from 'react'
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -22,11 +27,14 @@ import { ProfilesDialog } from './ProfilesDialog'
 import { SoloBar } from './SoloBar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
+<<<<<<< HEAD
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
 import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
+=======
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
 import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
@@ -35,10 +43,15 @@ import { atName } from '../utils/atName'
 const BROADCAST = ['broadcast'] as const
 
 /**
+<<<<<<< HEAD
  * A virtual mixer's desk, full width: its switch, what is on air and how loud, the strips, and the selected strip's chain of
  * effects below; its inputs, output, profiles and own settings in dialogs. Its meters stream only while it runs and the page is seen.
+=======
+ * The virtual mixer's desk (Mixer, on the virtual mixer): its switch: what is on air and how loud, the strips, and the selected strip's chain of
+ * effects below; its output and profiles in dialogs. Its meters stream only while it runs and the page is seen.
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
  */
-export function BroadcastView({ onBack }: { onBack: () => void }) {
+export function BroadcastView() {
   const { t } = useTranslation('mixing')
   const saved = useBroadcast()
   const status = useBroadcastStatus()
@@ -64,6 +77,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
       data-testid="broadcast-view"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+<<<<<<< HEAD
         <button
           type="button"
           onClick={onBack}
@@ -75,6 +89,10 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
         </button>
         <h1 className="sr-only">{name}</h1>
         <BroadcastSwitch label={name} />
+=======
+        <h1 className="sr-only">{t('mixers.virtual')}</h1>
+        <BroadcastSwitch />
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
         <span className="ml-auto flex flex-wrap gap-2">
           {canControl && (
             <Button

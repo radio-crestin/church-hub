@@ -3,6 +3,7 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Fader } from './Fader'
+import { FaderLevel } from './FaderLevel'
 import { ListenButton } from './ListenButton'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
@@ -12,7 +13,6 @@ import { useMapHighlight } from '../../agents/hooks/useMapHighlight'
 import { isStripMapped } from '../../agents/utils/isStripMapped'
 import { StripMeters } from '../../meters/components/StripMeters'
 import type { MixStrip, MixValue, StripTarget } from '../../types'
-import { formatDb } from '../../utils/formatDb'
 import { mixTargetKey } from '../../utils/mixValueKey'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
 import { stripTarget } from '../../utils/stripTarget'
@@ -136,12 +136,11 @@ export const ChannelStrip = memo(function ChannelStrip({
             : ' '}
         </p>
       )}
-      <p
-        data-testid={`mixing-strip-${strip.id}-level`}
-        className="whitespace-nowrap rounded-md bg-field py-0.5 text-center text-xs tabular-nums tracking-tight text-fg"
-      >
-        {formatDb(strip.level)} dB
-      </p>
+      <FaderLevel
+        level={strip.level}
+        name={name}
+        testId={`mixing-strip-${strip.id}-level`}
+      />
       <div
         className={`flex flex-1 justify-center gap-1.5 ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
       >

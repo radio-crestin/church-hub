@@ -4,8 +4,11 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
+import { ConfirmModal } from '~/ui/modal'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixerConfigurationActions } from '../hooks/useMixerConfigurationActions'
 import type { Mixer, MixerConfiguration } from '../types'
+import { configurationName } from '../utils/configurationName'
 
 interface ConfigurationRowProps {
   mixer: Mixer
@@ -27,6 +30,9 @@ export function ConfigurationRow({
   const { t } = useTranslation('mixing')
   const actions = useMixerConfigurationActions()
   const [draft, setDraft] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const { canControl } = useMixingConsole()
+  const name = configurationName(configuration, t)
   const isOn = mixer.activeConfigId === configuration.id
   const isEdited = isOn && mixer.editedSince > 0
   const testId = `mixer-config-${configuration.id}`
@@ -54,11 +60,7 @@ export function ConfigurationRow({
       id: 'delete',
       label: t('mixers.delete'),
       icon: <Trash2 className="h-4 w-4" strokeWidth={1.5} />,
-      onSelect: () =>
-        actions.remove.mutate({
-          mixerId: mixer.id,
-          configId: configuration.id,
-        }),
+      onSelect: () => setIsDeleting(true),
       testId: `${testId}-delete`,
     },
   ]
@@ -109,15 +111,17 @@ export function ConfigurationRow({
             className={`h-4 w-4 shrink-0 ${isOn ? 'text-fg' : 'invisible'}`}
           />
           <span className={`truncate ${isOn ? 'text-fg' : 'text-fg-label'}`}>
-            {configuration.name}
+            {name}
           </span>
         </button>
-        <ActionMenu
-          items={items}
-          label={t('mixers.configMenu', { name: configuration.name })}
-          testId={`${testId}-menu`}
-          size="compact"
-        />
+        {!configuration.isDefault && canControl && (
+          <ActionMenu
+            items={items}
+            label={t('mixers.configMenu', { name })}
+            testId={`${testId}-menu`}
+            size="compact"
+          />
+        )}
       </div>
       {isEdited && (
         <div className="flex items-center gap-1 pb-1 pl-8">
@@ -145,6 +149,22 @@ export function ConfigurationRow({
           </Button>
         </div>
       )}
+      <ConfirmModal
+        isOpen={isDeleting}
+        variant="danger"
+        title={t('mixers.deleteTitle', { name })}
+        message={isOn ? t('mixers.deleteOn') : t('mixers.deleteOther')}
+        confirmLabel={t('mixers.delete')}
+        onCancel={() => setIsDeleting(false)}
+        onConfirm={() => {
+          setIsDeleting(false)
+          actions.remove.mutate({
+            mixerId: mixer.id,
+            configId: configuration.id,
+          })
+        }}
+        testId="mixer-config-delete"
+      />
     </li>
   )
 }

@@ -13,10 +13,12 @@ import {
 } from './helpers/practice-mixer'
 
 /**
- * The mixer picker (CH-324) on the practice mixer: the console and the
- * virtual mixer told apart, saved configurations switched after a preview as
- * one undoable change, "edited" once something moves, a second console, and
- * the tag that says where each change went. At a desktop and a phone size.
+ * Which mixer Mixing shows and which configuration it is on (CH-324, CH-424),
+ * on the practice mixer: the console and the virtual mixer switched both ways
+ * with nothing written, Add mixer beside them, configurations in a selector
+ * of their own with a Default that is always there, switched after a preview
+ * as one undoable change, a second console, and the tag that says where each
+ * change went. At a desktop and a phone size.
  */
 
 async function setLevel(
@@ -47,12 +49,40 @@ async function openPicker(page: Page) {
   return picker
 }
 
+async function openConfigurations(page: Page) {
+  const panel = page.getByTestId('mixer-configurations')
+  if (!(await panel.isVisible())) {
+    await page.getByTestId('mixer-configuration').click()
+  }
+  await expect(panel).toBeVisible()
+  return panel
+}
+
 async function saveNew(page: Page, name: string) {
-  const picker = await openPicker(page)
-  await picker.getByTestId('mixer-configs-console-save-new').click()
-  await picker.getByTestId('mixer-configs-console-name').fill(name)
-  await picker.getByTestId('mixer-configs-console-name-save').click()
-  await expect(page.getByTestId('mixer-picker-configuration')).toHaveText(name)
+  const panel = await openConfigurations(page)
+  await panel.getByTestId('mixer-configs-console-add').click()
+  await panel.getByTestId('mixer-configs-console-name').fill(name)
+  await panel.getByTestId('mixer-configs-console-name-save').click()
+  await expect(page.getByTestId('mixer-configuration-name')).toHaveText(name)
+}
+
+/** The tools a page only reads with. */
+const READS = /\/(\w+_(get|status|effects)|meters\/ticket)$/
+
+/** What the page asks the server to do, from now on: everything but reading. */
+function writesOf(page: Page): string[] {
+  const writes: string[] = []
+  page.on('request', (req) => {
+    const path = new URL(req.url()).pathname
+    if (
+      req.method() !== 'GET' &&
+      path.startsWith('/api/mixing/') &&
+      !READS.test(path)
+    ) {
+      writes.push(`${req.method()} ${path}`)
+    }
+  })
+  return writes
 }
 
 test.describe('Mixing: the mixer picker', () => {
@@ -74,15 +104,6 @@ test.describe('Mixing: the mixer picker', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/mixing?view=mixer')
-    const picker = await openPicker(page)
-    await expect(picker).toContainText('Consoles')
-    await expect(picker).toContainText('Practice mixer')
-    const virtual = picker.getByTestId('mixer-picker-virtual')
-    await expect(virtual).toContainText('Virtual mixer')
-    await expect(virtual).toContainText('From Practice mixer over USB')
-    await page.keyboard.press('Escape')
-    await expect(picker).toHaveCount(0)
-
     await setLevel(request, 5, -10)
     await saveNew(page, 'Sunday service')
     await setLevel(request, 5, -30)
@@ -92,23 +113,26 @@ test.describe('Mixing: the mixer picker', () => {
 
     // A move since: "edited", with Save and Back to it.
     await setLevel(request, 6, -25)
-    await expect(page.getByTestId('mixer-picker-configuration')).toContainText(
+    await expect(page.getByTestId('mixer-configuration-name')).toContainText(
       'edited',
     )
-    const list = (await openPicker(page)).getByTestId('mixer-configs-console')
+    const list = await openConfigurations(page)
     const youth = list.locator('[data-on]')
     await expect(youth).toHaveAttribute('data-edited', 'true')
     await expect(youth).toContainText('edited · 1 change')
 
     // Switching shows what changes and where, then applies as one change.
-    await list.getByText('Sunday service').click()
+    await list
+      .locator('[data-testid$="-switch"]')
+      .filter({ hasText: 'Sunday service' })
+      .click()
     const preview = page.getByTestId('mixer-switch-preview')
     await expect(preview).toContainText('Switch to Sunday service?')
     await expect(preview).toContainText('on the console Practice mixer')
     await expect(preview.getByTestId('mixing-diff-row').first()).toBeVisible()
     await preview.getByRole('button', { name: 'Apply on the console' }).click()
     await expect.poll(() => levelOf(request, 5)).toBeCloseTo(-10, 0)
-    await expect(page.getByTestId('mixer-picker-configuration')).toHaveText(
+    await expect(page.getByTestId('mixer-configuration-name')).toHaveText(
       'Sunday service',
     )
 
@@ -160,7 +184,7 @@ test.describe('Mixing: the mixer picker', () => {
     )
   })
 
-  test('on a phone the picker is a sheet from the bottom with rows big enough to tap', async ({
+  test('on a phone both selectors are sheets from the bottom with rows big enough to tap', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -169,13 +193,124 @@ test.describe('Mixing: the mixer picker', () => {
     const box = await picker.boundingBox()
     expect(box?.width).toBe(390)
     expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(844)
-    const add = picker.getByTestId('mixer-configs-console-save-new')
+    await page.keyboard.press('Escape')
+    const panel = await openConfigurations(page)
+    const add = panel.getByTestId('mixer-configs-console-add')
     expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await add.click()
-    await picker.getByTestId('mixer-configs-console-name').fill('Rehearsal')
-    await picker.getByTestId('mixer-configs-console-name-save').click()
-    await expect(
-      picker.getByTestId('mixer-configs-console').getByText('Rehearsal'),
-    ).toBeVisible()
+    await saveNew(page, 'Rehearsal')
+  })
+
+  for (const screen of [
+    { on: 'a computer', width: 1440, height: 900 },
+    { on: 'a phone', width: 390, height: 844 },
+  ]) {
+    test(`one tap switches between the console and the virtual mixer, both ways, and writes nothing: on ${screen.on}`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize(screen)
+      await page.goto('/mixing')
+      const shown = page.getByTestId('mixing-console-badge')
+      const desk = page.getByTestId('mixing-desk')
+      const stream = page.getByTestId('broadcast-view')
+      await expect(desk).toBeVisible()
+      await expect(shown).toContainText('Practice mixer')
+      const lastChange = await lastChangeId(request)
+      const writes = writesOf(page)
+
+      for (let round = 0; round < 3; round++) {
+        const picker = await openPicker(page)
+        const row = picker.getByTestId('mixer-picker-virtual-virtual')
+        await expect(row).toContainText('From Practice mixer over USB')
+        await row.click()
+        await expect(stream).toBeVisible()
+        await expect(desk).toHaveCount(0)
+        await expect(shown).toContainText('Virtual mixer')
+        await expect(page).toHaveURL(/mixer=virtual/)
+
+        await (await openPicker(page))
+          .locator('[data-testid^="mixer-picker-console-"]')
+          .click()
+        await expect(desk).toBeVisible()
+        await expect(stream).toHaveCount(0)
+        await expect(shown).toContainText('Practice mixer')
+      }
+
+      // Left on the virtual mixer, Mixing opens on it again.
+      await (await openPicker(page))
+        .getByTestId('mixer-picker-virtual-virtual')
+        .click()
+      await expect(stream).toBeVisible()
+      await page.goto('/mixing')
+      await expect(stream).toBeVisible()
+      await expect(shown).toContainText('Virtual mixer')
+      expect(writes).toEqual([])
+      expect(await lastChangeId(request)).toBe(lastChange)
+    })
+
+    test(`Add mixer is in view beside the selector and opens where one is added: on ${screen.on}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(screen)
+      await page.goto('/mixing')
+      const add = page.getByTestId('mixing-add-mixer')
+      await expect(add).toBeInViewport()
+      await expect(add).toHaveText('Add mixer')
+      await add.click()
+      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+    })
+  }
+
+  test('Default is always there: chosen at first, kept as it was, and what a deleted configuration leaves', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setLevel(request, 5, -12)
+    await page.goto('/mixing?view=mixer')
+    const name = page.getByTestId('mixer-configuration-name')
+    await expect(name).toHaveText('Default')
+    const panel = await openConfigurations(page)
+    // No menu on it: it is not renamed or deleted.
+    await expect(panel.getByTestId('mixer-config-0')).toBeVisible()
+    await expect(panel.getByTestId('mixer-config-0-menu')).toHaveCount(0)
+
+    await saveNew(page, 'Baptism')
+    await setLevel(request, 5, -33)
+    await openConfigurations(page)
+    await panel.getByTestId('mixer-config-0-switch').click()
+    // Nothing is written until the preview is applied.
+    const preview = page.getByTestId('mixer-switch-preview')
+    await expect(preview.getByTestId('mixing-diff-row').first()).toBeVisible()
+    expect(await levelOf(request, 5)).toBeCloseTo(-33, 0)
+    await preview.getByRole('button', { name: 'Apply on the console' }).click()
+    await expect.poll(() => levelOf(request, 5)).toBeCloseTo(-12, 0)
+    await expect(name).toHaveText('Default')
+
+    // Renamed, chosen, then deleted: the mixer is on Default, as it sounds now.
+    const saved = (await openConfigurations(page))
+      .locator('[data-testid^="mixer-config-"]:not([data-on])')
+      .filter({ hasText: 'Baptism' })
+      .first()
+    const id = await saved.getAttribute('data-testid')
+    await panel.getByTestId(`${id}-menu`).click()
+    await page.getByTestId(`${id}-rename`).click()
+    await panel.getByTestId(`${id}-name`).fill('Baptism 2')
+    await panel.getByTestId(`${id}-name`).press('Enter')
+    await expect(panel.getByTestId(`${id}-switch`)).toContainText('Baptism 2')
+    await panel.getByTestId(`${id}-switch`).click()
+    await preview.getByRole('button', { name: 'Apply on the console' }).click()
+    await expect(name).toHaveText('Baptism 2')
+    const before = await lastChangeId(request)
+    await openConfigurations(page)
+    await panel.getByTestId(`${id}-menu`).click()
+    await page.getByTestId(`${id}-delete`).click()
+    await page
+      .getByTestId('mixer-config-delete')
+      .getByRole('button', { name: 'Delete' })
+      .click()
+    await expect(name).toHaveText('Default')
+    expect(await lastChangeId(request)).toBe(before)
+    expect(await levelOf(request, 5)).toBeCloseTo(-12, 0)
   })
 })

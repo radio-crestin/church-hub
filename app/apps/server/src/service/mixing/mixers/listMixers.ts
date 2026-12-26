@@ -1,27 +1,31 @@
 import { activeMixer } from './activeMixer'
-import { listActiveConfigurations } from './configurations/activeConfigurations'
 import { countEditsSince } from './configurations/countEditsSince'
+import { currentConfiguration } from './configurations/currentConfiguration'
+import { DEFAULT_CONFIGURATION } from './configurations/defaultConfiguration'
 import { listConsoleConfigurations } from './configurations/listConsoleConfigurations'
+<<<<<<< HEAD
 import { virtualTag } from './consoleTag'
 import type { ActiveConfiguration, MixerSummary } from './types'
 import { readVirtualMixers } from './virtual/store/readVirtualMixers'
+=======
+import { VIRTUAL_MIXER } from './consoleTag'
+import type { MixerConfiguration, MixerRef, MixerSummary } from './types'
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 import { listVirtualConfigs } from './virtual/virtualConfigs'
 import { readBroadcast } from '../broadcast/store/readBroadcast'
 import { getMixingStatus } from '../console/consoleConnection'
 import { listSavedConsoles } from '../consoles/listSavedConsoles'
 
-/** A mixer's configuration now, and how many edits since: null and 0 when it is on none (or that one was deleted). */
-function onConfiguration(
-  mixerId: string,
-  ids: number[],
-  active: ActiveConfiguration | undefined,
-) {
-  if (!active || !ids.includes(active.configId)) {
-    return { activeConfigId: null, editedSince: 0 }
-  }
+/** A mixer's configurations, the default one first, the one it is on and how many edits since. */
+function configurationsOf(mixer: MixerRef, saved: MixerConfiguration[]) {
+  const { configId, appliedAt } = currentConfiguration(mixer)
   return {
-    activeConfigId: active.configId,
-    editedSince: countEditsSince(mixerId, active.appliedAt),
+    configurations: [DEFAULT_CONFIGURATION, ...saved],
+    activeConfigId: configId,
+    editedSince:
+      configId === DEFAULT_CONFIGURATION.id
+        ? 0
+        : countEditsSince(mixer.id, appliedAt),
   }
 }
 
@@ -34,9 +38,7 @@ function onConfiguration(
 export function listMixers(): MixerSummary[] {
   const connected = getMixingStatus().state === 'connected'
   const chosen = activeMixer()
-  const on = listActiveConfigurations()
   const consoles = listSavedConsoles().map((saved): MixerSummary => {
-    const configurations = listConsoleConfigurations(saved.id)
     const isChosen = saved.id === chosen?.id
     return {
       kind: 'console',
@@ -45,14 +47,13 @@ export function listMixers(): MixerSummary[] {
       console: { kind: saved.kind, host: saved.host, port: saved.port },
       connected: isChosen && connected,
       active: isChosen,
-      configurations,
-      ...onConfiguration(
-        saved.id,
-        configurations.map((c) => c.id),
-        on[saved.id],
+      ...configurationsOf(
+        { kind: 'console', id: saved.id },
+        listConsoleConfigurations(saved.id),
       ),
     }
   })
+<<<<<<< HEAD
   const { mixers, playing } = readVirtualMixers()
   const virtuals = mixers.map((saved): MixerSummary => {
     const configurations = listVirtualConfigs(saved.id)
@@ -75,4 +76,13 @@ export function listMixers(): MixerSummary[] {
     }
   })
   return [...consoles, ...virtuals]
+=======
+  const virtual: MixerSummary = {
+    ...VIRTUAL_MIXER,
+    connected: chosen !== null && connected,
+    active: false,
+    ...configurationsOf(VIRTUAL_MIXER, listVirtualConfigs()),
+  }
+  return [...consoles, virtual]
+>>>>>>> a6e1caee8ddd14763ac59fd2d53f2217136b4302
 }
