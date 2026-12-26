@@ -4195,6 +4195,7 @@
     "searchFailed": "The search didn’t work. Search again, or add the mixer by its address.",
     "noneFound": "No mixer found. Check that it is on and on the same network, then search again or add it by its address.",
     "inList": "In your list",
+    "knownAddress": "“{{name}}” is already in your list, at this address.",
     "address": "IP address",
     "addressHint": "You find it on the mixer, in its network settings.",
     "asking": "Asking the mixer…",

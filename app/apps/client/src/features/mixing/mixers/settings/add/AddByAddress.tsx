@@ -7,6 +7,7 @@ import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
 import { parseTypedAddress } from './parseTypedAddress'
+import { useSavedConsoles } from '../../../hooks/useSavedConsoles'
 import type { NewMixer } from '../../../service/addSavedConsole'
 import { discoverConsoles } from '../../../service/discoverConsoles'
 
@@ -17,33 +18,38 @@ interface AddByAddressProps {
 
 /**
  * Adds the mixer at an address typed in. It is asked what it is first; when
- * it doesn't answer (it is off), the person says which one it is.
+ * it doesn't answer (it is off), the person says which one it is. One in the
+ * list already is named instead, and leaving before the answer adds nothing.
  */
 export function AddByAddress({ isAdding, onAdd }: AddByAddressProps) {
   const { t } = useTranslation('mixing')
   const [typed, setTyped] = useState('')
   const [kind, setKind] = useState<'x32' | 'xair'>('x32')
   const address = parseTypedAddress(typed)
-  const ask = useMutation({
-    mutationFn: discoverConsoles,
-    onSuccess: ([mixer]) => {
-      if (!mixer) return
-      onAdd({
-        kind: mixer.kind,
-        host: mixer.host,
-        port: mixer.port,
-        name: mixer.name || mixer.model,
-      })
-    },
-  })
+  const known = useSavedConsoles().data?.consoles.find(
+    ({ host, port }) =>
+      host === address.host && (address.port ?? port) === port,
+  )
+  const ask = useMutation({ mutationFn: discoverConsoles })
   const isSilent = ask.isError || ask.data?.length === 0
   const isBusy = ask.isPending || isAdding
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!address.host || isBusy) return
-    if (isSilent) onAdd({ kind, ...address })
-    else ask.mutate(address)
+    if (!address.host || known || isBusy) return
+    if (isSilent) return onAdd({ kind, ...address })
+    // With the call, not the hook: it is dropped once the window is closed.
+    ask.mutate(address, {
+      onSuccess: ([mixer]) => {
+        if (!mixer) return
+        onAdd({
+          kind: mixer.kind,
+          host: mixer.host,
+          port: mixer.port,
+          name: mixer.name || mixer.model,
+        })
+      },
+    })
   }
 
   return (
@@ -67,6 +73,15 @@ export function AddByAddress({ isAdding, onAdd }: AddByAddressProps) {
           {t('mixersPage.addressHint')}
         </p>
       </div>
+      {known && (
+        <p
+          role="status"
+          className="text-sm text-fg-body"
+          data-testid="add-mixer-known"
+        >
+          {t('mixersPage.knownAddress', { name: known.name })}
+        </p>
+      )}
       {isSilent && (
         <div className="flex flex-col gap-3" data-testid="add-mixer-silent">
           <p role="status" className="text-sm text-warning">
@@ -89,7 +104,7 @@ export function AddByAddress({ isAdding, onAdd }: AddByAddressProps) {
       <div className="flex justify-end">
         <Button
           type="submit"
-          disabled={!address.host || isBusy}
+          disabled={!address.host || !!known || isBusy}
           data-testid="add-mixer-address-submit"
         >
           {t(

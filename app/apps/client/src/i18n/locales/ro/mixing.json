@@ -4283,6 +4283,7 @@
     "searchFailed": "Căutarea nu a mers. Caută din nou sau adaugă mixerul după adresă.",
     "noneFound": "Nu am găsit niciun mixer. Verifică dacă e pornit și în aceeași rețea, apoi caută din nou sau adaugă-l după adresă.",
     "inList": "E deja în listă",
+    "knownAddress": "„{{name}}” e deja în listă, la această adresă.",
     "address": "Adresă IP",
     "addressHint": "O găsești pe mixer, în setările de rețea.",
     "asking": "Întreb mixerul…",

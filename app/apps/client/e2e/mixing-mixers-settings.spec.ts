@@ -164,6 +164,55 @@ test('by address: a mixer that answers is added as what it is, a silent one on r
   ])
 })
 
+test('by address: closed before the mixer answers, nothing is added; one in the list is not added twice', async ({
+  page,
+  request,
+}) => {
+  await page.goto(`${LIST}?add=true`)
+  const add = page.getByTestId('add-mixer-window')
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  let asked = false
+  await page.route('**/api/mixing/discover', async (route) => {
+    if (!route.request().postDataJSON()?.host)
+      return route.fulfill({ json: { data: [] } })
+    asked = true
+    await held
+    await route.continue()
+  })
+  await add.getByTestId('add-mixer-by-address').click()
+  await add.getByLabel('IP address').fill(`127.0.0.1:${mixer.port}`)
+  await add.getByTestId('add-mixer-address-submit').click()
+  await expect.poll(() => asked).toBe(true)
+  await add.getByTestId('add-mixer-close').click()
+  await expect(add).toBeHidden()
+  const writes: string[] = []
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' && r.url().includes('/mixing/consoles'))
+      writes.push(r.url())
+  })
+  const answered = page.waitForResponse('**/api/mixing/discover')
+  answer()
+  await (await answered).finished()
+  // Opened again, the window has drawn since the answer came.
+  await page.getByTestId('mixers-add').click()
+  await expect(add.getByTestId('add-mixer-none')).toBeVisible()
+  expect(writes).toEqual([])
+  expect(await savedMixers(request)).toEqual([])
+
+  await request.post('/api/mixing/consoles', {
+    data: { kind: 'x32', host: '127.0.0.1', port: mixer.port, name: 'Hall' },
+  })
+  await page.goto(`${LIST}?add=true`)
+  await add.getByTestId('add-mixer-by-address').click()
+  await add.getByLabel('IP address').fill(`127.0.0.1:${mixer.port}`)
+  await expect(add.getByTestId('add-mixer-known')).toContainText('Hall')
+  await expect(add.getByTestId('add-mixer-address-submit')).toBeDisabled()
+  expect(await savedMixers(request)).toHaveLength(1)
+})
+
 test('a demo is marked, leaves the real mixer in use, connects and is removed', async ({
   page,
   request,
