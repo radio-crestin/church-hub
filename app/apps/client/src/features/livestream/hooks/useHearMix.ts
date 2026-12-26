@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useMixingToolAction } from '~/features/mixing/agents/hooks/useMixingToolAction'
 import { callMixingTool } from '~/features/mixing/agents/service/callMixingTool'
-import {
-  useBroadcast,
-  useBroadcastStatus,
-} from '~/features/mixing/broadcast/hooks/useBroadcast'
+import { useBroadcastStatus } from '~/features/mixing/broadcast/hooks/useBroadcast'
 import type {
   BroadcastSaved,
   BroadcastStatus,
@@ -27,7 +24,6 @@ const START_TIMEOUT_MS = 40_000
  */
 export function useHearMix(switching: boolean) {
   const player = useMonitorPlayer()
-  const saved = useBroadcast()
   const status = useBroadcastStatus()
   const { mutateAsync: enable, isPending } = useMixingToolAction<
     { enabled: boolean; toHear?: boolean },
@@ -58,17 +54,22 @@ export function useHearMix(switching: boolean) {
   const { listen: play, listening } = player
   const listen = async () => {
     setFailed(null)
-    if (!running) {
-      try {
-        startedHere.current = saved.data?.live.enabled === false
+    try {
+      // Read now, as in letGo: the page can still show it running just after someone switched it off.
+      const before = await callMixingTool<BroadcastStatus>(
+        'broadcast_status',
+        {},
+      )
+      if (!before.running) {
+        startedHere.current = !before.enabled
         const { status: now } = await enable({ enabled: true, toHear: true })
         if (!now.running) throw new Error(now.problem ?? 'It did not start')
-      } catch (error) {
-        logger.warn('The mix could not be started to be heard', error)
-        setFailed(error)
-        letGo()
-        return
       }
+    } catch (error) {
+      logger.warn('The mix could not be started to be heard', error)
+      setFailed(error)
+      letGo()
+      return
     }
     // The page was left while it started: nothing would stop it here.
     if (left.current) return
