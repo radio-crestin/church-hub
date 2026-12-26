@@ -16,7 +16,6 @@ import {
 import { createLogger } from '~/utils/logger'
 import { useSchedule } from './useSchedule'
 import { usePresentScheduleStep } from '../media-items/hooks/usePresentScheduleStep'
-import { isBackgroundVideo } from '../media-items/isBackgroundVideo'
 import {
   readProgramPosition,
   rememberProgramPosition,
@@ -82,7 +81,7 @@ export interface ScheduleFlatNavigation {
   presentVerseteEntry: (item: ScheduleItem, entryIndex: number) => Promise<void>
   presentAnnouncement: (item: ScheduleItem) => Promise<void>
   presentScene: (item: ScheduleItem) => Promise<void>
-  presentVideo: (item: ScheduleItem) => Promise<void>
+  presentSingleStep: (item: ScheduleItem) => Promise<void>
   /** A Slides item's step `stepIndex` (a slide, with its clicks up to one). */
   presentDeckStep: (item: ScheduleItem, stepIndex: number) => Promise<void>
   navigateToFlatItem: (
@@ -431,14 +430,16 @@ export function useScheduleFlatNavigation({
     ],
   )
 
-  // A video goes up through the server, which builds it as its runner does.
-  const presentVideo = useCallback(
+  // A video or a countdown goes up through the server, which builds it as its
+  // runner does.
+  const presentSingleStep = useCallback(
     async (item: ScheduleItem) => {
-      // A background video has no step: the steps after it show it.
-      if (item.itemType !== 'video' || !item.video || !scheduleId) return
-      if (isBackgroundVideo(item)) return
+      if (item.itemType !== 'video' && item.itemType !== 'countdown') return
+      // One shown behind or over the steps after it has no step of its own.
+      const [step] = buildScheduleFlatItems([item])
+      if (!step || !scheduleId) return
       const flatIndex = getFlatItemIndex(item, 0)
-      onBeforeNavigate?.(flatIndex, { item, type: 'video', index: 0 })
+      onBeforeNavigate?.(flatIndex, step)
       await presentStep({ scheduleId, stepIndex: flatIndex })
     },
     [getFlatItemIndex, onBeforeNavigate, presentStep, scheduleId],
@@ -471,7 +472,8 @@ export function useScheduleFlatNavigation({
         case 'scene':
           return presentScene(item)
         case 'video':
-          return presentVideo(item)
+        case 'countdown':
+          return presentSingleStep(item)
         case 'deck':
           return presentDeckStep(item, index)
       }
@@ -481,7 +483,7 @@ export function useScheduleFlatNavigation({
       presentDeckStep,
       presentPassageVerse,
       presentScene,
-      presentVideo,
+      presentSingleStep,
       presentSongSlide,
       presentVerseteEntry,
     ],
@@ -590,7 +592,7 @@ export function useScheduleFlatNavigation({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
     navigateToFlatItem,
     presentFlatIndex,

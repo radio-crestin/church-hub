@@ -1,0 +1,118 @@
+import { useRef } from 'react'
+
+import { TextContent } from '~/features/presentation/components/rendering/TextContent'
+import type {
+  ScreenWithConfigs,
+  TextStyle,
+} from '~/features/presentation/types'
+import { useSecondsLeft } from '../hooks/useSecondsLeft'
+import type { ShownCountdown } from '../types'
+import { countdownLayout } from '../utils/countdownLayout'
+import { formatTimeLeft, hasHours } from '../utils/formatTimeLeft'
+
+interface CountdownOverlayProps {
+  countdown: ShownCountdown | undefined
+  screen: ScreenWithConfigs
+  containerWidth: number
+  containerHeight: number
+  isVisible: boolean
+}
+
+/**
+ * The countdown over what a screen shows, in the church's announcement
+ * design: on an empty announcement it is a slide of its own; over a slide it
+ * stands on a dark plate, readable on any of them. It stays put while the
+ * slides under it change.
+ */
+export function CountdownOverlay({
+  countdown,
+  isVisible,
+  ...props
+}: CountdownOverlayProps) {
+  // Kept while it fades out.
+  const last = useRef(countdown)
+  if (countdown) last.current = countdown
+  if (!last.current) return null
+  const shown = isVisible && !!countdown
+  return (
+    <div
+      data-testid="countdown-overlay"
+      data-shown={shown}
+      aria-hidden={!shown}
+      className="absolute inset-0 transition-opacity duration-300 ease-out starting:opacity-0 motion-reduce:transition-none"
+      style={{ opacity: shown ? 1 : 0 }}
+    >
+      <CountdownText {...props} countdown={last.current} />
+    </div>
+  )
+}
+
+function CountdownText({
+  countdown,
+  screen,
+  containerWidth,
+  containerHeight,
+}: Omit<CountdownOverlayProps, 'isVisible' | 'countdown'> & {
+  countdown: ShownCountdown
+}) {
+  const seconds = useSecondsLeft(countdown)
+  const { config } = countdown
+  const over = config.display === 'over'
+  const layout = countdownLayout(
+    config,
+    { width: containerWidth, height: containerHeight },
+    hasHours(seconds),
+  )
+  const { box, padding } = layout
+  const width = box.width - 2 * padding.x
+  const announcement = screen.contentConfigs.announcement.mainText.style
+  const style: TextStyle = {
+    ...announcement,
+    ...(over && { color: '#ffffff', shadow: false }),
+    alignment: layout.align,
+    verticalAlignment: 'middle',
+    autoScale: true,
+    minFontSize: 1,
+    lineHeight: 1,
+    compressLines: false,
+    underline: false,
+  }
+  return (
+    <div
+      className={`absolute flex flex-col ${over ? 'bg-black/60' : ''}`}
+      style={{
+        left: box.x,
+        top: box.y,
+        width: box.width,
+        height: box.height,
+        padding: `${padding.y}px ${padding.x}px`,
+        gap: layout.gap,
+        borderRadius: layout.digits * 0.2,
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
+      {layout.wordsHeight > 0 && (
+        <div className="shrink-0" style={{ height: layout.wordsHeight }}>
+          <TextContent
+            content={config.title}
+            style={{ ...style, maxFontSize: layout.words, lineHeight: 1.2 }}
+            containerWidth={width}
+            containerHeight={layout.wordsHeight}
+          />
+        </div>
+      )}
+      <div
+        className="shrink-0"
+        style={{ height: layout.digits * 1.05 }}
+        data-testid="countdown-time"
+      >
+        <TextContent
+          content={formatTimeLeft(seconds)}
+          style={{ ...style, bold: true, maxFontSize: layout.digits }}
+          containerWidth={width}
+          containerHeight={layout.digits * 1.05}
+        />
+      </div>
+    </div>
+  )
+}

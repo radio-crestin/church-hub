@@ -28,12 +28,12 @@ export function ScheduleAutomationSection({
   items,
   onClose,
 }: ScheduleAutomationSectionProps) {
-  const { t } = useTranslation('schedules')
+  const { t, i18n } = useTranslation('schedules')
   const { data: runner } = useScheduleAutomation()
 
   const running = runner?.running && runner.scheduleId === schedule.id
   const on = isAutomationOn(schedule.automation) || running
-  const summary = describeAutomation(schedule.automation, t)
+  const summary = describeAutomation(schedule.automation, t, i18n.language)
   const { autoplaySeconds, autoplayByText } = schedule.automation
   if (autoplaySeconds != null) {
     // One pass through the presentation, as PowerPoint's slide timings add up.

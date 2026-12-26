@@ -461,9 +461,10 @@ export function handleWebSocketMessage(
       client.lastActivity = Date.now()
     }
 
-    // Handle ping/pong for keepalive
+    // Handle ping/pong for keepalive, and for this computer's clock: a screen
+    // elsewhere counts a countdown by it.
     if (data.type === 'ping') {
-      sendToClient(ws, JSON.stringify({ type: 'pong' }))
+      sendToClient(ws, JSON.stringify({ type: 'pong', now: Date.now() }))
       return
     }
 

@@ -35,6 +35,7 @@ import { songCategories, songSlides, songs } from '../../db/schema'
 import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getChordChoice } from '../chord-versions/getChordChoice'
+import type { ShownCountdown } from '../countdown/types'
 import { parseSongBackground } from '../songs/parseSongBackground'
 import { resolveSongTitleParts } from '../songs/resolveSongTitleParts'
 
@@ -111,6 +112,42 @@ function withPresentationBackground(
           step.scheduleItemIndex,
         ) ?? null)
   return { ...content, presentationBackground }
+}
+
+// Finds the countdown over a presentation's step
+let scheduleCountdownResolver:
+  | ((
+      scheduleId: number,
+      stepIndex: number,
+      before: ShownCountdown | null,
+    ) => ShownCountdown | null)
+  | null = null
+
+/** Sets how the countdown over a presentation's step is found. */
+export function setScheduleCountdownResolver(
+  resolver: typeof scheduleCountdownResolver,
+): void {
+  scheduleCountdownResolver = resolver
+}
+
+/**
+ * The content with its countdown: the one it comes with (a countdown slide, a
+ * countdown changed while shown), else the one over its presentation's step.
+ */
+function withPresentationCountdown(
+  content: TemporaryContent | null,
+  before: TemporaryContent | null,
+): TemporaryContent | null {
+  if (!content || content.countdown !== undefined) return content
+  const step = scheduleStepOf(content)
+  const countdown = step
+    ? scheduleCountdownResolver?.(
+        step.scheduleId,
+        step.scheduleItemIndex,
+        before?.countdown ?? null,
+      )
+    : null
+  return { ...content, countdown: countdown ?? null }
 }
 
 /** The presentation step a temporary content is, if it is one. */
@@ -300,9 +337,12 @@ export function updatePresentationState(
     // Handle temporary content
     const temporaryContent: TemporaryContent | null =
       input.temporaryContent !== undefined
-        ? withPresentationBackground(
-            withTopicTemplates(
-              withPresentationTemplate(input.temporaryContent),
+        ? withPresentationCountdown(
+            withPresentationBackground(
+              withTopicTemplates(
+                withPresentationTemplate(input.temporaryContent),
+              ),
+              current.temporaryContent,
             ),
             current.temporaryContent,
           )

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { countdownConfig, turnCountdown } from './helpers/countdown'
 import { ExtraServer } from './helpers/extra-server'
 import type { InterruptedSlide } from '../../server/src/service/interrupted-slide/types'
 import type { PresentationState } from '../../server/src/service/presentation/types'
@@ -165,13 +166,20 @@ test.describe
         .toMatchObject({ type: 'deck_slide', data: { scheduleItemIndex: 4 } })
     })
 
-    test('a verse, a presentation slide and a hidden slide come back as they were', async () => {
+    test('a verse, a presentation slide, a hidden slide and a countdown come back as they were', async ({
+      page,
+    }) => {
       const slides = {
         verse: () => post('/api/presentation/temporary-bible', JOHN_3_16),
         presentation: () => showStep(5),
         hidden: async () => {
           await showStep(0)
           await post('/api/presentation/clear')
+        },
+        // To the same moment: the time the app was gone counts.
+        countdown: async () => {
+          await turnCountdown(api, true)
+          await post('/api/countdown', { config: countdownConfig() })
         },
       }
       for (const [name, show] of Object.entries(slides)) {
@@ -190,6 +198,12 @@ test.describe
           })
         })
       }
+
+      await crash()
+      await openApp(page)
+      await expect(page.getByTestId('interrupted-slide-name')).toHaveText(
+        'Countdown',
+      )
     })
 
     test('an update’s restart and a second crash keep the offer; another slide ends it', async () => {

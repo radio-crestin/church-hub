@@ -37,6 +37,17 @@ export function isFollowingRemoteLive(): boolean {
   return shown.id !== null && !isOwnLive(shown.id)
 }
 
+/** Whether the backend tells this device each change now (its stream is open). */
+let connected = false
+
+export function setLiveConnected(isOpen: boolean): void {
+  connected = isOpen
+}
+
+export function isLiveConnected(): boolean {
+  return connected
+}
+
 /** Forgets everything (another church, or tests). */
 export function resetShownLive(): void {
   shown.seq = 0

@@ -17,6 +17,13 @@ export interface ServerMessage {
   payload?: unknown
 }
 
+/** The answer to a ping; an older server's has no `now`. */
+export interface PongMessage {
+  type: 'pong'
+  /** The church computer's clock as it answered (epoch ms). */
+  now?: number
+}
+
 interface PresentationMessage {
   type: 'presentation_state'
   payload: PresentationState
@@ -220,7 +227,8 @@ export type ServerMessageData =
   | { type: 'translation_audio_output'; payload: Record<string, unknown> }
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
-  | { type: 'pong' }
+  /** A ping's answer, with the church computer's clock (serverClock.ts). */
+  | PongMessage
   | { type: 'backup_job'; payload: BackupJob }
   | { type: 'moving_background'; payload: MovingBackgroundState }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }

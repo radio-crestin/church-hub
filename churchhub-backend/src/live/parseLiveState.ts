@@ -89,10 +89,31 @@ const CONTENT: Record<string, Check> = {
 
 const background = optional(shape({ url: str }))
 
+/** What the screens draw of a countdown (service/countdown). */
+const countdown = optional(
+  shape({
+    endsAt: num,
+    pausedMs: optional(num),
+    config: shape({
+      title: str,
+      message: str,
+      display: str,
+      size: num,
+      place: str,
+      atZero: str,
+    }),
+  }),
+)
+
 function content(value: unknown): boolean {
   if (!isObject(value) || typeof value.type !== 'string') return false
   const data = Object.hasOwn(CONTENT, value.type) ? CONTENT[value.type] : null
-  return !!data && data(value.data) && background(value.presentationBackground)
+  return (
+    !!data &&
+    data(value.data) &&
+    background(value.presentationBackground) &&
+    countdown(value.countdown)
+  )
 }
 
 const slideRef = optional(shape({ songUuid: str, sortOrder: num }))

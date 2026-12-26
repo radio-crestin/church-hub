@@ -1,3 +1,4 @@
+import type { ShownCountdown } from '../countdown/types'
 import type { DeckSlide } from '../slides-deck/types'
 import type { SlideStyleOverride } from '../songs/types'
 
@@ -332,6 +333,11 @@ export type TemporaryContent = (
    * item set as their background (main and kiosk screens); absent otherwise.
    */
   presentationBackground?: PresentationBackground | null
+  /**
+   * The countdown shown with it (service/countdown): over an announcement
+   * slide without words it is a slide of its own; null or absent for none.
+   */
+  countdown?: ShownCountdown | null
 }
 
 /** A presentation's background video (`/api/media/backgrounds/<id>`). */
