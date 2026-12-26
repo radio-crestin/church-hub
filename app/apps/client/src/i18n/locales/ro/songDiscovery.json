@@ -50,6 +50,8 @@
   },
   "toolbar": {
     "importSelected": "Importă selecția ({{count}})",
+    "import": "Importă",
+    "apply": "Aplică",
     "importAll_one": "Importă {{count}} cântare",
     "importAll_few": "Importă toate cele {{count}} cântări",
     "importAll_other": "Importă toate cele {{count}} de cântări",
@@ -208,6 +210,8 @@
     "syncFailed": "Nu s-au putut sincroniza cântările. {{error}}",
     "checkingTitle": "Se verifică sursele…",
     "checkingDescription": "Cântările noi și actualizările vor apărea aici. Poți folosi aplicația în timp ce Church Hub verifică sursele.",
+    "syncingTitle": "Se sincronizează cântările…",
+    "syncingProgress": "Cântări sincronizate: {{done}} din {{total}}. Poți folosi aplicația în continuare.",
     "cancel": "Anulează"
   },
   "changed": {
@@ -262,5 +266,9 @@
     "archive": "Fișierul de cântări este incomplet. Descarcă-l din nou.",
     "cloud": "Conectează-te mai întâi la Church Hub Cloud.",
     "exportRetry": "Verifică conexiunea și încearcă din nou."
+  },
+  "stopped": {
+    "title": "Sincronizarea cântărilor s-a oprit",
+    "text": "S-a oprit înainte să se termine. Cântările sincronizate până acum sunt salvate, iar restul aplicației nu e afectat."
   }
 }

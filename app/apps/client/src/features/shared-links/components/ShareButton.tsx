@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ShareDialog } from './ShareDialog'
 import { useShareKinds } from '../hooks/useShareKinds'
 import type { ShareStart } from '../types'
@@ -39,7 +40,7 @@ export function ShareButton({ start = {}, testId }: ShareButtonProps) {
         className="gap-2"
       >
         <Share2 size={16} strokeWidth={1.5} />
-        <span className="hidden sm:inline">{t('sections.sharing.action')}</span>
+        <span className={PHONE_BAR_LABEL}>{t('sections.sharing.action')}</span>
       </Button>
       {open && <ShareDialog start={start} onClose={() => setOpen(false)} />}
     </>

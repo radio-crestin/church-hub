@@ -70,6 +70,7 @@
     "customize": "Personalizează bara laterală"
   },
   "libraryLoading": {
+    "stuck": "Se așteaptă internetul…",
     "church": "Se sincronizează biblioteca bisericii…",
     "songs": "Se încarcă cântările…",
     "bible": "Se descarcă Biblia…"

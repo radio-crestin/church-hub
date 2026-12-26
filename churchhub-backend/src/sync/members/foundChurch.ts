@@ -2,10 +2,10 @@ import { deviceAccount } from '../deviceAccount'
 import { setChurchProfile } from '../../churchProfile/setChurchProfile'
 import type { ChurchProfileInput } from '../../churchProfile/ChurchProfile'
 import { addDevice } from '../addDevice'
-import { churchPrefix } from '../churchPrefix'
 import { commitChanges } from '../commitChanges'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
 import { listOwnerMarkers } from '../owner/ownerIndex'
+import { deviceReadUrl } from '../read/deviceReadUrl'
 import { registerChurch } from '../registerChurch'
 import type { SyncStore } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
@@ -42,13 +42,14 @@ function founderUser(name: string, email: string) {
  * with the founder as its super admin user (their email on it, so the web
  * sign-in finds it), and a device for this browser as that user. The
  * church server's own token is never handed out: no PC holds it until one
- * recovers the church.
+ * recovers the church. `base`: publicBaseUrl.
  */
 export async function foundChurch(
   store: SyncStore,
   account: OwnerIdentity,
   input: { profile: ChurchProfileInput; userName: string },
-  compactAfter: number
+  compactAfter: number,
+  base: string
 ): Promise<MemberDevice & { slug: string }> {
   if ((await listOwnerMarkers(store, account.email)).length >= MAX_OWNED_CHURCHES) {
     throw new SyncError(409, 'too_many_churches', 'This account owns as many churches as it may')
@@ -73,7 +74,7 @@ export async function foundChurch(
     churchId,
     deviceId,
     token,
-    readUrl: store.bucket.publicUrl(churchPrefix(churchId, state.pathSecret)),
+    readUrl: await deviceReadUrl(store, state, { deviceId, isServer: false }, base),
     userId: founder.uuid,
     userName: input.userName,
     access: 'member',

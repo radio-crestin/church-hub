@@ -1,4 +1,5 @@
 import type { DiscoveryCandidateInput, DiscoveryMatchResult } from '../../songs'
+import type { SongSource } from '../types'
 
 /** What the last check of one song source found. */
 export interface SourceUpdate {
@@ -25,9 +26,20 @@ export interface SourceUpdate {
   httpStatus?: string
 }
 
+export interface SongSyncProgress {
+  done: number
+  total: number
+}
+
 /** The song updates: the last run's results and whether one is running. */
 export interface SongUpdatesState {
   running: boolean
+  /** What runs saves what the user chose, rather than checks the sources. */
+  syncing: boolean
+  /** How many of the songs waiting for approval are synced, while they are. */
+  progress: SongSyncProgress | null
+  /** What the last run did when it stopped before its end (it hung or crashed, again and again): it can be tried again. */
+  stopped: SongUpdatesTask['type'] | null
   /** Sync without approval: add new songs and updates on their own. */
   autoUpdate: boolean
   /** The sources the church turned off (see offSources). */
@@ -49,18 +61,54 @@ export interface SongUpdatesRun {
   background: boolean
 }
 
+/** What the song sync's heavy job (songUpdatesJob) is asked to do. */
+export type SongUpdatesTask = {
+  /** The notification that tells what it synced: one, even when it is started again. */
+  notificationId: string
+} & (
+  | ({ type: 'check' } & SongUpdatesRun)
+  /**
+   * The user's approval of the songs that wait for it: of the new ones only,
+   * without `withChanged`.
+   */
+  | { type: 'sync-waiting'; withChanged: boolean }
+  /** The user's choice for some library songs a source changed. */
+  | {
+      type: 'resolve-changed'
+      sourceId: string
+      songIds: number[]
+      action: 'update' | 'keep'
+    }
+)
+
+/** What the job tells the server as it goes. */
+export type SongUpdatesNews =
+  /** Songs saved: the server's searches and version index learn about them. */
+  | { type: 'songs-saved'; songIds: number[] }
+  | { type: 'progress'; done: number; total: number }
+
 /** What a run's checks call as they go. */
 export interface SongUpdatesHooks {
   /**
-   * Between two batches of songs: tells the server what changed, then rests
-   * when the run is in the background. Throws a RunInterrupted when it must
-   * stop for now.
+   * Between two batches of songs: rests when the run is in the background.
+   * Throws a RunInterrupted when it must stop for now.
    */
   rest: () => Promise<void>
+  /** Writes one piece to the library: all of it, or nothing. */
+  write: <T>(piece: () => T) => Promise<T>
+  /** Tells the user the songs a write saved, in the same write. */
+  record: (
+    source: SongSource,
+    synced: { added: SongRef[]; updated: SongRef[] },
+  ) => void
+  /** So many of the waiting songs are done: synced, or found there already. */
+  dealtWith: (songs: number) => void
+  /** The next piece (a download, say) may take a while. */
+  expectLong: () => void
   /**
    * Which of these songs, that the library has not, it has a version of (see
    * matchVersions): asked of the server when they are few, whose index of
-   * the library is always there, else compared here with a copy of it.
+   * the library is always there, else compared with an index built for it.
    */
   matchVersions: (
     songs: DiscoveryCandidateInput[],

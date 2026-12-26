@@ -36,6 +36,7 @@ const stopLeaseTimer = (church: LiveChurch) => {
 const snapshotOf = (church: LiveChurch, now: number): LiveSnapshot => ({
   ...church.record,
   lease: activeLease(church, now),
+  now,
 })
 
 /**

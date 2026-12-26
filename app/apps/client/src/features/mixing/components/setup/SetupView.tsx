@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { SettingsShell, SettingsSubpage } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
+import { PageShellContext } from '~/ui/page'
 import { SetupNav } from './SetupNav'
 import { SetupActionsSlot } from './setupActionsSlot'
-import { SETUP_SECTIONS, type SetupSection } from './setupSections'
+import { SETUP_SECTION_KEYS, type SetupSection } from './setupSectionKeys'
+import { SETUP_SECTIONS } from './setupSections'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingNotice } from '../MixingNotice'
 
@@ -22,50 +24,54 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
   const { canSetup } = useMixingConsole()
   // Side by side, the first section opens with no choice made; a phone's list marks none.
   const isWide = useMediaQuery('(min-width: 768px)')
-  const entry =
-    SETUP_SECTIONS.find((candidate) => candidate.key === section) ??
-    SETUP_SECTIONS[0]
-  const { Panel } = entry
-  const headerActions = 'headerActions' in entry && entry.headerActions
+  const open = section ?? SETUP_SECTION_KEYS[0]
+  const { Panel, descriptionKey, needsSetup, headerActions } =
+    SETUP_SECTIONS[open]
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // A phone's section is a page of its own: its top bar has the way back.
+  const shell = isWide
+    ? null
+    : {
+        back: (
+          <BackButton
+            destination={t('setup.title')}
+            onClick={() =>
+              navigate({ to: '/mixing', search: { view: 'settings' } })
+            }
+            testId="mixing-setup-back"
+          />
+        ),
+      }
 
   return (
     <SettingsShell
       title={t('setup.title')}
       titleAs="h2"
-      rail={<SetupNav value={section ?? (isWide ? entry.key : undefined)} />}
+      rail={<SetupNav value={section ?? (isWide ? open : undefined)} />}
       showsRail={!section}
       className="min-h-0 flex-1"
       railLabel={t('setup.sections.label')}
       testId="mixing-setup"
     >
-      <div className="mb-4 md:hidden">
-        <BackButton
-          destination={t('setup.title')}
-          onClick={() =>
-            navigate({ to: '/mixing', search: { view: 'settings' } })
+      <PageShellContext.Provider value={shell}>
+        <SettingsSubpage
+          title={t(`setup.sections.${open}`)}
+          description={t(descriptionKey)}
+          descriptionActions={
+            headerActions && <div ref={setSlot} className="contents" />
           }
-          testId="mixing-setup-back"
-          className="-ml-2"
-        />
-      </div>
-      <SettingsSubpage
-        title={t(`setup.sections.${entry.key}`)}
-        description={t(entry.descriptionKey)}
-        descriptionActions={
-          headerActions && <div ref={setSlot} className="contents" />
-        }
-        testId={`mixing-setup-${entry.key}`}
-      >
-        {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
-          <MixingNotice testId="mixing-setup-locked">
-            {t('notice.setupLocked')}
-          </MixingNotice>
-        )}
-        <SetupActionsSlot.Provider value={headerActions ? slot : undefined}>
-          <Panel />
-        </SetupActionsSlot.Provider>
-      </SettingsSubpage>
+          testId={`mixing-setup-${open}`}
+        >
+          {!canSetup && needsSetup && (
+            <MixingNotice testId="mixing-setup-locked">
+              {t('notice.setupLocked')}
+            </MixingNotice>
+          )}
+          <SetupActionsSlot.Provider value={headerActions ? slot : undefined}>
+            <Panel />
+          </SetupActionsSlot.Provider>
+        </SettingsSubpage>
+      </PageShellContext.Provider>
     </SettingsShell>
   )
 }

@@ -1,11 +1,7 @@
 import { Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMixChanges } from '../../hooks/useMixChanges'
-
-/** An agent counts as mixing for this long after its last change. */
-const ACTIVE_MS = 2 * 60_000
+import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 
 interface AgentActivityProps {
   onOpen: () => void
@@ -14,22 +10,7 @@ interface AgentActivityProps {
 /** "AI is mixing", grey and still, while an agent has made changes in the last two minutes; opens the agent pane. */
 export function AgentActivity({ onOpen }: AgentActivityProps) {
   const { t } = useTranslation('mixing')
-  const changes = useMixChanges(true)
-  const lastAi = changes.data?.pages[0]?.changes.find(
-    (change) => change.source === 'ai',
-  )
-  const [now, setNow] = useState(() => Date.now())
-  const until = lastAi ? lastAi.at + ACTIVE_MS : 0
-
-  useEffect(() => {
-    setNow(Date.now())
-    const left = until - Date.now()
-    if (left <= 0) return
-    const timer = setTimeout(() => setNow(Date.now()), left)
-    return () => clearTimeout(timer)
-  }, [until])
-
-  if (until <= now) return null
+  if (!useAgentIsMixing()) return null
 
   return (
     <button

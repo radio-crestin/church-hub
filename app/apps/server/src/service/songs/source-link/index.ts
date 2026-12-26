@@ -1,5 +1,8 @@
 export { deletedSourceSongs } from './deletedSourceSongs'
-export { fillContentHashes } from './fillContentHashes'
+export {
+  fillContentHashes,
+  fillContentHashesInTurns,
+} from './fillContentHashes'
 export { hasSourceSong } from './hasSourceSong'
 export { linkSourceSongs, type SourceLink } from './linkSourceSongs'
 export { lyricsHash } from './lyricsHash'

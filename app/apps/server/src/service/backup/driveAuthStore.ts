@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { googleDriveAuth } from '../../db/schema'
+import { saveInBackground } from '../../db/writeTurns'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 /** Token set persisted after a successful Drive authorization. */
@@ -55,12 +56,14 @@ export async function storeDriveAuth(tokens: DriveTokens): Promise<void> {
 
   const [current] = existing
   if (current) {
-    await db
-      .update(googleDriveAuth)
-      .set({ ...values, updatedAt: new Date() })
-      .where(eq(googleDriveAuth.id, current.id))
+    await saveInBackground(() =>
+      db
+        .update(googleDriveAuth)
+        .set({ ...values, updatedAt: new Date() })
+        .where(eq(googleDriveAuth.id, current.id)),
+    )
   } else {
-    await db.insert(googleDriveAuth).values(values)
+    await saveInBackground(() => db.insert(googleDriveAuth).values(values))
   }
 }
 
@@ -71,18 +74,20 @@ export async function updateDriveAccessToken(
   expiresAt: Date,
 ): Promise<void> {
   const db = getDatabase()
-  await db
-    .update(googleDriveAuth)
-    .set({
-      accessToken: sealSecret(accessToken, secretPlaces.driveAccessToken),
-      expiresAt,
-      updatedAt: new Date(),
-    })
-    .where(eq(googleDriveAuth.id, id))
+  await saveInBackground(() =>
+    db
+      .update(googleDriveAuth)
+      .set({
+        accessToken: sealSecret(accessToken, secretPlaces.driveAccessToken),
+        expiresAt,
+        updatedAt: new Date(),
+      })
+      .where(eq(googleDriveAuth.id, id)),
+  )
 }
 
 /** Removes the Drive connection (on disconnect or when the refresh token dies). */
 export async function clearDriveAuth(): Promise<void> {
   const db = getDatabase()
-  await db.delete(googleDriveAuth)
+  await saveInBackground(() => db.delete(googleDriveAuth))
 }

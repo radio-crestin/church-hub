@@ -156,6 +156,12 @@
       "delay": "Delay",
       "easing": "Animation speed",
       "leavesWithLyrics": "Leaves with the lyrics, at the same moment.",
+      "groups": {
+        "slide": "Whole slide",
+        "line": "By line",
+        "word": "By word",
+        "letter": "By letter"
+      },
       "types": {
         "none": "None",
         "fade": "Fade",
@@ -166,7 +172,27 @@
         "scale": "Resize",
         "blur": "Blur",
         "zoom": "Zoom",
-        "typewriter": "Typewriter"
+        "typewriter": "Typewriter",
+        "scroll": "Scroll up",
+        "lineByLine": "Line by line",
+        "openCenter": "Open from the center",
+        "zoomLines": "Zoom by line",
+        "stretchLines": "Stretch by line",
+        "alternateSides": "From alternating sides",
+        "wordByWord": "Word by word",
+        "focusWords": "Focus by word",
+        "lightSweep": "Sweep of light",
+        "riseFromLine": "Rise from the line",
+        "popWords": "Pop by word",
+        "unfoldWords": "Unfold by word",
+        "swingWords": "Swing by word",
+        "bounceWords": "Bounce by word",
+        "letterByLetter": "Letter by letter",
+        "focusLetters": "Focus by letter",
+        "letterWave": "Letter wave",
+        "closeSpacing": "Letters come together",
+        "fallingLetters": "Falling letters",
+        "scatteredLetters": "Scattered letters"
       },
       "easings": {
         "linear": "Constant speed",
@@ -330,7 +356,9 @@
       "disconnected": "{{name}} (not connected)",
       "identify": "Identify",
       "identifyTooltip": "Shows a number on each monitor so you can tell them apart.",
-      "description": "The projector or TV this screen opens on."
+      "description": "The projector or TV this screen opens on. Tick several to show it on all.",
+      "several_one": "{{count}} monitor",
+      "several_other": "{{count}} monitors"
     },
     "sections": {
       "position": "Position",
@@ -527,9 +555,42 @@
       "video_ocean_horizon": "Ocean horizon · video",
       "video_golden_clouds": "Golden clouds · video",
       "video_forest_light": "Forest light · video",
-      "video_blue_particles": "Blue particles · video"
+      "video_blue_particles": "Blue particles · video",
+      "moving_golden_lights": "Golden lights",
+      "moving_winter_night": "Winter night",
+      "moving_evergreen": "Evergreen",
+      "moving_first_light": "First light",
+      "moving_fresh_morning": "Fresh morning",
+      "moving_spring_folds": "Spring folds",
+      "moving_warm_glow": "Warm glow",
+      "moving_flowing_red": "Flowing red",
+      "moving_warm_wind": "Warm wind",
+      "moving_honey_light": "Honey light",
+      "moving_golden_folds": "Golden folds",
+      "moving_amber_dusk": "Amber dusk",
+      "moving_calm_blue": "Calm blue",
+      "moving_soft_teal": "Soft teal",
+      "moving_quiet_violet": "Quiet violet",
+      "moving_silver_silk": "Silver silk"
     },
     "bundledBadge": "Built-in",
+    "groups": {
+      "own": "Your themes",
+      "builtIn": "Built-in themes",
+      "christmas": "Christmas",
+      "easter": "Easter",
+      "pentecost": "Pentecost",
+      "harvest": "Harvest",
+      "any": "Any Sunday"
+    },
+    "moving": {
+      "downloading": "Downloading {{percent}}%",
+      "ready": "On the church computer",
+      "failed": "Download failed",
+      "download": "Download",
+      "tryAgain": "Try again",
+      "failedToast": "The moving background couldn’t be downloaded. Until it is, a still picture shows instead. Check the internet connection and try again."
+    },
     "sample": {
       "reference": "John 3:16",
       "verse": "For God so loved the world, that he gave his only begotten Son."
@@ -606,6 +667,8 @@
       "background": "Background for all slides",
       "transition": "Transition between slides",
       "duration": "Duration",
+      "playTransition": "Play the transition",
+      "playTransitionHint": "Click the picture to see it again.",
       "typewriter": "Typewriter",
       "typewriterDescription": "Verses and announcements appear letter by letter. Songs keep their usual transition so everyone can start singing together."
     },
@@ -650,6 +713,13 @@
     "announcement": "<h1>Sunday service</h1><p>Next Sunday’s service starts at 10 a.m.</p>",
     "readingRef": "Romans 8:28",
     "reading": "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them."
+  },
+  "interrupted": {
+    "label": "The slide from before Church Hub stopped",
+    "place": "slide {{current}} of {{total}}",
+    "shownAt": "On screen from {{time}}, until Church Hub stopped",
+    "putBack": "Put back on screen",
+    "dismiss": "Dismiss"
   },
   "openOnScreen": {
     "label": "Open what’s on screen: {{item}}"

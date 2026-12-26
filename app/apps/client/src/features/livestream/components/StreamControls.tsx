@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMIDIShortcut, useAppShortcuts } from '~/features/keyboard-shortcuts'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { PHONE_BAR_WORD } from '~/ui/layout/phone-bar-label'
 import { ConfirmModal } from '../../../ui/modal'
 import {
   useOBSConnection,
@@ -14,6 +16,7 @@ import {
 
 export function StreamControls() {
   const { t } = useTranslation('livestream')
+  const isPhone = useIsPhone()
   const { isAuthenticated } = useYouTubeAuth()
   const { isConnected } = useOBSConnection()
   const { start, stop, isStarting, isStopping, streamStartProgress, isLive } =
@@ -65,10 +68,16 @@ export function StreamControls() {
   // Once the start reports its steps, the button offers to cancel it.
   const isButtonDisabled = !hasConnection || (isStarting && !isStartingStream)
 
+  // A phone's top bar has room for one word: "Start", "Stop".
+  const isGoingLive = isStarting || !!isStartingStream
+  const startLabel = t(isGoingLive ? 'stream.starting' : 'stream.startStream')
+  const stopLabel = t(isStopping ? 'stream.stopping' : 'stream.stopStream')
+
   const startButton = (
     <button
       onClick={handleButtonClick}
       disabled={isButtonDisabled}
+      aria-label={isPhone ? startLabel : undefined}
       data-tooltip={hasConnection ? undefined : t('stream.connectRequired')}
       className={`inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition-colors ${
         hasConnection
@@ -77,11 +86,11 @@ export function StreamControls() {
       }`}
     >
       <span className="flex items-center gap-2">
-        <Radio size={16} strokeWidth={1.5} />
-        {isStarting || isStartingStream
-          ? t('stream.starting')
-          : t('stream.startStream')}
-        {startLiveShortcut && !isStarting && !isStartingStream && (
+        <Radio size={16} strokeWidth={1.5} className="max-md:hidden" />
+        <span className={PHONE_BAR_WORD}>
+          {isPhone && !isGoingLive ? t('stream.start') : startLabel}
+        </span>
+        {startLiveShortcut && !isGoingLive && (
           <KeyboardShortcutBadge
             shortcut={startLiveShortcut}
             className="text-white/80"
@@ -100,11 +109,18 @@ export function StreamControls() {
           <button
             onClick={() => stop()}
             disabled={isStopping}
+            aria-label={isPhone ? stopLabel : undefined}
             className="inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white bg-danger-fill hover:bg-danger-fill/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <span className="flex items-center gap-2">
-              <Square size={14} strokeWidth={1.75} className="fill-current" />
-              {isStopping ? t('stream.stopping') : t('stream.stopStream')}
+              <Square
+                size={14}
+                strokeWidth={1.75}
+                className="fill-current max-md:hidden"
+              />
+              <span className={PHONE_BAR_WORD}>
+                {isPhone && !isStopping ? t('stream.stop') : stopLabel}
+              </span>
               {stopLiveShortcut && !isStopping && (
                 <KeyboardShortcutBadge
                   shortcut={stopLiveShortcut}

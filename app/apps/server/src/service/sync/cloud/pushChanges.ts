@@ -5,6 +5,7 @@ import type { ObjectRef } from './objectRef'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
 import { setSyncVersions } from './syncVersionsStore'
 import type { ChangeInput, EntityVersion, RejectedChange } from './types'
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
 import { dirtyKey } from '../mergeLibraries'
 
@@ -38,10 +39,10 @@ export type PushOutcome =
 export async function pushChanges(
   identity: CloudIdentity,
   changes: ChangeInput[],
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<PushOutcome> {
   for (let i = 0; i < changes.length; i += CHANGES_PER_REQUEST) {
-    signal.throwIfAborted()
+    signal?.throwIfAborted()
     const chunk = changes.slice(i, i + CHANGES_PER_REQUEST)
     const response = await syncServiceRequest<CommitResponse>(
       { serviceUrl: identity.serviceUrl, identity },
@@ -72,16 +73,18 @@ export async function pushChanges(
         .filter((change) => change.op === 'delete')
         .map((change) => dirtyKey(change.type, change.uuid)),
     )
-    setSyncVersions(
-      new Map<string, EntityVersion>(
-        versions.map(({ type, uuid, version }) => {
-          const key = dirtyKey(type, uuid)
-          return [key, { version, deleted: deleted.has(key) }]
-        }),
-      ),
+    const accepted = new Map<string, EntityVersion>(
+      versions.map(({ type, uuid, version }) => {
+        const key = dirtyKey(type, uuid)
+        return [key, { version, deleted: deleted.has(key) }]
+      }),
     )
+    await saveInBackground(() => setSyncVersions(accepted))
     // Nobody else wrote in between: this server is already at that seq.
-    const patch: Parameters<typeof updateCloudIdentity>[0] = { readUrl }
+    const patch: Parameters<typeof updateCloudIdentity>[0] = {}
+    // Only a path this upload didn't know: one answered before a device was
+    // revoked never takes the place of the new one saved since.
+    if (readUrl !== identity.readUrl) patch.readUrl = readUrl
     if (seq === identity.seq + 1) patch.seq = seq
     await updateCloudIdentity(patch)
     identity.readUrl = readUrl

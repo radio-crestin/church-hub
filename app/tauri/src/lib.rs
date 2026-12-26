@@ -30,6 +30,8 @@ pub mod webview;
 mod notifications;
 #[cfg(target_os = "macos")]
 mod webcrypto_key;
+#[cfg(mobile)]
+mod launch_link;
 
 use commands::{clear_pending_import, get_pending_import, get_server_config};
 #[cfg(desktop)]
@@ -641,7 +643,8 @@ pub fn run() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         get_server_config,
         get_pending_import,
-        clear_pending_import
+        clear_pending_import,
+        launch_link::launch_link
     ]);
 
     println!("[startup] builder_chain_setup: {:?}", builder_start.elapsed());
@@ -655,6 +658,8 @@ pub fn run() {
 
     println!("[startup] tauri_build: {:?}", build_start.elapsed());
 
+    #[cfg(target_os = "ios")]
+    launch_link::keep_launch_link();
     app.run(|app_handle, event| {
         // Suppress unused variable warning (used conditionally per platform)
         let _ = &app_handle;
@@ -680,7 +685,7 @@ pub fn run() {
             RunEvent::ExitRequested { .. } | RunEvent::Exit => {
                 // Only shutdown sidecar on desktop in release mode (we started it)
                 #[cfg(all(desktop, not(debug_assertions)))]
-                if let Err(e) = server::shutdown_server(app_handle) {
+                if let Err(e) = server::shutdown_server(app_handle, server::StopReason::of_exit()) {
                     println!("[sidecar] Failed to shut down server on exit: {e}");
                 }
             }

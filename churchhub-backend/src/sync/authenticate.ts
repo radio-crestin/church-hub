@@ -1,3 +1,4 @@
+import { deviceStands } from './deviceStands'
 import { hashToken } from './hashToken'
 import { readBearerToken } from './readBearerToken'
 import type { DeviceRecord, SyncStore } from './state/ChurchState'
@@ -27,8 +28,7 @@ export async function authenticate(
   if (!church || !device) {
     throw new SyncError(401, 'unauthorized', 'Invalid token')
   }
-  const expired = device.expiresAt != null && device.expiresAt <= Date.now() / 1000
-  if (expired || (device.admin && !isAdmin(device.admin))) {
+  if (!deviceStands(device, isAdmin)) {
     throw new SyncError(401, 'unauthorized', 'This token has expired')
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryPicker } from '~/features/songs/components'
+import { PermissionGate } from '~/ui/PermissionGate'
 import type { ImportOptions, ParsedSong } from '../types'
 import type { ParsedPptx } from '../utils/parsePptx'
 
@@ -136,32 +137,34 @@ export function ImportConfirmationModal({
               {t('batchImport.useFirstVerseAsTitle')}
             </span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={overwriteDuplicates}
-              onChange={(e) => setOverwriteDuplicates(e.target.checked)}
-              disabled={isPending}
-              className="w-4 h-4 text-primary bg-field border-line rounded focus:ring-focus disabled:opacity-50"
-            />
-            <span className="text-sm text-fg-body">
-              {t('batchImport.overwriteDuplicates')}
-            </span>
-          </label>
-          <label
-            className={`flex items-center gap-2 ${!overwriteDuplicates ? 'opacity-50' : 'cursor-pointer'}`}
-          >
-            <input
-              type="checkbox"
-              checked={skipManuallyEdited}
-              onChange={(e) => setSkipManuallyEdited(e.target.checked)}
-              disabled={isPending || !overwriteDuplicates}
-              className="w-4 h-4 text-primary bg-field border-line rounded focus:ring-focus disabled:opacity-50"
-            />
-            <span className="text-sm text-fg-body">
-              {t('batchImport.skipManuallyEdited')}
-            </span>
-          </label>
+          <PermissionGate permission="songs.edit">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={overwriteDuplicates}
+                onChange={(e) => setOverwriteDuplicates(e.target.checked)}
+                disabled={isPending}
+                className="w-4 h-4 text-primary bg-field border-line rounded focus:ring-focus disabled:opacity-50"
+              />
+              <span className="text-sm text-fg-body">
+                {t('batchImport.overwriteDuplicates')}
+              </span>
+            </label>
+            <label
+              className={`flex items-center gap-2 ${!overwriteDuplicates ? 'opacity-50' : 'cursor-pointer'}`}
+            >
+              <input
+                type="checkbox"
+                checked={skipManuallyEdited}
+                onChange={(e) => setSkipManuallyEdited(e.target.checked)}
+                disabled={isPending || !overwriteDuplicates}
+                className="w-4 h-4 text-primary bg-field border-line rounded focus:ring-focus disabled:opacity-50"
+              />
+              <span className="text-sm text-fg-body">
+                {t('batchImport.skipManuallyEdited')}
+              </span>
+            </label>
+          </PermissionGate>
         </div>
 
         <div className="mb-6">

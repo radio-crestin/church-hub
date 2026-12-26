@@ -1,5 +1,4 @@
-import { hearChurchAddress } from './churchAddress'
-import type { CloudIdentity } from './cloudIdentityStore'
+import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
 import { getInstallation } from './getInstallation'
 import { syncServiceRequest } from './syncServiceRequest'
 import { createLogger } from '../../../utils/logger'
@@ -15,8 +14,8 @@ let published: string | null = null
  * Tells the sync service where this PC answers over WebRTC (its remote
  * access room and relay; null when off), so the church's devices read it
  * on every start instead of from the join link they opened: a short link
- * carries no room. The service answers with the church's address, which
- * the PC's watch links carry (churchAddress). The church PC only; a
+ * carries no room. The service answers with the church's address, kept for
+ * the links this PC makes (churchAddress). The church PC only; a
  * browser running the church's server is a device, with no room of its
  * own to tell.
  */
@@ -26,7 +25,7 @@ export async function publishPcRoom(identity: CloudIdentity): Promise<void> {
   const body = enabled
     ? { room: secret, relayUrl: getSignalingBaseUrl() }
     : { room: null }
-  const said = JSON.stringify([identity.churchId, body])
+  const said = JSON.stringify([identity.churchId, identity.deviceId, body])
   if (said === published) return
   const response = await syncServiceRequest<{ slug?: unknown }>(
     { serviceUrl: identity.serviceUrl, identity },
@@ -34,8 +33,9 @@ export async function publishPcRoom(identity: CloudIdentity): Promise<void> {
     '/pc-room',
     body,
   )
-  if (response.status === 200) {
-    hearChurchAddress(identity.churchId, response.body.slug)
+  const { slug } = response.body
+  if (response.status === 200 && typeof slug === 'string' && slug) {
+    await updateCloudIdentity({ churchAddress: slug })
   }
   // 404: an older service, which reads rooms from join links only.
   if (response.status === 200 || response.status === 404) published = said

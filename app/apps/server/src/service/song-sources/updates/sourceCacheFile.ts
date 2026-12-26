@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -31,6 +32,7 @@ export const sourceCacheFile = (
     `${encodeURIComponent(sourceId)}.${extension}`,
   )
 
+/** Whole or not at all: a check may be stopped at any moment. */
 export function writeSourceCache(
   kind: 'changed' | 'kept',
   sourceId: string,
@@ -38,7 +40,8 @@ export function writeSourceCache(
 ): void {
   const file = sourceCacheFile(kind, sourceId)
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify(value))
+  writeFileSync(`${file}.part`, JSON.stringify(value))
+  renameSync(`${file}.part`, file)
 }
 
 export function readSourceCache<T>(

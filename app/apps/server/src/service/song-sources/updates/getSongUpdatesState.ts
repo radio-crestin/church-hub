@@ -1,4 +1,4 @@
-import { isSongUpdatesRunning } from './songUpdatesRunner'
+import { songUpdatesRunState } from './songUpdatesRunner'
 import {
   getAutoUpdateSongs,
   getOffSourceIds,
@@ -16,7 +16,7 @@ export function getSongUpdatesState(): SongUpdatesState {
   })
   const checkedAt = sources.map((u) => u.checkedAt).filter((t) => t > 0)
   return {
-    running: isSongUpdatesRunning(),
+    ...songUpdatesRunState(),
     autoUpdate: getAutoUpdateSongs(),
     offSourceIds: getOffSourceIds(),
     finishedAt: checkedAt.length > 0 ? Math.max(...checkedAt) : null,

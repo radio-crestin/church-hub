@@ -1,4 +1,10 @@
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import {
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import {
@@ -235,6 +241,34 @@ for (const [where, setKeyboard] of Object.entries(KEYBOARDS)) {
   })
 }
 
+test('with nothing on the screens only the tab bar is back after the keyboard, and the live bar coming keeps the newest message in view', async ({
+  browser,
+  request,
+}) => {
+  const page = await openChat(browser)
+  const strip = page.getByTestId('mobile-live-strip')
+  const tabs = page.getByTestId('mobile-tab-bar')
+  const topOf = async (bar: Locator) => (await bar.boundingBox())!.y
+  const setKeyboard = Object.values(KEYBOARDS)[0]
+
+  await page.getByTestId('chat-input').tap()
+  await setKeyboard(page, KEYBOARD_PX)
+  await request.post('/api/presentation/clear')
+  await expect(strip).toHaveCount(0)
+  await expectBoxAbove(page, PHONE.height - KEYBOARD_PX)
+
+  await setKeyboard(page, 0)
+  await expect(tabs).toBeVisible()
+  await expect(strip).toHaveCount(0)
+  await expectBoxAbove(page, await topOf(tabs))
+
+  await request.post('/api/presentation/temporary-song', {
+    data: { songId, slideIndex: 0 },
+  })
+  await expect(strip).toBeVisible()
+  await expectBoxAbove(page, await topOf(strip))
+})
+
 test('on an iPhone the room for the keyboard is there from the tap, as tall as its keyboard was last time', async ({
   browser,
 }) => {
@@ -291,6 +325,71 @@ test('with a real keyboard attached the bars are back, and stay from then on', a
     page,
     (await page.getByTestId('mobile-live-strip').boundingBox())!.y,
   )
+  await page.context().close()
+})
+
+for (const [phone, userAgent] of [
+  ['an iPhone', IPHONE],
+  ['another phone', undefined],
+]) {
+  test(`on ${phone} with no keyboard up yet, Send stays under the finger and sends, then the bars are back`, async ({
+    browser,
+  }) => {
+    const page = await openChat(browser, userAgent)
+    const input = page.getByTestId('chat-input')
+    const send = page.getByTestId('chat-send')
+    const text = `Trimis ${Date.now()}`
+    await input.tap()
+    await expectBars(page, false)
+    // A real keyboard types; the page still waits for the phone's own.
+    await page.keyboard.type(text)
+    await expect(send).toBeEnabled()
+    const moved = send.evaluate(async (button) => {
+      const seen = (type: string) =>
+        new Promise<number>((resolve) =>
+          window.addEventListener(
+            type,
+            () => resolve(button.getBoundingClientRect().top),
+            { once: true, capture: true },
+          ),
+        )
+      const [down, up] = await Promise.all([
+        seen('pointerdown'),
+        seen('mouseup'),
+      ])
+      return up - down
+    })
+    await send.tap()
+    expect(await moved).toBe(0)
+    await expect(
+      page.getByTestId('chat-message').filter({ hasText: text }),
+    ).toBeVisible()
+    await expectBars(page, true)
+    await page.context().close()
+  })
+}
+
+test('a touch that ends in no tap brings the bars back too', async ({
+  browser,
+}) => {
+  const page = await openChat(browser)
+  const input = page.getByTestId('chat-input')
+  await input.tap()
+  await expectBars(page, false)
+  // A finger that rests on the page takes the focus, but no click follows.
+  await page.evaluate(() => {
+    const touch = { bubbles: true, pointerId: 7, pointerType: 'touch' }
+    document.body.dispatchEvent(new PointerEvent('pointerdown', touch))
+  })
+  await input.blur()
+  await expectBars(page, false)
+  await page.evaluate(() => {
+    const touch = { bubbles: true, pointerId: 7, pointerType: 'touch' }
+    document.body.dispatchEvent(new PointerEvent('pointerup', touch))
+  })
+  await expect(page.getByTestId('mobile-tab-bar')).toBeVisible({
+    timeout: 1_500,
+  })
   await page.context().close()
 })
 

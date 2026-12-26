@@ -5,6 +5,7 @@ import { upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
 import { catchUp, keepBaseline } from './watch/catchUp'
 import { isWatched, onWatchChange } from './watch/watchers'
+import { saveInBackground } from '../../../db/writeTurns'
 import { currentSession } from '../console/consoleConnection'
 import { loggedValue } from '../console/loggedValue'
 import { type OutsideChange, onOutsideChange } from '../console/outsideChanges'
@@ -48,7 +49,9 @@ function saveKnob(knob: KnobChange): void {
   emitMixingEvent({ type: 'changes' })
 }
 
-const knobs = new KnobChanges(saveKnob)
+const knobs = new KnobChanges((knob) => {
+  void saveInBackground(() => saveKnob(knob))
+})
 
 /** Church Hub wrote this parameter: the operator's move of it, if any, is complete. */
 export function endOperatorMove(key: string): void {

@@ -9,12 +9,12 @@ export {
 // Categories
 export {
   deleteCategory,
-  deleteUncategorizedSongs,
   getAllCategories,
   getCategoryById,
   reorderCategories,
   upsertCategory,
 } from './categories'
+export { deleteSongs } from './delete/deleteSongs'
 // Discovery (external-source import)
 export {
   createExactMatcher,
@@ -22,7 +22,9 @@ export {
   keepNotInLibrary,
   matchCandidatesAgainstLibrary,
   matchVersions,
+  matchVersionsInTurns,
 } from './discovery'
+export { exportSongs } from './export/exportSongs'
 export {
   completeSongReplacement,
   type ReplaceSongReferencesResult,
@@ -61,13 +63,9 @@ export {
 } from './song-slides'
 // Songs on the same theme
 export { findSameThemeSongs } from './song-themes/findSameThemeSongs'
-// The library's version index, shared with the song updates' worker
+// The library's version index
 export {
-  borrowLibraryVersionIndexFrom,
-  builtLibraryVersionIndex,
-  type LibraryVersionIndex,
-  prepareLibraryVersionIndex,
-  refreshLibrarySong,
+  awaitLibraryVersionIndex,
   takeChangedLibrarySongs,
   trackLibrarySongChanges,
 } from './song-versions/libraryVersionIndex'
@@ -76,8 +74,6 @@ export {
   batchImportSongs,
   DEFAULT_SONGS_PAGE_SIZE,
   deleteSong,
-  deleteSongsByIds,
-  getAllSongsWithSlides,
   getSongById,
   getSongsPaginated,
   getSongWithSlides,

@@ -46,6 +46,19 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /startup|boot-server|request-origins|api-auth-guards|http-caching|sidecar|route-permissions/,
     smoke: true,
   },
+  // Whatever runs beside the slides, and how its saves take turns with them.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/heavy-work\/|db\/(checkpoint\/|write(Turns|Soon)\.ts)|(service|db)\/.*Job\.ts$)/,
+    specs: /slides-under-heavy-work/,
+    addsToNames: true,
+  },
+  // The copy of a song the screens show, when the song changes behind them.
+  {
+    files: /^app\/apps\/server\/src\/service\/presented-song\//,
+    specs:
+      /song-changed-|cloud-sync\.api|song-updates\.api|live-presentation-sync|song-stage-external-edit|chord-versions/,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,
@@ -65,6 +78,28 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
+  },
+  // The themes, their photos and videos, and the seasons' moving backgrounds.
+  {
+    files:
+      /^app\/(apps\/(server\/src\/service|client\/src\/features)\/slide-templates\/|apps\/server\/src\/routes\/(slide-templates|theme-backgrounds)\.ts|assets\/moving-backgrounds\/|tauri\/resources\/theme-backgrounds\/)/,
+    specs:
+      /^(moving-backgrounds|themes|slide-templates|slide-template-handoff|theme-change-reaches-screen)\./,
+    addsToNames: true,
+  },
+  // Two devices' edits of one song or program, joined.
+  {
+    files:
+      /^app\/apps\/(server\/src\/(service\/sync\/(join-edits|mergeLibraries|applyRemoteChanges)|routes\/other-versions)|client\/src\/features\/sync\/other-versions)/,
+    specs: /^(joined-edits|phone-without-pc|sync|cloud-sync)\./,
+    addsToNames: true,
+  },
+  // The phone app joined by an invite, with the church computer off and on.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/(phone-(join|accounts|start)|app-runtime|public-app)|server\/src\/service\/cloud-bibles)\//,
+    specs: /^(phone-without-pc|phone-accounts|app-join-by-invite)\./,
+    addsToNames: true,
   },
   {
     files:
@@ -108,7 +143,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // A phone's keyboard: the bars it hides and the fields it covers.
   {
     files:
-      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|expected-keyboard-height|raises-keyboard|app-layout)/,
+      /^app\/apps\/client\/src\/ui\/layout\/(follow-keyboard|follow-taps|expected-keyboard-height|raises-keyboard|app-layout)/,
     specs:
       /^phone-(keyboard|live-bar)|chat-composer-pinned|song-text-editor-phone/,
   },
@@ -116,10 +151,17 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
+  // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+    specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
+    addsToNames: true,
+  },
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|song-preview-without-clock|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files:
@@ -130,7 +172,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
     specs:
-      /^(back-to-search|reopen-last-page|phone-title-row|bible-song-layout|instant-pages)\./,
+      /^(back-to-search|reopen-last-page|phone-top-bar|bible-song-layout|instant-pages)\./,
+  },
+  // The bars around every page.
+  {
+    files: /^app\/apps\/client\/src\/ui\/(layout|page)\//,
+    specs:
+      /^(phone-top-bar|phone-tabs-menu|phone-start|bible-song-layout|mobile-songs)\./,
   },
   // What a page opened from the sidebar shows in its first frame.
   {
@@ -141,7 +189,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
-    specs: /web-app-|instant-pages/,
+    specs: /web-app-|instant-pages|phone-without-pc/,
   },
   { files: /^app\/apps\/landing\//, specs: /landing-/ },
   {
@@ -165,6 +213,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // The pinned preview on a tablet, and the menus opened from it.
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/menu\/|features\/workspace\/(components\/WorkspaceTabs|hooks\/useIsStuck)|features\/presentation\/components\/PhoneStage)/,
+    specs: /^chord-versions/,
+  },
   {
     files:
       /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,
@@ -174,6 +228,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
+  },
+  // The countdown before the service, in presentations that run by themselves.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/countdown|server\/src\/(service\/(countdown|schedule-automation)|routes\/countdown))/,
+    specs:
+      /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
+    addsToNames: true,
   },
   // The presentation page's specs are named after programs, not schedules.
   {

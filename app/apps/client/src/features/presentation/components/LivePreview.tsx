@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { isMobile } from '~/config'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PreviewNotes } from './PreviewNotes'
-import { TypewriterContext } from './rendering/TypewriterContext'
+import { TextMotionContext } from './rendering/TextMotionContext'
 import { ScreenPreview } from './ScreenPreview'
 import { TextStyleContextMenu } from './TextStyleContextMenu'
 import { usePresentationState } from '../hooks'
@@ -19,6 +19,7 @@ import {
 } from '../hooks/useSlideHighlights'
 import { useTextSelection } from '../hooks/useTextSelection'
 import type { TemporaryContent, TextStyleRange } from '../types'
+import { withoutClock } from '../utils/withoutClock'
 
 // Default highlight color
 const DEFAULT_HIGHLIGHT_COLOR = '#FFFF00'
@@ -55,6 +56,11 @@ interface LivePreviewProps {
    */
   hideBackground?: boolean
   /**
+   * Leave the screen's clock out (the song page: the operator asked for the
+   * words alone there). Only this preview changes, never the screens.
+   */
+  hideClock?: boolean
+  /**
    * Play a video background, or show a still of it. The phone app shows a
    * still: a second video player on a phone costs battery and memory, and
    * the projector plays it anyway.
@@ -69,6 +75,7 @@ interface LivePreviewProps {
 export function LivePreview({
   previewContent = null,
   hideBackground = false,
+  hideClock = false,
   playVideo = !isMobile(),
 }: LivePreviewProps) {
   const { t } = useTranslation('presentation')
@@ -279,9 +286,9 @@ export function LivePreview({
           className="absolute inset-0"
           onContextMenu={handleContextMenu}
         >
-          <TypewriterContext value={!reducedMotion}>
+          <TextMotionContext value={!reducedMotion}>
             <ScreenPreview
-              screen={screen}
+              screen={hideClock ? withoutClock(screen) : screen}
               screenSize={screenSize}
               contentType={contentType}
               contentData={contentData}
@@ -296,7 +303,7 @@ export function LivePreview({
               playVideo={playVideo}
               crossfadeBackground
             />
-          </TypewriterContext>
+          </TextMotionContext>
           {contextMenu.visible && (
             <TextStyleContextMenu
               position={{ x: contextMenu.x, y: contextMenu.y }}

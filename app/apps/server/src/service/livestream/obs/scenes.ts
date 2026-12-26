@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import { broadcastOBSScenesChanged } from '../../../websocket'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import type { ContentType, OBSScene } from '../types'
@@ -73,15 +74,17 @@ export async function getScenes(): Promise<OBSScene[]> {
     for (const obsScene of obsSceneList) {
       if (!existingSceneNames.has(obsScene.sceneName)) {
         maxSortOrder++
-        const [newScene] = await db
-          .insert(obsScenes)
-          .values({
-            obsSceneName: obsScene.sceneName,
-            displayName: obsScene.sceneName,
-            isVisible: true,
-            sortOrder: maxSortOrder,
-          })
-          .returning()
+        const [newScene] = await saveInBackground(() =>
+          db
+            .insert(obsScenes)
+            .values({
+              obsSceneName: obsScene.sceneName,
+              displayName: obsScene.sceneName,
+              isVisible: true,
+              sortOrder: maxSortOrder,
+            })
+            .returning(),
+        )
         if (!newScene) {
           throw new Error(`Inserting OBS scene "${obsScene.sceneName}" failed`)
         }
@@ -131,21 +134,25 @@ export async function updateScene(
   },
 ): Promise<OBSScene | null> {
   const db = getDatabase()
-  const [updated] = await db
-    .update(obsScenes)
-    .set({
-      ...(data.displayName !== undefined && { displayName: data.displayName }),
-      ...(data.isVisible !== undefined && { isVisible: data.isVisible }),
-      ...(data.shortcuts !== undefined && {
-        shortcuts: JSON.stringify(data.shortcuts),
-      }),
-      ...(data.contentTypes !== undefined && {
-        contentTypes: JSON.stringify(data.contentTypes),
-      }),
-      updatedAt: new Date(),
-    })
-    .where(eq(obsScenes.id, id))
-    .returning()
+  const [updated] = await saveInBackground(() =>
+    db
+      .update(obsScenes)
+      .set({
+        ...(data.displayName !== undefined && {
+          displayName: data.displayName,
+        }),
+        ...(data.isVisible !== undefined && { isVisible: data.isVisible }),
+        ...(data.shortcuts !== undefined && {
+          shortcuts: JSON.stringify(data.shortcuts),
+        }),
+        ...(data.contentTypes !== undefined && {
+          contentTypes: JSON.stringify(data.contentTypes),
+        }),
+        updatedAt: new Date(),
+      })
+      .where(eq(obsScenes.id, id))
+      .returning(),
+  )
 
   if (!updated) return null
   broadcastOBSScenesChanged()
@@ -166,13 +173,15 @@ export async function updateScene(
 export async function reorderScenes(sceneIds: number[]): Promise<OBSScene[]> {
   const db = getDatabase()
   for (const [i, sceneId] of sceneIds.entries()) {
-    await db
-      .update(obsScenes)
-      .set({
-        sortOrder: i,
-        updatedAt: new Date(),
-      })
-      .where(eq(obsScenes.id, sceneId))
+    await saveInBackground(() =>
+      db
+        .update(obsScenes)
+        .set({
+          sortOrder: i,
+          updatedAt: new Date(),
+        })
+        .where(eq(obsScenes.id, sceneId)),
+    )
   }
   broadcastOBSScenesChanged()
 
@@ -216,15 +225,17 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
   const allScenes = await db.select().from(obsScenes)
   const maxSortOrder = Math.max(...allScenes.map((s) => s.sortOrder), -1)
 
-  const [newScene] = await db
-    .insert(obsScenes)
-    .values({
-      obsSceneName: sceneName,
-      displayName: sceneName,
-      isVisible: true,
-      sortOrder: maxSortOrder + 1,
-    })
-    .returning()
+  const [newScene] = await saveInBackground(() =>
+    db
+      .insert(obsScenes)
+      .values({
+        obsSceneName: sceneName,
+        displayName: sceneName,
+        isVisible: true,
+        sortOrder: maxSortOrder + 1,
+      })
+      .returning(),
+  )
   if (!newScene) {
     throw new Error(`Inserting OBS scene "${sceneName}" failed`)
   }
@@ -249,7 +260,7 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
  */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
-  await db.delete(obsScenes).where(eq(obsScenes.id, id))
+  await saveInBackground(() => db.delete(obsScenes).where(eq(obsScenes.id, id)))
   broadcastOBSScenesChanged()
   emitMixingEvent({ type: 'mixes' })
 }

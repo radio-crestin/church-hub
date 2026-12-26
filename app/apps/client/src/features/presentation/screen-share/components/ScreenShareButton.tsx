@@ -2,22 +2,15 @@ import { Loader2, MonitorOff, MonitorPlay } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { SourcePickerDialog } from './SourcePickerDialog'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
+import { ScreenShareSourcePicker } from './ScreenShareSourcePicker'
 import { useScreenShare } from '../context/ScreenShareContext'
 
 /** The Control Room's Share / Stop button; any operator can stop a share. */
 export function ScreenShareButton() {
   const { t } = useTranslation('presentation')
-  const {
-    isLive,
-    isSharingHere,
-    isStarting,
-    pickerOpen,
-    requestStart,
-    closePicker,
-    startSource,
-    stop,
-  } = useScreenShare()
+  const { isLive, isSharingHere, isStarting, requestStart, stop } =
+    useScreenShare()
 
   return (
     <>
@@ -30,7 +23,7 @@ export function ScreenShareButton() {
           className="gap-2"
         >
           <MonitorOff size={16} strokeWidth={1.5} />
-          <span className="hidden sm:inline">
+          <span className={PHONE_BAR_LABEL}>
             {t('controlRoom.screenShare.stop')}
           </span>
         </Button>
@@ -53,11 +46,7 @@ export function ScreenShareButton() {
           </span>
         </Button>
       )}
-      <SourcePickerDialog
-        isOpen={pickerOpen}
-        onClose={closePicker}
-        onPick={(sourceId) => void startSource(sourceId)}
-      />
+      <ScreenShareSourcePicker />
     </>
   )
 }

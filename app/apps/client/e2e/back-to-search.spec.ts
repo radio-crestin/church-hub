@@ -30,7 +30,11 @@ const WAYS = {
         new MouseEvent('mouseup', { button: 3, cancelable: true }),
       )
     }),
-  'Alt+←': (page: Page) => page.keyboard.press('Alt+ArrowLeft'),
+  // On a Mac, ⌘[: there Option+← stays with a search field that has the focus.
+  'the keyboard’s back': (page: Page) =>
+    page.keyboard.press(
+      process.platform === 'darwin' ? 'Meta+BracketLeft' : 'Alt+ArrowLeft',
+    ),
 }
 
 const JOHN_3_16 = {
@@ -67,10 +71,11 @@ async function startOn(page: Page, size: Size, address: string) {
   await page.goto(address)
 }
 
-/** Presses a page of the menu: the sidebar, on a phone behind its button. */
+/** Presses a page of the menu: the sidebar, a phone's tab bar. */
 async function openFromMenu(page: Page, size: Size, id: 'songs' | 'bible') {
-  if (size.phone) await page.getByTestId('phone-menu-button').click()
-  await page.getByTestId(`sidebar-link-${id}`).click()
+  await page
+    .getByTestId(size.phone ? `mobile-tab-${id}` : `sidebar-link-${id}`)
+    .click()
 }
 
 const title = (page: Page) => page.getByTestId('page-title')
@@ -152,6 +157,7 @@ test.describe('Back goes to the section’s own search', () => {
         await request.post('/api/presentation/temporary-song', {
           data: { songId: songB.id, slideIndex: 0 },
         })
+        if (size.phone) await page.getByTestId('song-actions-menu').click()
         await page.getByTestId('song-open-on-screen').click()
         await expectSong(page, songB)
         await page.goBack()
@@ -253,26 +259,26 @@ test.describe('Back goes to the section’s own search', () => {
     const rows = page.locator('main [data-index]')
     await expect(rows.first()).toBeVisible()
     // Past the first page the list loads.
+    let index = 0
     await expect(async () => {
       await rows.last().scrollIntoViewIfNeeded()
-      expect(
-        Number(await rows.last().getAttribute('data-index')),
-      ).toBeGreaterThan(120)
+      index = Number(await rows.last().getAttribute('data-index'))
+      expect(index).toBeGreaterThan(120)
     }).toPass()
-    const row = rows.last()
-    const index = await row.getAttribute('data-index')
+    // One row from here on: the last one changes as the list goes on loading.
+    const row = page.locator(`main [data-index="${index}"]`)
+    const opened = await row.getByRole('heading', { level: 3 }).innerText()
     await row.click()
     await expect(page.getByTestId('song-back')).toBeVisible()
-    const opened = await title(page).innerText()
+    await expect(title(page)).toHaveText(opened)
 
     await openFromMenu(page, pc, 'bible')
     await expect(page).toHaveURL(/\/bible/)
     await openFromMenu(page, pc, 'songs')
     await expect(title(page)).toHaveText(opened)
     await page.goBack()
-    const kept = page.locator(`main [data-index="${index}"]`)
-    await expect(kept).toBeInViewport()
-    await expect(kept).toContainText(opened)
+    await expect(row).toBeInViewport()
+    await expect(row).toContainText(opened)
   })
 
   test('a song opened in a program goes back to it, and the arrow names it', async ({

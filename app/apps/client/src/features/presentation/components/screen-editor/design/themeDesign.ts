@@ -1,3 +1,6 @@
+import { withThemeDuration } from './withThemeDuration'
+import { withThemeTransition } from './withThemeTransition'
+import { withTransitionsOf } from './withTransitionsOf'
 import type {
   AnimationConfig,
   AnimationType,
@@ -8,6 +11,7 @@ import type {
 } from '../../../types'
 import { FACTORY_TRANSITIONS } from '../../../utils/factoryTransitions'
 import { TYPEWRITER_DURATION } from '../../../utils/typewriterDuration'
+import { isTextEffect } from '../../rendering/text-effects/isTextEffect'
 
 /** The slide's own words: lyrics, the verse, an announcement. */
 const TEXT_ELEMENTS = ['mainText', 'contentText'] as const
@@ -86,6 +90,8 @@ function restyleElement(
   config: TextElementConfig,
   change: ThemeDesignChange,
   role: 'text' | 'accent',
+  /** The theme as it is, before the change */
+  design: ThemeDesign,
 ): TextElementConfig {
   const color = role === 'text' ? change.textColor : change.accentColor
   const fontFamily = role === 'text' ? change.textFont : change.accentFont
@@ -95,26 +101,17 @@ function restyleElement(
     ...(fontFamily !== undefined && { fontFamily }),
     ...(change.shadow !== undefined && { shadow: change.shadow }),
   }
-  if (change.transition === undefined && change.transitionMs === undefined) {
+  const { transition, transitionMs } = change
+  if (transition === undefined && transitionMs === undefined) {
     return { ...config, style }
   }
-  const transition = (current?: AnimationConfig): AnimationConfig => ({
-    delay: 0,
-    easing: 'ease-in-out',
-    ...current,
-    type: change.transition ?? current?.type ?? 'fade',
-    duration: change.transitionMs ?? current?.duration ?? 300,
-  })
-  const typed = config.slideTransitionIn?.type === 'typewriter'
-  return {
-    ...config,
-    style,
-    // A text that types keeps typing; the transition is how it leaves.
-    slideTransitionIn: typed
-      ? config.slideTransitionIn
-      : transition(config.slideTransitionIn),
-    slideTransitionOut: transition(config.slideTransitionOut),
+  const restyled = { ...config, style }
+  if (transition) {
+    return withThemeTransition(restyled, role, transition, transitionMs)
   }
+  return transitionMs === undefined
+    ? restyled
+    : withThemeDuration(restyled, transitionMs, isTextEffect(design.transition))
 }
 
 /**
@@ -135,14 +132,41 @@ function slideInMatching(out?: AnimationConfig): AnimationConfig {
 function withTypewriter(
   config: TextElementConfig,
   typewriter: boolean,
+  { transition, transitionMs }: ThemeDesign,
 ): TextElementConfig {
-  return {
-    ...config,
-    animationIn: typewriter ? TYPEWRITER : FACTORY_TRANSITIONS.animationIn,
-    slideTransitionIn: typewriter
-      ? TYPEWRITER
-      : slideInMatching(config.slideTransitionOut),
+  if (typewriter) {
+    return { ...config, animationIn: TYPEWRITER, slideTransitionIn: TYPEWRITER }
   }
+  const back: TextElementConfig = {
+    ...config,
+    animationIn: FACTORY_TRANSITIONS.animationIn,
+    slideTransitionIn: slideInMatching(config.slideTransitionOut),
+  }
+  return isTextEffect(transition)
+    ? withThemeTransition(back, 'text', transition, transitionMs)
+    : back
+}
+
+/** The theme with its texts coming and going as they did in `before`. */
+export function restoreTransitions(
+  screen: ScreenWithConfigs,
+  before: ScreenWithConfigs,
+): ScreenWithConfigs {
+  const contentConfigs = Object.fromEntries(
+    Object.entries(screen.contentConfigs).map(([kind, config]) => {
+      const layout = { ...(config as unknown as Layout) }
+      const was = before.contentConfigs[kind as ContentType] as unknown as
+        | Layout
+        | undefined
+      for (const name of [...TEXT_ELEMENTS, ...ACCENT_ELEMENTS]) {
+        const current = element(layout, name)
+        if (!current) continue
+        layout[name] = withTransitionsOf(current, was && element(was, name))
+      }
+      return [kind, layout]
+    }),
+  ) as unknown as ScreenWithConfigs['contentConfigs']
+  return { ...screen, contentConfigs }
 }
 
 /**
@@ -155,6 +179,7 @@ export function applyThemeDesign(
   screen: ScreenWithConfigs,
   change: ThemeDesignChange,
 ): ScreenWithConfigs {
+  const design = readThemeDesign(screen)
   const contentConfigs = Object.fromEntries(
     Object.entries(screen.contentConfigs).map(([kind, config]) => {
       const layout = { ...(config as unknown as Layout) }
@@ -165,13 +190,13 @@ export function applyThemeDesign(
         for (const name of names) {
           const current = element(layout, name)
           if (!current) continue
-          const restyled = restyleElement(current, change, role)
+          const restyled = restyleElement(current, change, role, design)
           const types =
             change.typewriter !== undefined &&
             role === 'text' &&
             !SONG_KINDS.has(kind)
           layout[name] = types
-            ? withTypewriter(restyled, change.typewriter as boolean)
+            ? withTypewriter(restyled, change.typewriter as boolean, design)
             : restyled
         }
       }

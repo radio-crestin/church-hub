@@ -39,6 +39,8 @@
     "videoDescription": "Redă pe tot ecranul un videoclip din galerie.",
     "verses": "Versete după temă sau carte",
     "versesDescription": "Adaugă toate versetele unei teme sau câteva la întâmplare dintr-o temă ori dintr-o carte a Bibliei.",
+    "countdown": "Numărătoare inversă",
+    "countdownDescription": "Cât timp mai este până începe slujba.",
     "slides": "Slide-uri",
     "slidesDescription": "Creează slide-uri cu text, imagini, videoclipuri și animații.",
     "importPptx": "Importă fișier PowerPoint",
@@ -73,13 +75,15 @@
     "hideKey": "Ascunde cheia"
   },
   "errors": {
+    "pageNotFoundTitle": "Pagină inexistentă",
     "pageNotFound": "Pagina nu există.",
     "noPermission": "Nu ai acces la această pagină.",
     "noPermissionTitle": "Acces refuzat",
     "contactAdmin": "Dacă crezi că e o greșeală, vorbește cu administratorul.",
     "connectionLostTitle": "Conexiune pierdută",
     "connectionLost": "Church Hub nu s-a putut conecta. Verifică rețeaua și încearcă din nou.",
-    "serviceUnreachable": "Serviciul online Church Hub nu răspunde. Încearcă mai târziu."
+    "serviceUnreachable": "Serviciul online Church Hub nu răspunde. Încearcă mai târziu.",
+    "heavyJobStopped": "S-a oprit înainte să se termine. Restul aplicației nu e afectat. Încearcă din nou."
   },
   "theme": {
     "system": "Tema dispozitivului",
@@ -97,7 +101,16 @@
     "updatedBadge": "Actualizat",
     "conflictBadge": "Înlocuit",
     "updatedTooltip": "Actualizat pe alt dispozitiv",
-    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea făcută aici."
+    "conflictTooltip": "O versiune mai nouă de pe alt dispozitiv a înlocuit modificarea făcută aici.",
+    "twoVersionsBadge": "Două versiuni",
+    "twoVersionsTooltip": "S-a schimbat și pe alt dispozitiv. Deschide ca să alegi versiunea pe care o vrei.",
+    "otherVersion": {
+      "title": "Sunt păstrate două versiuni",
+      "body": "Aceeași parte s-a schimbat pe două dispozitive. Acum vezi: {{shown}}. Cealaltă: {{other}}.",
+      "show": "Arată cealaltă versiune",
+      "keep": "Păstrează versiunea asta",
+      "error": "Nu a mers. Încearcă din nou."
+    }
   },
   "workspace": {
     "movePanel": "Trage „{{panel}}” la marginea altui panou.",
@@ -120,6 +133,14 @@
     "back": "Înapoi",
     "to": "Înapoi la {{name}}"
   },
+  "libraryArriving": {
+    "title": "Se sincronizează biblioteca bisericii…",
+    "hint": "Apare aici pe măsură ce se sincronizează. Poți folosi aplicația între timp."
+  },
+  "libraryStuck": {
+    "title": "Nu se poate sincroniza acum",
+    "hint": "Verifică dacă dispozitivul are internet. Aplicația încearcă din nou și singură."
+  },
   "churchPc": {
     "title": "Pagina funcționează pe calculatorul bisericii",
     "offHint": "Pornește calculatorul bisericii și deschide Church Hub, apoi reconectează-te.",
@@ -127,7 +148,17 @@
     "reconnect": "Reconectează-te",
     "connecting": "Se conectează…",
     "stillOff": "Calculatorul bisericii tot nu răspunde. Verifică dacă e pornit și dacă Church Hub e deschis.",
+    "off": {
+      "title": "Calculatorul bisericii e oprit",
+      "body": "Poți lucra mai departe: ce schimbi ajunge la toți. Proiecția, mixerul și muzica așteaptă calculatorul."
+    },
+    "gone": {
+      "title": "Calculatorul bisericii s-a oprit",
+      "body": "Ce ai scris aici se poate salva când calculatorul e din nou pornit.",
+      "goOn": "Continuă fără să salvezi"
+    },
     "reasons": {
+      "present": "Din pagina Proiecție controlezi proiectorul legat la calculatorul bisericii.",
       "livestream": "Din pagina Transmisiune live controlezi OBS și YouTube pe calculatorul bisericii.",
       "music": "Muzica de pe calculatorul bisericii se aude în boxele lui.",
       "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii.",

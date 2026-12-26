@@ -2,6 +2,7 @@ import { Book, Megaphone, Music, User } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { MediaStill } from '~/features/background-media/components/MediaStill'
+import { countdownRoom } from '~/features/countdown/utils/countdownRoom'
 import { DeckSlideRenderer } from '~/features/slides-deck/components/DeckSlideRenderer'
 import { ChordDiagram } from '~/features/songs/components/ChordDiagram'
 import { AnimatedText } from './AnimatedText'
@@ -14,11 +15,11 @@ import { ScreenVideo } from './ScreenVideo'
 import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
 import { arrangeSongBoxes } from './utils/arrangeSongBoxes'
+import { clockBounds } from './utils/clockBounds'
 import { resolveSongElementConfig } from './utils/resolveSongElementConfig'
 import { scaleTextStyle } from './utils/scaleTextStyle'
 import {
   calculatePixelBounds,
-  clampBoundsToScreen,
   getBackgroundCSS,
   type PixelBounds,
 } from './utils/styleUtils'
@@ -172,6 +173,16 @@ export function ScreenContent({
   // screen's scale.
   const textScale = fitText ? Math.max(scaleX, scaleY) : fontScale
 
+  const container = { width: containerWidth, height: containerHeight }
+  const clock = clockBounds(screen, contentType, container)
+  // The slide's words keep clear of a countdown shown over them.
+  const clearOfCountdown = countdownRoom(
+    contentData?.countdown,
+    container,
+    screen,
+    clock,
+  )
+
   // Helper to scale bounds
   const scaleBounds = (bounds: {
     x: number
@@ -227,9 +238,16 @@ export function ScreenContent({
     // applySlideStyleOverride.
     const slideFontScale = resolveSlideFontScale(contentData?.styleOverrides)
 
-    const bounds =
+    const bounds = clearOfCountdown(
       songBoxes?.words ??
-      calculatePixelBounds(mt.constraints, mt.size, canvasWidth, canvasHeight)
+        calculatePixelBounds(
+          mt.constraints,
+          mt.size,
+          canvasWidth,
+          canvasHeight,
+        ),
+      mt.style.alignment,
+    )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.mainText
 
@@ -316,11 +334,9 @@ export function ScreenContent({
     const ct = config.contentText
     if (ct.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      ct.constraints,
-      ct.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(ct.constraints, ct.size, canvasWidth, canvasHeight),
+      ct.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
 
@@ -380,11 +396,9 @@ export function ScreenContent({
     const bibleConfig = config as BibleContentConfig
     if (bibleConfig.includeReferenceInContent) return null
 
-    const bounds = calculatePixelBounds(
-      rt.constraints,
-      rt.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(rt.constraints, rt.size, canvasWidth, canvasHeight),
+      rt.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.referenceText
@@ -501,11 +515,9 @@ export function ScreenContent({
     const pl = config.personLabel
     if (pl.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      pl.constraints,
-      pl.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(pl.constraints, pl.size, canvasWidth, canvasHeight),
+      pl.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.personLabel
@@ -536,63 +548,18 @@ export function ScreenContent({
 
   // Render clock with its own timer state for reliable updates
   const renderClock = () => {
-    const clockConfig = screen.globalSettings.clockConfig
-    if (!clockConfig) return null
-    if (clockConfig.hidden) return null
-
-    if (!currentConfig?.clockEnabled) return null
-
-    const clockSize = clockConfig.size ?? {
-      width: 10,
-      widthUnit: '%' as const,
-      height: 5,
-      heightUnit: '%' as const,
-    }
-
-    const rawBounds = calculatePixelBounds(
-      clockConfig.constraints,
-      clockSize,
-      canvasWidth,
-      canvasHeight,
-    )
-    const bounds = clampBoundsToScreen(rawBounds, canvasWidth, canvasHeight)
-
-    const scaledWidth = bounds.width * fontScale
-    const scaledHeight = bounds.height * fontScale
-
-    const constraints = clockConfig.constraints
-    let scaledX: number
-    let scaledY: number
-
-    if (constraints.right.enabled && !constraints.left.enabled) {
-      const rightPx =
-        constraints.right.unit === '%'
-          ? (constraints.right.value / 100) * containerWidth
-          : constraints.right.value * scaleX
-      scaledX = containerWidth - rightPx - scaledWidth
-    } else {
-      scaledX = bounds.x * scaleX
-    }
-
-    if (constraints.bottom.enabled && !constraints.top.enabled) {
-      const bottomPx =
-        constraints.bottom.unit === '%'
-          ? (constraints.bottom.value / 100) * containerHeight
-          : constraints.bottom.value * scaleY
-      scaledY = containerHeight - bottomPx - scaledHeight
-    } else {
-      scaledY = bounds.y * scaleY
-    }
+    const { clockConfig } = screen.globalSettings
+    if (!clockConfig || !clock) return null
 
     return (
       <ClockText
         key="clock"
         showSeconds={clockConfig.showSeconds}
         style={scaleTextStyle(clockConfig.style, fontScale)}
-        width={scaledWidth}
-        height={scaledHeight}
-        left={scaledX}
-        top={scaledY}
+        width={clock.width}
+        height={clock.height}
+        left={clock.x}
+        top={clock.y}
       />
     )
   }

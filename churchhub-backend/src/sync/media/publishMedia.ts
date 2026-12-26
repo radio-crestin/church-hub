@@ -1,7 +1,7 @@
 import type { MediaItem } from './parseMediaItems'
 import { churchPrefix } from '../churchPrefix'
 import type { ChurchState, SyncStore } from '../state/ChurchState'
-import type { MediaIndex } from './mediaIndex'
+import { type MediaIndex, mediaKey } from './mediaIndex'
 import type { MediaLimits } from './mediaLimits'
 import { mediaUsage } from './mediaUsage'
 import { type MediaUpload, presignMediaUpload, UPLOAD_TTL_SECONDS } from './presignMediaUpload'
@@ -67,7 +67,7 @@ function withinLimits(index: MediaIndex, items: MediaItem[], limits: MediaLimits
  * The media a church PC from before uploads were kept in the bucket
  * publishes (what its synced data references, after each sync). Files
  * already there are listed in media/index.json; missing ones get a
- * presigned upload. It only adds: what others uploaded, and ids deleted
+ * presigned upload, straight to the church's path (its PC knows it). It only adds: what others uploaded, and ids deleted
  * from the gallery, stay as they are (putMediaItem, deleteMediaItem).
  */
 export async function publishMedia(
@@ -80,7 +80,7 @@ export async function publishMedia(
   const stored = new Set(
     (await store.bucket.list(`${prefix}/media/`)).map((key) => key.slice(`${prefix}/media/`.length))
   )
-  const { result } = await updateMediaIndex(store.bucket, prefix, (index) => {
+  const { result } = await updateMediaIndex(store.bucket, state, (index) => {
     const { kept, skipped } = withinLimits(index, items, limits)
     const missing = new Map<string, MediaItem>()
     let available = 0
@@ -97,7 +97,6 @@ export async function publishMedia(
         }
         continue
       }
-      delete index.pending[item.hash]
       index.media[item.id] ??= {
         hash: item.hash,
         size: item.size,
@@ -109,7 +108,8 @@ export async function publishMedia(
     return { available, missing: [...missing.values()], skipped }
   })
   const uploads = await Promise.all(
-    result.missing.map((item) => presignMediaUpload(store.bucket, prefix, item))
+    result.missing.map((item) => presignMediaUpload(store.bucket, mediaKey(prefix, item.hash), item)
+    )
   )
   return { available: result.available, uploads, skipped: result.skipped }
 }

@@ -8,7 +8,7 @@ import {
 
 import { joinParts, SAMPLE_RATE } from './joinParts'
 import { renderUntil } from './renderUntil'
-import type { MidiJob } from './types'
+import type { MidiTask } from './types'
 
 function toArrayBuffer(bytes: Buffer): ArrayBuffer {
   return bytes.buffer.slice(
@@ -17,7 +17,7 @@ function toArrayBuffer(bytes: Buffer): ArrayBuffer {
   ) as ArrayBuffer
 }
 
-/** Read once: it stays with the worker for its next files. */
+/** Read once: it stays with the helper for its next files. */
 let loaded: { path: string; bank: BasicSoundBank } | null = null
 
 function soundBank(path: string): BasicSoundBank {
@@ -40,7 +40,7 @@ export async function renderMidiFile({
   soundFontPath,
   outPath,
   parts,
-}: Omit<Extract<MidiJob, { type: 'render' }>, 'type'>): Promise<void> {
+}: Omit<Extract<MidiTask, { type: 'render' }>, 'type'>): Promise<void> {
   const midi = BasicMIDI.fromArrayBuffer(toArrayBuffer(readFileSync(midiPath)))
   const left = new Map<number, Float32Array>()
   const right = new Map<number, Float32Array>()

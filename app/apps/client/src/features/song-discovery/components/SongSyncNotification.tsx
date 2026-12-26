@@ -6,9 +6,8 @@ import { NotificationAction } from '~/features/notifications/components/Notifica
 import { NotificationShell } from '~/features/notifications/components/NotificationShell'
 import type { AppNotification } from '~/features/notifications/service/notificationsApi'
 import { usePermissions } from '~/provider/permissions-provider'
-import { useToast } from '~/ui/toast'
 import { SongRefList } from './SongRefList'
-import { useSongUpdates } from '../hooks/useSongUpdates'
+import { useSyncNow } from '../hooks/useSyncNow'
 import type { SongSyncData } from '../service/songUpdatesApi'
 
 interface SongSyncNotificationProps {
@@ -39,8 +38,7 @@ export function SongSyncNotification({
 }: SongSyncNotificationProps) {
   const { t } = useTranslation('songDiscovery')
   const navigate = useNavigate()
-  const { showToast } = useToast()
-  const { syncPending, isSyncing, isRunning } = useSongUpdates()
+  const { syncNow, isBusy } = useSyncNow()
   const { hasPermission } = usePermissions()
   const isPending = notification.kind === 'songs-pending'
   const { sources } = notification.data as SongSyncData
@@ -60,21 +58,15 @@ export function SongSyncNotification({
     .filter(Boolean)
     .join(' · ')
 
+  /** What Sync now brings in: who may only add songs approves no updates. */
+  const toSync = added + (hasPermission('songs.edit') ? updated : 0)
+
   const go = (to: '/songs/discover' | '/settings/songs/get-songs') => {
     void navigate({ to })
     onActed?.()
   }
-  const syncNow = async () => {
-    try {
-      await syncPending()
-      showToast(
-        t('notification.syncDone', { count: added + updated }),
-        'success',
-      )
-      onActed?.()
-    } catch (error) {
-      showToast(t('notification.syncFailed', { error: String(error) }), 'error')
-    }
+  const syncAll = async () => {
+    if (await syncNow(toSync)) onActed?.()
   }
 
   return (
@@ -96,8 +88,8 @@ export function SongSyncNotification({
             <NotificationAction
               primary
               icon={Download}
-              onClick={() => void syncNow()}
-              disabled={isSyncing || isRunning}
+              onClick={() => void syncAll()}
+              disabled={isBusy || toSync === 0}
               testId="notification-sync-now"
             >
               {t('notification.syncNow')}

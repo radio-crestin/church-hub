@@ -14,7 +14,7 @@ interface SelectTriggerProps {
   disabled?: boolean
   ariaLabel?: string
   ariaLabelledBy?: string
-  size: 'lg' | 'md' | 'sm'
+  size: SelectSize
   value?: string
   onToggle: () => void
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void
@@ -23,10 +23,16 @@ interface SelectTriggerProps {
   testId?: string
 }
 
-const SIZES = {
+/** `title`: a page's name in a phone's top bar, tapped to choose another. */
+export type SelectSize = 'lg' | 'md' | 'sm' | 'title'
+
+const SIZES: Record<SelectSize, string> = {
   lg: 'h-11 rounded-[10px] px-3 text-base md:text-sm',
   md: 'h-9 touch:h-11 rounded-[10px] px-3 text-base md:text-sm',
   sm: 'h-8 touch:h-11 rounded-lg px-2.5 text-sm',
+  // The bar's whole height takes the tap, the line under the name too.
+  title:
+    'relative rounded-md after:absolute after:inset-x-0 after:-top-[9px] after:h-14',
 }
 
 /**
@@ -77,7 +83,7 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
           data-value={value}
           onClick={onToggle}
           onKeyDown={onKeyDown}
-          className={`flex w-full min-w-0 items-center gap-2 bg-field text-left text-fg outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus aria-expanded:focus:ring-1 aria-expanded:focus:ring-inset aria-expanded:focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${SIZES[size]}`}
+          className={`flex w-full min-w-0 items-center text-left text-fg outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus aria-expanded:focus:ring-1 aria-expanded:focus:ring-inset aria-expanded:focus:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${size === 'title' ? 'gap-1' : 'gap-2 bg-field'} ${SIZES[size]}`}
         >
           {icon && (
             <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-fg-label [&>svg]:h-4 [&>svg]:w-4">
@@ -85,7 +91,7 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
             </span>
           )}
           <span
-            className={`min-w-0 flex-1 truncate ${label === undefined ? 'text-fg-hint' : ''}`}
+            className={`min-w-0 truncate ${size === 'title' ? '' : 'flex-1'} ${label === undefined ? 'text-fg-hint' : ''}`}
           >
             {label ?? placeholder}
           </span>

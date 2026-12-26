@@ -1,9 +1,9 @@
+import { UPDATES_PER_WRITE } from './applySourcePending'
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { saveKeptSongs } from './keptSongsStore'
 import { recountSourceSongs } from './recountSourceSongs'
-import { recordSyncedNotification, toChanges } from './songSyncNotifications'
+import type { SongUpdatesHooks } from './types'
 import { updateLibrarySongs } from './updateLibrarySongs'
-import { clearSearchCache } from '../../songs'
 import { findSongSource } from '../listSongSources'
 
 /**
@@ -11,32 +11,36 @@ import { findSongSource } from '../listSongSources'
  * `update` gives them the source's lyrics (a song changed here too: the
  * user chose this version over theirs),
  * `keep` keeps the library's and does not offer this version again. Either
- * way they stop waiting. Returns how many songs were updated.
+ * way they stop waiting, some at a time.
  */
-export function resolveChangedSongs(
+export async function resolveChangedSongs(
   sourceId: string,
   songIds: number[],
   action: 'update' | 'keep',
-): number {
+  { write, record, dealtWith }: SongUpdatesHooks,
+): Promise<void> {
   const source = findSongSource(sourceId)
   const ids = new Set(songIds)
-  const changed = readChangedSongs(sourceId)
-  const picked = changed.filter((c) => ids.has(c.songId))
-  let updated = 0
-  if (action === 'update') {
-    const songs = updateLibrarySongs(sourceId, picked, { chosen: true })
-    updated = songs.length
-    recordSyncedNotification(`songs-synced:${Date.now()}`, [
-      toChanges(source, { added: [], updated: songs }),
-    ])
-    clearSearchCache()
-  } else {
-    saveKeptSongs(sourceId, picked)
+  for (;;) {
+    const changed = readChangedSongs(sourceId)
+    const picked = changed
+      .filter((song) => ids.has(song.songId))
+      .slice(0, UPDATES_PER_WRITE)
+    if (picked.length === 0) break
+    if (action === 'update') {
+      await write(() => {
+        const updated = updateLibrarySongs(sourceId, picked, { chosen: true })
+        record(source, { added: [], updated })
+      })
+    } else {
+      saveKeptSongs(sourceId, picked)
+    }
+    const done = new Set(picked)
+    saveChangedSongs(
+      sourceId,
+      changed.filter((song) => !done.has(song)),
+    )
+    dealtWith(picked.length)
   }
-  saveChangedSongs(
-    sourceId,
-    changed.filter((c) => !ids.has(c.songId)),
-  )
-  recountSourceSongs(sourceId)
-  return updated
+  await write(() => recountSourceSongs(sourceId))
 }

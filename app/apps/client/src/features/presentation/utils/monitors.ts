@@ -14,7 +14,8 @@ export interface ScreenMonitor {
    * The key a screen stores. The OS's own name for the monitor when it has one
    * — `Built-in Retina Display`, `\\.\DISPLAY1`, `HDMI-1` — falling back to the
    * monitor's origin, which is stable for as long as the desk is arranged the
-   * same way.
+   * same way. Of several with one name (two TVs of the same model), the ones
+   * after the first are numbered: `LG TV (2)`.
    */
   name: string
   /** The name the OS gave it, or null when it has none to give. */
@@ -89,6 +90,18 @@ export function monitorPixelSize(
   }
 }
 
+/** Numbers the monitors that share a name, so each can be chosen on its own. */
+function withOwnNames(monitors: ScreenMonitor[]): ScreenMonitor[] {
+  const seen = new Map<string, number>()
+  return monitors.map((monitor) => {
+    const count = (seen.get(monitor.name) ?? 0) + 1
+    seen.set(monitor.name, count)
+    return count === 1
+      ? monitor
+      : { ...monitor, name: `${monitor.name} (${count})` }
+  })
+}
+
 /**
  * Every monitor attached right now, in the order the OS lists them. Empty
  * outside the desktop app, where there are no windows to place.
@@ -96,8 +109,8 @@ export function monitorPixelSize(
 export async function listMonitors(): Promise<ScreenMonitor[]> {
   try {
     const { availableMonitors } = await import('@tauri-apps/api/window')
-    return (await availableMonitors()).map((monitor) =>
-      toScreenMonitor(monitor),
+    return withOwnNames(
+      (await availableMonitors()).map((monitor) => toScreenMonitor(monitor)),
     )
   } catch {
     // Not in the desktop app, or the platform will not say — either way there
@@ -106,8 +119,17 @@ export async function listMonitors(): Promise<ScreenMonitor[]> {
   }
 }
 
+/** Whether a monitor is attached now; so taken when the platform won't say. */
+export async function isMonitorConnected(name: string): Promise<boolean> {
+  const monitors = await listMonitors()
+  return (
+    monitors.length === 0 || monitors.some((monitor) => monitor.name === name)
+  )
+}
+
 /**
- * Which display a screen that names none of its own should project on.
+ * Which display a screen that names none of its own should project on (see
+ * `displaysFor`).
  *
  * Anywhere but the display the control room is sitting on: a projection that
  * opens over Church Hub covers the very window the operator is driving it from,
@@ -129,22 +151,38 @@ export function chooseProjectionMonitor(
   return monitors.find((monitor) => monitor.name !== occupied) ?? null
 }
 
-/** The display {@link chooseProjectionMonitor} picks, read off the desktop. */
-export async function getDefaultProjectionMonitor(): Promise<ScreenMonitor | null> {
-  const monitors = await listMonitors()
-  if (monitors.length < 2) return null
-
-  const controlName = await currentMonitorName()
-  const primary = await getPrimaryMonitor()
-  return chooseProjectionMonitor(monitors, controlName, primary?.name ?? null)
+/** The displays there are now, and the ones the control room may be on. */
+export interface Desk {
+  monitors: ScreenMonitor[]
+  /** The display the control room is on, when it will say. */
+  controlName: string | null
+  primaryName: string | null
 }
 
-/** The display the window asking for the projection is on, when it will say. */
-async function currentMonitorName(): Promise<string | null> {
+/** Reads the desk as it is now. Empty when the platform will not say. */
+export async function readDesk(): Promise<Desk> {
+  const [monitors, control, primary] = await Promise.all([
+    listMonitors(),
+    controlRoomMonitor(),
+    getPrimaryMonitor(),
+  ])
+  // By place, not by name: two monitors of one model are told apart in the
+  // list only.
+  const nameAt = (at: { x: number; y: number } | null) =>
+    (at && monitors.find(({ x, y }) => x === at.x && y === at.y)?.name) ?? null
+  return {
+    monitors,
+    controlName: nameAt(control),
+    primaryName: nameAt(primary),
+  }
+}
+
+/** The display the asking window (the control room) is on, when it will say. */
+async function controlRoomMonitor(): Promise<ScreenMonitor | null> {
   try {
     const { currentMonitor } = await import('@tauri-apps/api/window')
     const control = await currentMonitor()
-    return control ? toScreenMonitor(control).name : null
+    return control ? toScreenMonitor(control) : null
   } catch {
     return null
   }
@@ -173,19 +211,6 @@ export function monitorContains(
     y >= monitor.y &&
     y < monitor.y + monitor.height
   )
-}
-
-/**
- * The monitor a screen is assigned to, or null when it is assigned to none or
- * the one it names is not plugged in — in which case the window opens wherever
- * it lands rather than off the side of the desktop.
- */
-export async function findMonitorByName(
-  name: string | null | undefined,
-): Promise<ScreenMonitor | null> {
-  if (!name) return null
-  const monitors = await listMonitors()
-  return monitors.find((monitor) => monitor.name === name) ?? null
 }
 
 /** The monitor holding a point, used to see where a window has been dragged. */
