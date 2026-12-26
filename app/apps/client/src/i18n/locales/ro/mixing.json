@@ -52,7 +52,7 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul demo.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
     "openSetup": "Deschide Setări"
   },
@@ -132,9 +132,9 @@
       "port": "Port"
     },
     "practice": {
-      "title": "Mixer de exersare",
+      "title": "Mixer demo",
       "description": "Un X32 de probă, cu o mică formație, ca să înveți mixajul fără să atingi sunetul real.",
-      "use": "Folosește mixerul de exersare",
+      "use": "Folosește mixerul demo",
       "inUse": "În folosință"
     },
     "preacher": {
@@ -1432,14 +1432,16 @@
       "agents": "Agenți AI",
       "memory": "Memoria agenților",
       "python": "Python",
-      "hearing": "Ascultare"
+      "hearing": "Ascultare",
+      "mixers": "Mixere"
     },
     "overview": {
       "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv",
       "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
       "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
       "python": "Python și Rust, cu care agenții analizează sunetul",
-      "hearing": "Un model audio ascultă fragmente pentru agenți"
+      "hearing": "Un model audio ascultă fragmente pentru agenți",
+      "mixers": "Adaugă un mixer și vezi setările fiecăruia: nume, căști, copii de rezervă, preferințe"
     },
     "status": {
       "active_one": "{{count}} lucrează acum",
@@ -1903,8 +1905,8 @@
       "bufferDefault": "{{n}} eșantioane ({{ms}} ms, implicit)",
       "bufferHelp": "Un buffer mai mic adaugă mai puțină întârziere; unul mai mare e mai sigur dacă sunetul se întrerupe.",
       "save": "Salvează",
-      "practiceCard": "USB-ul mixerului de exersare",
-      "practiceHelp": "Placa de sunet a mixerului de exersare: pe intrările ei cântă o mică formație."
+      "practiceCard": "USB-ul mixerului demo",
+      "practiceHelp": "Placa de sunet a mixerului demo: pe intrările ei cântă o mică formație."
     },
     "browser": {
       "search": "Caută efecte",
@@ -2808,7 +2810,7 @@
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
-      "practice": "mixerul de exersare"
+      "practice": "mixerul demo"
     }
   },
   "people": {
@@ -3091,7 +3093,7 @@
       "fill-empty": "Completează doar ce e oprit",
       "replace": "Pornește de la zero"
     },
-    "offline": "Conectează un mixer (sau mixerul de exersare) ca să-i planifici configurarea.",
+    "offline": "Conectează un mixer (sau mixerul demo) ca să-i planifici configurarea.",
     "failed": "Configurarea mixerului nu a putut fi citită.",
     "review": "Verificare",
     "warnings": "Înainte să aplici",
@@ -4299,5 +4301,45 @@
     "showLabel": "Arată {{name}} ca pe mixer",
     "loading": "Citesc mixerul…",
     "unavailable": "Conectează mixerul ca să vezi asta ca pe mixer."
+  },
+  "mixersPage": {
+    "add": "Adaugă",
+    "addNamed": "Adaugă {{name}}",
+    "addTitle": "Adaugă un mixer",
+    "added": "{{name}} e în listă. Mixerul folosit rămâne același.",
+    "addedInUse": "{{name}} a fost adăugat.",
+    "close": "Închide",
+    "otherWays": "Alte moduri",
+    "byAddress": "După adresă",
+    "byAddressHint": "Scrie adresa IP din setările de rețea ale mixerului",
+    "demo": "Mixer demo",
+    "demoHint": "Un mixer de probă, cu o mică formație, ca să încerci fără sunet real",
+    "demoBadge": "Demo",
+    "demoPlace": "Mixer de probă, pe acest calculator",
+    "onNetwork": "În rețeaua ta",
+    "searching": "Se caută în rețea…",
+    "searchAgain": "Caută din nou",
+    "searchFailed": "Căutarea nu a mers. Caută din nou sau adaugă mixerul după adresă.",
+    "noneFound": "Nu am găsit niciun mixer. Verifică dacă e pornit și în aceeași rețea, apoi caută din nou sau adaugă-l după adresă.",
+    "inList": "E deja în listă",
+    "address": "Adresă IP",
+    "addressHint": "O găsești pe mixer, în setările de rețea.",
+    "asking": "Întreb mixerul…",
+    "silent": "Niciun mixer nu răspunde la această adresă. Verifică adresa și dacă mixerul e pornit. Îl poți adăuga și acum, ca să-l conectezi mai târziu.",
+    "kind": "Ce mixer este?",
+    "x32": "X32 sau M32",
+    "xair": "X Air (XR12, XR16, XR18, MR18)",
+    "addAnyway": "Adaugă oricum",
+    "emptyTitle": "Niciun mixer încă",
+    "emptyHint": "Adaugă mixerul din sală sau unul demo, ca să încerci.",
+    "connection": "Conexiune",
+    "notInUse": "Nu e folosit acum",
+    "name": "Nume",
+    "nameHint": "Numele pe care îl vezi în Church Hub.",
+    "save": "Salvează",
+    "backups": "Copii de rezervă",
+    "remove": "Scoate mixerul",
+    "removeTitle": "Scoți {{name}}?",
+    "gone": "Mixerul nu mai e în listă."
   }
 }

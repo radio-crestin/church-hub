@@ -93,7 +93,9 @@ import { Route as SettingsBibleTranslationsRouteImport } from './routes/settings
 import { Route as SettingsBibleSearchRouteImport } from './routes/settings/bible/search'
 import { Route as SettingsBiblePresentingRouteImport } from './routes/settings/bible/presenting'
 import { Route as AuthYoutubeCallbackRouteImport } from './routes/auth/youtube/callback'
+import { Route as SettingsMixingMixersIndexRouteImport } from './routes/settings/mixing/mixers/index'
 import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/settings/livestream/scenes/index'
+import { Route as SettingsMixingMixersMixerIdRouteImport } from './routes/settings/mixing/mixers/$mixerId'
 import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
 import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
@@ -523,11 +525,23 @@ const AuthYoutubeCallbackRoute = AuthYoutubeCallbackRouteImport.update({
   path: '/auth/youtube/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsMixingMixersIndexRoute =
+  SettingsMixingMixersIndexRouteImport.update({
+    id: '/mixers/',
+    path: '/mixers/',
+    getParentRoute: () => SettingsMixingRouteRoute,
+  } as any)
 const SettingsLivestreamScenesIndexRoute =
   SettingsLivestreamScenesIndexRouteImport.update({
     id: '/scenes/',
     path: '/scenes/',
     getParentRoute: () => SettingsLivestreamRouteRoute,
+  } as any)
+const SettingsMixingMixersMixerIdRoute =
+  SettingsMixingMixersMixerIdRouteImport.update({
+    id: '/mixers/$mixerId',
+    path: '/mixers/$mixerId',
+    getParentRoute: () => SettingsMixingRouteRoute,
   } as any)
 const SettingsLivestreamScenesSceneIdRoute =
   SettingsLivestreamScenesSceneIdRouteImport.update({
@@ -629,7 +643,9 @@ export interface FileRoutesByFullPath {
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
   '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
+  '/settings/mixing/mixers/': typeof SettingsMixingMixersIndexRoute
 }
 export interface FileRoutesByTo {
   '/join': typeof JoinRoute
@@ -711,7 +727,9 @@ export interface FileRoutesByTo {
   '/songs/$songId': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
   '/settings/livestream/scenes': typeof SettingsLivestreamScenesIndexRoute
+  '/settings/mixing/mixers': typeof SettingsMixingMixersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -801,7 +819,9 @@ export interface FileRoutesById {
   '/songs/$songId/': typeof SongsSongIdIndexRoute
   '/schedules/$scheduleId_/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
   '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
+  '/settings/mixing/mixers/$mixerId': typeof SettingsMixingMixersMixerIdRoute
   '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
+  '/settings/mixing/mixers/': typeof SettingsMixingMixersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -892,7 +912,9 @@ export interface FileRouteTypes {
     | '/songs/$songId/'
     | '/schedules/$scheduleId/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
+    | '/settings/mixing/mixers/$mixerId'
     | '/settings/livestream/scenes/'
+    | '/settings/mixing/mixers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/join'
@@ -974,7 +996,9 @@ export interface FileRouteTypes {
     | '/songs/$songId'
     | '/schedules/$scheduleId/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
+    | '/settings/mixing/mixers/$mixerId'
     | '/settings/livestream/scenes'
+    | '/settings/mixing/mixers'
   id:
     | '__root__'
     | '/settings'
@@ -1063,7 +1087,9 @@ export interface FileRouteTypes {
     | '/songs/$songId/'
     | '/schedules/$scheduleId_/slides/$itemId'
     | '/settings/livestream/scenes/$sceneId'
+    | '/settings/mixing/mixers/$mixerId'
     | '/settings/livestream/scenes/'
+    | '/settings/mixing/mixers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1691,12 +1717,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthYoutubeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/mixing/mixers/': {
+      id: '/settings/mixing/mixers/'
+      path: '/mixers'
+      fullPath: '/settings/mixing/mixers/'
+      preLoaderRoute: typeof SettingsMixingMixersIndexRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
     '/settings/livestream/scenes/': {
       id: '/settings/livestream/scenes/'
       path: '/scenes'
       fullPath: '/settings/livestream/scenes/'
       preLoaderRoute: typeof SettingsLivestreamScenesIndexRouteImport
       parentRoute: typeof SettingsLivestreamRouteRoute
+    }
+    '/settings/mixing/mixers/$mixerId': {
+      id: '/settings/mixing/mixers/$mixerId'
+      path: '/mixers/$mixerId'
+      fullPath: '/settings/mixing/mixers/$mixerId'
+      preLoaderRoute: typeof SettingsMixingMixersMixerIdRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
     }
     '/settings/livestream/scenes/$sceneId': {
       id: '/settings/livestream/scenes/$sceneId'
@@ -1785,6 +1825,8 @@ interface SettingsMixingRouteRouteChildren {
   SettingsMixingMemoryRoute: typeof SettingsMixingMemoryRoute
   SettingsMixingPythonRoute: typeof SettingsMixingPythonRoute
   SettingsMixingIndexRoute: typeof SettingsMixingIndexRoute
+  SettingsMixingMixersMixerIdRoute: typeof SettingsMixingMixersMixerIdRoute
+  SettingsMixingMixersIndexRoute: typeof SettingsMixingMixersIndexRoute
 }
 
 const SettingsMixingRouteRouteChildren: SettingsMixingRouteRouteChildren = {
@@ -1794,6 +1836,8 @@ const SettingsMixingRouteRouteChildren: SettingsMixingRouteRouteChildren = {
   SettingsMixingMemoryRoute: SettingsMixingMemoryRoute,
   SettingsMixingPythonRoute: SettingsMixingPythonRoute,
   SettingsMixingIndexRoute: SettingsMixingIndexRoute,
+  SettingsMixingMixersMixerIdRoute: SettingsMixingMixersMixerIdRoute,
+  SettingsMixingMixersIndexRoute: SettingsMixingMixersIndexRoute,
 }
 
 const SettingsMixingRouteRouteWithChildren =

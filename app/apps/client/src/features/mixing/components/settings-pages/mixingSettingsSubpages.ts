@@ -1,4 +1,11 @@
-import { Bot, Brain, Ear, FlaskConical, PanelsTopLeft } from 'lucide-react'
+import {
+  Bot,
+  Brain,
+  Ear,
+  FlaskConical,
+  PanelsTopLeft,
+  SlidersHorizontal,
+} from 'lucide-react'
 
 import type {
   SettingsSubpageDef,
@@ -7,12 +14,28 @@ import type {
 import { useAgentsSettingsStatus } from '../../agents/hooks/useAgentsSettingsStatus'
 import { useHearingSettingsStatus } from '../../agents/hooks/useHearingSettingsStatus'
 import { usePythonSettingsStatus } from '../../agents/hooks/usePythonSettingsStatus'
+import { useMixersSettingsStatus } from '../../mixers/settings/useMixersSettingsStatus'
 
 const canSetup = (ctx: SettingsVisibilityContext) =>
   ctx.hasPermission('mixing.setup')
 
 /** Settings › Mixing's pages, in rail order (see `SettingsSubpageDef`). */
 export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
+  {
+    id: 'mixers',
+    labelKey: 'mixing:settingsPages.rail.mixers',
+    descriptionKey: 'mixing:settingsPages.overview.mixers',
+    icon: SlidersHorizontal,
+    to: '/settings/mixing/mixers',
+    useStatus: useMixersSettingsStatus,
+    settings: [
+      'mixing:mixersPage.addTitle',
+      'mixing:mixersPage.byAddress',
+      'mixing:mixersPage.demo',
+      'mixing:setup.soloLoop.title',
+      'mixing:mixersPage.backups',
+    ],
+  },
   {
     id: 'layout',
     labelKey: 'mixing:settingsPages.rail.layout',

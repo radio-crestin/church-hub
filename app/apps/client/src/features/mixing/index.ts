@@ -5,3 +5,5 @@ export { HearingSettingsPage } from './components/settings-pages/HearingSettings
 export { LayoutSettingsPage } from './components/settings-pages/LayoutSettingsPage'
 export { MixingSettingsOverview } from './components/settings-pages/MixingSettingsOverview'
 export { PythonSettingsPage } from './components/settings-pages/PythonSettingsPage'
+export { MixerSettingsPage } from './mixers/settings/MixerSettingsPage'
+export { MixersSettingsPage } from './mixers/settings/MixersSettingsPage'

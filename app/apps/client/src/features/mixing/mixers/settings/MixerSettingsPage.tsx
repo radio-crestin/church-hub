@@ -1,0 +1,123 @@
+import { useNavigate } from '@tanstack/react-router'
+import { SlidersHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { SettingsSubpage } from '~/features/settings'
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { Button } from '~/ui/button'
+import { EmptyState } from '~/ui/page'
+import { DemoBadge } from './DemoBadge'
+import { MixerNameSection } from './MixerNameSection'
+import { RemoveMixerSection } from './RemoveMixerSection'
+import { MixingNotice } from '../../components/MixingNotice'
+import { SceneList } from '../../components/scenes/SceneList'
+import { SoloLoopCard } from '../../components/setup/SoloLoopCard'
+import { useConsoleConnection } from '../../hooks/useConsoleConnection'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
+import { useSavedConsoles } from '../../hooks/useSavedConsoles'
+import { PreferencesSection } from '../../routing-fx/preferences/PreferencesSection'
+
+/** Settings › Mixing › Mixers › one: its connection, name, headphones, backups and own preferences, and taking it off the list. */
+export function MixerSettingsPage({ mixerId }: { mixerId: string }) {
+  const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
+  const { status, canSetup } = useMixingConsole()
+  const { data } = useSavedConsoles()
+  const { connect } = useSavedConsoleActions()
+  const { disconnect } = useConsoleConnection()
+  const saved = data?.consoles.find((mixer) => mixer.id === mixerId)
+  if (!data) return null
+  if (!saved) {
+    return (
+      <SettingsSubpage title={t('settingsPages.rail.mixers')}>
+        <EmptyState
+          icon={SlidersHorizontal}
+          title={t('mixersPage.gone')}
+          panel
+          testId="mixer-gone"
+        />
+      </SettingsSubpage>
+    )
+  }
+
+  const isConnected = saved.active && status?.state === 'connected'
+  const isDemo = saved.kind === 'practice'
+  const firmware = saved.active && status?.console?.firmware
+
+  return (
+    <SettingsSubpage
+      title={saved.name}
+      meta={isDemo && <DemoBadge />}
+      testId="mixing-settings-mixer"
+    >
+      {!canSetup && (
+        <MixingNotice testId="mixing-setup-locked">
+          {t('notice.setupLocked')}
+        </MixingNotice>
+      )}
+      <SettingsSection
+        title={t('mixersPage.connection')}
+        testId="mixer-connection"
+        description={
+          <>
+            {isDemo ? t('mixersPage.demoPlace') : `${saved.host}:${saved.port}`}
+            {firmware &&
+              ` · ${t('setup.current.firmware', { version: firmware })}`}
+            {' · '}
+            {saved.active && status
+              ? t(`state.${status.state}`)
+              : t('mixersPage.notInUse')}
+            {saved.active && status?.error && (
+              <span className="mt-1 block">
+                {t(`setup.errors.${status.error}`)}
+              </span>
+            )}
+          </>
+        }
+        actions={
+          canSetup && (
+            <Button
+              variant={saved.active ? 'secondary' : 'primary'}
+              size="sm"
+              disabled={connect.isPending || disconnect.isPending}
+              onClick={() =>
+                saved.active
+                  ? disconnect.mutate(undefined)
+                  : connect.mutate(saved.id)
+              }
+              data-testid="mixer-connection-button"
+            >
+              {t(saved.active ? 'setup.current.disconnect' : 'mixers.connect')}
+            </Button>
+          )
+        }
+      />
+      <MixerNameSection key={saved.id} saved={saved} canSetup={canSetup} />
+      {saved.active && <SoloLoopCard canSetup={canSetup} />}
+      <SettingsSection title={t('mixersPage.backups')} testId="mixer-backups">
+        <SceneList
+          kind="backup"
+          consoleId={saved.id}
+          canTake={isConnected}
+          testId="mixer-backup-list"
+        />
+      </SettingsSection>
+      {isConnected && saved.kind === 'xair' && (
+        <SettingsSection
+          title={t('routingFx.sections.preferences')}
+          description={t('routingFx.descriptions.preferences')}
+          testId="mixer-preferences"
+        >
+          <PreferencesSection />
+        </SettingsSection>
+      )}
+      {canSetup && (
+        <RemoveMixerSection
+          saved={saved}
+          onRemoved={() => navigate({ to: '/settings/mixing/mixers' })}
+        />
+      )}
+    </SettingsSubpage>
+  )
+}
