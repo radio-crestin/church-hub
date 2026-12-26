@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
 import {
   type Browser,
   type BrowserContext,
@@ -465,6 +467,56 @@ test('another website shows the video with the copied code, and only the embed',
     site?.closeAllConnections()
     site?.close()
   }
+})
+
+test('a corrected public address of the bucket reaches the video’s page, once nobody can list it there', async ({
+  browser,
+}) => {
+  const published = async (): Promise<{ hlsUrl: string; posterUrl: string }> =>
+    (await fetch(`${service.url}/videos/${videoIdOf(watchUrl)}`)).json()
+  const before = await published()
+  const right = `${rig.s3.endpoint}/${BUCKET}`
+  // The same bucket by another name of this computer.
+  const corrected = right.replace('127.0.0.1', 'localhost')
+  const folder = before.hlsUrl.split('/').at(-2) as string
+  const save = async (publicBaseUrl: string) => {
+    const saved = await rig.api.put('/api/livestream/hls/config', {
+      data: { ...rig.hlsConfig(true), publicBaseUrl },
+    })
+    expect(saved.ok(), await saved.text()).toBe(true)
+  }
+
+  // One that opens nothing changes no page; one that lists the bucket waits.
+  await save(rig.s3.endpoint)
+  rig.s3.listsPublicly = ''
+  await save(corrected)
+  await expect
+    .poll(async () =>
+      JSON.parse(
+        await readFile(join(rig.streamsDir, folder, 'video.json'), 'utf8'),
+      ),
+    )
+    .toMatchObject({
+      isPublished: false,
+      video: { hlsUrl: before.hlsUrl.replace(right, corrected) },
+    })
+  expect(await published()).toEqual(before)
+
+  rig.s3.listsPublicly = null
+  await save(corrected)
+  await expect.poll(published).toEqual({
+    ...before,
+    hlsUrl: before.hlsUrl.replace(right, corrected),
+    posterUrl: before.posterUrl.replace(right, corrected),
+  })
+  const watch = await openPage(browser)
+  const playlist = watch.waitForResponse(/localhost.*\/index\.m3u8$/)
+  await watch.goto(watchUrl)
+  await watch.getByTestId('player-start').click()
+  expect((await playlist).status()).toBe(200)
+
+  await save(right)
+  await expect.poll(published).toEqual(before)
 })
 
 test('a video’s page gives away nothing else of the church', async ({

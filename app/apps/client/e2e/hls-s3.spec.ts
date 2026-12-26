@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 
 import { startFakeHlsProducer } from './helpers/fake-hls-producer'
@@ -9,9 +11,12 @@ import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
  * for the stream engine's ffmpeg), the master playlist with a subtitles
  * rendition of the text on screen, and metadata/events.jsonl. The Live
  * Stream page shows the stream's HLS URL meanwhile. The bucket's secret key
- * stays on the server.
+ * stays on the server. A public address that doesn't open the bucket is
+ * named, with the one that does, and correcting it corrects the last
+ * stream's link; an address of the church's own (a CDN) is left alone.
  */
 
+const PUBLIC_ADDRESS = /Public bucket address|Adresa publică a bucketului/
 const VERSE = 'Fiindcă atât de mult a iubit Dumnezeu lumea'
 const rig = new HlsRig()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -70,9 +75,10 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   await storage.getByLabel(/Folder in the bucket|Folder în bucket/).fill(PREFIX)
   await storage.getByLabel(/^(Access key|Cheie de acces)$/).fill('AKIAE2E')
   await storage.getByLabel(/^(Secret key|Cheie secretă)$/).fill('e2e-secret')
-  await storage
-    .getByLabel(/Public bucket address|Adresa publică a bucketului/)
-    .fill(`${s3.endpoint}/${BUCKET}`)
+  // The public address fills itself in from the two: where the files go.
+  await expect(storage.getByLabel(PUBLIC_ADDRESS)).toHaveValue(
+    `${s3.endpoint}/${BUCKET}`,
+  )
   await expect(page.getByTestId('hls-url-preview')).toHaveText(
     `${s3.endpoint}/${BUCKET}/${PREFIX}/2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654/index.m3u8`,
   )
@@ -274,4 +280,111 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
       hubOrigin: 'https://hub.radiocrestin.ro',
     })
   })
+})
+
+test('a public address without the bucket is named and corrected, the last link with it', async ({
+  browser,
+}) => {
+  const right = `${rig.s3.endpoint}/${BUCKET}`
+  // As v0.1.119 let it be saved: the S3 address alone.
+  const saved = await rig.api.put('/api/livestream/hls/config', {
+    data: { ...rig.hlsConfig(true), publicBaseUrl: rig.s3.endpoint },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  const { folder } = await rig.status()
+  const linkAt = (address: string) =>
+    `${address}/${PREFIX}/${folder}/index.m3u8`
+  expect((await fetch(linkAt(rig.s3.endpoint))).status).toBe(404)
+
+  // A church's own site in front of the bucket, and one that answers every
+  // address with its home page.
+  const listen = async (answer: (path: string) => Promise<string | Buffer>) => {
+    const server = createServer(async (req, res) => {
+      res.setHeader('Access-Control-Allow-Origin', '*')
+      res.end(await answer(new URL(req.url ?? '/', 'http://x').pathname))
+    })
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const { port } = server.address() as AddressInfo
+    return { url: `http://127.0.0.1:${port}`, close: () => server.close() }
+  }
+  const cdn = await listen(
+    async (path) => rig.s3.objects.get(`/${BUCKET}${path}`) ?? '',
+  )
+  const website = await listen(async () => '<h1>Biserica</h1>')
+
+  const context = await browser.newContext({
+    baseURL: rig.server.baseURL,
+    storageState: await rig.api.storageState(),
+  })
+  try {
+    const page = await context.newPage()
+    await page.goto('/settings/livestream/hls')
+    const storage = page.getByTestId('hls-settings-storage')
+    const address = storage.getByLabel(PUBLIC_ADDRESS)
+    const hint = page.getByTestId('public-address-hint')
+    const result = page.getByTestId('hls-test-result')
+    const lastStream = page.getByTestId('hls-settings-last-stream')
+    const button = (name: RegExp) => storage.getByRole('button', { name })
+
+    await test.step('the settings say it at once, and offer the right one', async () => {
+      await expect(lastStream).toContainText(linkAt(rig.s3.endpoint))
+      await expect(hint).toContainText(right)
+      await button(/Use this address|Folosește această adresă/).click()
+      await expect(address).toHaveValue(right)
+      await expect(hint).toHaveCount(0)
+    })
+
+    await test.step('so does a save, which the right address then puts right', async () => {
+      await address.fill(`${rig.s3.endpoint}/`)
+      await storage
+        .getByLabel(/Folder in the bucket|Folder în bucket/)
+        .fill('altundeva')
+      await button(/^(Save|Salvează)$/).click()
+      await expect(result).toHaveAttribute('data-watch-page', 'wrong_address')
+      await expect(result).toContainText(right)
+      await button(/Save with this address|Salvează cu această adresă/).click()
+      await expect(result).toHaveAttribute('data-watch-page', 'ready')
+      await expect(address).toHaveValue(right)
+      // In the folder it was uploaded to, not the one set since.
+      await expect(lastStream).toContainText(linkAt(right))
+      expect((await rig.status()).hlsUrl).toBe(linkAt(right))
+      expect(await (await fetch(linkAt(right))).text()).toContain('#EXTM3U')
+      // Nothing of the tests stays in the bucket.
+      expect(
+        [...rig.s3.objects.keys()].filter((path) => path.includes('-test-')),
+      ).toEqual([])
+    })
+
+    await test.step('an address of one’s own works, and stays', async () => {
+      await address.fill(cdn.url)
+      await expect(hint).toHaveCount(0)
+      await storage.getByLabel(/^(Bucket)$/).fill('altul')
+      await storage.getByLabel(/^(Bucket)$/).fill(BUCKET)
+      await expect(address).toHaveValue(cdn.url)
+      await button(/^(Save|Salvează)$/).click()
+      await expect(result).toHaveAttribute('data-watch-page', 'ready')
+      await expect(lastStream).toContainText(linkAt(cdn.url))
+      expect(await (await fetch(linkAt(cdn.url))).text()).toContain('#EXTM3U')
+    })
+
+    await test.step('a website that answers anything is not the bucket', async () => {
+      await address.fill(website.url)
+      await button(/Test connection|Testează conexiunea/).click()
+      await expect(result).toHaveAttribute('data-watch-page', 'wrong_address')
+      await expect(result).toContainText(right)
+    })
+
+    await test.step('Cloudflare R2’s S3 address is never the public one', async () => {
+      await address.fill('')
+      await storage
+        .getByLabel(/S3 address|Adresă S3/)
+        .fill('https://cont.r2.cloudflarestorage.com')
+      await expect(address).toHaveValue('')
+      await expect(hint).toContainText('Public Development URL')
+    })
+  } finally {
+    await context.close()
+    cdn.close()
+    website.close()
+  }
 })
