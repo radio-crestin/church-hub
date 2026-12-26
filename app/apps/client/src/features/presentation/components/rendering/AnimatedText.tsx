@@ -1,6 +1,8 @@
 import { memo, useCallback, useMemo } from 'react'
 
 import { TextLayer, type TextLayerContent } from './TextLayer'
+import { useTextMotion } from './TextMotionContext'
+import { isTextEffect } from './text-effects/isTextEffect'
 import {
   type SlideAnimationConfig,
   useSlideAnimation,
@@ -17,13 +19,18 @@ import type {
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
 import type { TokenMode } from '../../utils/tokenizeLine'
 
-// Convert types animation config to hook animation config
+/**
+ * Convert types animation config to hook animation config. A text effect only
+ * brings a text in, and only where texts move (TextMotionContext): elsewhere
+ * the text fades.
+ */
 function toAnimationConfig(
-  config?: TypesAnimationConfig,
+  config: TypesAnimationConfig | undefined,
+  playsEffects: boolean,
 ): SlideAnimationConfig | undefined {
   if (!config) return undefined
   return {
-    type: config.type,
+    type: isTextEffect(config.type) && !playsEffects ? 'fade' : config.type,
     duration: config.duration,
     easing: config.easing,
   }
@@ -101,6 +108,7 @@ function areStyleRangesEqual(
       range.bold === b[i].bold &&
       range.italic === b[i].italic &&
       range.underline === b[i].underline &&
+      range.underlineColor === b[i].underlineColor &&
       range.fontScale === b[i].fontScale,
   )
 }
@@ -140,6 +148,7 @@ function arePropsEqual(
     s1.bold !== s2.bold ||
     s1.italic !== s2.italic ||
     s1.underline !== s2.underline ||
+    s1.underlineColor !== s2.underlineColor ||
     s1.alignment !== s2.alignment ||
     s1.verticalAlignment !== s2.verticalAlignment ||
     s1.lineHeight !== s2.lineHeight ||
@@ -222,32 +231,38 @@ const AnimatedTextInner = memo(function AnimatedText({
     [text, style, width, height, left, top, contentScale, styleRanges],
   )
 
+  // A text effect moves words, whatever else the text is cut into
+  const playsEffects =
+    useTextMotion() &&
+    (isTextEffect(animationIn?.type) || isTextEffect(slideTransitionIn?.type))
+  const cut = playsEffects ? 'words' : splitBy
+
   const canMorph = useCallback(
     (from: TextLayerContent, to: TextLayerContent) =>
-      morphLines === true && canMorphText(from, to, splitBy),
-    [morphLines, splitBy],
+      morphLines === true && canMorphText(from, to, cut),
+    [morphLines, cut],
   )
 
   const lineTransitions = useMemo(
     () => ({
       enter:
-        toAnimationConfig(slideTransitionIn) ??
+        toAnimationConfig(slideTransitionIn, playsEffects) ??
         FACTORY_TRANSITIONS.slideTransitionIn,
       exit:
-        toAnimationConfig(slideTransitionOut) ??
+        toAnimationConfig(slideTransitionOut, false) ??
         FACTORY_TRANSITIONS.slideTransitionOut,
     }),
-    [slideTransitionIn, slideTransitionOut],
+    [slideTransitionIn, slideTransitionOut, playsEffects],
   )
 
   const layers = useSlideAnimation({
     content: layerContent,
     contentKey,
     isVisible,
-    animationIn: toAnimationConfig(animationIn),
-    animationOut: toAnimationConfig(animationOut),
-    slideTransitionOut: toAnimationConfig(slideTransitionOut),
-    slideTransitionIn: toAnimationConfig(slideTransitionIn),
+    animationIn: toAnimationConfig(animationIn, playsEffects),
+    animationOut: toAnimationConfig(animationOut, false),
+    slideTransitionOut: toAnimationConfig(slideTransitionOut, false),
+    slideTransitionIn: toAnimationConfig(slideTransitionIn, playsEffects),
     canMorph,
   })
 
@@ -260,9 +275,10 @@ const AnimatedTextInner = memo(function AnimatedText({
       leaving={layer.leaving}
       morph={layer.morph}
       onMorphRejected={layer.rejectMorph}
-      split={morphLines === undefined ? null : splitBy}
+      split={morphLines === undefined && !playsEffects ? null : cut}
       lineTransitions={lineTransitions}
       typewriter={layer.typewriter}
+      entrance={layer.entrance}
     />
   ))
 }, arePropsEqual)

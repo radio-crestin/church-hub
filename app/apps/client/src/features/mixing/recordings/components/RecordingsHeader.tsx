@@ -2,7 +2,6 @@ import { Circle, FolderInput, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, HeaderIconButton } from '~/ui/button'
-import { Tooltip } from '~/ui/tooltip'
 import { DiskSpaceText } from './DiskSpaceText'
 import type { DiskSpace } from '../types'
 
@@ -31,26 +30,25 @@ export function RecordingsHeader({
   const { t } = useTranslation('mixing')
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline max-md:basis-28 gap-x-3 gap-y-0.5">
         <h2 className="text-lg font-semibold text-fg">
           {t('recordings.title')}
         </h2>
         {disk && <DiskSpaceText disk={disk} tracks={recordingTracks} />}
       </div>
       <div className="flex items-center gap-2">
-        <Tooltip content={recordBlocked ?? ''} position="bottom">
-          <Button
-            size="sm"
-            data-testid="mixing-recordings-record"
-            aria-expanded={open === 'record'}
-            disabled={recordBlocked !== null}
-            onClick={() => onOpen('record')}
-            className="max-md:h-11"
-          >
-            <Circle strokeWidth={2} className="h-3 w-3 fill-current" />
-            {t('recordings.record')}
-          </Button>
-        </Tooltip>
+        <Button
+          data-tooltip={recordBlocked ?? undefined}
+          size="sm"
+          data-testid="mixing-recordings-record"
+          aria-expanded={open === 'record'}
+          disabled={recordBlocked !== null}
+          onClick={() => onOpen('record')}
+          className="max-md:h-11"
+        >
+          <Circle strokeWidth={2} className="h-3 w-3 fill-current" />
+          {t('recordings.record')}
+        </Button>
         <Button
           size="sm"
           variant="secondary"

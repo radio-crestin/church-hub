@@ -13,11 +13,7 @@
     "channel": "Ch {{number}}",
     "bus": "Bus {{number}}",
     "main": "Main",
-    "held": "Manual",
-    "resume": "Resume",
-    "resumeLabel": "Resume automation for {{name}}",
     "select": "Select {{name}}",
-    "preacher": "Preacher’s channel, protected",
     "auxin": "Aux {{number}}",
     "fxreturn": "FX ret {{number}}",
     "fxsend": "FX send {{number}}",
@@ -63,9 +59,7 @@
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
-    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
-    "noPreacher": "Choose the preacher’s channel in Settings, so automation never turns it down.",
-    "choosePreacher": "Choose"
+    "setupLocked": "Only someone with the right to set up the mixer can change it here."
   },
   "service": {
     "strips": "Strips"
@@ -145,7 +139,7 @@
     },
     "preacher": {
       "title": "Preacher’s channel",
-      "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
+      "description": "Agents and automation can’t mute it or turn it down. Your own saved mixes can.",
       "none": "Not chosen"
     },
     "consoles": {
@@ -168,7 +162,6 @@
     "sections": {
       "label": "Settings sections",
       "devices": "Devices",
-      "safety": "Safety",
       "playbooks": "Playbooks",
       "stage": "Stage",
       "people": "People and bands",
@@ -184,8 +177,7 @@
     },
     "settingsLink": "Layout and AI agents",
     "descriptions": {
-      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
-      "safety": "What automation and agents may never turn down."
+      "devices": "The mixer this computer uses, the others it knows, and how to add one."
     },
     "soloLoop": {
       "title": "Solo loop",
@@ -209,7 +201,7 @@
   "changes": {
     "title": "Changes",
     "loading": "Reading the changes…",
-    "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
+    "empty": "No changes yet.",
     "older": "Show older",
     "undo": "Undo",
     "undoLabel": "Undo the change to {{name}}",
@@ -235,32 +227,37 @@
       "console": "On the mixer"
     },
     "skipped": {
-      "locked": "Not made: held by hand",
-      "protected": "Not made: protected",
+      "protected": "Not made: the main mix is protected",
       "step_too_large": "Not made: too big a jump",
       "rate_limited": "Not made: too many at once",
-      "solo_loop": "Not made: would break the solo loop"
+      "solo_loop": "Not made: would break the solo loop",
+      "preacher": "Not made: this is the preacher’s channel",
+      "other": "Not made"
     },
-    "locks": {
-      "hint": "Automation leaves these alone until you resume them.",
-      "resume": "Resume",
-      "resumeAll": "Resume all",
-      "title_one": "{{count}} control held by hand",
-      "title_other": "{{count}} controls held by hand"
-    },
-    "showMore_one": "Show {{count}} more",
-    "showMore_other": "Show {{count}} more",
     "off": "Off",
-    "emptyFiltered": "No changes in this span. Turn on more lanes or pick a longer time.",
     "reason": {
       "whileAway": "Changed on the mixer while nobody watched",
       "restore": "Restored {{name}}",
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
-      "configuration": "Switched to {{name}}"
+      "configuration": "Switched to {{name}}",
+      "aiMixing": "Copied from AI Mixing"
     },
     "loadFailed": "Couldn't read the changes.",
-    "otherMixer": "Not undone: it was made on another console. Connect that console first."
+    "otherMixer": "Not undone: it was made on another console. Connect that console first.",
+    "snapshot": "Snapshot",
+    "marker": "Marker",
+    "markerName": "Marker {{number}}",
+    "markerNote": "The marker's note",
+    "markerNotePlaceholder": "What happened? Agents read it too.",
+    "goBack": "Go back here",
+    "goBackTo": "Go back to {{name}}",
+    "takeSnapshot": "Take a snapshot",
+    "addMarker": "Add a marker",
+    "count_one": "{{count}} change",
+    "count_other": "{{count}} changes",
+    "countOn_one": "{{count}} change on {{name}}",
+    "countOn_other": "{{count}} changes on {{name}}"
   },
   "follow": {
     "following": "Following the service",
@@ -336,17 +333,14 @@
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
     "practice": "practice",
-    "protected": "Preacher protected",
-    "notProtected": "Preacher not protected",
-    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Settings.",
-    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Settings.",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}} ({{key}})",
     "redo": "Redo {{what}} ({{key}})",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
-    "backTo": "{{what}}, back to {{value}}"
+    "backTo": "{{what}}, back to {{value}}",
+    "sections": "Show or hide"
   },
   "panes": {
     "browser": "Browser",
@@ -368,47 +362,16 @@
     "typeLabel": "Type a value for {{name}}"
   },
   "timeline": {
-    "hint": "Every change to the mixer, whoever made it, with Undo. Tap the track to see what changed since then, or a flag or a diamond to compare with it, and step back from there.",
-    "capture": "Capture",
-    "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
-    "mark": "Mark",
-    "markHint": "Put a flag at this moment",
-    "lanesLabel": "Who made the changes",
-    "lane": {
-      "people": "People",
-      "desk": "On the mixer",
-      "agents": "Assistant",
-      "automation": "Automatic",
-      "snapshots": "Snapshots"
-    },
-    "onlyStrip": "Only {{name}}",
-    "rangeLabel": "Show",
-    "range": {
-      "15m": "Last 15 minutes",
-      "1h": "Last hour",
-      "3h": "Last 3 hours",
-      "24h": "Last 24 hours"
-    },
-    "trackLabel": "The service on a time ruler",
-    "locatorLabel": "Flag {{name}}",
-    "groupLabel_one": "{{count}} change at {{time}}",
-    "groupLabel_other": "{{count}} changes at {{time}}",
     "changesCount_one": "{{count}} change",
     "changesCount_other": "{{count}} changes",
     "now": "now",
     "nothingSince": "Nothing changed since then.",
     "backDone": "Back to {{time}}.",
-    "locatorRemoved": "Removed the flag {{name}}.",
-    "sinceTitle": "Since {{from}}",
-    "betweenTitle": "From {{from}} to {{to}}",
+    "locatorRemoved": "Removed {{name}}.",
     "sceneTitle": "{{a}} against {{b}}",
-    "locatorName": "Flag name",
-    "renameLocator": "Rename",
-    "removeLocator": "Remove the flag",
+    "locatorName": "Marker name",
+    "removeLocator": "Remove the marker",
     "closeCompare": "Close the comparison",
-    "backTo": "Back to {{time}}",
-    "pickEnd": "Compare up to…",
-    "pickingEnd": "Tap the track where it ends",
     "comparing": "Comparing…",
     "differences_one": "{{count}} difference",
     "differences_other": "{{count}} differences",
@@ -416,11 +379,7 @@
     "compareFailed": "Couldn't compare these.",
     "backPartly": "Back to {{time}} in part: the mixer stopped answering. Undo what was written?",
     "backFailed": "The mixer didn't answer. Nothing went back.",
-    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are.",
-    "backSetup": "Put setup back too…",
-    "backSetupTitle": "Put the setup back too?",
-    "backSetupMessage": "This also puts back the {{kinds}} changed since {{time}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
-    "backSetupConfirm": "Back with setup"
+    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -1085,7 +1044,6 @@
     },
     "notes": {
       "title": "Sound notes",
-      "one": "Sound note",
       "mark_one": "{{count}} sound note",
       "mark_other": "{{count}} sound notes",
       "kinds": {
@@ -1376,6 +1334,14 @@
     "connect": "Connect to OBS",
     "obsSettings": "OBS settings",
     "mixerAudio": "Mixer audio in OBS: {{name}}, offset {{offset}}",
+    "sync": {
+      "matched": "Sound and cameras match. Measured on {{date}}.",
+      "never": "Sound and cameras haven’t been matched yet. Measure the cameras.",
+      "estimated": "The sound’s delay was worked out, not measured. Measure the cameras to get it exact.",
+      "changedInObs": "A delay was changed in OBS. Measure the cameras again.",
+      "newCamera": "Not every camera has been measured with this sound. Measure the cameras again.",
+      "stalled": "The computer froze for a moment, so the sound may come late. Church Hub puts it right once you’re off air."
+    },
     "scene": "Scene",
     "onAir": "On air",
     "measure": "Measure",
@@ -1416,7 +1382,8 @@
       "confidence_low": "Low confidence",
       "apply": "Apply to OBS",
       "applyAndSave": "Apply and save as “{{name}}”",
-      "applied": "Applied to OBS"
+      "applied": "Applied to OBS",
+      "otherNotHeard": "“{{name}}” wasn’t heard in OBS, so it wasn’t measured."
     },
     "profile": {
       "title": "Saved settings",
@@ -1431,7 +1398,7 @@
     "flash": {
       "title": "Flash on this screen",
       "aim": "Turn this screen so every camera sees it, and hold the speaker next to a microphone that feeds the stream (or send this computer’s sound into the mixer).",
-      "count": "It counts down from 3, then flashes white and beeps 8 times. Hold still until it is done.",
+      "count": "It counts down from 3, then flashes white with each beep. Hold still until it is done.",
       "start": "Start",
       "retry": "Try again",
       "starting": "OBS is starting the recording…",
@@ -1521,7 +1488,8 @@
       "interrupted": "Interrupted",
       "interruptedWhy": "Interrupted. {{why}}",
       "dropped": "{{lost}} lost",
-      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording",
+      "incomplete": "Incomplete"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1593,7 +1561,7 @@
     "import": {
       "open": "Import",
       "title": "Import a recording",
-      "hint": "Choose a session (Waveform, Reaper, Ableton Live) or a folder of audio files on the computer running Church Hub.",
+      "hint": "Choose a session (Waveform, Reaper, Ableton Live), a folder of audio files, or a copy of AI Mixing's recordings folder, on the computer running Church Hub.",
       "path": "Folder",
       "audioHere_one": "{{count}} audio file in this folder",
       "audioHere_other": "{{count}} audio files in this folder",
@@ -1613,6 +1581,34 @@
       "start_one": "Import {{count}} track",
       "start_other": "Import {{count}} tracks",
       "back": "Back"
+    },
+    "aiMixing": {
+      "title": "AI Mixing's recordings",
+      "onComputer_one": "{{count}} AI Mixing recording on this computer",
+      "onComputer_other": "{{count}} AI Mixing recordings on this computer",
+      "inFolder_one": "{{count}} AI Mixing recording in this folder",
+      "inFolder_other": "{{count}} AI Mixing recordings in this folder",
+      "choose": "Choose",
+      "hint": "Each comes with its name, date, tracks, channels and notes. The sound is copied, so it plays here even without AI Mixing.",
+      "looking": "Looking at the recordings…",
+      "none": "No AI Mixing recordings here.",
+      "all": "Select all",
+      "interrupted": "It was cut short while recording.",
+      "state": {
+        "here": "Already here",
+        "importing": "Importing",
+        "running": "Still recording",
+        "silent": "No sound left"
+      },
+      "space": "{{size}} needed, {{free}} free",
+      "noSpace": "{{size}} needed, only {{free}} free. Choose fewer.",
+      "start_one": "Import {{count}} recording",
+      "start_other": "Import {{count}} recordings",
+      "progress": "Import from AI Mixing",
+      "importing_one": "Importing from AI Mixing: {{done}} of {{count}} recording",
+      "importing_other": "Importing from AI Mixing: {{done}} of {{count}} recordings",
+      "waiting": "Waiting. {{why}} It goes on by itself.",
+      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again."
     },
     "settings": {
       "title": "Recording settings",
@@ -2450,12 +2446,62 @@
       "otherConsole": "It was done on {{console}}, not on the console connected now. Connect it to undo.",
       "bus": "bus {{number}}",
       "main": "the main mix"
+    },
+    "aiMixing": {
+      "left": {
+        "plugin": "An installed {{format}} plug-in on {{at}} (effect {{place}} in its chain). The broadcast mix runs only Church Hub's own effects.",
+        "effect": "The effect \"{{effect}}\" on {{at}}. Church Hub doesn't have it.",
+        "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values were copied.",
+        "params": "These values of {{effect}} on {{at}}: {{params}}.",
+        "busKey": "On {{at}}, {{effect}} was set to listen to {{group}}, but AI Mixing does that only on channels. It was copied the way it sounded, listening to {{at}} itself.",
+        "tooMany": "The last {{count}} effects on {{at}}. A chain holds 8.",
+        "renamed": "\"{{from}}\" is now \"{{to}}\", because each channel needs its own name.",
+        "profileDelay": "In the profile \"{{profile}}\", a value on {{at}} that would shift the sound in time.",
+        "card": "The sound card \"{{card}}\" isn't on this computer. The console's own USB card is used.",
+        "noCardFile": "The sound card settings. AI Mixing hadn't saved any, so the console's own USB card is used.",
+        "hostFx_one": "{{count}} Host FX chain for the console. It isn't part of the virtual mixer.",
+        "hostFx_other": "{{count}} Host FX chains for the console. They aren't part of the virtual mixer.",
+        "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
+        "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
+        "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
+      }
+    },
+    "aiMixingRecordings": {
+      "missing": {
+        "details": "Its details file was missing or damaged, so its tracks are named after their files.",
+        "sound": "No sound was found for: {{tracks}}.",
+        "notes": "Some of its notes couldn't be read."
+      },
+      "interrupted": "AI Mixing stopped before the end. The sound up to that moment is here.",
+      "interruptedWhy": "It was cut short in AI Mixing: {{why}}",
+      "hold": {
+        "live": "A service is live, so the import waits until it ends.",
+        "recording": "A recording is running, so the import waits until it ends.",
+        "aiMixing": "AI Mixing is recording, so the import waits until it ends."
+      },
+      "noSpace": "There isn't enough free space on this computer. Choose fewer recordings.",
+      "gone": "Some of these recordings aren't there anymore. Go back and choose again."
+    },
+    "obsSound": {
+      "live": "A service is live. Try again after it ends.",
+      "switching": "The sound is being switched already. Wait a moment.",
+      "measuring": "The cameras are being measured. Change the sound once that ends.",
+      "notConnected": "OBS isn't connected. Connect it, then try again.",
+      "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
+      "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
+      "notHeard": "Church Hub's mix didn't reach OBS, so OBS keeps the sound it had. If AI Mixing is open, it may be holding the sound card. Close it, then try again.",
+      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first.",
+      "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
+      "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
+      "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
+      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back."
     }
   },
   "terminals": {
     "locked": "Ask someone who may use terminals to give you access.",
     "empty": "No terminals are running.",
-    "sessions": "Sessions",
+    "emptyHint": "Press + at the top to start one.",
+    "sessions": "Terminals",
     "watching_one": "{{count}} watching",
     "watching_other": "{{count}} watching",
     "status": {
@@ -2478,28 +2524,18 @@
       "failed": "{{label}} couldn't start: {{error}}"
     },
     "agents": {
-      "claude-code": "Claude Code",
+      "claude-code": "Claude",
       "codex": "Codex",
       "shell": "Shell"
     },
     "new": {
-      "title": "New session",
-      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
-      "agent": "Run",
-      "missing": "It isn't installed on this computer. Install it with:",
-      "folder": "Working folder",
-      "folders": {
-        "own": "Its own folder",
-        "choose": "Choose a folder"
-      },
-      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
-      "folderPath": "Folder path",
-      "folderPlaceholder": "~/Recordings",
-      "permissions": "What it may do without asking",
-      "modeOpen": "Change it in Settings › Mixing › AI agents",
-      "start": "Start",
+      "start": "New {{agent}} ({{shortcut}})",
+      "choose": "Choose what to start",
+      "withPlus": "Starts with +",
+      "notInstalled": "Not installed",
+      "missing": "{{agent}} isn't installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",
-      "cancel": "Cancel"
+      "dismiss": "Dismiss"
     },
     "keys": {
       "label": "Terminal keys",
@@ -2532,10 +2568,8 @@
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Click to show it.",
-      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",
       "close": "Closes this session. A running one asks first.",
-      "new": "Starts another session.",
       "search": "Find in the terminal ({{shortcut}}).",
       "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
     },
@@ -3380,8 +3414,8 @@
       "reset": "Back to the suggestions",
       "appliedAt": "Corrections from this measurement are on the console since {{time}}.",
       "undone": "The console has its earlier values back.",
-      "skipped_one": "1 value was not written: the operator holds it or a safety limit stopped it.",
-      "skipped_other": "{{count}} values were not written: the operator holds them or a safety limit stopped them.",
+      "skipped_one": "1 value was not written: a safety limit stopped it.",
+      "skipped_other": "{{count}} values were not written: a safety limit stopped them.",
       "manual": "Set the delay and polarity by hand, in the speaker, amp or processor: this console's output can't.",
       "extra": {
         "label": "Apply also sets: {{list}}.",
@@ -3956,9 +3990,7 @@
     "switched_one": "Switched to {{name}}: {{count}} change.",
     "switched_other": "Switched to {{name}}: {{count}} changes.",
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
-    "switchedSame": "Already on {{name}}: nothing differs.",
-    "filterLabel": "Mixer",
-    "filterAll": "All mixers"
+    "switchedSame": "Already on {{name}}: nothing differs."
   },
   "broadcast": {
     "title": "Broadcast mix",
@@ -4063,7 +4095,7 @@
       "description": "Where the broadcast mix goes, sent on this computer only.",
       "targetField": "Send to",
       "target": {
-        "obs": "OBS (Media Sources)",
+        "obs": "OBS (Media Source)",
         "relay": "Church Hub stream",
         "none": "Nowhere"
       },
@@ -4147,8 +4179,11 @@
         "profiles": "Profiles",
         "rules": "Profile rules",
         "detect": "Listening",
-        "output": "Output"
-      }
+        "output": "Output",
+        "soundCard": "Sound card",
+        "bufferFrames": "Buffer"
+      },
+      "cardAuto": "automatic"
     }
   },
   "shown": {

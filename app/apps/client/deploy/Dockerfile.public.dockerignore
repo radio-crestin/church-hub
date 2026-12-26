@@ -4,8 +4,11 @@
 !app/bun.lock
 !app/bunfig.toml
 !app/tsconfig.json
+!app/patches
 !app/tauri/tauri.conf.json
+!app/tauri/crates/hostfx/models/onnxruntime.json
 !app/tauri/resources/theme-backgrounds
+!app/assets/moving-backgrounds
 !app/tauri/resources/default-backgrounds
 !app/apps/server/package.json
 # The browser server (T-175) compiles the server's own code into the web app.

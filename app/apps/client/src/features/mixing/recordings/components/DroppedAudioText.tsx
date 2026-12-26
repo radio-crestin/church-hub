@@ -23,7 +23,9 @@ export function DroppedAudioText({
   return (
     <span
       role={live ? 'status' : undefined}
-      title={live ? undefined : t('recordings.status.droppedHint', { lost })}
+      data-tooltip={
+        live ? undefined : t('recordings.status.droppedHint', { lost })
+      }
       data-testid="mixing-recordings-dropped"
       className={`flex gap-1.5 text-warning tabular-nums ${live ? 'min-w-0 items-start text-sm' : 'shrink-0 items-center text-xs'}`}
     >

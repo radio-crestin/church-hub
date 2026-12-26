@@ -24,6 +24,8 @@
     "churches": "Churches",
     "libraries": "Shared libraries",
     "curation": "Library review",
+    "storage": "Storage requests",
+    "feedback": "Feedback",
     "backups": "Cloud backups",
     "audit": "Audit log",
     "openWebApp": "Open web app",
@@ -49,6 +51,7 @@
     "accounts": "Cloud backup accounts",
     "waiting": "Songs waiting for review",
     "featured": "Featured sources",
+    "storage": "Storage requests",
     "recent": "Recent activity",
     "openAudit": "Open audit log",
     "empty": "Recent activity will appear here when someone uses the panel.",
@@ -170,6 +173,53 @@
     "remove": "Remove {{name}}",
     "featuredLoadFailed": "Couldn’t load the featured sources. {{error}}",
     "saved": "List saved. It will be available in the apps within a minute."
+  },
+  "storage": {
+    "intro": "These churches asked us for storage for their livestream videos. Create an S3 bucket for each one, send them its details, then mark the request done.",
+    "columns": {
+      "church": "Church",
+      "contact": "Contact",
+      "sent": "Sent"
+    },
+    "done": "Mark as done",
+    "marked": "{{church}}’s request is marked as done.",
+    "failed": "Couldn’t mark the request as done. {{error}}",
+    "none": "Storage requests from churches will appear here.",
+    "loadFailed": "Couldn’t load the storage requests. {{error}}"
+  },
+  "feedback": {
+    "intro": "What people sent with the Feedback button in the app. It is kept for one year, and only administrators of this panel can see it.",
+    "columns": {
+      "message": "Message",
+      "page": "Page",
+      "sent": "Sent"
+    },
+    "detailLabel": "Feedback",
+    "pick": "Choose a message to read it.",
+    "count_one": "{{count}} message",
+    "count_other": "{{count}} messages",
+    "none": "Feedback will appear here when someone sends it from the app.",
+    "loadFailed": "Couldn’t load the feedback. {{error}}",
+    "onlyPicture": "Picture without a message",
+    "withPicture": "With picture",
+    "sentAt": "Sent {{when}}",
+    "notes": "Notes on the picture",
+    "picture": "Picture sent with the feedback",
+    "openPicture": "Show the picture larger",
+    "closePicture": "Close the picture",
+    "loadingPicture": "Loading the picture…",
+    "noPicture": "No picture was sent.",
+    "pictureFailed": "Couldn’t load the picture. {{error}}",
+    "facts": {
+      "page": "Page",
+      "email": "Email",
+      "appVersion": "App version",
+      "system": "System",
+      "window": "Window size"
+    },
+    "delete": "Delete feedback",
+    "deleteConfirm": "Delete this feedback and its picture? This can’t be undone.",
+    "deleteFailed": "Couldn’t delete the feedback. {{error}}"
   },
   "backups": {
     "viewLabel": "Cloud backup account lists",

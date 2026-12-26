@@ -17,6 +17,8 @@ import { setAppLanguage } from './helpers/app-language'
 test.describe.configure({ mode: 'serial' })
 
 let emulator: Xr18Emulator
+/** When the console took Church Hub's own choice of Mode M. */
+let choseModeAt = 0
 
 /** The slot's effect and its settings as the console holds them (scene tokens). */
 const fxType = (slot: number) => emulator.mixer.scene.get(`/fx/${slot}`)?.[0]
@@ -30,22 +32,28 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     // Piano inserts effect 1 (Fx1A).
     emulator.mixer.send('/ch/03/insert/on', 1)
     emulator.mixer.send('/ch/03/insert/fxslot', 1)
+    // The console's own moves are logged only while someone watches (CH-259).
+    // From before it connects: what is found changed when watching begins
+    // would mix with the moves made here.
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-fx', seconds: 600 },
+    })
     const res = await request.post('/api/mixing/connect', {
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
     expect(res.status()).toBe(200)
-    // Nothing held by hand from another spec: this one counts its own.
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-fx', seconds: 0 },
+    })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })
 
   test('changes an effect, a setting and a choice on the console', async ({
     page,
-    request,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=console&part=effects')
@@ -88,6 +96,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await expect(mode).toHaveValue('X')
     await mode.selectOption('M')
     await expect.poll(() => fxPar(3, 3)).toBe('M')
+    choseModeAt = Date.now()
     await expect(mode).toHaveValue('M')
 
     // Changes names it as the delay does, in its words: Mode, X → M.
@@ -100,30 +109,11 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await expect(changes).toContainText(
       /Hall Reverb → Plate Reverb · \d+ settings reset/,
     )
-
-    // Held by hand: what the operator changed, not the defaults each new
-    // effect loaded with (the console resets them, as part of the write).
-    const locks = await request.get('/api/mixing/locks')
-    const held = ((await locks.json()).data as { key: string }[])
-      .map((l) => l.key)
-      .filter((key) => key.startsWith('fx:'))
-      .sort()
-    expect(held).toEqual([
-      'fx:1:par/02',
-      'fx:1:type',
-      'fx:3:par/03',
-      'fx:3:type',
-    ])
   })
 
   test("logs a choice another app makes on the console in the effect's words", async ({
     page,
-    request,
   }) => {
-    // The console's own moves are logged only while someone watches (CH-259).
-    await request.post('/api/mixing/watch', {
-      data: { holder: 'e2e-fx', seconds: 600 },
-    })
     const otherApp = new OscClient('127.0.0.1', emulator.port)
     await otherApp.bind()
     try {
@@ -133,22 +123,22 @@ test.describe('Mixing: Routing & FX › Effects', () => {
         'select[data-testid="mixing-detail-fx:3-par-03"]',
       )
       await expect(mode).toHaveValue('M')
-      const changes = page.getByTestId('mixing-pane-changes')
-      // X AIR Edit picks the delay's first mode, ST, by its index (from M,
-      // index 2). A report within a second of Church Hub's own write of M
-      // is that write's echo (OwnWrites), so the move is made again until
-      // the log shows it.
-      await expect(async () => {
-        otherApp.send('/fx/3/par/03', 2)
-        otherApp.send('/fx/3/par/03', 0)
-        await expect(changes).toContainText('M → ST', { timeout: 1_000 })
-      }).toPass({ timeout: 10_000 })
+      // For a second after Church Hub's own write of M, what the console
+      // reports of it is that write's echo (OwnWrites).
+      await expect
+        .poll(() => Date.now() - choseModeAt, { intervals: [100] })
+        .toBeGreaterThan(2_000)
+      // X AIR Edit picks the delay's first mode, ST, by its index.
+      otherApp.send('/fx/3/par/03', 0)
+      await expect(
+        page
+          .getByTestId('mixing-pane-changes')
+          .getByTestId('mixing-change-group')
+          .first(),
+      ).toContainText('Mode M → ST')
       await expect(mode).toHaveValue('ST')
     } finally {
       otherApp.close()
-      await request.post('/api/mixing/watch', {
-        data: { holder: 'e2e-fx', seconds: 0 },
-      })
     }
   })
 

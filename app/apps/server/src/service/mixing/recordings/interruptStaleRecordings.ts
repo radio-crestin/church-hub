@@ -1,13 +1,11 @@
 import { existsSync, statSync } from 'node:fs'
 
+import { WAV_HEADER_BYTES } from './import/wavHeader'
 import { listRecordings } from './listRecordings'
 import { trackPath } from './recordingPaths'
 import { upsertRecording } from './upsertRecording'
 import { mixingLogger } from '../logger'
 import { text } from '../planText/planText'
-
-/** Bytes before the samples in the audio process's WAV (RF64-ready header); a ms off at most. */
-const HEADER_BYTES = 80
 
 /**
  * At start-up: a recording or import left running when the server stopped is interrupted. Its tracks keep what was
@@ -25,7 +23,7 @@ export function interruptStaleRecordings(): void {
       const bytes = statSync(file).size
       durationMs = Math.max(
         durationMs,
-        ((bytes - HEADER_BYTES) / 3 / recording.sampleRate) * 1000,
+        ((bytes - WAV_HEADER_BYTES) / 3 / recording.sampleRate) * 1000,
       )
     }
     mixingLogger.info('A recording left running is interrupted', {

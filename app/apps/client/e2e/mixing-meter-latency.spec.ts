@@ -6,12 +6,14 @@ import {
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 
 /**
  * Meters and the EQ's analyser keep up with an X Air console (T-298), as X
  * AIR Edit does: the real X Air driver talks UDP to an XR18 emulator that
  * streams its banks every 50 ms. Frames reach the page at the console's rate
- * with no gap, and a level that jumps on the console shows on screen at once.
+ * with no gap, and a level that jumps on the console shows on screen at once,
+ * on a slow display too.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -22,6 +24,8 @@ let osc: OscClient
 interface MeterLog {
   type: 'mixing_meters' | 'mixing_rta'
   at: number
+  /** Channel 1's level, in a frame that has it. */
+  level?: number
 }
 
 /** Records every meter frame the page's socket receives, with its arrival time. */
@@ -41,7 +45,11 @@ async function logMeterFrames(page: Page) {
             message.type === 'mixing_meters' ||
             message.type === 'mixing_rta'
           ) {
-            log.push({ type: message.type, at: Date.now() })
+            log.push({
+              type: message.type,
+              at: Date.now(),
+              level: message.payload.levels?.['ch/01'],
+            })
           }
         })
       }
@@ -95,6 +103,41 @@ function waitForHot(page: Page, testId: string) {
         look()
       }),
   )
+}
+
+/** A display this slow: frames this far apart. */
+const SLOW_FRAME_MS = 200
+
+/** Makes the page's display show a frame only every SLOW_FRAME_MS, and notes when channel 1's bar is drawn. */
+async function slowDisplay(page: Page) {
+  await page.addInitScript((frameMs) => {
+    window.requestAnimationFrame = (callback) =>
+      window.setTimeout(
+        () => callback(performance.now()),
+        frameMs - (performance.now() % frameMs),
+      )
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id)
+    const barDraws: number[] = []
+    Object.assign(window, { barDraws })
+    const clear = CanvasRenderingContext2D.prototype.clearRect
+    CanvasRenderingContext2D.prototype.clearRect = function (...box) {
+      if (this.canvas.dataset.testid === 'mixing-meter-ch/01') {
+        barDraws.push(Date.now())
+      }
+      clear.apply(this, box)
+    }
+  }, SLOW_FRAME_MS)
+}
+
+/** For each time channel 1 went above -6 dBFS: how long after the page heard of it its bar was drawn, in ms. */
+async function jumpsDrawnAfter(page: Page): Promise<number[]> {
+  const draws = await page.evaluate(
+    () => (window as unknown as { barDraws: number[] }).barDraws,
+  )
+  const levels = (await meterLog(page)).filter((f) => f.level !== undefined)
+  return levels
+    .filter((f, i) => f.level! > -6 && (levels[i - 1]?.level ?? 0) <= -6)
+    .map((jump) => draws.find((at) => at >= jump.at)! - jump.at)
 }
 
 /** Sets channel 1's level on the console (its /meters/1 index 0), or clears it. */
@@ -159,11 +202,33 @@ test.describe('Mixing meters against an X Air console', () => {
     expect(later.perSecond).toBeGreaterThanOrEqual(16)
 
     // A view without meters unsubscribes: the console stops at once, not 10 s later.
-    await page.getByTestId('sidebar-mixing-view-recordings').click()
+    await openMixingView(page, 'recordings')
     await page.waitForTimeout(1000)
     const sent = emulator.sent.get('/meters/1')
     await page.waitForTimeout(1000)
     expect(emulator.sent.get('/meters/1')).toBe(sent)
+  })
+
+  test('on a slow display, the bars take new levels as they come', async ({
+    page,
+  }) => {
+    await slowDisplay(page)
+    await page.goto('/mixing?view=mixer')
+    await expect
+      .poll(async () => (await meterLog(page)).length, { timeout: 10_000 })
+      .toBeGreaterThan(10)
+    // Each jump comes a quarter of a frame later than the one before, so they can't all fall right before one.
+    for (let jump = 0; jump < 8; jump++) {
+      setLevel(-40)
+      await page.waitForTimeout(2 * SLOW_FRAME_MS)
+      setLevel(-2)
+      await page.waitForTimeout(2.25 * SLOW_FRAME_MS)
+    }
+    setLevel(null)
+    const after = (await jumpsDrawnAfter(page)).sort((a, b) => a - b)
+    expect(after).toHaveLength(8)
+    // Bars that waited for the display's next frame would show half the jumps more than half a frame late.
+    expect(after[4]).toBeLessThan(SLOW_FRAME_MS / 4)
   })
 
   test("the EQ's analyser streams at the console rate, and keeps streaming as it moves to another channel", async ({

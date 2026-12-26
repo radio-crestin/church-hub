@@ -8,10 +8,14 @@ import { isStandalonePage } from './features/app-links/service/isStandalonePage'
 import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
+import { restorePlace } from './features/app-runtime/service/keepPlace'
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
+import { keepSearchBehind } from './features/history-navigation/service/keepSearchBehind'
+import { followPageTrail } from './features/history-navigation/service/pageTrail'
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
+import { getLeftChurchIds } from './features/public-app/service/churchBinding'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer, waitBeforeRetry } from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
@@ -49,6 +53,8 @@ import {
   rememberPhoneAccount,
   showConnectingActions,
 } from './features/phone-accounts'
+import { churchOfDevice } from './features/phone-join/service/churchOfDevice'
+import { findJoinedChurch } from './features/phone-join/service/findJoinedChurch'
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
@@ -68,6 +74,7 @@ import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
 import NotFound from './ui/NotFound'
+import { installTooltips } from './ui/tooltip'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
 import { timeJoinStep } from './utils/timeJoinStep'
@@ -83,11 +90,18 @@ const router = createRouter({
   // Pages' loaders only warm React Query's cache, which decides what is
   // fresh: the router keeps no preloaded result of its own.
   defaultPreloadStaleTime: 0,
+  // No page has a loading screen, so none has to stay up for half a second
+  // (the router's default): it only held back a page opened again while it
+  // still loaded, a song from the Songs tab right after the app starts.
+  defaultPendingMinMs: 0,
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
   // A mistyped or old address says so in the app's language, with a way out.
   defaultNotFoundComponent: NotFound,
 })
+
+followPageTrail(router)
+keepSearchBehind(router)
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -230,6 +244,7 @@ function mountReact() {
   if (!rootElement || reactMounted || rootElement.innerHTML) return
   reactMounted = true
   logClientTiming('before_react_mount')
+  installTooltips()
   const root = ReactDOM.createRoot(rootElement)
   logClientTiming('react_root_created')
   root.render(<App />)
@@ -349,6 +364,12 @@ let phoneFailureReported = false
  */
 async function runMobileStartup(): Promise<void> {
   logClientTiming('mobile_mode')
+  // What an account signed out of left here goes now.
+  if (getLeftChurchIds().length > 0) {
+    void import('./features/public-app/service/forgetLeftChurches').then(
+      ({ forgetLeftChurches }) => forgetLeftChurches(),
+    )
+  }
   // The demo church: the app on a server of its own (features/phone-start).
   if (isPhoneDemo()) {
     const { startPhoneDemo } = await import(
@@ -373,8 +394,21 @@ async function runMobileStartup(): Promise<void> {
   // Cancel, or another account (features/phone-accounts).
   rememberPhoneAccount()
   showConnectingActions()
+  // Joined by an invite: on the church computer, or without it.
+  const device = joinedDevice(apiUrl)
+  const church =
+    churchOfDevice(device) ?? (device && (await findJoinedChurch(device)))
+  if (church) {
+    const { startPhoneChurch } = await import(
+      './features/phone-join/service/startPhoneChurch'
+    )
+    if (!(await startPhoneChurch(church))) return
+    await timeJoinStep('start: app shown', () => showApp())
+    restorePlace()
+    return
+  }
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
-  const joinedByInvite = joinedDevice(apiUrl) !== null
+  const joinedByInvite = device !== null
   await timeJoinStep('start: computer reached', () =>
     reachComputer(apiUrl, { startOverOnClose: joinedByInvite }),
   )
@@ -466,7 +500,13 @@ async function runPhoneApp(): Promise<void> {
   // with (opened before it, though the demo can't tell: its storage is
   // its own): it starts on its own first page.
   const address = isPhoneDemo() ? null : await launchAddress()
-  if (address) router.history.replace(address)
+  if (address) {
+    router.history.replace(address)
+    // The address bar follows only later, and the start reads it next.
+    router.history.flush()
+    // An invite's chat keys: this page's address had none until now.
+    takeChatKeysOfPage()
+  }
   if (isStandalonePage(window.location.pathname)) return showApp()
   return runMobileStartup()
 }

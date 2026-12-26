@@ -70,7 +70,8 @@ export function SidebarItem({
   )
   const baseClasses = `
     flex items-center gap-3 py-2.5 md:h-9 md:py-0 rounded-lg transition-colors duration-150
-    ${hasTrailingAction ? 'pl-3 pr-12 md:pl-2.5 md:pr-9' : 'px-3 md:px-2.5'}
+    ${hasTrailingAction ? 'pl-3 pr-12' : 'px-3'}
+    ${hasTrailingAction && !isCollapsed ? 'md:pl-2.5 md:pr-9' : 'md:px-2.5'}
     ${isCollapsed ? 'md:justify-center' : ''}
     ${className}
   `
@@ -126,7 +127,7 @@ export function SidebarItem({
     return (
       <div
         className={`${baseClasses} ${disabledClasses}`}
-        title={isCollapsed ? label : undefined}
+        data-tooltip={isCollapsed ? label : undefined}
       >
         {content}
       </div>
@@ -139,7 +140,7 @@ export function SidebarItem({
       {...menuTriggerProps}
       data-testid={`sidebar-link-${pageId}`}
       className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
-      title={
+      data-tooltip={
         isCollapsed
           ? [label, unreadLabel].filter(Boolean).join(' · ')
           : undefined

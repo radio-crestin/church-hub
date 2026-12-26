@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../../db'
+import { mixingLocators } from '../../../db/schema'
 import {
   mixingRecordingAnalyses,
   mixingRecordingNotes,
@@ -20,6 +21,11 @@ export function deleteRecordingRow(id: string): void {
       .run()
     tx.delete(mixingRecordingTimeline)
       .where(eq(mixingRecordingTimeline.recordingId, id))
+      .run()
+    // Its markers stay in Changes.
+    tx.update(mixingLocators)
+      .set({ recordingId: null, recordingAtMs: null })
+      .where(eq(mixingLocators.recordingId, id))
       .run()
     tx.delete(mixingRecordings).where(eq(mixingRecordings.id, id)).run()
   })

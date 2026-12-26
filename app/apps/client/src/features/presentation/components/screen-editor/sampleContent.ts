@@ -16,21 +16,27 @@ export function sampleContent(t: TFunction): Record<
     songTitleNumber?: string
   }
 > {
+  // Every slide of a song shows its title
+  const title = {
+    songTitle: t('slideSamples.title'),
+    songTitleNumber: 'PDC 19',
+  }
   return {
     song: {
       main: t('slideSamples.song'),
       songKey: 'G',
       amen: 'Amin!',
-      songTitle: t('slideSamples.title'),
-      songTitleNumber: 'PDC 19',
+      ...title,
     },
     song_first_slide: {
       main: t('slideSamples.song'),
       songKey: 'G',
+      ...title,
     },
     song_last_slide: {
       main: t('slideSamples.song'),
       amen: 'Amin!',
+      ...title,
     },
     bible: {
       reference: t('slideSamples.verseRef'),

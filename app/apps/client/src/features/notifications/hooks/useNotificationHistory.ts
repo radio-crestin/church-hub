@@ -42,11 +42,12 @@ export function useNotificationHistory() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
 
-  // A finished check may have added one after the last poll.
+  // A finished check may have added one after the last poll, and songs.
   const wasRunning = useRef(isRunning)
   useEffect(() => {
     if (wasRunning.current && !isRunning) {
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: ['songs'] })
     }
     wasRunning.current = isRunning
   }, [isRunning, queryClient])

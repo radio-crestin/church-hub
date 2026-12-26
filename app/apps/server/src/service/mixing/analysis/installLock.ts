@@ -6,19 +6,14 @@ import {
   writeFileSync,
 } from 'node:fs'
 
+import { isProcessRunning } from '../../../utils/isProcessRunning'
+
 /** No install runs this long: an older lock's pid is a reused one, after a restart. */
 const MAX_LOCK_AGE_MS = 24 * 60 * 60_000
 
-/** Whether the process that wrote a lock still runs (EPERM: it does, as another user). */
+/** Whether the process that wrote a lock still runs. */
 function holderRuns(file: string): boolean {
-  const pid = Number(readFileSync(file, 'utf8').trim())
-  if (!Number.isInteger(pid) || pid <= 0) return false
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
-  }
+  return isProcessRunning(Number(readFileSync(file, 'utf8').trim()))
 }
 
 /**

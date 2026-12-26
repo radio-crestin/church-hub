@@ -9,7 +9,6 @@ import {
   MIX_DIFF_QUERY_KEY,
   MIX_LAYERS_QUERY_KEY,
   MIX_LOCATORS_QUERY_KEY,
-  MIX_LOCKS_QUERY_KEY,
   MIX_PARAMS_QUERY_KEY,
   MIX_SCENES_QUERY_KEY,
   MIX_STATE_QUERY_KEY,
@@ -83,8 +82,6 @@ export function refreshMixingQueries(
       return refresh(MIXERS_QUERY_KEY)
     case 'locators':
       return refresh(MIX_LOCATORS_QUERY_KEY)
-    case 'locks':
-      return refresh(MIX_LOCKS_QUERY_KEY)
     case 'listen':
       return refresh(LISTEN_QUERY_KEY)
     case 'monitor':

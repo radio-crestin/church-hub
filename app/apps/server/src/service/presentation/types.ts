@@ -1,3 +1,4 @@
+import type { ShownCountdown } from '../countdown/types'
 import type { DeckSlide } from '../slides-deck/types'
 import type { SlideStyleOverride } from '../songs/types'
 
@@ -64,6 +65,8 @@ export interface TextStyleRange {
   highlight?: string // Hex color (e.g., '#FFFF00')
   bold?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
 }
 
 // ============================================================================
@@ -149,6 +152,10 @@ export interface NextItemPreview {
  */
 export interface TemporarySongContent {
   songId: number
+  /** The song on every device and after a restore, where its id may differ. */
+  songUuid?: string | null
+  /** When it was last saved, in seconds: which of two devices' words are newer. */
+  songUpdatedAt?: number
   title: string
   /** The title without its leading number: "La masa Ta noi azi venim" */
   displayTitle?: string
@@ -170,7 +177,10 @@ export interface TemporarySongContent {
   scheduleItemIndex?: number // Index in flatItems for navigation
   /** Who presented the song: their chord version pick is what screens show. */
   presenterUserId?: number
-  /** The chord version on screen; null/absent = the song's default chords. */
+  /**
+   * The chord version on screen; null/absent = the song's default chords, -1 =
+   * one picked on another device (CHORDS_FROM_ELSEWHERE).
+   */
   chordVersionId?: number | null
 }
 
@@ -330,6 +340,11 @@ export type TemporaryContent = (
    * item set as their background (main and kiosk screens); absent otherwise.
    */
   presentationBackground?: PresentationBackground | null
+  /**
+   * The countdown shown with it (service/countdown): over an announcement
+   * slide without words it is a slide of its own; null or absent for none.
+   */
+  countdown?: ShownCountdown | null
 }
 
 /** A presentation's background video (`/api/media/backgrounds/<id>`). */
@@ -566,10 +581,10 @@ export interface Screen {
   /** Draw a song's chords above its lyrics on this screen. */
   showChords: boolean
   /**
-   * Name of the monitor this screen projects onto, as the OS reports it, or
-   * null to open wherever the window lands.
+   * Names of the monitors this screen shows on, a window on each, as the OS
+   * reports them. Empty: one window, wherever it opens.
    */
-  monitorName: string | null
+  monitorNames: string[]
   /** The slide template this screen draws with. */
   templateId: number
   /** A running presentation restyles this screen with its own template. */
@@ -669,6 +684,8 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   underline: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   alignment: 'left' | 'center' | 'right'
   verticalAlignment: 'top' | 'middle' | 'bottom'
   lineHeight: number
@@ -755,8 +772,8 @@ export interface UpsertScreenInput {
   openOnStartup?: boolean
   /** Chords above the lyrics of songs on this screen. */
   showChords?: boolean
-  /** Monitor to project onto, or null to open wherever the window lands. */
-  monitorName?: string | null
+  /** Monitors to show on, a window on each; empty opens one wherever it lands. */
+  monitorNames?: string[]
   /** Draw with this template (slide_templates.id). */
   templateId?: number
   followsPresentation?: boolean

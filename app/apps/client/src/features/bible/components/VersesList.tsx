@@ -24,6 +24,7 @@ import {
   useContextMenu,
 } from '~/ui/menu'
 import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
+import { getVisibleScrollArea } from '~/ui/scroll/getVisibleScrollArea'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { MultiTranslationVerse } from './MultiTranslationVerse'
@@ -32,7 +33,6 @@ import type { ChapterData } from '../hooks/useInfiniteChapters'
 import { useMultiTranslationVerse } from '../hooks/useMultiTranslationVerse'
 import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
 import type { BibleTranslation, BibleVerse } from '../types'
-import { getVisibleScrollArea } from '../utils/getVisibleScrollArea'
 
 interface VersesListProps {
   bookId: number
@@ -204,11 +204,15 @@ export function VersesList({
       userTookOverScrollRef.current = true
     }
 
-    const gestures = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const
+    const gestures = ['wheel', 'touchmove', 'keydown'] as const
     for (const gesture of gestures) {
       container.addEventListener(gesture, takeOverScroll, { passive: true })
     }
+    // A press anywhere: Hide takes the phone's live bar away, and centering
+    // again in the taller page would slide the list.
+    document.addEventListener('pointerdown', takeOverScroll, { passive: true })
     return () => {
+      document.removeEventListener('pointerdown', takeOverScroll)
       for (const gesture of gestures) {
         container.removeEventListener(gesture, takeOverScroll)
       }
@@ -496,7 +500,7 @@ export function VersesList({
               }
             }}
             className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-            title={t('navigation.scrollToVerse')}
+            aria-label={t('navigation.scrollToVerse')}
           >
             <LocateFixed size={16} strokeWidth={1.5} />
           </button>

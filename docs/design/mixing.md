@@ -27,23 +27,27 @@ Colour still has a job or it isn't there, the type stays at 12px or larger, and 
 
 ## The workspace
 
-One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
+One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Controls that shape the sound never open in a modal: a sheet or a dialog is only for what is read now and then (a channel's sound notes and its memory), something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
 
 ### Control bar
 The control bar is the top row, always visible. It holds, left to right:
 - **The console:** its name, with an `ok` dot when it is connected, and a quiet grey "practice" tag for the practice mixer.
 - **The view switcher:** a segmented control.
-- **The state of safety:** "Preacher protected", with a lock icon.
+- **The view's own tabs:** in Agents, the open terminals (below). They take the room the rest of the bar leaves, and a row of their own on a phone.
 - **Agent activity:** a small "AI is mixing" indicator while an agent session has changes in flight. It is grey and doesn't pulse; clicking it opens that session.
+- **What to show or hide:** one icon button per section, pressed while it shows: in the Mixer view its mute groups and its Spill buttons, then the browser, Detail, Changes and the agent. One press hides a section, one press brings it back, and the device remembers it; the view takes the freed space. With everything hidden only the channels are left, and changes are still recorded. Hiding Spill ends a spill.
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
+
+On a phone the console (under the title "Mixing"), Undo and Redo are in the page's top bar, with what to show or hide and the agent at work under its ⋯ menu; the control bar has the views and the view's own tabs.
 
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
 - **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
 - **Its place:** Mixing is the sidebar's last page, at the end of Tools, after the church's own pages too, unless someone moves it.
-- **Open** on Mixing, under its row, and closed on every other page: a click on the row opens it, and leaving, by any way, closes it. The chevron at the right of the row folds or opens it until the next page; nothing is remembered. As it opens, the sidebar scrolls so all its views show. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
-- **On hover from another page** (a mouse resting 150 ms on the row) the views show beside the row in a popover, so no other row moves. It goes 300 ms after the pointer left both, and stays while the pointer is still on its way to it. With touch there is no hover: a tap on Mixing goes there, the chevron opens the views.
-- **The sidebar collapsed to icons:** the views show in the same popover beside the Mixing icon, on hover or with the right arrow, at once.
+- **Opened and closed by hand:** only by the arrow at the right of Mixing's row, with the mouse, touch or Enter. It starts closed, and stays as it was left, on every page and after a restart, on that device. A press on Mixing goes to Mixing and leaves the list as it is; a mouse over it does nothing. Closed on Mixing, the row itself is selected.
+- **Showing or hiding it moves and covers nothing:** the views come after the last page of the sidebar, right under Mixing, and appear at once. Where someone moved Mixing up the list, they are a group of their own at the end, titled "Mixing views". In a short window they are reached by scrolling the sidebar, which never scrolls by itself; closed while scrolled down to, they leave their room until the list is scrolled back up.
+- **From the keyboard:** the arrow keys move through it (on the arrow, right opens it, then steps in; left steps out, then closes it; up and down go along the views).
+- **The sidebar collapsed to icons:** the arrow is beside Mixing's icon, and the views are smaller icons under it, each with its name as a tooltip.
 - **Without a sidebar beside the page** (a phone, Mixing in a window of its own), the control bar has the views as a row of tabs instead. On a phone it is a row of its own under the control bar that scrolls sideways, each view one tap away; the phone's menu has the same submenu as the sidebar.
 
 | View | Like Ableton's | Holds |
@@ -53,18 +57,19 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
-| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), with the preacher's channel in one row among them, **Playbooks** and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Agents | (none) | Claude, Codex and Shell in terminals on this computer, each a tab in the control bar like an IDE's. One press switches; × (or `Delete`) closes, asking first while it runs. **+** starts the kind used last at once, and the arrow beside it offers the three kinds. No form, no folder: a terminal always works in Church Hub's own folder. `Ctrl+Shift+[` and `]` switch tabs and `Ctrl+Shift+T` starts one (`⇧⌘[`, `⇧⌘]`, `⌘T` on a Mac), even from inside a terminal, which takes every other key. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 
 ### Panes
-Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the control bar moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs.
+Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the control bar moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
 - **Browser (left, 248px like the sidebar):**
   - It lists mixes, snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
   - Hot-swap: with a strip's slot selected, the browser shows only what fits that slot, and moving through it previews each one live, undoably.
-- **Detail (bottom):** the selected channel's device chain. See [Devices](#devices).
-- **Changes (right, open in Service and Mixer):** every change to the mixer, whoever made it, with Undo, and what is held by hand. Then lanes over time for each service: changes by source (operator, AI, console, automatic rule), recordings, snapshots and notes. Scrub to a moment, then compare it with now or restore it. Like Ableton's Arrangement view, but beside the desk rather than in place of it.
+- **Detail (bottom):** the selected channel's device chain, the pane's whole width. See [Devices](#devices). Its header has two icons with a small number beside them, the channel's sound notes and what the console's memory says of it; each opens in a dialog.
+- **Changes (right, open in Service and Mixer):** a short list, newest first, one line each: when, what, and Undo. Changes made together are one line. A tap opens who made it, what for, each change and its picture, and selects the strip. Its header has two icon buttons: a camera takes a snapshot, a flag puts a marker; both go in the list with "Go back here", one change that can be undone. A marker opens as it is put, ready for its note (what happened there), and the list shows the note under its name. Put while a recording runs, it is among that recording's notes too, at its moment, with the same note; agents read it in both. No explanation, time track or filters. A snapshot compared from the browser shows above the list.
 - **Agent (right, under Changes, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes pane shows.
 
 **Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Settings › This device.
@@ -87,7 +92,7 @@ Strips scale instead of opening more screens. Their size is a setting of the dev
 
 Other strip rules:
 - **Groups:** DCAs and bus groups fold, like Ableton's group tracks.
-- **The preacher's channel** carries its lock icon in every size.
+- **Nothing is held by hand:** moving a control never keeps agents or automation from it later. An automatic rule writes a value only at the moment that changes it, so it doesn't fight a hand in between.
 - **No track colours.** A strip is told apart by its name, its icon (mic, instrument, playback, bus) and its position.
 
 ## Devices
@@ -142,15 +147,15 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
   - Clipping is `clip` red: a clipped strip's cap above its meter fills in `clip` and holds until clicked. The Mixing page never shows the projector's `live` red, so the two don't meet.
   - Gain reduction is a second thin bar that grows down from the top, in `clip` red, as a console shows it. Its shape, a bar from the top beside the meter, keeps it apart from the clip light's cap.
 - **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a ramp ordered by brightness, even steps in dB from -80 to -10 dBFS: from `bg-field` halfway to `meter` under the EQ curve (so the curve and its labels stay readable; the labels also sit on a halo of `bg-field`), and from `bg-field` through `meter` to `fg` at the loudest in the Analyser panel. No rainbow.
-- **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
+- **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate (the bars of the meters as each of the console's 20 levels a second comes, and once in between, and only when one moved).
   - A page watches a meter set (`levels`, `rta`) while it is on screen, focused or not (like X AIR Edit, so an operator in OBS still sees them); it stops on hide or unmount, and the console stops streaming once nobody watches.
   - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram. Each has its own Spectrum / Spectrogram switch in its title row, remembered on the device.
   - The spectrogram is a console's waterfall, as X Air Edit's EQ shows it: frequency across, on the EQ curve's 20 Hz – 20 kHz log axis, and time down, the newest frame at the top. It keeps the last 6 seconds, a row per 50 ms of wall time whatever rate the frames come at, at the canvas's own pixel width (no stretched image) and in whole device pixels (no blur). It glides down between frames, so a frame shows the moment it arrives; after a pause of over half a second (a hidden tab, a lost console) it starts again rather than join the two.
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
-- **Capture:** like Ableton's Capture MIDI. "Capture" in Changes saves the last stretch of live changes as a snapshot, after the fact.
-- **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes pane, never as a toast that disappears.
+- **Snapshots and markers:** the camera in Changes keeps the mix as it is now, the flag marks the moment, with a note; "Go back here" on either brings the sound back.
+- **Safety rules show where they act:** a blocked change shows its reason on its line in the Changes pane, never as a toast that disappears. The preacher's channel, which agents and automation can't mute or turn down, is marked nowhere else on the Mixing pages.
 
 ## Phones
 The Mixing views are a row of tabs under the control bar (and a submenu in the menu), and under them the current view and its panes are tabs of their own (44px high):

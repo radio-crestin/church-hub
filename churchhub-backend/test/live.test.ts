@@ -84,6 +84,7 @@ describe('publishing', () => {
       writer: null,
       updatedAt: null,
       lease: null,
+      now: expect.any(Number),
     })
   })
 

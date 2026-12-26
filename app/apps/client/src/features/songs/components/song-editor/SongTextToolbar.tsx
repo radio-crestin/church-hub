@@ -50,7 +50,6 @@ export function SongTextToolbar({
             onClick={() => onMark(mark)}
             aria-pressed={pressed[mark]}
             aria-label={t(`stageEditor.style.${mark}`)}
-            title={t(`stageEditor.style.${mark}`)}
             className={`flex size-11 items-center justify-center rounded-lg transition-colors md:size-9 ${
               pressed[mark]
                 ? 'bg-selected text-fg'

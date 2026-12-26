@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -230,8 +231,43 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     // A view with no meters stops them.
-    await page.getByTestId('sidebar-mixing-view-recordings').click()
+    await openMixingView(page, 'recordings')
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
+  })
+
+  test('a meter is drawn only when it moves, 40 times a second at most', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const draws = new Map<string, number>()
+      Object.assign(window, { __meterDraws: draws })
+      const clear = CanvasRenderingContext2D.prototype.clearRect
+      CanvasRenderingContext2D.prototype.clearRect = function (...box) {
+        const id = this.canvas.dataset.testid ?? ''
+        draws.set(id, (draws.get(id) ?? 0) + 1)
+        clear.apply(this, box)
+      }
+    })
+    await page.goto('/mixing?view=mixer')
+    await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
+    const drawn = await page.evaluate(async () => {
+      const draws = (window as unknown as { __meterDraws: Map<string, number> })
+        .__meterDraws
+      draws.clear()
+      // Longer than the practice voice stands still between two phrases (1.6 s).
+      await new Promise((done) => setTimeout(done, 3000))
+      return Object.fromEntries(draws)
+    })
+    // The voice moves its meter; most strips have nothing turned down.
+    expect(drawn['mixing-meter-ch/13']).toBeGreaterThan(15)
+    expect(drawn['mixing-meter-ch/13']).toBeLessThan(120)
+    const still = await page
+      .locator('canvas[data-testid^="mixing-gr-"]')
+      .evaluateAll((all) => all.map((node) => node.dataset.testid ?? ''))
+    expect(still.length).toBeGreaterThan(4)
+    expect(still.filter((id) => !drawn[id]).length).toBeGreaterThan(
+      still.length / 2,
+    )
   })
 
   test('a watch the server refused is tried again', async ({

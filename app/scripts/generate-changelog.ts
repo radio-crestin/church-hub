@@ -21,7 +21,7 @@
  * cutting the release) carries them as `written`: the app shows them instead
  * of the commits, and its CHANGELOG.md section (which the release CI copies
  * into the GitHub release) has them in English and Romanian, plus the block
- * the app reads from GitHub for a version not installed yet.
+ * the app reads (from the hub's copy) for a version not installed yet.
  *
  * Commits are grouped into exactly three buckets to match the UI:
  *   feat        -> Features

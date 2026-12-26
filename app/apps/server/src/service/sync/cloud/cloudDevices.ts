@@ -92,6 +92,8 @@ export async function addCloudDevice(input: {
   }
   if (response.status !== 201) throw serviceError(response)
   const { deviceId, token, slug = null } = response.body
+  // Kept for the access link this device may become (accessLinkUrl).
+  if (slug) await updateCloudIdentity({ churchAddress: slug })
   return {
     deviceId,
     token,

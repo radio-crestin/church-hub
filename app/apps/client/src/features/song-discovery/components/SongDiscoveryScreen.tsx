@@ -1,23 +1,27 @@
 import { Search, Sparkles } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PermissionGate } from '~/ui/PermissionGate'
 import { EmptyState, Page } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { useToast } from '~/ui/toast'
 import { AddSourceLink } from './AddSourceLink'
-import { CandidateEditorPanel } from './CandidateEditorPanel'
 import { ChangedSongList } from './ChangedSongList'
 import { ChangedSongPanel } from './ChangedSongPanel'
+import { CollectionFilter } from './CollectionFilter'
 import { DiscoveryHeader } from './DiscoveryHeader'
-import { LibraryCatalog } from './LibraryCatalog'
 import { SongChecklist } from './SongChecklist'
+import { SongLibraries } from './SongLibraries'
+import { SongSyncStopped } from './SongSyncStopped'
 import { SourceChecklist } from './SourceChecklist'
+import { StagedSongPanel } from './StagedSongPanel'
 import {
   type ChangedItem,
   useChangedSelection,
 } from '../hooks/useChangedSelection'
 import { useChangedSongs } from '../hooks/useChangedSongs'
+import { useCollectionFilter } from '../hooks/useCollectionFilter'
 import { useDiscoverySelection } from '../hooks/useDiscoverySelection'
 import { useImportSelected } from '../hooks/useImportSelected'
 import { useLackingSongs } from '../hooks/useLackingSongs'
@@ -26,6 +30,7 @@ import { useSongUpdates } from '../hooks/useSongUpdates'
 import { useSourceErrors } from '../hooks/useSourceErrors'
 import { useOpenedSongFileSources } from '../opened-files/openedSongFiles'
 import { foldForSearch } from '../utils/foldForSearch'
+import { searchSongs } from '../utils/searchSongs'
 
 interface SongDiscoveryScreenProps {
   /** Only this source is ticked at first: an opened song file, or a source picked in a notification. */
@@ -35,7 +40,8 @@ interface SongDiscoveryScreenProps {
 
 /**
  * Song discovery: every source's songs the library lacks, in one list, all
- * picked at first, and (with syncing without approval off) the library songs
+ * picked at first (but a catalogue's, a whole site to pick from by book and
+ * theme), and (with syncing without approval off) the library songs
  * a source changed, each with its old and new lyrics to update or keep.
  * Untick a source or a song to leave it out, search on the left, review a
  * song on the right, then apply them all with one button.
@@ -69,13 +75,13 @@ export function SongDiscoveryScreen({
   const [openChangedKey, setOpenChangedKey] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const visible = useMemo(() => {
-    const folded = foldForSearch(query.trim())
-    if (!folded) return selection.items
-    return selection.items.filter((item) =>
-      foldForSearch(item.draft.title).includes(folded),
-    )
-  }, [selection.items, query])
+  const collectionFilter = useCollectionFilter(selection.items, sources)
+  // Typing never waits for a list of tens of thousands.
+  const searched = useDeferredValue(query)
+  const visible = useMemo(
+    () => searchSongs(collectionFilter.filtered, searched),
+    [collectionFilter.filtered, searched],
+  )
   const visibleChanged = useMemo(() => {
     const folded = foldForSearch(query.trim())
     if (!folded) return changed.items
@@ -177,6 +183,8 @@ export function SongDiscoveryScreen({
         onCheckAgain={checkAgain}
       />
 
+      <SongSyncStopped />
+
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <aside className="flex min-h-0 w-full flex-col gap-3 lg:w-96 lg:shrink-0">
           <div className="relative">
@@ -188,7 +196,7 @@ export function SongDiscoveryScreen({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('search.placeholder')}
               aria-label={t('search.placeholder')}
-              className="w-full h-9 rounded-[10px] border-0 bg-field pr-9 pl-9 text-sm text-fg placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus focus:outline-none"
+              className="w-full h-9 rounded-[10px] border-0 bg-field pr-9 pl-9 text-sm text-fg placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
               <ClearSearchButton
@@ -206,8 +214,10 @@ export function SongDiscoveryScreen({
             failed={lacking.failed}
             errors={errors}
           />
-          <AddSourceLink />
-          <LibraryCatalog sources={sources} />
+          <PermissionGate permission="songs.edit">
+            <AddSourceLink />
+          </PermissionGate>
+          <SongLibraries />
           {changed.items.length > 0 && (
             <ChangedSongList
               items={visibleChanged}
@@ -215,6 +225,13 @@ export function SongDiscoveryScreen({
               openKey={openChangedKey}
               onOpen={openChangedSong}
               onSelect={changed.setSelected}
+            />
+          )}
+          {collectionFilter.collections.length > 1 && (
+            <CollectionFilter
+              collections={collectionFilter.collections}
+              value={collectionFilter.value}
+              onChange={collectionFilter.setValue}
             />
           )}
           <SongChecklist
@@ -236,8 +253,11 @@ export function SongDiscoveryScreen({
               isResolving={changed.isResolving}
             />
           ) : openItem ? (
-            <CandidateEditorPanel
+            <StagedSongPanel
               item={openItem}
+              categoryName={
+                sources.find((s) => s.id === openItem.sourceId)?.categoryName
+              }
               onDraftChange={selection.setDraft}
             />
           ) : (

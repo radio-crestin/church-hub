@@ -107,7 +107,7 @@ test('a user lists the church by their email and opens it in the browser as them
   const opened = await asAccount(MEMBER, `/sync/member/churches/${churchId}/devices`, 'POST')
   expect(opened.status).toBe(201)
   const device = (await opened.json()) as { token: string; readUrl: string; userName: string }
-  expect(device.readUrl).toStartWith(`https://bucket.test/sync/churches/${churchId}-`)
+  expect(device.readUrl).toStartWith(`https://backend.test/sync/read/${churchId}/`)
   const who = await authenticate(store, await readChurch(store, churchId), `Bearer ${device.token}`)
   expect(who.userId).toBe('Singer')
   const devices = (await readChurch(store, churchId))?.state.devices ?? []

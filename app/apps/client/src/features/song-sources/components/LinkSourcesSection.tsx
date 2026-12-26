@@ -9,7 +9,7 @@ import { dangerButton, primaryButton } from './buttonStyles'
 import { SectionHeading } from './SectionHeading'
 import { useAddLinkSource, useDeleteLinkSource } from '../hooks/useLinkSources'
 
-/** The built-in sources, and sources added from links others shared. */
+/** The sources added from links others shared, and adding one. */
 export function LinkSourcesSection() {
   const { t } = useTranslation('songDiscovery')
   const { showToast } = useToast()
@@ -18,7 +18,6 @@ export function LinkSourcesSection() {
   const deleteSource = useDeleteLinkSource()
   const [link, setLink] = useState('')
 
-  const builtIn = sources.filter((s) => s.origin === 'built-in')
   const fromLinks = sources.filter((s) => s.origin === 'link')
 
   const handleAdd = async (event: React.FormEvent) => {
@@ -41,10 +40,6 @@ export function LinkSourcesSection() {
         title={t('songSources.links.title')}
         description={t('songSources.links.description')}
       />
-      <p className="text-sm text-fg-label">
-        <span className="font-medium">{t('songSources.builtIn')}:</span>{' '}
-        {builtIn.map((s) => s.name).join(', ')}
-      </p>
 
       <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row">
         <Input

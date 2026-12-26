@@ -93,20 +93,38 @@ export const deleteLinkSource = (sourceId: string) =>
     method: 'DELETE',
   })
 
-/** A song of a source the library lacks, from the server's last check. */
-export interface LackingSong {
+/** What the list shows of a song the library lacks (the server's last check). */
+export interface LackingSongSummary {
   id: string
-  sourceFilename: string | null
-  parsed: ParsedOpenSong
+  title: string
+  hymnNumber: string | null
+  book: string | null
+  theme: string | null
   verdict: 'new' | 'similar'
-  similar: DiscoveryMatchResult['similar']
 }
 
 /** The songs a source has that the library lacks (the server's last check). */
 export const getLackingSongs = (sourceId: string) =>
-  call<LackingSong[]>(
+  call<LackingSongSummary[]>(
     `/api/song-sources/${encodeURIComponent(sourceId)}/lacking`,
   )
+
+/** Songs the server gives in full at once. */
+export const LACKING_SONGS_PER_READ = 500
+
+/** Some of a source's lacking songs in full, with their lyrics. */
+export const readLackingSongs = (sourceId: string, ids: string[]) =>
+  call<
+    {
+      id: string
+      sourceFilename: string | null
+      parsed: ParsedOpenSong
+      similar: DiscoveryMatchResult['similar']
+    }[]
+  >(`/api/song-sources/${encodeURIComponent(sourceId)}/lacking`, {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  })
 
 /** A library song a source changed, with both versions (the server's last check). */
 export interface ChangedSong {

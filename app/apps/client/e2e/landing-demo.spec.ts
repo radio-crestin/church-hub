@@ -34,7 +34,9 @@ async function visit(
     locale: 'en-US',
     reducedMotion: 'reduce',
   })
-  await context.route('https://api.github.com/**', (route) => route.abort())
+  for (const host of ['api.github.com', 'hub.radiocrestin.ro']) {
+    await context.route(`https://${host}/**`, (route) => route.abort())
+  }
   const page = await context.newPage()
   const violations: string[] = []
   page.on('console', (message) => {

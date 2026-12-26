@@ -27,11 +27,14 @@ This worker provides a stateless OAuth flow using:
 | `/health/ready` | GET | Readiness: 503 `{status:"starting"}` while the Node runtime's startup sync probe is pending (at most about 2 min: each probe has a 20 s deadline, retried after 2, 10 and 30 s), else 200 with `sync`: `enabled`, `disabled` (every startup probe failed; /sync answers 503 and the probe runs again every 5 min until one passes) or `off`. Always ready on the Worker. Use it for readiness/startup probes and `/health` for liveness |
 | `/sync/*` | GET, POST, PUT, DELETE | Cloud sync service (see below); documented at `/sync/openapi.json`, rendered at `/sync/docs` |
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
+| `/feedback` | POST | What people send with the app's Feedback button: a message, a marked-up picture, or both. Kept privately, read in the admin panel (see [Feedback](#feedback-feedback)) |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
+| `/videos/:id`, `/videos/:id/events`, `/video-page/events` | GET | A church's livestream videos: one by its id, and the secret page of them all, live (see below); documented at `/sync/openapi.json`. The events are Node runtime only, 503 on the Worker |
 | `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
+| `/cdn/releases/<path>` | GET, HEAD | Church Hub's own hub only: the app's installers, updates, notes and song files, from the copies it keeps of this repository's releases (`src/node/releases/`). Addresses, settings, what is kept: `docs/release-downloads.md` |
 
 > Drive setup: enable the **Google Drive API** in the same Google Cloud project
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
@@ -117,7 +120,12 @@ through `POST …/changes` (roles and users included, T-173): authenticated by
 its token, each change authorized against its author's permissions (a phone's
 own user, or the user the church server names), version-checked, then published to
 an S3-compatible bucket as one segment under `churches/<churchId>-<pathSecret>/`.
-Reads never call the service: clients GET that public, unlisted path directly.
+The church PC reads that public, unlisted path directly. Every other device
+reads at an address of its own, `/sync/read/<churchId>/<deviceId>/<signature>/`
+(`src/routes/deviceRead.ts`): the same files, cut to what its user may see at
+that moment, gone with the device or the user (`src/sync/read/`). A church
+from before these addresses moves to a new path secret on its first call, so
+the path its devices once shared opens nothing.
 Who may read what, and how each grant is taken back: [docs/cloud-data-access.md](../docs/cloud-data-access.md).
 
 **No database.** Each church's state (its devices, as token hashes only; its
@@ -492,6 +500,63 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   (`PUT /sync/churches/:id/screen-links/:tokenHash`, the token's SHA-256).
   Both are rate-limited like the public pages, and refuse an unknown
   address like a bad token (401).
+- **By the token alone**: a phone that joined with v0.1.118 or older kept
+  its token, not its church; `GET /sync/device` finds it, so the phone opens
+  with the PC off. Each device is marked as it is made
+  (`device-churches/<keyed hash of the token>.json`, state bucket,
+  `src/sync/deviceIndex.ts`); a church's devices from before, the next time
+  its PC says its room (`PUT …/pc-room`, once a start).
+
+## Livestream videos (`/sync/churches/:id/videos`, `/videos/*`, `/video-page/*`)
+
+Where each of a church's livestreams can be watched, live and afterwards.
+The hub keeps their addresses, never video: it plays from the church's own
+S3 storage. Code: `src/churchVideos/`, routes in
+`src/routes/churchVideos.ts`; the whole picture is in
+`docs/livestream-hub.md` (Watch pages).
+
+- **The church** (`livestream.use`): its PC publishes a video, new or
+  changed (`PUT …/videos/:videoId`, 32 hex characters the PC makes); its
+  devices list them, remove one, make or replace the secret page's link
+  (`POST …/video-page`) and turn it off. A video removed never comes back
+  under its id; the list holds the newest 2000, or fewer when their titles
+  and addresses are long (768 KB in all).
+- **Anyone** with a video's id reads that one video, rate-limited per IP
+  and never cached, without the church id. The secret page takes its token
+  as `Authorization: Bearer vp_…`; a replaced one is refused at once and
+  the pages it opened are told to close. At most 500 are open at once.
+- **Never a whole list at once**: the secret page and the church's devices
+  get the newest 60 videos (or 32 KB), then the older ones on request
+  (`?before=<startedAt>`). Calls that read a church's list have their own
+  limit per IP (`VIDEO_LISTS_RATE_LIMIT_PER_MINUTE`). A page that stops
+  reading is sent nothing more once 30 changes wait for it; when it reads
+  again it ends, and opens anew as things are.
+- **Storage requests** (`POST …/storage-request`): a church without S3
+  storage asks for some. The admin panel lists the ones waiting; a new one
+  is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
+- **Where it is**: `church-videos/` in the private state bucket, sealed:
+  each church's list, and each video on its own under its id, so a visitor
+  costs one small read however many videos the church has; plus a pointer
+  per page token, under the token's SHA-256. Open pages get each change
+  whole and read nothing again.
+
+## Feedback (`/feedback`)
+
+`src/routes/feedback.ts` and `src/feedback/`. The app's server passes on what
+a person sends with the sidebar's Feedback button: a message (at most 5000
+characters), a picture of the page with their drawing and notes (at most
+5 MB), an optional email, and the page, window size and versions.
+
+- **Private**: kept in cloud backup's private bucket, under
+  `feedback/messages/` and `feedback/pictures/`; never published, sent on or
+  answered back. Only the admin panel's Feedback section lists them, opens a
+  picture and deletes them (`/admin/api/feedback`), audited like the rest.
+- **No key in the app**: anyone may call it, so it is limited per IP:
+  `FEEDBACK_RATE_LIMIT_PER_MINUTE` (default 5) and
+  `FEEDBACK_RATE_LIMIT_PER_DAY` (default 50).
+- **Kept a year**: the backup maintenance deletes older ones.
+- Without cloud backup's bucket, or on the Worker, it answers 503
+  (`not_configured`).
 
 ## Cloud backup (`/backup/*`)
 
@@ -589,7 +654,9 @@ backups and usage against its quota, change its quota (0-50 GiB, or back to
 the default), pause or resume its uploads, reconcile its usage, delete it
 (typing its email to confirm), and read the audit log.
 
-It is also where the Church Hub Library is curated (`adminLibraryRoutes.ts`,
+It is also where the [feedback](#feedback-feedback) people send is read
+(`adminFeedbackRoutes.ts`, under `/admin/api/feedback`), and where the Church
+Hub Library is curated (`adminLibraryRoutes.ts`,
 under `/admin/api/library`): the queue of songs churches sent, each with its
 lyrics, note and likely duplicates; approve one as a new library song, merge
 it into a library song, or reject it; and the featured sources every app
@@ -688,7 +755,7 @@ production). It writes nothing to the
 local disk, so it runs with a read-only root filesystem.
 
 ```bash
-npm ci && npm run build:node        # one file: dist/server.mjs
+npm ci && npm run build:node        # dist/server.mjs, and dist/releases-worker.mjs, its process for the release copies
 PORT=8787 node dist/server.mjs      # or, in development: bun src/node/server.ts
 ```
 
@@ -708,6 +775,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base, and better-auth's `<base>/accounts/callback/*`) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
+| `VIDEO_LISTS_RATE_LIMIT_PER_MINUTE` | Livestream videos: calls per IP that read a church's whole list, the secret page's openings among them (default 120) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
 | `CHAT_CHURCH_RATE_LIMIT_PER_MINUTE` | Chat log: messages per church (default 120, `CHAT_CHURCH_APPENDS_PER_MINUTE`) |

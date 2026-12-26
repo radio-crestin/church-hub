@@ -1,6 +1,7 @@
 import { identifyCloudDevice } from './identifyCloudDevice'
 import { OFFLINE_GRACE_MS } from './offlineGrace'
 import { forgetVerifiedDevice, type VerifiedDevice } from './verifiedDevices'
+import { saveInBackground } from '../../../db/writeTurns'
 import { log } from '../../../utils/fileLogger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
 import { rotateChatKey } from '../../chat-keys/rotateChatKey'
@@ -56,7 +57,7 @@ async function recheck(key: string, session: DeviceSession) {
       const wasOpen = sessions.has(key)
       closeDeviceSessions(session.deviceId)
       forgetVerifiedDevice({ deviceToken: session.deviceToken })
-      if (wasOpen) rotateChatKey()
+      if (wasOpen) await saveInBackground(rotateChatKey)
       logger.info('Device session ended: the device was revoked', {
         deviceId: session.deviceId,
       })

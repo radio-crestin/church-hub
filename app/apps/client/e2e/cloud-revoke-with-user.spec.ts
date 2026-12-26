@@ -21,6 +21,7 @@ const service = new SyncService()
 
 interface Device {
   token: string
+  /** The church's own path, which the PC reads; only the PC itself hears it. */
   readUrl: string
 }
 
@@ -39,7 +40,7 @@ async function addUserWithDevice(
   return { userId, device: (await minted.json()).data }
 }
 
-/** What the device's token gets from the sync service: the church's path. */
+/** What the device's token gets from the sync service: where it reads the church. */
 async function askPath(churchId: string, token: string) {
   const response = await fetch(
     `${service.url}/sync/churches/${churchId}/path`,
@@ -157,8 +158,12 @@ test.describe
           request,
           `E2E Stays ${Date.now()}`,
         )
+        // Each device reads by an address of its own, never by the church's.
         const before = await askPath(churchId, removed.device.token)
-        expect(before).toEqual({ status: 200, readUrl: removed.device.readUrl })
+        const staysBefore = await askPath(churchId, stays.device.token)
+        expect(before.status).toBe(200)
+        expect(before.readUrl).not.toBe(removed.device.readUrl)
+        expect(before.readUrl).not.toBe(staysBefore.readUrl)
 
         await setAppLanguage(page, 'en')
         await openUserMenu(page, name)
@@ -179,16 +184,21 @@ test.describe
         await expectSignedOut(removed.device.token)
         expect(await phoneWrite(churchId, removed.device.token)).toBe(401)
         expect((await fetch(`${before.readUrl}/head.json`)).status).toBe(404)
+        expect(
+          (await fetch(`${removed.device.readUrl}/head.json`)).status,
+        ).toBe(404)
 
-        // Everyone else, the PC included, reads from the new path.
-        const moved = await askPath(churchId, stays.device.token)
-        expect(moved.status).toBe(200)
-        expect(moved.readUrl).not.toBe(before.readUrl)
-        expect((await fetch(`${moved.readUrl}/head.json`)).status).toBe(200)
+        // Everyone else goes on: the PC on the church's new path, a device
+        // by its own address.
+        const after = await askPath(churchId, stays.device.token)
+        expect(after).toEqual(staysBefore)
+        expect((await fetch(`${after.readUrl}/head.json`)).status).toBe(200)
         const another = await request.post('/api/sync/cloud/devices', {
           data: { userId: stays.userId, name: 'Second phone' },
         })
-        expect((await another.json()).data.readUrl).toBe(moved.readUrl)
+        const { readUrl: movedPath } = (await another.json()).data as Device
+        expect(movedPath).not.toBe(removed.device.readUrl)
+        expect((await fetch(`${movedPath}/head.json`)).status).toBe(200)
       })
       await test.step('deactivating a user asks first, signs out their device, and reactivating does not bring it back', async () => {
         const name = `E2E Deactivated ${Date.now()}`

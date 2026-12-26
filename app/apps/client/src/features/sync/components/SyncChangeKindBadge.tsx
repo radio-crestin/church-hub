@@ -8,6 +8,7 @@ const KIND_STYLES: Record<SyncChangeKind, string> = {
   updated: 'text-fg-label',
   removed: 'text-fg-hint',
   conflict: 'text-warning',
+  two_versions: 'text-warning',
   rejected: 'text-danger',
 }
 
@@ -15,7 +16,7 @@ interface SyncChangeKindBadgeProps {
   changeKind: SyncChangeKind
 }
 
-/** Labeled chip for a history row's change kind (added/updated/removed/conflict/rejected). */
+/** Labeled chip for a history row's change kind (added, updated, removed…). */
 export function SyncChangeKindBadge({ changeKind }: SyncChangeKindBadgeProps) {
   const { t } = useTranslation('settings')
 

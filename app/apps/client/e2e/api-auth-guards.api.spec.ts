@@ -109,6 +109,24 @@ test.describe('API auth guards', () => {
         const admin = await rawRequest(base, '/api/users')
         expect(admin.status).toBe(403)
       })
+      await test.step('feedback goes out for anyone signed in, whatever they may do, and for nobody else', async () => {
+        const userId = await createUser(request, [], PASSWORD)
+        const token = await loginToken(baseURL as string, userId, PASSWORD)
+        const send = (server: string, headers: Record<string, string> = {}) =>
+          rawRequest(server, '/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...headers },
+            // Nothing to send: the backend, not this server, refuses it.
+            body: '{}',
+          })
+        expect((await send(lanBaseUrl())).status).toBe(401)
+        // A projector window: this computer, with nobody signed in.
+        expect((await send(baseURL as string)).status).toBe(403)
+        const signedIn = await send(lanBaseUrl(), {
+          Cookie: `user_auth=${token}`,
+        })
+        expect([401, 403]).not.toContain(signedIn.status)
+      })
       await test.step('the session cookie is HttpOnly and fits the engine and host', async () => {
         const base = baseURL as string
         const userId = await createUser(request, ['songs.view'], PASSWORD)

@@ -2,19 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { ParamName } from './ParamName'
-import { broadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
-import { useFxParamInfo } from '../../hooks/useFxParamInfo'
-import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
+import { useChangeText } from '../../hooks/useChangeText'
 import { ChangePictureSlot } from '../../shown/components/ChangePictureSlot'
 import { PictureToggle } from '../../shown/components/PictureToggle'
 import type { PictureSpec } from '../../shown/types'
 import type { MixChange, MixState } from '../../types'
-import { consoleValueText } from '../../utils/consoleValueText'
-import { formatParamNumber } from '../../utils/formatParamNumber'
 import { isUndoable } from '../../utils/isUndoable'
-import { mixValueText } from '../../utils/mixValueText'
-import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
   change: MixChange
@@ -31,7 +24,7 @@ interface ChangeRowProps {
   picture?: PictureSpec
 }
 
-/** One change: what it set, before → after, and Undo, or why it wasn't made. */
+/** One change of an opened group: what it set, before → after, and Undo, or why it wasn't made. */
 export function ChangeRow({
   change,
   resets = 0,
@@ -44,48 +37,23 @@ export function ChangeRow({
 }: ChangeRowProps) {
   const { t } = useTranslation('mixing')
   const [isOpen, setIsOpen] = useState(false)
-  const { target, param } = change.change
-  const asked = change.status === 'skipped' ? change.change.value : change.after
-  // Host FX and the broadcast mix on the virtual mixer: named by their own parameters.
-  const hostFx =
-    useHostFxChangeText(change, asked) ??
-    (target.kind === 'broadcast'
-      ? broadcastChangeText(param, change.before, asked, t)
-      : null)
-  // A console effect's setting is named and measured by the effect in its slot.
-  const fx = useFxParamInfo(target, param)
-  const valueText = (value: MixChange['after']) =>
-    fx && typeof value === 'number' && fx.type.kind !== 'enum'
-      ? formatParamNumber(value, fx.unit)
-      : (consoleValueText(param, value, mix, t) ??
-        mixValueText(param, value, t))
+  const { name, param, values, notes } = useChangeText(change, resets, mix)
   const details = (
     <>
       <p className="truncate text-sm text-fg">
-        {targetLabel(target, mix, t)}
+        {name}
         <span className="text-fg-hint">
           {' · '}
-          {hostFx?.param ?? <ParamName target={target} param={param} />}
+          {param}
         </span>
       </p>
       <p className="text-xs tabular-nums text-fg-label">
-        {hostFx?.before ?? valueText(change.before)} →{' '}
-        {hostFx?.after ?? valueText(asked)}
-        {resets > 0 && (
-          <span className="text-fg-hint">
-            {' · '}
-            {t('changes.settingsReset', { count: resets })}
+        {values}
+        {notes.map((note) => (
+          <span key={note} className="text-fg-hint">
+            {` · ${note}`}
           </span>
-        )}
-        {change.skipReason && (
-          <span className="text-fg-hint">
-            {' · '}
-            {t(`changes.skipped.${change.skipReason}`)}
-          </span>
-        )}
-        {change.undoneBy !== null && (
-          <span className="text-fg-hint"> · {t('changes.undoneTag')}</span>
-        )}
+        ))}
       </p>
     </>
   )
@@ -112,7 +80,7 @@ export function ChangeRow({
         {picture && (
           <PictureToggle
             isOpen={isOpen}
-            name={targetLabel(target, mix, t)}
+            name={name}
             onToggle={() => setIsOpen((open) => !open)}
             testId={`mixing-change-${change.id}-picture`}
           />
@@ -123,7 +91,7 @@ export function ChangeRow({
             size="sm"
             onClick={onUndo}
             aria-label={t('changes.undoLabel', {
-              name: targetLabel(target, mix, t),
+              name: name,
             })}
             data-testid={`mixing-change-${change.id}-undo`}
             className="max-md:h-11"

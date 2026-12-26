@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TemplateGrid } from './TemplateGrid'
+import { useSlideTemplates } from '../hooks/useSlideTemplates'
+import { useDownloadMovingBackground } from '../moving-backgrounds/hooks/useDownloadMovingBackground'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
 
 interface TemplatePickerDialogProps {
   open: boolean
@@ -16,7 +19,10 @@ interface TemplatePickerDialogProps {
   testId?: string
 }
 
-/** Every template drawn as it looks; a click chooses one and closes. */
+/**
+ * Every template drawn as it looks; a click chooses one and closes. One with
+ * a moving background downloads it, tried again when chosen again.
+ */
 export function TemplatePickerDialog({
   open,
   onClose,
@@ -27,6 +33,8 @@ export function TemplatePickerDialog({
 }: TemplatePickerDialogProps) {
   const { t } = useTranslation('presentation')
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const { data: templates = [] } = useSlideTemplates()
+  const downloadMovingBackground = useDownloadMovingBackground()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -38,6 +46,9 @@ export function TemplatePickerDialog({
   const choose = (templateId: number | null) => {
     onClose()
     if (templateId !== value) onChange(templateId)
+    const chosen = templates.find((template) => template.id === templateId)
+    const background = chosen && movingBackgroundOf(chosen)
+    if (background) downloadMovingBackground(background)
   }
 
   return (

@@ -1,12 +1,16 @@
 import type { AnimationType } from '../../../types'
 
+interface AnimationStyles {
+  start: React.CSSProperties
+  end: React.CSSProperties
+  /** Where a text leaves to; the start it came from when not set */
+  exit?: React.CSSProperties
+}
+
 /**
  * The CSS styles an animation starts from and ends at.
  */
-export function getAnimationStyles(animType: AnimationType): {
-  start: React.CSSProperties
-  end: React.CSSProperties
-} {
+export function getAnimationStyles(animType: AnimationType): AnimationStyles {
   switch (animType) {
     case 'fade':
       return { start: { opacity: 0 }, end: { opacity: 1 } }
@@ -39,6 +43,13 @@ export function getAnimationStyles(animType: AnimationType): {
       return {
         start: { opacity: 0, filter: 'blur(10px)' },
         end: { opacity: 1, filter: 'blur(0px)' },
+      }
+    // A whole box at a time, so the slides never cross
+    case 'scroll':
+      return {
+        start: { opacity: 0, transform: 'translateY(100%)' },
+        end: { opacity: 1, transform: 'translateY(0)' },
+        exit: { opacity: 0, transform: 'translateY(-100%)' },
       }
     case 'none':
     default:

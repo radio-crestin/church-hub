@@ -14,7 +14,7 @@ interface ContentTypeButtonProps {
 // `min-w-0` lets the button shrink inside a flex parent so the inner span's
 // `truncate` actually applies an ellipsis instead of pushing the layout
 // wider. Used in the song detail header where a long title used to crowd
-// out the LIVE indicator next to it.
+// out the controls next to it.
 const WITH_NAME =
   'flex min-w-0 shrink items-center gap-2 h-8 rounded-lg px-3 text-sm font-medium bg-field text-fg hover:bg-hover transition-colors'
 
@@ -38,7 +38,7 @@ export function ContentTypeButton({
     <button
       type="button"
       onClick={() => navigate(target)}
-      title={label}
+      data-tooltip={label}
       aria-label={iconOnly ? label : undefined}
       data-testid={testId}
       className={iconOnly ? ICON_ONLY : WITH_NAME}

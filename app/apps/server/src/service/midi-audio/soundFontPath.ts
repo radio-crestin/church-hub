@@ -1,10 +1,14 @@
-import soundFont from './assets/GeneralUser-GS.sf3' with { type: 'file' }
+import soundFont from './assets/FluidR3-GM.sf3' with { type: 'file' }
+
+/** Names the SoundFont in the cached audio's file names: a new one renders again. */
+export const SOUND_FONT_ID = 'fluidr3'
 
 /**
- * The General MIDI SoundFont MIDI files are played with: GeneralUser GS
- * v2.0.3 by S. Christian Collins (free to bundle, see
- * assets/GeneralUser-GS-LICENSE.txt), compressed to SF3 (Ogg Vorbis samples)
- * with spessasynth_core's compress_to_sf3 example: 32 MB as SF2, 7 MB here.
- * Embedded in the compiled sidecar; inside it, a `$bunfs` path.
+ * The General MIDI SoundFont MIDI files are played with: FluidR3 GM by Frank
+ * Wen (MIT, see assets/FluidR3-GM-LICENSE.txt), the one the church's own
+ * MIDI-to-MP3 converter uses (scripts/convert-midi-to-mp3), compressed to SF3
+ * (Ogg Vorbis samples, libvorbis quality 6) with spessasynth_core's
+ * setSampleFormat: 148 MB as SF2. Embedded in the compiled sidecar; inside
+ * it, a `$bunfs` path.
  */
 export const SOUND_FONT_PATH: string = soundFont

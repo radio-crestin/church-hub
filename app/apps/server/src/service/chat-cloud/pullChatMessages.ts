@@ -12,6 +12,7 @@ import {
   storePulledChatMessage,
 } from './storePulledChatMessage'
 import { getRawDatabase } from '../../db'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import type { CloudIdentity } from '../sync/cloud/cloudIdentityStore'
 
@@ -81,14 +82,20 @@ async function keep(
   if (payload.kind === 'clear') {
     const reach = Math.max(payload.before, state.roomClears[payload.room] ?? 0)
     state.roomClears[payload.room] = reach
-    return (
-      getRawDatabase()
-        .query('DELETE FROM chat_messages WHERE room_id = ? AND cloud_seq <= ?')
-        .run(payload.room, reach).changes > 0
+    return saveInBackground(
+      () =>
+        getRawDatabase()
+          .query(
+            'DELETE FROM chat_messages WHERE room_id = ? AND cloud_seq <= ?',
+          )
+          .run(payload.room, reach).changes > 0,
     )
   }
-  if (isKept(logged)) return false
-  return storePulledChatMessage(logged, payload, state.roomClears[payload.room])
+  return saveInBackground(
+    () =>
+      !isKept(logged) &&
+      storePulledChatMessage(logged, payload, state.roomClears[payload.room]),
+  )
 }
 
 /**
@@ -115,8 +122,10 @@ export async function pullChatMessages(
     for (const logged of body.messages) {
       if (await keep(identity, keys, state, logged)) changed = true
     }
-    state.cursor = body.cursor
-    upsertChatCloudState(state)
+    if (body.cursor !== state.cursor || body.messages.length > 0) {
+      state.cursor = body.cursor
+      await saveInBackground(() => upsertChatCloudState(state))
+    }
     if (!body.more) return changed ? 'changed' : 'unchanged'
   }
 }

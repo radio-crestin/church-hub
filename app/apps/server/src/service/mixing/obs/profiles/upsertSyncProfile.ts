@@ -17,6 +17,7 @@ export function upsertSyncProfile(profile: {
     sceneName: profile.scene,
     settings: JSON.stringify({
       audio: profile.settings.audio,
+      other: profile.settings.other,
       cameras: profile.settings.cameras,
     }),
     runId: profile.runId,

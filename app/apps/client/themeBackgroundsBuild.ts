@@ -11,7 +11,8 @@ import { THEME_BACKGROUND_FILE_REGEX } from '../server/src/service/slide-templat
  * where the desktop app bundles them) in the web app: the browser server's
  * `virtual:theme-backgrounds` module, each file's URL by its name. The
  * public build copies them under `assets/theme-backgrounds/`, named by their
- * content, so the hub caches them for good (nginx.conf's /assets/); the
+ * content, so the hub caches them for good (nginx.conf's /assets/), and the
+ * church computers download the moving backgrounds from there; the
  * service worker leaves them alone (publicAppBuild.ts), so a file downloads
  * only when a theme shows it. The phone app's build links to that copy on
  * the hub instead of bundling them; the desktop build's worker never
@@ -27,11 +28,11 @@ export const THEME_BACKGROUNDS_MODULE = 'virtual:theme-backgrounds'
  */
 export type BuiltInMedia = 'serve' | 'ship' | 'link' | 'none'
 
-const DIR = normalizePath(
-  fileURLToPath(
-    new URL('../../tauri/resources/theme-backgrounds/', import.meta.url),
-  ),
-)
+/** What the desktop app bundles, and the moving backgrounds it downloads when a church chooses one. */
+const DIRS = [
+  '../../tauri/resources/theme-backgrounds/',
+  '../../assets/moving-backgrounds/',
+].map((dir) => normalizePath(fileURLToPath(new URL(dir, import.meta.url))))
 
 /**
  * Where the public build publishes a file under `assets/<folder>/`: its
@@ -78,12 +79,13 @@ export function themeBackgroundsModule(
   emit: (fileName: string, source: Buffer) => string,
 ): string {
   if (mode === 'none') return 'export default {}'
-  const names = readdirSync(DIR).filter((name) =>
-    THEME_BACKGROUND_FILE_REGEX.test(name),
-  )
-  const urls = names.map(
-    (name) =>
-      `${JSON.stringify(name)}: ${shippedFileUrl(mode, `${DIR}${name}`, 'theme-backgrounds', emit)}`,
+  const urls = DIRS.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((name) => THEME_BACKGROUND_FILE_REGEX.test(name))
+      .map(
+        (name) =>
+          `${JSON.stringify(name)}: ${shippedFileUrl(mode, `${dir}${name}`, 'theme-backgrounds', emit)}`,
+      ),
   )
   return `export default {${urls.join(',')}}`
 }

@@ -13,7 +13,7 @@ import { getVerse, getVerseRange } from './verses'
 import { getDatabase, getRawDatabase } from '../../db'
 import { bibleBooks, bibleVerses } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { getVocabulary } from '../text-search/vocabularyStore'
+import { loadVocabularyInSlices } from '../text-search/vocabularyStore'
 
 const logger = createLogger('bible:search')
 
@@ -194,10 +194,10 @@ export function searchByReference(
 /**
  * Combined search - tries reference first, falls back to text search
  */
-export function searchBible(input: SearchVersesInput): {
+export async function searchBible(input: SearchVersesInput): Promise<{
   type: 'reference' | 'text'
   results: BibleVerse[] | BibleSearchResult[]
-} {
+}> {
   const { query, translationId } = input
 
   // First try to parse as a reference
@@ -210,7 +210,7 @@ export function searchBible(input: SearchVersesInput): {
   }
 
   // Fall back to text search
-  const textResults = searchVersesByText(input)
+  const textResults = await searchVersesByText(input)
   return {
     type: 'text',
     results: textResults,
@@ -218,49 +218,13 @@ export function searchBible(input: SearchVersesInput): {
 }
 
 /**
- * Updates the FTS index for a translation
- * Uses raw SQL for FTS operations (not supported by Drizzle)
- */
-export function updateSearchIndex(translationId: number): void {
-  const rawDb = getRawDatabase()
-
-  logger.info(`Updating FTS index for translation ${translationId}`)
-
-  // Remove existing entries for this translation
-  rawDb.run(
-    `
-    DELETE FROM bible_verses_fts
-    WHERE rowid IN (SELECT id FROM bible_verses WHERE translation_id = ?)
-  `,
-    [translationId],
-  )
-
-  // Re-add entries
-  rawDb.run(
-    `
-    INSERT INTO bible_verses_fts (rowid, text)
-    SELECT id, text FROM bible_verses WHERE translation_id = ?
-  `,
-    [translationId],
-  )
-
-  resetVerseSearchState()
-
-  logger.info('FTS index updated')
-}
-
-/**
  * Warms up the FTS index by loading its vocabulary (the typo lookup), which
  * reads the whole index into the OS page cache on the way. Without this,
  * the first user search takes ~1s instead of ~2ms.
  */
-export function warmupSearchIndex(): void {
+export async function warmupSearchIndex(): Promise<void> {
   const startTime = performance.now()
-  try {
-    getVocabulary(VERSES_FTS_TABLE)
-  } catch (error) {
-    logger.warning(`FTS warmup skipped: ${error}`)
-  }
+  await loadVocabularyInSlices(VERSES_FTS_TABLE)
   const elapsed = performance.now() - startTime
   logger.info(`FTS index warmup completed in ${elapsed.toFixed(1)}ms`)
 }

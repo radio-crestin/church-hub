@@ -1,4 +1,5 @@
-import { ListMusic, VolumeX } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { ListMusic, Settings, VolumeX } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +7,7 @@ import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { Page, PageHeader } from '~/ui/page'
 import { AddFolderButton } from './AddFolderButton'
@@ -24,6 +26,7 @@ import {
   useUpsertPlaylist,
 } from '../hooks'
 import type { LibraryTrack, LibraryView } from '../types'
+import { trackTitle } from '../utils'
 
 const WORKSPACE_ID = 'music-library'
 
@@ -44,6 +47,7 @@ export function MusicPage() {
   const { t } = useTranslation('music')
   const { t: tCommon } = useTranslation('common')
   const player = useServerAudioPlayer()
+  const navigate = useNavigate()
   const isLargeScreen = useMediaQuery('(min-width: 1024px)')
   const [view, setView] = useState<LibraryView>({ kind: 'all' })
   const [phoneTab, setPhoneTab] = useState('tracks')
@@ -173,6 +177,14 @@ export function MusicPage() {
       player.setStartAtZeroVolume(!player.state.startAtZeroVolume),
     testId: 'music-start-at-zero-volume',
   }
+  const settingsAction = {
+    id: 'settings',
+    label: t('settings.title'),
+    description: t('settings.menuHint'),
+    icon: <Settings className="h-4 w-4" strokeWidth={1.5} />,
+    onSelect: () => navigate({ to: '/settings/music' }),
+    testId: 'music-open-settings',
+  }
 
   return (
     <Page>
@@ -183,19 +195,20 @@ export function MusicPage() {
             <Button
               variant="secondary"
               onClick={() => setNewPlaylist({})}
+              aria-label={t('playlist.new')}
               className="shrink-0"
               data-testid="music-new-playlist"
             >
-              <ListMusic className="h-4 w-4 sm:mr-2" strokeWidth={1.5} />
-              <span className="hidden sm:inline">{t('playlist.new')}</span>
+              <ListMusic className="h-4 w-4 md:mr-2" strokeWidth={1.5} />
+              <span className={PHONE_BAR_LABEL}>{t('playlist.new')}</span>
             </Button>
             <AddFolderButton />
             {/* Panels only form movable columns on a large screen. */}
             <ActionMenu
               items={
                 isLargeScreen
-                  ? [startAtZeroVolumeAction, editLayoutAction]
-                  : [startAtZeroVolumeAction]
+                  ? [startAtZeroVolumeAction, settingsAction, editLayoutAction]
+                  : [startAtZeroVolumeAction, settingsAction]
               }
               label={tCommon('actionsMenu.trigger')}
               testId="music-actions-menu"
@@ -222,7 +235,7 @@ export function MusicPage() {
         message={
           newPlaylist?.track
             ? t('playlist.newWithTrack', {
-                title: newPlaylist.track.title || newPlaylist.track.filename,
+                title: trackTitle(newPlaylist.track),
               })
             : t('playlist.newMessage')
         }

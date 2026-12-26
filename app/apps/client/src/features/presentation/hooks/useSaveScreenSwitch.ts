@@ -4,7 +4,7 @@ import { useToast } from '~/ui/toast/useToast'
 import { useUpsertScreen } from './useUpsertScreen'
 import { createLogger } from '../../../utils/logger'
 import type { Screen } from '../types'
-import { setDisplayAlwaysOnTop } from '../utils/openDisplayWindow'
+import { setDisplayAlwaysOnTop } from '../utils/screenWindows'
 
 const logger = createLogger('app:screen')
 
@@ -18,6 +18,7 @@ const SWITCH_MESSAGES = {
   alwaysOnTop: 'alwaysOnTop',
   closeOnEscape: 'closeOnEscape',
   showChords: 'showChords',
+  followsPresentation: 'followsPresentation',
 } as const
 
 export type ScreenSwitch = keyof typeof SWITCH_MESSAGES

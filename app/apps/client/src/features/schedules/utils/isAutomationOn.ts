@@ -9,6 +9,7 @@ export function isAutomationOn(
     automation.loop ||
     automation.musicVolume != null ||
     automation.startOnAppStart ||
+    automation.startOnDays !== null ||
     automation.startTrigger !== null ||
     automation.stopTrigger !== null
   )

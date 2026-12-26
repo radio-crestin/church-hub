@@ -46,7 +46,6 @@ import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import type { SelectOption } from '~/ui/select'
 import { useToast } from '~/ui/toast'
-import { Tooltip } from '~/ui/tooltip/Tooltip'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import { CreateScheduleModal } from './CreateScheduleModal'
 import { RenameScheduleModal } from './RenameScheduleModal'
@@ -76,6 +75,7 @@ import {
 import { useLoadProgramIntoBookmarks } from '../hooks/useLoadProgramIntoBookmarks'
 import { playMusicItem } from '../media-items/service/scheduleItemsApi'
 import {
+  keepSelectedProgram,
   readSelectedScheduleId,
   writeSelectedScheduleId,
 } from '../service/selectedSchedule'
@@ -211,6 +211,8 @@ export function SchedulePanel({
     // next/prev has to know which program is live — hears about it at once.
     writeSelectedScheduleId(selectedScheduleId)
   }, [selectedScheduleId])
+  const selectedUuid = schedules.find((s) => s.id === selectedScheduleId)?.uuid
+  useEffect(() => keepSelectedProgram(selectedUuid), [selectedUuid])
 
   // Focus the search field the moment its drawer opens.
   useEffect(() => {
@@ -234,7 +236,7 @@ export function SchedulePanel({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
   } = useScheduleFlatNavigation({
     scheduleId: selectedScheduleId,
@@ -343,7 +345,9 @@ export function SchedulePanel({
         return presentVerseteEntry(item, 0)
       }
       if (item.slideType === 'scene') return presentScene(item)
-      if (item.itemType === 'video') return presentVideo(item)
+      if (item.itemType === 'video' || item.itemType === 'countdown') {
+        return presentSingleStep(item)
+      }
       if (item.itemType === 'slides') return presentDeckStep(item, 0)
       if (item.itemType === 'music') {
         return playMusicItem(item.scheduleId, item.id)
@@ -355,7 +359,7 @@ export function SchedulePanel({
       presentAnnouncement,
       presentPassageVerse,
       presentScene,
-      presentVideo,
+      presentSingleStep,
       presentDeckStep,
       presentSongSlide,
       presentVerseteEntry,
@@ -628,15 +632,13 @@ export function SchedulePanel({
             onSelect: () => editorsRef.current?.addItem(),
             testId: 'schedule-add-item-menu',
             inline: (
-              <Tooltip content={t('panel.addItem')} position="bottom">
-                <PanelHeaderButton
-                  onClick={() => editorsRef.current?.addItem()}
-                  data-testid="schedule-add-item"
-                  aria-label={t('panel.addItem')}
-                >
-                  <ListPlus size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={() => editorsRef.current?.addItem()}
+                data-testid="schedule-add-item"
+                aria-label={t('panel.addItem')}
+              >
+                <ListPlus size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -653,18 +655,15 @@ export function SchedulePanel({
             onSelect: toggleSearch,
             testId: 'schedule-search-toggle-menu',
             inline: (
-              <Tooltip content={searchLabel} position="bottom">
-                <PanelHeaderButton
-                  onClick={toggleSearch}
-                  aria-expanded={isSearchOpen}
-                  aria-label={searchLabel}
-                  title={searchLabel}
-                  data-testid="schedule-search-toggle"
-                  active={isSearchOpen}
-                >
-                  <Search size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={toggleSearch}
+                aria-expanded={isSearchOpen}
+                aria-label={searchLabel}
+                data-testid="schedule-search-toggle"
+                active={isSearchOpen}
+              >
+                <Search size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -684,16 +683,14 @@ export function SchedulePanel({
             disabled: loadIntoBookmarks.isPending,
             testId: 'schedule-load-into-bookmarks-menu',
             inline: (
-              <Tooltip content={t('panel.loadIntoBookmarks')} position="bottom">
-                <PanelHeaderButton
-                  onClick={loadIntoBookmarks.load}
-                  disabled={loadIntoBookmarks.isPending}
-                  data-testid="schedule-load-into-bookmarks"
-                  aria-label={t('panel.loadIntoBookmarks')}
-                >
-                  <BookmarkPlus size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={loadIntoBookmarks.load}
+                disabled={loadIntoBookmarks.isPending}
+                data-testid="schedule-load-into-bookmarks"
+                aria-label={t('panel.loadIntoBookmarks')}
+              >
+                <BookmarkPlus size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -707,16 +704,13 @@ export function SchedulePanel({
             onSelect: onAddAllBookmarks,
             testId: 'schedule-add-all-bookmarks-menu',
             inline: (
-              <Tooltip content={t('panel.addAllBookmarks')} position="bottom">
-                <PanelHeaderButton
-                  onClick={onAddAllBookmarks}
-                  data-testid="schedule-add-all-bookmarks"
-                  aria-label={t('panel.addAllBookmarks')}
-                  title={t('panel.addAllBookmarks')}
-                >
-                  <CalendarPlus size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={onAddAllBookmarks}
+                data-testid="schedule-add-all-bookmarks"
+                aria-label={t('panel.addAllBookmarks')}
+              >
+                <CalendarPlus size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -730,16 +724,13 @@ export function SchedulePanel({
             onSelect: () => onOpenSchedule(selectedScheduleId),
             testId: 'schedule-open-menu',
             inline: (
-              <Tooltip content={t('panel.openSchedule')} position="bottom">
-                <PanelHeaderButton
-                  onClick={() => onOpenSchedule(selectedScheduleId)}
-                  data-testid="schedule-open"
-                  aria-label={t('panel.openSchedule')}
-                  title={t('panel.openSchedule')}
-                >
-                  <ExternalLink size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={() => onOpenSchedule(selectedScheduleId)}
+                data-testid="schedule-open"
+                aria-label={t('panel.openSchedule')}
+              >
+                <ExternalLink size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -753,16 +744,13 @@ export function SchedulePanel({
             onSelect: () => setRenamingSchedule(schedule),
             testId: 'schedule-rename-menu',
             inline: (
-              <Tooltip content={t('panel.renameSchedule')} position="bottom">
-                <PanelHeaderButton
-                  onClick={() => setRenamingSchedule(schedule)}
-                  data-testid="schedule-rename"
-                  aria-label={t('panel.renameSchedule')}
-                  title={t('panel.renameSchedule')}
-                >
-                  <Pencil size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={() => setRenamingSchedule(schedule)}
+                data-testid="schedule-rename"
+                aria-label={t('panel.renameSchedule')}
+              >
+                <Pencil size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]
@@ -776,16 +764,13 @@ export function SchedulePanel({
             onSelect: () => setPendingDelete(true),
             testId: 'schedule-delete-menu',
             inline: (
-              <Tooltip content={t('panel.deleteSchedule')} position="bottom">
-                <PanelHeaderButton
-                  onClick={() => setPendingDelete(true)}
-                  data-testid="schedule-delete"
-                  aria-label={t('panel.deleteSchedule')}
-                  title={t('panel.deleteSchedule')}
-                >
-                  <Trash2 size={14} strokeWidth={1.75} />
-                </PanelHeaderButton>
-              </Tooltip>
+              <PanelHeaderButton
+                onClick={() => setPendingDelete(true)}
+                data-testid="schedule-delete"
+                aria-label={t('panel.deleteSchedule')}
+              >
+                <Trash2 size={14} strokeWidth={1.75} />
+              </PanelHeaderButton>
             ),
           },
         ]

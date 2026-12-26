@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
 import { errorBody, json, security } from './mixing-schemas'
-import { MIXING_TOOLS } from '../../service/mixing/mcp/mixingTools'
+import { loadMixingTools } from '../../service/mixing/mcp/loadMixingTools'
+import type { MixingTool } from '../../service/mixing/mcp/types'
+import { takeTurns } from '../../utils/takeTurns'
 
 const connection = {
   type: 'object',
@@ -72,7 +74,7 @@ const IMAGE_TOOLS: Record<string, 'image/png' | 'image/jpeg'> = {
 }
 
 /** One tool's REST twin, documented from its own input schema. */
-const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
+const toolPath = (tool: MixingTool): [path: string, operations: object] => [
   `/api/mixing/tools/${tool.name}`,
   {
     post: {
@@ -111,7 +113,7 @@ export const mixingAgentsPaths = {
       tags: ['Mixing agents'],
       summary: 'MCP for AI agents (streamable HTTP)',
       description:
-        "The Model Context Protocol endpoint for AI agents (Claude Code, Claude Desktop, Codex, any MCP client): every tool below, the 30 commands of mixing know-how as prompts, and the know-how as the server's instructions. Stateless: each request is answered on its own (no session). Every write goes through the same change log, safety rules and locks as the app, logged as source `ai` with the agent's name (from the `X-Church-Hub-Agent` header or the client's User-Agent). Authenticate with the agent token from this computer (`Authorization: Bearer`), a Church Hub session's own token (which says which session calls), or as a signed-in or paired client; tools are listed by the caller's permissions. A proposals-only session's tools (the person approves each change) are only those that read or write to no mixer: it proposes (proposal_save), and every other tool is refused. Needs `mixing.view`.",
+        "The Model Context Protocol endpoint for AI agents (Claude Code, Claude Desktop, Codex, any MCP client): every tool below, the 30 commands of mixing know-how as prompts, and the know-how as the server's instructions. Stateless: each request is answered on its own (no session). Every write goes through the same change log and safety rules as the app, logged as source `ai` with the agent's name (from the `X-Church-Hub-Agent` header or the client's User-Agent). Authenticate with the agent token from this computer (`Authorization: Bearer`), a Church Hub session's own token (which says which session calls), or as a signed-in or paired client; tools are listed by the caller's permissions. A proposals-only session's tools (the person approves each change) are only those that read or write to no mixer: it proposes (proposal_save), and every other tool is refused. Needs `mixing.view`.",
       security,
       requestBody: {
         required: true,
@@ -188,5 +190,16 @@ export const mixingAgentsPaths = {
       },
     },
   },
-  ...Object.fromEntries(MIXING_TOOLS.map(toolPath)),
+}
+
+/** Every tool's REST twin. Hundreds of schemas: done in short turns. */
+export async function describeMixingTools(): Promise<Record<string, object>> {
+  const turns = takeTurns()
+  const paths: Record<string, object> = {}
+  for (const tool of await loadMixingTools()) {
+    const [path, operations] = toolPath(tool)
+    paths[path] = operations
+    await turns.give()
+  }
+  return paths
 }

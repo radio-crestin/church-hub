@@ -1,10 +1,9 @@
-import { buildLibrary } from '@church-hub/song-formats'
-
 import { libraryRequest } from './libraryRequest'
-import { readShareSongs } from './readShareSongs'
 import { requireCloudIdentity } from './requireCloudIdentity'
 import { getShare, recordShareSync } from './shareStore'
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
+import { runSongFilesTask } from '../files/runSongFilesTask'
 
 const logger = createLogger('song-sources:share')
 
@@ -17,13 +16,13 @@ export interface PublishResult {
 }
 
 /**
- * Publishes one of the church's shares: builds the library from its songs, uploads
- * only the shards the bucket lacks (each named by its content, so an
- * unchanged shard is never sent again), then the manifest, from the one
- * last published. The service is the only writer; when the manifest
- * changed there meanwhile (another PC of the church), it is replaced from
- * the current one. Nothing is sent when no song changed, unless `force`
- * (the user changed what is shared: its name, listing or songs).
+ * Publishes one of the church's shares: a helper builds the library from its
+ * songs (planShare), then the shards the bucket lacks are uploaded, and the
+ * manifest last, from the one last published. The service is the only
+ * writer; when the manifest changed there meanwhile (another PC of the
+ * church), it is replaced from the current one. Nothing is sent when no song
+ * changed, unless `force` (the user changed what is shared: its name,
+ * listing or songs).
  */
 export async function publishShare(
   id: number,
@@ -33,35 +32,24 @@ export async function publishShare(
   if (!share) throw new Error('Nothing is shared')
   const identity = await requireCloudIdentity()
   try {
-    const { manifest, shards } = await buildLibrary(
-      {
-        sourceId: share.sourceId,
-        name: share.name,
-        categoryName: share.name,
-        listed: share.listed,
-        publisher: share.publisher,
-      },
-      readShareSongs(share),
-    )
-    if (
-      !force &&
-      share.manifestUrl &&
-      share.publishedChecksum === manifest.checksum
-    ) {
-      return { uploaded: 0, songCount: manifest.songCount }
-    }
+    const { songCount, upload } = await runSongFilesTask({
+      type: 'share',
+      id,
+      force,
+    })
+    if (!upload) return { uploaded: 0, songCount }
 
-    const sent = new Set(share.publishedShards)
-    const fresh = manifest.shards.filter((shard) => !sent.has(shard.path))
-    const queue = [...fresh]
+    const { manifest, shards } = upload
+    const queue = [...shards]
     await Promise.all(
       Array.from({ length: CONCURRENCY }, async () => {
         for (let shard = queue.shift(); shard; shard = queue.shift()) {
+          const [hash, bytes] = shard
           await libraryRequest(
             identity,
             'PUT',
-            `${share.sourceId}/shards/${shard.hash}`,
-            shards.get(shard.path),
+            `${share.sourceId}/shards/${hash}`,
+            bytes,
           )
         }
       }),
@@ -84,19 +72,21 @@ export async function publishShare(
       'GET',
       share.sourceId,
     )
-    recordShareSync(share.id, {
-      manifestUrl: body.manifestUrl,
-      checksum: manifest.checksum,
-      shards: manifest.shards.map((shard) => shard.path),
-      songCount: manifest.songCount,
-    })
-    logger.info(
-      `Shared "${share.name}": ${manifest.songCount} songs, ${fresh.length} shards uploaded`,
+    await saveInBackground(() =>
+      recordShareSync(share.id, {
+        manifestUrl: body.manifestUrl,
+        checksum: manifest.checksum,
+        shards: manifest.shards.map((shard) => shard.path),
+        songCount,
+      }),
     )
-    return { uploaded: fresh.length, songCount: manifest.songCount }
+    logger.info(
+      `Shared "${share.name}": ${songCount} songs, ${shards.length} shards uploaded`,
+    )
+    return { uploaded: shards.length, songCount }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    recordShareSync(share.id, { error: message })
+    await saveInBackground(() => recordShareSync(share.id, { error: message }))
     throw error
   }
 }

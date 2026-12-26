@@ -3,7 +3,7 @@ import { readHostFxSettings } from '../settings/readHostFxSettings'
 import { voiceIsolatorStatus } from '../voiceIsolator/voiceIsolatorStatus'
 
 /** The engine's buffer when none is chosen (1.3 ms at 48 kHz). */
-const DEFAULT_BUFFER_FRAMES = 64
+export const DEFAULT_BUFFER_FRAMES = 64
 
 export interface EngineSettings {
   /** '' = none: the slots wait for a device. */

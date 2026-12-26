@@ -4,6 +4,7 @@
 !app/bun.lock
 !app/bunfig.toml
 !app/tsconfig.json
+!app/patches
 !app/apps/landing
 !app/apps/client/src
 !app/apps/client/public

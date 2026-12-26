@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs'
 import { stat, unlink } from 'node:fs/promises'
+import type { drive_v3 } from 'googleapis'
 
 import { backupTempPath } from './backupTempPath'
 import {
@@ -15,6 +16,8 @@ import {
 } from './getDriveService'
 import { getStorageInfo } from './getStorageInfo'
 import type { BackupFile } from './listBackups'
+import { runBackupJob } from './progress/runBackupJob'
+import type { ReportBackupProgress } from './progress/types'
 import { pruneOldBackups } from './pruneOldBackups'
 import { createLogger } from '../../utils/logger'
 
@@ -37,18 +40,37 @@ export interface BackupUploadResult {
  * private Google Drive app-data folder, then prunes old backups. Streams the
  * file to Drive to avoid loading the whole database into memory.
  */
-export async function uploadBackup(): Promise<BackupUploadResult> {
+export async function uploadBackup({
+  scheduled = false,
+}: {
+  scheduled?: boolean
+} = {}): Promise<BackupUploadResult> {
   const drive = await getDriveService()
   if (!drive) {
     return { success: false, error: 'not_connected' }
   }
+  return runBackupJob<BackupUploadResult>(
+    {
+      kind: 'backup',
+      target: 'drive',
+      scheduled,
+      steps: { copying: 15, preparing: 10, checking: 5, uploading: 70 },
+    },
+    (report) => sendToDrive(drive, report),
+    () => ({ success: false, error: 'busy' }),
+  )
+}
 
+async function sendToDrive(
+  drive: drive_v3.Drive,
+  report: ReportBackupProgress,
+): Promise<BackupUploadResult> {
   const appVersion = process.env.APP_VERSION || 'dev'
   const fileName = buildBackupFileName(appVersion)
   const tempPath = backupTempPath('backup-upload', 'db')
 
   try {
-    await exportBackupCopy(tempPath, { keepSecrets: false })
+    await exportBackupCopy(tempPath, { keepSecrets: false }, report)
 
     const createdAtMs = Date.now()
     const sizeBytes = await stat(tempPath)
@@ -69,6 +91,7 @@ export async function uploadBackup(): Promise<BackupUploadResult> {
       return { success: false, error: 'insufficient_drive_space' }
     }
 
+    report('uploading', { done: 0, total: sizeBytes, inBytes: true })
     const res = await drive.files.create(
       {
         requestBody: {
@@ -85,7 +108,15 @@ export async function uploadBackup(): Promise<BackupUploadResult> {
         },
         fields: 'id, name',
       },
-      { rootUrl: DRIVE_ROOT_URL },
+      {
+        rootUrl: DRIVE_ROOT_URL,
+        onUploadProgress: ({ bytesRead }) =>
+          report('uploading', {
+            done: Math.min(bytesRead, sizeBytes),
+            total: sizeBytes,
+            inBytes: true,
+          }),
+      },
     )
 
     logger.info(

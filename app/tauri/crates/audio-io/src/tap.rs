@@ -38,6 +38,7 @@ pub struct TapReader {
     ring: rtrb::Consumer<f32>,
     pub channels: usize,
     state: Arc<TapState>,
+    read_frames: u64,
 }
 
 impl Tap {
@@ -65,6 +66,7 @@ impl Tap {
                 ring: reader,
                 channels: count,
                 state,
+                read_frames: 0,
             },
         )
     }
@@ -132,7 +134,14 @@ impl TapReader {
         out.extend_from_slice(a);
         out.extend_from_slice(b);
         chunk.commit_all();
+        self.read_frames += (available / width) as u64;
         available / width
+    }
+
+    /// The stream position of the next frame `read_into` gives, once the tap has its first. Lost frames count from when
+    /// they were lost, a little before the reader is there.
+    pub fn position(&self) -> Option<u64> {
+        Some(self.start_position()? + self.read_frames + self.dropped_frames())
     }
 
     /// Frames lost because the reader fell behind.

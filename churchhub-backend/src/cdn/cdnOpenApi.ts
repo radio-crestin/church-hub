@@ -26,4 +26,31 @@ export const cdnOpenApiPaths = {
       },
     },
   },
+  '/cdn/releases/{path}': {
+    get: {
+      summary: 'The app’s installers, updates, notes and song files (Church Hub’s own hub only)',
+      description:
+        'What Church Hub publishes, from the hub’s own copies of its GitHub releases. `latest.json`: the version offered to everyone, as the in-app updater reads it. `index.json`: the versions, newest first, with their files (name, size). `notes.json`: the versions’ release notes. `latest/<name>`, `v<version>/<name>` and `song-sources/<name>`: a fixed address, redirected (302) to the file it stands for now. `files/<sha256>/<name>`: the file, `public, max-age=31536000, immutable`, with ranges; the rest `public, max-age=0, s-maxage=5, must-revalidate`, the lists with an ETag. A version, or a day’s songs, appears only once all its files are stored and match their SHA-256. No request makes the hub fetch anything. Also at /api/cdn/releases/{path} on a prefixed base.',
+      parameters: [
+        {
+          name: 'path',
+          in: 'path',
+          required: true,
+          description: 'One of the addresses above (slashes kept).',
+          schema: { type: 'string' },
+        },
+        { name: 'Range', in: 'header', required: false, schema: { type: 'string' } },
+        { name: 'If-None-Match', in: 'header', required: false, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'The list or the file' },
+        '206': { description: 'The range asked for' },
+        '302': { description: 'Where the file is now' },
+        '304': { description: 'Unchanged since the ETag sent' },
+        '404': { description: 'Nothing published there, or a backend that keeps no releases' },
+        '416': { description: 'The range is past the end' },
+        '502': { description: 'The bucket failed' },
+      },
+    },
+  },
 }

@@ -68,11 +68,9 @@ test.describe('Mixing: AI agents over MCP', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -110,6 +108,7 @@ test.describe('Mixing: AI agents over MCP', () => {
         'osc_backup_files',
         'osc_diff_changes',
         'osc_list_sessions',
+        'osc_list_markers',
         'data_backup_create',
         'app_data_backup_restore',
       ]) {

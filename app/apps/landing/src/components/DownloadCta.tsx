@@ -1,11 +1,11 @@
-import { ChevronDown, Download, ExternalLink } from 'lucide-react'
+import { ChevronDown, Download } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 
 import { usePage } from './PageContext'
 import { installerVersion } from '../release/describeInstaller'
 import { installerHref } from '../release/installerHref'
+import { isOffered } from '../release/isOffered'
 import { PLATFORMS, type Platform } from '../release/pickDownloads'
-import { RELEASES_URL } from '../site'
 
 interface DownloadCtaProps {
   /** `inverse`: white on the blue download slab. */
@@ -14,7 +14,7 @@ interface DownloadCtaProps {
   children?: ReactNode
 }
 
-/** One installer of the menu: its system, version and size; the visitor's marked. */
+/** One installer of the menu: its system, version and size when known; the visitor's marked. */
 function DownloadMenuItem({ platform }: { platform: Platform }) {
   const { locale, strings, downloads } = usePage()
   const { download, systems } = strings
@@ -23,11 +23,11 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
     <a
       role="menuitem"
       tabIndex={-1}
-      href={installerHref(installer)}
+      href={installerHref(platform, installer)}
       className="download-menu-item"
       data-cta-menu-item={platform}
-      // A system the build's release lacks appears once GitHub has it.
-      hidden={!installer}
+      // A system the build's release lacks appears once a newer one has it.
+      hidden={!isOffered(platform, downloads)}
     >
       <span className="download-menu-name">
         {systems[platform].label}
@@ -45,7 +45,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
   )
 }
 
-/** Every installer of the release, and every release on GitHub. */
+/** Every installer of the release; every usual system while no version is known. */
 function DownloadMenu({ id }: { id: string }) {
   const { cta } = usePage().strings
   return (
@@ -60,17 +60,6 @@ function DownloadMenu({ id }: { id: string }) {
       {PLATFORMS.map((platform) => (
         <DownloadMenuItem key={platform} platform={platform} />
       ))}
-      <div role="separator" className="download-menu-separator" />
-      <a
-        role="menuitem"
-        tabIndex={-1}
-        href={RELEASES_URL}
-        className="download-menu-item download-menu-releases"
-        data-cta-menu-releases
-      >
-        {cta.allReleases}
-        <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-      </a>
     </div>
   )
 }

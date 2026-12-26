@@ -11,7 +11,9 @@ interface SelectListBoxProps<T extends SelectValue> {
   label?: string
   labelledBy?: string
   items: readonly SelectItem<T>[]
-  value: T | null | undefined
+  /** The values shown ticked: one, or several in a list that takes several. */
+  chosen: readonly (T | null | undefined)[]
+  isMultiple: boolean
   active: ActiveRow
   large: boolean
   createLabel?: string
@@ -36,7 +38,8 @@ export function SelectListBox<T extends SelectValue>({
   label,
   labelledBy,
   items,
-  value,
+  chosen,
+  isMultiple,
   active,
   large,
   createLabel,
@@ -58,6 +61,7 @@ export function SelectListBox<T extends SelectValue>({
     <div
       id={id}
       role="listbox"
+      aria-multiselectable={isMultiple || undefined}
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
       data-testid={testId ? `${testId}-dropdown` : undefined}
@@ -94,7 +98,7 @@ export function SelectListBox<T extends SelectValue>({
                 key={String(option.value)}
                 id={itemId(id, rowIndex)}
                 option={option}
-                isChosen={option.value === value}
+                isChosen={chosen.includes(option.value)}
                 isActive={rowIndex === active.index}
                 byKeyboard={active.byKeyboard}
                 large={large}

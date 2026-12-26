@@ -10,6 +10,7 @@ import { ScheduleList } from '~/features/schedules/components'
 import { warmProgramsPage } from '~/features/schedules/loaders/warmProgramPage'
 import { getScheduleById } from '~/features/schedules/service/schedules'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { useHasPermission } from '~/ui/PermissionGate'
@@ -103,14 +104,11 @@ function SchedulesPage() {
                       params: { scheduleId: 'new' },
                     })
                   }
-                  title={t('actions.create')}
                   aria-label={t('actions.create')}
                   className="gap-2"
                 >
                   <Plus size={16} strokeWidth={1.5} />
-                  <span className="hidden sm:inline">
-                    {t('actions.create')}
-                  </span>
+                  <span className={PHONE_BAR_LABEL}>{t('actions.create')}</span>
                 </Button>
                 {canLoad && (
                   <ActionMenu

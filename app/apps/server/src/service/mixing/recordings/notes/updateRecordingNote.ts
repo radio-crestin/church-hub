@@ -1,5 +1,6 @@
 import { checkNoteTrack } from './checkNoteTrack'
 import { cleanNoteText } from './cleanNoteText'
+import { updateMarkerNote } from './updateMarkerNote'
 import { MixingInputError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
 import { getRecording } from '../getRecording'
@@ -21,6 +22,11 @@ export function updateRecordingNote(
   const note = recording.notes.find((n) => n.id === noteId)
   if (!note) {
     throw new MixingInputError(`"${recording.name}" has no note ${noteId}.`)
+  }
+  if (note.marker) {
+    const text =
+      change.text === undefined ? undefined : cleanNoteText(change.text, true)
+    return updateMarkerNote(note, note.marker, { ...change, text })
   }
   if (change.track !== undefined) checkNoteTrack(recording, change.track)
   const updated: RecordingNote = {

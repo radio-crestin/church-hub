@@ -193,7 +193,7 @@ sharedScreens.on(['GET', 'HEAD'], '/shared-screens/:channel/media/:hash', async 
   }
   const key = await c.env.SIGNALING_KV.get(sharedScreenKeys.media(channel, hash))
   if (!key || !MEDIA_KEY_PATTERN.test(key)) return c.json({ error: 'No such file' }, 404)
-  return proxyBucketObject(c, key, SHARED_MEDIA_CACHE)
+  return proxyBucketObject(c, key, { cacheControl: SHARED_MEDIA_CACHE })
 })
 
 /**

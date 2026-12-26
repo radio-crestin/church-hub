@@ -2,6 +2,7 @@ import { type BrowserContext, expect, test } from '@playwright/test'
 
 import { PublicAppServer } from './helpers/public-app'
 import { waitForApp } from './helpers/web-app'
+import { PLATFORMS } from '../../landing/src/release/pickDownloads'
 
 /**
  * The landing page's demo (features/demo, docs/landing-demo.md): `/demo` is
@@ -119,6 +120,43 @@ test.describe
         JOINED_CHURCH['church-hub-church-bindings'],
       )
       expect(before.opfs).toEqual(['e2e-church-marker'])
+      await context.close()
+    })
+
+    test('while no version is offered, its Install window gives the newest stable one, never one withdrawn', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext()
+      const release = (version: string, prerelease: boolean) => ({
+        tag: `v${version}`,
+        prerelease,
+        publishedAt: '2026-03-12T10:00:00Z',
+        files: PLATFORMS.map((platform) => ({
+          name: `church-hub-${platform}-v-${version}.any`,
+          size: 60_000_000,
+        })),
+      })
+      await context.route(
+        'https://hub.radiocrestin.ro/cdn/releases/index.json',
+        (route) =>
+          route.fulfill({
+            json: {
+              latest: null,
+              releases: [release('9.9.2', true), release('9.9.1', false)],
+            },
+          }),
+      )
+      const page = await context.newPage()
+      await page.goto(`${publicApp.url}/demo?lang=en`)
+      await waitForApp(page)
+      await page.getByTestId('install-app').click()
+      await expect(page.getByTestId('install-native-download')).toHaveAttribute(
+        'href',
+        /^https:\/\/hub\.radiocrestin\.ro\/cdn\/releases\/v9\.9\.1\//,
+      )
+      await expect(page.getByTestId('install-native-meta')).toHaveText(
+        /^Version 9\.9\.1 · 60 MB/,
+      )
       await context.close()
     })
   })

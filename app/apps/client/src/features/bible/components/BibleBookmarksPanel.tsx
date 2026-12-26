@@ -189,7 +189,7 @@ function SortableBookmarkItem({
           onRemove()
         }}
         className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg transition-colors"
-        title={t('bookmarks.remove')}
+        aria-label={t('bookmarks.remove')}
       >
         <XIcon size={14} strokeWidth={1.75} />
       </button>
@@ -276,6 +276,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
           <button
             type="button"
             onClick={handleSave}
+            aria-label={t('common:buttons.save')}
             className="p-1 text-fg-label hover:text-fg"
           >
             <Check size={14} strokeWidth={1.75} />
@@ -283,6 +284,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
           <button
             type="button"
             onClick={() => setIsEditing(false)}
+            aria-label={t('common:buttons.cancel')}
             className="p-1 text-fg-hint hover:text-fg-label"
           >
             <XIcon size={14} strokeWidth={1.75} />
@@ -305,7 +307,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
             type="button"
             onClick={handleStartEdit}
             className="flex-shrink-0 p-1 text-fg-hint hover:text-fg transition-colors"
-            title={t('bookmarks.editNote')}
+            aria-label={t('bookmarks.editNote')}
           >
             <Pencil size={12} strokeWidth={2} />
           </button>
@@ -316,7 +318,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
               onRemove()
             }}
             className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg hover:bg-danger-tint transition-colors"
-            title={t('bookmarks.deleteNote')}
+            aria-label={t('bookmarks.deleteNote')}
           >
             <XIcon size={14} strokeWidth={1.75} />
           </button>
@@ -677,6 +679,7 @@ export function BibleBookmarksPanel({
                   type="button"
                   onClick={handleAddNote}
                   disabled={!newNoteContent.trim()}
+                  aria-label={t('common:buttons.save')}
                   className="p-1.5 text-fg-label hover:text-fg disabled:opacity-50"
                 >
                   <Check size={14} strokeWidth={1.75} />
@@ -687,6 +690,7 @@ export function BibleBookmarksPanel({
                     setIsAddingNote(false)
                     setNewNoteContent('')
                   }}
+                  aria-label={t('common:buttons.cancel')}
                   className="p-1.5 text-fg-hint hover:text-fg-label"
                 >
                   <XIcon size={14} strokeWidth={1.75} />

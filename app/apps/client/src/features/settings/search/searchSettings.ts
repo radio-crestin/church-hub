@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
-import type { SettingsNavGroupDef } from '../registry'
+import type { SearchableSetting, SettingsNavGroupDef } from '../registry'
 
 export interface SettingsSearchResult {
   /** The setting's label, or the page's when the page itself matched. */
@@ -17,7 +17,7 @@ export interface SettingsSearchResult {
  * Finds the pages and settings whose labels contain every word of `query`,
  * ignoring case and diacritics. A label matches in the app's language or in
  * English (`tEnglish`), as many type "debug" or "backup" whatever the language;
- * a page is also found by its `searchWordsKey`.
+ * a page or a setting is also found by its `searchWordsKey`.
  * Pages come before their settings, and an item's subpages follow it.
  */
 export function searchSettings(
@@ -43,16 +43,18 @@ export function searchSettings(
     pageKey: string,
     path: string,
     to: string,
-    settings: string[] = [],
+    settings: SearchableSetting[] = [],
     searchWordsKey?: string,
   ) => {
     const pageLabel = t(pageKey)
     if (matches(pageKey, searchWordsKey))
       results.push({ label: pageLabel, path, to })
     const seen = new Set([pageLabel])
-    for (const key of settings) {
-      const label = t(key)
-      if (seen.has(label) || !matches(key)) continue
+    for (const setting of settings) {
+      const { labelKey, searchWordsKey: wordsKey } =
+        typeof setting === 'string' ? { labelKey: setting } : setting
+      const label = t(labelKey)
+      if (seen.has(label) || !matches(labelKey, wordsKey)) continue
       seen.add(label)
       results.push({ label, path, to, setting: label })
     }

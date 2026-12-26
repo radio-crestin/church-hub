@@ -8,8 +8,8 @@ import { sharedSongLink } from '~/features/public-app/service/sharedSong'
 import { joinPathSlug } from '~/features/public-app/utils/joinPathSlug'
 import { parseScreenLinkUrl } from '~/features/screen-links/service/screenLinkUrl'
 import { parseWatchUrl } from '~/features/shared-screens/viewer/parseWatchUrl'
+import { churchHubBackendUrl } from './churchHubBackendUrl'
 import { hubUrlOf } from './hubUrlOf'
-import { trustedBackendUrl } from './trustedBackendUrl'
 
 /**
  * Routes a hub link never opens as the app's page: the web app's own
@@ -24,6 +24,9 @@ const NOT_FROM_HUB_LINKS = new Set([
   'song',
   'watch',
   'signal',
+  'live',
+  'embed',
+  'videos',
 ])
 
 /**
@@ -36,7 +39,7 @@ function sharedSongAddress({ pathname, searchParams }: URL): string | null {
   const link = sharedSongLink(pathname)
   if (!link) return null
   const service =
-    trustedBackendUrl(searchParams.get('s')) ??
+    churchHubBackendUrl(searchParams.get('s')) ??
     (link.slug ? CURRENT_BACKEND_URL : DEFAULT_SYNC_SERVICE_URL)
   return `/song/${link.linkId}?${new URLSearchParams({ s: service })}`
 }

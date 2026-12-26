@@ -46,6 +46,17 @@ const opKind = (method: string, query: string): S3OpKind => {
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
+  /**
+   * The CORS rules of the buckets that have some (`PUT /<bucket>?cors`, the
+   * XML), an empty text for one that lets no page in; any other bucket lets
+   * every page read it.
+   */
+  readonly corsRules = new Map<string, string>()
+  /**
+   * Anyone may list the files under this prefix, asking with it, as MinIO's
+   * "public folder" lets them; '' the whole bucket, null nothing.
+   */
+  listsPublicly: string | null = null
   /** Each object's Cache-Control, as its PUT sent it. */
   readonly cacheControl = new Map<string, string>()
   /** Each object's Content-Type and Content-Disposition, as its PUT sent them. */
@@ -67,6 +78,8 @@ export class FakeS3 {
   readonly redirects = new Map<string, string>()
   /** Paths never answered, like a stalled server. */
   readonly stalled = new Set<string>()
+  /** Paths whose next request finds its connection closed, as a server closes one left idle. */
+  readonly closedOnce = new Set<string>()
   /**
    * GETs of the paths it matches wait until release(): a download a spec
    * holds back while it looks at the app meanwhile.
@@ -184,6 +197,39 @@ export class FakeS3 {
     )
   }
 
+  /** Reads or replaces a bucket's CORS rules, given back with ids, as S3 does. */
+  private handleCorsRules(
+    req: IncomingMessage,
+    res: ServerResponse,
+    bucket: string,
+  ): void {
+    if (req.method === 'GET') {
+      const rules = this.corsRules.get(bucket)
+      if (!rules) {
+        res
+          .writeHead(404)
+          .end('<Error><Code>NoSuchCORSConfiguration</Code></Error>')
+        return
+      }
+      let id = 0
+      res
+        .writeHead(200, { 'Content-Type': 'application/xml' })
+        .end(rules.replace(/<CORSRule>/g, () => `<CORSRule><ID>r${id++}</ID>`))
+      return
+    }
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      this.corsRules.set(
+        bucket,
+        Buffer.concat(chunks)
+          .toString()
+          .replace(/<ID>.*?<\/ID>/g, ''),
+      )
+      res.writeHead(200).end()
+    })
+  }
+
   private handle(req: IncomingMessage, res: ServerResponse): void {
     const [rawPath, query = ''] = (req.url ?? '/').split('?')
     const path = decodeURIComponent(rawPath)
@@ -206,7 +252,18 @@ export class FakeS3 {
     })
     // A public bucket's CORS rule: the public app reads it from its origin,
     // and uploads to it with a presigned PUT.
-    res.setHeader('Access-Control-Allow-Origin', '*')
+    const bucket = path.split('/')[1]
+    if (/(^|&)cors(=|&|$)/.test(query)) {
+      this.handleCorsRules(req, res, bucket)
+      return
+    }
+    const rules = this.corsRules.get(bucket)
+    if (
+      rules === undefined ||
+      rules.includes(`<AllowedOrigin>${req.headers.origin}</AllowedOrigin>`)
+    ) {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*')
+    }
     if (req.method === 'OPTIONS') {
       res
         .writeHead(204, {
@@ -216,6 +273,25 @@ export class FakeS3 {
           'Access-Control-Max-Age': '600',
         })
         .end()
+      return
+    }
+    const isBucketRoot = path.split('/').filter(Boolean).length === 1
+    if (req.method === 'GET' && isBucketRoot && !req.headers.authorization) {
+      const prefix = new URLSearchParams(query).get('prefix') ?? ''
+      const isAllowed =
+        this.listsPublicly !== null && prefix.startsWith(this.listsPublicly)
+      const keys = [...this.objects.keys()]
+        .filter((key) => key.startsWith(`/${bucket}/${prefix}`))
+        .map((key) => `<Key>${key.slice(bucket.length + 2)}</Key>`)
+      res
+        .writeHead(isAllowed ? 200 : 403, {
+          'Content-Type': 'application/xml',
+        })
+        .end(
+          isAllowed
+            ? `<ListBucketResult>${keys.join('')}</ListBucketResult>`
+            : '<Error><Code>AccessDenied</Code></Error>',
+        )
       return
     }
     if (req.method === 'GET' && /(^|&)list-type=/.test(query)) {
@@ -286,7 +362,15 @@ export class FakeS3 {
             return
           }
           this.objects.set(path, source)
-          this.contentType.set(path, this.contentType.get(from) ?? '')
+          // S3 keeps the object's headers on its copy.
+          for (const header of [
+            this.contentType,
+            this.cacheControl,
+            this.contentDisposition,
+          ]) {
+            const value = header.get(from)
+            if (value !== undefined) header.set(path, value)
+          }
           res.writeHead(200).end('<CopyObjectResult/>')
           return
         }
@@ -317,6 +401,10 @@ export class FakeS3 {
       return
     }
     if (this.stalled.has(path)) return
+    if (this.closedOnce.delete(path)) {
+      req.socket.destroy()
+      return
+    }
     const status = this.statuses.get(path)
     if (status) {
       res.writeHead(status).end()

@@ -10,6 +10,7 @@ import type {
   StartRecordingInput,
   StartRecordingResult,
 } from './startRecordingTypes'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { audioRequest } from '../../audio/audioSidecarClient'
 import { inConsoleTurn } from '../../changes/consoleTurn'
 import { MixingConflictError } from '../../console/mixingErrors'
@@ -124,7 +125,7 @@ export async function planAndRecord(
         writer,
       })
     }
-    upsertRecording(recording)
+    await saveInBackground(() => upsertRecording(recording))
     return { recording, notes: plan.notes }
   })
   if ('needsRouting' in routed) return routed
@@ -160,12 +161,6 @@ export async function planAndRecord(
     framesAt: startedAt,
     droppedFrames: 0,
   })
-  upsertRecording({
-    ...recording,
-    sampleRate: started.sampleRate,
-    startedAt: new Date(startedAt).toISOString(),
-    updatedAt: new Date(startedAt).toISOString(),
-  })
   // Not awaited: reading a whole X32 takes seconds; the capture listens from now and files the scene at 0 ms.
   beginTimeline(id, (epochMs) => recordingPositionAt(id, epochMs)).catch(
     (error) =>
@@ -173,6 +168,15 @@ export async function planAndRecord(
         id,
         error: String(error),
       }),
+  )
+  await saveInBackground(() =>
+    upsertRecording({
+      // Read again: it may be paused since.
+      ...getRecording(id),
+      sampleRate: started.sampleRate,
+      startedAt: new Date(startedAt).toISOString(),
+      updatedAt: new Date(startedAt).toISOString(),
+    }),
   )
   mixingLogger.info('Recording started', {
     id,

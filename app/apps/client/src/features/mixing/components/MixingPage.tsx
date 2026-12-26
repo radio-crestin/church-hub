@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -7,14 +8,18 @@ import {
   type WorkspaceLayout,
   type WorkspacePanel,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
 import { useSidebarShown } from '~/ui/sidebar/use-sidebar-shown'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
+import { ChangesActions } from './changes/ChangesActions'
 import { ChangesPane } from './changes/ChangesPane'
 import { DetailPane } from './detail/DetailPane'
+import { StripMemoryButton } from './detail/StripMemoryButton'
+import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
@@ -22,6 +27,7 @@ import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { InfoLine } from './workspace/InfoLine'
+import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
@@ -33,6 +39,7 @@ import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
+import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { RecordingsView } from '../recordings/components/RecordingsView'
@@ -151,12 +158,27 @@ function MixingWorkspace({
     workspaceRef,
   } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
+  const isPhone = useIsPhone()
+  const { part } = useSearch({ from: '/mixing/' })
+  // An open section of Setup or Routing & FX is a page inside this one: on a
+  // phone the top bar is its own, with the way back.
+  const sectionHasHeader =
+    tab === 'view' &&
+    ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
-  // The control bar's place for the view's own tools (ControlBarPortal)
+  // The control bar's places for the view's own controls (ControlBarPortal)
+  const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
   const [barTools, setBarTools] = useState<HTMLElement | null>(null)
+  const barSlots = useMemo(
+    () => ({ tabs: barTabs, tools: barTools }),
+    [barTabs, barTools],
+  )
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
+  // With Changes hidden too: undo needs what was moved on the console itself.
+  useTimelineWatch()
+  const selectedName = selected ? targetLabel(selected, mix, t) : ''
   const openSetup = (next: SetupSection = 'devices') =>
     onNavigate('settings', { section: next })
   const onView = useCallback(
@@ -198,19 +220,22 @@ function MixingWorkspace({
     id: MixingPane,
     title: string,
     body: ReactNode,
-    defaultSize?: string,
+    {
+      actions,
+      defaultSize,
+    }: { actions?: ReactNode; defaultSize?: string } = {},
   ): WorkspacePanel => ({
     id,
     title,
     defaultSize,
-    // Wide, a pane shows when it is open in this view; on a phone every
-    // pane is a tab.
-    available: !isWide || open[id],
+    available: open[id],
     render: () => (
       <WorkspacePane
         pane={id}
         title={title}
+        // On a phone the tabs leave it, and the bar hides it.
         onClose={isWide ? () => toggle(id, false) : undefined}
+        actions={actions}
       >
         {body}
       </WorkspacePane>
@@ -270,18 +295,40 @@ function MixingWorkspace({
     pane(
       'detail',
       selected
-        ? t('panes.detailOf', { name: targetLabel(selected, mix, t) })
+        ? t('panes.detailOf', { name: selectedName })
         : t('panes.detail'),
       <DetailPane target={selected} disabled={!isConnected || !canControl} />,
-      DETAIL_HEIGHT,
+      {
+        actions: selected && selectedKey && (
+          <>
+            <StripNotesButton stripKey={selectedKey} name={selectedName} />
+            <StripMemoryButton name={selectedName} />
+          </>
+        ),
+        defaultSize: DETAIL_HEIGHT,
+      },
     ),
-    pane('changes', t('panes.changes'), <ChangesPane />),
+    pane('changes', t('panes.changes'), <ChangesPane />, {
+      actions: <ChangesActions />,
+    }),
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
   return (
-    <ControlBarSlotContext.Provider value={barTools}>
+    <ControlBarSlotContext.Provider value={barSlots}>
       <Page testId="mixing-page">
-        <h1 className="sr-only">{t('title')}</h1>
+        {!isPhone ? (
+          <h1 className="sr-only">{t('title')}</h1>
+        ) : (
+          !sectionHasHeader && (
+            <MixingPhoneHeader
+              view={view}
+              layout={layout}
+              onTogglePane={toggle}
+              onAddMixer={() => openSetup()}
+              history={history}
+            />
+          )
+        )}
         <ControlBar
           view={view}
           onView={onView}
@@ -291,6 +338,7 @@ function MixingWorkspace({
           history={history}
           isWide={isWide}
           showViews={showViews}
+          tabsRef={setBarTabs}
           toolsRef={setBarTools}
         />
         <MapBar isConnected={isConnected} canControl={canControl} />

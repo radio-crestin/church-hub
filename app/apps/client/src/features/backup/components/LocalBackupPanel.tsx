@@ -18,6 +18,7 @@ import { isTauri } from '~/utils/isTauri'
 import { pickPath } from '~/utils/pickPath'
 import { BACKUP_CHECK_FAILED } from '../backupCheckFailed'
 import { useLocalBackup } from '../hooks/useLocalBackup'
+import { useUnlessTold } from '../progress'
 import type { LocalBackupFile } from '../service'
 
 function formatBytes(bytes: number): string {
@@ -56,6 +57,7 @@ export function LocalBackupPanel({
 }: LocalBackupPanelProps) {
   const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
+  const unlessTold = useUnlessTold()
   const hasPath = !!localBackupPath
   // A folder the operator is looking inside to restore from. Separate from the
   // configured path on purpose: restoring last month's copy off a stick should
@@ -113,14 +115,18 @@ export function LocalBackupPanel({
 
   const handleBackupNow = useCallback(async () => {
     const result = await local.backupNow()
-    if (result.success) {
-      showToast(t('sections.backup.local.toast.success'), 'success')
-    } else if (result.error === BACKUP_CHECK_FAILED) {
-      showToast(t('sections.backup.toast.checkFailed'), 'error')
-    } else {
-      showToast(t('sections.backup.local.toast.failed'), 'error')
-    }
-  }, [local, showToast, t])
+    if (result.success) return
+    await unlessTold('backup', 'local', () =>
+      showToast(
+        t(
+          result.error === BACKUP_CHECK_FAILED
+            ? 'sections.backup.toast.checkFailed'
+            : 'sections.backup.local.toast.failed',
+        ),
+        'error',
+      ),
+    )
+  }, [local, unlessTold, showToast, t])
 
   /**
    * Picks a folder to restore *from*. Unlike `handleChooseFolder` this never
@@ -140,6 +146,8 @@ export function LocalBackupPanel({
 
   const handleRestoreConfirm = useCallback(async () => {
     if (!pendingRestore) return
+    // The notifications show how it goes, on this page or another.
+    setPendingRestore(null)
     // Sends the absolute path when browsing another folder, and the bare file
     // name when it came from the configured one — the server resolves the latter
     // inside that folder and refuses anything that tries to leave it.
@@ -148,22 +156,15 @@ export function LocalBackupPanel({
         ? { path: pendingRestore.path }
         : { fileName: pendingRestore.name },
     )
-    setPendingRestore(null)
-
-    if (!result.success) {
-      showToast(t('sections.backup.local.toast.restoreFailed'), 'error')
+    if (result.success) {
+      // Every cached query now describes the old database — start clean.
+      window.location.reload()
       return
     }
-    if (result.requiresRestart) {
-      // The file was swapped but the database could not be reopened in place;
-      // reloading the page would not reconnect it, so say what actually helps.
-      showToast(t('sections.backup.local.toast.restoreNeedsRestart'), 'error')
-      return
-    }
-    showToast(t('sections.backup.local.toast.restoreSuccess'), 'success')
-    // Every cached query now describes the old database — start clean.
-    setTimeout(() => window.location.reload(), 1000)
-  }, [pendingRestore, browseDir, local, showToast, t])
+    await unlessTold('restore', 'local', () =>
+      showToast(t('sections.backup.local.toast.restoreFailed'), 'error'),
+    )
+  }, [pendingRestore, browseDir, local, unlessTold, showToast, t])
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!pendingDelete) return
@@ -205,7 +206,7 @@ export function LocalBackupPanel({
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <code
                   className="min-w-0 flex-1 truncate rounded-[10px] bg-field px-3 py-2 text-xs text-fg-body"
-                  title={localBackupPath ?? undefined}
+                  data-tooltip={localBackupPath ?? undefined}
                   data-testid="local-backup-path"
                 >
                   {isLoading ? (
@@ -266,7 +267,7 @@ export function LocalBackupPanel({
             <button
               type="button"
               onClick={handleBackupNow}
-              disabled={!hasPath || local.isBackingUp}
+              disabled={!hasPath || local.isBusy || local.isBackingUp}
               data-testid="local-backup-now"
               className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
             >
@@ -334,7 +335,9 @@ export function LocalBackupPanel({
                 <button
                   type="button"
                   onClick={() => setBrowseDir(null)}
-                  title={t('sections.backup.local.restoreFrom.stopBrowsing')}
+                  aria-label={t(
+                    'sections.backup.local.restoreFrom.stopBrowsing',
+                  )}
                   className="shrink-0 rounded-md p-1 text-fg-label hover:bg-hover hover:text-fg"
                 >
                   <X strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -349,7 +352,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={() => local.refetch()}
                 disabled={!(hasPath || browseDir) || local.isFetching}
-                title={t('sections.backup.list.refresh')}
+                aria-label={t('sections.backup.list.refresh')}
                 className="rounded-lg p-1.5 text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
               >
                 <RefreshCw
@@ -395,7 +398,10 @@ export function LocalBackupPanel({
                         <button
                           type="button"
                           onClick={() => setPendingRestore(file)}
-                          title={t('sections.backup.local.restoreFrom.restore')}
+                          disabled={local.isBusy}
+                          aria-label={t(
+                            'sections.backup.local.restoreFrom.restore',
+                          )}
                           data-testid="local-backup-restore"
                           className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                         >
@@ -407,7 +413,7 @@ export function LocalBackupPanel({
                           <button
                             type="button"
                             onClick={() => setPendingDelete(file)}
-                            title={t('sections.backup.list.delete')}
+                            aria-label={t('sections.backup.list.delete')}
                             className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-danger"
                           >
                             <Trash2 strokeWidth={1.5} className="h-4 w-4" />
@@ -476,7 +482,7 @@ export function LocalBackupPanel({
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
             className="absolute inset-0 bg-black/50"
-            onClick={() => !local.isRestoring && setPendingRestore(null)}
+            onClick={() => setPendingRestore(null)}
             onKeyDown={(e) => e.key === 'Escape' && setPendingRestore(null)}
           />
           <div className="relative mx-4 w-full max-w-md rounded-xl border border-line bg-panel shadow-popover p-5">
@@ -509,7 +515,6 @@ export function LocalBackupPanel({
               <button
                 type="button"
                 onClick={() => setPendingRestore(null)}
-                disabled={local.isRestoring}
                 className="h-8 touch:h-11 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.local.restoreModal.cancel')}
@@ -517,16 +522,10 @@ export function LocalBackupPanel({
               <button
                 type="button"
                 onClick={handleRestoreConfirm}
-                disabled={local.isRestoring}
                 data-testid="local-backup-restore-confirm"
                 className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
-                {local.isRestoring && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                {local.isRestoring
-                  ? t('sections.backup.local.restoreModal.restoring')
-                  : t('sections.backup.local.restoreModal.confirm')}
+                {t('sections.backup.local.restoreModal.confirm')}
               </button>
             </div>
           </div>

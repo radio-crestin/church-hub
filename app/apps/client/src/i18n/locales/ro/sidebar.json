@@ -8,6 +8,7 @@
     "bible": "Biblia",
     "present": "Proiecție",
     "livestream": "Transmisiune live",
+    "videos": "Videouri",
     "music": "Muzică",
     "songKey": "Gamele cântărilor",
     "mixing": "Mixer",
@@ -15,7 +16,8 @@
     "kiosk": "Kiosk",
     "settings": "Setări",
     "admin": "Administrare",
-    "chat": "Mesaje"
+    "chat": "Mesaje",
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Restrânge",
@@ -68,6 +70,7 @@
     "customize": "Personalizează bara laterală"
   },
   "libraryLoading": {
+    "stuck": "Se așteaptă internetul…",
     "church": "Se sincronizează biblioteca bisericii…",
     "songs": "Se încarcă cântările…",
     "bible": "Se descarcă Biblia…"

@@ -1,7 +1,6 @@
 export * from './ClockOverlay'
 export * from './ContentTypeButton'
 export * from './ControlRoom'
-export * from './LiveBadge'
 export * from './LivePreview'
 export * from './MobileLiveStrip'
 export * from './monitor-identify'

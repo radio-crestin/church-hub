@@ -72,7 +72,7 @@ test('Settings › Users: an administrator’s QR code asks first; another role�
     page
       .getByTestId('user-card')
       .filter({ hasText: name })
-      .getByTitle('Show QR code')
+      .getByRole('button', { name: 'Show QR code' })
   const qrCode = page.getByTestId('user-qr-private')
 
   await test.step('another role: the code at once', async () => {
@@ -150,23 +150,11 @@ test('Join with a link: “Create link” for an administrator asks first', asyn
   // The computer on Church Hub Cloud, with Access from anywhere on: only
   // the links it hands out matter here, so the cloud answers are the test's.
   const minted: number[] = []
-  await page.route('**/api/sync/status', async (route) => {
-    const response = await route.fetch()
-    const body = await response.json()
-    body.data = {
-      ...body.data,
-      transport: 'cloud',
-      cloud: {
-        churchId: 'e2e-church',
-        serviceUrl: 'https://sync.invalid',
-        seq: 0,
-        ownerEmail: null,
-        serverConflict: null,
-        profile: null,
-      },
-    }
-    await route.fulfill({ response, json: body })
-  })
+  await page.route('**/api/sync/cloud/connection', (route) =>
+    route.fulfill({
+      json: { data: { connected: true, signedIn: false, canConnect: true } },
+    }),
+  )
   await page.route('**/api/remote-access', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
     const response = await route.fetch()

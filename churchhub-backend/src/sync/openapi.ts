@@ -11,16 +11,20 @@ import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
 import { chatOpenApiPaths, chatSchemas } from '../chat/chatOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
+import { churchVideosOpenApiPaths } from '../churchVideos/churchVideosOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
+import { feedbackOpenApiPaths } from '../feedback/feedbackOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
 import { signInOpenApiPaths } from '../accounts/signInOpenApi'
 import { accountOpenApiPaths } from './account/accountOpenApi'
 import { appleOpenApiPaths } from './apple/appleOpenApi'
 import { deviceAccountSchema } from './deviceAccount'
 import { sharedScreenMediaOpenApiPaths } from '../sharedScreens/sharedScreenMediaOpenApi'
+import { biblesOpenApiPaths } from './bibles/biblesOpenApi'
 import { mediaOpenApiPaths } from './media/mediaOpenApi'
 import { memberOpenApiPaths } from './members/memberOpenApi'
 import { installationHeaders, ownerOpenApiPaths } from './owner/ownerOpenApi'
+import { readOpenApiPaths } from './read/readOpenApi'
 import { ENTITY_TYPES } from './types'
 
 const error = (description: string) => ({
@@ -40,14 +44,14 @@ const churchId = {
 const location = {
   type: 'object',
   properties: {
-    pathSecret: { type: 'string', description: '256-bit secret, base64url' },
+    pathSecret: { type: 'string', description: 'For the church PC only: 256-bit secret, base64url' },
     readUrl: {
       type: 'string',
       description:
-        'Public base URL of churches/<churchId>-<pathSecret>; readers GET <readUrl>/head.json, then the snapshot and segments it lists.',
+        'Where this caller reads the church: GET <readUrl>/head.json, then the snapshot and segments it lists. The church PC’s: the bucket’s churches/<churchId>-<pathSecret>. Any other device’s: its own address on this service (/sync/read/…), cut to its user’s rights, which stops with the device.',
     },
   },
-  required: ['pathSecret', 'readUrl'],
+  required: ['readUrl'],
 }
 
 /** The church as a device sees it: its name and its address on the web app. */
@@ -84,7 +88,7 @@ export const syncOpenApi = {
     title: 'Church Hub cloud sync',
     version: '1.0.0',
     description:
-      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. Reads never call this service: clients GET the public, unlisted bucket path directly. Request bodies may be sent with Content-Encoding: gzip (every /sync answer carries Accept-Encoding: gzip, RFC 7694); they are decompressed as they arrive and capped on their decompressed size (8 MB, or the route’s own: 32 MB for a library manifest, 16 MB for a submission): 413 too_large past it, 415 unsupported_encoding for another encoding.',
+      'The one writer of every church’s synced library (docs/design/cloud-sync-and-shared-library.md §3-5). Every write is authenticated by a device token, authorized against the user’s permissions and versioned, then published to an S3-compatible bucket as one segment. The church PC reads the public, unlisted bucket path directly; every other device reads here, at an address of its own (/sync/read/…), what its user may. Request bodies may be sent with Content-Encoding: gzip (every /sync answer carries Accept-Encoding: gzip, RFC 7694); they are decompressed as they arrive and capped on their decompressed size (8 MB, or the route’s own: 32 MB for a library manifest, 16 MB for a submission): 413 too_large past it, 415 unsupported_encoding for another encoding.',
   },
   components: {
     securitySchemes: {
@@ -347,6 +351,40 @@ export const syncOpenApi = {
             schema: { type: 'string' },
           },
         ],
+        responses: {
+          '200': {
+            description: 'The church, the device and its user',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    churchId: { type: 'string' },
+                    readUrl: { type: 'string', description: 'Where the church is read now' },
+                    deviceId: { type: 'string' },
+                    userId: { type: ['string', 'null'] },
+                    isServer: { type: 'boolean' },
+                    isAdmin: { type: 'boolean' },
+                    expiresAt: { type: ['integer', 'null'] },
+                    church: churchOfDevice,
+                    pc: pcRoom,
+                    account: deviceAccountSchema,
+                  },
+                },
+              },
+            },
+          },
+          '401': unauthorized,
+          '429': error('Too many requests from this address (code rate_limited)'),
+        },
+      },
+    },
+    '/sync/device': {
+      get: {
+        summary: 'The device behind a token, by the token alone',
+        description:
+          'What GET /sync/churches/by-slug/{slug}/device answers, for a device that knows only its token: a phone that joined before the app kept its church (v0.1.118). A device made before the service kept which church its token is of is found once its church’s PC said its room again (PUT /sync/churches/{churchId}/pc-room, once a start); until then it is refused like a bad token (401). Rate limited per IP like the public pages (429).',
+        security: [{ deviceToken: [] }],
         responses: {
           '200': {
             description: 'The church, the device and its user',
@@ -760,6 +798,7 @@ export const syncOpenApi = {
     },
     ...sharedScreenMediaOpenApiPaths,
     ...mediaOpenApiPaths,
+    ...biblesOpenApiPaths,
     ...ownerOpenApiPaths,
     ...appleOpenApiPaths,
     ...signInOpenApiPaths,
@@ -768,11 +807,14 @@ export const syncOpenApi = {
     ...songLinksOpenApiPaths,
     ...churchProfileOpenApiPaths,
     ...memberOpenApiPaths,
+    ...feedbackOpenApiPaths,
     ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     ...liveOpenApiPaths,
     ...chatOpenApiPaths,
     ...screenLinksOpenApiPaths,
+    ...churchVideosOpenApiPaths,
+    ...readOpenApiPaths,
     '/sync/openapi.json': {
       get: {
         summary: 'This document',
