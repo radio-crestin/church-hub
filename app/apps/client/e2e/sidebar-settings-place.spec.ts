@@ -56,7 +56,7 @@ test.describe('Settings’ place in the sidebar', () => {
   }) => {
     await page.goto('/songs')
     await expectBelowMixingOpenOrClosed(page)
-    await expect(settingsOf(page)).toHaveText('Settings')
+    await expect(settingsOf(page)).toHaveAccessibleName('Settings')
     await expect(settingsOf(page).locator('svg')).toBeVisible()
     await settingsOf(page).click()
     await expect(page).toHaveURL(/\/settings\//)
@@ -107,12 +107,12 @@ test.describe('Settings’ place in the sidebar', () => {
         }),
       )
       await page.goto('/bible')
-      const library = page
+      const resources = page
         .getByTestId('main-sidebar')
-        .getByRole('region', { name: 'Library' })
+        .getByRole('region', { name: 'Resources' })
         .locator('a')
       const order = () =>
-        library.evaluateAll((links) =>
+        resources.evaluateAll((links) =>
           links.map((el) => el.getAttribute('data-testid')!.slice(13)),
         )
       await expect

@@ -1,4 +1,9 @@
-import { createRootRoute, Outlet, useNavigate } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  Outlet,
+  retainSearchParams,
+  useNavigate,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
@@ -59,6 +64,11 @@ import '~/i18n/config'
 
 export const Route = createRootRoute({
   component: RootComponent,
+  // A page in a window of its own stays without the sidebar wherever it goes
+  // (Settings opens its last section at once).
+  search: {
+    middlewares: [retainSearchParams<Record<string, unknown>>(['standalone'])],
+  },
 })
 
 const isDev = import.meta.env.DEV

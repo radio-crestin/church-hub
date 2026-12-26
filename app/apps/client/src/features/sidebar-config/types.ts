@@ -149,6 +149,8 @@ export type SidebarMenuItem = BuiltInMenuItem | CustomPageMenuItem
 export interface SidebarConfiguration {
   version: 1 | 2
   items: SidebarMenuItem[]
+  /** The rows with no item of their own (Settings, Mixing's views) that always open in a new window. */
+  alwaysInWindow?: string[]
 }
 
 /**

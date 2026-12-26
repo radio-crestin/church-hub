@@ -35,10 +35,8 @@ import {
   usePageUnreadCounts,
   useSidebarConfig,
 } from '../../features/sidebar-config'
-import type {
-  CustomPageMenuItem,
-  NativeWindowSettings,
-} from '../../features/sidebar-config/types'
+import type { CustomPageMenuItem } from '../../features/sidebar-config/types'
+import { nativeWindowOf } from '../../features/sidebar-config/utils/nativeWindowOf'
 import { groupSidebarItems } from '../../features/sidebar-config/utils/sidebarGroups'
 import { LibraryLoadingIndicator } from '../../features/sync'
 import { usePermissions } from '../../provider/permissions-provider'
@@ -78,15 +76,6 @@ export function Sidebar({
     ...usePageUnreadCounts(),
     chat: useChatUnreadBadge(),
   }
-
-  // Get native window settings and icon name for an item
-  const getItemNativeWindowSettings = useCallback(
-    (itemId: string): NativeWindowSettings | undefined => {
-      const item = config?.items.find((i) => i.id === itemId)
-      return item?.settings?.nativeWindow
-    },
-    [config],
-  )
 
   const getItemIconName = useCallback(
     (itemId: string): string | undefined => {
@@ -258,9 +247,7 @@ export function Sidebar({
                           label: item.label,
                           to: item.to,
                           group: item.group,
-                          nativeWindowSettings: getItemNativeWindowSettings(
-                            item.id,
-                          ),
+                          nativeWindowSettings: nativeWindowOf(config, item.id),
                           iconName: getItemIconName(item.id),
                           externalUrl: getItemExternalUrl(item.id),
                           customIconUrl: item.customIconUrl,
@@ -279,7 +266,7 @@ export function Sidebar({
                     className: 'md:flex',
                     onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
                       handleSidebarItemClick(item.to, e),
-                    nativeWindowSettings: getItemNativeWindowSettings(item.id),
+                    nativeWindowSettings: nativeWindowOf(config, item.id),
                     iconName: getItemIconName(item.id),
                     externalUrl: getItemExternalUrl(item.id),
                     customIconUrl: item.customIconUrl,
@@ -303,6 +290,10 @@ export function Sidebar({
                 submenu={mixingViews}
                 isUnderItsPage={mixing === groups.at(-1)?.items.at(-1)}
                 isCollapsed={isCollapsed}
+                pageLabel={mixing.label}
+                menuTriggerProps={(view) =>
+                  pageMenu.triggerProps(() => getPageMenu(view))
+                }
                 onNavigate={() => {
                   handleSidebarItemClick(mixing.to)
                   setIsMobileMenuOpen(false)
@@ -325,7 +316,7 @@ export function Sidebar({
                 isActive={false}
                 className="md:flex"
                 onClick={(e) => handleSidebarItemClick('/kiosk', e)}
-                nativeWindowSettings={getItemNativeWindowSettings('kiosk')}
+                nativeWindowSettings={nativeWindowOf(config, 'kiosk')}
               />
             )}
             {/* Only while the backend doesn't answer: changes not synced */}

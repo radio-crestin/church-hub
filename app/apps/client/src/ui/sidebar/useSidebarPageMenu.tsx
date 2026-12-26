@@ -40,11 +40,11 @@ export interface SidebarMenuPage extends SidebarPageTarget {
 }
 
 /**
- * A sidebar page's right-click menu: open it in a new window (now, or on
+ * A sidebar row's right-click menu: open it in a new window (now, or on
  * every click), its settings, and what Settings > Sidebar does to it
  * (section, order, hide). Changing the sidebar needs permission to edit
- * settings; a page the sidebar can't arrange (Settings) only opens. A phone
- * has no windows, so it gets no window rows.
+ * settings; a row the sidebar can't arrange (Settings, a page's subpage) has
+ * no section, order or hide. A phone has no windows, so it gets no window rows.
  */
 export function useSidebarPageMenu() {
   const { t } = useTranslation(['sidebar', 'settings'])
@@ -57,7 +57,7 @@ export function useSidebarPageMenu() {
   const canEdit = hasPermission('settings.edit')
 
   const windowItems = useCallback(
-    (page: SidebarMenuPage, arrangeable: boolean): ContextMenuItem[] => {
+    (page: SidebarMenuPage): ContextMenuItem[] => {
       if (!canOpenPageWindows()) return []
       const alwaysInWindow = !!page.nativeWindowSettings?.forceNativeWindow
       const items: ContextMenuItem[] = [
@@ -69,7 +69,7 @@ export function useSidebarPageMenu() {
           testId: 'sidebar-menu-open-in-window',
         },
       ]
-      if (canEdit && arrangeable) {
+      if (canEdit) {
         items.push({
           id: 'always-in-window',
           label: t('sidebar:contextMenu.alwaysInNewWindow'),
@@ -87,7 +87,8 @@ export function useSidebarPageMenu() {
   return useCallback(
     (
       page: SidebarMenuPage,
-      groupPages: { id: string }[],
+      /** The pages of its section, which it moves among; none for a subpage. */
+      groupPages: { id: string }[] = [],
     ): ContextMenuContent => {
       // Up and down step over Settings, which stays below Mixing.
       const siblings = groupPages.filter(({ id }) => isArrangeable(id))
@@ -100,68 +101,71 @@ export function useSidebarPageMenu() {
       const arrangeable =
         isArrangeable(page.pageId) &&
         !!config?.items.some((i) => i.id === page.pageId)
-      const items = windowItems(page, arrangeable)
-      if (!canEdit || !arrangeable) return { label: page.label, items }
+      const items = windowItems(page)
+      if (!canEdit) return { label: page.label, items }
 
-      if (pageSettings) {
+      if (arrangeable) {
+        if (pageSettings) {
+          items.push({
+            id: 'page-settings',
+            label: t('sidebar:contextMenu.pageSettings', {
+              section: t(`settings:${pageSettings.labelKey}`),
+            }),
+            icon: <Settings strokeWidth={1.5} />,
+            onSelect: () => navigate({ to: pageSettings.to }),
+            separatorBefore: items.length > 0,
+            testId: 'sidebar-menu-page-settings',
+          })
+        }
         items.push({
-          id: 'page-settings',
-          label: t('sidebar:contextMenu.pageSettings', {
-            section: t(`settings:${pageSettings.labelKey}`),
-          }),
-          icon: <Settings strokeWidth={1.5} />,
-          onSelect: () => navigate({ to: pageSettings.to }),
+          id: 'move-to-group',
+          label: t('sidebar:contextMenu.moveToGroup'),
+          icon: <FolderInput strokeWidth={1.5} />,
           separatorBefore: items.length > 0,
-          testId: 'sidebar-menu-page-settings',
+          submenu: SIDEBAR_GROUPS.map((group) => ({
+            id: `group-${group}`,
+            label: t(`sidebar:groups.${group}`),
+            checked: group === currentGroup,
+            onSelect: () => changeGroup(page.pageId, group),
+            testId: `sidebar-menu-group-${group}`,
+          })),
+          testId: 'sidebar-menu-move-to-group',
         })
+        items.push(
+          {
+            id: 'move-up',
+            label: t('sidebar:contextMenu.moveUp'),
+            icon: <ArrowUp strokeWidth={1.5} />,
+            disabled: !above,
+            onSelect: () =>
+              above && moveNextTo(page.pageId, above.id, 'before'),
+            testId: 'sidebar-menu-move-up',
+          },
+          {
+            id: 'move-down',
+            label: t('sidebar:contextMenu.moveDown'),
+            icon: <ArrowDown strokeWidth={1.5} />,
+            disabled: !below,
+            onSelect: () => below && moveNextTo(page.pageId, below.id, 'after'),
+            testId: 'sidebar-menu-move-down',
+          },
+          {
+            id: 'hide',
+            label: t('sidebar:contextMenu.hide'),
+            icon: <EyeOff strokeWidth={1.5} />,
+            onSelect: () => toggleVisibility(page.pageId),
+            testId: 'sidebar-menu-hide',
+          },
+        )
       }
       items.push({
-        id: 'move-to-group',
-        label: t('sidebar:contextMenu.moveToGroup'),
-        icon: <FolderInput strokeWidth={1.5} />,
+        id: 'customize',
+        label: t('sidebar:contextMenu.customize'),
+        icon: <PanelLeft strokeWidth={1.5} />,
+        onSelect: () => navigate({ to: '/settings/sidebar' }),
         separatorBefore: items.length > 0,
-        submenu: SIDEBAR_GROUPS.map((group) => ({
-          id: `group-${group}`,
-          label: t(`sidebar:groups.${group}`),
-          checked: group === currentGroup,
-          onSelect: () => changeGroup(page.pageId, group),
-          testId: `sidebar-menu-group-${group}`,
-        })),
-        testId: 'sidebar-menu-move-to-group',
+        testId: 'sidebar-menu-customize',
       })
-      items.push(
-        {
-          id: 'move-up',
-          label: t('sidebar:contextMenu.moveUp'),
-          icon: <ArrowUp strokeWidth={1.5} />,
-          disabled: !above,
-          onSelect: () => above && moveNextTo(page.pageId, above.id, 'before'),
-          testId: 'sidebar-menu-move-up',
-        },
-        {
-          id: 'move-down',
-          label: t('sidebar:contextMenu.moveDown'),
-          icon: <ArrowDown strokeWidth={1.5} />,
-          disabled: !below,
-          onSelect: () => below && moveNextTo(page.pageId, below.id, 'after'),
-          testId: 'sidebar-menu-move-down',
-        },
-        {
-          id: 'hide',
-          label: t('sidebar:contextMenu.hide'),
-          icon: <EyeOff strokeWidth={1.5} />,
-          onSelect: () => toggleVisibility(page.pageId),
-          testId: 'sidebar-menu-hide',
-        },
-        {
-          id: 'customize',
-          label: t('sidebar:contextMenu.customize'),
-          icon: <PanelLeft strokeWidth={1.5} />,
-          onSelect: () => navigate({ to: '/settings/sidebar' }),
-          separatorBefore: true,
-          testId: 'sidebar-menu-customize',
-        },
-      )
       return { label: page.label, items }
     },
     [
