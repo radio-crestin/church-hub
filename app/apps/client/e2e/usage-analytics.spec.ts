@@ -101,8 +101,19 @@ test('asks once and sends nothing before a yes; after a yes, only allowed proper
     await search.press('PageDown') // typed in a field: not a shortcut
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await page.keyboard.press('PageDown')
+    // The Privacy link is pressed the moment its page is drawn, before the
+    // router says it has arrived there: still a press on that page.
+    await page.evaluate(() => {
+      new MutationObserver((_, watch) => {
+        const link = document.querySelector<HTMLElement>(
+          'a[href="/settings/privacy"]',
+        )
+        if (!link) return
+        watch.disconnect()
+        link.click()
+      }).observe(document.body, { childList: true, subtree: true })
+    })
     await page.locator('a[href="/settings"]').first().click()
-    await page.locator('a[href="/settings/privacy"]').first().click()
     await expect(page.getByTestId('privacy-policy')).toBeVisible()
 
     // Both presses: they can go in two batches.
