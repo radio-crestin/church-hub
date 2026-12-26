@@ -133,7 +133,6 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
   test.beforeEach(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await clearStage(request)
     await removeAllSlots(request)
   })
@@ -149,7 +148,6 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
       await request.post('/api/mixing/tools/room_delete', {
         data: { roomId, confirm: true },
       })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 

@@ -4,7 +4,8 @@ import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
 export interface TunnelResponse {
   status: number
   headers: Array<[string, string]>
-  body: Uint8Array
+  /** Whole, or as it arrives. */
+  body: Uint8Array | ReadableStream<Uint8Array>
 }
 
 export interface TunnelSocketEvents {
@@ -16,7 +17,12 @@ export interface TunnelSocketEvents {
 
 export interface Tunnel {
   request: (
-    message: Omit<Extract<PhoneMessage, { type: 'http' }>, 'type' | 'id'>,
+    message: Omit<
+      Extract<PhoneMessage, { type: 'http' }>,
+      'type' | 'id' | 'stream'
+    >,
+    /** Aborted: the computer stops sending, and the request is rejected. */
+    signal?: AbortSignal,
   ) => Promise<TunnelResponse>
   openSocket: (
     path: string,
@@ -52,6 +58,8 @@ export interface TunnelChannel {
 export function createTunnel(channel: TunnelChannel): Tunnel {
   let nextId = 0
   const pending = new Map<number, (response: TunnelResponse) => void>()
+  /** Bodies arriving in parts. */
+  const bodies = new Map<number, ReadableStreamDefaultController<Uint8Array>>()
   const sockets = new Map<number, TunnelSocketEvents>()
   const closeListeners: Array<() => void> = []
   const send = (message: PhoneMessage) =>
@@ -70,6 +78,30 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
         })
         pending.delete(message.id)
         break
+      case 'http-head':
+        pending.get(message.id)?.({
+          status: message.status,
+          headers: message.headers,
+          body: new ReadableStream<Uint8Array>({
+            start: (controller) => void bodies.set(message.id, controller),
+            cancel: () => {
+              bodies.delete(message.id)
+              send({ type: 'http-cancel', id: message.id })
+            },
+          }),
+        })
+        pending.delete(message.id)
+        break
+      case 'http-data':
+        bodies.get(message.id)?.enqueue(toBytes(message.data))
+        break
+      case 'http-end': {
+        const body = bodies.get(message.id)
+        bodies.delete(message.id)
+        if (message.failed) body?.error(new TypeError('The file broke off'))
+        else body?.close()
+        break
+      }
       case 'ws-open':
         sockets.get(message.id)?.onOpen()
         break
@@ -99,6 +131,10 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
       resolve({ status: 503, headers: [], body: new Uint8Array() })
     }
     pending.clear()
+    for (const body of bodies.values()) {
+      body.error(new TypeError('The computer is out of reach'))
+    }
+    bodies.clear()
     for (const socket of sockets.values()) socket.onClose()
     sockets.clear()
     for (const listener of closeListeners) listener()
@@ -108,15 +144,29 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
   // A closed tunnel answers at once, as shutdown does, rather than throwing:
   // the app may still call it until its owner swaps a new one in.
   return {
-    request: (message) =>
-      new Promise((resolve) => {
+    request: (message, signal) =>
+      new Promise((resolve, reject) => {
+        signal?.throwIfAborted()
         if (closed) {
           resolve({ status: 503, headers: [], body: new Uint8Array() })
           return
         }
         const id = ++nextId
         pending.set(id, resolve)
-        send({ type: 'http', id, ...message })
+        signal?.addEventListener(
+          'abort',
+          () => {
+            const body = bodies.get(id)
+            if (!body && !pending.has(id)) return
+            pending.delete(id)
+            bodies.delete(id)
+            send({ type: 'http-cancel', id })
+            body?.error(signal.reason)
+            reject(signal.reason)
+          },
+          { once: true },
+        )
+        send({ type: 'http', id, ...message, stream: true })
       }),
     openSocket: (path, events) => {
       const id = ++nextId

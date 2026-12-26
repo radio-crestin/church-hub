@@ -4,6 +4,8 @@ import type { ObjectRef } from './objectRef'
 import { ObjectGoneError, readGzip } from './readGzip'
 import { readNoticedSegment } from './readNoticedSegment'
 import { refreshReadUrl } from './refreshReadUrl'
+import { RoundTooLarge } from './round/RoundTooLarge'
+import type { RoundLimits } from './round/types'
 import { segmentsSince } from './segmentsSince'
 import type { EntityVersion, Head, Segment, Snapshot } from './types'
 import { createLogger } from '../../../utils/logger'
@@ -31,6 +33,13 @@ export interface RemoteChanges {
   versions: Map<string, EntityVersion>
   /** True when a snapshot was read: this server had nothing yet. */
   fromSnapshot: boolean
+  /** What its user may read of the church (Head.view); null on the PC. */
+  view: string | null
+  /**
+   * Its user may read other parts than at the last read: `library` is all
+   * they may read now, and what else this device holds of the church goes.
+   */
+  viewChanged: boolean
 }
 
 async function readHead(
@@ -73,17 +82,26 @@ async function readHead(
  * unchanged. `whole`: the church's whole library, whatever this server has
  * (to put a refused change back as the church has it). `notice`: a write
  * another device announced (catchUpChanges); when it directly follows this
- * server's seq, its segment alone is read, without head.json.
+ * server's seq, its segment alone is read, without head.json. The library
+ * is read whole again too when this device's user got other rights
+ * (`viewChanged`): the segments never sent what those open.
  */
 export async function fetchRemoteChanges(
   identity: CloudIdentity,
   {
     whole = false,
     notice = null,
-  }: { whole?: boolean; notice?: ChangeNotice | null } = {},
+    limits = null,
+  }: {
+    whole?: boolean
+    notice?: ChangeNotice | null
+    /** Throws RoundTooLarge past them, before it reads what is. */
+    limits?: RoundLimits | null
+  } = {},
 ): Promise<RemoteChanges | null> {
-  const since = whole ? 0 : identity.seq
-  const noticed = whole ? null : await readNoticedSegment(identity, notice)
+  const noticed = whole
+    ? null
+    : await readNoticedSegment(identity, notice, limits?.bytes)
   const { head, etag } = noticed
     ? {
         head: {
@@ -91,11 +109,21 @@ export async function fetchRemoteChanges(
           seq: noticed.seq,
           snapshot: null,
           segments: [{ seq: noticed.seq, key: noticed.key }],
-        } satisfies Head,
+          view: identity.readView ?? undefined,
+        } as Head,
         etag: identity.headEtag,
       }
     : await readHead(identity, whole ? null : identity.headEtag)
   if (!head) return null
+  const view = head.view ?? null
+  // A device whose copy is from before views were named read everything.
+  const viewChanged =
+    !whole &&
+    identity.seq > 0 &&
+    view !== null &&
+    view !== (identity.readView ?? 'all')
+  const since = whole || viewChanged ? 0 : identity.seq
+  const read = { seq: head.seq, headEtag: etag, view, viewChanged }
   if (head.seq <= since) {
     // Our own write moved it: nothing new, but poll from this version on.
     if (!whole) await updateCloudIdentity({ headEtag: etag })
@@ -105,8 +133,11 @@ export async function fetchRemoteChanges(
   const delta = since > 0 ? segmentsSince(head, since) : null
   if (delta) {
     try {
-      const changes = await readChanges(identity, null, delta, noticed)
-      return { ...changes, seq: head.seq, headEtag: etag }
+      const changes = await readChanges(identity, null, delta, {
+        noticed,
+        limits,
+      })
+      return { ...changes, ...read }
     } catch (error) {
       // Pruned since head.json was read: the snapshot has it all.
       if (!(error instanceof ObjectGoneError) || !head.snapshot) throw error
@@ -120,9 +151,9 @@ export async function fetchRemoteChanges(
     identity,
     fromSnapshot ? snapshot : null,
     head.segments.filter((ref) => ref.seq > after),
-    noticed,
+    { noticed, limits },
   )
-  return { ...changes, seq: head.seq, headEtag: etag }
+  return { ...changes, ...read }
 }
 
 /**
@@ -133,8 +164,19 @@ async function readChanges(
   identity: CloudIdentity,
   snapshot: ObjectRef | null,
   segments: ObjectRef[],
-  noticed: (ObjectRef & { segment: Segment }) | null,
-): Promise<Omit<RemoteChanges, 'seq' | 'headEtag'>> {
+  {
+    noticed,
+    limits,
+  }: {
+    noticed: (ObjectRef & { segment: Segment }) | null
+    limits: RoundLimits | null
+  },
+): Promise<Pick<RemoteChanges, 'library' | 'versions' | 'fromSnapshot'>> {
+  if (limits && (snapshot || segments.length > limits.segments)) {
+    throw new RoundTooLarge(
+      snapshot ? 'a snapshot' : `${segments.length} segments`,
+    )
+  }
   const rows = new Map(
     LIBRARY_COLLECTIONS.map(({ key }) => [
       key,
@@ -163,7 +205,7 @@ async function readChanges(
     const segment =
       noticed?.seq === ref.seq
         ? noticed.segment
-        : await readGzip<Segment>(identity.readUrl, ref.key)
+        : await readGzip<Segment>(identity.readUrl, ref.key, limits?.bytes)
     if (segment.seq !== ref.seq) {
       throw new Error(`${ref.key} holds seq ${segment.seq}, not ${ref.seq}`)
     }

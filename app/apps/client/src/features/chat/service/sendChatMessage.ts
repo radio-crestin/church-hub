@@ -1,6 +1,7 @@
 import { sendCloudChatMessage, usesCloudChat } from '~/features/chat-cloud'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import type { ChatMessage } from '../types'
+import { chatDeviceId } from '../utils/chatDeviceId'
 
 /** Why a message wasn't sent: too many too fast, or anything else. */
 export class ChatSendError extends Error {
@@ -26,7 +27,7 @@ export async function sendChatMessage(
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, device: chatDeviceId() }),
     },
   )
   return toChatMessage(status, body)

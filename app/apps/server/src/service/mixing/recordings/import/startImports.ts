@@ -2,6 +2,7 @@ import { importScanned } from './importScanned'
 import { planImport } from './planImport'
 import { readAndProbe } from './readAndProbe'
 import type { ImportContext, ImportOptions } from './types'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { MixingInputError } from '../../console/mixingErrors'
 import type { Recording } from '../types'
 
@@ -30,5 +31,7 @@ export async function startImports(
       routingFrom: options.routingFrom,
     }),
   )
-  return scans.map((scanned) => importScanned(scanned, options, context, true))
+  return saveInBackground(() =>
+    scans.map((scanned) => importScanned(scanned, options, context, true)),
+  )
 }

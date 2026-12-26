@@ -8,19 +8,17 @@ import { readBroadcastValue } from './readBroadcastValue'
 import type { BroadcastApply } from './types'
 import { writeBroadcastValue } from './writeBroadcastValue'
 import { countAutomationWrites } from '../../changes/guard/automationWrites'
-import { lockParameter } from '../../changes/locks/lockParameter'
 import { mixValueKey } from '../../changes/mixValueKey'
 import type { TrackedResult } from '../../changes/types'
 import { mixingLogger } from '../../logger'
 import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import { emitMixingEvent } from '../../mixingEvents'
-import { readBroadcast } from '../store/readBroadcast'
+import { readBroadcastState } from '../store/readBroadcastState'
 
 /**
  * applyTracked for the virtual mixer's broadcast mix: the assistant's and automation's changes are checked first
  * while on air (guardBroadcast: those refused are skipped); the rest go to the mix together, one new setup and one
- * live state (commitBroadcast); each is logged in one group with the value it replaced. An operator's write locks
- * what it wrote from automation. Throws what the mix refused (a node that isn't there, a setup it can't run): nothing
+ * live state (commitBroadcast); each is logged in one group with the value it replaced. Throws what the mix refused (a node that isn't there, a setup it can't run): nothing
  * written, nothing logged. `undoOf[i]`: the change `changes[i]` undoes.
  */
 export function applyBroadcastTracked(
@@ -36,7 +34,7 @@ export async function applyBroadcastNow(
   undoOf: (number | null)[] = [],
 ): Promise<TrackedResult> {
   const groupId = input.groupId ?? randomUUID()
-  const saved = readBroadcast()
+  const saved = readBroadcastState()
   const befores = input.changes.map((change) =>
     readBroadcastValue(saved, change),
   )
@@ -47,7 +45,7 @@ export async function applyBroadcastNow(
     for (const change of allowed) writeBroadcastValue(draft, change)
     await commitBroadcast(saved, draft)
   }
-  const now = readBroadcast()
+  const now = readBroadcastState()
   const logged = logBroadcastWrites({
     input,
     groupId,
@@ -67,9 +65,6 @@ export async function applyBroadcastNow(
       source: input.source,
       skipped: logged.skipped.map((c) => [c.change, c.skipReason]),
     })
-  }
-  if (input.source === 'operator') {
-    for (const change of allowed) lockParameter(change.target, change.param)
   }
   if (input.source === 'ai' || input.source === 'automation') {
     const keys = allowed.map((c) => mixValueKey(c.target, c.param))

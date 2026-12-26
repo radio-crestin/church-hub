@@ -106,7 +106,7 @@ export function ConstraintControls({
                 : 'bg-panel border-line'
             }
           `}
-          title={t('screens.position.top', 'Top')}
+          aria-label={t('screens.position.top', 'Top')}
         />
         {constraints.top.enabled && (
           <div className="absolute top-7 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-panel/90 rounded overflow-hidden">
@@ -154,7 +154,7 @@ export function ConstraintControls({
                 : 'bg-panel border-line'
             }
           `}
-          title={t('screens.position.bottom', 'Bottom')}
+          aria-label={t('screens.position.bottom', 'Bottom')}
         />
         {constraints.bottom.enabled && (
           <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-panel/90 rounded overflow-hidden">
@@ -202,7 +202,7 @@ export function ConstraintControls({
                 : 'bg-panel border-line'
             }
           `}
-          title={t('screens.position.left', 'Left')}
+          aria-label={t('screens.position.left', 'Left')}
         />
         {constraints.left.enabled && (
           <div className="absolute left-7 top-1/2 -translate-y-1/2 flex items-center gap-0.5 bg-panel/90 rounded overflow-hidden">
@@ -250,7 +250,7 @@ export function ConstraintControls({
                 : 'bg-panel border-line'
             }
           `}
-          title={t('screens.position.right', 'Right')}
+          aria-label={t('screens.position.right', 'Right')}
         />
         {constraints.right.enabled && (
           <div className="absolute right-7 top-1/2 -translate-y-1/2 flex items-center gap-0.5 bg-panel/90 rounded overflow-hidden">

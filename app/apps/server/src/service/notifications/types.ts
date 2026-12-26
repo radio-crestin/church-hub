@@ -3,13 +3,19 @@
  * - songs-pending: songs waiting for the user's approval (sync without
  *   approval is off).
  * - app-update: a new version of the app.
+ * - backup: how a backup or a restore ended (recordBackupOutcome).
  */
-export type NotificationKind = 'songs-synced' | 'songs-pending' | 'app-update'
+export type NotificationKind =
+  | 'songs-synced'
+  | 'songs-pending'
+  | 'app-update'
+  | 'backup'
 
 export const NOTIFICATION_KINDS: NotificationKind[] = [
   'songs-synced',
   'songs-pending',
   'app-update',
+  'backup',
 ]
 
 /** One entry of the notifications history. */
@@ -26,6 +32,8 @@ export interface NotificationInput {
   id: string
   kind: NotificationKind
   data: unknown
+  /** Added as read already: in the list, never popping up. */
+  read?: boolean
 }
 
 /** How long a notification is kept. */

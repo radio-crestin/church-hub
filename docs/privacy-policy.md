@@ -73,6 +73,10 @@ As long as PostHog's plan for the project allows: about one year for events and 
 
 The text of buttons and pages, song lyrics, Bible verses, programs and their items, anything you type, file and folder names, names, emails and passwords, your IP address or your network's addresses.
 
+### When you send feedback
+
+Only when you press Send in Feedback, and even with usage data turned off: your message, the picture of the page with your drawing and notes, your email if you typed it, the page’s address in the app, the window’s size, and the system’s and app’s versions. They go to Church Hub’s own service, where only Church Hub’s administrators can open them. Nothing is published. They are deleted after a year, or sooner if you ask.
+
 ### Asking first, and how to stop
 
 - **Each device asks once:** the desktop app's main window on the church computer, each phone, each browser on the web app. Until its user says yes, the device starts nothing: no PostHog, no events, no errors, no screen recording. "No", or no answer, means nothing is ever sent from it.
@@ -161,6 +165,10 @@ Un dispozitiv primește un id aleatoriu după ce utilizatorul lui spune da; un �
 ### Ce nu colectăm niciodată
 
 Textul butoanelor și al paginilor, versurile cântărilor, versetele biblice, programele și elementele lor, nimic din ce scrii, nume de fișiere și foldere, nume, adrese de e-mail și parole, adresa ta IP sau adresele din rețeaua ta.
+
+### Când trimiți feedback
+
+Doar când apeși Trimite în Feedback, chiar și cu datele de utilizare oprite: mesajul tău, captura paginii cu desenele și notele tale, adresa de e-mail dacă ai scris-o, adresa paginii din aplicație, dimensiunea ferestrei și versiunile sistemului și aplicației. Ajung la serviciul propriu Church Hub, unde le pot deschide doar administratorii Church Hub. Nu publicăm nimic. Le ștergem după un an sau mai devreme, dacă ne ceri.
 
 ### Întâi te întrebăm, și cum oprești trimiterea
 

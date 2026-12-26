@@ -8,16 +8,17 @@ import { usePermissions } from '~/provider/permissions-provider'
 import { useSongUpdates } from '../hooks/useSongUpdates'
 
 /**
- * "Checking the song sources", while the server does: only on the
- * notifications page, never as a pop-up. It can be stopped from here. Only
+ * "Checking the song sources", or how far the sync of the approved songs is,
+ * while the server does it: only on the notifications page, never as a pop-up. It can be stopped from here. Only
  * for who may add songs (useSongUpdates reads nothing for anyone else).
  */
 export function SongCheckingNotification() {
   const { t } = useTranslation('songDiscovery')
   const navigate = useNavigate()
-  const { isRunning, cancel } = useSongUpdates()
+  const { state, isRunning, cancel } = useSongUpdates()
   const { hasPermission } = usePermissions()
   if (!isRunning) return null
+  const progress = state?.progress
 
   return (
     <NotificationShell
@@ -25,8 +26,16 @@ export function SongCheckingNotification() {
       icon={Loader2}
       isBusy
       tone="neutral"
-      title={t('notification.checkingTitle')}
-      description={t('notification.checkingDescription')}
+      title={t(
+        state?.syncing
+          ? 'notification.syncingTitle'
+          : 'notification.checkingTitle',
+      )}
+      description={
+        progress
+          ? t('notification.syncingProgress', { ...progress })
+          : t('notification.checkingDescription')
+      }
       actions={
         <>
           <NotificationAction

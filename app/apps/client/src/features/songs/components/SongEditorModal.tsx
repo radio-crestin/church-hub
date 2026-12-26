@@ -44,7 +44,7 @@ function OpenSongEditorModal({
   const [dialogEl, setDialogEl] = useState<HTMLDialogElement | null>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const [mode, setMode] = useState<SongEditorMode>(preferredSongEditorMode)
-  const { song, draft, update, isLoading, isDirty, save, isSaving } =
+  const { song, draft, loads, update, isLoading, isDirty, save, isSaving } =
     useSongDraft(songId)
 
   useEffect(() => {
@@ -148,6 +148,7 @@ function OpenSongEditorModal({
             <SongEditorBody
               songId={songId}
               draft={draft}
+              loads={loads}
               onChange={update}
               mode={mode}
               onModeChange={setMode}

@@ -5,10 +5,11 @@ import { isFramedDemo } from './demoMessages'
 const REACHES = ['pointerover', 'pointerdown', 'wheel', 'keydown', 'focusin']
 
 /**
- * When the demo fills in the rest of its library (about 11 MB of songs and
- * Bibles, and a minute of a core to seed them): opened on its own, once its
- * loading page is gone; in the landing page's frame, once the visitor also
- * reaches for it, so a visitor who only reads the page never pays for it.
+ * When the demo loads what its first page doesn't need: the rest of its
+ * library (about 11 MB of songs and Bibles, and a minute of a core to seed
+ * them) and its other pages. Opened on its own, once its loading page is
+ * gone; in the landing page's frame, once the visitor also reaches for it,
+ * so a visitor who only reads the page never pays for it.
  */
 export async function whenVisitorReachesForDemo(): Promise<void> {
   await whenLoadingScreenGone()

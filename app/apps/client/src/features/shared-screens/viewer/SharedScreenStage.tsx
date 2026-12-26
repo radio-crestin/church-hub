@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { CrossfadeScreenBackground } from '~/features/presentation/components/rendering/CrossfadeScreenBackground'
 import { ScreenContentLayers } from '~/features/presentation/components/rendering/ScreenContentLayers'
-import { TypewriterContext } from '~/features/presentation/components/rendering/TypewriterContext'
+import { TextMotionContext } from '~/features/presentation/components/rendering/TextMotionContext'
 import { backgroundTransition } from '~/features/presentation/components/rendering/utils/backgroundTransition'
 import { usePresentationContent } from '~/features/presentation/hooks/usePresentationContent'
 import type { ViewerFrame } from './toFrame'
@@ -97,7 +97,7 @@ export function SharedScreenStage({
           style={fit ? SAFE_AREA : { inset: 0 }}
         >
           {size.width > 0 && (
-            <TypewriterContext value>
+            <TextMotionContext value>
               <ScreenContentLayers
                 leaving={shown.leaving}
                 screen={screen}
@@ -113,7 +113,7 @@ export function SharedScreenStage({
                 share={shown.share}
                 fitText={fit}
               />
-            </TypewriterContext>
+            </TextMotionContext>
           )}
         </div>
       </div>

@@ -93,7 +93,7 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
                     : 'text-fg-label hover:bg-hover hover:text-fg'
                 }
               `}
-              title={iconName}
+              aria-label={iconName}
             >
               <IconComponent size={16} strokeWidth={1.5} />
             </button>

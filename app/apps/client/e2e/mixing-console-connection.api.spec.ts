@@ -145,7 +145,7 @@ test.describe('Mixing: an X Air console over OSC', () => {
     }
   })
 
-  test("a solo pressed on the console is the desk's own state: never logged, locked or undone", async ({
+  test("a solo pressed on the console is the desk's own state: never logged or undone", async ({
     request,
   }) => {
     const newest = async () =>
@@ -154,13 +154,6 @@ test.describe('Mixing: an X Air console over OSC', () => {
         id: number
         change: { target: { kind: string; number?: number }; param: string }
       }[]
-    const lockKeys = async () =>
-      (
-        (await (await request.get('/api/mixing/locks')).json()).data as {
-          key: string
-        }[]
-      ).map((lock) => lock.key)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const before = (await newest())[0]?.id ?? 0
     // A strip Church Hub hasn't just written (its echo would be ours), moved somewhere it isn't: 0.5 is -10 dB.
     const fader =
@@ -173,8 +166,10 @@ test.describe('Mixing: an X Air console over OSC', () => {
       // A fader moved after it: once its change is in, the solo's reports were read too.
       desk.sendFloat('/ch/03/mix/fader', fader)
       await expect
-        .poll(lockKeys, { timeout: 10_000 })
-        .toContain('channel:3:level')
+        .poll(async () => (await channel(request, 3)).level, {
+          timeout: 10_000,
+        })
+        .toBeCloseTo(fader === 0.5 ? -10 : -30, -1)
     } finally {
       desk.close()
     }
@@ -195,8 +190,6 @@ test.describe('Mixing: an X Air console over OSC', () => {
           c.change.target.kind === 'console' || c.change.param.includes('stat'),
       ),
     ).toEqual([])
-    expect((await lockKeys()).filter((key) => key.includes('stat'))).toEqual([])
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('reconnects when the console comes back', async ({ request }) => {

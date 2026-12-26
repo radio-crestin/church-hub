@@ -1,4 +1,4 @@
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { PermissionGate } from '~/ui/PermissionGate'
 import { OwnStorageSharing } from './OwnStorageSharing'
@@ -9,12 +9,12 @@ import { SubmitToLibrarySection } from './SubmitToLibrarySection'
 /**
  * Every way a church gives its songs away, simplest first: a link for other
  * churches, the Church Hub Library, a file, then its own S3 bucket (folded).
- * The web app keeps what needs no PC: the Library and the file.
+ * Without the church PC's app, what needs no PC stays: the Library and the file.
  */
 export function ShareSongsSettings() {
   return (
     <>
-      {!isWebApp && (
+      {hasPcTools() && (
         <PermissionGate permission="settings.edit">
           <SettingsSection>
             <ShareMySongsSection />
@@ -29,7 +29,7 @@ export function ShareSongsSettings() {
       <SettingsSection>
         <SongFileExportSection />
       </SettingsSection>
-      {!isWebApp && (
+      {hasPcTools() && (
         <PermissionGate permission="settings.edit">
           <SettingsSection testId="own-storage-sharing">
             <OwnStorageSharing />

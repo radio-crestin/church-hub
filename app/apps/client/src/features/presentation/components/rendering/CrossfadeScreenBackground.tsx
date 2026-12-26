@@ -27,9 +27,12 @@ interface CrossfadeScreenBackgroundProps extends BackgroundTransition {
  * that content's text, and the next one fades in with the new text. A new
  * background that comes without an exit (a slide change of the same kind)
  * dissolves over the old one, which stays underneath until it is covered.
+ * Between the two is black, never the page behind: light, it would flash in a
+ * dark room. Only a see-through background keeps showing what is behind it.
  */
 export function CrossfadeScreenBackground({
   background,
+  next,
   enter,
   exit,
   playVideo,
@@ -54,15 +57,30 @@ export function CrossfadeScreenBackground({
   const dropLayersUnder = (id: number) =>
     setLayers((current) => current.filter((layer) => layer.id >= id))
 
-  return layers.map((layer) => (
-    <BackgroundLayer
-      key={layer.id}
-      layer={layer}
-      covered={layer !== layers[layers.length - 1]}
-      playVideo={playVideo}
-      onShown={() => dropLayersUnder(layer.id)}
-    />
-  ))
+  const changing = layers.length > 1 || exit !== null
+  const seeThrough = [next, ...layers.map((layer) => layer.background)].some(
+    (shown) => shown?.type === 'transparent',
+  )
+
+  return (
+    <>
+      {changing && !seeThrough && (
+        <div
+          data-testid="screen-background-behind"
+          className="pointer-events-none absolute inset-0 bg-black"
+        />
+      )}
+      {layers.map((layer) => (
+        <BackgroundLayer
+          key={layer.id}
+          layer={layer}
+          covered={layer !== layers[layers.length - 1]}
+          playVideo={playVideo}
+          onShown={() => dropLayersUnder(layer.id)}
+        />
+      ))}
+    </>
+  )
 }
 
 function isCut(animation: AnimationConfig) {

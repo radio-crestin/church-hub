@@ -26,7 +26,7 @@ export function OpenLinkButton({
       className={className}
       onClick={() => void openExternalUrl(url)}
       aria-label={compact ? label : undefined}
-      title={label}
+      data-tooltip={label}
       data-testid="share-screen-open"
     >
       <ExternalLink

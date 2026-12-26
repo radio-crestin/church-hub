@@ -11,10 +11,13 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
 
 1. **Check** — every hour, and on "Check now", the webview calls the plugin's
    `check()`. The plugin fetches
-   `https://github.com/radio-crestin/church-hub/releases/latest/download/latest.json`
+   `https://hub.radiocrestin.ro/cdn/releases/latest.json`, the hub's own copy
+   of GitHub's Latest release ([release-downloads.md](release-downloads.md)),
    and compares the manifest's version with the running one as semver, in
-   Rust. `releases/latest` only resolves to a published, non-prerelease
-   release, so drafts are never offered.
+   Rust. When the hub can't be reached it fetches
+   `https://github.com/radio-crestin/church-hub/releases/latest/download/latest.json`
+   instead, as v0.1.118 and older always do. Neither ever answers a draft or
+   a pre-release.
 2. **Download** — the plugin streams the platform artifact into memory and
    verifies its minisign signature against the public key compiled into the
    app (`plugins.updater.pubkey` in `app/tauri/tauri.conf.json`). A file that
@@ -44,6 +47,17 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    running version is the one that was installed, a toast says "Updated to
    vX". If it is not, the update did not land and the operator is told so,
    with a pointer to the logs. Either way the marker is removed.
+6. **What's new** — the first start of a new version opens a window with what
+   changed: a short list, a video and a link to the full notes. It opens only
+   on a start with nothing on air (no presentation, live stream or
+   recording), and again from Settings > About. The list is bundled with the
+   app, so it shows without internet too; the words and the videos also come
+   from the hub's copy of the version's release: `church-hub-notes` in its
+   body, and `whats-new-{en,ro}.mp4` with their `.jpg` pictures in its files,
+   which the server passes on (`GET /api/whats-new/<version>/<file>`) and which load
+   only when someone plays them. An administrator whose church has
+   no cloud backups is first asked to sign in to them, in a window of its
+   own; "What's new" opens once that is answered.
 
 ## An Intel build on an Apple Silicon Mac
 
@@ -137,14 +151,18 @@ How an install from before the rename takes the first Church Hub update:
 
 ## Pre-release first, then Latest
 
-`releases/latest` is the only thing installed apps look at, so a release
-reaches churches only when GitHub marks it **Latest**. Every release goes out
+The hub offers what GitHub marks **Latest** and nothing else, so that is when
+a release reaches churches. Every release goes out
 as a **pre-release** first, so its installers can be tried by hand; churches
 get it only once it is promoted.
 
 1. `scripts/release.sh <version>` on a branch: the version bump, merged as a PR.
-2. `scripts/release.sh tag`: makes the v<version> release as a pre-release
-   draft, then tags the merge commit on main. CI runs the gate, builds the
+   It needs the version's notes and "What's new" videos in English and Romanian
+   first; the `release-notes` skill (`.claude/skills/release-notes/SKILL.md`)
+   says how they are written, translated by Codex, and filmed.
+2. `scripts/release.sh tag`, on the computer that made the videos: makes the
+   v<version> release as a pre-release draft with the videos in it, then tags
+   the merge commit on main. CI runs the gate, builds the
    installers for every platform (macOS Apple Silicon and Intel, Windows,
    Linux), writes `latest.json` and publishes the release, keeping the
    pre-release flag.
@@ -153,11 +171,12 @@ get it only once it is promoted.
    `bun run release:macos:publish -- v<version>`
    ([macos-signing.md](macos-signing.md)).
 4. Download the installers from the release page and try them.
-5. `scripts/release.sh promote`: marks it Latest and checks that
-   `releases/latest/download/latest.json` now reports its version. Installed
-   apps offer the update from then on. It then points the Homebrew cask at it
+5. `scripts/release.sh promote`: marks it Latest and waits until GitHub's
+   `latest.json` and the hub's both report its version: a few minutes, since
+   the hub looks every 5 and copies the files signed since. Installed apps
+   offer the update from then on. It then points the Homebrew cask at it
    ([macos-signing.md](macos-signing.md#homebrew)), and refuses to promote
-   while the macOS DMGs are still CI's unsigned ones.
+   while the macOS DMGs are still CI's unsigned ones or the videos are missing.
 
 A release never promoted stays a pre-release, and churches keep the previous
 Latest: that is what happened to v0.1.103 (CH-078). A tag pushed without
@@ -167,8 +186,8 @@ makes every release a pre-release there too.
 
 To check what churches get: `gh release list -L 3` shows which release is
 Latest, and
-`curl -sL https://github.com/radio-crestin/church-hub/releases/latest/download/latest.json | jq .version`
-reports its version.
+`curl -s https://hub.radiocrestin.ro/cdn/releases/latest.json | jq .version`
+reports the version the hub offers.
 
 ## The signing key
 

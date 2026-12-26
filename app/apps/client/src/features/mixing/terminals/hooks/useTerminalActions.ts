@@ -7,7 +7,6 @@ import type { TerminalAgent, TerminalInfo } from '../types'
 
 export interface StartTerminal {
   agent: TerminalAgent
-  folder: string | null
   mode: SessionMode
   cols: number
   rows: number

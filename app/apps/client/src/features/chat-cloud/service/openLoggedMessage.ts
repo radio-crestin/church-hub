@@ -75,6 +75,7 @@ export async function openLoggedMessage(
     name: listed ?? payload.name,
     sentAt: Math.min(payload.sentAt, logged.at),
     senderUuid: logged.userId ?? payload.sender ?? null,
+    device: payload.device,
     guest: logged.userId === null && payload.guest === true,
     byPc: logged.userId === null,
   }

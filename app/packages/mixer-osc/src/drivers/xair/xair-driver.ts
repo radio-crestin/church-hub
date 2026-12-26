@@ -128,21 +128,25 @@ export class XairDriver extends X32Driver {
 
   /** A full read also says which effect each slot holds. */
   override async getSnapshotScn(section?: string): Promise<string[]> {
+    const before = new Map(this.fxTypes);
     const lines = await super.getSnapshotScn(section);
-    this.noteFxTypes(lines);
+    this.noteFxTypes(lines, before);
     return lines;
   }
 
   override async getSnapshotScnNodes(nodes: string[]): Promise<string[]> {
+    const before = new Map(this.fxTypes);
     const lines = await super.getSnapshotScnNodes(nodes);
-    this.noteFxTypes(lines);
+    this.noteFxTypes(lines, before);
     return lines;
   }
 
-  private noteFxTypes(lines: string[]): void {
+  /** What a read or a push says each slot holds; one whose effect changed since `before`, as it began, keeps the newer. */
+  private noteFxTypes(lines: string[], before: Map<number, string>): void {
     for (const line of lines) {
       const m = /^\/fx\/([1-4]) (\S+)/.exec(line);
-      if (m) this.fxTypes.set(Number(m[1]), m[2]!);
+      const slot = Number(m?.[1]);
+      if (m && this.fxTypes.get(slot) === before.get(slot)) this.fxTypes.set(slot, m[2]!);
     }
   }
 
@@ -154,6 +158,7 @@ export class XairDriver extends X32Driver {
    */
   override async pushSnapshotScn(lines: string[]): Promise<void> {
     this.ensureConnected();
+    const before = new Map(this.fxTypes);
     const schema = getSceneSchema('xair');
     const scene = parseScene(lines);
     const fxTypes = new Map<number, string>();
@@ -181,7 +186,7 @@ export class XairDriver extends X32Driver {
       }
     }
     await new Promise((r) => setTimeout(r, SCENE_SETTLE_MS));
-    this.noteFxTypes(lines);
+    this.noteFxTypes(lines, before);
     if (skipped.length > 0) logger.warn('Scene fields not written', { count: skipped.length, fields: skipped.slice(0, 20) });
     logger.info('Snapshot pushed', { lines: scene.size, messages: sent });
   }

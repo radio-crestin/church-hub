@@ -11,9 +11,16 @@ export interface LibraryLoading {
   church: boolean
   songs: boolean
   bible: boolean
+  /** The last try got nowhere (no internet): it is tried again by itself. */
+  isStuck: boolean
 }
 
-let state: LibraryLoading = { church: false, songs: false, bible: false }
+let state: LibraryLoading = {
+  church: false,
+  songs: false,
+  bible: false,
+  isStuck: false,
+}
 
 export const getLibraryLoading = (): LibraryLoading => state
 

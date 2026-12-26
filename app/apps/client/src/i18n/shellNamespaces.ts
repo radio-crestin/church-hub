@@ -8,6 +8,7 @@ export const SHELL_NAMESPACES = [
   'bible',
   'chat',
   'common',
+  'countdown',
   'gallery',
   'livestream',
   'notifications',

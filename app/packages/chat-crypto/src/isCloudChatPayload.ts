@@ -6,6 +6,8 @@ const MAX_TEXT = 500
 const MAX_NAME = 200
 /** A cloud user id, as the backend makes them. */
 const MAX_SENDER = 64
+/** A device's id, as the app makes it. */
+const MAX_DEVICE = 64
 
 const isCount = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
@@ -36,6 +38,7 @@ export function isCloudChatPayload(value: unknown): value is CloudChatPayload {
     isOptional(
       entry.sender,
       (sender) => sender === null || isText(sender, MAX_SENDER),
-    )
+    ) &&
+    isOptional(entry.device, (device) => isText(device, MAX_DEVICE))
   )
 }

@@ -1,3 +1,5 @@
+import { THEME_SEASONS } from '../../service/slide-templates/theme-backgrounds/movingBackgrounds'
+
 /**
  * Slide templates (CH-184): how every kind of slide looks. Screens,
  * presentations and their items point to one; bundled ones are read-only.
@@ -39,6 +41,13 @@ const template = {
       nullable: true,
       example: 'classic',
       description: 'Set on the designs that ship with the app (read-only)',
+    },
+    season: {
+      type: 'string',
+      nullable: true,
+      enum: [...THEME_SEASONS, null],
+      description:
+        'The church season its moving background is for (`any`: every Sunday); null: not one of those',
     },
     scheduleId: {
       type: 'integer',

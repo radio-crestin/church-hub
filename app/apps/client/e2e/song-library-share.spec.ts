@@ -336,12 +336,12 @@ test.describe
           shareName,
         )
         await page.goto('/songs/discover')
-        await page.getByRole('button', { name: 'Shared libraries' }).click()
+        await page.getByRole('button', { name: 'Song libraries' }).click()
+        const libraries = page.getByTestId('song-libraries')
         await expect(
-          page
-            .getByTestId('library-catalog')
-            .getByText('No libraries in the public catalog yet.'),
+          libraries.getByText('No other church has shared a library yet.'),
         ).toBeVisible()
+        await expect(libraries.getByText(shareName)).toHaveCount(0)
 
         // Without the church's token, the service refuses to write it.
         for (const sourceId of [shared?.sourceId, 'church-hub']) {

@@ -65,7 +65,7 @@ export const ChurchMenuTrigger = forwardRef<
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={`${text.title} · ${t('churchMenu.label')}`}
-      title={isCollapsed ? text.title : undefined}
+      data-tooltip={isCollapsed ? text.title : undefined}
       className={`flex min-h-12 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus aria-expanded:bg-selected md:min-h-13 ${
         text.invites ? 'ring-1 ring-inset ring-line-strong' : ''
       } ${isCollapsed ? 'md:justify-center' : ''}`}

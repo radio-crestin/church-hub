@@ -1,6 +1,6 @@
 import type { CloudIdentity } from './cloudIdentityStore'
 import { getInstallation } from './getInstallation'
-import { gzipJsonBody } from './gzipJsonBody'
+import { gzipJsonBody, jsonBody } from './gzipJsonBody'
 import { oneWriteAtATime } from './oneWriteAtATime'
 import { setServerConflict } from './serverConflict'
 import { noteServiceEntityTypes } from './serviceEntityTypes'
@@ -31,6 +31,25 @@ interface ServerInUseBody {
   otherPc?: { name?: string | null; lastSeenAt?: number | null }
 }
 
+export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+
+type SendForChurch = (
+  method: Method,
+  path: string,
+  body?: unknown,
+) => Promise<SyncServiceResponse<unknown>>
+
+let sendElsewhere: SendForChurch | null = null
+
+/**
+ * In a helper process (a large round): its requests about the church go
+ * through the server, which alone keeps their turn, what the service takes
+ * and whether another PC holds the church.
+ */
+export function sendThroughServer(send: SendForChurch): void {
+  sendElsewhere = send
+}
+
 /**
  * Calls the sync service (churchhub-backend's /sync routes). With an
  * identity, `path` is under the church (or, `atRoot`, under /sync, as the
@@ -48,10 +67,13 @@ export async function syncServiceRequest<T>(
     ownerTicket?: string
     atRoot?: boolean
   },
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: Method,
   path: string,
   body?: unknown,
 ): Promise<SyncServiceResponse<T>> {
+  if (sendElsewhere) {
+    return (await sendElsewhere(method, path, body)) as SyncServiceResponse<T>
+  }
   const { serviceUrl, identity, ownerTicket, atRoot } = target
   const base = serviceUrl.replace(/\/+$/, '')
   const url =
@@ -85,7 +107,7 @@ export async function syncServiceRequest<T>(
           ? undefined
           : gzip
             ? await gzipJsonBody(body)
-            : JSON.stringify(body),
+            : jsonBody(body),
       signal: AbortSignal.timeout(
         method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
       ),

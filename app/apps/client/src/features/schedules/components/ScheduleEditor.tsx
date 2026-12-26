@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackButton, Button } from '~/ui/button'
+import { PHONE_BAR_WORD } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
@@ -92,9 +93,9 @@ export function ScheduleEditor({
             {upsertSchedule.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
             ) : (
-              <Save className="w-4 h-4" strokeWidth={1.5} />
+              <Save className="h-4 w-4 max-md:hidden" strokeWidth={1.5} />
             )}
-            <span className="hidden sm:inline">{t('actions.save')}</span>
+            <span className={PHONE_BAR_WORD}>{t('actions.save')}</span>
           </Button>
         }
       />

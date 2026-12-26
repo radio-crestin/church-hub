@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 import { CLIENT_DIR } from './repoPaths'
+import { WORKERS_DECIDED } from '../../e2e/helpers/e2e-workers'
 
 interface ListedSuite {
   title: string
@@ -30,7 +31,7 @@ function listingEnv(): NodeJS.ProcessEnv {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !RUN_ONLY.test(key)),
   )
-  return { ...env, CI: '1', SF_TEST_WORKERS: '1' }
+  return { ...env, CI: '1', [WORKERS_DECIDED]: '1' }
 }
 
 /**

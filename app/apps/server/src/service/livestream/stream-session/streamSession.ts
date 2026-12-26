@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 
 import { sessionFolderName } from './sessionFolderName'
@@ -75,7 +75,7 @@ export function startStreamSession(input: {
   broadcastId: string | null
 }): StreamSession {
   if (current) endStreamSession()
-  const id = randomUUID().replace(/-/g, '').slice(0, 8)
+  const id = randomBytes(16).toString('hex')
   const startedAt = Date.now()
   const folder = sessionFolderName(id, startedAt)
   current = {
@@ -84,6 +84,9 @@ export function startStreamSession(input: {
     folder,
     startedAt,
     hlsUrl: null,
+    watchUrl: null,
+    watchProblem: null,
+    posterUrl: null,
     localDir: join(streamsRoot(), folder),
   }
   logger.info(`Stream ${folder} started (${input.source})`)
@@ -94,7 +97,16 @@ export function startStreamSession(input: {
 /** Changes the running session's fields (e.g. its HLS URL). */
 export function updateStreamSession(
   patch: Partial<
-    Pick<StreamSession, 'title' | 'youtubeUrl' | 'broadcastId' | 'hlsUrl'>
+    Pick<
+      StreamSession,
+      | 'title'
+      | 'youtubeUrl'
+      | 'broadcastId'
+      | 'hlsUrl'
+      | 'watchUrl'
+      | 'watchProblem'
+      | 'posterUrl'
+    >
   >,
 ): void {
   if (!current) return

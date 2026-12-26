@@ -1,14 +1,19 @@
 import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSchedule } from '~/features/schedules/hooks/useSchedule'
 import { DeckEditor } from './DeckEditor'
 import type { SlideDeck } from '../../types'
 import { deckFirstText } from '../../utils/deckFirstText'
+import { useDeckAddress } from '../hooks/useDeckAddress'
+import { useDeckItem } from '../hooks/useDeckItem'
 
 interface DeckEditorPageProps {
   scheduleId: number
-  itemId: number
+  /** The item in the address (findDeckItem). */
+  itemName: string
+  /** The slide open first. */
   slideIndex: number
   onBack: () => void
 }
@@ -16,22 +21,24 @@ interface DeckEditorPageProps {
 /** The editor page of a presentation's Slides item, once its deck has loaded. */
 export function DeckEditorPage({
   scheduleId,
-  itemId,
+  itemName,
   slideIndex,
   onBack,
 }: DeckEditorPageProps) {
   const { t } = useTranslation('schedules')
   const { data: schedule, isLoading } = useSchedule(scheduleId)
-  const item = schedule?.items.find((i) => i.id === itemId)
+  const { item, isLooking } = useDeckItem(schedule?.items, itemName)
+  const [openSlide, setOpenSlide] = useState(slideIndex)
+  useDeckAddress(schedule, item, openSlide)
 
-  if (isLoading) {
+  if (isLoading || isLooking) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="animate-spin text-fg-hint" strokeWidth={1.5} />
       </div>
     )
   }
-  if (!item || item.itemType !== 'slides') {
+  if (!item) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-fg-label">
         <p>{t('deckEditor.notFound')}</p>
@@ -56,7 +63,8 @@ export function DeckEditorPage({
         title={deckFirstText(deck) || t('slidesDeck.title')}
         presentationTitle={schedule?.title || t('deckEditor.presentation')}
         initialDeck={deck}
-        initialSlideIndex={slideIndex}
+        initialSlideIndex={openSlide}
+        onSlideOpen={setOpenSlide}
         onBack={onBack}
       />
     </div>

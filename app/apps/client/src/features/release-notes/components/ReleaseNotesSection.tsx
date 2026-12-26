@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { VersionNotesCard } from './VersionNotesCard'
 import { SettingsSection } from '../../settings'
 import { useReleaseNotes } from '../hooks'
+import { SeeWhatsNewButton } from '../whats-new'
 
 const DEFAULT_VISIBLE = 5
 
@@ -32,6 +33,7 @@ export function ReleaseNotesSection({
       title={t('title')}
       description={t('description')}
       icon={ScrollText}
+      actions={<SeeWhatsNewButton version={normalizedCurrent} />}
     >
       <div className="space-y-3">
         {visible.map((notes) => (

@@ -33,7 +33,7 @@ export function MixerTag({
       : t('mixers.inVirtual')
   return (
     <span
-      title={title}
+      data-tooltip={title}
       data-testid="mixer-tag"
       data-mixer={kind}
       className={`inline-flex min-w-0 max-w-48 shrink-0 items-center gap-1 rounded-[5px] bg-field px-1.5 text-xs text-fg-hint ${className}`}

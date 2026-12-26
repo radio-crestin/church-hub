@@ -1,7 +1,6 @@
-import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
-
 import { isMobile, isTauri } from '~/config'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
+import { phoneFetch } from './phoneFetch'
 
 /**
  * fetch for the Church Hub server. The phone app uses Tauri's HTTP client
@@ -11,6 +10,6 @@ import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
  * tunnel can take over after start-up.
  */
 export function apiFetch(input: string, init?: RequestInit): Promise<Response> {
-  if (isTauri() && isMobile() && !isTunnelOpen()) return tauriFetch(input, init)
+  if (isTauri() && isMobile() && !isTunnelOpen()) return phoneFetch(input, init)
   return window.fetch(input, init)
 }

@@ -4,6 +4,7 @@ import { getApiUrl } from '~/config'
 import { trackServerDatabase } from '~/features/server-identity/utils/trackServerDatabase'
 import { apiFetch } from '~/utils/apiFetch'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('app:fetcher')
@@ -69,7 +70,11 @@ export async function fetchJsonWithStatus<T>(
       )
     }
 
-    return { status: res.status, body: await res.json() }
+    const body = await res.json()
+    if (typeof body?.error === 'string') {
+      body.error = heavyJobErrorText(body.error)
+    }
+    return { status: res.status, body }
   } catch (error) {
     const duration = performance.now() - startTime
 

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AlignPanel } from './AlignPanel'
+import { IncompleteText } from './IncompleteText'
 import { LaneHeader } from './LaneHeader'
 import { LaneWaveform } from './LaneWaveform'
 import { LoopBand } from './LoopBand'
@@ -82,6 +83,7 @@ export function PlayerPanel({
             : undefined
         }
       />
+      <IncompleteText recording={recording} />
       {canAlign && aligning && (
         <AlignPanel
           recording={recording}

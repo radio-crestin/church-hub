@@ -145,7 +145,6 @@ test.describe('Mixing: a measurement and Recordings refuse each other', () => {
     await request.post('/api/mixing/tools/capture_remove_setup', {
       data: { setupId },
     })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await resetPracticeMixer(request)
     await request.post('/api/mixing/disconnect')
   })

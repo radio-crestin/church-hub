@@ -149,7 +149,6 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
   test.afterAll(async ({ request }) => {
     await tool(request, 'room_delete', { roomId, confirm: true })
     await tool(request, 'capture_remove_setup', { setupId })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     // The practice mixer's demo band again for the next spec.
     await resetPracticeMixer(request)
   })
@@ -242,6 +241,8 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
   test('each speaker swept with only it routed, the routing put back, the captures analysed', async ({
     request,
   }) => {
+    // Its probes and sweeps alone play for 20 s, in real time.
+    test.setTimeout(90_000)
     // The fills' buses on: a measurement never raises a speaker feed itself.
     await write(request, [
       ['/bus/05/mix/on', true],

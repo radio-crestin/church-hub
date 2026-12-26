@@ -7,14 +7,21 @@ import { recoverSyncTest } from './recoverSyncTest'
 import { signalPageUrls } from './signalPageUrls'
 import { liveRun, setLiveRun } from './syncState'
 import { scheduleSync } from './syncTimer'
+import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import { MixingConflictError } from '../../console/mixingErrors'
+import { reopenInput } from '../hold/reopenInput'
+import { seeCard } from '../hold/seeCard'
+import { soundDelay } from '../hold/soundDelay'
 import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
+import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
-import { obsRequester } from '../obsRequester'
+import { userDelayMs } from '../inventory/userDelayMs'
+import { type ObsRequester, obsRequester } from '../obsRequester'
+import { isSwitchingObs } from '../sound/switchingObs'
 import { prepareTestScene } from '../sync/prepareTestScene'
-import { SYNC_PATTERN } from '../sync/syncPattern'
-import type { SyncRun } from '../types'
+import { SYNC_PATTERN, TWO_SOUNDS_PATTERN } from '../sync/syncPattern'
+import type { MeasuredSound, ObsAudioInput, SyncRun } from '../types'
 
 export interface StartOptions {
   /** OBS input names; the cameras visible in `scene` (or in some scene) when left out. */
@@ -30,9 +37,26 @@ export interface StartOptions {
 
 const WAIT_FOR_PAGE_MS = 5 * 60_000
 
+/** A sound as the test finds it; the mixer's with how late it is now, so it can be kept in sync later. */
+async function asFound(
+  obs: ObsRequester,
+  { name, syncOffsetMs, looksLikeMixer }: ObsAudioInput,
+): Promise<MeasuredSound> {
+  return {
+    name,
+    syncOffsetMs,
+    ...(looksLikeMixer && { delayMs: await soundDelay(obs, name) }),
+  }
+}
+
 /** Sets the test up on OBS while holding it: its scene, its mutes, then it goes live. */
 async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
   const obs = obsRequester()
+  if (isSwitchingObs()) {
+    throw new MixingConflictError(
+      "OBS's sound is being switched: try again in a moment.",
+    )
+  }
   await recoverSyncTest(obs)
   const inventory = await readInventory(obs)
   if (inventory.recording) {
@@ -53,10 +77,20 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
     scene,
   )
   const audio = await pickMixerAudio(obs, inventory, options.audioInput)
+  const other = pickOtherSound(inventory, audio)
+  const straight = [audio, other].filter(
+    (sound) => sound?.looksLikeMixer && sound.name !== OBS_FEED,
+  )
+  // Whether the computer stalls from here on, and not before.
+  if (straight.length > 0) await seeCard({ testing: true })
+  // Measured where OBS plays the card's sound from the start, and nobody hears the gap.
+  for (const sound of inventory.streaming ? [] : straight) {
+    if (sound) await reopenInput(obs, sound.name)
+  }
   const restore = await prepareTestScene(
     obs,
     cameras.map((c) => c.name),
-    audio.name,
+    [audio.name, ...(other ? [other.name] : [])],
     inventory.video,
   )
   const now = new Date().toISOString()
@@ -71,11 +105,13 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
     cameras: cameras.map((c) => ({
       name: c.name,
       renderDelayMs: c.renderDelayMs,
+      userDelayMs: userDelayMs(c),
     })),
     ...(leftOut.length > 0 && { leftOutCameras: leftOut }),
-    audio: { name: audio.name, syncOffsetMs: audio.syncOffsetMs },
+    audio: await asFound(obs, audio),
+    ...(other && { other: await asFound(obs, other) }),
     micDistanceM: options.micDistanceM ?? 0,
-    pattern: SYNC_PATTERN,
+    pattern: other ? TWO_SOUNDS_PATTERN : SYNC_PATTERN,
     page: signalPageUrls(token),
     restore,
   }
@@ -85,7 +121,8 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
 
 /**
  * Starts a camera sync test: every camera side by side in a test scene on
- * program, only the mixer audio unmuted, then it waits for a flash screen.
+ * program, only the mixer audio unmuted (its other way into OBS takes over
+ * halfway, when there is one), then it waits for a flash screen.
  * OBS is held from the first change, so nothing follows the test scene.
  */
 export async function startSyncTest(

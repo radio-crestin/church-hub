@@ -7,7 +7,8 @@
   "selectPrompt": "Choose a song from the list to review and edit before importing.",
   "allPresent": "You already have every song from this source in your library.",
   "error": {
-    "failed": "Couldn't load the catalog. Check your connection and try again."
+    "failed": "Couldn't load the catalog. Check your connection and try again.",
+    "openFailed": "Couldn’t open the song. Check the sources again."
   },
   "untitled": "(Untitled)",
   "editorHint": "Your edits are saved only to the copy you import.",
@@ -19,7 +20,10 @@
     "checkingAll": "Checking sources…",
     "upToDate": "Up to date",
     "downloadFailed": "Couldn’t download the songs ({{status}}). Try again.",
-    "checkFailed": "Couldn't check the source. {{error}}"
+    "checkFailed": "Couldn't check the source. {{error}}",
+    "terms": {
+      "free-no-selling": "Free to use and share, not to sell."
+    }
   },
   "verdict": {
     "new": "New",
@@ -45,6 +49,8 @@
   },
   "toolbar": {
     "importSelected": "Import selected ({{count}})",
+    "import": "Import",
+    "apply": "Apply",
     "importAll_one": "Import {{count}} song",
     "importAll_other": "Import all {{count}} songs",
     "applySelected": "Apply selection ({{count}})"
@@ -71,7 +77,6 @@
     "openFailed": "Couldn't open the song file. {{error}}"
   },
   "songSources": {
-    "builtIn": "Built-in sources",
     "links": {
       "title": "Sources added by link",
       "description": "Paste a shared link to a .chsongs or manifest.json file. You'll find the songs in “Download songs.”",
@@ -154,7 +159,12 @@
   "songs": {
     "title": "Songs",
     "selectAll": "Select all songs",
-    "selected": "{{selected}} of {{total}} selected"
+    "selected": "{{selected}} of {{total}} selected",
+    "number": "No. {{number}}"
+  },
+  "collections": {
+    "all": "All books and themes",
+    "other": "Miscellaneous"
   },
   "addLink": {
     "label": "Link to a song file",
@@ -188,6 +198,8 @@
     "syncFailed": "Couldn't sync the songs. {{error}}",
     "checkingTitle": "Checking song sources…",
     "checkingDescription": "New songs and updates will appear here. You can keep using the app while Church Hub checks your sources.",
+    "syncingTitle": "Syncing songs…",
+    "syncingProgress": "Songs synced: {{done}} of {{total}}. You can keep using the app.",
     "cancel": "Cancel"
   },
   "changed": {
@@ -211,15 +223,17 @@
     "done_other": "Recovered original titles for {{count}} songs",
     "failed": "Couldn't recover the titles. {{error}}"
   },
-  "catalog": {
-    "title": "Shared libraries",
-    "loading": "Loading the catalog…",
-    "failed": "Couldn't load the catalog. Close it and open it again to retry.",
-    "empty": "No libraries in the public catalog yet.",
-    "meta_one": "{{publisher}} · {{count}} song",
-    "meta_other": "{{publisher}} · {{count}} songs",
+  "libraries": {
+    "title": "Song libraries",
+    "hint": "Libraries that are on are checked for new songs every day. Turn one off and it adds no more songs; the ones you already have stay.",
+    "included": "Included with Church Hub",
+    "byLink": "Added by link",
+    "songs_one": "{{count, number}} song",
+    "songs_other": "{{count, number}} songs",
     "add": "Add",
-    "added": "Added"
+    "loading": "Loading other churches’ libraries…",
+    "failed": "Couldn’t load other churches’ libraries. Close this list and open it again to retry.",
+    "empty": "No other church has shared a library yet."
   },
   "openedFile": {
     "unavailable": "This song file is no longer available. Open it again."
@@ -238,5 +252,9 @@
     "archive": "This song file is incomplete. Download it again.",
     "cloud": "Connect to Church Hub Cloud first.",
     "exportRetry": "Check your connection and try again."
+  },
+  "stopped": {
+    "title": "The song sync stopped",
+    "text": "It stopped before it finished. The songs synced so far are saved, and the rest of Church Hub isn’t affected."
   }
 }

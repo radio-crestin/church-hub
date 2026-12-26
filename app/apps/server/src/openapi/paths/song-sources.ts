@@ -25,7 +25,30 @@ const songUpdates = {
   type: 'object',
   properties: {
     running: { type: 'boolean' },
+    syncing: {
+      type: 'boolean',
+      description:
+        'What runs saves what the user chose (`/updates/sync`, `/{id}/changed`), rather than checks the sources',
+    },
+    progress: {
+      type: 'object',
+      nullable: true,
+      description: 'How far a sync of the songs waiting for approval is',
+      properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+    },
+    stopped: {
+      type: 'string',
+      nullable: true,
+      enum: ['check', 'sync-waiting', 'resolve-changed'],
+      description:
+        'What the last run did when it hung or crashed before its end (three tries): what it saved stays, and it can be asked for again',
+    },
     autoUpdate: { type: 'boolean' },
+    offSourceIds: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'The sources turned off (PUT /api/song-sources/{id}/sync)',
+    },
     finishedAt: { type: 'integer', nullable: true },
     sources: {
       type: 'array',
@@ -35,6 +58,11 @@ const songUpdates = {
           sourceId: { type: 'string' },
           name: { type: 'string' },
           checksum: { type: 'string' },
+          songCount: {
+            type: 'integer',
+            description:
+              'How many songs it has; left out until a check reads them',
+          },
           newCount: {
             type: 'integer',
             description: 'New songs waiting for approval',
@@ -254,7 +282,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'The shared libraries in the public catalog',
       description:
-        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source. Requires `songs.view`.',
+        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source; without this church’s own and those Church Hub offers by default (GET /api/song-sources). Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -284,7 +312,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'List song sources',
       description:
-        'Built-in sources first, then sources added from links. Requires `songs.view`.',
+        'Built-in sources first (Resurse Creștine at the top), then sources added from links. Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -298,7 +326,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Add a source from a shared link',
       description:
-        'The link is a `.chsongs` file or a song bundle folder’s manifest.json. It is read first, so a wrong link fails here; the name and category come from its manifest. https only (http on localhost). Requires `songs.create`.',
+        'The link is a `.chsongs` file or a song bundle folder’s manifest.json. It is read first, so a wrong link fails here; the name and category come from its manifest. https only (http on localhost). Requires `songs.create` and `songs.edit`: the source’s next versions change the songs it brought.',
       security,
       requestBody: {
         required: true,
@@ -326,7 +354,7 @@ export const songSourcesPaths = {
     delete: {
       tags,
       summary: 'Remove a source added from a link',
-      description: 'Built-in sources stay. Requires `songs.create`.',
+      description: 'Built-in sources stay. Requires `songs.edit`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -381,7 +409,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get what changes when a source’s songs change',
       description:
-        'Cheap: the `.sha256` published next to an archive, a shared folder’s manifest checksum, or cantaricrestine.ro’s song count. Empty when the source offers none. Requires `songs.view`.',
+        'Cheap: the `.sha256` published next to an archive, or a shared folder’s manifest checksum. Empty when the source offers none. Requires `songs.view`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -402,9 +430,61 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get the songs a source has that the library lacks',
       description:
-        'From the last check (done in a worker thread), so it answers at once: each song with its parsed slides and metadata, its verdict (`new`, or `similar` when the library has a version under another title) and the similar library songs. Songs added to the library since are left out. Requires `songs.create`.',
+        'From the last check (done in a process of its own), so it answers at once: what a list shows of each song, with its verdict (`new`, or `similar` when the library has a version of it). Read songs in full with `POST`. Songs added to the library since are left out. Requires `songs.create`.',
       security,
       parameters: [idParameter('string')],
+      responses: {
+        '200': {
+          description: 'The songs',
+          content: dataOf({
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                sourceFilename: { type: 'string', nullable: true },
+                hymnNumber: { type: 'string', nullable: true },
+                book: {
+                  type: 'string',
+                  nullable: true,
+                  description: 'The songbook the source has it in',
+                },
+                theme: { type: 'string', nullable: true },
+                verdict: { type: 'string', enum: ['new', 'similar'] },
+              },
+            },
+          }),
+        },
+        '404': { description: 'No such source' },
+        ...errors,
+      },
+    },
+    post: {
+      tags,
+      summary: 'Get some of the songs the library lacks, in full',
+      description:
+        'Each song with its parsed slides and metadata, its verdict and the similar library songs, in the order asked; an id the source has no lacking song for is left out. Up to 500 at once. Requires `songs.create`.',
+      security,
+      parameters: [idParameter('string')],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['ids'],
+              properties: {
+                ids: {
+                  type: 'array',
+                  maxItems: 500,
+                  items: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
       responses: {
         '200': {
           description: 'The songs',
@@ -422,6 +502,7 @@ export const songSourcesPaths = {
             },
           }),
         },
+        '400': { description: 'No ids, or too many' },
         ...errors,
       },
     },
@@ -467,7 +548,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Update or keep some of the library songs a source changed',
       description:
-        '`update` gives them the source’s lyrics (a song edited by hand is never replaced); `keep` keeps the library’s, and that version of the source’s is not offered again. Either way they stop waiting for approval. Requires `songs.create`.',
+        '`update` gives them the source’s lyrics (a song edited by hand is never replaced); `keep` keeps the library’s, and that version of the source’s is not offered again. Either way they stop waiting for approval. Requires `songs.edit`.',
       security,
       parameters: [idParameter('string')],
       requestBody: {
@@ -520,7 +601,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get each source’s last check for new songs',
       description:
-        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
+        'The sources are checked in a process of its own a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
       security,
       responses: {
         '200': {
@@ -536,7 +617,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Check the song sources now',
       description:
-        'Starts a run in the worker thread and answers at once; `running` turns false when it is done. `force` downloads every source even when its checksum did not change; `sourceIds` limits the run to those sources. Requires `songs.create`.',
+        'Starts a run in a process of its own and answers at once; `running` turns false when it is done. `force` downloads every source even when its checksum did not change; `sourceIds` limits the run to those sources. Requires `songs.create`.',
       security,
       requestBody: {
         required: false,
@@ -579,7 +660,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Sync the songs waiting for approval',
       description:
-        'Adds every source’s waiting new songs and updates the library songs the sources changed (never a song edited by hand), and records a “songs synced” notification. Requires `songs.create`.',
+        'Adds every source’s waiting new songs and updates the library songs the sources changed (never a song edited by hand), and records a “songs synced” notification. Requires `songs.create`; without `songs.edit` it only adds the new songs, and the changed ones go on waiting.',
       security,
       responses: {
         '200': {
@@ -615,6 +696,37 @@ export const songSourcesPaths = {
           content: dataOf(songUpdates),
         },
         '400': { description: 'autoUpdate is not a boolean' },
+        ...errors,
+      },
+    },
+  },
+  '/api/song-sources/{id}/sync': {
+    put: {
+      tags,
+      summary: 'Turn a source on or off',
+      description:
+        'Every source is on by default. One turned off is not checked, and nothing is synced from it, until it is turned on again (which syncs it at once, in the background); its songs stay in Song discovery, and those already added stay in the library. Synced to the church’s other computers. Requires `settings.edit`.',
+      security,
+      parameters: [idParameter('string')],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['enabled'],
+              properties: { enabled: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'The song updates',
+          content: dataOf(songUpdates),
+        },
+        '400': { description: 'enabled is not a boolean' },
+        '404': { description: 'Unknown song source' },
         ...errors,
       },
     },

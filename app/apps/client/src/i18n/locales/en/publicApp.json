@@ -17,14 +17,10 @@
     "offline": {
       "title": "Couldn't reach Church Hub Cloud",
       "body": "Check the internet connection and try again."
-    },
-    "unreachable": {
-      "title": "Couldn't reach the church computer",
-      "body": "Turn on the church computer and open Church Hub. Check that “Access from anywhere” is on in Settings › Phones, then try again."
     }
   },
   "appJoin": {
-    "connecting": "Connecting to the church computer…",
+    "connecting": "Joining the church…",
     "switch": {
       "title": "Connect to {{church}}?",
       "titleUnnamed": "Connect to this church?",

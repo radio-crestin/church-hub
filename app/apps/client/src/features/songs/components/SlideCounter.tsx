@@ -43,7 +43,7 @@ export function SlideCounter({
     return (
       <div
         data-testid="slide-counter"
-        title={description}
+        data-tooltip={description}
         aria-label={description}
         className={`inline-flex items-center gap-1.5 rounded-lg bg-panel px-2.5 py-1 text-xs font-medium tabular-nums text-fg shadow-[inset_0_0_0_1px_var(--color-line)] ${className}`}
       >
@@ -56,7 +56,7 @@ export function SlideCounter({
   return (
     <span
       data-testid="slide-counter"
-      title={description}
+      data-tooltip={description}
       aria-label={description}
       className={`text-xs font-medium tabular-nums text-fg-hint whitespace-nowrap ${className}`}
     >

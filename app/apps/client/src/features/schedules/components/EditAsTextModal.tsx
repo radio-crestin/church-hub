@@ -537,6 +537,7 @@ export function EditAsTextModal({
             </h2>
           </div>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={handleClose}
             className="p-1 hover:bg-hover rounded transition-colors"

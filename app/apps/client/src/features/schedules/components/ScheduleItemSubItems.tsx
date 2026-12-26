@@ -1,3 +1,4 @@
+import { CountdownStepRow } from '~/features/countdown/components/CountdownStepRow'
 import { DeckSlideRows } from '~/features/slides-deck/components/DeckSlideRows'
 import { useOpenDeckEditor } from '~/features/slides-deck/hooks/useOpenDeckEditor'
 import type { SlideDeck } from '~/features/slides-deck/types'
@@ -14,6 +15,7 @@ import { RepickButton } from '../media-items/RepickButton'
 import { VideoStepRow } from '../media-items/VideoStepRow'
 import type { ScheduleItem } from '../types'
 import type { PresentedScheduleInfo } from '../utils/presentedScheduleInfo'
+import { countScheduleItemSteps } from '../utils/scheduleFlatItems'
 
 interface ScheduleItemSubItemsProps {
   item: ScheduleItem
@@ -27,7 +29,7 @@ interface ScheduleItemSubItemsProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
+  onSingleStepClick?: (item: ScheduleItem) => void
   /** A Slides item's step (a slide's first, from its row). */
   onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
 }
@@ -57,7 +59,7 @@ function ItemSteps({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
+  onSingleStepClick,
   onDeckStepClick,
 }: ScheduleItemSubItemsProps) {
   const openDeckEditor = useOpenDeckEditor()
@@ -131,9 +133,21 @@ function ItemSteps({
         presentedInfo={presentedInfo}
         itemStartFlatIndex={itemStartFlatIndex}
         highlightedRef={highlightedRef}
-        onVideoClick={onVideoClick}
+        onSingleStepClick={onSingleStepClick}
       />
     )
+  }
+
+  if (item.itemType === 'countdown') {
+    return countScheduleItemSteps(item) ? (
+      <CountdownStepRow
+        item={item}
+        presentedInfo={presentedInfo}
+        itemStartFlatIndex={itemStartFlatIndex}
+        highlightedRef={highlightedRef}
+        onClick={onSingleStepClick}
+      />
+    ) : null
   }
 
   if (item.itemType === 'slides') {
@@ -167,7 +181,7 @@ function ItemSteps({
         onEntryClick={onEntryClick}
         onAnnouncementClick={onAnnouncementClick}
         onSceneClick={onSceneClick}
-        onVideoClick={onVideoClick}
+        onSingleStepClick={onSingleStepClick}
         onDeckStepClick={onDeckStepClick}
       />
     )

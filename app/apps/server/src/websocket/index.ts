@@ -1,10 +1,13 @@
 import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
+import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
 import { sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
+import type { BackupJob } from '../service/backup/progress/types'
+import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
@@ -37,6 +40,7 @@ import {
   terminalSocketMessage,
 } from '../service/mixing/terminals'
 import type { MixingEvent } from '../service/mixing/types'
+import type { MusicPlayerState } from '../service/music-player/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -52,10 +56,13 @@ import {
   openScreenShareSocket,
   screenShareSocketMessage,
 } from '../service/screen-share/sockets'
+import type { MovingBackgroundState } from '../service/slide-templates/theme-backgrounds/types'
+import type { SongShowState } from '../service/song-show/types'
 import {
   getLibraryLoading,
   type LibraryLoading,
 } from '../service/sync/libraryLoading'
+import type { Permission } from '../service/users'
 import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData extends SocketCredentials {
@@ -107,6 +114,8 @@ export type SlideTemplatePreviewMessage = {
   type: 'slide_template_preview'
   payload: {
     templateId: number
+    /** Only this screen draws it; without it, every screen on the template. */
+    screenId?: number
     design: Record<string, unknown> | null
     updatedAt: number
   }
@@ -126,6 +135,10 @@ export type SongUpdatedMessage = {
     songId: number
     updatedAt: number
   }
+}
+
+export type SongsChangedMessage = {
+  type: 'songs_changed'
 }
 
 export type ChordVersionsUpdatedMessage = {
@@ -221,6 +234,7 @@ const STALE_TIMEOUT_MS = 90_000
 function cleanupStaleConnections() {
   const now = Date.now()
   let cleanedCount = 0
+  let closedScreen = false
 
   for (const [clientId, client] of clients) {
     const inactiveTime = now - client.lastActivity
@@ -234,10 +248,12 @@ function cleanupStaleConnections() {
         // Ignore close errors on already dead connections
       }
       clients.delete(clientId)
+      if (forgetScreenSize(clientId)) closedScreen = true
       cleanedCount++
     }
   }
   if (cleanedCount > 0) timelinesChanged()
+  if (closedScreen) broadcastScreenSizes()
 
   if (cleanedCount > 0) {
     wsLogger.info(
@@ -330,6 +346,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
     } satisfies PresentationMessage),
     SCREEN_VIEWERS,
   )
+  sendWhereHeld(ws, screenSizesMessage(), SCREEN_VIEWERS)
+  sendWhereHeld(ws, interruptedSlideMessage(), PRESENTERS)
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
@@ -447,9 +465,10 @@ export function handleWebSocketMessage(
       client.lastActivity = Date.now()
     }
 
-    // Handle ping/pong for keepalive
+    // Handle ping/pong for keepalive, and for this computer's clock: a screen
+    // elsewhere counts a countdown by it.
     if (data.type === 'ping') {
-      sendToClient(ws, JSON.stringify({ type: 'pong' }))
+      sendToClient(ws, JSON.stringify({ type: 'pong', now: Date.now() }))
       return
     }
 
@@ -507,14 +526,23 @@ function runCommand(
     return
   }
 
+  // A screen's window says how large it draws, for the previews to match it
+  if (data.type === 'screen_size') {
+    // Gone while its permission was looked up: nothing would forget it
+    if (!clients.has(clientId)) return
+    const local = ws.data.local === true
+    if (reportScreenSize(clientId, data.payload, local)) broadcastScreenSizes()
+    return
+  }
+
   // A template being edited: its screens elsewhere draw the unsaved design
   // (null: back to the saved one)
   if (data.type === 'slide_template_preview') {
-    const { templateId, design } =
+    const { templateId, screenId, design } =
       data.payload as SlideTemplatePreviewMessage['payload']
     const previewMessage = JSON.stringify({
       type: 'slide_template_preview',
-      payload: { templateId, design, updatedAt: Date.now() },
+      payload: { templateId, screenId, design, updatedAt: Date.now() },
     } satisfies SlideTemplatePreviewMessage)
 
     wsLogger.debug(
@@ -565,6 +593,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    if (forgetScreenSize(clientId)) broadcastScreenSizes()
     timelinesChanged()
     clearMeterWatch(clientId)
     void syncConsoleMeters()
@@ -702,6 +731,22 @@ export function broadcastSlideTemplateUpdated(templateId: number) {
   }
 }
 
+export type MovingBackgroundMessage = {
+  type: 'moving_background'
+  payload: MovingBackgroundState
+}
+
+/** A moving background's download started, went on or ended: the pages offering it say so. */
+export function broadcastMovingBackground(state: MovingBackgroundState) {
+  const message = JSON.stringify({
+    type: 'moving_background',
+    payload: state,
+  } satisfies MovingBackgroundMessage)
+  for (const { ws } of clients.values()) {
+    sendWhereHeld(ws, message, ['displays.view'])
+  }
+}
+
 export function broadcastSyncApplied(appliedCount: number) {
   const message = JSON.stringify({
     type: 'sync_applied',
@@ -713,6 +758,31 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   wsLogger.debug(`Broadcasting sync_applied to ${clients.size} clients`)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * Church Hub Cloud's sign-in or connection changed. Nothing else: a page
+ * that shows it reads it again, from routes that check who asks.
+ */
+export type CloudAccountChangedMessage = {
+  type: 'cloud_account_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the cloud account changed; see CloudAccountChangedMessage. */
+export function broadcastCloudAccountChanged() {
+  const message = JSON.stringify({
+    type: 'cloud_account_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies CloudAccountChangedMessage)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)
@@ -890,6 +960,25 @@ export function broadcastScheduleAutomation(state: ScheduleAutomationState) {
 }
 
 /**
+ * Broadcasts whether the player's song is on the screens, and at which slide
+ * (service/song-show).
+ */
+export function broadcastSongShow(state: SongShowState) {
+  const message = JSON.stringify({ type: 'song_show', payload: state })
+
+  wsLogger.debug(`Broadcasting song_show to ${clients.size} clients`)
+
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * Broadcasts the verse slideshow's timer each time it starts, changes speed
  * or stops (null).
  */
@@ -898,6 +987,31 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   wsLogger.debug(`Broadcasting verse_loop_timer to ${clients.size} clients`)
 
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
+  }
+}
+
+const interruptedSlideMessage = () =>
+  JSON.stringify({ type: 'interrupted_slide', payload: getInterruptedSlide() })
+
+/** Who may put the interrupted slide back, and so is offered it. */
+const PRESENTERS: readonly Permission[] = ['control_room.control']
+
+/** Tells the open pages which slide waits to be put back, or none (null). */
+export function broadcastInterruptedSlide() {
+  const message = interruptedSlideMessage()
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, PRESENTERS)
+  }
+}
+
+const screenSizesMessage = () =>
+  JSON.stringify({ type: 'screen_sizes', payload: screenSizes() })
+
+/** Tells the previews how large the open screens draw (screenSizes). */
+function broadcastScreenSizes() {
+  const message = screenSizesMessage()
   for (const conn of clients.values()) {
     sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
@@ -1151,6 +1265,20 @@ export function broadcastNotificationsChanged() {
   }
 }
 
+/** A backup or a restore started, went on or ended; the pages show it and never poll. */
+export type BackupJobMessage = { type: 'backup_job'; payload: BackupJob }
+
+/** Tells the pages of who may back up where the backup is; see BackupJobMessage. */
+export function broadcastBackupJob(job: BackupJob) {
+  const message = JSON.stringify({
+    type: 'backup_job',
+    payload: job,
+  } satisfies BackupJobMessage)
+  for (const { ws } of clients.values()) {
+    sendWhereHeld(ws, message, ['settings.edit'])
+  }
+}
+
 /**
  * Broadcasts livestream status to all connected clients
  */
@@ -1279,6 +1407,23 @@ export function broadcastSettingsUpdated(table: string, key: string) {
     `Broadcasting settings update (${table}/${key}) to ${clients.size} clients`,
   )
 
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** Many songs changed at once (tellPagesSongsChanged): the pages read theirs again. */
+export function broadcastSongsChanged() {
+  notifyDisplayChange()
+  const message = JSON.stringify({
+    type: 'songs_changed',
+  } satisfies SongsChangedMessage)
+  wsLogger.debug(`Broadcasting songs_changed to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)
@@ -1496,35 +1641,7 @@ export function setMIDIMessageHandler(
 // Music Player message types
 export type MusicPlayerStateMessage = {
   type: 'music_state'
-  payload: {
-    isPlaying: boolean
-    currentTime: number
-    duration: number
-    volume: number
-    isMuted: boolean
-    queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
-    currentIndex: number
-    queueLength: number
-    currentTrack: {
-      id: number
-      fileId: number
-      path: string
-      filename: string
-      title?: string
-      artist?: string
-      album?: string
-      duration?: number
-    } | null
-    queue: Array<{
-      id: number
-      fileId: number
-      filename: string
-      title?: string
-      artist?: string
-      duration?: number
-    }>
-    updatedAt: number
-  }
+  payload: MusicPlayerState
 }
 
 // Callback for handling Music Player WebSocket messages
@@ -1551,6 +1668,31 @@ export function broadcastMusicState(state: MusicPlayerStateMessage['payload']) {
   } satisfies MusicPlayerStateMessage)
 
   wsLogger.debug(`Broadcasting music state to ${clients.size} clients`)
+
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export type MusicVolumeMessage = {
+  type: 'music_volume'
+  payload: { volume: number }
+}
+
+/**
+ * The music's volume as it moves, on its own: a drag of the slider sends many
+ * and the whole state carries the queue.
+ */
+export function broadcastMusicVolume(volume: number) {
+  const message = JSON.stringify({
+    type: 'music_volume',
+    payload: { volume },
+  } satisfies MusicVolumeMessage)
 
   for (const [clientId, conn] of clients) {
     try {

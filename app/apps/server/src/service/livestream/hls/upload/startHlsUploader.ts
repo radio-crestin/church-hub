@@ -16,6 +16,7 @@ import {
 } from '../../stream-session'
 import { getHlsConfig } from '../config/getHlsConfig'
 import { hlsUrlOf } from '../config/hlsUrlOf'
+import { openStorageToHub } from '../config/openStorageToHub'
 import { upsertLastHlsUrl } from '../config/upsertLastHlsUrl'
 
 const logger = createLogger('hls-upload')
@@ -46,11 +47,15 @@ export function startHlsUploader(): () => void {
   const uploads = new Map<string, HlsUpload>()
   let latest: string | null = null
 
-  /** Gives the running session its HLS URL, and remembers it. */
+  /**
+   * Gives the running session its HLS URL, remembers it, and lets the hub's
+   * watch page read the video there.
+   */
   const announceHlsUrl = (upload: HlsUpload) => {
     upsertLastHlsUrl(upload.hlsUrl)
     if (getStreamSession()?.id !== upload.session.id) return
     updateStreamSession({ hlsUrl: upload.hlsUrl })
+    void openStorageToHub(upload.storage)
   }
 
   const onPass = (upload: HlsUpload) => {

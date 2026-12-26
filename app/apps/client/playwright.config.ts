@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
-import { e2eWorkers } from './e2e/helpers/e2e-workers'
+import { e2eWorkers, WORKERS_DECIDED } from './e2e/helpers/e2e-workers'
 import { nameE2eRunDir } from './e2e/helpers/run-dir'
 import { PORT_OFFSETS, PORTS_PER_SERVER } from './e2e/helpers/server-ports'
 import { testPort } from './e2e/helpers/test-port'
@@ -24,13 +24,14 @@ const ROOT_DIR = dirname(fileURLToPath(import.meta.url))
  * presentation state broadcast to every client, so two specs presenting
  * content on the same server stomp on each other. Giving every worker its own
  * server, database and ports isolates that state, so the suite runs in
- * parallel. The count is SF_TEST_WORKERS, else E2E_WORKERS, else what the
- * machine's idle CPUs carry (e2e-workers.ts); `--workers` above it fails.
+ * parallel. The count is what the cores in SF_TEST_WORKERS carry, else
+ * E2E_WORKERS, else what the machine's idle CPUs carry (e2e-workers.ts);
+ * `--workers` above it fails.
  * Fixed here once, so every worker process (which loads this file again,
  * under another load) counts the same servers.
  */
 export const SERVER_COUNT = e2eWorkers()
-process.env.SF_TEST_WORKERS = String(SERVER_COUNT)
+process.env[WORKERS_DECIDED] = String(SERVER_COUNT)
 
 // Headless Chromium on Linux gives no WebGL at all when DISPLAY names an X
 // server it can't open (a remote session's, another user's): SwiftShader's

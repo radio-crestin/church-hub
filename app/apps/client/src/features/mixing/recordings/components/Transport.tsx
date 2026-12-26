@@ -2,7 +2,6 @@ import { AlignStartVertical, Pause, Play, Repeat, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
-import { Tooltip } from '~/ui/tooltip'
 import { LiveClock } from './LiveClock'
 import { useInfo } from '../../hooks/useInfoLine'
 import type { Player } from '../hooks/usePlayer'
@@ -39,37 +38,33 @@ export function Transport({
   )
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-      <Tooltip content={blocked ?? ''}>
-        <button
-          type="button"
-          data-testid="mixing-recordings-play"
-          aria-label={
-            playing ? t('recordings.player.pause') : t('recordings.player.play')
-          }
-          title={
-            blocked
-              ? undefined
-              : playing
-                ? t('recordings.player.pauseKey')
-                : t('recordings.player.playKey')
-          }
-          disabled={disabled}
-          {...playInfo}
-          onClick={playing ? player.pause : player.play}
-          className={button}
-        >
-          {playing ? (
-            <Pause strokeWidth={1.75} className="h-4 w-4" />
-          ) : (
-            <Play strokeWidth={1.75} className="h-4 w-4" />
-          )}
-        </button>
-      </Tooltip>
+      <button
+        type="button"
+        data-testid="mixing-recordings-play"
+        aria-label={
+          playing ? t('recordings.player.pause') : t('recordings.player.play')
+        }
+        data-tooltip={
+          blocked ??
+          (playing
+            ? t('recordings.player.pauseKey')
+            : t('recordings.player.playKey'))
+        }
+        disabled={disabled}
+        {...playInfo}
+        onClick={playing ? player.pause : player.play}
+        className={button}
+      >
+        {playing ? (
+          <Pause strokeWidth={1.75} className="h-4 w-4" />
+        ) : (
+          <Play strokeWidth={1.75} className="h-4 w-4" />
+        )}
+      </button>
       <button
         type="button"
         data-testid="mixing-recordings-stop"
         aria-label={t('recordings.player.stop')}
-        title={t('recordings.player.stop')}
         {...stopInfo}
         disabled={player.status === 'stopped' || player.busy}
         onClick={player.stop}

@@ -1,6 +1,16 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 import type { Database, Statement } from 'bun:sqlite'
+import { createLogger } from '../utils/logger'
+
+const logger = createLogger('db')
+
+/**
+ * A save that waited this long for another connection's write held the
+ * server's only thread, and the slides: it belongs in saveInBackground
+ * (writeTurns).
+ */
+const LONG_WAIT_MS = 100
 
 /** The request a statement runs for: who it acts for, once authenticated. */
 interface RequestActor {
@@ -21,6 +31,10 @@ export function setRequestActor(userUuid: string | null): void {
   if (actor) actor.userUuid = userUuid
 }
 
+/** Who the current request acts for, if anyone. */
+export const getRequestActor = (): string | null =>
+  requestActor.getStore()?.userUuid ?? null
+
 const EXECUTORS = ['run', 'all', 'get', 'values'] as const
 
 /** Statements that can change a row, and so fire the triggers. */
@@ -30,7 +44,7 @@ const WRITE = /^\s*(insert|update|delete|replace)\b/i
  * Makes the change-tracking triggers stamp who made each change: each write
  * first sets `sync_state.acting_user` to the user its request acts for (null
  * outside a request: the server itself), in the same transaction. The row is
- * shared by every connection (a worker thread has its own), so the value is
+ * shared by every connection (a helper process has its own), so the value is
  * written with the write's own lock held, never cached.
  */
 export function stampActingUser(db: Database): void {
@@ -40,13 +54,23 @@ export function stampActingUser(db: Database): void {
   const begin = db.prepare('BEGIN IMMEDIATE')
   const commit = db.prepare('COMMIT')
   const rollback = db.prepare('ROLLBACK')
-  const stamped = <T>(execute: () => T): T => {
-    const actor = requestActor.getStore()?.userUuid ?? null
+  /** Takes the write's lock, waiting for another connection's write. */
+  const takeLock = (sql: string, take: () => void) => {
+    const asked = performance.now()
+    take()
+    const waited = performance.now() - asked
+    if (waited < LONG_WAIT_MS) return
+    logger.warning(
+      `A save waited ${waited.toFixed(0)}ms for the database: ${sql.trim().slice(0, 80)}`,
+    )
+  }
+  const stamped = <T>(sql: string, execute: () => T): T => {
+    const actor = getRequestActor()
     if (db.inTransaction) {
-      setActor.run(actor)
+      takeLock(sql, () => setActor.run(actor))
       return execute()
     }
-    begin.run()
+    takeLock(sql, () => begin.run())
     try {
       setActor.run(actor)
       const result = execute()
@@ -65,7 +89,7 @@ export function stampActingUser(db: Database): void {
         ...args: unknown[]
       ) => unknown
       Object.assign(statement, {
-        [name]: (...args: unknown[]) => stamped(() => execute(...args)),
+        [name]: (...args: unknown[]) => stamped(sql, () => execute(...args)),
       })
     }
     return statement
@@ -76,7 +100,7 @@ export function stampActingUser(db: Database): void {
   const prepare = db.prepare.bind(db)
   const run = db.run.bind(db) as (sql: string, ...rest: unknown[]) => unknown
   const runStamped = (sql: string, ...rest: unknown[]) =>
-    WRITE.test(sql) ? stamped(() => run(sql, ...rest)) : run(sql, ...rest)
+    WRITE.test(sql) ? stamped(sql, () => run(sql, ...rest)) : run(sql, ...rest)
   Object.assign(db, {
     // query() caches its statement: wrapped once, the first time.
     query: (sql: string) => {

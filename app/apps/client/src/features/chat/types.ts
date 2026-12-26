@@ -23,6 +23,8 @@ export interface ChatMessage {
   programProposal?: ProgramProposalCard
   /** With the PC off: the sender's cloud user id (null: the PC's app, a guest). */
   senderUuid?: string | null
+  /** With the PC off: the device it was sent from, when the log says. */
+  senderDevice?: string
   /** With the PC off: written here, waiting for the cloud log to take it. */
   pending?: boolean
 }
@@ -56,8 +58,10 @@ export interface ChatRoom {
     createdAt: number
     /** Set: a proposal's card (`text` is its title). */
     proposalId: string | null
+    /** Sent by this person from this device: neither unread nor told of here. */
+    own: boolean
   } | null
-  /** Messages from others not read yet on this device. */
+  /** Messages not sent from this device and not read yet on it. */
   unread: number
 }
 

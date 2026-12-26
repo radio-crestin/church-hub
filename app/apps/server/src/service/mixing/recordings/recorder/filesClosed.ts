@@ -1,4 +1,5 @@
 import { activeRecordings } from './activeRecordings'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import { text } from '../../planText/planText'
@@ -11,7 +12,20 @@ import { upsertRecording } from '../upsertRecording'
  * already ended gets its length from the frames on disk (a stop that timed out only had the last count); files that
  * could not be closed mark it interrupted with why, or leave the why for finishRecording when it hasn't ended yet.
  */
-export function filesClosed(id: string, frames: number, error: string | null) {
+export function filesClosed(
+  id: string,
+  frames: number,
+  error: string | null,
+): void {
+  saveInBackground(() => saveClosed(id, frames, error)).catch((failure) =>
+    mixingLogger.error("A closed recording's end could not be saved", {
+      id,
+      error: String(failure),
+    }),
+  )
+}
+
+function saveClosed(id: string, frames: number, error: string | null): void {
   const recording = listRecordings(id)[0]
   // Deleted meanwhile.
   if (!recording) return

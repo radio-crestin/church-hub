@@ -24,14 +24,17 @@ function inside(dir: string, file: string): boolean {
  * After a restore from a local backup folder: each recording's tracks missing on this computer come back from the
  * audio the backup kept, if it kept it. The restored database is not trusted: a recording whose id or track would
  * land outside its own folder in the recordings folder (a crafted backup, a file an import used in place) is skipped
- * and logged. Returns how many files came back.
+ * and logged. Returns how many files came back; `onProgress` hears the recordings gone through, of how many.
  */
 export async function restoreRecordingAudio(
   backupDir: string,
+  onProgress: (done: number, total: number) => void,
 ): Promise<number> {
   if (!existsSync(backupAudioDir(backupDir))) return 0
   let restored = 0
-  for (const recording of listRecordings()) {
+  const recordings = listRecordings()
+  for (const [index, recording] of recordings.entries()) {
+    onProgress(index, recordings.length)
     let dir: string
     try {
       dir = recordingDir(recording.id)

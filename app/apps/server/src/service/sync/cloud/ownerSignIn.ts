@@ -163,7 +163,13 @@ export async function completeOwnerSignIn(query: {
   } finally {
     // Last, so the app sees the owner signed in once all of it is done
     // (the church named too), and also when a step failed.
-    setOwnerSession({ ticket, email, expiresAt, signedInBy: entry.startedBy })
+    setOwnerSession({
+      ticket,
+      serviceUrl: entry.serviceUrl,
+      email,
+      expiresAt,
+      signedInBy: entry.startedBy,
+    })
   }
   return { email, intent: entry.intent }
 }

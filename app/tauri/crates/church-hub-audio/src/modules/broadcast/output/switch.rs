@@ -1,4 +1,4 @@
-//! Tier-1 failover: which leg is on air, the mix or the backup, with an equal-power 10 ms crossfade between them.
+//! The failover: which leg is on air, the mix or the backup, with an equal-power 10 ms crossfade between them.
 //! A mix block that doesn't come in time switches to the backup at once. In `mix` mode an outage under a second
 //! returns to the mix by itself after 5 s with no miss; a longer one waits for the operator. `backup` held by hand
 //! stays on the backup.

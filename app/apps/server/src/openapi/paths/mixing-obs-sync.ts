@@ -17,6 +17,11 @@ const pattern = {
     flashMs: { type: 'number' },
     offsetsMs: { type: 'array', items: { type: 'number' } },
     countdownMs: { type: 'number' },
+    switchAtMs: {
+      type: 'number',
+      description:
+        'With two sounds to measure: when to call `switch`, from the first flash',
+    },
   },
 }
 
@@ -118,6 +123,11 @@ export const mixingObsSyncPaths = {
       type: 'object',
       properties: { go: { const: true }, pattern },
     },
+  ),
+  '/obs-sync/{token}/switch': signal(
+    'The first round of flashes is over',
+    'The mixer’s sound by its other way into OBS (straight from the mixer, or Church Hub’s mix) takes over for the second round, so one test measures both. Only when the pattern has `switchAtMs`; else nothing changes.',
+    { type: 'object', properties: { ok: { const: true } } },
   ),
   '/obs-sync/{token}/done': signal(
     'The flash page showed its last flash',

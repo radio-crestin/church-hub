@@ -1,4 +1,5 @@
 import type { SongCandidate } from './fetchSongCandidates'
+import type { Turns } from '../../../utils/takeTurns'
 import type { TextQuery } from '../../text-search/prepareTextQuery'
 import { decodeHtmlEntities } from '../../text-search/text/decodeHtmlEntities'
 import type { MatchClass, TextMatchScore } from '../../text-search/types'
@@ -40,61 +41,63 @@ export interface RankedSong {
  * and orders them: the words as typed before look-alikes, then best match
  * first, category priority only between equally good matches, then BM25.
  */
-export function rankSongs(
+export async function rankSongs(
   candidates: SongCandidate[],
   lyricsById: Map<number, string>,
   textQuery: TextQuery,
-): RankedSong[] {
+  turns: Turns,
+): Promise<RankedSong[]> {
   const typedPhrase = textQuery.groups
     .map((group) => foldForScore(group.typed))
     .join(' ')
-  return candidates
-    .map((song) => {
-      const lyrics = plainText(lyricsById.get(song.id) ?? '')
-      const names = [song.title, ...parseAlternateTitles(song.alternate_titles)]
-      const titleMatches = names.map((name) =>
-        textQuery.score(decodeHtmlEntities(name)),
-      )
-      const contentMatch = textQuery.score(lyrics)
-      const bestTitle = Math.max(0, ...titleMatches.map(titleScoreOf))
-      const spelledExactly = names.some((name) =>
-        foldForScore(name).includes(typedPhrase),
-      )
-      const titleScore =
-        bestTitle > 0 && spelledExactly
-          ? bestTitle + EXACT_SPELLING_BONUS
-          : bestTitle
-      const termScore =
-        titleScore >= TITLE_MATCH_THRESHOLD
-          ? TITLE_BAND_OFFSET + titleScore + contentMatch.score / 100
-          : contentMatch.score
-      return {
-        song,
-        matchClass: Math.min(
-          contentMatch.matchClass,
-          ...titleMatches.map((match) => match.matchClass),
-        ) as MatchClass,
-        lyrics,
-        matchedForms: [
-          ...new Set([
-            ...titleMatches.flatMap((match) => match.matchedForms),
-            ...contentMatch.matchedForms,
-          ]),
-        ],
-        titleScore,
-        termScore,
-        boostedScore: termScore * popularityBoost(song),
-      }
-    })
-    .sort(
-      (a, b) =>
-        a.matchClass - b.matchClass ||
-        b.boostedScore - a.boostedScore ||
-        b.song.category_priority - a.song.category_priority ||
-        b.termScore - a.termScore ||
-        b.titleScore - a.titleScore ||
-        a.song.rank - b.song.rank,
+  const ranked: RankedSong[] = []
+  for (const song of candidates) {
+    await turns.give()
+    const lyrics = plainText(lyricsById.get(song.id) ?? '')
+    const names = [song.title, ...parseAlternateTitles(song.alternate_titles)]
+    const titleMatches = names.map((name) =>
+      textQuery.score(decodeHtmlEntities(name)),
     )
+    const contentMatch = textQuery.score(lyrics)
+    const bestTitle = Math.max(0, ...titleMatches.map(titleScoreOf))
+    const spelledExactly = names.some((name) =>
+      foldForScore(name).includes(typedPhrase),
+    )
+    const titleScore =
+      bestTitle > 0 && spelledExactly
+        ? bestTitle + EXACT_SPELLING_BONUS
+        : bestTitle
+    const termScore =
+      titleScore >= TITLE_MATCH_THRESHOLD
+        ? TITLE_BAND_OFFSET + titleScore + contentMatch.score / 100
+        : contentMatch.score
+    ranked.push({
+      song,
+      matchClass: Math.min(
+        contentMatch.matchClass,
+        ...titleMatches.map((match) => match.matchClass),
+      ) as MatchClass,
+      lyrics,
+      matchedForms: [
+        ...new Set([
+          ...titleMatches.flatMap((match) => match.matchedForms),
+          ...contentMatch.matchedForms,
+        ]),
+      ],
+      titleScore,
+      termScore,
+      boostedScore: termScore * popularityBoost(song),
+    })
+  }
+  return ranked.sort(
+    (a, b) =>
+      a.matchClass - b.matchClass ||
+      b.boostedScore - a.boostedScore ||
+      b.song.category_priority - a.song.category_priority ||
+      b.termScore - a.termScore ||
+      b.titleScore - a.titleScore ||
+      a.song.rank - b.song.rank,
+  )
 }
 
 function titleScoreOf(match: TextMatchScore): number {

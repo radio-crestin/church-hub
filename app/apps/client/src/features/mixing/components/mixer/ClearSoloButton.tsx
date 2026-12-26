@@ -16,7 +16,7 @@ export function ClearSoloButton({ disabled }: { disabled?: boolean }) {
   return (
     <button
       type="button"
-      title={t('mixer.clearSoloInfo')}
+      data-tooltip={t('mixer.clearSoloInfo')}
       disabled={disabled || clear.isPending}
       onClick={() => clear.mutate()}
       data-testid="mixing-clear-solo"

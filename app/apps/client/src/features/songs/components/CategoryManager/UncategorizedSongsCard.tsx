@@ -82,7 +82,7 @@ export function UncategorizedSongsCard() {
             type="button"
             onClick={() => setShowDeleteAllModal(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 touch:min-h-11 text-xs font-medium text-danger bg-danger-tint hover:bg-danger/15 rounded transition-colors shrink-0"
-            title={t('sections.categories.uncategorized.deleteAll')}
+            data-tooltip={t('sections.categories.uncategorized.deleteAll')}
           >
             <Trash2 size={14} />
             {t('sections.categories.uncategorized.deleteAll')}
@@ -90,6 +90,10 @@ export function UncategorizedSongsCard() {
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
+            aria-label={t(
+              isExpanded ? 'common:buttons.collapse' : 'common:buttons.expand',
+            )}
             className="flex h-7 w-7 touch:h-11 touch:w-11 items-center justify-center text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors shrink-0"
           >
             {isExpanded ? (
@@ -116,7 +120,7 @@ export function UncategorizedSongsCard() {
                     setSongToDelete({ id: song.id, title: song.title })
                   }
                   className="p-1.5 text-fg-hint hover:text-danger transition-colors shrink-0"
-                  title={t('sections.categories.uncategorized.deleteSong')}
+                  aria-label={t('sections.categories.uncategorized.deleteSong')}
                 >
                   <Trash2 size={14} />
                 </button>

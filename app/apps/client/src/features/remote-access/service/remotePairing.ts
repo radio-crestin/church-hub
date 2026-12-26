@@ -1,3 +1,5 @@
+import { createLogger } from '~/utils/logger'
+
 /**
  * How the phone app finds the computer away from the church Wi-Fi: the
  * signaling relay and the computer's room there, read from the pairing QR
@@ -11,12 +13,7 @@ export interface RemotePairing {
   room: string
 }
 
-/** A pairing as stored: an older one names its room `secret`. */
-interface StoredPairing {
-  relay: string
-  room?: string
-  secret?: string
-}
+const logger = createLogger('remote-access')
 
 const STORAGE_KEY = 'church-hub-remote-pairing'
 
@@ -45,12 +42,26 @@ export function parseRemotePairing(link: string): RemotePairing | null {
   return { room, relay: relay.replace(/\/+$/, '') }
 }
 
+/**
+ * A phone paired before v0.1.109 kept its room under the wrong name,
+ * `secret`: the field is renamed once in what it stored, its value the same.
+ * Storage that takes no write leaves it for the next start.
+ */
+function withRoomNamed(stored: string): string {
+  const named = stored.replace('"secret":', '"room":')
+  if (named === stored) return stored
+  try {
+    localStorage.setItem(STORAGE_KEY, named)
+  } catch (error) {
+    logger.warn('The old pairing could not be rewritten', error)
+  }
+  return named
+}
+
 export function getRemotePairing(): RemotePairing | null {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) return null
-    const { relay, room, secret } = JSON.parse(stored) as StoredPairing
-    return { relay, room: room ?? secret ?? '' }
+    return stored ? (JSON.parse(withRoomNamed(stored)) as RemotePairing) : null
   } catch {
     return null
   }

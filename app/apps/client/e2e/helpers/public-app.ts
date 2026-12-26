@@ -25,6 +25,7 @@ import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
 
 /** The landing page's demo, which the hub's pages may frame (nginx.conf). */
 const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
+const EMBED_PAGES = /^\/embed\/[^/]+\/?$/
 /** The app-link files: JSON, extensionless or not, never the app (nginx.conf). */
 const WELL_KNOWN = /^\/\.well-known\//
 
@@ -124,6 +125,7 @@ export class PublicAppServer {
     const ownServices = ['http://127.0.0.1:*']
     const appHeaders = securityHeaders(indexHtml, ownServices)
     const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
+    const embedHeaders = securityHeaders(indexHtml, ownServices, '*')
     const serve = async (
       req: IncomingMessage | Http2ServerRequest,
       res: ServerResponse | Http2ServerResponse,
@@ -142,7 +144,11 @@ export class PublicAppServer {
       const path = posix.normalize(
         decodeURIComponent(req.url ?? '/').split('?')[0],
       )
-      const headers = DEMO_PAGES.test(path) ? demoHeaders : appHeaders
+      const headers = DEMO_PAGES.test(path)
+        ? demoHeaders
+        : EMBED_PAGES.test(path)
+          ? embedHeaders
+          : appHeaders
       const wellKnown = WELL_KNOWN.test(path)
       // Any path that isn't a file is the app's (the SPA fallback).
       const file = fileInside(

@@ -1,5 +1,402 @@
 [
   {
+    "version": "0.1.119",
+    "date": "2026-12-26T17:16:13+02:00",
+    "features": [],
+    "bugFixes": [
+      {
+        "scope": "ui",
+        "message": "a question's buttons show their words whole on a phone"
+      },
+      {
+        "scope": null,
+        "message": "the Control Room's Hide, Previous and Next stay in view at the app's own window size"
+      },
+      {
+        "scope": null,
+        "message": "Google Drive's connect button keeps its words on one line in Romanian"
+      }
+    ],
+    "changes": [
+      {
+        "scope": "security",
+        "message": "the CodeQL alerts this release's review accepted, with why"
+      },
+      {
+        "scope": null,
+        "message": "T-390 Every screen fast and smooth: measure CPU and memory, fix what is slow"
+      },
+      {
+        "scope": null,
+        "message": "T-410 Downloads come from our own storage on hub.radiocrestin.ro, not from GitHub"
+      },
+      {
+        "scope": null,
+        "message": "T-388 After an update, see what's new, with a short video"
+      },
+      {
+        "scope": null,
+        "message": "T-410 Downloads come from our own storage on hub.radiocrestin.ro, not from GitHub"
+      },
+      {
+        "scope": null,
+        "message": "T-377 The preview looks exactly like the projector"
+      },
+      {
+        "scope": null,
+        "message": "T-376 Quick edit of a screen, one press away"
+      },
+      {
+        "scope": null,
+        "message": "T-407 A countdown on screen before the service"
+      },
+      {
+        "scope": null,
+        "message": "T-391 Backups run in the background, with a notification and their progress"
+      },
+      {
+        "scope": null,
+        "message": "v0.1.119's What's new videos are filmed again, now with the countdown and the moving backgrounds"
+      },
+      {
+        "scope": null,
+        "message": "v0.1.119's release notes in English and Romanian, and its video's new scenes"
+      },
+      {
+        "scope": null,
+        "message": "T-400 No feature can slow down or freeze the rest of Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-390 Every screen fast and smooth: measure CPU and memory, fix what is slow"
+      },
+      {
+        "scope": null,
+        "message": "T-377 The preview looks exactly like the projector"
+      },
+      {
+        "scope": null,
+        "message": "T-400 No feature can slow down or freeze the rest of Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-377 The preview looks exactly like the projector"
+      },
+      {
+        "scope": null,
+        "message": "T-407 A countdown on screen before the service"
+      },
+      {
+        "scope": null,
+        "message": "T-408 Moving backgrounds for each church season"
+      },
+      {
+        "scope": null,
+        "message": "T-406 After a crash, continue from the last slide"
+      },
+      {
+        "scope": null,
+        "message": "T-405 More ways for song lyrics to appear on screen"
+      },
+      {
+        "scope": null,
+        "message": "T-393 Phone's bottom bar: the preview keeps its size, no Show button for an unknown song"
+      },
+      {
+        "scope": null,
+        "message": "T-403 Phone app: join with an invite and keep working while the church PC is off"
+      },
+      {
+        "scope": null,
+        "message": "T-390 Every screen fast and smooth: measure CPU and memory, fix what is slow"
+      },
+      {
+        "scope": null,
+        "message": "T-396 Music volume: easy to use on a phone, soft fades, and it can follow Windows' volume"
+      },
+      {
+        "scope": null,
+        "message": "T-398 Phone: one proper top bar on every page, with Add and Download songs in it"
+      },
+      {
+        "scope": null,
+        "message": "T-394 Typing a message on the phone: only the message box sits above the keyboard"
+      },
+      {
+        "scope": null,
+        "message": "T-395 Back from a song goes to the song search, and from a Bible chapter to the Bible's"
+      },
+      {
+        "scope": null,
+        "message": "T-393 Phone's bottom bar: the preview keeps its size, no Show button for an unknown song"
+      },
+      {
+        "scope": null,
+        "message": "T-385 Settings › Screens: theme first, everything else simpler"
+      },
+      {
+        "scope": null,
+        "message": "T-388 After an update, see what's new, with a short video"
+      },
+      {
+        "scope": null,
+        "message": "T-388 After an update, see what's new, with a short video"
+      },
+      {
+        "scope": null,
+        "message": "T-393 Phone's bottom bar: the preview keeps its size, no Show button for an unknown song"
+      },
+      {
+        "scope": null,
+        "message": "T-397 Phone: WhatsApp no longer opens on an error"
+      },
+      {
+        "scope": null,
+        "message": "T-385 Settings › Screens: theme first, everything else simpler"
+      },
+      {
+        "scope": null,
+        "message": "T-382 OBS takes its sound from Church Hub, in sync with the cameras"
+      },
+      {
+        "scope": null,
+        "message": "T-383 Bring AI Mixing's recordings into Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-366 Livestream on hub.radiocrestin.ro: watch page, all past videos, embeds"
+      },
+      {
+        "scope": null,
+        "message": "T-391 Backups run in the background, with a notification and their progress"
+      },
+      {
+        "scope": null,
+        "message": "T-401 Phone: a presentation follows the slide on screen and keeps it in the middle"
+      },
+      {
+        "scope": null,
+        "message": "T-399 Gallery: opens without freezing the app, and works on the phone too"
+      },
+      {
+        "scope": null,
+        "message": "T-395 Back from a song goes to the song search, and from a Bible chapter to the Bible's"
+      },
+      {
+        "scope": null,
+        "message": "T-402 Prezentări: the circles beside each item are hidden, unless turned on in settings"
+      },
+      {
+        "scope": null,
+        "message": "T-389 Song libraries show Church Hub's own sources too, Resurse Creștine first"
+      },
+      {
+        "scope": null,
+        "message": "T-386 Invitations don't ask you to sign in again after Google sign-in"
+      },
+      {
+        "scope": null,
+        "message": "T-375 Play MIDI music and show its song's slides, in time with it"
+      },
+      {
+        "scope": null,
+        "message": "T-392 A message sent from the phone is announced and marked unread on the PC"
+      },
+      {
+        "scope": null,
+        "message": "T-371 Underline is as thick as the letters on the screen"
+      },
+      {
+        "scope": null,
+        "message": "T-384 The speaker measuring test stops running out of time"
+      },
+      {
+        "scope": null,
+        "message": "T-366 Livestream on hub.radiocrestin.ro: watch page, all past videos, embeds"
+      },
+      {
+        "scope": null,
+        "message": "T-383 Bring AI Mixing's recordings into Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-378 All the songs from cantaricrestine.ro in Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-375 Play MIDI music and show its song's slides, in time with it"
+      },
+      {
+        "scope": null,
+        "message": "T-381 Import AI Mixing's virtual mixer setup into Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-380 A simpler Mixer: less text, notes and memory behind icons"
+      },
+      {
+        "scope": null,
+        "message": "T-374 The Feedback button is back in the sidebar"
+      },
+      {
+        "scope": null,
+        "message": "T-370 Editing a screen is fast and never freezes"
+      },
+      {
+        "scope": null,
+        "message": "T-379 Mixer's agents: terminals as tabs at the top, + opens a new one"
+      },
+      {
+        "scope": null,
+        "message": "T-373 Every button says what it does when you point at it"
+      },
+      {
+        "scope": null,
+        "message": "T-378 All the songs from cantaricrestine.ro in Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-380 A simpler Mixer: less text, notes and memory behind icons"
+      },
+      {
+        "scope": null,
+        "message": "T-377 The preview looks exactly like the projector"
+      },
+      {
+        "scope": null,
+        "message": "T-381 Import AI Mixing's virtual mixer setup into Church Hub"
+      },
+      {
+        "scope": null,
+        "message": "T-369 Opening the Mixer menu doesn't move the rest of the page"
+      },
+      {
+        "scope": null,
+        "message": "T-371 Underline is as thick as the letters on the screen"
+      },
+      {
+        "scope": null,
+        "message": "T-376 Quick edit of a screen, one press away"
+      },
+      {
+        "scope": null,
+        "message": "T-368 Next and previous buttons in the sidebar's music player"
+      }
+    ],
+    "written": {
+      "en": {
+        "highlights": [
+          {
+            "title": "All the songs from cantaricrestine.ro",
+            "text": "Find them by book, theme or number; new songs are added by themselves."
+          },
+          {
+            "title": "Music that moves the slides",
+            "text": "Play a song's MIDI file and its verses change on the screen in time with it."
+          },
+          {
+            "title": "A countdown before the service",
+            "text": "Everyone sees how long is left until the service starts."
+          },
+          {
+            "title": "Moving backgrounds and new lyric effects",
+            "text": "Sixteen backgrounds for the church's seasons, and 20 more ways for lyrics to appear."
+          },
+          {
+            "title": "Quick edit of a screen",
+            "text": "Change how a screen looks right from the preview, without leaving the page."
+          },
+          {
+            "title": "The preview is the projector's picture",
+            "text": "What you see in the preview is exactly what the church sees, only smaller."
+          }
+        ],
+        "videoSeconds": 81,
+        "features": [
+          "After a crash, one press puts the last slide back on the screens.",
+          "Imports, backups and other long work run in the background, with their progress shown, so slides keep changing at once.",
+          "The livestream has its own page on hub.radiocrestin.ro, with your past videos, and you can put it on your website.",
+          "On a phone, every page has one clear top bar, a presentation follows the slide on screen, and the Gallery works too.",
+          "The phone app joins your church by invitation and keeps working while the church computer is off.",
+          "OBS can take its sound from Church Hub, in sync with the cameras.",
+          "Settings › Screens starts with the theme, and one screen can show on several displays at once.",
+          "Mixing is simpler: less text, sections you can hide, and its menu opens without moving the page.",
+          "AI Mixing's mixer setup comes into Church Hub by itself, and you can bring in its recordings.",
+          "The music fades out when you press Stop, has Previous and Next in the sidebar, and its volume can follow Windows' volume.",
+          "Every button says what it does when you point at it, and you can choose the underline's colour.",
+          "The Feedback button is back in the sidebar: tell us what is wrong or what you would like."
+        ],
+        "bugFixes": [
+          "Editing a screen is fast and no longer freezes the app.",
+          "The Gallery opens without freezing the app.",
+          "An underline is as thick as the letters, on every screen.",
+          "Back from a song goes to the song search, and from a Bible chapter to the Bible's search.",
+          "On a phone, only the message box sits above the keyboard when you type.",
+          "On a phone, the preview in the bottom bar keeps its size, and the bar goes away when nothing is on the screens.",
+          "A message sent from a phone is announced on the computer and marked unread.",
+          "Invitations no longer ask you to sign in again after you signed in with Google.",
+          "In Presentations, the circles beside each item are hidden, unless you turn them on in Settings › Presentations.",
+          "WhatsApp no longer opens on an error on a phone: it is left out of the phone's menu."
+        ]
+      },
+      "ro": {
+        "highlights": [
+          {
+            "title": "Toate cântările de pe cantaricrestine.ro",
+            "text": "Le găsești după carte, temă sau număr, iar cântările noi se adaugă automat."
+          },
+          {
+            "title": "Muzica schimbă slide-urile",
+            "text": "Pornești fișierul MIDI al unei cântări, iar strofele se schimbă pe ecran în ritmul muzicii."
+          },
+          {
+            "title": "Numărătoare inversă până la începerea programului",
+            "text": "Toată lumea vede cât timp mai e până începe programul."
+          },
+          {
+            "title": "Fundaluri animate și efecte pentru versuri",
+            "text": "16 fundaluri pentru perioadele anului bisericesc și 20 de efecte noi pentru afișarea versurilor."
+          },
+          {
+            "title": "Editezi rapid un ecran",
+            "text": "Schimbi cum arată un ecran chiar din previzualizare, fără să ieși din pagină."
+          },
+          {
+            "title": "Imaginea proiectată, în previzualizare",
+            "text": "În previzualizare vezi exact ce vede biserica, doar că mai mic."
+          }
+        ],
+        "videoSeconds": 92,
+        "features": [
+          "Dacă aplicația se închide pe neașteptate, cu o apăsare readuci ultimul slide pe ecrane.",
+          "Importurile, copiile de siguranță și alte operațiuni de durată se fac în fundal. Vezi cât au avansat și poți schimba slide-urile fără întârziere.",
+          "Transmisiunea are propria pagină pe hub.radiocrestin.ro, unde găsești și înregistrările anterioare. O poți afișa și pe site-ul tău.",
+          "Pe telefon, fiecare pagină are o singură bară sus, ușor de folosit. Prezentarea urmărește slide-ul de pe ecran și poți folosi și secțiunea Galerie.",
+          "Prin invitație, conectezi aplicația de pe telefon la biserica ta. O poți folosi și când calculatorul bisericii e oprit.",
+          "OBS poate prelua sunetul din Church Hub, sincronizat cu imaginile de la camere.",
+          "În Setări › Ecrane, prima opțiune e tema. Poți afișa același ecran pe mai multe monitoare sau proiectoare deodată.",
+          "Secțiunea Mixer e mai simplă. Ai mai puțin text, poți ascunde secțiuni, iar pagina rămâne pe loc când deschizi meniul.",
+          "Church Hub preia automat setările mixerului din AI Mixing. Poți importa și înregistrările de acolo.",
+          "Când apeși Stop, muzica se stinge treptat. Ai butoanele Anterior și Următor în bara laterală, iar volumul muzicii se poate regla odată cu cel din Windows.",
+          "Când treci cu mouse-ul peste un buton, vezi ce face. Poți alege și culoarea sublinierii.",
+          "Butonul Feedback e din nou în bara laterală. Spune-ne ce nu merge sau ce ți-ai dori."
+        ],
+        "bugFixes": [
+          "Poți modifica rapid un ecran, fără să se mai blocheze aplicația.",
+          "Poți deschide secțiunea Galerie fără să se mai blocheze aplicația.",
+          "Pe toate ecranele, sublinierea are aceeași grosime ca literele.",
+          "Când apeși Înapoi dintr-o cântare, revii la căutarea de cântări, iar dintr-un capitol al Bibliei, la căutarea în Biblie.",
+          "Pe telefon, când scrii, doar câmpul pentru mesaj se ridică deasupra tastaturii.",
+          "Pe telefon, previzualizarea din bara de jos își păstrează dimensiunea, iar bara dispare când nu se afișează nimic pe ecrane.",
+          "Când cineva trimite un mesaj de pe telefon, primești o notificare pe calculator, iar mesajul apare ca necitit.",
+          "Dacă te-ai conectat deja cu Google, când deschizi o invitație nu mai trebuie să te conectezi din nou.",
+          "În Prezentări, cerculețele de lângă fiecare element sunt ascunse. Le poți activa din Setări › Prezentări.",
+          "Pe telefon, WhatsApp se deschidea cu o eroare, așa că am scos opțiunea din meniul telefonului."
+        ]
+      }
+    }
+  },
+  {
     "version": "0.1.118",
     "date": "2026-12-23T02:33:43+02:00",
     "features": [],

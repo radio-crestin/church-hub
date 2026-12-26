@@ -52,6 +52,8 @@ export type CloudChatPayload =
        * the log names it by; the PC's, for the people it serves.
        */
       sender?: string | null
+      /** The device it was written on, so the sender's other ones are told of it. */
+      device?: string
     }
   | {
       v: 1

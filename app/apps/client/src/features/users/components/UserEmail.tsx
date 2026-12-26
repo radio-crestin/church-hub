@@ -15,7 +15,7 @@ export function UserEmail({ email, className = 'text-xs' }: UserEmailProps) {
   return (
     <span
       data-testid="user-email"
-      title={t('signInEmail', { email })}
+      data-tooltip={t('signInEmail', { email })}
       className={`ph-no-capture block min-w-0 truncate text-fg-hint ${className}`}
     >
       {email}

@@ -1,0 +1,53 @@
+import type { BroadcastWriter } from '../../broadcast/changes/types'
+import type { PlanText } from '../../planText/planText'
+import type { HeldSound, SyncSettings } from '../types'
+
+/** Whose sound OBS plays: AI Mixing's own source in OBS, Church Hub's broadcast mix, or an input straight from the mixer. */
+export type ObsSoundSource = 'ai-mixing' | 'church-hub' | 'mixer'
+
+/** A source of a scene (or group) in OBS that Church Hub hid, to show exactly it again. */
+export interface HiddenItem {
+  sceneName: string
+  sceneItemId: number
+  sourceName: string
+}
+
+/** An input in OBS that Church Hub muted, and for whose sound it did. */
+export interface MutedInput {
+  name: string
+  for: ObsSoundSource
+  /** It is the mixer's own sound, not a microphone or a camera. */
+  mixer: boolean
+}
+
+/** OBS's sound and its sync with the cameras as they were before Church Hub first set its sound. */
+export interface ObsBefore {
+  at: number
+  source: ObsSoundSource | null
+  sounds: { name: string; muted: boolean; offsetMs?: number }[]
+  cameras: SyncSettings['cameras']
+  held: HeldSound[]
+}
+
+export interface ObsSoundSaved {
+  /** null: nobody chose yet, OBS keeps what it has. */
+  source: ObsSoundSource | null
+  /** What of the other sounds is hidden in OBS now. */
+  hidden: HiddenItem[]
+  /** What of the other sounds is muted in OBS now. */
+  muted: MutedInput[]
+  /** Chosen while a service was live: switched once it ends. */
+  waiting: ObsSoundSource | null
+  /** Why OBS couldn't get the sound Church Hub was to give it by itself. */
+  failed: PlanText | null
+  /** What "put OBS back" goes back to; null: Church Hub set no sound in this OBS yet. */
+  before: ObsBefore | null
+}
+
+/** One sound OBS can play. A new one is started, heard, and only then are the others stopped. */
+export interface ObsSoundRoute {
+  /** Resolves once OBS plays it; rejects, with all as it was, when it can't. */
+  start: (writer: BroadcastWriter) => Promise<void>
+  /** Takes it out of what OBS plays, now that `playing` is heard; nothing to do when it wasn't in it. */
+  stop: (writer: BroadcastWriter, playing: ObsSoundSource) => Promise<void>
+}

@@ -1,6 +1,7 @@
 import { readAccessLinks, removeAccessLinks } from './accessLinkStore'
 import { describeAccessLink } from './describeAccessLink'
 import type { AccessLink, AccessLinkInfo } from './types'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { rotateChatKey } from '../chat-keys'
 import { type CloudDevice, listCloudDevices } from '../sync/cloud/cloudDevices'
@@ -52,7 +53,11 @@ export async function listAccessLinks(): Promise<AccessLinkInfo[]> {
     const info = describeAccessLink(link, user.name, identity, lastSeen)
     if (info) listed.push(info)
   }
-  removeAccessLinks(dead)
-  if (deviceRevoked) rotateChatKey()
+  if (dead.length > 0) {
+    await saveInBackground(() => {
+      removeAccessLinks(dead)
+      if (deviceRevoked) rotateChatKey()
+    })
+  }
   return listed.sort((a, b) => b.createdAt - a.createdAt)
 }

@@ -55,7 +55,7 @@ export function githubAssetName(fileName: string) {
 
 /**
  * The release assets of one Mac, named as CI names them. `latestDmg` has no
- * version, so /releases/latest/download/<name> (the README's download links)
+ * version: GitHub's /releases/latest/download/<name>, which older links use,
  * always serves the newest installer.
  */
 export function macosAssetNames(target: MacosTarget, version: string) {

@@ -186,6 +186,7 @@ test.describe('Presentation automation', () => {
         loop: false,
         musicVolume: 100,
         startOnAppStart: true,
+        startOnDays: null,
         startTrigger: null,
         stopTrigger: null,
       })

@@ -1,10 +1,12 @@
 import { ArrowUp, Paperclip, Square, X } from 'lucide-react'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 
 interface ComposerProps {
+  /** Takes the keyboard once it can be written in (not on a phone, where that opens the phone's own). */
+  takeOver: boolean
   agentLabel: string
   /** Files saved in the session, to go with the next message. */
   files: string[]
@@ -26,6 +28,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path
  * is a new line and Send sends), files to attach, and Stop while it works.
  */
 export function Composer({
+  takeOver,
   agentLabel,
   files,
   onRemoveFile,
@@ -39,9 +42,14 @@ export function Composer({
   const { t } = useTranslation('mixing')
   const [text, setText] = useState('')
   const picker = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const touch = useMediaQuery('(pointer: coarse)')
   const canSend =
     canInput && !uploading && (text.trim() !== '' || files.length > 0)
+
+  useEffect(() => {
+    if (takeOver && canInput && !touch) box.current?.focus()
+  }, [takeOver, canInput, touch])
 
   const send = () => {
     if (!canSend) return
@@ -86,7 +94,6 @@ export function Composer({
         <button
           type="button"
           aria-label={t('terminals.keys.attach')}
-          title={t('terminals.keys.attach')}
           disabled={!canInput}
           onClick={() => picker.current?.click()}
           className="flex size-9 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-md:size-11"
@@ -105,6 +112,7 @@ export function Composer({
           }}
         />
         <textarea
+          ref={box}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
@@ -126,7 +134,6 @@ export function Composer({
           <button
             type="button"
             aria-label={t('terminals.conversation.stop')}
-            title={t('terminals.conversation.stop')}
             disabled={!canInput}
             onClick={onStop}
             data-testid="mixing-conversation-stop"
@@ -138,7 +145,6 @@ export function Composer({
           <button
             type="button"
             aria-label={t('terminals.conversation.send')}
-            title={t('terminals.conversation.send')}
             disabled={!canSend}
             onClick={send}
             data-testid="mixing-conversation-send"

@@ -37,12 +37,12 @@ export function MuteGroupButtons({
       role="group"
       aria-label={t('mixer.muteGroups.label')}
       data-testid="mixing-mute-groups"
-      className="flex items-center gap-x-2"
+      className="flex items-center gap-x-2 max-md:w-full"
     >
       <span className="text-xs font-medium whitespace-nowrap text-fg-label">
         {t('mixer.muteGroups.label')}
       </span>
-      <div className="flex gap-0.5">
+      <div className="flex gap-0.5 max-md:flex-1">
         {groups.map(({ info, number }) => {
           const muting = info.value === true
           const names = (members.get(number) ?? [])
@@ -58,7 +58,7 @@ export function MuteGroupButtons({
               aria-pressed={muting}
               aria-label={t('mixer.muteGroups.button', { number })}
               aria-description={holds}
-              title={holds}
+              data-tooltip={holds}
               disabled={disabled || info.readonly}
               onClick={() =>
                 onWrite({
@@ -68,7 +68,7 @@ export function MuteGroupButtons({
                 })
               }
               data-testid={`mixing-mute-group-${number}`}
-              className={`h-8 min-w-7 rounded-md px-1.5 text-sm font-medium tabular-nums transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`h-8 min-w-7 rounded-md px-1.5 text-sm font-medium tabular-nums transition-colors max-md:min-w-0 max-md:flex-1 pointer-coarse:h-11 md:pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
                 muting
                   ? 'bg-fg text-app'
                   : 'bg-field text-fg-label enabled:hover:bg-hover enabled:hover:text-fg'

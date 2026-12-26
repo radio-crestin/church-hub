@@ -41,6 +41,31 @@ export const knownKey = (id: string) => known.get(id) ?? null
 
 export const hasActiveKey = () => active !== null
 
+/** The keys as they go to a helper process of this server, in memory only. */
+export interface HeldKeys {
+  activeId: string | null
+  store: KeyStore | null
+  keys: DataKey[]
+}
+
+export const heldKeys = (): HeldKeys => ({
+  activeId: active?.id ?? null,
+  store: activeStore,
+  keys: [...known].map(([id, key]) => ({ id, key })),
+})
+
+/**
+ * In a helper process: holds the server's keys, instead of asking the OS
+ * store for them again (which could make a new one).
+ */
+export function holdKeys({ activeId, store, keys }: HeldKeys): void {
+  for (const { id, key } of keys) {
+    const dataKey = { id, key: Buffer.from(key) }
+    if (id === activeId && store) setActiveKey(dataKey, store)
+    else rememberKey(dataKey)
+  }
+}
+
 /** The key new values are sealed with; throws while it can't be opened. */
 export function activeKey(): DataKey {
   if (active) return active

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { useSong } from './useSong'
 import { useUpsertSong } from './useUpsertSong'
@@ -17,7 +17,7 @@ const EMPTY_DRAFT: SongDraft = {
 }
 
 /**
- * The song editor's draft of one song (`songId` null: a new one): loaded once,
+ * The song editor's draft of one song (`songId` null: a new one): loaded,
  * edited locally, stored only by `save`, which sends the whole song (slides
  * with their chords, labels, notes and styling, the details, the background).
  * `isDirty` says whether the draft differs from what was last loaded or saved.
@@ -30,16 +30,8 @@ export function useSongDraft(songId: number | null) {
     songId === null ? EMPTY_DRAFT : null,
   )
   const [loadedId, setLoadedId] = useState<number | null>(null)
-
-  // Seeded once per song: a refetch (after a save here or elsewhere) must not
-  // throw away what is being typed.
-  useEffect(() => {
-    if (!song || song.id === loadedId) return
-    const loaded = songToDraft(song)
-    setDraft(loaded)
-    setSaved(loaded)
-    setLoadedId(song.id)
-  }, [song, loadedId])
+  const [readSong, setReadSong] = useState<SongWithSlides | null>()
+  const [loads, setLoads] = useState(0)
 
   const update = useCallback((patch: Partial<SongDraft>) => {
     setDraft((current) => ({ ...current, ...patch }))
@@ -49,6 +41,20 @@ export function useSongDraft(songId: number | null) {
     () => saved === null || draftSignature(draft) !== draftSignature(saved),
     [draft, saved],
   )
+
+  // Read again after a save elsewhere, the song takes the place of a draft
+  // nobody touched: saved later, that one would undo the other device's
+  // change. What is being typed stays.
+  if (song && song !== readSong) {
+    setReadSong(song)
+    if (song.id !== loadedId || !isDirty) {
+      const loaded = songToDraft(song)
+      setDraft(loaded)
+      setSaved(loaded)
+      setLoadedId(song.id)
+      setLoads(loads + 1)
+    }
+  }
 
   const save = useCallback(async (): Promise<SongWithSlides | null> => {
     if (!draft.title.trim()) return null
@@ -81,6 +87,8 @@ export function useSongDraft(songId: number | null) {
   return {
     song: song ?? null,
     draft,
+    /** How often the draft was taken from the library: its text is another. */
+    loads,
     update,
     isLoading: songId !== null && (isLoading || saved === null),
     isDirty,

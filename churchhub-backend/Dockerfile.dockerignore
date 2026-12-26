@@ -7,3 +7,4 @@
 !churchhub-backend/src
 !app/packages/song-formats/src
 !app/apps/client/src/i18n/locales
+!app/apps/server/src/service/song-sources/built-in

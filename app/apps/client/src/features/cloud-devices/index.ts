@@ -1,4 +1,6 @@
 export { CloudDeviceList } from './components/CloudDeviceList'
 export { CloudDevicesSection } from './components/CloudDevicesSection'
+export { CloudTurnsOnNote } from './components/CloudTurnsOnNote'
 export { useCloudDevices, useConnectCloud } from './hooks/useCloudDevices'
+export { useCloudForLinks } from './hooks/useCloudForLinks'
 export { useUserDeviceCounts } from './hooks/useUserDeviceCounts'

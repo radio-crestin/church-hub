@@ -2,6 +2,7 @@ import {
   readAfterId,
   readChatName,
   readChatText,
+  readDevice,
   readJson,
   readMarks,
 } from './chat-body'
@@ -47,6 +48,7 @@ type Respond = (
 ) => Response
 
 const ROOM_PATH = /^\/api\/chat\/rooms\/(\d+)(?:\/(messages|links))?$/
+const BAD_DEVICE = { error: 'device must be 1 to 64 letters, digits, - or _' }
 const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
 
 /**
@@ -54,7 +56,7 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * the rest; guests have routes/chat-guest.ts):
  *
  * - GET    /api/chat/members                     who may chat, by their cloud user id
- * - GET    /api/chat/rooms?read=<room>:<id>,…    every room: its newest message, what is unread
+ * - GET    /api/chat/rooms?read=<room>:<id>,…&device=  every room: its newest message, what is unread
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
  * - DELETE /api/chat/rooms/:id                   deletes it, its messages and links
@@ -63,7 +65,7 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  *
  * A proposal's card (and its text) reaches only who may see the proposal,
  * as GET /api/proposals decides: who answers sees all, who proposes their own.
- * - POST   /api/chat/rooms/:id/messages { text } sends one
+ * - POST   /api/chat/rooms/:id/messages { text, device? } sends one
  * - DELETE /api/chat/rooms/:id/messages          clears it for everyone
  * - GET    /api/chat/rooms/:id/links             its guest links that stand
  * - POST   /api/chat/rooms/:id/links             a new guest link (its token, once)
@@ -102,9 +104,16 @@ export async function handleChatRoutes(
       const marks = readMarks(url)
       if (!marks)
         return respond(400, { error: 'read must be room:message pairs' })
-      const shownCards = cardIds(cardsFor(context))
-      const reader = { userId: context?.userId ?? null, marks, shownCards }
-      return respond(200, { data: listChatRooms(reader) })
+      const device = readDevice(url.searchParams.get('device'))
+      if (device === undefined) return respond(400, BAD_DEVICE)
+      return respond(200, {
+        data: listChatRooms({
+          userId: context?.userId ?? null,
+          device,
+          marks,
+          shownCards: cardIds(cardsFor(context)),
+        }),
+      })
     }
     return createRoom(await readJson(req), respond)
   }
@@ -195,8 +204,11 @@ async function handleMessages(
     broadcastChatChanged()
     return respond(200, { data: { cleared } })
   }
-  const text = readChatText(await readJson(req))
+  const body = await readJson(req)
+  const text = readChatText(body)
   if ('error' in text) return respond(400, text)
+  const senderDevice = readDevice((body as { device?: unknown }).device)
+  if (senderDevice === undefined) return respond(400, BAD_DEVICE)
   const senderId = context?.userId ?? null
   const retryAfter = takeChatSendSlot(String(senderId ?? 'app'))
   if (retryAfter > 0) {
@@ -212,6 +224,7 @@ async function handleMessages(
     senderName: senderId === null ? '' : (getUserById(senderId)?.name ?? ''),
     guest: false,
     text: text.value,
+    senderDevice,
   })
   broadcastChatChanged()
   return respond(201, { data: message })

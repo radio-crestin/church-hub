@@ -47,6 +47,8 @@ interface SongTextEditorProps {
   /** The saved song; null for one not saved yet. */
   songId: number | null
   slides: LocalSlide[]
+  /** Another number: the slides were read again, saved on another device. */
+  loads?: number
   onSlidesChange: (slides: LocalSlide[]) => void
 }
 
@@ -68,6 +70,7 @@ interface SongTextEditorProps {
 export function SongTextEditor({
   songId,
   slides,
+  loads = 0,
   onSlidesChange,
 }: SongTextEditorProps) {
   const { t } = useTranslation('songs')
@@ -91,11 +94,9 @@ export function SongTextEditor({
   const parsedTextRef = useRef(initialText)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // The slides whose label the song fills in: those with none when the editor
-  // opened or when they were added, until one is chosen for them.
-  const autoIds = useRef(
-    new Set(slides.filter((s) => !s.label?.trim()).map((s) => s.id)),
-  )
+  // The slides whose label the song fills in: those with none when they were
+  // read or added, until one is chosen for them.
+  const autoIds = useRef(new Set<LocalSlide['id']>())
   const isAuto = useCallback(
     (slide: LocalSlide) =>
       !slide.label?.trim() || autoIds.current.has(slide.id),
@@ -276,16 +277,27 @@ export function SongTextEditor({
     )
   })()
 
+  /** Writes the text again from the slides. */
+  const rewriteText = useCallback(() => {
+    const next = slidesToSongText(slidesRef.current)
+    parsedTextRef.current = next
+    if (textareaRef.current) textareaRef.current.value = next
+    setInitialText(next)
+    setText(next)
+  }, [])
+
+  useEffect(() => {
+    autoIds.current = new Set(
+      slidesRef.current.filter((s) => !s.label?.trim()).map((s) => s.id),
+    )
+    // Typed a moment ago and not yet in the draft: that stays.
+    if (!timerRef.current) rewriteText()
+  }, [loads, rewriteText])
+
   const handleChordsChange = (on: boolean) => {
-    if (on) {
-      flush()
-    } else {
-      // The text comes back from the slides, chords placed since and all.
-      const next = slidesToSongText(slidesRef.current)
-      parsedTextRef.current = next
-      setInitialText(next)
-      setText(next)
-    }
+    if (on) flush()
+    // Chords placed since and all.
+    else rewriteText()
     setChordsOn(on)
   }
 

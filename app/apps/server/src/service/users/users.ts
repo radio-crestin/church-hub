@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
-import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
+import { asc, desc, eq, sql } from 'drizzle-orm'
 
 import { generateUserToken } from './generateUserToken'
 import type {
@@ -13,7 +14,10 @@ import type {
   UserWithPermissions,
 } from './types'
 import { getDatabase } from '../../db'
+import { builtOnce } from '../../db/builtOnce'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
+import { writeSoon } from '../../db/writeSoon'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
@@ -45,12 +49,8 @@ export async function verifyPassword(
 /**
  * Hashes a token using SHA-256
  */
-export async function hashToken(token: string): Promise<string> {
-  const encoder = new TextEncoder()
-  const data = encoder.encode(token)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
 }
 
 /**
@@ -125,47 +125,51 @@ export function getRoleById(id: number): RoleWithPermissions | null {
   }
 }
 
+/** A user with their role's name, as the queries here read one. */
+const USER_FIELDS = {
+  id: users.id,
+  uuid: users.uuid,
+  name: users.name,
+  token: users.token,
+  tokenHash: users.tokenHash,
+  isActive: users.isActive,
+  isSuperAdmin: users.isSuperAdmin,
+  passwordHash: users.passwordHash,
+  email: users.email,
+  roleId: users.roleId,
+  lastUsedAt: users.lastUsedAt,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+  roleName: roles.name,
+}
+
+const permissionsOfRole = builtOnce((db) =>
+  db
+    .select({ permission: rolePermissions.permission })
+    .from(rolePermissions)
+    .innerJoin(users, eq(users.roleId, rolePermissions.roleId))
+    .where(eq(users.id, sql.placeholder('userId')))
+    .prepare(),
+)
+
+const permissionsOfUser = builtOnce((db) =>
+  db
+    .select({ permission: userPermissions.permission })
+    .from(userPermissions)
+    .where(eq(userPermissions.userId, sql.placeholder('userId')))
+    .prepare(),
+)
+
 /**
  * Gets permissions for a user (combines role permissions + custom permissions)
  */
 export function getUserPermissions(userId: number): Permission[] {
   try {
-    const db = getDatabase()
-
-    // Get user's role
-    const user = db
-      .select({ roleId: users.roleId })
-      .from(users)
-      .where(eq(users.id, userId))
-      .get()
-
-    const permissionSet = new Set<Permission>()
-
-    // Get role permissions if user has a role
-    if (user?.roleId) {
-      const rolePerms = db
-        .select({ permission: rolePermissions.permission })
-        .from(rolePermissions)
-        .where(eq(rolePermissions.roleId, user.roleId))
-        .all()
-
-      for (const p of rolePerms) {
-        permissionSet.add(p.permission as Permission)
-      }
-    }
-
-    // Get custom user permissions
-    const userPerms = db
-      .select({ permission: userPermissions.permission })
-      .from(userPermissions)
-      .where(eq(userPermissions.userId, userId))
-      .all()
-
-    for (const p of userPerms) {
-      permissionSet.add(p.permission as Permission)
-    }
-
-    return Array.from(permissionSet)
+    const granted = [
+      ...permissionsOfRole().all({ userId }),
+      ...permissionsOfUser().all({ userId }),
+    ]
+    return [...new Set(granted.map((one) => one.permission as Permission))]
   } catch (error) {
     logger.error(`Failed to get user permissions: ${error}`)
     return []
@@ -228,37 +232,37 @@ export async function createUser(
 
     const db = getDatabase()
     const token = generateUserToken()
-    const tokenHash = await hashToken(token)
+    const tokenHash = hashToken(token)
     const passwordHash = input.password
       ? await hashPassword(input.password)
       : null
 
     // Insert user with token stored for QR code display
-    const inserted = db
-      .insert(users)
-      .values({
-        name: input.name,
-        token: sealSecret(token, secretPlaces.userToken(tokenHash)),
-        tokenHash,
-        isActive: true,
-        roleId: input.roleId ?? null,
-        passwordHash,
-        email: normalizeEmail(input.email),
-      })
-      .returning({ id: users.id })
-      .get()
-
-    // Insert custom permissions if provided
-    if (input.permissions && input.permissions.length > 0) {
-      for (const permission of input.permissions) {
-        db.insert(userPermissions)
+    const inserted = await saveInBackground(() =>
+      db.transaction((tx) => {
+        const added = tx
+          .insert(users)
           .values({
-            userId: inserted.id,
-            permission,
+            name: input.name,
+            token: sealSecret(token, secretPlaces.userToken(tokenHash)),
+            tokenHash,
+            isActive: true,
+            roleId: input.roleId ?? null,
+            passwordHash,
+            email: normalizeEmail(input.email),
           })
-          .run()
-      }
-    }
+          .returning({ id: users.id })
+          .get()
+
+        // Insert custom permissions if provided
+        for (const permission of input.permissions ?? []) {
+          tx.insert(userPermissions)
+            .values({ userId: added.id, permission })
+            .run()
+        }
+        return added
+      }),
+    )
 
     // Fetch the created user
     const user = getUserById(inserted.id)
@@ -284,22 +288,7 @@ export function getAllUsers(): UserWithPermissions[] {
 
     const db = getDatabase()
     const userRecords = db
-      .select({
-        id: users.id,
-        uuid: users.uuid,
-        name: users.name,
-        token: users.token,
-        tokenHash: users.tokenHash,
-        isActive: users.isActive,
-        isSuperAdmin: users.isSuperAdmin,
-        passwordHash: users.passwordHash,
-        email: users.email,
-        roleId: users.roleId,
-        lastUsedAt: users.lastUsedAt,
-        createdAt: users.createdAt,
-        updatedAt: users.updatedAt,
-        roleName: roles.name,
-      })
+      .select(USER_FIELDS)
       .from(users)
       .leftJoin(roles, eq(roles.id, users.roleId))
       .orderBy(desc(users.createdAt))
@@ -315,6 +304,19 @@ export function getAllUsers(): UserWithPermissions[] {
   }
 }
 
+/** The user one asks for, built once: every request asks who sent it. */
+const userWhere = (column: typeof users.id | typeof users.tokenHash) =>
+  builtOnce((db) =>
+    db
+      .select(USER_FIELDS)
+      .from(users)
+      .leftJoin(roles, eq(roles.id, users.roleId))
+      .where(eq(column, sql.placeholder('value')))
+      .prepare(),
+  )
+const userWithId = userWhere(users.id)
+const userWithTokenHash = userWhere(users.tokenHash)
+
 /**
  * Gets a user by ID with permissions
  */
@@ -322,28 +324,7 @@ export function getUserById(id: number): UserWithPermissions | null {
   try {
     logger.debug(`Getting user by ID: ${id}`)
 
-    const db = getDatabase()
-    const user = db
-      .select({
-        id: users.id,
-        uuid: users.uuid,
-        name: users.name,
-        token: users.token,
-        tokenHash: users.tokenHash,
-        isActive: users.isActive,
-        isSuperAdmin: users.isSuperAdmin,
-        passwordHash: users.passwordHash,
-        email: users.email,
-        roleId: users.roleId,
-        lastUsedAt: users.lastUsedAt,
-        createdAt: users.createdAt,
-        updatedAt: users.updatedAt,
-        roleName: roles.name,
-      })
-      .from(users)
-      .leftJoin(roles, eq(roles.id, users.roleId))
-      .where(eq(users.id, id))
-      .get()
+    const user = userWithId().get({ value: id })
 
     if (!user) {
       logger.debug(`User not found: ${id}`)
@@ -367,29 +348,7 @@ export async function getUserByToken(
   try {
     logger.debug('Getting user by token')
 
-    const db = getDatabase()
-    const tokenHash = await hashToken(token)
-    const user = db
-      .select({
-        id: users.id,
-        uuid: users.uuid,
-        name: users.name,
-        token: users.token,
-        tokenHash: users.tokenHash,
-        isActive: users.isActive,
-        isSuperAdmin: users.isSuperAdmin,
-        passwordHash: users.passwordHash,
-        email: users.email,
-        roleId: users.roleId,
-        lastUsedAt: users.lastUsedAt,
-        createdAt: users.createdAt,
-        updatedAt: users.updatedAt,
-        roleName: roles.name,
-      })
-      .from(users)
-      .leftJoin(roles, eq(roles.id, users.roleId))
-      .where(eq(users.tokenHash, tokenHash))
-      .get()
+    const user = userWithTokenHash().get({ value: hashToken(token) })
 
     if (!user) {
       logger.debug('User not found for token')
@@ -587,7 +546,7 @@ export async function regenerateUserToken(
 
     const db = getDatabase()
     const token = generateUserToken()
-    const tokenHash = await hashToken(token)
+    const tokenHash = hashToken(token)
 
     // Update both token and token_hash so QR code can be displayed
     db.update(users)
@@ -607,35 +566,25 @@ export async function regenerateUserToken(
   }
 }
 
-/**
- * Updates the last_used_at timestamp for a user
- */
-const LAST_USED_EVERY_SECONDS = 60
+const LAST_USED_EVERY_MS = 60_000
+const lastUseSaved = new Map<number, number>()
 
 /**
  * Stamps a user's last use, at most once a minute: every request a user
- * makes passes here, and a write each was a commit each (milliseconds on a
- * browser's OPFS database), and a change a phone's in-memory first sync
- * saved to storage for (answerDurably).
+ * makes passes here, slides included, so it never waits for the database
+ * (writeSoon), which a statement that changes no row does too.
  */
 export function updateUserLastUsed(id: number): void {
-  try {
-    const db = getDatabase()
-    db.update(users)
+  const now = Date.now()
+  if (now - (lastUseSaved.get(id) ?? 0) < LAST_USED_EVERY_MS) return
+  lastUseSaved.set(id, now)
+  writeSoon(`user-last-used-${id}`, () => {
+    getDatabase()
+      .update(users)
       .set({ lastUsedAt: sql`(unixepoch())` as unknown as Date })
-      .where(
-        and(
-          eq(users.id, id),
-          or(
-            isNull(users.lastUsedAt),
-            sql`${users.lastUsedAt} < unixepoch() - ${LAST_USED_EVERY_SECONDS}`,
-          ),
-        ),
-      )
+      .where(eq(users.id, id))
       .run()
-  } catch (error) {
-    logger.error(`Failed to update last used: ${error}`)
-  }
+  })
 }
 
 /**
@@ -748,13 +697,16 @@ export async function setUserPassword(
     const passwordHash =
       password && password.length > 0 ? await hashPassword(password) : null
 
-    db.update(users)
-      .set({
-        passwordHash,
-        updatedAt: sql`(unixepoch())` as unknown as Date,
-      })
-      .where(eq(users.id, userId))
-      .run()
+    await saveInBackground(() =>
+      db
+        .update(users)
+        .set({
+          passwordHash,
+          updatedAt: sql`(unixepoch())` as unknown as Date,
+        })
+        .where(eq(users.id, userId))
+        .run(),
+    )
 
     logger.info(
       `Password ${passwordHash ? 'set' : 'cleared'} for user: ${userId}`,

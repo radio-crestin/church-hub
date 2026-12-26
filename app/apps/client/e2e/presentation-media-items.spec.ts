@@ -7,6 +7,12 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { BUILT_IN_VIDEO } from './helpers/background-media'
+import {
+  countdownConfig,
+  forgetCountdownSetting,
+  leaveSeconds,
+  turnCountdown,
+} from './helpers/countdown'
 import { startFakeAudioServer } from './helpers/fake-audio'
 import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
@@ -256,7 +262,7 @@ test.describe('Presentation verses items', () => {
 })
 
 test.describe('Presentation music items', () => {
-  test('music from a folder or picked tracks starts at the slide after it, and keeps playing', async ({
+  test('music from a folder, a playlist or picked tracks starts at the slide after it, and keeps playing', async ({
     page,
     request,
   }) => {
@@ -268,7 +274,11 @@ test.describe('Presentation music items', () => {
         folderId,
         shuffle: false,
       })
-      expect(music.music).toEqual({ folderName: 'Sample Hymns', trackCount: 6 })
+      expect(music.music).toEqual({
+        folderName: 'Sample Hymns',
+        playlistName: null,
+        trackCount: 6,
+      })
       await addAnnouncement(request, id, 'Bun venit!')
       await addAnnouncement(request, id, 'Slujba începe')
 
@@ -285,6 +295,81 @@ test.describe('Presentation music items', () => {
         .poll(async () => (await presentationState(request)).temporaryContent)
         .toMatchObject({ data: { scheduleItemIndex: 1 } })
       expect(await playingFile()).toBe(first.path)
+    })
+    await test.step('a playlist starts with its own first track', async () => {
+      await request.post('/api/schedules/automation/stop')
+      await stopMusic(page)
+      await expect.poll(playingFile).toBeNull()
+      const { files } = await hymns(request)
+      const [first, second] = [...files].sort((a, b) =>
+        b.title.localeCompare(a.title),
+      )
+      const name = `E2E Before the service ${Date.now()}`
+      const made = await request.post('/api/music/playlists', {
+        data: { name },
+      })
+      const playlistId = (await made.json()).data.id as number
+      for (const { id: fileId } of [first!, second!]) {
+        await request.post(`/api/music/playlists/${playlistId}/items`, {
+          data: { fileId },
+        })
+      }
+      const id = await createPresentation(request)
+      const music = await addMedia(request, id, 'music', {
+        source: 'playlist',
+        playlistId,
+        shuffle: false,
+      })
+      expect(music.music).toEqual({
+        folderName: null,
+        playlistName: name,
+        trackCount: 2,
+      })
+      await addAnnouncement(request, id, 'Bun venit!')
+      await request.post(`/api/schedules/${id}/run`)
+      await expect.poll(playingFile).toBe(first!.path)
+      await request.delete(`/api/music/playlists/${playlistId}`)
+    })
+    await test.step('faded out by a countdown at zero, it stays off as the slides go round', async () => {
+      await request.post('/api/schedules/automation/stop')
+      await stopMusic(page)
+      await expect.poll(playingFile).toBeNull()
+      await turnCountdown(request, true)
+      const { folderId } = await hymns(request)
+      const id = await createPresentation(request, {
+        autoplaySeconds: 1,
+        loop: true,
+      })
+      await addMedia(request, id, 'music', {
+        source: 'folder',
+        folderId,
+        shuffle: false,
+      })
+      await addMedia(
+        request,
+        id,
+        'countdown',
+        countdownConfig({
+          display: 'over',
+          atZero: 'continue',
+          fadeMusic: true,
+        }),
+      )
+      await addAnnouncement(request, id, 'Bun venit!')
+      await addAnnouncement(request, id, 'Slujba începe')
+      await request.post(`/api/schedules/${id}/run`)
+      await expect.poll(playingFile).not.toBeNull()
+
+      await leaveSeconds(request, 0.5)
+      await expect.poll(playingFile).toBeNull()
+      const step = async () =>
+        (await presentationState(request)).temporaryContent?.data
+          ?.scheduleItemIndex
+      for (const index of [1, 0, 1, 0, 1]) {
+        await expect.poll(step).toBe(index)
+        expect(await playingFile()).toBeNull()
+      }
+      await forgetCountdownSetting(request)
     })
     await test.step('tracks picked by hand start when an operator reaches the slide after them', async () => {
       await request.post('/api/schedules/automation/stop')

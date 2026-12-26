@@ -11,6 +11,8 @@ export interface CameraNow {
   delayMs: number
   /** Render Delay on this camera now (all its Render Delay filters together). */
   renderDelayMs: number
+  /** What of it is the user's own filters: the camera can't get less. */
+  userDelayMs: number
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -19,8 +21,9 @@ const clamp = (value: number, min: number, max: number) =>
 /**
  * What to set in OBS so every camera lines up with the mixer audio. The
  * measured delays already include the current settings: the audio is
- * delayed to match the slowest camera, and each faster camera gets a Render
- * Delay to match it; whatever all cameras share stays on the audio.
+ * delayed to match the slowest camera (with the user's own Render Delay on
+ * it), and each faster camera gets a Render Delay to match it; whatever all
+ * cameras share stays on the audio.
  */
 export function planSync(
   audio: { name: string; syncOffsetMs: number },
@@ -31,7 +34,7 @@ export function planSync(
   // picture to meet the sound. OBS takes whole milliseconds.
   const target = (c: CameraNow) =>
     Math.round(c.renderDelayMs - audio.syncOffsetMs - c.delayMs)
-  let audioTo = Math.max(...cameras.map((c) => -target(c)))
+  let audioTo = Math.max(...cameras.map((c) => c.userDelayMs - target(c)))
   if (audioTo > AUDIO_OFFSET_MAX_MS || audioTo < AUDIO_OFFSET_MIN_MS) {
     const limited = clamp(audioTo, AUDIO_OFFSET_MIN_MS, AUDIO_OFFSET_MAX_MS)
     warnings.push(

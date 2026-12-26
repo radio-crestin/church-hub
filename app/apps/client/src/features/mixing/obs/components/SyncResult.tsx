@@ -24,6 +24,7 @@ export function SyncResult({
 }: SyncResultProps) {
   const { t } = useTranslation('mixing')
   const plan = run.plan
+  const sounds = plan ? [plan.audio, plan.other].filter((s) => s != null) : []
   return (
     <div data-testid="obs-sync-result" className="flex flex-col gap-3">
       <table className="w-full text-sm">
@@ -74,13 +75,21 @@ export function SyncResult({
           })}
         </tbody>
       </table>
-      {plan && (
-        <p className="text-sm text-fg-body tabular-nums">
+      {sounds.map((sound) => (
+        <p key={sound.name} className="text-sm text-fg-body tabular-nums">
           {t('cameras.result.audioOffset', {
-            name: plan.audio.name,
-            from: formatMs(plan.audio.fromMs),
-            to: formatMs(plan.audio.toMs),
+            name: sound.name,
+            from: formatMs(sound.fromMs),
+            to: formatMs(sound.toMs),
           })}
+        </p>
+      ))}
+      {run.other?.problem && (
+        <p
+          className="text-xs text-fg-hint"
+          data-testid="obs-sync-other-problem"
+        >
+          {t('cameras.result.otherNotHeard', { name: run.other.name })}
         </p>
       )}
       {plan?.warnings.map((warning) => (

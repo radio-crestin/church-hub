@@ -9,7 +9,7 @@
     "cf-typegen": "wrangler types",
     "test": "bun test",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
-    "build:node": "esbuild src/node/server.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/server.mjs --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+    "build:node": "esbuild server=src/node/server.ts releases-worker=src/node/releases/releasesWorker.ts --bundle --platform=node --target=node24 --format=esm --outdir=dist --out-extension:.js=.mjs --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
     "start:node": "node dist/server.mjs"
   },
   "dependencies": {

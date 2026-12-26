@@ -14,14 +14,14 @@ export const LACKING_SONGS_QUERY_KEY = 'song-source-lacking'
 async function serverLacking(source: SongSource): Promise<LackingEntry[]> {
   const songs = await getLackingSongs(source.id)
   return songs.map((song) => ({
+    tempId: `${source.id}-${song.id}`,
     sourceId: source.id,
-    candidate: {
-      tempId: `${source.id}-${song.id}`,
-      parsed: song.parsed,
-      sourceFilename: song.sourceFilename,
-    },
+    songId: song.id,
+    title: song.title,
+    hymnNumber: song.hymnNumber,
+    book: song.book,
+    theme: song.theme,
     verdict: song.verdict,
-    similar: song.similar,
   }))
 }
 
@@ -38,12 +38,18 @@ async function openedFileLacking(source: SongSource): Promise<LackingEntry[]> {
     const candidate = byTempId.get(result.tempId)
     if (!candidate) return []
     if (result.verdict !== 'new' && result.verdict !== 'similar') return []
+    const { title, metadata } = candidate.parsed
     return [
       {
+        tempId: candidate.tempId,
         sourceId: source.id,
-        candidate,
+        songId: candidate.tempId,
+        title,
+        hymnNumber: metadata?.hymnNumber ?? null,
+        book: metadata?.book ?? null,
+        theme: metadata?.theme ?? null,
         verdict: result.verdict,
-        similar: result.similar,
+        song: { candidate, similar: result.similar },
       },
     ]
   })

@@ -1,26 +1,23 @@
-import { useTranslation } from 'react-i18next'
-
 import type { BackgroundMedia } from '~/features/background-media/service/types'
 import { usePresentGalleryMedia } from '~/features/presentation/hooks/usePresentationControls'
-import { useToast } from '~/ui/toast'
-import { createLogger } from '~/utils/logger'
+import { useLiveGalleryMediaId } from './useLiveGalleryMediaId'
+import type { GalleryPresentState } from '../types'
 
-const logger = createLogger('app:gallery:present')
-
-/** Puts a gallery file full screen on the displays; a failure shows a toast. */
+/**
+ * Puts a gallery file full screen on the displays, and tells where each file
+ * is on its way there.
+ */
 export function usePresentGalleryItem() {
-  const { t } = useTranslation('gallery')
-  const { showToast } = useToast()
-  const present = usePresentGalleryMedia()
+  const { mutate, isPending, variables } = usePresentGalleryMedia()
+  const liveMediaId = useLiveGalleryMediaId()
 
-  return (media: BackgroundMedia) =>
-    present.mutate(
-      { kind: media.kind, mediaId: media.id },
-      {
-        onError: (error) => {
-          logger.error(`Presenting ${media.id} failed`, error)
-          showToast(t('present.failed'), 'error')
-        },
-      },
-    )
+  const present = (media: BackgroundMedia) =>
+    mutate({ kind: media.kind, mediaId: media.id })
+
+  const stateOf = (id: string): GalleryPresentState => {
+    if (isPending && variables.mediaId === id) return 'pending'
+    return id === liveMediaId ? 'live' : 'idle'
+  }
+
+  return { present, stateOf }
 }

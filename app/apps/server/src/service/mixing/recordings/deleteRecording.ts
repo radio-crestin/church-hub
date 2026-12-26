@@ -6,6 +6,7 @@ import { runningImports } from './import/runningImports'
 import { getPlayback } from './playback/currentPlayback'
 import { filesClosedOf } from './recorder/openFiles'
 import { recordingDir } from './recordingPaths'
+import { saveInBackground } from '../../../db/writeTurns'
 import { MixingConflictError } from '../console/mixingErrors'
 import { emitMixingEvent } from '../mixingEvents'
 
@@ -36,7 +37,7 @@ export async function deleteRecording(
   // A take just stopped: the audio process may still be putting its files on the disk.
   await filesClosedOf(id)
   rmSync(recordingDir(id), { recursive: true, force: true, maxRetries: 5 })
-  deleteRecordingRow(id)
+  await saveInBackground(() => deleteRecordingRow(id))
   emitMixingEvent({ type: 'recordings' })
   return { deleted: id, name: recording.name }
 }

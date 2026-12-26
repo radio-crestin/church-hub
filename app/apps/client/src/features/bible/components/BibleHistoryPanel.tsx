@@ -261,7 +261,7 @@ export function BibleHistoryPanel({
               onClick={handleClear}
               disabled={clearHistoryMutation.isPending}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-danger-tint hover:text-danger transition-colors disabled:opacity-50"
-              title={t('history.clear')}
+              aria-label={t('history.clear')}
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
             </button>

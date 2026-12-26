@@ -6,8 +6,8 @@
  *   bun run test:full [extra playwright args]   (from app/)
  *
  * The specs run in parts, on lanes (full-run/runLanes.ts): it starts with
- * SF_TEST_WORKERS lanes, else E2E_WORKERS, else what the machine's idle CPUs
- * carry, and opens more while the machine is calm. Ports: TEST_PORT, else a
+ * what the cores in SF_TEST_WORKERS carry, else E2E_WORKERS lanes, else what
+ * the machine's idle CPUs carry, and opens more while the machine is calm. Ports: TEST_PORT, else a
  * range of its own (full-run-port.ts). Each part's log is in e2e-parts/.
  */
 import { mkdirSync, rmSync } from 'node:fs'

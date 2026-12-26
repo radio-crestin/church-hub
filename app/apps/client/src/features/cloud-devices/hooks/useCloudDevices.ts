@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { syncStatusQueryKey } from '~/features/sync'
 import {
   addCloudDevice,
   connectCloud,
@@ -34,6 +33,7 @@ export function useConnectCloud() {
   return useMutation({
     mutationFn: connectCloud,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: syncStatusQueryKey }),
+      // Its status, its connection and its devices.
+      queryClient.invalidateQueries({ queryKey: ['sync'] }),
   })
 }

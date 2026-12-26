@@ -9,7 +9,7 @@ import { type ConfigurableItemType, parseItemConfig } from '../schedule-items'
 const logger = createLogger('schedules')
 
 /**
- * Changes an item's settings: a music, video or verses item's, a Slides
+ * Changes an item's settings: a music, video, verses or countdown item's, a Slides
  * item's deck, or how many of a Versete Biblice slide's passages it shows
  * (null: all, in order). Settings that don't fit the item are refused.
  */
@@ -37,6 +37,7 @@ export function setScheduleItemConfig(
     item.itemType === 'music' ||
     item.itemType === 'video' ||
     item.itemType === 'verses' ||
+    item.itemType === 'countdown' ||
     item.itemType === 'slides'
       ? item.itemType
       : item.slideType === 'versete_tineri'

@@ -165,7 +165,7 @@ function SortableBookmarkItem({
         type="button"
         onClick={onToggleSung}
         aria-pressed={bookmark.isSung}
-        title={
+        aria-label={
           bookmark.isSung ? t('bookmarks.markNotSung') : t('bookmarks.markSung')
         }
         data-testid="bookmark-sung-toggle"
@@ -183,7 +183,7 @@ function SortableBookmarkItem({
         onClick={handleTitleClick}
         onPointerDown={handleTitlePointerDown}
         data-testid="bookmark-song-drag"
-        title={t('bookmarks.dragToProgram')}
+        data-tooltip={t('bookmarks.dragToProgram')}
         className="flex-1 min-w-0 text-left py-1.5 pr-1"
       >
         <div
@@ -229,7 +229,7 @@ function SortableBookmarkItem({
             onEdit()
           }}
           className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
-          title={t('bookmarks.editSong')}
+          aria-label={t('bookmarks.editSong')}
           data-testid="bookmark-song-edit"
         >
           <Pencil size={16} strokeWidth={1.5} />
@@ -243,7 +243,7 @@ function SortableBookmarkItem({
           onPresent()
         }}
         className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
-        title={t('bookmarks.present')}
+        aria-label={t('bookmarks.present')}
         data-testid="bookmark-song-present"
       >
         <MonitorPlay size={16} strokeWidth={1.5} />
@@ -256,7 +256,7 @@ function SortableBookmarkItem({
           onRemove()
         }}
         className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger"
-        title={t('bookmarks.remove')}
+        aria-label={t('bookmarks.remove')}
         data-testid="bookmark-song-remove"
       >
         <XIcon size={16} strokeWidth={1.5} />
@@ -343,6 +343,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
           <button
             type="button"
             onClick={handleSave}
+            aria-label={t('common:buttons.save')}
             className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
           >
             <Check size={16} strokeWidth={1.5} />
@@ -350,6 +351,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
           <button
             type="button"
             onClick={() => setIsEditing(false)}
+            aria-label={t('common:buttons.cancel')}
             className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
           >
             <XIcon size={16} strokeWidth={1.5} />
@@ -372,7 +374,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
             type="button"
             onClick={handleStartEdit}
             className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
-            title={t('bookmarks.editNote')}
+            aria-label={t('bookmarks.editNote')}
           >
             <Pencil size={16} strokeWidth={1.5} />
           </button>
@@ -383,7 +385,7 @@ function SortableNoteItem({ note, onUpdate, onRemove }: SortableNoteItemProps) {
               onRemove()
             }}
             className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger"
-            title={t('bookmarks.deleteNote')}
+            aria-label={t('bookmarks.deleteNote')}
           >
             <XIcon size={16} strokeWidth={1.5} />
           </button>
@@ -721,7 +723,7 @@ export function SongBookmarksPanel({
       <PanelHeaderButton
         onClick={() => setIsEditingText(true)}
         data-testid="bookmarks-edit-text"
-        title={t('bookmarks.textEdit.open')}
+        aria-label={t('bookmarks.textEdit.open')}
       >
         <FileText size={14} strokeWidth={1.75} />
       </PanelHeaderButton>
@@ -741,7 +743,7 @@ export function SongBookmarksPanel({
               <PanelHeaderButton
                 onClick={startAddingNote}
                 data-testid="bookmarks-add-note"
-                title={t('bookmarks.addNote')}
+                aria-label={t('bookmarks.addNote')}
               >
                 <Plus size={14} strokeWidth={1.75} />
               </PanelHeaderButton>
@@ -760,7 +762,7 @@ export function SongBookmarksPanel({
                 onClick={handleExport}
                 disabled={exportMutation.isPending}
                 data-testid="bookmarks-export"
-                title={t('bookmarks.exportAsMarkdown')}
+                aria-label={t('bookmarks.exportAsMarkdown')}
               >
                 <Download size={14} strokeWidth={1.75} />
               </PanelHeaderButton>
@@ -778,7 +780,7 @@ export function SongBookmarksPanel({
                     <PanelHeaderButton
                       onClick={addAllToSchedule}
                       data-testid="bookmarks-add-all-to-schedule"
-                      title={t('actions.addToSchedule')}
+                      aria-label={t('actions.addToSchedule')}
                     >
                       <CalendarPlus size={14} strokeWidth={1.75} />
                     </PanelHeaderButton>
@@ -798,7 +800,7 @@ export function SongBookmarksPanel({
                 onClick={() => clearBookmarksMutation.mutate()}
                 disabled={clearBookmarksMutation.isPending}
                 data-testid="bookmarks-clear"
-                title={t('bookmarks.clear')}
+                aria-label={t('bookmarks.clear')}
               >
                 <Trash2 size={14} strokeWidth={1.75} />
               </PanelHeaderButton>
@@ -896,6 +898,7 @@ export function SongBookmarksPanel({
                 <PanelHeaderButton
                   onClick={handleAddNote}
                   disabled={!newNoteContent.trim()}
+                  aria-label={t('common:buttons.save')}
                 >
                   <Check size={14} strokeWidth={1.75} />
                 </PanelHeaderButton>
@@ -904,6 +907,7 @@ export function SongBookmarksPanel({
                     setIsAddingNote(false)
                     setNewNoteContent('')
                   }}
+                  aria-label={t('common:buttons.cancel')}
                 >
                   <XIcon size={14} strokeWidth={1.75} />
                 </PanelHeaderButton>

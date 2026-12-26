@@ -10,7 +10,7 @@ export interface ChangeEntry {
 /**
  * The release notes for one application version. Generated from git history
  * (see app/scripts/generate-changelog.ts) and bundled into the app as
- * changelog.json, optionally augmented at runtime from the GitHub Releases API.
+ * changelog.json, optionally augmented at runtime from the hub.
  */
 export interface VersionNotes {
   version: string
@@ -26,8 +26,18 @@ export interface VersionNotes {
   written?: WrittenNotes
 }
 
+/** One change of the "What's new" window: a few words and a sentence. */
+export interface Highlight {
+  title: string
+  text: string
+}
+
 /** Plain-language notes, one sentence per item. */
 export interface WrittenNotesInLanguage {
+  /** The five or six changes people see first; none before v0.1.119. */
+  highlights?: Highlight[]
+  /** How long the video about them lasts, once it is made. */
+  videoSeconds?: number
   features: string[]
   bugFixes: string[]
 }

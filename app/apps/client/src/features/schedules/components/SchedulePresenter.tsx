@@ -54,11 +54,12 @@ import { useImportPptxItem } from '~/features/slides-deck/pptx-import/hooks/useI
 import { usePptxDropChoice } from '~/features/slides-deck/pptx-import/hooks/usePptxDropChoice'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { SongEditorModal, SongPickerModal } from '~/features/songs/components'
+import { OtherVersionNotice } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
-import { BackButton, Button } from '~/ui/button'
+import { BackButton, Button, HeaderIconButton } from '~/ui/button'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -211,8 +212,9 @@ export function SchedulePresenter({
   const [showImportConfirmModal, setShowImportConfirmModal] = useState(false)
   const [importData, setImportData] = useState<ChurchProgramData | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  // The automation section shows by itself while anything in it is on or the
-  // presentation runs, or once opened from the menu. Once up it stays, even
+  // The automation section shows by itself while anything in it is on, for a
+  // presentation with a countdown (which it starts, and whose slides it moves)
+  // or one that runs, or once opened from the menu. Once up it stays, even
   // after its last setting is turned off, until the operator closes it.
   const [automationOpen, setAutomationOpen] = useState(false)
   // On a phone the template is chosen from the menu, so the name keeps its room.
@@ -222,6 +224,10 @@ export function SchedulePresenter({
   const { data: runner } = useScheduleAutomation()
   const automationNeeded =
     (schedule ? isAutomationOn(schedule.automation) : false) ||
+    (schedule?.items.some(
+      (item) => item.itemType === 'countdown' && !item.skipped,
+    ) ??
+      false) ||
     (runner?.running === true && runner.scheduleId === scheduleId)
   useEffect(() => {
     if (automationNeeded) setAutomationOpen(true)
@@ -333,7 +339,7 @@ export function SchedulePresenter({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
     presentFlatIndex,
     goNext,
@@ -803,7 +809,7 @@ export function SchedulePresenter({
             onNextSlide={handleNextSlide}
           />
         ) : (
-          <PhoneStage testId="schedule-phone-stage" isLive={isLive} />
+          <PhoneStage testId="schedule-phone-stage" />
         ),
     },
     {
@@ -823,7 +829,7 @@ export function SchedulePresenter({
                 setAllExpanded((prev) => !prev)
               }}
               className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={
+              aria-label={
                 allExpanded ? t('actions.collapseAll') : t('actions.expandAll')
               }
             >
@@ -839,6 +845,7 @@ export function SchedulePresenter({
                 <button
                   type="button"
                   onClick={() => setShowEditAsText(true)}
+                  aria-label={t('actions.editAsText')}
                   data-testid="schedule-edit-as-text"
                   className="flex h-8 touch:h-11 touch:min-w-11 justify-center items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
                 >
@@ -914,7 +921,7 @@ export function SchedulePresenter({
                 onEntryClick={handleEntryClick}
                 onAnnouncementClick={handleAnnouncementClick}
                 onSceneClick={handleSceneClick}
-                onVideoClick={canPresent ? presentVideo : undefined}
+                onSingleStepClick={canPresent ? presentSingleStep : undefined}
                 onDeckStepClick={canPresent ? presentDeckStep : undefined}
                 onReorder={
                   canEditProgram
@@ -942,6 +949,7 @@ export function SchedulePresenter({
                 // No dragging and no edit menu for who may not change it.
                 readOnly={!canEditProgram && !canPropose}
                 itemAdvance={itemAdvance}
+                followOnPage={isPhone}
                 onItemTemplateChange={
                   canEditProgram
                     ? (item, templateId) =>
@@ -976,6 +984,7 @@ export function SchedulePresenter({
       available: showAutomationSection,
       render: () => (
         <ScheduleAutomationSection
+          key={schedule.id}
           schedule={schedule}
           items={items}
           onClose={() => setAutomationOpen(false)}
@@ -1112,7 +1121,7 @@ export function SchedulePresenter({
         }
         title={
           isEditingTitle ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-md:gap-0">
               <input
                 ref={titleInputRef}
                 type="text"
@@ -1121,16 +1130,15 @@ export function SchedulePresenter({
                 onKeyDown={handleTitleKeyDown}
                 aria-label={t('modal.scheduleName')}
                 data-testid="schedule-title-input"
-                className="flex-1 px-2 py-1 text-lg font-semibold bg-field border border-transparent rounded-[10px] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg"
+                className="min-w-0 flex-1 px-2 py-1 text-lg font-semibold bg-field border border-transparent rounded-[10px] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg"
               />
               <button
                 type="button"
                 onClick={handleSaveTitle}
                 disabled={upsertSchedule.isPending}
                 aria-label={t('actions.save')}
-                title={t('actions.save')}
                 data-testid="schedule-title-save"
-                className="p-1.5 text-fg-label hover:bg-hover rounded-lg transition-colors"
+                className="p-1.5 max-md:p-[13px] text-fg-label hover:bg-hover rounded-lg transition-colors"
               >
                 {upsertSchedule.isPending ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -1142,22 +1150,21 @@ export function SchedulePresenter({
                 type="button"
                 onClick={handleCancelEditTitle}
                 aria-label={t('actions.cancel')}
-                title={t('actions.cancel')}
-                className="p-1.5 text-fg-hint hover:bg-hover rounded-lg transition-colors"
+                className="p-1.5 max-md:p-[13px] text-fg-hint hover:bg-hover rounded-lg transition-colors"
               >
                 <X size={18} />
               </button>
             </div>
-          ) : canEditProgram ? (
+          ) : canEditProgram && !isPhone ? (
             <button
               type="button"
               onClick={handleStartEditTitle}
               aria-label={t('actions.renameNamed', {
                 title: schedule.title,
               })}
-              title={t('actions.rename')}
+              data-tooltip={t('actions.rename')}
               data-testid="schedule-title-edit"
-              className="flex h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors md:h-10"
+              className="flex h-10 max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors"
             >
               <span className="truncate">{schedule.title}</span>
               <Pencil
@@ -1170,48 +1177,74 @@ export function SchedulePresenter({
             schedule.title
           )
         }
-        actions={
-          <>
-            {canEditProgram && isLargeScreen && (
-              <TemplatePicker
-                variant="compact"
-                value={schedule.templateId}
-                noneLabel={t('presentation:templates.presentation.none')}
-                onChange={(templateId) =>
-                  setScheduleTemplate.mutate({ scheduleId, templateId })
-                }
-                testId="schedule-template-picker"
-              />
-            )}
-            {canEditProgram && isLargeScreen && schedule.templateId && (
-              <button
-                type="button"
-                onClick={() => setThemeEditorOpen(true)}
-                title={t('presentation:templates.presentation.editDescription')}
-                data-testid="schedule-edit-theme"
-                className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover"
-              >
-                <Paintbrush className="h-4 w-4" strokeWidth={1.5} />
-                {t('presentation:templates.presentation.edit')}
-              </button>
-            )}
-            {canDeleteProgram && isLargeScreen && (
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(true)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-                title={t('actions.delete')}
-              >
-                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            )}
-            <ActionMenu
-              items={menuItems}
-              label={tCommon('actionsMenu.trigger')}
-              testId="schedule-presenter-actions-menu"
-            />
-          </>
+        meta={
+          isPhone &&
+          !isEditingTitle &&
+          t('presenter.items', { count: schedule.items.length })
         }
+        // While it is renamed on a phone, the name has the whole bar.
+        actions={
+          isPhone && isEditingTitle ? undefined : (
+            <>
+              {canEditProgram && isPhone && (
+                <HeaderIconButton
+                  label={t('actions.renameNamed', { title: schedule.title })}
+                  onClick={handleStartEditTitle}
+                  data-testid="schedule-title-edit"
+                >
+                  <Pencil strokeWidth={1.5} />
+                </HeaderIconButton>
+              )}
+              {canEditProgram && isLargeScreen && (
+                <TemplatePicker
+                  variant="compact"
+                  value={schedule.templateId}
+                  noneLabel={t('presentation:templates.presentation.none')}
+                  onChange={(templateId) =>
+                    setScheduleTemplate.mutate({ scheduleId, templateId })
+                  }
+                  testId="schedule-template-picker"
+                />
+              )}
+              {canEditProgram && isLargeScreen && schedule.templateId && (
+                <button
+                  type="button"
+                  onClick={() => setThemeEditorOpen(true)}
+                  data-tooltip={t(
+                    'presentation:templates.presentation.editDescription',
+                  )}
+                  data-testid="schedule-edit-theme"
+                  className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover"
+                >
+                  <Paintbrush className="h-4 w-4" strokeWidth={1.5} />
+                  {t('presentation:templates.presentation.edit')}
+                </button>
+              )}
+              {canDeleteProgram && isLargeScreen && (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+                  aria-label={t('actions.delete')}
+                >
+                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              )}
+              <ActionMenu
+                items={menuItems}
+                label={tCommon('actionsMenu.trigger')}
+                testId="schedule-presenter-actions-menu"
+              />
+            </>
+          )
+        }
+      />
+
+      <OtherVersionNotice
+        kind="schedules"
+        id={schedule.id}
+        versions={schedule.otherVersions}
+        canChoose={canEditProgram}
       />
 
       {/* Main Content - Two Panel Layout */}
@@ -1251,14 +1284,13 @@ export function SchedulePresenter({
           testId="schedule-phone"
           keepsTabBar
           // Something else on the screens: previous and next move it, as in
-          // the control room. Nothing live: next starts this program.
+          // the control room.
           movesLive={isLive && currentFlatIndex < 0}
           onPrev={handlePrevSlide}
           onNext={handleNextSlide}
           canPrev={canNavigatePrev}
-          canNext={canNavigateNext || currentFlatIndex < 0}
+          canNext={canNavigateNext}
           isNavigating={false}
-          isLive={isLive}
           onHide={() => clearTemporary.mutate()}
           isHiding={clearTemporary.isPending}
         />

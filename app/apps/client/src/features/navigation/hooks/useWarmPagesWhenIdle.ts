@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
+import { isDemoPage, whenVisitorReachesForDemo } from '~/features/demo'
 import { getLastSettingsSection } from '~/features/settings'
 import { useLibraryLoadingKnown } from '~/features/sync'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -16,7 +17,8 @@ const logger = createLogger('app:page-warmup')
  * one at a time: its code, its texts and its first screen's data (each
  * page's route loader), so a click on it shows it whole in its first frame.
  * Never while the app's database still fills in (a browser's first sync, a
- * Bible's seed): that comes first.
+ * Bible's seed): that comes first. In the landing page's frame, once the
+ * visitor reaches for the demo: who only reads that page needs no other.
  */
 export function useWarmPagesWhenIdle() {
   const router = useRouter()
@@ -47,6 +49,7 @@ export function useWarmPagesWhenIdle() {
     }
     // The layout lives as long as the app: nothing to stop on unmount.
     void (async () => {
+      if (isDemoPage()) await whenVisitorReachesForDemo()
       for (const to of pages) {
         await yieldToIdle(1000)
         await router

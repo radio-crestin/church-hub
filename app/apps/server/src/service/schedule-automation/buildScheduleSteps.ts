@@ -1,5 +1,6 @@
 import { expandSongSlidesWithChoruses } from '../presentation/expand-song-slides'
 import { isBackgroundVideo } from '../schedule-items/isBackgroundVideo'
+import { isOverlayCountdown } from '../schedule-items/isOverlayCountdown'
 import { flattenScheduleItems } from '../schedules/flattenScheduleItems'
 import type { ScheduleItem } from '../schedules/types'
 import { deckSteps } from '../slides-deck/deckSteps'
@@ -13,13 +14,15 @@ export type ScheduleStepType =
   | 'scene'
   | 'video'
   | 'deck'
+  | 'countdown'
 
 /**
  * One presentable step of a presentation: a slide, verse, entry, slide item,
  * video, or a Slides item's slide with its animations up to a click (`deck`,
  * one step per slide and click: deckSteps). A music item is no step: it starts playing as the presentation
  * reaches the step after it (see `musicCue`); nor is a background video,
- * shown behind the steps after it (see `stepBackground`).
+ * shown behind the steps after it (see `stepBackground`), or a countdown shown
+ * over them (see `stepCountdown`).
  */
 export interface ScheduleStep {
   item: ScheduleItem
@@ -57,6 +60,9 @@ export function buildScheduleSteps(items: ScheduleItem[]): ScheduleStep[] {
     } else if (item.itemType === 'video') {
       if (item.video && !isBackgroundVideo(item))
         steps.push({ item, type: 'video', index: 0 })
+    } else if (item.itemType === 'countdown') {
+      if (!item.skipped && !isOverlayCountdown(item))
+        steps.push({ item, type: 'countdown', index: 0 })
     } else if (item.itemType === 'slides') {
       deckSteps(item.itemConfig as SlideDeck).forEach((_, index) => {
         steps.push({ item, type: 'deck', index })

@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { closeAfterUpdateNotices } from './close-after-update-notices'
 import { killAndWait } from './kill-and-wait'
 import { spawnTracked } from './spawn-tracked'
 import { makeTempDir, removeTempDir } from './temp-dir'
@@ -111,6 +112,8 @@ export class ExtraServer {
           CLIENT_DIST_PATH: 'apps/client/dist',
           CHURCH_HUB_DATA_DIR: this.dataDir,
           DATABASE_PATH: this.databasePath,
+          // Not the checkout's, which every extra server would share.
+          CHURCH_HUB_TEST_ANALYSIS_DIR: join(this.dataDir, 'mixing'),
           PORT: String(this.port),
           // Stopped the way the desktop shell stops it (see stop()).
           CHURCH_HUB_EXIT_WITH_PARENT: 'true',
@@ -151,14 +154,15 @@ export class ExtraServer {
    * streams and closes its rooms first. Never a signal: on Windows,
    * kill('SIGTERM') terminates the process at once, so nothing of that runs.
    * One that has not exited in time is killed and the stop fails, so a hung
-   * shutdown shows and still leaves no server behind.
+   * shutdown shows and still leaves no server behind. `line`: what the shell
+   * tells it, SIDECAR RESTART when the app comes right back.
    */
-  async stop(): Promise<void> {
+  async stop(line = 'SIDECAR SHUTDOWN'): Promise<void> {
     const child = this.process
     this.process = undefined
     if (!child || child.exitCode !== null || child.signalCode !== null) return
     const exited = new Promise((resolve) => child.once('exit', resolve))
-    child.stdin?.end('SIDECAR SHUTDOWN\n')
+    child.stdin?.end(`${line}\n`)
     let timer: ReturnType<typeof setTimeout> | undefined
     const timedOut = new Promise<'timeout'>((resolve) => {
       timer = setTimeout(() => resolve('timeout'), STOP_TIMEOUT_MS)
@@ -168,8 +172,15 @@ export class ExtraServer {
     if (outcome !== 'timeout') return
     await killAndWait([child])
     throw new Error(
-      `extra server did not exit within ${STOP_TIMEOUT_MS / 1000} s of SIDECAR SHUTDOWN; killed it:\n${this.output.slice(-2000)}`,
+      `extra server did not exit within ${STOP_TIMEOUT_MS / 1000} s of ${line}; killed it:\n${this.output.slice(-2000)}`,
     )
+  }
+
+  /** Ends it at once with no chance to clean up: a crash, or the power cut. */
+  async crash(): Promise<void> {
+    const child = this.process
+    this.process = undefined
+    if (child) await killAndWait([child])
   }
 
   /**
@@ -177,9 +188,11 @@ export class ExtraServer {
    * localhost). Like the suite's auth setup, it marks the first-run
    * onboarding done, so pages open straight instead of on the wizard, and
    * its storage state has answered no to usage data, so a browser opened
-   * with it isn't asked (the question covers the bottom-right corner).
+   * with it isn't asked (the question covers the bottom-right corner). On an
+   * older version's data it closes what the update shows over every page,
+   * unless `showsUpdate`.
    */
-  async adminRequest(): Promise<APIRequestContext> {
+  async adminRequest({ showsUpdate = false } = {}): Promise<APIRequestContext> {
     const api = await playwrightRequest.newContext({
       baseURL: this.baseURL,
       storageState: answeredNo({ cookies: [], origins: [] }, this.baseURL),
@@ -199,6 +212,7 @@ export class ExtraServer {
       data: { key: 'onboarding_pending', value: 'false' },
     })
     expect(onboarding.ok()).toBe(true)
+    if (!showsUpdate) await closeAfterUpdateNotices(api)
     return api
   }
 

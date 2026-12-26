@@ -1,4 +1,5 @@
 import { fetcher, fetchJsonWithStatus } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 import type {
   AISearchResponse,
   Song,
@@ -169,6 +170,7 @@ export async function rebuildSearchIndex(): Promise<{
     ApiResponse<{ success: boolean; duration: number }>
   >('/api/songs/search/rebuild', {
     method: 'POST',
+    timeout: HEAVY_JOB_TIMEOUT_MS,
   })
 
   if (response.error) {

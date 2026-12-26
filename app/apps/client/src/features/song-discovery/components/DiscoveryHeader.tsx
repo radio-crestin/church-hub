@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { formatRelativeTime } from '~/features/sync/utils/formatRelativeTime'
 import { BackButton, Button } from '~/ui/button'
+import { PHONE_BAR_LABEL, PHONE_BAR_WORD } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 
 interface DiscoveryHeaderProps {
@@ -41,6 +42,12 @@ export function DiscoveryHeader({
         when: formatRelativeTime(checkedAt, i18n.language),
       })
 
+  const importLabel = includesUpdates
+    ? t('toolbar.applySelected', { count: selectedCount })
+    : selectedCount === totalCount
+      ? t('toolbar.importAll', { count: selectedCount })
+      : t('toolbar.importSelected', { count: selectedCount })
+
   return (
     <PageHeader
       back={
@@ -57,7 +64,7 @@ export function DiscoveryHeader({
         checkState && (
           <span
             data-testid="discovery-check-state"
-            className="text-sm text-fg-hint"
+            className="truncate text-sm text-fg-hint max-md:text-xs"
           >
             {checkState}
           </span>
@@ -76,24 +83,22 @@ export function DiscoveryHeader({
             ) : (
               <Download className="h-4 w-4" />
             )}
-            {includesUpdates
-              ? t('toolbar.applySelected', { count: selectedCount })
-              : selectedCount === totalCount
-                ? t('toolbar.importAll', { count: selectedCount })
-                : t('toolbar.importSelected', { count: selectedCount })}
+            <span className={PHONE_BAR_LABEL}>{importLabel}</span>
+            <span aria-hidden className={`md:hidden ${PHONE_BAR_WORD}`}>
+              {t(includesUpdates ? 'toolbar.apply' : 'toolbar.import')}
+            </span>
           </Button>
           <Button
             variant="secondary"
             onClick={onCheckAgain}
             disabled={isChecking}
-            title={t('source.checkAll')}
             aria-label={t('source.checkAll')}
             className="gap-2"
           >
             <RefreshCw
               className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`}
             />
-            <span className="hidden sm:inline">{t('source.checkAll')}</span>
+            <span className={PHONE_BAR_LABEL}>{t('source.checkAll')}</span>
           </Button>
         </>
       }

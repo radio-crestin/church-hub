@@ -6,6 +6,8 @@ import { HeaderIconButton } from '~/ui/button'
 import { TemplatePickerDialog } from './TemplatePickerDialog'
 import { TemplateThumbnail } from './TemplateThumbnail'
 import { useSlideTemplate, useSlideTemplates } from '../hooks/useSlideTemplates'
+import { MovingBackgroundStatus } from '../moving-backgrounds/components/MovingBackgroundStatus'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
 import { templateDisplayName } from '../utils/templateDisplayName'
 
 interface TemplatePickerProps {
@@ -16,26 +18,36 @@ interface TemplatePickerProps {
   noneLabel?: string
   disabled?: boolean
   /**
-   * `card`: the thumbnail and name, full width (settings). `compact`: a small
+   * `card`: the thumbnail and name, full width (settings). `large`: the same
+   * with a bigger thumbnail in a wide `@container` (a screen's own theme). `compact`: a small
    * thumbnail and name (a page header). `chip`: an icon, plus the name once
    * one is chosen (beside a list item). `icon`: the icon alone, the name in
    * its tooltip (a panel header); with `thumbnail`, the chosen one's small
    * thumbnail instead of the icon (a row of a long list).
    */
-  variant?: 'card' | 'compact' | 'chip' | 'icon'
+  variant?: 'card' | 'large' | 'compact' | 'chip' | 'icon'
   /** `icon` only: show the chosen template's thumbnail instead of the icon. */
   thumbnail?: boolean
   testId?: string
 }
 
+const CARD_CLASS =
+  'flex w-full items-center gap-3 rounded-lg bg-field p-2 text-left text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50'
+
 const TRIGGER_CLASS = {
-  card: 'flex w-full items-center gap-3 rounded-lg bg-field p-2 text-left text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50',
+  card: CARD_CLASS,
+  large: `${CARD_CLASS} pr-3`,
   compact:
     'flex h-8 max-w-56 items-center gap-2 rounded-lg bg-raised py-1 pr-2 pl-1 text-left text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover disabled:opacity-50',
   chip: 'flex max-w-40 items-center gap-1 rounded-lg px-1.5 py-0.5 text-xs text-fg-hint transition-colors hover:bg-hover hover:text-fg-body disabled:opacity-50',
 }
 
-const THUMB_WIDTH = { card: 'w-24', compact: 'w-12', chip: '' }
+const THUMB_WIDTH = {
+  card: 'w-24',
+  large: 'w-21 @md:w-32',
+  compact: 'w-12',
+  chip: '',
+}
 
 /**
  * Choosing a template is one choice: the current one shows with its
@@ -70,10 +82,11 @@ export function TemplatePicker({
     />
   )
 
+  const label = currentName
+    ? t('templates.picker.current', { name: currentName })
+    : t('templates.picker.change')
+
   if (variant === 'icon') {
-    const label = currentName
-      ? t('templates.picker.current', { name: currentName })
-      : t('templates.picker.change')
     return (
       <>
         <HeaderIconButton
@@ -102,7 +115,8 @@ export function TemplatePicker({
         disabled={disabled}
         onClick={() => setOpen(true)}
         data-value={value ?? undefined}
-        title={t('templates.picker.change')}
+        aria-label={label}
+        data-tooltip={t('templates.picker.change')}
         className={TRIGGER_CLASS[variant]}
       >
         {variant === 'chip' ? (
@@ -128,14 +142,26 @@ export function TemplatePicker({
           </span>
         )}
         {(variant !== 'chip' || current) && (
-          <span
-            data-testid={`${testId}-value`}
-            className="min-w-0 flex-1 truncate"
-          >
-            {currentName}
+          <span className="min-w-0 flex-1">
+            <span
+              data-testid={`${testId}-value`}
+              className={
+                variant === 'large'
+                  ? 'line-clamp-2 break-words'
+                  : 'block truncate'
+              }
+            >
+              {currentName}
+            </span>
+            {current && (variant === 'card' || variant === 'large') && (
+              <MovingBackgroundStatus
+                name={movingBackgroundOf(current)}
+                onlyProblems
+              />
+            )}
           </span>
         )}
-        {(variant === 'card' || variant === 'compact') && (
+        {variant !== 'chip' && (
           <ChevronDown
             size={16}
             strokeWidth={1.5}

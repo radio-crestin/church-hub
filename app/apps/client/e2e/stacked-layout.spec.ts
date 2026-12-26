@@ -16,7 +16,8 @@ import {
  * stage's canvas have a height of its own there: it drew nothing, and Prev/Next
  * and the notes lay over the first slide's thumbnail.
  *
- * Nothing here presents: the Prev/Next buttons are only hit-tested.
+ * The song is on the screens, since its Prev/Next bar shows only then; the
+ * buttons are only hit-tested.
  */
 
 // A tablet: a phone shows the song's slides alone (mobile-song-page.spec.ts).
@@ -158,6 +159,10 @@ for (const viewport of VIEWPORTS) {
             window.sessionStorage.setItem('e2e-stacked-layout', '1')
           }
         })
+        const shown = await request.post('/api/presentation/temporary-song', {
+          data: { songId: fixture.songId, slideIndex: 1 },
+        })
+        expect(shown.ok()).toBeTruthy()
         await page.goto(`/songs/${fixture.songId}`)
         await expect(page.getByTestId('song-phone-next')).toBeAttached({
           timeout: 15000,
@@ -189,6 +194,7 @@ for (const viewport of VIEWPORTS) {
         await page.getByTestId('workspace-tab-versions').click()
         await expectUnclippedStack(page, ['versions'])
       } finally {
+        await request.post('/api/presentation/clear-temporary')
         await removeFixture(request, fixture)
       }
     })

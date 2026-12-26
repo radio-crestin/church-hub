@@ -28,7 +28,7 @@ The app ships no song lyrics and no Bible text: the desktop and phone builds lea
 
 The phone app doesn't bundle the demo's songs, the themes' photos and videos or the built-in gallery files. Its demo server reads the public web app's copies on the hub, named by their content's hash, exactly as `build:public` publishes them (mode `link`):
 - the demo's songs, the landing page's four (`DEMO_SONGS`) as the song library holds them: `https://hub.radiocrestin.ro/assets/demo-songs/demo-songs-<hash>.json` (`demoSongsBuild.ts`), seeded as the demo starts, as the web demo seeds them from its worker's script. Without them the demo doesn't start: its loading page says so and the failure is reported;
-- the backgrounds: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…` (`themeBackgroundsBuild.ts`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop.
+- the backgrounds: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…` (`themeBackgroundsBuild.ts`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop. The desktop app downloads the church seasons' moving backgrounds, which it doesn't bundle, from the same place (`movingBackgroundDownloads.ts`).
 
 A phone app built from a commit needs the hub to serve that commit's files: deploy the hub's web app before (or with) a phone build whose demo songs changed.
 
@@ -47,12 +47,24 @@ At start-up, the app first tries the computer's address. When that doesn't answe
 1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; every 2 s on the legacy relay), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
 2. One data channel then carries all of the app's traffic:
    - every request (`fetch`) and WebSocket to the computer's address;
-   - media loaded by URL, which arrives as blob URLs (`useMediaUrl`).
+   - media loaded by URL, which arrives as blob URLs (`useMediaUrl`). A file comes in small parts, as fast as the connection takes them and with other traffic going between them, and stops when the page no longer shows it (`tunnelProtocol`'s `stream`). Phone apps from before that still get it whole, up to 64 MiB.
+
+   Thumbnails never load the files: the computer draws a small still of each gallery file once with FFmpeg and keeps it (`GET /api/media/backgrounds/:id/still`). On the church Wi-Fi the phone app fetches media the same way, signed in: an `<img>` or `<video>` there is not, and iOS and Android refuse plain http.
 3. On the computer, the tunnel replays that traffic on a loopback listener of its own. The server counts those requests as coming from a device elsewhere, never from the computer itself. The phone signs in with its own account, like any LAN device. It gets no passwordless login, no pairing codes and no localhost-only routes.
 
 Only STUN is used for now (Google's public servers). Two networks that both block direct connections, such as some strict corporate Wi-Fi, would need a TURN server, which isn't set up.
 
 Turning remote access off closes the room and disconnects the phones.
+
+## Added websites on a phone
+
+A church can add websites to the sidebar (Settings › Sidebar). The desktop app lays a webview over its window for them; the phone app has none (`app/tauri/capabilities/mobile.json` refuses `create_child_webview` and page windows), so it shows them its own way (`features/sidebar-config/components/PhoneCustomPage.tsx`):
+- the app first asks the site, through Tauri's HTTP client, whether it may be shown in a frame (`X-Frame-Options`, `frame-ancestors`);
+- a site that allows it opens inside the app, with **Open in browser** above it;
+- one that refuses, any `http://` one (Android's release build loads none inside the app, though a debug one does; the iPhone only the local network's), and YouTube on the iPhone (its player needs a web page around it) get a button that opens them in the phone's browser;
+- one that can't be reached says so, with **Try again**.
+
+WhatsApp Web is left out of the phone's menu (`utils/isHiddenOnPhone.ts`): it is made for computers, and the phone has its own WhatsApp. Its address opens the start page. The church's sidebar settings and the desktop app keep it.
 
 ## Links that open the app
 
@@ -60,20 +72,26 @@ With the app installed, the phone opens the hub's links (`https://hub.radiocrest
 - a church's app page (`/<slug>/songs/12`): the same page (`/songs/12`) on the computer the phone is paired with;
 - a screen link (`/<slug>/screen/<n>#g=…`): that screen, shown with the phone's own account;
 - a song's link (`/<slug>/song/<id>`) or a shared screen's (`/<slug>/watch#c=…`): the web app's page of it, read from Church Hub's backend. It needs no computer, opens on a phone not paired yet, and leads back to the app;
-- an invite (`/<slug>/join#t=…`, or an older `/join#c=…`): the phone connects to that church's computer (below);
+- an invite (`/<slug>/join#t=…`, or an older `/join#c=…`): the phone joins that church (below);
 - a church's own address (`/<slug>`): the app's home.
 
 A phone not paired yet asks to connect first, then opens the page.
 
-The app reads the backend through Tauri's HTTP client (`relayFetch`): the backend's CORS list doesn't know the app's origin. It reads a shared screen's relay, a song's sync service and an invite's service and relay only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
+The app reads the backend through Tauri's HTTP client (`relayFetch`). Its own copy of the church (below) runs in a worker, which has no Tauri: the backend's CORS list lets the app's two origins in (`tauri://localhost`, `http://tauri.localhost`), with no cookies. The app reads a shared screen's relay, a song's sync service and an invite's service and relay only on Church Hub's own backends (`churchHubBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
 
 ### Joining by an invite
-An invite ("Invită în aplicație") connects the phone the way the web app joins (`app/apps/client/src/features/phone-join/`):
-1. The sync service says, for the invite's device token, whose device it is and where the church computer answers (its remote access room and relay).
-2. The phone connects to the computer over WebRTC through that room, and signs in there with the device token as the invite's user (`POST /api/auth/device-login`).
-3. It keeps the room and relay as its pairing, with the tunnel's own address (`http://church-pc.invalid`) as the computer's, and the device token. At every start it reaches the computer through the room and signs in with the token again; a closed tunnel starts the app over. The computer keeps the session in memory and checks with the service that the device still stands, so removing the device on the computer signs the phone out.
+An invite ("Invită în aplicație") joins the phone to the church, its computer on or off (`app/apps/client/src/features/phone-join/`):
+1. The sync service says, for the invite's device token, whose device it is, where the church computer answers (its remote access room and relay) and where this device reads the church in the cloud. That is enough to join: the phone keeps it as the church's binding, with the device token.
+2. At every start the relay says in a moment whether the computer is in its room. **On**: the phone connects to it over WebRTC and signs in with the device token as the invite's user (`POST /api/auth/device-login`), as `runOnChurchPc.ts` does. **Off**: it runs its own copy of the church (`openOwnCopy.ts`): the church server's code in a worker, its database in the phone's storage, synced through Church Hub Cloud with the invite's rights. The copy opens without internet too.
+3. It moves between the two by itself (`features/app-runtime/`): on its own copy it looks for the computer every 20 seconds, sends what was changed and not sent yet, and starts over on the computer, on the same page; the computer gone, it starts over on its copy. Text not saved yet holds the move back.
 
-The computer needs **Acces de oriunde** on: an invite names no address on the church Wi-Fi. A phone already connected to a church computer asks before it switches, unless the invite is for the same computer's room. Pairing by the computer's QR code later replaces the invite's pairing.
+**With the computer off**, songs, the Bible, programs and chat work; the projector, the Mixer and the music are the computer's, and their pages say so. The church's own Bibles come from the cloud, where the computer puts them after a sync (`server/src/service/cloud-bibles/`); until it did, the phone reads the public domain one in its language.
+
+**What can go wrong, and what the phone says** (`showNoChurch.ts`): the invite was taken back or the person removed (the church and everything of it leaves the phone); the church never sent its library to the cloud (it works only with its computer on); no internet on a first join. Each has its message and **Try again**.
+
+`http://church-pc.invalid` is the tunnel's own address, answered only inside the app. No screen shows it: the phone shows the church's name (`isTunnelAddress`).
+
+The computer is reached from anywhere only with **Acces de oriunde** on: an invite names no address on the church Wi-Fi. A phone already connected to a church computer asks before it switches, unless the invite is for the same computer's room. Pairing by the computer's QR code later replaces the invite's pairing.
 
 Which links the phone hands to the app:
 - Android: `plugins.deep-link.mobile` in `app/tauri/tauri.conf.json`, the app's intent filter. It lists paths rather than taking every path: Android can't leave out `/login` (Google's sign-in return) or the backend's `/api/…` pages, which a verified catch-all would take from the browser. A church's own address and its public pages stay in the browser there.
@@ -84,7 +102,7 @@ The iOS App ID `ro.radiocrestin.churchhub` (team `CKFK7S3569`) needs the Associa
 
 ## Building
 
-The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects.
+The phone builds compile the client only (`tauri.android.conf.json`, `tauri.ios.conf.json`), with `bun run build:phone`: the desktop app's client, its built-in backgrounds linked on the hub (above). The sidecar, projector windows, screen sharing and audio player are desktop-only (`[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `app/tauri/Cargo.toml`). `app/tauri/gen/` is generated and not committed: run `init` first in a fresh checkout, and again (after deleting `gen/android` or `gen/apple`) whenever `@tauri-apps/cli` is upgraded, since its project templates change with it. Both phone configs set the desktop `bundle.resources` to `null`, so the client dist, MIDI, sample music and backgrounds stay out of the phone bundles. `tauri-plugin-keep-screen-on` is vendored in `app/tauri-plugins/` because the published 0.1.4 sets `targetSdk` in its Android library, which the Android Gradle Plugin 9 template rejects. `tauri-plugin-keyboard-inset` (there too, Android only) ends the app above the on-screen keyboard: Android 15 and later draw the app edge to edge, so the keyboard would cover the page without the page being told. How the page follows a phone's keyboard, in the apps and in a browser: `app/apps/client/src/ui/layout/follow-keyboard.ts`.
 
 ### Icon and name
 

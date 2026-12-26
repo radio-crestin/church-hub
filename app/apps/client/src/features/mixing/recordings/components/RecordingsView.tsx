@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '~/ui/page'
+import { AiMixingImportStrip } from './AiMixingImportStrip'
 import { ImportDialog } from './ImportDialog'
 import { LiveRecordingStrip } from './LiveRecordingStrip'
 import { PendingRestoreNotice } from './PendingRestoreNotice'
@@ -87,6 +88,12 @@ export function RecordingsView() {
           canControl={canControl}
           canSetup={canSetup}
           onClose={() => setPanel(null)}
+        />
+      )}
+      {list.data?.aiMixingImport && (
+        <AiMixingImportStrip
+          running={list.data.aiMixingImport}
+          canControl={canControl}
         />
       )}
       {running && (

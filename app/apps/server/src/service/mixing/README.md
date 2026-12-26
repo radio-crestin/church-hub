@@ -27,7 +27,7 @@ In-process (`service/mixing/index.ts`):
 - `readMixState(): MixState`: from the live cache (the strips are read on connect and on every reconnect, and followed through /xremote). Throws `MixingNotConnectedError` unless connected.
 - `readTargetParams(target): MixParamInfo[]`: every parameter of a strip, a send, an effect or a preamp, with its metadata and value (a channel also lists its preamp's).
 - `applyMix(changes: MixValue[]): Promise<{ applied, failed }>`: writes in order, each read back. Every change is checked against the console's metadata first (`MixingInputError`, nothing written: unknown parameter, out of range, read-only). Each `applied` entry is `{ change, before, after }`: `before` is what an undo writes back. People and agents write through `applyTracked` (Changes below), never `applyMix`.
-- `onMixingEvent(listener)`: `status`, `strips` (the strips that changed, batched every 100 ms), `params` (the blocks whose other parameters changed), `changes`, `locks`, `mixes`, `consoles`; whoever changed them: the desk, X32-Edit, X Air Edit, or Church Hub.
+- `onMixingEvent(listener)`: `status`, `strips` (the strips that changed, batched every 100 ms), `params` (the blocks whose other parameters changed), `changes`, `mixes`, `consoles`; whoever changed them: the desk, X32-Edit, X Air Edit, or Church Hub.
 - `discoverConsoles({ host?, port? })`: `/xinfo` on the LAN's broadcast addresses, or one address.
 
 `MixValue` is typed and console-agnostic, so a stored mix works on any console of the same family:
@@ -50,7 +50,7 @@ type MixValue = {
 }
 ```
 
-A value written by its console address (`{ kind: 'console' }, param: '/ch/01/mix/fader'`) is stored and logged in its typed form, so undo and locks match however it was written. X Air sends have no on switch: write `level` -90 instead.
+A value written by its console address (`{ kind: 'console' }, param: '/ch/01/mix/fader'`) is stored and logged in its typed form, so undo matches however it was written. X Air sends have no on switch: write `level` -90 instead.
 
 **A drag is one change.** `POST /api/mixing/apply` takes `gesture: { id, end }`: every move of one drag rewrites the same row of the change log (the first `before`, the last `after`), and the drag ends with `end: true` or after 1.5 s without a move. This is AI Mixing's `osc_set_live`.
 
@@ -156,7 +156,7 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_generate_spectrogram` | `describeRecording` (text) |
 | `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
 
-Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data, its backup settings and dismissing the data notice an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
+Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingToolGroups.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_list_markers, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data, its backup settings and dismissing the data notice an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
 
 ## Mixers: the console and the virtual mixer (`mixers/`)
 
@@ -179,7 +179,7 @@ A **mix layer** holds only the values it sets (`MixValue[]`), in `mix_layers` (t
 
 - **Effective mix** = default ← scene ← song, merged by parameter (`mixValueKey`): the later layer wins. Another trigger (the kind of content on screen, for churches without OBS) would be one more scope in `LAYER_ORDER` and `momentKey`.
 - **Leaving an override** (the user's rule, 2026-12-14: "go back to the default mix"): a value the default sets returns to the default's value; a value only an override set returns to what the console had before that override took it. So Sermon mutes the choir, Break has no rule, and the choir comes back as the default mix has it.
-- **Following** (`followService`): when the scene changes (in Church Hub or in OBS, `obs/index.ts`), a song goes on or off the screen (`onPresentationStateBroadcast`; a new slide of the same song changes nothing), a mix is saved or removed, following resumes or the mixer connects, the console gets only what differs from the effective mix, as one group: `applyTracked({ source: 'automation', userRule: true, reason, groupId })`. Every layer is the user's own saved setting, so `userRule` lifts the protected-strip and 10 dB step checks (a saved song override may lower the preacher's channel); the operator's locks and the rate limit still apply. A value only an override sets is remembered as the console had it and written back once no layer sets it (`followBaseline`, forgotten on disconnect). Paused (`mixing_following` in app_settings): nothing is written.
+- **Following** (`followService`): when the scene changes (in Church Hub or in OBS, `obs/index.ts`), a song goes on or off the screen (`onPresentationStateBroadcast`; a new slide of the same song changes nothing), a mix is saved or removed, following resumes or the mixer connects, the console gets only what differs from the effective mix, as one group: `applyTracked({ source: 'automation', userRule: true, reason, groupId })`. Every layer is the user's own saved setting, so `userRule` lifts the protected-strip and 10 dB step checks (a saved song override may lower the preacher's channel); the rate limit still applies. Each value is written once, when its moment comes (its layer starts or stops setting it, or it is edited: `followedValues`): a control moved by hand in between stays where the hand left it, through every moment that doesn't change its value. After a disconnect, or following again, the console catches up whole. A value only an override sets is remembered as the console had it and written back once no layer sets it (`followBaseline`, forgotten on disconnect). Paused (`mixing_following` in app_settings): nothing is written.
 - **The old OBS-scene rules** (`move-scene-mutes-into-mixing.ts`, once): each scene's `mixer_channel_actions` became that scene's override of channel `on` values (unmute, then mute: a channel in both stays muted); an enabled `mixer_config` became the saved console (port 10023 → `x32`, else `xair`); then `mixer_config`, `mixer_channels` and the column were dropped.
 
 | Route | Permission |
@@ -196,7 +196,7 @@ Edits, the switch and a new moment ping `mixing_changed` with `what: 'mixes'`.
 
 ## Changes: the one tracked write path (wave 2)
 
-Every write to the console goes through `applyTracked` (`changes/applyTracked.ts`), never `applyMix` directly: it is what logs the change, keeps the operator's locks and applies the safety limits. `POST /api/mixing/apply` is `applyTracked` with source `operator`.
+Every write to the console goes through `applyTracked` (`changes/applyTracked.ts`), never `applyMix` directly: it is what logs the change and applies the safety limits. `POST /api/mixing/apply` is `applyTracked` with source `operator`.
 
 ```ts
 type TrackedSource = 'operator' | 'automation' | 'undo' | 'ai'
@@ -217,14 +217,14 @@ applyTracked({
 ```
 
 - It throws as `applyMix` does (`MixingNotConnectedError`, `MixingInputError`): nothing written, nothing logged.
-- An entry (`MixChange`): `{ id, groupId, source, reason, change, before, after, status, skipReason, undoOf, undoneBy, user: { id, name } | null, at }`; a lock (`MixLock`): `{ key, target, param, since }`.
+- An entry (`MixChange`): `{ id, groupId, source, reason, change, before, after, status, skipReason, undoOf, undoneBy, user: { id, name } | null, at }`.
 - Each applied and skipped change is a row of `mixing_changes` (`id`, `group_id`, `source`, `reason`, `param_key`, `value` (the MixValue asked for), `before_value`, `after_value`, `status` applied/skipped, `skip_reason`, `undo_of`, `user_id`, `user_name`, `created_at`; the newest 20 000 are kept), and `mixing_changed` goes out with `what: 'changes'`.
 - A parameter's key, the same on every console: `mixValueKey(target, param)`, e.g. `channel:3:level`, `send:1:5:on`, `main:on`.
 
-### The operator always wins
+### What moves on the console
 
 - `applyMix` announces each address it writes and confirms the value (`OwnWrites`, ported from osc-mcp's mixer-watcher): the console's echo of it is Church Hub's own. Any other report of a mix parameter (the desk, X32-Edit, X Air Edit, another app writing the practice mixer) is an outside change (`console/outsideChanges.ts`).
-- An outside change, or an `operator` write, locks that parameter (`mixing_locks`, "Manual until resumed"). `automation` and `ai` writes to it are skipped as `locked`. `operator` and `undo` are never skipped. A program change doesn't take it back: only `POST /api/mixing/locks/resume` (`{ all: true }` or `{ keys }`) does, or disconnecting the mixer (which resumes all). Locks survive a restart. Changes made while the console was unreachable are read on reconnect, not locked.
+- Nothing is held from automation or an agent after a move by hand (CH-380). An automatic rule writes only at its own moment (see Following), and an agent when it is asked.
 - An outside change is logged as source `console`, one row per knob turn (`KnobChanges`: saved 400 ms after the move starts, rewritten as it goes on, a new change after 10 s of rest). Its `before` is null for a send Church Hub hadn't read, and such a change can't be undone.
 
 ### Safety limits (`changes/guard/safetyLimits.ts`)
@@ -246,13 +246,11 @@ For `automation` and `ai` only:
 | `GET /api/mixing/changes?limit&before` (newest first; `nextBefore` pages) | `mixing.view` |
 | `POST /api/mixing/changes/{id}/undo` `{ force? }` (404 none, 409 refused) | `mixing.control` |
 | `POST /api/mixing/changes/groups/{groupId}/undo` `{ force? }` | `mixing.control` |
-| `GET /api/mixing/locks` | `mixing.view` |
-| `POST /api/mixing/locks/resume` `{ all: true }` or `{ keys }` | `mixing.control` |
 | `GET /api/mixing/safety` (the preacher's channel and the limits) | `mixing.view` |
 | `PUT /api/mixing/safety` `{ preacherChannel }` | `mixing.setup` |
 | `POST /api/mixing/test/apply-tracked` (test servers only, `CHURCH_HUB_TEST_MIXING_HOOKS=true`) | `mixing.control` |
 
-`mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.
+`mixing_changed` also carries `what: 'changes'`.
 
 ## Host FX (`hostfx/`, CH-295)
 
@@ -289,7 +287,7 @@ Host FX are effects this computer runs on the console's USB audio. A **slot** ho
 
 ## The broadcast mix (`broadcast/`, CH-299)
 
-The livestream's own mix, made by the audio process from the console's USB inputs and heard only on the stream ([docs/broadcast-mix.md](../../../../../../docs/broadcast-mix.md)). It lives on the virtual mixer: `applyBroadcastTracked` logs each write with the value it replaced, guards the assistant's and automation's writes while on air (`guardBroadcast`), and commits a new setup (checked by the audio process's own rules) and a live state together, in one turn at a time (`inBroadcastTurn`). `undoChanges` and `restoreMoment` hand its changes to `undoBroadcastChanges` and `restoreBroadcastMoment`. Channels that follow the console are kept up to date from the console's own value events (`follow/consoleFollow.ts`); its output goes to OBS as two Media Sources (`output/ensureObsFeeds.ts`, failover in `obsFeedFailover.ts`) or to the relay (`output/relayBroadcastArgs.ts`).
+The livestream's own mix, made by the audio process from the console's USB inputs and heard only on the stream ([docs/broadcast-mix.md](../../../../../../docs/broadcast-mix.md)). It lives on the virtual mixer: `applyBroadcastTracked` logs each write with the value it replaced, guards the assistant's and automation's writes while on air (`guardBroadcast`), and commits a new setup (checked by the audio process's own rules) and a live state together, in one turn at a time (`inBroadcastTurn`). `undoChanges` and `restoreMoment` hand its changes to `undoBroadcastChanges` and `restoreBroadcastMoment`. Channels that follow the console are kept up to date from the console's own value events (`follow/consoleFollow.ts`); its output goes to OBS as a Media Source (`output/ensureObsFeeds.ts`) or to the relay (`output/relayBroadcastArgs.ts`).
 
 ## The Changes view: snapshots, backups, locators and watching (CH-280)
 
@@ -297,9 +295,9 @@ The livestream's own mix, made by the audio process from the console's USB input
 - **Restore** (`restoreScene`): what differs from now (`diffLines`: the scene diff by the log's own names, `MixDiffEntry`), all of it or chosen strips and sections, written through `applyTracked` as one group with reason `restore:<name>`. The safety rules apply by source, and one group undo puts it back: no confirmation. Fields the console can't take as they are (read-only, confirm-only) are left alone.
 - **Connect backup** (`backupOnConnect`): each time a saved console connects, a backup, unless it is the same as its newest (`hash`); what changed since that one is logged as the console's own changes (reason `while_away`, at most 500). The newest 20 connect backups per console are kept.
 - **Files**: `sceneFileText` (one `#church-hub {json}` header line, then the lines) and `parseSceneFile` (Church Hub's own or a console's `.scn`; at least 20 nodes, half known to the family's layout). `exportSceneFile` writes into `~/Documents/Church Hub/Mixing`, never over a file; `listSceneFiles` looks there, in Downloads, Desktop, Documents and the home folder; `importSceneFile` reads only a path it found. Over HTTP a file is downloaded (`GET …/file`) and uploaded as text (`POST /api/mixing/scenes/import`).
-- **Locators** (`locators/`, `mixing_locators`): a name and a moment. `restoreMoment(at)` writes every parameter changed since back to where it was (the first change's `before`), as one group with reason `moment:<at>`.
+- **Locators** (`locators/`, `mixing_locators`): a name, a moment and a note. One put while a recording runs keeps where it is in it (`recording_id`, `recording_at_ms`), and `listRecordingNotes` lists it among that recording's notes (`marker`), so there is one note, edited in either place; agents read them with `osc_list_markers` too. `restoreMoment(at)` writes every parameter changed since back to where it was (the first change's `before`), as one group with reason `moment:<at>`.
 - **The log's diffs** (`netChanges`): per parameter, before the first → after the last change within a filter, with how many it took; those that ended where they began are left out.
-- **Watching** (`changes/watch/`, CH-259): the console is always followed for locks. Its own moves are logged and streamed only while someone watches: a page with the Changes view open (`mixing_watch` `{ on }` on the socket) or a lease (`holdWatchLease`, `POST /api/mixing/watch`, at most an hour). When watching stops, the scene is kept as a baseline; when it resumes, what changed meanwhile (less what Church Hub wrote itself) is logged at once (reason `while_away`).
+- **Watching** (`changes/watch/`, CH-259): the console's own moves are logged and streamed only while someone watches: a page with the Changes view open (`mixing_watch` `{ on }` on the socket) or a lease (`holdWatchLease`, `POST /api/mixing/watch`, at most an hour). When watching stops, the scene is kept as a baseline; when it resumes, what changed meanwhile (less what Church Hub wrote itself) is logged at once (reason `while_away`).
 
 | Route | Permission |
 | --- | --- |
@@ -308,7 +306,7 @@ The livestream's own mix, made by the audio process from the console's USB input
 | `POST /api/mixing/changes/moment` `{ at }` | `mixing.control` |
 | `GET /api/mixing/scenes?kind&consoleId`, `GET /api/mixing/scenes/{id}`, `GET …/{id}/diff?against=now\|{id}`, `GET …/{id}/file` | `mixing.view` |
 | `POST /api/mixing/scenes` `{ kind?, name?, capture? }`, `POST /api/mixing/scenes/import` `{ text, fileName?, name?, kind?, consoleId? }`, `PUT …/{id}` `{ name }`, `DELETE …/{id}`, `POST …/{id}/restore` `{ strips?, categories?, dryRun? }` | `mixing.control` |
-| `GET /api/mixing/locators`; `POST` `{ name?, at? }`, `PUT …/{id}`, `DELETE …/{id}` | `mixing.view`; `mixing.control` |
+| `GET /api/mixing/locators`; `POST` `{ name?, note?, at? }`, `PUT …/{id}`, `DELETE …/{id}` | `mixing.view`; `mixing.control` |
 | `GET /api/mixing/watch`, `POST /api/mixing/watch` `{ holder, seconds }` | `mixing.view` |
 
 `mixing_changed` also carries `what: 'scenes'` and `what: 'locators'`.

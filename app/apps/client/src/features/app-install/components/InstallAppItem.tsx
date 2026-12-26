@@ -24,7 +24,7 @@ export function InstallAppItem({ isCollapsed }: { isCollapsed: boolean }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        title={isCollapsed ? label : undefined}
+        aria-label={isCollapsed ? label : undefined}
         className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-fg-label transition-colors duration-150 hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus md:h-9 md:px-2.5 md:py-0 ${isCollapsed ? 'md:justify-center' : ''}`}
         data-testid="install-app"
       >

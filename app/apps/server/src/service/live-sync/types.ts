@@ -45,6 +45,8 @@ export interface LiveState {
   currentSongSlide: SlideRef | null
   lastSongSlide: SlideRef | null
   refs: LiveRefs
+  /** The sender's clock as it sent it, with a countdown (inOwnClock). */
+  sentAt?: number
 }
 
 /** The device that wrote a live state. */
@@ -73,6 +75,8 @@ export interface LiveSnapshot {
   writer: LiveWriter | null
   updatedAt: number | null
   lease: LiveLease | null
+  /** The backend's clock as it answered (an older one says nothing). */
+  now?: number
 }
 
 /** One change the backend accepted, as every device hears it. */

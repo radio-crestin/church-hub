@@ -1,4 +1,4 @@
-import { importBibleTranslation } from './import'
+import { importBibleTranslation } from './import/importBible'
 import { getTranslationByAbbreviation, hasTranslations } from './translations'
 
 const DEBUG = process.env.DEBUG === 'true'
@@ -57,23 +57,17 @@ export async function seedRCCV(): Promise<boolean> {
     log('info', `Downloaded ${xmlContent.length} bytes`)
 
     // Import the translation (OSIS format)
-    const result = importBibleTranslation({
+    const seeded = await importBibleTranslation({
       name: 'Biblia Cornilescu',
       abbreviation: 'CORN',
       language: 'ro',
       xmlContent,
     })
-
-    if (result.success) {
-      log(
-        'info',
-        `Cornilescu seeded successfully: ${result.booksImported} books, ${result.versesImported} verses`,
-      )
-      return true
-    }
-
-    log('error', `Failed to seed Cornilescu: ${result.error}`)
-    return false
+    log(
+      'info',
+      `Cornilescu seeded: ${seeded.bookCount} books, ${seeded.verseCount} verses`,
+    )
+    return true
   } catch (error) {
     log('error', `Error seeding Cornilescu: ${error}`)
     return false

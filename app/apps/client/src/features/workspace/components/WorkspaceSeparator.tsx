@@ -138,7 +138,6 @@ export function WorkspaceSeparator({
           }}
           aria-label={toggleLabel}
           aria-expanded={!columnToggle.collapsed}
-          title={toggleLabel}
           data-testid={
             columnToggle.atEnd
               ? 'workspace-last-column-toggle'

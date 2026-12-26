@@ -27,9 +27,22 @@ const CLIENT_INPUTS = [
   'app/package.json',
   'app/bun.lock',
 ]
-const LANDING_RELEASES = 'app/apps/client/e2e/fixtures/landing-releases.json'
+
+/** The releases the landing page's build bakes in: no call to the hub from a test. */
+export const LANDING_RELEASES_FILE = `${CLIENT_DIR}e2e/fixtures/landing-releases.json`
+/** What it bakes in when the hub's list can't be read. */
+const LANDING_NO_RELEASES_FILE = `${CLIENT_DIR}e2e/fixtures/landing-no-releases.json`
 
 const builtFor = (name: string) => `${CLIENT_DIR}dist-e2e/${name}`
+
+/** The landing page (landing-page.ts), with the releases saved in a file. */
+const landingBuild = (name: string, releasesFile: string): E2eBuild => ({
+  cwd: `${CLIENT_DIR}../landing`,
+  outDir: builtFor(name),
+  args: ['run', 'build'],
+  env: { LANDING_OUT_DIR: builtFor(name), LANDING_RELEASES_FILE: releasesFile },
+  inputs: CLIENT_INPUTS,
+})
 
 export const E2E_BUILDS = {
   /** The desktop app's client, which every test server serves. */
@@ -56,17 +69,11 @@ export const E2E_BUILDS = {
     env: { VITE_SYNC_SERVICE_URL: '' },
     inputs: CLIENT_INPUTS,
   },
-  /** The landing page (landing-page.ts), with saved releases: no call to GitHub from a test. */
-  landing: {
-    cwd: `${CLIENT_DIR}../landing`,
-    outDir: builtFor('landing'),
-    args: ['run', 'build'],
-    env: {
-      LANDING_OUT_DIR: builtFor('landing'),
-      LANDING_RELEASES_FILE: `${CLIENT_DIR}e2e/fixtures/landing-releases.json`,
-    },
-    inputs: [LANDING_RELEASES, ...CLIENT_INPUTS],
-  },
+  landing: landingBuild('landing', LANDING_RELEASES_FILE),
+  'landing-no-releases': landingBuild(
+    'landing-no-releases',
+    LANDING_NO_RELEASES_FILE,
+  ),
 } satisfies Record<string, E2eBuild>
 
 export type E2eBuildName = keyof typeof E2E_BUILDS

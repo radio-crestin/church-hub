@@ -12,7 +12,13 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSchedule, findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSchedule,
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForChurchRead,
+} from './helpers/web-app'
 import { leaveChurch, openChurchMenu } from './helpers/web-sign-in'
 
 /**
@@ -201,6 +207,8 @@ test.describe
           timeout: 60_000,
         })
         .toBeTruthy()
+      // Kept on the phone from here: reopened before, it reads the church again.
+      await waitForChurchRead(phonePage)
       // Signed in as the device's user, with their permissions.
       const me = await pageApi(phonePage, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })

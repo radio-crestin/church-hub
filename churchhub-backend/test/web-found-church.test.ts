@@ -68,7 +68,7 @@ test('a founded church is the account’s, named, with the founder as its super 
   expect(response.status).toBe(201)
   const church = (await response.json()) as { churchId: string; slug: string; token: string; userName: string; readUrl: string }
   expect(church.slug).toBe('harul-cluj-napoca')
-  expect(church.readUrl).toStartWith(`https://bucket.test/sync/churches/${church.churchId}-`)
+  expect(church.readUrl).toStartWith(`https://backend.test/sync/read/${church.churchId}/`)
 
   const store = createSyncStore(env)
   const stored = await readChurch(store, church.churchId)

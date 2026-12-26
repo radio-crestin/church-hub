@@ -56,8 +56,8 @@ async function applyChanges(request: APIRequestContext) {
 
 async function startClaude(page: Page) {
   await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-agent-claude-code').click()
-  await page.getByTestId('mixing-terminal-start').click()
+  await page.getByTestId('mixing-terminal-new-menu').click()
+  await page.getByTestId('mixing-terminal-new-claude-code').click()
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')
   return conversation
@@ -190,6 +190,8 @@ test.describe('Mixing › the mixer controls as pictures', () => {
 
     await page.goto('/mixing')
     const drawer = page.getByTestId('mixing-changes')
+    // Made together: one line, opened to its changes.
+    await drawer.getByTestId('mixing-change-group-toggle').first().click()
     const toggles = drawer.locator('[data-testid$="-picture"]')
     await expect(toggles.first()).toBeVisible()
     // Nothing is drawn until a row is opened.

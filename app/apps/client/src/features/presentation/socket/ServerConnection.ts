@@ -7,7 +7,8 @@ import {
   type ServerSocketEvents,
 } from './openServerSocket'
 import { reconnectDelay } from './reconnectDelay'
-import type { ServerMessage } from './serverMessages'
+import { restartServerClock, sampleServerClock } from './serverClock'
+import type { PongMessage, ServerMessage } from './serverMessages'
 import { getSocketInfo, updateSocketInfo } from './socketStore'
 
 const logger = createLogger('WebSocket')
@@ -42,6 +43,7 @@ export class ServerConnection {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private pingTimer: ReturnType<typeof setInterval> | null = null
   private pongTimer: ReturnType<typeof setTimeout> | null = null
+  private pingSentAt = 0
   private asleep = false
   private stopWatching: Array<() => void> = []
 
@@ -149,6 +151,9 @@ export class ServerConnection {
       disconnectCount: 0,
     })
     this.pingTimer = setInterval(() => this.ping(), PING_INTERVAL_MS)
+    // At once: a countdown counts by the church computer's clock.
+    restartServerClock()
+    this.ping()
     this.handlers.onOpen(this.hasConnected)
     this.hasConnected = true
   }
@@ -163,6 +168,8 @@ export class ServerConnection {
     }
     if (message.type === 'pong') {
       this.clearPongTimer()
+      const { now } = message as PongMessage
+      if (now !== undefined) sampleServerClock(now, this.pingSentAt)
       if (getSocketInfo().missedPongs) updateSocketInfo({ missedPongs: 0 })
       return
     }
@@ -188,6 +195,7 @@ export class ServerConnection {
   private ping(): void {
     const socket = this.socket
     if (!socket) return
+    this.pingSentAt = Date.now()
     void socket.send(PING).then((sent) => {
       // Tauri sends asynchronously: the socket may have changed meanwhile.
       if (this.socket !== socket) return

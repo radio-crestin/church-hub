@@ -11,7 +11,7 @@ interface VideoStepRowProps {
   /** Where this item sits in the presentation's running order. */
   itemStartFlatIndex: number
   highlightedRef?: React.RefObject<HTMLButtonElement | null>
-  onVideoClick?: (item: ScheduleItem) => void
+  onSingleStepClick?: (item: ScheduleItem) => void
 }
 
 /** A video item's one step: its video this run, played full screen. */
@@ -20,7 +20,7 @@ export function VideoStepRow({
   presentedInfo,
   itemStartFlatIndex,
   highlightedRef,
-  onVideoClick,
+  onSingleStepClick,
 }: VideoStepRowProps) {
   const { t } = useTranslation('schedules')
   if (!item.video) {
@@ -39,7 +39,7 @@ export function VideoStepRow({
       ref={isPresented ? highlightedRef : null}
       type="button"
       data-testid={`schedule-sub-item-${itemStartFlatIndex}`}
-      onClick={() => onVideoClick?.(item)}
+      onClick={() => onSingleStepClick?.(item)}
       className={`w-full text-left px-3 py-2 rounded-lg transition-colors flex items-center gap-3 ${
         isPresented
           ? 'bg-live-tint ring-1 ring-inset ring-live'

@@ -1,10 +1,13 @@
 import { unlink } from 'node:fs/promises'
+import type { drive_v3 } from 'googleapis'
 
 import { backupTempPath } from './backupTempPath'
 import { downloadBackupToTemp } from './downloadBackupToTemp'
 import { getDriveAuth, storeDriveAuth } from './driveAuthStore'
 import { getDriveService, isInsufficientScopeError } from './getDriveService'
 import { importKeepingSignIns } from './importKeepingSignIns'
+import { runBackupJob } from './progress/runBackupJob'
+import type { ReportBackupProgress } from './progress/types'
 import { createLogger } from '../../utils/logger'
 import { dismissResetFeature } from '../secret-store/stored-secrets'
 
@@ -42,14 +45,40 @@ export async function restoreBackup(
     }
   }
 
+  return runBackupJob<RestoreBackupResult>(
+    {
+      kind: 'restore',
+      target: 'drive',
+      steps: { downloading: 75, restoring: 25 },
+    },
+    (report) => restoreFromDrive(drive, fileId, report),
+    () => ({
+      success: false,
+      message: 'Another backup or restore is running',
+      requiresRestart: false,
+      error: 'busy',
+    }),
+  )
+}
+
+async function restoreFromDrive(
+  drive: drive_v3.Drive,
+  fileId: string,
+  report: ReportBackupProgress,
+): Promise<RestoreBackupResult> {
   const tempPath = backupTempPath('backup-restore', 'db')
 
   try {
-    await downloadBackupToTemp(drive, fileId, tempPath)
+    await downloadBackupToTemp(drive, fileId, tempPath, (done, total) =>
+      report('downloading', { done, total, inBytes: true }),
+    )
+    report('restoring')
 
     logger.info(`Downloaded backup ${fileId}, restoring database`)
     const signedIn = await getDriveAuth()
-    const result = await importKeepingSignIns(tempPath)
+    const result = await importKeepingSignIns(tempPath, (done, total) =>
+      report('restoring', { done, total }),
+    )
     if (signedIn) {
       await storeDriveAuth({
         ...signedIn,

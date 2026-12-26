@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useInfo } from '../../hooks/useInfoLine'
 import type { TerminalInfo } from '../types'
+import { tabShortcutKeys } from '../utils/tabShortcut'
 
 interface TerminalTabProps {
   terminal: TerminalInfo
@@ -10,18 +11,20 @@ interface TerminalTabProps {
   canRun: boolean
   onSelect: () => void
   onClose: () => void
-  /** The status bar's icon button look. */
-  iconButton: string
 }
 
-/** One session in the status bar: its dot, its name, and Close. */
+/** The panel every tab opens (TerminalsView). */
+export const TERMINAL_PANEL_ID = 'mixing-terminal-panel'
+
+export const terminalTabId = (id: string) => `mixing-terminal-tab-${id}`
+
+/** One terminal's tab: a dot (green while it runs, grey once it ended), its name, and Close. */
 export function TerminalTab({
   terminal,
   active,
   canRun,
   onSelect,
   onClose,
-  iconButton,
 }: TerminalTabProps) {
   const { t } = useTranslation('mixing')
   const status = terminal.running
@@ -29,62 +32,63 @@ export function TerminalTab({
     : terminal.error
       ? t('terminals.status.failed')
       : t('terminals.status.exited')
-  const chosenFolder = terminal.cwd !== terminal.sessionDir
+  const { previous, next } = tabShortcutKeys()
   const tabInfo = useInfo(
-    chosenFolder
-      ? t('terminals.info.sessionIn', {
-          label: terminal.label,
-          status,
-          folder: terminal.cwd,
-        })
-      : t('terminals.info.session', { label: terminal.label, status }),
+    t('terminals.info.session', {
+      label: terminal.label,
+      status,
+      previous,
+      next,
+    }),
   )
   const closeInfo = useInfo(t('terminals.info.close'))
+
   return (
     <div
-      className={`flex shrink-0 items-center rounded-md ${active ? 'bg-field' : 'hover:bg-hover'}`}
+      role="presentation"
+      className={`flex h-8 shrink-0 items-center rounded-lg transition-colors max-md:h-11 ${active ? 'bg-selected' : 'hover:bg-hover'}`}
     >
       <button
         type="button"
-        aria-current={active}
+        role="tab"
+        id={terminalTabId(terminal.id)}
+        aria-selected={active}
+        aria-controls={active ? TERMINAL_PANEL_ID : undefined}
+        aria-keyshortcuts={canRun ? 'Delete' : undefined}
+        tabIndex={active ? 0 : -1}
         data-testid={`mixing-terminal-tab-${terminal.id}`}
         data-running={terminal.running}
         onClick={onSelect}
         {...tabInfo}
-        className="flex h-7 items-center gap-1.5 rounded-md pr-1 pl-2 text-xs focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:text-sm"
+        className={`flex h-full items-center gap-2 rounded-lg pl-2.5 text-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${canRun ? 'pr-1' : 'pr-2.5'} ${active ? 'font-medium text-fg' : 'text-fg-label'}`}
       >
         <span
           aria-hidden
           className={`size-1.5 shrink-0 rounded-full ${terminal.running ? 'bg-ok' : 'bg-fg-hint'}`}
         />
-        <span className={active ? 'font-medium text-fg' : 'text-fg-label'}>
-          {terminal.label}
-        </span>
+        {terminal.label}
         {terminal.review && (
           <span
-            className="rounded-[5px] border border-line px-1.5 text-fg-hint"
+            className="rounded-[5px] border border-line px-1.5 text-xs font-normal text-fg-hint"
             data-testid={`mixing-terminal-review-${terminal.id}`}
           >
             {t('terminals.review')}
           </span>
         )}
         <span className="sr-only">{status}</span>
-        {!terminal.running && (
-          <span aria-hidden className="text-fg-hint">
-            {status}
-          </span>
-        )}
       </button>
       {canRun && (
         <button
           type="button"
+          // Delete closes it from the keyboard, so Tab goes from the tabs to +.
+          tabIndex={-1}
           aria-label={t('terminals.closeNamed', { label: terminal.label })}
           data-testid={`mixing-terminal-close-${terminal.id}`}
           onClick={onClose}
           {...closeInfo}
-          className={`${iconButton} size-6 text-fg-hint`}
+          className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-hint hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:mr-0 max-md:size-11"
         >
-          <X size={12} strokeWidth={1.75} aria-hidden />
+          <X size={14} strokeWidth={1.5} aria-hidden />
         </button>
       )}
     </div>

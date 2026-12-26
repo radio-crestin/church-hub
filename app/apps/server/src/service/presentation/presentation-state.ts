@@ -2,8 +2,14 @@ import { eq, sql } from 'drizzle-orm'
 
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
 import { presentedSongSlides } from './presentedSongSlides'
+import { savedSongFields } from './savedSongFields'
 import { secondaryVerseFields } from './secondaryVerseFields'
 import { getShareQr } from './shareQr'
+import {
+  changePresentationRow,
+  readPresentationRow,
+} from './state/presentationRow'
+import type { PresentationRow } from './state/storedRow'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
 import { stepTopicVerse } from './stepTopicVerse'
 import type {
@@ -26,16 +32,11 @@ import type {
 import { withPresentationTemplate } from './withPresentationTemplate'
 import { withTopicTemplates } from './withTopicTemplates'
 import { getDatabase, getRawDatabase } from '../../db'
-import {
-  presentationState,
-  songCategories,
-  songSlides,
-  songs,
-} from '../../db/schema'
+import { songSlides, songs } from '../../db/schema'
+import { writeSoon } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getChordChoice } from '../chord-versions/getChordChoice'
-import { parseSongBackground } from '../songs/parseSongBackground'
-import { resolveSongTitleParts } from '../songs/resolveSongTitleParts'
+import type { ShownCountdown } from '../countdown/types'
 
 const logger = createLogger('presentation-state')
 
@@ -112,6 +113,42 @@ function withPresentationBackground(
   return { ...content, presentationBackground }
 }
 
+// Finds the countdown over a presentation's step
+let scheduleCountdownResolver:
+  | ((
+      scheduleId: number,
+      stepIndex: number,
+      before: ShownCountdown | null,
+    ) => ShownCountdown | null)
+  | null = null
+
+/** Sets how the countdown over a presentation's step is found. */
+export function setScheduleCountdownResolver(
+  resolver: typeof scheduleCountdownResolver,
+): void {
+  scheduleCountdownResolver = resolver
+}
+
+/**
+ * The content with its countdown: the one it comes with (a countdown slide, a
+ * countdown changed while shown), else the one over its presentation's step.
+ */
+function withPresentationCountdown(
+  content: TemporaryContent | null,
+  before: TemporaryContent | null,
+): TemporaryContent | null {
+  if (!content || content.countdown !== undefined) return content
+  const step = scheduleStepOf(content)
+  const countdown = step
+    ? scheduleCountdownResolver?.(
+        step.scheduleId,
+        step.scheduleItemIndex,
+        before?.countdown ?? null,
+      )
+    : null
+  return { ...content, countdown: countdown ?? null }
+}
+
 /** The presentation step a temporary content is, if it is one. */
 function scheduleStepOf(content: TemporaryContent | null) {
   const data = content?.data
@@ -126,7 +163,7 @@ function scheduleStepOf(content: TemporaryContent | null) {
  * Ensures each update gets a strictly greater timestamp even within same millisecond.
  */
 let lastUpdatedAtTimestamp = 0
-function getUniqueUpdatedAt(): number {
+export function getUniqueUpdatedAt(): number {
   const now = Date.now()
   // If called within the same millisecond, increment to ensure uniqueness
   if (now <= lastUpdatedAtTimestamp) {
@@ -155,6 +192,30 @@ function getSongIdFromSlide(songSlideId: number): number | null {
   }
 }
 
+let countedPresentations = 0
+
+/**
+ * Counts the song as presented once more, a moment later (writeSoon: the
+ * slide never waits for it), then tells the pages.
+ */
+function countSongPresentation(songId: number): void {
+  countedPresentations++
+  writeSoon(
+    `song-presented-${countedPresentations}`,
+    () => {
+      getDatabase()
+        .update(songs)
+        .set({
+          presentationCount: sql`${songs.presentationCount} + 1`,
+          lastPresentedAt: sql`(unixepoch())`,
+        })
+        .where(eq(songs.id, songId))
+        .run()
+    },
+    () => onSongPresentedCallback?.(songId),
+  )
+}
+
 /**
  * Increments the presentation count for a song
  * Only increments if it's a different song than the last counted one,
@@ -173,24 +234,11 @@ function incrementSongPresentationCount(
       return
     }
 
-    const db = getDatabase()
-    db.update(songs)
-      .set({
-        presentationCount: sql`${songs.presentationCount} + 1`,
-        lastPresentedAt: sql`(unixepoch())`,
-      })
-      .where(eq(songs.id, songId))
-      .run()
-
     lastCountedSongId = songId
+    countSongPresentation(songId)
     logger.debug(
       `Incremented presentation count for song ${songId} (resuming: ${isResumingFromHidden})`,
     )
-
-    // Notify WebSocket to broadcast song update
-    if (onSongPresentedCallback) {
-      onSongPresentedCallback(songId)
-    }
   } catch (error) {
     logger.error(`Failed to increment presentation count: ${error}`)
   }
@@ -211,8 +259,8 @@ function parseTemporaryContent(json: string | null): TemporaryContent | null {
 /**
  * Converts database record to API format
  */
-function toPresentationState(
-  record: typeof presentationState.$inferSelect,
+export function toPresentationState(
+  record: PresentationRow,
 ): PresentationState {
   return {
     currentSongSlideId: record.currentSongSlideId,
@@ -248,13 +296,7 @@ export function getPresentationState(): PresentationState {
   try {
     logger.debug('Getting presentation state')
 
-    const db = getDatabase()
-    const record = db
-      .select()
-      .from(presentationState)
-      .where(eq(presentationState.id, 1))
-      .get()
-
+    const record = readPresentationRow()
     if (!record) return emptyPresentationState()
 
     return toPresentationState(record)
@@ -273,7 +315,6 @@ export function updatePresentationState(
   try {
     logger.debug('Updating presentation state')
 
-    const db = getDatabase()
     const now = getUniqueUpdatedAt()
     const current = getPresentationState()
 
@@ -295,9 +336,12 @@ export function updatePresentationState(
     // Handle temporary content
     const temporaryContent: TemporaryContent | null =
       input.temporaryContent !== undefined
-        ? withPresentationBackground(
-            withTopicTemplates(
-              withPresentationTemplate(input.temporaryContent),
+        ? withPresentationCountdown(
+            withPresentationBackground(
+              withTopicTemplates(
+                withPresentationTemplate(input.temporaryContent),
+              ),
+              current.temporaryContent,
             ),
             current.temporaryContent,
           )
@@ -307,28 +351,14 @@ export function updatePresentationState(
       ? JSON.stringify(temporaryContent)
       : null
 
-    db.insert(presentationState)
-      .values({
-        id: 1,
-        currentSongSlideId,
-        lastSongSlideId,
-        isPresenting,
-        isHidden,
-        temporaryContent: temporaryContentJson,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: presentationState.id,
-        set: {
-          currentSongSlideId,
-          lastSongSlideId,
-          isPresenting,
-          isHidden,
-          temporaryContent: temporaryContentJson,
-          updatedAt: now,
-        },
-      })
-      .run()
+    changePresentationRow({
+      currentSongSlideId,
+      lastSongSlideId,
+      isPresenting,
+      isHidden,
+      temporaryContent: temporaryContentJson,
+      updatedAt: now,
+    })
 
     const step = scheduleStepOf(temporaryContent)
     const before = scheduleStepOf(current.temporaryContent)
@@ -479,26 +509,6 @@ export function presentTemporaryBible(
 }
 
 /**
- * The title shown in the projector's corner and the songbook and number a
- * screen may show before it, read fresh so an edit reaches them.
- */
-function readSongTitleParts(songId: number) {
-  const song = getDatabase()
-    .select({
-      title: songs.title,
-      hymnNumber: songs.hymnNumber,
-      sourceFilename: songs.sourceFilename,
-      categoryName: songCategories.name,
-    })
-    .from(songs)
-    .leftJoin(songCategories, eq(songCategories.id, songs.categoryId))
-    .where(eq(songs.id, songId))
-    .get()
-  const parts = song ? resolveSongTitleParts(song) : undefined
-  return { displayTitle: parts?.title, titleNumber: parts?.number }
-}
-
-/**
  * Presents a song temporarily
  * Fetches song and slides from database
  */
@@ -511,20 +521,7 @@ export function presentTemporarySong(
     // Reset navigation timestamp when presenting new content
     lastNavigationTimestamp = 0
 
-    const db = getDatabase()
-
-    // Fetch song details
-    const song = db
-      .select({
-        id: songs.id,
-        title: songs.title,
-        keyLine: songs.keyLine,
-        background: songs.background,
-      })
-      .from(songs)
-      .where(eq(songs.id, input.songId))
-      .get()
-
+    const song = savedSongFields({ songId: input.songId })
     if (!song) {
       logger.error(`Song not found: ${input.songId}`)
       return getPresentationState()
@@ -548,11 +545,7 @@ export function presentTemporarySong(
     const temporaryContent: TemporaryContent = {
       type: 'song',
       data: {
-        songId: song.id,
-        title: song.title,
-        ...readSongTitleParts(song.id),
-        keyLine: song.keyLine,
-        background: parseSongBackground(song.background),
+        ...song,
         slides: expandedSlides,
         currentSlideIndex: startIndex,
         nextItemPreview: input.nextItemPreview,
@@ -565,22 +558,11 @@ export function presentTemporarySong(
 
     // Track presentation count for the song (only if different song or not yet counted)
     if (input.songId !== lastCountedSongId) {
-      db.update(songs)
-        .set({
-          presentationCount: sql`${songs.presentationCount} + 1`,
-          lastPresentedAt: sql`(unixepoch())`,
-        })
-        .where(eq(songs.id, input.songId))
-        .run()
       lastCountedSongId = input.songId
+      countSongPresentation(input.songId)
       logger.debug(
         `Incremented presentation count for temporary song ${input.songId}`,
       )
-
-      // Notify WebSocket to broadcast song update
-      if (onSongPresentedCallback) {
-        onSongPresentedCallback(input.songId)
-      }
     }
 
     return updatePresentationState({
@@ -1336,85 +1318,5 @@ export function presentTemporaryScreenShare(
   } catch (error) {
     logger.error(`Failed to present temporary screen share: ${error}`)
     return getPresentationState()
-  }
-}
-
-/**
- * Refreshes the slides of a presented song when the song is updated.
- * If the specified song is currently being presented via temporaryContent,
- * this function fetches fresh slides from the database and updates the presentation state.
- *
- * @returns The updated presentation state if the song was refreshed, null otherwise
- */
-export function refreshPresentedSongSlides(
-  songId: number,
-): PresentationState | null {
-  try {
-    const currentState = getPresentationState()
-
-    // Check if a song is being presented via temporaryContent
-    if (currentState.temporaryContent?.type !== 'song') {
-      return null
-    }
-
-    // Check if the presented song is the one that was updated
-    if (currentState.temporaryContent.data.songId !== songId) {
-      return null
-    }
-
-    logger.info(`Refreshing presented song slides for song ${songId}`)
-
-    const db = getDatabase()
-
-    // Fetch the song's keyLine and background override — both are rendered
-    // on the projection, so an edit to either must reach the live snapshot.
-    const song = db
-      .select({
-        title: songs.title,
-        keyLine: songs.keyLine,
-        background: songs.background,
-      })
-      .from(songs)
-      .where(eq(songs.id, songId))
-      .get()
-
-    // Chords and per-slide styling are part of what the projection renders,
-    // so they come along: an edited song keeps them while it is live.
-    // The presenter's chord version, as they last picked it.
-    const { presenterUserId } = currentState.temporaryContent.data
-    const chordVersionId = presenterUserId
-      ? getChordChoice(presenterUserId, songId)
-      : null
-    const expandedSlides = presentedSongSlides(songId, chordVersionId)
-    if (expandedSlides.length === 0) {
-      logger.warning(`Song has no slides: ${songId}`)
-      return null
-    }
-
-    // Keep the current slide index, but clamp to valid range
-    const currentSlideIndex = Math.min(
-      currentState.temporaryContent.data.currentSlideIndex,
-      expandedSlides.length - 1,
-    )
-
-    const temporaryContent: TemporaryContent = {
-      type: 'song',
-      data: {
-        ...currentState.temporaryContent.data,
-        slides: expandedSlides,
-        chordVersionId,
-        currentSlideIndex,
-        title: song?.title ?? currentState.temporaryContent.data.title,
-        ...readSongTitleParts(songId),
-        keyLine: song?.keyLine ?? null,
-        background: parseSongBackground(song?.background),
-      },
-    }
-
-    const result = updatePresentationState({ temporaryContent })
-    return result
-  } catch (error) {
-    logger.error(`Failed to refresh presented song slides: ${error}`)
-    return null
   }
 }

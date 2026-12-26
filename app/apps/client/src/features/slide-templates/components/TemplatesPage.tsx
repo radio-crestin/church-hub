@@ -3,12 +3,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { AlertModal, ConfirmModal } from '~/ui/modal'
 import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast/useToast'
 import { RenameTemplateDialog } from './RenameTemplateDialog'
 import { TemplateCard } from './TemplateCard'
 import { TemplateEditor } from './TemplateEditor'
+import { TemplateGroup } from './TemplateGroup'
 import {
   useCreateSlideTemplate,
   useDeleteSlideTemplate,
@@ -16,6 +18,7 @@ import {
 } from '../hooks/useSlideTemplateMutations'
 import { useSlideTemplates } from '../hooks/useSlideTemplates'
 import type { SlideTemplateWithUsage } from '../types'
+import { groupTemplates } from '../utils/groupTemplates'
 import { templateDisplayName } from '../utils/templateDisplayName'
 import { usageNames } from '../utils/usageNames'
 
@@ -104,7 +107,7 @@ export function TemplatesPage() {
               }}
             >
               <Plus size={16} strokeWidth={1.5} />
-              {t('templates.page.new')}
+              <span className={PHONE_BAR_LABEL}>{t('templates.page.new')}</span>
             </Button>
           )
         }
@@ -119,23 +122,29 @@ export function TemplatesPage() {
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {templates.map((template) => (
-            <TemplateCard
-              key={template.id}
-              template={template}
-              onEdit={() => setEditingId(template.id)}
-              onDuplicate={() =>
-                duplicate(
-                  template,
-                  t('templates.copyName', {
-                    name: templateDisplayName(template, t),
-                  }),
-                )
-              }
-              onRename={() => setRenaming(template)}
-              onDelete={() => setDeleting(template)}
-            />
+        <div className="space-y-8">
+          {groupTemplates(templates).map((group) => (
+            <TemplateGroup key={group.key} group={group.key}>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {group.templates.map((template) => (
+                  <TemplateCard
+                    key={template.id}
+                    template={template}
+                    onEdit={() => setEditingId(template.id)}
+                    onDuplicate={() =>
+                      duplicate(
+                        template,
+                        t('templates.copyName', {
+                          name: templateDisplayName(template, t),
+                        }),
+                      )
+                    }
+                    onRename={() => setRenaming(template)}
+                    onDelete={() => setDeleting(template)}
+                  />
+                ))}
+              </div>
+            </TemplateGroup>
           ))}
         </div>
       )}

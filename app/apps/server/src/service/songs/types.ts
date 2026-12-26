@@ -366,6 +366,8 @@ export interface BatchImportSongInput {
   /** The song source it comes from and its id there (a new song only). */
   sourceId?: string | null
   sourceSongId?: string | null
+  /** Tags a new song gets, by name; one the library lacks is created. */
+  tagNames?: string[]
   slides?: Array<{
     content: string
     sortOrder: number

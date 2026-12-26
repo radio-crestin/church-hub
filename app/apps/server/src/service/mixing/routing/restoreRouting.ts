@@ -10,7 +10,7 @@ import type { MixWriter } from '../tools/types'
 /**
  * Puts back the routing one owner (a recording, the playback) changed on the connected console, newest change
  * first, as one change-log group; another owner's point stays as it is. It is an undo of Church Hub's own change, so
- * the assistant's rate limit and the operator's locks never keep it from going back. The restore point goes once
+ * the assistant's rate limit never keeps it from going back. The restore point goes once
  * every value reads back; what didn't stays, to try again.
  */
 export async function restoreRouting(

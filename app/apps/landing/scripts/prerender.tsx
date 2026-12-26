@@ -4,9 +4,9 @@
  * script and stylesheet: one HTML page per language, the screenshots and OG
  * images under hashed names, robots.txt, sitemap.xml and the favicons.
  *
- * The latest release is baked in from GitHub (GITHUB_TOKEN raises the rate
- * limit); LANDING_RELEASES_FILE reads a saved releases JSON instead (tests).
- * The page refreshes it in the browser, so a build without GitHub still works.
+ * The latest release is baked in from the hub; LANDING_RELEASES_FILE reads a
+ * saved list instead (tests). The page asks the hub again in the browser, so
+ * a build without it still works.
  */
 import { createHash } from 'node:crypto'
 import {
@@ -25,7 +25,7 @@ import { LandingDocument, type PageAssets } from '../src/pages/LandingDocument'
 import { fetchReleases } from '../src/release/fetchReleases'
 import {
   type Downloads,
-  type GitHubRelease,
+  type HubReleases,
   pickDownloads,
 } from '../src/release/pickDownloads'
 import {
@@ -64,16 +64,16 @@ function readManifest() {
   return entry
 }
 
-async function loadReleases(): Promise<GitHubRelease[]> {
+async function loadReleases(): Promise<HubReleases> {
   const file = process.env.LANDING_RELEASES_FILE
   if (file) return JSON.parse(readFileSync(file, 'utf8'))
   try {
-    return await fetchReleases(process.env.GITHUB_TOKEN)
+    return await fetchReleases()
   } catch (error) {
     process.stderr.write(
-      `⚠ no release baked in (${error}): the page links to GitHub's releases until the browser fetches them\n`,
+      `⚠ no release baked in (${error}): the page links to the newest installers until the browser asks the hub\n`,
     )
-    return []
+    return { latest: null, releases: [] }
   }
 }
 

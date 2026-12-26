@@ -2,22 +2,21 @@ import type { LiveSnapshot } from './types'
 
 /** A live state older than a service is yesterday's: never shown again. */
 export const LIVE_STATE_MAX_AGE_MS = 3 * 60 * 60 * 1000
-/** The PC's own state counts as current only right after a restart. */
-const OWN_RESTART_MS = 2 * 60 * 1000
 
 /**
  * Whether the church PC, taking the live state back, shows what the
- * backend holds instead of its own: what a phone or browser presented while
- * the PC was off, within a service's time, or, right after it restarted,
- * what it showed itself. Otherwise the PC's own state (nothing, at start)
- * replaces it.
+ * backend holds instead of its own (nothing, at start): what a phone or
+ * browser presented while the PC was off, within a service's time. What the
+ * PC itself was showing when it stopped (`interruptedAt`: since when) never
+ * goes back on the projector by itself: the operator is offered it
+ * (service/interrupted-slide).
  */
 export function shouldAdoptLive(
   snapshot: LiveSnapshot,
-  now = Date.now(),
+  interruptedAt = 0,
 ): boolean {
   if (!snapshot.state || snapshot.updatedAt === null) return false
-  const age = now - snapshot.updatedAt
-  if (snapshot.writer?.isServer) return age < OWN_RESTART_MS
-  return age < LIVE_STATE_MAX_AGE_MS
+  if (snapshot.writer?.isServer || snapshot.updatedAt <= interruptedAt)
+    return false
+  return Date.now() - snapshot.updatedAt < LIVE_STATE_MAX_AGE_MS
 }

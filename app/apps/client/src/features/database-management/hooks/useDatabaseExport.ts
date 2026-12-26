@@ -2,6 +2,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { useCallback, useState } from 'react'
 
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 import { pickPath } from '~/utils/pickPath'
 
 interface ExportResult {
@@ -56,6 +57,7 @@ export function useDatabaseExport() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ destinationPath: savePath }),
+          timeout: HEAVY_JOB_TIMEOUT_MS,
         },
       )
 

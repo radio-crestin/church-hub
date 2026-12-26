@@ -1,14 +1,12 @@
-import { sealCloudChatEntry } from '@church-hub/chat-crypto'
-
 import {
   type DeviceChatKeyRing,
   readDeviceChatKeys,
 } from '~/features/chat-keys'
 import { canKeepChatKeys } from '~/features/chat-keys/service/canKeepChatKeys'
 import { createLogger } from '~/utils/logger'
-import { readChatOutbox, upsertChatOutbox } from './chatOutbox'
 import { cloudChatRequest } from './cloudChatRequest'
 import { type LoggedChatMessage, openLoggedMessage } from './openLoggedMessage'
+import { sendChatOutbox } from './sendChatOutbox'
 import type { CloudChatEntry, CloudChatStatus, CloudChatTarget } from '../types'
 
 const logger = createLogger('chat-cloud')
@@ -79,49 +77,6 @@ const sleep = (ms: number) =>
   })
 
 /**
- * Sends what waits in the outbox, oldest first; false when the log can't
- * take it now. Nothing goes while the PC writes with a newer generation
- * than this device holds (noteStaleKey).
- */
-async function flushOutbox(
-  target: CloudChatTarget,
-  ring: DeviceChatKeyRing,
-): Promise<boolean> {
-  const current = ring.keys.find((key) => key.id === ring.current)
-  if (!current) return false
-  // Sealed with a key the church moved on from, the removed would read it.
-  if (state.staleKey) return true
-  for (const item of readChatOutbox(target.churchId)) {
-    const sealed = await sealCloudChatEntry(
-      {
-        v: 1,
-        kind: 'message',
-        room: item.room,
-        roomName: item.roomName,
-        text: item.text,
-        name: item.name,
-        sentAt: item.sentAt,
-        sender: target.userUuid,
-      },
-      current,
-      { churchId: target.churchId, messageId: item.messageId },
-    )
-    const { status } = await cloudChatRequest(target, 'POST', '', {
-      body: { messageId: item.messageId, ...sealed },
-    })
-    if (status !== 200 && status !== 201 && status !== 400) return false
-    if (status === 400) {
-      logger.warn(`The chat log refused message ${item.messageId} for good`)
-    }
-    // Taken (or refused for good: it would block every message after it).
-    upsertChatOutbox(target.churchId, (items) =>
-      items.filter((kept) => kept.messageId !== item.messageId),
-    )
-  }
-  return true
-}
-
-/**
  * Notes when the PC (the log names no user) writes with a generation this
  * device lacks after one under its current key: the key changed (someone
  * was removed) while this device was away from the PC.
@@ -190,7 +145,10 @@ async function run(target: CloudChatTarget): Promise<void> {
       changed()
     }
     try {
-      const flushed = await flushOutbox(target, ring)
+      // Sealed with a key the church moved on from, the removed would read
+      // it: nothing goes until this device has the newer one (noteStaleKey).
+      const flushed =
+        state.staleKey !== null || (await sendChatOutbox(target, ring))
       const { status, code } = await read(
         target,
         ring,

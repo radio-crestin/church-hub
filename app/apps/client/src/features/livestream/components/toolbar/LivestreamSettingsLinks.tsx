@@ -75,7 +75,7 @@ function FoldedLink({ subpage }: { subpage: SettingsSubpageDef }) {
 
   return (
     <span
-      title={t(subpage.labelKey)}
+      data-tooltip={t(subpage.labelKey)}
       className="flex shrink-0 items-center gap-1"
     >
       {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden />}

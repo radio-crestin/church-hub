@@ -1,49 +1,50 @@
-import { type ReactNode, useRef } from 'react'
+import type { ReactNode } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
-import { useScrollToOpenedSubmenu } from './use-scroll-to-opened-submenu'
+import type { SidebarSubmenuState } from './use-sidebar-submenu'
 
 interface SidebarSubmenuProps {
-  id: string
-  open: boolean
-  /** Its name for assistive technology ("Mixing views"). */
+  submenu: SidebarSubmenuState
+  /** Its name ("Mixing views"). */
   label: string
-  /** Where the left arrow goes back to: the toggle that opened it. */
-  onBack: () => void
+  /** Its page is the last one, right above it; else it is a group of its own, titled. */
+  isUnderItsPage: boolean
+  isCollapsed: boolean
   children: ReactNode
 }
 
 /**
- * A sidebar row's submenu, under it. It opens and closes on its height with
- * a light fade, 180 ms ease-out, and not at all with reduced motion; closed,
- * its rows are hidden (once it has folded) and out of the tab order. Opened,
- * they are visible at once, so they can take the focus.
+ * A sidebar page's submenu: rows at the end of the sidebar's list, after every
+ * page, so that opening or closing it moves and covers none of them. Its rows
+ * never widen the sidebar (`contain`).
  */
 export function SidebarSubmenu({
-  id,
-  open,
+  submenu: { id, open, toggleRef },
   label,
-  onBack,
+  isUnderItsPage,
+  isCollapsed,
   children,
 }: SidebarSubmenuProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  useScrollToOpenedSubmenu(ref, open)
   return (
     <div
-      ref={ref}
       id={id}
-      data-open={open}
-      inert={!open}
-      className="invisible grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,visibility] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none motion-safe:data-[open=true]:transition-[grid-template-rows,opacity] data-[open=true]:visible data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100"
+      hidden={!open}
+      data-sidebar-submenu
+      role="group"
+      aria-label={label}
+      onKeyDown={(event) =>
+        moveInSubmenu(event, () => toggleRef.current?.focus())
+      }
+      className={`flex shrink-0 flex-col gap-0.5 [contain:inline-size] ${
+        isUnderItsPage ? 'mt-0.5' : 'mt-2 border-t border-line pt-2'
+      }`}
     >
-      <div
-        role="group"
-        aria-label={label}
-        onKeyDown={(event) => moveInSubmenu(event, onBack)}
-        className="flex min-h-0 flex-col gap-0.5 overflow-hidden"
-      >
-        {children}
-      </div>
+      {!isUnderItsPage && !isCollapsed && (
+        <h2 className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-fg md:px-2.5">
+          {label}
+        </h2>
+      )}
+      {children}
     </div>
   )
 }

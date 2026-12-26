@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Slider } from '~/ui/slider'
+import { usePlayingTime } from '../hooks'
 import { formatDuration } from '../utils'
 
 interface ProgressBarProps {
-  currentTime: number
   duration: number
   onSeek: (time: number) => void
 }
@@ -20,12 +20,9 @@ const ARRIVAL_TIMEOUT_MS = 2000
  * through every second on the way. The thumb stays where it was let go until
  * the player's time gets there, so it never snaps back.
  */
-export function ProgressBar({
-  currentTime,
-  duration,
-  onSeek,
-}: ProgressBarProps) {
+export function ProgressBar({ duration, onSeek }: ProgressBarProps) {
   const { t } = useTranslation('music')
+  const currentTime = usePlayingTime()
   const [held, setHeld] = useState<{ time: number; sought: boolean } | null>(
     null,
   )

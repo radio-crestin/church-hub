@@ -4,6 +4,7 @@ import {
   saveCloudBackupCredential,
 } from './cloudBackupCredential'
 import { cloudBackupFetch } from './cloudBackupFetch'
+import { saveInBackground } from '../../../db/writeTurns'
 
 /** The service's answer to a sign-in or a refresh. */
 export interface ServiceSession {
@@ -77,11 +78,11 @@ async function refresh(serviceUrl: string, refreshToken: string) {
       '/backup/session/refresh',
       { body: { refreshToken } },
     )
-    keepServiceSession(serviceUrl, session)
+    await saveInBackground(() => keepServiceSession(serviceUrl, session))
     return { serviceUrl, token: session.accessToken }
   } catch (error) {
     if (error instanceof CloudBackupError && error.status === 401) {
-      forgetServiceSession()
+      await saveInBackground(forgetServiceSession)
       throw signInRequired()
     }
     throw error

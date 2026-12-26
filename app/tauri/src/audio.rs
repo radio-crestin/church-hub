@@ -1,48 +1,14 @@
+mod fader;
+mod player;
 mod smooth_seek;
 
-use std::fs::File;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::Arc;
 use std::time::Duration;
 
-use rodio::{Decoder, OutputStreamBuilder, Sink, Source};
 use serde::{Deserialize, Serialize};
+use system_volume::{Reading, SystemVolume};
 
-use smooth_seek::SmoothSeek;
-
-/// Commands sent to the audio thread.
-enum AudioCommand {
-    PlayFile {
-        path: String,
-        reply: mpsc::Sender<Result<(), String>>,
-    },
-    Pause,
-    Resume,
-    Stop,
-    Seek {
-        time: f64,
-        reply: mpsc::Sender<Result<(), String>>,
-    },
-    SetVolume {
-        level: f64,
-    },
-    SetMuted {
-        muted: bool,
-    },
-    GetState {
-        reply: mpsc::Sender<AudioState>,
-    },
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct AudioState {
-    pub is_playing: bool,
-    pub current_time: f64,
-    pub duration: f64,
-    pub volume: f64,
-    pub is_muted: bool,
-    pub current_file: Option<String>,
-}
+pub use player::{AudioPlayer, AudioState};
 
 #[derive(Deserialize)]
 struct PlayRequest {
@@ -52,6 +18,13 @@ struct PlayRequest {
 #[derive(Deserialize)]
 struct SeekRequest {
     time: f64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct StopRequest {
+    /// How long the music takes to fade out; without it, it ends at once.
+    fade_seconds: f64,
 }
 
 #[derive(Deserialize)]
@@ -64,196 +37,16 @@ struct MuteRequest {
     muted: bool,
 }
 
-/// Handle to the audio player running on a dedicated thread.
-#[derive(Clone)]
-pub struct AudioPlayer {
-    cmd_tx: mpsc::Sender<AudioCommand>,
-}
+/// How long a request for the system's volume waits for it to change.
+const SYSTEM_VOLUME_WAIT: Duration = Duration::from_secs(10);
 
-impl AudioPlayer {
-    /// Spawn a new audio player on a dedicated thread.
-    /// The OutputStream (which is !Send on macOS) stays on that thread.
-    pub fn new() -> Self {
-        let (cmd_tx, cmd_rx) = mpsc::channel::<AudioCommand>();
-
-        std::thread::spawn(move || {
-            audio_thread_loop(cmd_rx);
-        });
-
-        Self { cmd_tx }
-    }
-
-    pub fn play_file(&self, path: &str) -> Result<(), String> {
-        let (reply_tx, reply_rx) = mpsc::channel();
-        self.cmd_tx
-            .send(AudioCommand::PlayFile {
-                path: path.to_string(),
-                reply: reply_tx,
-            })
-            .map_err(|_| "Audio thread not running".to_string())?;
-        reply_rx
-            .recv_timeout(Duration::from_secs(5))
-            .map_err(|_| "Audio thread timeout".to_string())?
-    }
-
-    pub fn pause(&self) {
-        let _ = self.cmd_tx.send(AudioCommand::Pause);
-    }
-
-    pub fn resume(&self) {
-        let _ = self.cmd_tx.send(AudioCommand::Resume);
-    }
-
-    pub fn stop(&self) {
-        let _ = self.cmd_tx.send(AudioCommand::Stop);
-    }
-
-    pub fn seek(&self, time_secs: f64) -> Result<(), String> {
-        let (reply_tx, reply_rx) = mpsc::channel();
-        self.cmd_tx
-            .send(AudioCommand::Seek {
-                time: time_secs,
-                reply: reply_tx,
-            })
-            .map_err(|_| "Audio thread not running".to_string())?;
-        reply_rx
-            .recv_timeout(Duration::from_secs(5))
-            .map_err(|_| "Audio thread timeout".to_string())?
-    }
-
-    pub fn set_volume(&self, level: f64) {
-        let _ = self.cmd_tx.send(AudioCommand::SetVolume { level });
-    }
-
-    pub fn set_muted(&self, muted: bool) {
-        let _ = self.cmd_tx.send(AudioCommand::SetMuted { muted });
-    }
-
-    pub fn get_state(&self) -> AudioState {
-        let (reply_tx, reply_rx) = mpsc::channel();
-        if self.cmd_tx.send(AudioCommand::GetState { reply: reply_tx }).is_err() {
-            return default_state();
-        }
-        reply_rx.recv_timeout(Duration::from_secs(2)).unwrap_or_else(|_| default_state())
-    }
-}
-
-fn default_state() -> AudioState {
-    AudioState {
-        is_playing: false,
-        current_time: 0.0,
-        duration: 0.0,
-        volume: 50.0,
-        is_muted: false,
-        current_file: None,
-    }
-}
-
-/// The audio thread loop — owns the OutputStream and Sink.
-fn audio_thread_loop(cmd_rx: mpsc::Receiver<AudioCommand>) {
-    // Initialize audio output
-    let mut stream = match OutputStreamBuilder::open_default_stream() {
-        Ok(stream) => stream,
-        Err(e) => {
-            eprintln!("[audio] Failed to open audio output: {e}");
-            // Drain commands so senders don't block
-            for cmd in cmd_rx {
-                match cmd {
-                    AudioCommand::PlayFile { reply, .. } => {
-                        let _ = reply.send(Err(format!("No audio output: {e}")));
-                    }
-                    AudioCommand::Seek { reply, .. } => {
-                        let _ = reply.send(Err(format!("No audio output: {e}")));
-                    }
-                    AudioCommand::GetState { reply } => {
-                        let _ = reply.send(default_state());
-                    }
-                    _ => {}
-                }
-            }
-            return;
-        }
-    };
-
-    stream.log_on_drop(false);
-    let mut sink = Sink::connect_new(stream.mixer());
-    let paused = Arc::new(AtomicBool::new(false));
-    let mut current_file: Option<String> = None;
-    let mut duration_secs: f64 = 0.0;
-    let mut volume: f32 = 0.5;
-    let mut is_muted = false;
-    sink.set_volume(volume);
-
-    for cmd in cmd_rx {
-        match cmd {
-            AudioCommand::PlayFile { path, reply } => {
-                let result = (|| -> Result<(), String> {
-                    let file = File::open(&path)
-                        .map_err(|e| format!("Failed to open file: {e}"))?;
-                    // From the file itself, so the decoder knows its length and can seek back
-                    let source = Decoder::try_from(file)
-                        .map_err(|e| format!("Failed to decode audio: {e}"))?;
-
-                    let dur = source.total_duration().map(|d| d.as_secs_f64()).unwrap_or(0.0);
-
-                    // Stop current playback and recreate sink
-                    sink.stop();
-                    sink = Sink::connect_new(stream.mixer());
-                    sink.set_volume(if is_muted { 0.0 } else { volume });
-                    paused.store(false, Ordering::SeqCst);
-                    sink.append(SmoothSeek::new(source, paused.clone()));
-
-                    current_file = Some(path);
-                    duration_secs = dur;
-                    Ok(())
-                })();
-                let _ = reply.send(result);
-            }
-            AudioCommand::Pause => {
-                paused.store(true, Ordering::SeqCst);
-                sink.pause();
-            }
-            AudioCommand::Resume => {
-                paused.store(false, Ordering::SeqCst);
-                sink.play();
-            }
-            AudioCommand::Stop => {
-                sink.stop();
-                sink = Sink::connect_new(stream.mixer());
-                sink.set_volume(if is_muted { 0.0 } else { volume });
-                current_file = None;
-                duration_secs = 0.0;
-            }
-            AudioCommand::Seek { time, reply } => {
-                let result = sink
-                    .try_seek(Duration::from_secs_f64(time))
-                    .map_err(|e| format!("Seek failed: {e}"));
-                let _ = reply.send(result);
-            }
-            AudioCommand::SetVolume { level } => {
-                volume = (level / 100.0) as f32;
-                if !is_muted {
-                    sink.set_volume(volume);
-                }
-            }
-            AudioCommand::SetMuted { muted } => {
-                is_muted = muted;
-                sink.set_volume(if muted { 0.0 } else { volume });
-            }
-            AudioCommand::GetState { reply } => {
-                let is_playing = !sink.is_paused() && !sink.empty();
-                let state = AudioState {
-                    is_playing,
-                    current_time: sink.get_pos().as_secs_f64(),
-                    duration: duration_secs,
-                    volume: (volume * 100.0) as f64,
-                    is_muted,
-                    current_file: current_file.clone(),
-                };
-                let _ = reply.send(state);
-            }
-        }
-    }
+/// The system's volume for the server: whether it can be followed here and,
+/// where it can, what it is (`system_volume::Reading`).
+#[derive(Serialize)]
+struct SystemVolumeAnswer {
+    supported: bool,
+    level: Option<u8>,
+    version: u64,
 }
 
 /// Start the internal audio HTTP server for the sidecar to communicate with.
@@ -267,6 +60,7 @@ pub fn start_audio_server(player: AudioPlayer, port: u16) {
             }
         };
         println!("[audio-server] Listening on 127.0.0.1:{port}");
+        let system_volume = Arc::new(SystemVolume::new());
 
         for stream in listener.incoming() {
             let stream = match stream {
@@ -274,14 +68,37 @@ pub fn start_audio_server(player: AudioPlayer, port: u16) {
                 Err(_) => continue,
             };
             let player = player.clone();
+            let system_volume = system_volume.clone();
             std::thread::spawn(move || {
-                handle_http_request(stream, &player);
+                handle_http_request(stream, &player, system_volume.as_ref().as_ref());
             });
         }
     });
 }
 
-fn handle_http_request(mut stream: std::net::TcpStream, player: &AudioPlayer) {
+/// Asks the system's volume; without one, says only whether it is supported.
+fn answer_system_volume(
+    system_volume: Option<&SystemVolume>,
+    ask: impl FnOnce(&SystemVolume) -> Result<Reading, String>,
+) -> (u16, String) {
+    let reading = system_volume.and_then(|volume| {
+        ask(volume)
+            .map_err(|e| eprintln!("[audio-server] {e}"))
+            .ok()
+    });
+    let answer = SystemVolumeAnswer {
+        supported: system_volume.is_some(),
+        level: reading.map(|r| r.level),
+        version: reading.map_or(0, |r| r.version),
+    };
+    (200, serde_json::to_string(&answer).unwrap_or_default())
+}
+
+fn handle_http_request(
+    mut stream: std::net::TcpStream,
+    player: &AudioPlayer,
+    system_volume: Option<&SystemVolume>,
+) {
     use std::io::{Read, Write};
 
     let mut buf = [0u8; 8192];
@@ -323,7 +140,8 @@ fn handle_http_request(mut stream: std::net::TcpStream, player: &AudioPlayer) {
             (200, r#"{"ok":true}"#.to_string())
         }
         ("POST", "/stop") => {
-            player.stop();
+            let request: StopRequest = serde_json::from_str(body).unwrap_or_default();
+            player.stop(request.fade_seconds);
             (200, r#"{"ok":true}"#.to_string())
         }
         ("POST", "/seek") => match serde_json::from_str::<SeekRequest>(body) {
@@ -352,6 +170,20 @@ fn handle_http_request(mut stream: std::net::TcpStream, player: &AudioPlayer) {
             let json = serde_json::to_string(&state).unwrap_or_default();
             (200, json)
         }
+        ("GET", "/system-volume") => answer_system_volume(system_volume, SystemVolume::read),
+        // Answers once somebody else changed it after that version, or after a while.
+        ("GET", path) if path.starts_with("/system-volume?after=") => {
+            let version = path["/system-volume?after=".len()..].parse().unwrap_or(0);
+            answer_system_volume(system_volume, |volume| {
+                volume.wait_for_change(version, SYSTEM_VOLUME_WAIT)
+            })
+        }
+        ("POST", "/system-volume") => match serde_json::from_str::<VolumeRequest>(body) {
+            Ok(req) => answer_system_volume(system_volume, |volume| {
+                volume.set(req.level.round().clamp(0.0, 100.0) as u8)
+            }),
+            Err(e) => (400, format!(r#"{{"error":"Bad request: {}"}}"#, e)),
+        },
         ("GET", "/health") => (200, r#"{"ok":true}"#.to_string()),
         _ => (404, r#"{"error":"Not found"}"#.to_string()),
     };

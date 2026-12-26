@@ -41,7 +41,6 @@ test.describe('Mixing: Host FX notices', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
     await tool(request, 'host_fx_routing_apply', SLOT)
     await tool(request, 'host_fx_add', { slotId: SLOT_ID, effect: 'plate' })

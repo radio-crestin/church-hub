@@ -2,8 +2,9 @@
  * The hub's paths the store app never opens (docs/backend-endpoint.md,
  * "One host"): the landing page's, the backend's and the bucket's, the
  * landing's demo and Google's sign-in return; and the web app's pages the
- * app has none of: a church's shared songs (`/<slug>/s/<id>`) and the
- * super admin's panel. Invites open the app, which joins with them
+ * app has none of: a church's shared songs (`/<slug>/s/<id>`), the
+ * super admin's panel and a church's livestream videos (`/live/<id>`, its
+ * embed, the secret `/videos`). Invites open the app, which joins with them
  * (features/phone-join). Every other
  * path is a page of the web app, which the app opens instead. Written as
  * Apple's apple-app-site-association reads them: `*` is any run of
@@ -28,6 +29,9 @@ export const NOT_APP_PATHS = [
   '/*/s/*',
   '/admin',
   '/admin/*',
+  '/live/*',
+  '/embed/*',
+  '/videos',
 ]
 
 const escapeRegExp = (text: string) =>

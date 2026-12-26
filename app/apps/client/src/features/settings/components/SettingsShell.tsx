@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { PageHeader } from '~/ui/page'
 
 interface SettingsShellProps {
@@ -41,6 +42,7 @@ export function SettingsShell({
 }: SettingsShellProps) {
   // A page of its own scrolls as a whole on a phone, under its top bar.
   const ownPage = Title === 'h1'
+  const isPhone = useIsPhone()
   const scrolls = ownPage ? 'md:overflow-y-auto' : 'overflow-y-auto'
   return (
     <div
@@ -53,11 +55,7 @@ export function SettingsShell({
           showsRail ? 'flex' : 'hidden'
         } min-h-0 w-full shrink-0 flex-col md:flex md:w-56 md:border-r md:border-line md:bg-panel lg:w-60`}
       >
-        {ownPage && (
-          <div className="contents md:hidden">
-            <PageHeader title={title} />
-          </div>
-        )}
+        {ownPage && isPhone && showsRail && <PageHeader title={title} />}
         <div
           className={`shrink-0 pb-3 md:px-4 md:pt-4 ${ownPage ? 'max-md:hidden' : ''}`}
         >
@@ -81,7 +79,8 @@ export function SettingsShell({
             className="flex w-full flex-[1_0_auto] flex-col md:p-6"
             data-testid={contentTestId}
           >
-            {children}
+            {/* On a phone's list no page is open, so none draws its top bar. */}
+            {!(isPhone && showsRail) && children}
           </div>
         </div>
       </section>

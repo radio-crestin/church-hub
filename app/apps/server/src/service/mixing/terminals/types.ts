@@ -14,11 +14,9 @@ export const TERMINAL_AGENTS: readonly TerminalAgent[] = [
   'shell',
 ]
 
-/** What starts a terminal: who runs, where, and its first size. */
+/** What starts a terminal: who runs, how it is shown, and its first size. */
 export interface TerminalRequest {
   agent: TerminalAgent
-  /** A folder of the person's to work in; null works in the session's own folder. */
-  folder: string | null
   /** An agent's first view; a shell is always a terminal. */
   mode: SessionMode
   cols: number
@@ -36,10 +34,8 @@ export interface TerminalInfo {
   id: string
   agent: TerminalAgent
   label: string
-  /** The session's own folder (MCP config, know-how). */
+  /** The session's own folder, in Church Hub's data (MCP config, know-how): where the program runs. */
   sessionDir: string
-  /** Where the program runs: the session's folder or the one the person chose. */
-  cwd: string
   createdAt: number
   cols: number
   rows: number

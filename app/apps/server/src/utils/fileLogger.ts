@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
+import { appendFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { shouldLog } from './logger'
@@ -17,6 +18,8 @@ const FLUSH_BYTES = 64 * 1024
 let pendingPath = ''
 let pendingText = ''
 let flushTimer: ReturnType<typeof setTimeout> | null = null
+/** The last write handed to the disk: the next one comes after it. */
+let writing: Promise<void> = Promise.resolve()
 
 // Ensure log directory exists (with error handling for read-only filesystems)
 try {
@@ -44,20 +47,41 @@ function formatLogMessage(
   return `[${timestamp}] [${level.toUpperCase()}] [${category}] ${message}${dataStr}\n`
 }
 
-/** Writes the lines waiting for the log file (GET /api/logs reads them). */
-export function flushLogs(): void {
-  if (flushTimer) {
-    clearTimeout(flushTimer)
-    flushTimer = null
-  }
-  if (!pendingText) return
+/** The lines waiting for the log file: whoever takes them writes them. */
+function takeWaiting(): string {
+  if (flushTimer) clearTimeout(flushTimer)
+  flushTimer = null
   const text = pendingText
   pendingText = ''
+  return text
+}
+
+/**
+ * Writes the waiting lines off the server's thread: on a busy disk one write
+ * takes 0.1 s, and held the next slide for as long.
+ */
+function writeWaiting(): void {
+  const path = pendingPath
+  const text = takeWaiting()
+  // Silently fail if we can't write to log file
+  writing = writing.then(() => appendFile(path, text)).catch(() => {})
+}
+
+/** Writes the waiting lines at once: an error, or the last ones. */
+function flushLogs(): void {
+  const text = takeWaiting()
+  if (!text) return
   try {
     appendFileSync(pendingPath, text)
   } catch {
     // Silently fail if we can't write to log file
   }
+}
+
+/** Once every line so far is in the log file (GET /api/logs reads it). */
+export async function logsWritten(): Promise<void> {
+  flushLogs()
+  await writing
 }
 
 function writeLine(level: Level, line: string): void {
@@ -70,10 +94,10 @@ function writeLine(level: Level, line: string): void {
     pruneOldLogs(LOG_DIR)
   }
   pendingText += line
-  if (level === 'error' || pendingText.length >= FLUSH_BYTES) {
-    flushLogs()
-  } else if (!flushTimer) {
-    flushTimer = setTimeout(flushLogs, FLUSH_MS)
+  if (level === 'error') flushLogs()
+  else if (pendingText.length >= FLUSH_BYTES) writeWaiting()
+  else if (!flushTimer) {
+    flushTimer = setTimeout(writeWaiting, FLUSH_MS)
     flushTimer.unref?.()
   }
 }

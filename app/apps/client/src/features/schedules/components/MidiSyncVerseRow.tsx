@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { SyncVerse } from './MidiSyncNowNext'
 import { NUDGE_SECONDS } from '../hooks/useMidiSyncSession'
 import { formatClock } from '../utils/formatClock'
+import { verseFirstLine } from '../utils/verseFirstLine'
 
 interface MidiSyncVerseRowProps {
   index: number
@@ -46,7 +47,6 @@ export function MidiSyncVerseRow({
       <button
         type="button"
         onClick={onPlay}
-        title={t('midi.playFromHere')}
         aria-label={t('midi.playFromHere')}
         data-testid="schedule-midi-sync-play-verse"
         className={iconButton}
@@ -57,13 +57,12 @@ export function MidiSyncVerseRow({
         {index + 1}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm text-fg-body">
-        {verse.text.split('\n')[0]}
+        {verseFirstLine(verse.text)}
       </span>
       <button
         type="button"
         onClick={() => onNudge(-NUDGE_SECONDS)}
         disabled={fixed}
-        title={t('midi.earlier')}
         aria-label={t('midi.earlier')}
         data-testid="schedule-midi-sync-earlier"
         className={iconButton}
@@ -80,7 +79,6 @@ export function MidiSyncVerseRow({
         type="button"
         onClick={() => onNudge(NUDGE_SECONDS)}
         disabled={fixed}
-        title={t('midi.later')}
         aria-label={t('midi.later')}
         data-testid="schedule-midi-sync-later"
         className={iconButton}

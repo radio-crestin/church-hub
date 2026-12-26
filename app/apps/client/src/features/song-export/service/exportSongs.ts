@@ -1,5 +1,6 @@
 import type { SongWithSlides } from '~/features/songs/types'
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 
 interface ApiResponse<T> {
   data?: T
@@ -23,6 +24,9 @@ export async function fetchSongsForExport(
     ? `/api/songs/export?${queryString}`
     : '/api/songs/export'
 
-  const response = await fetcher<ApiResponse<SongWithSlides[]>>(url)
-  return response.data ?? []
+  const { data, error } = await fetcher<ApiResponse<SongWithSlides[]>>(url, {
+    timeout: HEAVY_JOB_TIMEOUT_MS,
+  })
+  if (!data) throw new Error(error ?? 'No answer')
+  return data
 }

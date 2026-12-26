@@ -11,6 +11,7 @@ import {
   requestCloudMediaUpload,
   saveBackgroundMedia,
   serveBackgroundMedia,
+  serveMediaStill,
 } from '../service/background-media'
 import { syncCloudMedia } from '../service/cloud-media/syncCloudMedia'
 import type { Permission } from '../service/users'
@@ -28,6 +29,7 @@ const MEDIA_VIEWERS: Permission[] = [
 ]
 
 const MEDIA_ITEM_PATH_REGEX = /^\/api\/media\/backgrounds\/([^/]+)$/
+const MEDIA_STILL_PATH_REGEX = /^\/api\/media\/backgrounds\/([^/]+)\/still$/
 
 /**
  * Screen background uploads (images/videos shown behind presentation content).
@@ -39,6 +41,7 @@ const MEDIA_ITEM_PATH_REGEX = /^\/api\/media\/backgrounds\/([^/]+)$/
  * - GET    /api/media/backgrounds          list, newest first
  * - GET    /api/media/backgrounds/:id      file bytes (Range/HEAD supported),
  *   or a 307 to the church's copy
+ * - GET    /api/media/backgrounds/:id/still  a small WebP of its first frame
  * - DELETE /api/media/backgrounds/:id
  *
  * The list needs `displays.view` — the same permission `GET /api/screens/:id`
@@ -81,6 +84,7 @@ export async function handleBackgroundMediaRoutes(
   }
 
   const itemId = pathname.match(MEDIA_ITEM_PATH_REGEX)?.[1]
+  const stillId = pathname.match(MEDIA_STILL_PATH_REGEX)?.[1]
 
   try {
     // POST /api/media/backgrounds - Upload a background (raw body)
@@ -130,6 +134,15 @@ export async function handleBackgroundMediaRoutes(
         req.method === 'HEAD',
       )
       return handleCors(req, response)
+    }
+
+    // GET /api/media/backgrounds/:id/still - Serve its small picture
+    if (req.method === 'GET' && stillId) {
+      if (!context) return respond(401, { error: 'Unauthorized' })
+      const denied = requireAnyPermission(MEDIA_VIEWERS)(context)
+      if (denied) return handleCors(req, denied)
+
+      return handleCors(req, await serveMediaStill(stillId))
     }
 
     // DELETE /api/media/backgrounds/:id - Delete a background

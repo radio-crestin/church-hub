@@ -25,12 +25,34 @@ export function createSecurityMiddleware(): MiddlewareHandler<{
 }
 
 /**
+ * The phone app's pages (Tauri's, on iOS and Android): the church's server
+ * in the phone syncs from there with its device token. No cookie goes with
+ * its requests, and none of the sign-ins that look at the origin take it.
+ */
+const PHONE_APP_ORIGINS = ['tauri://localhost', 'http://tauri.localhost']
+
+// PUT, DELETE and Authorization: the cloud sync routes, called by phones
+// from the public page (T-168) with a device token.
+const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+const HEADERS = ['Content-Type', 'Authorization']
+const DAY_SECONDS = 86400
+
+/**
  * Creates CORS middleware with dynamic origin validation.
  */
 export function createCorsMiddleware(): MiddlewareHandler<{
   Bindings: Bindings
 }> {
-  return cors({
+  const forPhoneApp = cors({
+    origin: PHONE_APP_ORIGINS,
+    allowMethods: METHODS,
+    // As its sync client writes (syncServiceRequest): bodies gzipped, the
+    // church named; and what it reads of the answers.
+    allowHeaders: [...HEADERS, 'Content-Encoding', 'X-Church-Hub-Church'],
+    exposeHeaders: ['Accept-Encoding', 'X-Sync-Entity-Types'],
+    maxAge: DAY_SECONDS,
+  })
+  const forWebApps = cors({
     origin: (origin, c) => {
       const allowedOrigins = c.env.ALLOWED_ORIGINS?.split(',').map((o: string) =>
         o.trim()
@@ -40,13 +62,15 @@ export function createCorsMiddleware(): MiddlewareHandler<{
       }
       return null
     },
-    // PUT, DELETE and Authorization: the cloud sync routes, called by phones
-    // from the public page (T-168) with a device token.
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowMethods: METHODS,
+    allowHeaders: HEADERS,
     credentials: true,
-    maxAge: 86400,
+    maxAge: DAY_SECONDS,
   })
+  return (c, next) => {
+    const fromPhoneApp = PHONE_APP_ORIGINS.includes(c.req.header('Origin') ?? '')
+    return (fromPhoneApp ? forPhoneApp : forWebApps)(c, next)
+  }
 }
 
 /**

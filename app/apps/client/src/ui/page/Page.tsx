@@ -14,7 +14,7 @@ export function Page({ children, testId }: PageProps) {
   return (
     <div
       data-testid={testId}
-      className="flex min-h-[calc(100%-var(--phone-menu-row,0px))] flex-col gap-4 lg:h-full lg:min-h-0"
+      className="flex min-h-full flex-col gap-4 lg:h-full lg:min-h-0"
     >
       {children}
     </div>

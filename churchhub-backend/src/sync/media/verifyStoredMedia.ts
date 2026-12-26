@@ -1,4 +1,4 @@
-import type { SyncStore } from '../state/ChurchState'
+import type { ChurchState, SyncStore } from '../state/ChurchState'
 import { SyncError } from '../SyncError'
 import type { MediaUploadRequest } from './parseMediaUpload'
 import { SNIFF_BYTES, sniffMediaType } from './sniffMediaType'
@@ -32,31 +32,39 @@ async function mismatch(
 }
 
 /**
- * Whether the file is in the bucket under its hash. A new object (no id
- * lists its hash yet) must be exactly the file it was signed for (its
- * length, type, first bytes and, up to 32 MiB, its sha256), or it is
- * deleted with its pending upload and refused. A listed one is never
- * deleted here, but must be the file sent (its length and type).
+ * Whether a listed file is in the bucket under its hash; stored with
+ * another length or type than the file sent, it is refused.
  */
-export async function verifyStoredMedia(
+export async function verifyListedMedia(
   store: SyncStore,
-  prefix: string,
   key: string,
-  file: MediaUploadRequest,
-  listed: boolean
+  file: MediaUploadRequest
 ): Promise<boolean> {
   const head = await store.bucket.head(key)
   if (!head) return false
-  if (listed) {
-    if (head.size !== file.size || head.type !== file.type) {
-      throw new SyncError(409, 'media_conflict', 'This file is stored with another size or type')
-    }
-    return true
+  if (head.size !== file.size || head.type !== file.type) {
+    throw new SyncError(409, 'media_conflict', 'This file is stored with another size or type')
   }
+  return true
+}
+
+/**
+ * Whether a new object (no id lists its hash yet) is at `key`: it must be
+ * exactly the file it was signed for (its length, type, first bytes and, up
+ * to 32 MiB, its sha256), or it is deleted with its pending upload and refused.
+ */
+export async function verifyNewMedia(
+  store: SyncStore,
+  state: ChurchState,
+  key: string,
+  file: MediaUploadRequest
+): Promise<boolean> {
+  const head = await store.bucket.head(key)
+  if (!head) return false
   const wrong = await mismatch(store, key, file, head)
   if (!wrong) return true
   await store.bucket.delete(key)
-  await updateMediaIndex(store.bucket, prefix, (index) => {
+  await updateMediaIndex(store.bucket, state, (index) => {
     delete index.pending[file.hash]
   })
   const code = wrong === 'not the type it claims' ? 'unsupported_type' : 'media_conflict'

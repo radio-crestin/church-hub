@@ -12,7 +12,9 @@ export {
   type OwnerSignInIntent,
   signOutOfChurchHubCloud,
 } from './cloud/service'
+export { EmptyLibraryPage } from './components/EmptyLibraryPage'
 export { LibraryLoadingIndicator } from './components/LibraryLoadingIndicator'
+export { LibraryStuck } from './components/LibraryStuck'
 export { SyncSettingsSection } from './components/SyncSettingsSection'
 export { SyncUpdateBadge } from './components/SyncUpdateBadge'
 export {
@@ -32,6 +34,8 @@ export {
   useSyncUpdates,
   useSyncUpdatesMap,
 } from './hooks'
+export { OtherVersionNotice } from './other-versions/OtherVersionNotice'
+export type { OtherVersion } from './other-versions/otherVersions'
 export {
   ownerSessionElsewhere,
   type SyncChangeKind,

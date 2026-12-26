@@ -87,7 +87,7 @@ export function NotificationShell({
           {createdAt !== undefined && (
             <time
               dateTime={new Date(createdAt).toISOString()}
-              title={new Date(createdAt).toLocaleString(i18n.language)}
+              data-tooltip={new Date(createdAt).toLocaleString(i18n.language)}
               className="shrink-0 pt-0.5 text-xs text-fg-hint tabular-nums"
             >
               {formatRelativeTime(createdAt, i18n.language)}
@@ -98,7 +98,6 @@ export function NotificationShell({
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              title={closeLabel}
               className="-mt-1 -mr-1 shrink-0 rounded-lg p-1 text-fg-label transition-colors hover:bg-hover hover:text-fg md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
             >
               <X size={16} strokeWidth={1.5} />

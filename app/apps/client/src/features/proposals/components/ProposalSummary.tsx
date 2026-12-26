@@ -31,7 +31,7 @@ export function ProposalSummary({
     <button
       type="button"
       className="-mx-1.5 -my-1 block min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-      title={t(
+      data-tooltip={t(
         target.kind === 'song' ? 'actions.openSong' : 'actions.openPassage',
       )}
       onClick={() => open(target)}

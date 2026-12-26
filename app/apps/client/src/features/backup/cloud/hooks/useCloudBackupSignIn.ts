@@ -16,9 +16,10 @@ type SignInProblem = 'failed' | 'timedOut' | null
  * Opens the Google sign-in in the browser and polls the status meanwhile.
  * The signed-out card that uses it is replaced once the status says signed
  * in, which stops the polling. The user can cancel the wait; after the
- * timeout it stops and says the sign-in wasn't finished.
+ * timeout it stops and says the sign-in wasn't finished. `automatic` turns
+ * the automatic backups on with it.
  */
-export function useCloudBackupSignIn() {
+export function useCloudBackupSignIn({ automatic = false } = {}) {
   const queryClient = useQueryClient()
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState<SignInProblem>(null)
@@ -42,14 +43,14 @@ export function useCloudBackupSignIn() {
   const signIn = useCallback(async () => {
     setProblem(null)
     try {
-      const { authUrl } = await startCloudBackupSignIn()
+      const { authUrl } = await startCloudBackupSignIn(automatic)
       setWaiting(true)
       await openAuthUrl(authUrl, { popupName: 'church-hub-cloud-backup' })
     } catch {
       setWaiting(false)
       setProblem('failed')
     }
-  }, [])
+  }, [automatic])
 
   const cancel = useCallback(() => setWaiting(false), [])
 

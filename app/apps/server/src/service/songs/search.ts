@@ -14,8 +14,8 @@ import { decodeHtmlEntities } from '../text-search/text/decodeHtmlEntities'
 import { joinedTokens } from '../text-search/text/joinedTokens'
 import { joinedWordVariants } from '../text-search/text/joinedWordVariants'
 import {
-  getVocabulary,
   isVocabularyLoaded,
+  loadVocabularyInSlices,
   resetVocabulary,
   updateVocabulary,
 } from '../text-search/vocabularyStore'
@@ -266,7 +266,7 @@ function indexSongs(songIds: number[]): void {
  * loaded vocabulary to forget before the rows change (none when it isn't
  * loaded: the next search reads it whole).
  */
-function indexedSongWords(songIds: number[]): string[][] {
+export function indexedSongWords(songIds: readonly number[]): string[][] {
   if (!isVocabularyLoaded(SONGS_FTS_TABLE)) return []
   const placeholders = songIds.map(() => '?').join(',')
   const rows = getRawDatabase()
@@ -296,17 +296,10 @@ export function batchUpdateSearchIndex(songIds: number[]): void {
     const totalStart = performance.now()
     logger.debug(`Batch updating search index for ${songIds.length} songs`)
     const db = getRawDatabase()
-    // IMMEDIATE: the song updates' worker writes too; a deferred
-    // transaction that read first fails at once ("database is locked")
-    // when another connection wrote meanwhile, instead of waiting its turn.
-    db.run('BEGIN IMMEDIATE')
-    try {
-      writeSongsSearchIndex(songIds)
-      db.run('COMMIT')
-    } catch (error) {
-      db.run('ROLLBACK')
-      throw error
-    }
+    // IMMEDIATE: a heavy job's process writes too; a deferred transaction
+    // that read first fails at once ("database is locked") when another
+    // connection wrote meanwhile, instead of waiting its turn.
+    db.transaction(() => writeSongsSearchIndex(songIds)).immediate()
     logger.debug(
       `[PERF] Search index update: ${(performance.now() - totalStart).toFixed(2)}ms`,
     )
@@ -323,7 +316,7 @@ export function batchUpdateSearchIndex(songIds: number[]): void {
 export async function warmupSearchIndex(): Promise<void> {
   const startTime = performance.now()
   try {
-    getVocabulary(SONGS_FTS_TABLE)
+    await loadVocabularyInSlices(SONGS_FTS_TABLE)
     await warmUpLibraryVersionIndex()
   } catch (error) {
     logger.warning(`FTS warmup skipped: ${error}`)

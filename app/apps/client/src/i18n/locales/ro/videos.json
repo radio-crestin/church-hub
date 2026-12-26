@@ -1,0 +1,133 @@
+{
+  "title": "Videouri",
+  "live": "Live",
+  "started": "A început {{when}}",
+  "loading": "Se încarcă…",
+  "close": "Închide",
+  "cancel": "Anulează",
+  "share": "Distribuie",
+  "copyLink": "Copiază linkul",
+  "open": "Deschide",
+  "older": {
+    "show": "Arată videouri mai vechi",
+    "failed": "Nu s-au putut încărca videourile mai vechi. Încearcă din nou."
+  },
+  "copy": {
+    "copied": "Copiat",
+    "failed": "Nu s-a putut copia"
+  },
+  "player": {
+    "label": "Player video: {{title}}",
+    "playTitle": "Redă {{title}}",
+    "play": "Redă",
+    "pause": "Pauză",
+    "again": "Redă din nou",
+    "mute": "Oprește sunetul",
+    "unmute": "Pornește sunetul",
+    "volume": "Volum",
+    "position": "Poziția în video",
+    "positionOf": "{{time}} din {{length}}",
+    "goLive": "Înapoi la live",
+    "captions": "Subtitrare",
+    "fullscreen": "Ecran complet",
+    "exitFullscreen": "Ieși din ecranul complet",
+    "loading": "Se încarcă…",
+    "starting": "Transmisiunea începe imediat…",
+    "unavailable": "Videoul nu se poate încărca acum. Se reîncearcă…"
+  },
+  "embed": {
+    "button": "Pune pe site",
+    "title": "Pune videoul pe un site",
+    "hint": "Lipește codul în pagina unde vrei să apară videoul. Se vede doar acest video.",
+    "code": "Codul pentru site",
+    "copy": "Copiază codul"
+  },
+  "secret": {
+    "title": "Pagină secretă",
+    "empty": "Încă nu e niciun video",
+    "emptyHint": "Următoarea transmisiune va apărea aici singură.",
+    "on": "Pornită",
+    "off": "Oprită",
+    "offHint": "O singură pagină cu toate videourile, pentru cei cărora le trimiți linkul. Videourile noi apar singure pe ea.",
+    "onHint": "Cine are acest link vede toate videourile. Dacă îl înlocuiești, linkul vechi nu mai funcționează.",
+    "create": "Creează pagina secretă",
+    "replace": "Înlocuiește linkul",
+    "turnOff": "Oprește",
+    "replaceConfirm": {
+      "title": "Înlocuiești linkul?",
+      "message": "Linkul actual nu va mai funcționa pentru nimeni, chiar de acum. Primești unul nou, pe care să îl trimiți.",
+      "confirm": "Înlocuiește linkul"
+    },
+    "turnOffConfirm": {
+      "title": "Oprești pagina secretă?",
+      "message": "Linkul ei nu va mai funcționa, chiar de acum. Linkul fiecărui video funcționează în continuare.",
+      "confirm": "Oprește pagina"
+    },
+    "failed": "Nu s-a putut schimba pagina secretă. {{error}}"
+  },
+  "list": {
+    "empty": "Încă nu e niciun video",
+    "emptyHint": "Transmisiunile a căror imagine trece prin Church Hub apar aici, live și după aceea.",
+    "setUp": "Configurează din pagina Transmisiune live",
+    "loadFailed": "Nu s-au putut încărca videourile. {{error}}",
+    "more": "Mai multe pentru {{title}}",
+    "copyLinkOf": "Copiază linkul videoului {{title}}",
+    "embedOf": "Pune pe site videoul {{title}}",
+    "openVideo": "Deschide {{title}}",
+    "remove": "Elimină videoul",
+    "removeHint": "Linkul și codul de pe site nu vor mai funcționa",
+    "removeConfirm": {
+      "title": "Elimini „{{title}}”?",
+      "message": "Linkul și codul de pe site nu vor mai funcționa, iar videoul dispare de pe pagina secretă. Nu se poate anula. Fișierele videoului rămân în spațiul tău de stocare.",
+      "confirm": "Elimină videoul"
+    },
+    "removeFailed": "Nu s-a putut elimina videoul. {{error}}"
+  },
+  "watch": {
+    "title": "Pagina de vizionare",
+    "liveHint": "Oricine are această adresă poate privi, acum și după ce se încheie transmisiunea.",
+    "lastHint": "Ultima transmisiune. Următoarea va primi aici propria adresă.",
+    "nextHint": "Următoarea transmisiune va primi aici propria adresă, pe care o poate privi oricine.",
+    "allVideos": "Toate videourile",
+    "cloud": "Conectează biserica la Church Hub Cloud, iar fiecare transmisiune va avea propria pagină de vizionare.",
+    "cloudLink": "Conectează la cloud",
+    "storage": "Pentru ca fiecare transmisiune să aibă propria pagină de vizionare, Church Hub are nevoie de un loc pentru fișierele video: spațiul tău de stocare S3 sau unul de la noi.",
+    "storageLink": "Adaugă spațiul tău S3",
+    "requestStorage": "Cere spațiu de la noi",
+    "source": "OBS trimite imaginea direct pe YouTube, așa că pagina de vizionare nu are ce arăta. Trimite-o prin Church Hub: va ajunge în continuare și pe YouTube.",
+    "sourceLink": "Configurează OBS",
+    "listed": "Încă nu există pagină de vizionare: oricine poate vedea lista fișierelor din spațiul tău de stocare, așa că adresa unui video ar duce la toate celelalte. Oprește acolo listarea publică și păstrează citirea publică. Adresa apare apoi aici singură.",
+    "listedLink": "Deschide setările de stocare"
+  },
+  "storageRequest": {
+    "title": "Cere spațiu pentru videouri",
+    "hint": "Pregătim spațiul pentru transmisiunile tale și îți trimitem datele, pe care le introduci în Setări › Transmisiune live › HLS și S3.",
+    "contact": "Adresa ta de email sau numărul de telefon",
+    "note": "Mai e ceva ce ar trebui să știm? (opțional)",
+    "notePlaceholder": "De exemplu: două transmisiuni pe săptămână, câte două ore",
+    "send": "Trimite cererea",
+    "sending": "Se trimite…",
+    "failed": "Nu s-a putut trimite cererea. {{error}}",
+    "sent": "Ai cerut spațiu pe {{day}}. Îți scriem la {{contact}}.",
+    "done": "Spațiul e pregătit. Introdu în HLS și S3 datele pe care le-am trimis la {{contact}}."
+  },
+  "notice": {
+    "videoGone": {
+      "title": "Videoul nu e disponibil",
+      "hint": "Poate că biserica l-a eliminat sau linkul e incomplet."
+    },
+    "linkGone": {
+      "title": "Linkul nu mai funcționează",
+      "hint": "Cere bisericii noul link către videouri."
+    },
+    "offline": {
+      "title": "Nu s-a putut face legătura cu Church Hub",
+      "hint": "Verifică internetul. Pagina reîncearcă singură."
+    }
+  },
+  "error": {
+    "unreachable": "Nu se poate ajunge la Church Hub. Verifică internetul și încearcă din nou.",
+    "tooMany": "Prea multe încercări la rând. Așteaptă un minut și încearcă din nou.",
+    "other": "Încearcă din nou peste câteva clipe."
+  }
+}

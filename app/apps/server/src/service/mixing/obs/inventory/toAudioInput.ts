@@ -1,6 +1,7 @@
 import { looksLikeMixer } from './looksLikeMixer'
 import type { AudioState } from './readAudioState'
 import type { InputSettings } from './readSettings'
+import { OBS_FEED } from '../../broadcast/output/obsFeedNames'
 import type { ObsAudioInput, SceneUse } from '../types'
 
 /**
@@ -35,10 +36,10 @@ export function toAudioInput(
     ...entry,
     ...(device && { device }),
     ...audio,
-    // A camera's name says nothing about its sound: only its device counts.
-    looksLikeMixer: [...(video ? [] : [entry.name]), device ?? ''].some(
-      looksLikeMixer,
-    ),
+    // A camera's name says nothing about its sound: only its device counts. Church Hub's mix is the mixer's sound too.
+    looksLikeMixer:
+      entry.name === OBS_FEED ||
+      [...(video ? [] : [entry.name]), device ?? ''].some(looksLikeMixer),
     ...use,
     ...(video && { video: true as const }),
   }

@@ -1,6 +1,6 @@
 import { getCapture } from './captures'
 import { MixingInputError } from '../console/mixingErrors'
-import { runAnalysisJob } from '../recordings/analysis/runAnalysisJob'
+import { runAnalysis } from '../recordings/analysis/runAnalysis'
 import type { SpectrogramPicture } from '../recordings/analysis/types'
 
 /** A spectrogram picture of one capture track (its window, or a stretch of it), as a PNG; nothing is written. */
@@ -19,7 +19,7 @@ export async function captureSpectrogram(
     )
   }
   const endS = capture.startS + capture.durationS
-  const picture = await runAnalysisJob(
+  const picture = await runAnalysis(
     {
       kind: 'spectrogram',
       path: chosen.path,

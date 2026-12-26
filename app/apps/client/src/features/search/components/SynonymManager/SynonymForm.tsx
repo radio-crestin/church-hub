@@ -76,6 +76,7 @@ export function SynonymForm({
               : t('sections.synonyms.modals.create.title')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onCancel}
             className="text-fg-hint hover:text-fg-body"

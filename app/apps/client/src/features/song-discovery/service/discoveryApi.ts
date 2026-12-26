@@ -1,4 +1,5 @@
 import { getApiUrl } from '~/config'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import type { DiscoveryCandidate, DiscoveryMatchResult } from '../types'
 
 /**
@@ -54,7 +55,11 @@ export async function matchCandidates(
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw new Error(errorData.error || `Match failed: ${response.statusText}`)
+      throw new Error(
+        heavyJobErrorText(
+          errorData.error || `Match failed: ${response.statusText}`,
+        ),
+      )
     }
 
     const json = (await response.json()) as { data: DiscoveryMatchResult[] }

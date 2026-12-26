@@ -36,7 +36,6 @@ test.describe('Mixing setup: the console setup review', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     // A singer left on the stage turns the plan into a re-patch: no ch/21 row.
     await clearStage(request)
     const mic = await tool<{ id: string }>(request, 'room_set_mic', {
@@ -52,7 +51,6 @@ test.describe('Mixing setup: the console setup review', () => {
       await request.post('/api/mixing/tools/room_remove_mic', {
         data: { micId },
       })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 

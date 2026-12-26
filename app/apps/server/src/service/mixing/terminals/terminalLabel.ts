@@ -1,20 +1,22 @@
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalAgent } from './types'
 
-const AGENT_NAMES: Record<Exclude<TerminalAgent, 'shell'>, string> = {
-  'claude-code': 'Claude Code',
+const NAMES: Record<TerminalAgent, string> = {
+  'claude-code': 'Claude',
   codex: 'Codex',
+  shell: 'Shell',
 }
 
-/** "Claude Code 2": the agent's name (the shell's own, like bash) and the next free number. */
-export function terminalLabel(agent: TerminalAgent, shellName: string): string {
-  const name = agent === 'shell' ? shellName : AGENT_NAMES[agent]
+/** A tab's name: "Claude", then "Claude 2" while the first is open. */
+export function terminalLabel(agent: TerminalAgent): string {
   const taken = new Set(
     [...terminalRegistry.values()]
       .filter((session) => session.agent === agent)
       .map((session) => session.label),
   )
-  let number = 1
+  const name = NAMES[agent]
+  if (!taken.has(name)) return name
+  let number = 2
   while (taken.has(`${name} ${number}`)) number++
   return `${name} ${number}`
 }

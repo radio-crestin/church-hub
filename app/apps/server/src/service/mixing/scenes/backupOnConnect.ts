@@ -7,6 +7,7 @@ import { toMixSceneWithLines } from './toMixScene'
 import { insertScene, sceneHash } from './upsertScene'
 import { getDatabase } from '../../../db'
 import { mixingScenes } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
 
@@ -65,14 +66,17 @@ function pruneConnectBackups(consoleId: string): void {
  */
 export async function backupConnectedConsole(): Promise<void> {
   const scene = await sharedConsoleScene()
-  if (!scene.consoleId) return
-  const newest = newestBackup(scene.consoleId)
-  if (newest && sceneHash(newest.lines) === sceneHash(scene.lines)) return
-  if (newest && newest.family === scene.family) {
-    logWhileAway(diffLines(newest.lines, scene.lines, scene.family))
-  }
-  insertScene({ ...scene, kind: 'backup', origin: 'connect', name: '' })
-  pruneConnectBackups(scene.consoleId)
+  const { consoleId } = scene
+  if (!consoleId) return
+  await saveInBackground(() => {
+    const newest = newestBackup(consoleId)
+    if (newest && sceneHash(newest.lines) === sceneHash(scene.lines)) return
+    if (newest && newest.family === scene.family) {
+      logWhileAway(diffLines(newest.lines, scene.lines, scene.family))
+    }
+    insertScene({ ...scene, kind: 'backup', origin: 'connect', name: '' })
+    pruneConnectBackups(consoleId)
+  })
 }
 
 let started = false

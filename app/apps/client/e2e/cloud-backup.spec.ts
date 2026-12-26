@@ -10,6 +10,7 @@ import {
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
+import { clearNotifications } from './helpers/song-folder-source'
 import { SyncService } from './helpers/sync-service'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -133,6 +134,7 @@ test.describe
         },
       })
       await request.delete(MARKER)
+      await clearNotifications(request)
       await service.dispose()
       await google.stop()
       await s3.stop()
@@ -223,6 +225,7 @@ test.describe
         const panel = page.getByTestId('cloud-backup-panel')
         await panel.getByTestId('cloud-backup-restore').first().click()
         const confirm = page.getByTestId('cloud-backup-confirm')
+        const reloaded = page.waitForEvent('load', SLOW)
         await confirmButton(confirm).click()
         await expect
           .poll(() => readMarker(request), SLOW)
@@ -238,7 +241,7 @@ test.describe
           })
         // Restoring kept this PC signed in, and its chat keys: with new ones,
         // this page (a device holding the old) would be asked to take them.
-        await page.goto('/settings/cloud')
+        await reloaded
         await expect(page.getByTestId('cloud-account-email')).toContainText(
           ACCOUNT.email,
           SLOW,

@@ -68,6 +68,5 @@ Write a "changed" note per voice with what you set and why.
 
 ## When something goes wrong
 - A voice that was right last time sounds wrong today: compare the notes with the channel now (`osc_get_scene`) before changing anything; a different mic, singer or song override explains most of it.
-- A change came back skipped as `locked`: the operator moved that parameter by hand and it stays theirs until they resume it in Mixing. Ask them, don't retry.
 - Feedback while you boost a vocal: stop boosting; notch the ringing frequency on the monitor mix that rings, move the wedge into the mic's null, and note it in the device memory.
 - The user and an older note disagree: the user now wins; write a new note saying what changed, the old one stays as history.

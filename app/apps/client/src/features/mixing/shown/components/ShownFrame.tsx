@@ -32,7 +32,7 @@ export function ShownFrame({ label, kind, testId, children }: ShownFrameProps) {
           </span>
         )}
         <span
-          title={t('shown.pictureHint')}
+          data-tooltip={t('shown.pictureHint')}
           className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-field px-1.5 py-0.5 text-xs text-fg-hint"
         >
           <Image strokeWidth={1.75} className="h-3 w-3" aria-hidden="true" />

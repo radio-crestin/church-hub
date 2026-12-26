@@ -126,6 +126,7 @@ export function VerseteTineriEntryRow({
       {/* Drag handle */}
       <button
         type="button"
+        aria-label={t('common:buttons.reorder')}
         {...attributes}
         {...listeners}
         className="cursor-grab active:cursor-grabbing p-1 mt-1.5 hover:bg-hover rounded transition-colors flex-shrink-0"
@@ -196,7 +197,7 @@ export function VerseteTineriEntryRow({
         type="button"
         onClick={onDelete}
         className="p-1.5 mt-1 hover:bg-hover rounded transition-colors flex-shrink-0"
-        title={t('verseteTineri.removeEntry')}
+        aria-label={t('verseteTineri.removeEntry')}
       >
         <Trash2
           className="w-4 h-4 text-fg-hint hover:text-live"

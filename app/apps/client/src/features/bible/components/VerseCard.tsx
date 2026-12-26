@@ -44,7 +44,7 @@ export function VerseCard({
               type="button"
               onClick={() => onAddToQueue(verse)}
               className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('actions.addToQueue')}
+              aria-label={t('actions.addToQueue')}
             >
               <ListPlus size={16} strokeWidth={1.5} />
             </button>
@@ -54,7 +54,7 @@ export function VerseCard({
               type="button"
               onClick={() => onPresentNow(verse)}
               className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('actions.presentNow')}
+              aria-label={t('actions.presentNow')}
             >
               <Play size={16} strokeWidth={1.5} />
             </button>

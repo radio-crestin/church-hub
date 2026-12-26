@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { flushLogs } from '../../utils/fileLogger'
+import { logsWritten } from '../../utils/fileLogger'
 import { getLogsDir } from '../../utils/paths'
 
 /**
@@ -65,7 +65,7 @@ export async function readRecentLogs(
   maxBytes = DEFAULT_MAX_BYTES,
   daysBack = DEFAULT_DAYS_BACK,
 ): Promise<RecentLogs> {
-  flushLogs()
+  await logsWritten()
   const dir = getLogsDir()
   const [serverTail, tauriTail] = await Promise.all([
     readMultiDayTail(dir, 'server', daysBack, maxBytes),
