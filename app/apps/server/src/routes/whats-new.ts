@@ -6,7 +6,7 @@ const FILE_PATH = /^\/api\/whats-new\/([^/]+)\/([^/]+)$/
 /**
  * GET|HEAD /api/whats-new/:version/:file — the video ("whats-new-en.mp4",
  * "whats-new-ro.mp4") that explains a version and its picture (".jpg"),
- * from the version's GitHub release (Range aware). For anyone signed in.
+ * from the hub's copy of the version's release (Range aware). For anyone signed in.
  */
 export async function handleWhatsNewRoutes(
   req: Request,

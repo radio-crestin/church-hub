@@ -34,6 +34,7 @@ This worker provides a stateless OAuth flow using:
 | `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
+| `/cdn/releases/<path>` | GET, HEAD | Church Hub's own hub only: the app's installers, updates, notes and song files, from the copies it keeps of this repository's releases (`src/node/releases/`). Addresses, settings, what is kept: `docs/release-downloads.md` |
 
 > Drive setup: enable the **Google Drive API** in the same Google Cloud project
 > and register `https://churchub-backend.radiocrestin.ro/auth/drive/callback`
@@ -754,7 +755,7 @@ production). It writes nothing to the
 local disk, so it runs with a read-only root filesystem.
 
 ```bash
-npm ci && npm run build:node        # one file: dist/server.mjs
+npm ci && npm run build:node        # dist/server.mjs, and dist/releases-worker.mjs, its thread for the release copies
 PORT=8787 node dist/server.mjs      # or, in development: bun src/node/server.ts
 ```
 

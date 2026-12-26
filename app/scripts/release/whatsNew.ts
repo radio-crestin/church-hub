@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The "What's new" window of a version (the release-notes skill): its notes,
- * and its videos, which the app takes from the version's GitHub release.
+ * and its videos, which go on the version's GitHub release: the hub copies
+ * them from there, for the app.
  * scripts/release.sh runs each of these at its step:
  *
  *   bun app/scripts/release/whatsNew.ts check <version>    # before the bump

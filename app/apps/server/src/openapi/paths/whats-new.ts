@@ -17,7 +17,7 @@ export const whatsNewPaths = {
       tags: ['Database'],
       summary: 'A version’s “What’s new” video, or its picture',
       description:
-        'The short video that explains what is new in a version, and the picture shown before it plays, in English or Romanian. Passed on from the version’s GitHub release as it arrives; nothing is kept on this computer.',
+        'The short video that explains what is new in a version, and the picture shown before it plays, in English or Romanian. Passed on from the hub’s copy of the version’s release as it arrives; nothing is kept on this computer.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {

@@ -7986,7 +7986,7 @@ export function createFetchHandler(): (
     )
     if (themeBackgroundResponse) return themeBackgroundResponse
 
-    // The video of a version's "What's new", from its GitHub release
+    // The video of a version's "What's new", from the hub's copy of its release
     const whatsNewResponse = await handleWhatsNewRoutes(req, url, _context)
     if (whatsNewResponse) return handleCors(req, whatsNewResponse)
 
