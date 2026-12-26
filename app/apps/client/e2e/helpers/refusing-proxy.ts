@@ -14,6 +14,8 @@ export class RefusingProxy {
     this.server = createServer((_req, res) => res.writeHead(403).end())
     this.server.on('connect', (req, socket) => {
       this.asked.push(req.url?.replace(/:\d+$/, '') ?? '')
+      // Refused, the asker may hang up first.
+      socket.on('error', () => {})
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
     })
     await new Promise<void>((resolve) =>

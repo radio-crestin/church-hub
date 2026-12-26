@@ -31,6 +31,7 @@ const GITHUB = /(^|\.)github(usercontent)?\.com$/
 const SOON = { timeout: 15_000 }
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url))
 const VIDEO = readFileSync(join(FIXTURES, 'background-loop.webm'))
+const PICTURE = readFileSync(join(FIXTURES, 'background-still.jpg'))
 const TAURI_CONFIG = JSON.parse(
   readFileSync(
     new URL('../../../tauri/tauri.conf.json', import.meta.url),
@@ -98,6 +99,7 @@ test.beforeAll(async () => {
         files: {
           [INSTALLER]: 'the installer',
           'whats-new-en.mp4': VIDEO,
+          'whats-new-en.jpg': PICTURE,
         },
         updater: {
           'windows-x86_64': { file: INSTALLER, signature: 'signed' },
