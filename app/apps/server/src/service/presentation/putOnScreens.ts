@@ -1,5 +1,5 @@
-import { createLogger } from '../../utils/logger'
 import type { PresentationState } from './types'
+import { createLogger } from '../../utils/logger'
 import { broadcastPresentationState } from '../../websocket'
 import { detectContentType, handleContentTypeChange } from '../livestream/obs'
 
