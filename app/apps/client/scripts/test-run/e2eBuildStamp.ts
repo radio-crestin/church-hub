@@ -6,7 +6,7 @@ import { REPO_ROOT } from './repoPaths'
 
 /** Files under a build's inputs that no build reads, unless an input names them. */
 const NOT_INPUTS =
-  /^app\/apps\/client\/(e2e|scripts|dist[^/]*|test-results|playwright-report)\/|^app\/apps\/client\/e2e-/
+  /^app\/apps\/client\/(e2e|scripts|dist[^/]*|test-results|playwright-report)\/|^app\/apps\/client\/(e2e-|playwright\.config\.ts$)/
 /** Build settings that change nothing in a browser (it talks to its page's own origin, config.ts). */
 const PORT_SETTINGS = new Set(['VITE_API_PORT', 'VITE_SERVER_PORT'])
 /** The settings Vite reads for a build (vite.config.ts): git ignores them, so it never lists them. */

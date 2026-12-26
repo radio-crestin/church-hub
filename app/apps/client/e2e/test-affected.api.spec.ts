@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test'
 import { WORKERS_DECIDED } from './helpers/e2e-workers'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { E2E_BUILDS } from '../scripts/test-run/e2eBuilds'
+import { CLIENT_DIR, REPO_ROOT } from '../scripts/test-run/repoPaths'
 
 /**
  * A task runs `bun run test:affected`: the specs its changes touch, the @smoke
@@ -166,6 +167,21 @@ test.describe('test:affected', () => {
           ),
       ),
     ).toEqual([])
+  })
+
+  test('a file a build is told to read is one of its inputs', () => {
+    const files = Object.values(E2E_BUILDS).flatMap(({ env, inputs }) =>
+      Object.values(env)
+        .filter(
+          (value) => value.startsWith(CLIENT_DIR) && value.endsWith('.json'),
+        )
+        .map((file) => ({
+          file,
+          input: inputs.includes(file.slice(REPO_ROOT.length)),
+        })),
+    )
+    expect(files).toHaveLength(2)
+    expect(files.filter(({ input }) => !input)).toEqual([])
   })
 
   test('the queue gives CPU cores, about three to a worker; every process of a run counts the same workers', () => {

@@ -1,4 +1,4 @@
-import { CLIENT_DIR } from './repoPaths'
+import { CLIENT_DIR, REPO_ROOT } from './repoPaths'
 import { SYNC_URL_IN_BUILD } from '../../e2e/helpers/sync-url-in-build'
 
 /** A build the e2e specs serve, made once and shared by every worker and run of this checkout. */
@@ -41,7 +41,7 @@ const landingBuild = (name: string, releasesFile: string): E2eBuild => ({
   outDir: builtFor(name),
   args: ['run', 'build'],
   env: { LANDING_OUT_DIR: builtFor(name), LANDING_RELEASES_FILE: releasesFile },
-  inputs: CLIENT_INPUTS,
+  inputs: [releasesFile.slice(REPO_ROOT.length), ...CLIENT_INPUTS],
 })
 
 export const E2E_BUILDS = {
