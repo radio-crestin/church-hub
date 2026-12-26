@@ -4,17 +4,3 @@
 # real finding gets fixed, not listed.
 
 js/insufficient-password-hash app/apps/server/src/service/livestream/obs/websocket-client.ts  # OBS WebSocket v5 authentication is defined as base64(SHA-256(password + salt)): the protocol picks the hash, not us, and nothing is stored.
-
-# The phone app and the web app stay signed in between starts, so they keep
-# their own device token and the church PC's room in the browser's storage, as
-# in v0.1.118: a web page has no safer place that outlives a restart, only the
-# app's own pages read it, and removing the device on the PC revokes it.
-js/clear-text-storage-of-sensitive-data app/apps/client/src/features/public-app/service/churchBinding.ts  # The device's own token and room (above).
-js/clear-text-storage-of-sensitive-data app/apps/client/src/features/phone-join/service/joinedDevice.ts  # The token of the invite the phone joined with (above).
-js/clear-text-storage-of-sensitive-data app/apps/client/src/features/phone-join/service/ownCopies.ts  # Only the church's and the device's ids and a yes/no, no token.
-
-# Test helpers, never shipped: they run on 127.0.0.1 with the specs' own values.
-js/request-forgery app/apps/client/e2e/helpers/gated-proxy.ts  # A proxy the spec opens and closes in front of its own test server.
-js/request-forgery app/apps/client/e2e/helpers/hub-tap.ts  # The same, in front of the spec's own hub.
-js/bad-code-sanitization app/apps/client/e2e/helpers/heavy-work/run-on-server-code.ts  # Runs code written in the spec: that is what it is for.
-js/incomplete-multi-character-sanitization app/apps/client/e2e/joined-edits.api.spec.ts  # Takes a verse's words out of its <p> to compare them; never shown as HTML.
