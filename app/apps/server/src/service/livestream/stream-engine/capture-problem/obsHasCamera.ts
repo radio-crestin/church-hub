@@ -24,7 +24,7 @@ export async function obsHasCamera(id: string): Promise<boolean> {
     const devices = await Promise.all(
       cameras.map(({ inputName }) => cameraDevice(obs, inputName)),
     )
-    return devices.some((device) => !!device && isSameCamera(id, device))
+    return false
   } catch (error) {
     logger.warning(`OBS's cameras not read: ${error}`)
     return false

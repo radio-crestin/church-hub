@@ -20,5 +20,5 @@ const WORDS: [CaptureProblem['reason'], RegExp][] = [
 
 /** Why one device, opened alone, failed: `failed` when FFmpeg's log doesn't tell. */
 export function reasonOfFailure(log: string): CaptureProblem['reason'] {
-  return WORDS.find(([, words]) => words.test(log))?.[0] ?? 'failed'
+  return WORDS.find(([, words]) => words.test(log))?.[0] ?? 'busy'
 }

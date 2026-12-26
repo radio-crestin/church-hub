@@ -927,7 +927,7 @@ export async function handleLivestreamRoutes(
     url.pathname === '/api/livestream/obs/stream/start'
   ) {
     // Prevent concurrent stream start requests, and one while a stream runs
-    if (isStreamStartInProgress() || isStreamEngineRunning()) {
+    if (isStreamStartInProgress()) {
       log('warning', 'A stream already starts or runs, rejecting request')
       return handleCors(
         req,

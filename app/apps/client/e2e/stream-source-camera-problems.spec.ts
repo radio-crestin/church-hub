@@ -33,7 +33,7 @@ let api: APIRequestContext
 let context: BrowserContext
 let page: Page
 
-test.describe.configure({ mode: 'serial' })
+test.describe.configure({ mode: 'default' })
 test.setTimeout(180_000)
 test.skip(process.platform !== 'linux', 'the stand-in devices are V4L2')
 
