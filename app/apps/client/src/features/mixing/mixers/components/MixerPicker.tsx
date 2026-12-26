@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { AddMixerRow } from './AddMixerRow'
 import { MixerRow } from './MixerRow'
 import { Picker } from './Picker'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
@@ -7,7 +8,10 @@ import { consoleTitle } from '../../utils/consoleTitle'
 import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 
-/** The mixer open now, and the list to open another one: the consoles (one connected at a time) and the virtual mixer. */
+/**
+ * The mixer open now, and the list to open another one: the consoles (one
+ * connected at a time) and the virtual mixer, then Add mixer.
+ */
 export function MixerPicker() {
   const { t } = useTranslation('mixing')
   const { status } = useMixingConsole()
@@ -34,17 +38,20 @@ export function MixerPicker() {
       listTestId="mixer-picker"
       state={state}
       list={(close) => (
-        <ul>
-          {mixers.map((entry) => (
-            <li key={entry.id}>
-              <MixerRow
-                mixer={entry}
-                isOpen={entry.id === mixer?.id}
-                onOpened={close}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul>
+            {mixers.map((entry) => (
+              <li key={entry.id}>
+                <MixerRow
+                  mixer={entry}
+                  isOpen={entry.id === mixer?.id}
+                  onOpened={close}
+                />
+              </li>
+            ))}
+          </ul>
+          <AddMixerRow onOpened={close} />
+        </>
       )}
     >
       <span

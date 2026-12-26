@@ -3,7 +3,6 @@ import { AgentActivity } from './AgentActivity'
 import { MixingMenu } from './MixingMenu'
 import { ViewSwitcher } from './ViewSwitcher'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
-import { AddMixerButton } from '../../mixers/components/AddMixerButton'
 import { ConfigurationPicker } from '../../mixers/components/ConfigurationPicker'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
 import type { MixingView } from '../../types'
@@ -26,11 +25,11 @@ interface ControlBarProps {
 }
 
 /**
- * Over the panes, always in view: the mixer shown, Add mixer and its
- * configuration, the views (where the sidebar doesn't list them), the view's
- * own tabs and tools, Copy and Paste, the agent at work and one menu with the
- * rest. Every one says its name. On a phone the mixer and the menu are in the
- * page's top bar (MixingPhoneHeader).
+ * Over the panes, always in view: the mixer shown and its configuration, the
+ * views (where the sidebar doesn't list them), the view's own tabs and tools,
+ * Copy and Paste, the agent at work and one menu with the rest. Every one says
+ * its name. On a phone the mixer and the menu are in the page's top bar
+ * (MixingPhoneHeader).
  */
 export function ControlBar({
   view,
@@ -49,16 +48,14 @@ export function ControlBar({
       data-testid="mixing-control-bar"
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
-      <div className="flex min-w-0 items-center gap-1 max-md:w-full max-md:justify-between">
+      <div className="flex min-w-0 items-center gap-1 max-md:w-full">
         {!isPhone && (
           <>
             <MixerPicker />
-            <AddMixerButton />
             <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
           </>
         )}
         <ConfigurationPicker />
-        {isPhone && <AddMixerButton />}
       </div>
       {showViews && <ViewSwitcher value={view} onChange={onView} />}
       <div

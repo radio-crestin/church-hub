@@ -31,8 +31,7 @@ One window, built from a control bar on top and four panes (Browser, Detail, Cha
 
 ### Control bar
 The control bar is the top row, always visible. It has no row of icons: an action sits where it is used, under its name, and the rare ones are in one quiet menu. It holds, left to right:
-- **The mixer:** the name of the one that is open, with an `ok` dot when it is connected and a quiet grey "practice" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual one; one tap opens another, and that only changes what Mixing shows. One that can't be opened says why.
-- **Add mixer:** beside it, always in view.
+- **The mixer:** the name of the one that is open, with an `ok` dot when it is connected and a quiet grey "practice" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual one; one tap opens another, and that only changes what Mixing shows. One that can't be opened says why. Add mixer is the list's last row.
 - **The configuration:** a selector of its own for the mixer that is open. Default is always first; the saved ones are added, renamed and deleted in the same list. Choosing one first shows what changes on the console.
 - **The view switcher:** a segmented control, where there is no sidebar beside the page.
 - **The view's own tabs:** in Agents, the open terminals (below). They take the room the rest of the bar leaves, and a row of their own on a phone.
