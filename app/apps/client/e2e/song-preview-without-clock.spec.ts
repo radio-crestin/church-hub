@@ -155,4 +155,19 @@ test.describe('The song page previews the slide without the clock', () => {
       await expect(clocks(page.getByTestId('live-preview'))).toHaveCount(1)
     })
   }
+
+  test("in a phone's bottom bar", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await request.post('/api/presentation/temporary-song', { data: { songId } })
+
+    await page.goto('/songs')
+    const inList = page.getByTestId(/-live-thumbnail$/)
+    await expect(inList.locator('[data-line]').first()).toBeVisible()
+    await expect(clocks(inList)).toHaveCount(1)
+
+    await page.goto(`/songs/${songId}`)
+    const onSong = page.getByTestId('song-phone-live-thumbnail')
+    await expect(onSong.locator('[data-line]').first()).toBeVisible()
+    await expect(clocks(onSong)).toHaveCount(0)
+  })
 })
