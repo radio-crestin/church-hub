@@ -13,38 +13,29 @@ type Draw = (now: number) => void
  */
 const BAR_WAIT_MS = 20
 
-/** A console's levels come as a few messages within 2 ms or so: they are drawn together, this long after the first. */
-const NEW_LEVELS_MS = 4
-
 const draws = new Set<Draw>()
 const barDraws = new Set<Draw>()
 let barsDrawn = 0
 let wait = 0
-let newLevels = 0
 let frame = 0
 let lastWake = 0
-
-const mode = () =>
-  (window as unknown as { meterMode?: string }).meterMode ?? 'sync'
 
 function tick(now: number): void {
   frame = 0
   for (const draw of draws) draw(now)
-  if (mode() === 'every' || now - barsDrawn > BAR_WAIT_MS) drawBars(now)
+  if (now - barsDrawn > BAR_WAIT_MS) drawBars(now)
   goOn(now)
 }
 
 function drawBars(now: number): void {
   barsDrawn = now
-  const w = window as unknown as { barTicks?: number }
-  w.barTicks = (w.barTicks ?? 0) + 1
   for (const draw of barDraws) draw(now)
 }
 
 /** Asks for the next frame. With only bars, none until they are due, so the page rests. */
 function goOn(now: number): void {
   if (now - lastWake >= SETTLE_MS) return
-  if (draws.size > 0 || mode() === 'every') requestFrame()
+  if (draws.size > 0) requestFrame()
   else if (barDraws.size > 0) {
     clearTimeout(wait)
     wait = window.setTimeout(requestFrame, BAR_WAIT_MS)
@@ -67,25 +58,14 @@ export function wakeMeterLoop(): void {
 }
 
 /**
- * New levels arrived: the bars take them at once, so the next frame shows a
- * jump. Waiting for the loop's turn showed it a frame or two later, 50 ms
- * each on a slow computer.
+ * New levels arrived: the bars take them at once, so the display's next frame
+ * shows a jump. On a slow computer a frame lasts 50 ms, and a draw that waits
+ * for one, or for a timer, comes a frame or two late.
  */
 export function showNewLevels(): void {
-  if (mode() === 'every' || mode() === 'wait') return wakeMeterLoop()
   lastWake = performance.now()
-  if (mode() === 'sync') {
-    drawBars(lastWake)
-    goOn(lastWake)
-    return
-  }
-  if (newLevels) return
-  newLevels = window.setTimeout(() => {
-    newLevels = 0
-    const now = performance.now()
-    drawBars(now)
-    goOn(now)
-  }, NEW_LEVELS_MS)
+  drawBars(lastWake)
+  goOn(lastWake)
 }
 
 /** Draws on every frame the display shows; returns the unsubscribe. */
