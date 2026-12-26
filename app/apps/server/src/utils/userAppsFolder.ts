@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-import { userHome } from '../../../../../utils/userHome'
+import { userHome } from './userHome'
 
 /** Linux keeps an app's settings and its data in two places; Windows and macOS in one. */
 const LINUX = {

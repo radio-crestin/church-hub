@@ -16,6 +16,9 @@ export interface OBSStreamingStatus {
   updatedAt: number
 }
 
+/** What is missing before Church Hub and OBS can talk (POST obs/connect); asked again, it goes on by itself. */
+export type ObsNeeds = 'close_obs' | 'open_obs' | 'find_obs' | 'wait'
+
 export interface OBSStatus extends OBSConnectionStatus, OBSStreamingStatus {}
 
 export interface OBSScene {

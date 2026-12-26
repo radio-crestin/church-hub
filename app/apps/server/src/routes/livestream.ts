@@ -16,6 +16,7 @@ import {
 import type { RequestContext } from '../middleware/types'
 import { generateBroadcastMessage } from '../service/livestream/message'
 import {
+  connectObs,
   createScene,
   deleteScene,
   getAllSceneShortcuts,
@@ -587,15 +588,14 @@ export async function handleLivestreamRoutes(
   // POST /api/livestream/obs/connect
   if (req.method === 'POST' && url.pathname === '/api/livestream/obs/connect') {
     try {
-      const config = await getOBSConfig()
-      // Enable auto-reconnect to maintain permanent connection
-      obsConnection.enableAutoReconnect(true)
-      await obsConnection.connect(config.host, config.port, config.password)
+      const needs = await connectObs({
+        maySetUp: holdsPermission(context, 'settings.edit'),
+      })
       const status = obsConnection.getConnectionStatus()
       broadcastOBSConnectionStatus(status)
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: status }), {
+        new Response(JSON.stringify({ data: { ...status, needs } }), {
           headers: { 'Content-Type': 'application/json' },
         }),
       )
