@@ -61,6 +61,19 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
 - Security checks are local: `scripts/release.sh` runs `scripts/security-check.sh` before the bump (gitleaks since the last tag, then, on Linux only by default, CodeQL for javascript-typescript, actions and rust with CI's suite) and stops on any finding (reviewed false positives go in `.codeql-accepted.txt`); it needs gitleaks and bun, plus the CodeQL bundle on Linux. On macOS or Windows, `scripts/security-check.sh codeql` runs CodeQL there to check it; CI's CodeQL still gates every tag.
 - Temp files, screenshots and traces go in your session scratchpad, never the repo or `$TMPDIR`.
 
+## Writing tests
+A test exists to catch a real bug in code nobody has read yet. Whoever reviews a change reads its tests first.
+- Write it from the requirement, before or apart from the code: what the user must see, and what must never happen. A test that repeats the code (its internals, a class name, a wording) proves nothing.
+- Prefer rules that always hold (undo puts every value back, no reader ever changes anything) to single examples.
+- See it fail once: break the code, watch it go red, put it back. A fixed bug gets a test that fails without the fix.
+- Use the real server, database and practice mixer. Fake only what costs money, reaches real people or can't run here.
+- Check it at the cheapest level that can catch it: `*.api.spec.ts` (no browser) when nothing on screen is at stake. Extend a spec before adding a file; its tests share one setup.
+- Wait for the event itself (`expect(locator)`, `expect.poll`, a response, a state on the server), never for a time. A fixed wait stays only where time is what is tested ("nothing changes for 500 ms"), with a comment saying so.
+- Never build on speed: no frame count or millisecond limit outside the timed specs (`scripts/full-run/`), which run alone. Under load a page can stall for a second.
+- Create the data the test needs and remove it after; count on nothing another spec left, only on what a new database is seeded with. Missing data fails the test: `test.skip` is for what the machine can't do (another OS, a missing browser feature), with the reason in its text.
+- A flaky test is a bug, in the test or in the app: find the cause. A retry or a longer timeout is not a fix.
+- A test deleted, skipped or loosened gets a line `Test change: <why>` in its commit, naming what still covers it. Someone other than its author reviews it.
+
 ## Cross-platform
 Everything must work on macOS, Windows and Linux, in both the Tauri shell (Rust) and the Bun-compiled sidecar. Why it matters: the macOS v0.1.60 build exited silently 4 s after launch, because a darwin-only `checkMidiSafety` spawned `process.execPath -e <code>`, which Bun's standalone ignores: it re-ran the whole sidecar, whose port cleanup killed the parent. `bun dev` passing proves nothing about the bundled artifact.
 - Never call `process.execPath` with Node-style flags (`-e`, `--inspect`, …) on the compiled sidecar; add a dedicated CLI flag (like `--warm-up-coremidi`) handled at the top of `app/apps/server/src/index.ts`.
