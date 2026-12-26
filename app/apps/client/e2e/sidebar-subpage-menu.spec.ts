@@ -27,6 +27,8 @@ const rowOf = (page: Page, view: string) =>
   page.getByTestId(`sidebar-mixing-view-${view}`)
 const settingsOf = (page: Page) => page.getByTestId('sidebar-link-settings')
 const menuOf = (page: Page) => page.getByTestId('sidebar-context-menu')
+/** The page shown; Songs adds its own search to its address as it settles. */
+const placeOf = (page: Page) => new URL(page.url()).pathname
 const openViews = (page: Page) =>
   page.getByTestId('sidebar-submenu-toggle').click()
 
@@ -64,7 +66,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
       await page.goto('/songs')
       if (collapsed) await page.getByTestId('sidebar-collapse-toggle').click()
       await openViews(page)
-      const here = page.url()
+      const here = placeOf(page)
       for (const view of VIEWS) {
         await rowOf(page, view).click({ button: 'right' })
         const opened = await openFromMenu(page)
@@ -74,7 +76,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
         await expect(opened.getByTestId('main-sidebar')).toHaveCount(0)
         await opened.close()
       }
-      expect(page.url()).toBe(here)
+      expect(placeOf(page)).toBe(here)
     })
   }
 
@@ -82,7 +84,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
     page,
   }) => {
     await page.goto('/songs')
-    const here = page.url()
+    const here = placeOf(page)
     await settingsOf(page).click({ button: 'right' })
     const opened = await openFromMenu(page)
     await expect(opened).toHaveURL(/\/settings\/[a-z-]+/)
@@ -90,7 +92,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
       opened.locator('a[href*="/settings/sidebar"]').first(),
     ).toBeVisible()
     await expect(opened.getByTestId('main-sidebar')).toHaveCount(0)
-    expect(page.url()).toBe(here)
+    expect(placeOf(page)).toBe(here)
   })
 
   test('always opens the ones chosen in a new window, until that is turned off', async ({
@@ -99,7 +101,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
   }) => {
     await page.goto('/songs')
     await openViews(page)
-    const here = page.url()
+    const here = placeOf(page)
     for (const [row, id] of [
       [rowOf(page, 'rooms'), 'mixing-rooms'],
       [settingsOf(page), 'settings'],
@@ -119,7 +121,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
       await expect(menuOf(page)).toHaveCount(0)
       const opened = await windowFrom(page, () => row.click())
       await opened.close()
-      expect(page.url()).toBe(here)
+      expect(placeOf(page)).toBe(here)
 
       await row.click({ button: 'right' })
       await expect(always).toHaveAttribute('aria-checked', 'true')
@@ -153,7 +155,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
     await fakeDesktopShell(page)
     await page.goto('/songs')
     await openViews(page)
-    const here = page.url()
+    const here = placeOf(page)
     for (const view of VIEWS) {
       await rowOf(page, view).click({ button: 'right' })
       await page.getByTestId('sidebar-menu-open-in-window').click()
@@ -166,6 +168,8 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
           const { pathname, search } = new URL(url)
           return `${label} ${pathname}${search}`
         })
+        // The projector's own window opens too.
+        .filter((opened) => opened.startsWith('page-'))
     await expect
       .poll(created)
       .toEqual(
@@ -174,7 +178,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
             `page-mixing-${view} /mixing?${view === 'mixer' ? '' : `view=${view}&`}standalone=true`,
         ),
       )
-    expect(page.url()).toBe(here)
+    expect(placeOf(page)).toBe(here)
   })
 
   test.describe('on a phone', () => {
@@ -187,7 +191,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
       await page.goto('/songs')
       await page.getByTestId('phone-menu-button').tap()
       await openViews(page)
-      const here = page.url()
+      const here = placeOf(page)
       for (const row of [rowOf(page, 'rooms'), settingsOf(page)]) {
         await row.scrollIntoViewIfNeeded()
         const box = (await row.boundingBox())!
@@ -205,7 +209,7 @@ test.describe('Right-click menu of the sidebar’s subpages', () => {
         ).toHaveCount(0)
         await row.dispatchEvent('pointerup', touch)
         await row.dispatchEvent('click')
-        expect(page.url()).toBe(here)
+        expect(placeOf(page)).toBe(here)
         await page.keyboard.press('Escape')
         await expect(menuOf(page)).toHaveCount(0)
       }
