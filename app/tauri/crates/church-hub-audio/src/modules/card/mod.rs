@@ -40,7 +40,7 @@ struct WatchArgs {
 
 impl Card {
     fn watch(&mut self, a: WatchArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
-        let runs = |w: &Watch| ctx.engine.runs_guest(&w.device, w.node);
+        let runs = |w: &Watch| ctx.engine.runs(&w.device, w.node);
         if !self
             .watch
             .as_ref()
@@ -77,7 +77,7 @@ impl Card {
     fn stop(&mut self, ctx: &mut Ctx) {
         if let Some(Watch { device, node, .. }) = self.watch.take() {
             // The stream may be another by now: this one was closed for someone else, or lost.
-            if ctx.engine.runs_guest(&device, node) {
+            if ctx.engine.runs(&device, node) {
                 let _ = ctx.engine.remove_node(&device, node);
             }
         }

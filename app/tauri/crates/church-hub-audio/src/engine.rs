@@ -3,28 +3,64 @@
 //! so nothing runs while no module needs the device. A stream whose device went away or changed under it is
 //! dropped on the next `check`, and its modules are told.
 
-use audio_io::{open_stream, Graph, GraphHandle, Node, NodeId, Stream, StreamOptions};
+use audio_io::{open_stream, Graph, GraphHandle, Node, NodeId, Stream, StreamInfo, StreamOptions};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::Ordering;
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::time::Duration;
+
+/// How long a module that needs a device now waits for the thread that is opening it.
+const OPENING_WAIT: Duration = Duration::from_secs(5);
 
 struct Open {
     stream: Stream,
     graph: GraphHandle,
     nodes: BTreeSet<NodeId>,
-    /// The node of `add_guest`, when it runs here.
-    guest: Option<NodeId>,
+    /// Those of `add_guest` among them.
+    guests: BTreeSet<NodeId>,
+    /// The thread `poll_node` opened it on ends with it: what a host makes there (WASAPI's COM) needs its thread.
+    _opener: Option<Sender<()>>,
 }
 
 impl Open {
-    fn only_guest(&self) -> bool {
-        self.guest.is_some() && self.nodes.len() == 1
+    fn new(device: &str, options: &StreamOptions) -> Result<Self, String> {
+        let (mut graph, handle) = Graph::new();
+        let stream = open_stream(device, options, Box::new(move |block| graph.process(block)))?;
+        crate::log!(
+            Info,
+            "opened {} ({}, {} Hz, {} in / {} out, {} frames)",
+            stream.info.device_name,
+            stream.info.host,
+            stream.info.sample_rate,
+            stream.info.input_channels,
+            stream.info.output_channels,
+            stream.info.buffer_frames
+        );
+        Ok(Self {
+            stream,
+            graph: handle,
+            nodes: BTreeSet::new(),
+            guests: BTreeSet::new(),
+            _opener: None,
+        })
     }
+
+    fn only_guests(&self) -> bool {
+        self.nodes.len() == self.guests.len()
+    }
+}
+
+/// A device a thread of its own is opening, and whether for a guest.
+struct Opening {
+    guest: bool,
+    opened: Receiver<Result<Open, String>>,
 }
 
 #[derive(Default)]
 pub struct Engine {
     streams: BTreeMap<String, Open>,
+    opening: BTreeMap<String, Opening>,
 }
 
 // The modules' API: record.* (CH-292), fx.* (CH-295), listen.*/monitor.* (CH-293) and measure.* (CH-294) call it.
@@ -38,31 +74,125 @@ impl Engine {
         options: &StreamOptions,
         node: Box<dyn Node>,
     ) -> Result<NodeId, String> {
-        if self.streams.get(device).is_some_and(Open::only_guest) {
+        self.wait_for_opening(device)?;
+        if self.streams.get(device).is_some_and(Open::only_guests) {
             self.close(device);
         }
         self.run_node(device, options, node)
     }
 
-    /// Runs `node` on `device`'s stream for as long as nobody else needs that stream otherwise: a stream only the
-    /// guest uses is closed for the next `add_node`, which opens it as it wants it (`runs_guest` says
-    /// whether the guest still does). One guest a stream.
+    /// Runs `node` on `device`'s stream for as long as nobody else needs that stream otherwise: a stream only
+    /// guests use is closed for the next `add_node`, which opens it as it wants it (`runs` says whether the guest
+    /// still does).
     pub fn add_guest(
         &mut self,
         device: &str,
         options: &StreamOptions,
         node: Box<dyn Node>,
     ) -> Result<NodeId, String> {
+        self.wait_for_opening(device)?;
         let id = self.run_node(device, options, node)?;
-        self.streams.get_mut(device).expect("runs the node").guest = Some(id);
+        self.guest(device, id);
         Ok(id)
     }
 
-    /// Whether the guest `id` still runs: a stream opened again counts its nodes from 1 again.
-    pub fn runs_guest(&self, device: &str, id: NodeId) -> bool {
+    /// Runs the node `make` builds for `device`'s stream, without ever waiting for the device: a thread of its own
+    /// opens it, and until it has, the answer is None: ask again. A `guest` gives way as `add_guest`'s does.
+    pub fn poll_node(
+        &mut self,
+        device: &str,
+        options: &StreamOptions,
+        guest: bool,
+        make: impl FnOnce(&StreamInfo) -> Box<dyn Node>,
+    ) -> Option<Result<NodeId, String>> {
+        if let Some(opening) = self.opening.get(device) {
+            // One opened for a user is theirs to begin: with only a guest on it, they would close it again.
+            if guest && !opening.guest {
+                return None;
+            }
+            let opened = match opening.opened.try_recv() {
+                Err(TryRecvError::Empty) => return None,
+                Err(TryRecvError::Disconnected) => Err("It broke off while it opened".into()),
+                Ok(opened) => opened,
+            };
+            let as_wanted = guest || !opening.guest;
+            self.opening.remove(device);
+            match opened {
+                Err(e) => return Some(Err(e)),
+                Ok(open) if as_wanted => {
+                    self.streams.insert(device.into(), open);
+                }
+                Ok(_) => {}
+            }
+        } else if !guest && self.streams.get(device).is_some_and(Open::only_guests) {
+            self.close(device);
+        }
+        let Some(open) = self.streams.get(device) else {
+            self.open_apart(device, options, guest);
+            return None;
+        };
+        let node = make(&open.stream.info);
+        let added = self.run_node(device, options, node);
+        if let (true, Ok(id)) = (guest, &added) {
+            self.guest(device, *id);
+        }
+        Some(added)
+    }
+
+    /// The user, or the guest, who had `device` opened wants it no more: once open, its stream closes again.
+    pub fn forget_opening(&mut self, device: &str, guest: bool) {
+        if self.opening.get(device).is_some_and(|o| o.guest == guest) {
+            self.opening.remove(device);
+        }
+    }
+
+    /// Whether the node still runs: a guest's goes with the stream it gave up.
+    pub fn runs(&self, device: &str, id: NodeId) -> bool {
         self.streams
             .get(device)
-            .is_some_and(|open| open.guest == Some(id))
+            .is_some_and(|open| open.nodes.contains(&id))
+    }
+
+    fn open_apart(&mut self, device: &str, options: &StreamOptions, guest: bool) {
+        let (send, opened) = mpsc::channel();
+        let (name, options) = (device.to_string(), options.clone());
+        let spawned = std::thread::Builder::new()
+            .name("open device".into())
+            .spawn(move || {
+                let (opener, closed) = mpsc::channel::<()>();
+                let open = Open::new(&name, &options).map(|open| Open {
+                    _opener: Some(opener),
+                    ..open
+                });
+                if send.send(open).is_ok() {
+                    let _ = closed.recv();
+                }
+            });
+        if let Err(e) = spawned {
+            crate::log!(Error, "no thread to open {device}: {e}");
+        }
+        self.opening
+            .insert(device.into(), Opening { guest, opened });
+    }
+
+    /// Two at once would be in each other's way: takes over what the thread that opens `device` brings. A guest's
+    /// stream closes here, as it would running.
+    fn wait_for_opening(&mut self, device: &str) -> Result<(), String> {
+        let Some(opening) = self.opening.get(device) else {
+            return Ok(());
+        };
+        match opening.opened.recv_timeout(OPENING_WAIT) {
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                return Err(format!("{device} is taking long to open: it may have hung"));
+            }
+            Ok(Ok(open)) if !opening.guest => {
+                self.streams.insert(device.into(), open);
+            }
+            // It couldn't open: the caller tries, and hears why.
+            _ => {}
+        }
+        self.opening.remove(device);
+        Ok(())
     }
 
     fn run_node(
@@ -72,27 +202,8 @@ impl Engine {
         node: Box<dyn Node>,
     ) -> Result<NodeId, String> {
         if !self.streams.contains_key(device) {
-            let (mut graph, handle) = Graph::new();
-            let stream = open_stream(device, options, Box::new(move |block| graph.process(block)))?;
-            crate::log!(
-                Info,
-                "opened {} ({}, {} Hz, {} in / {} out, {} frames)",
-                stream.info.device_name,
-                stream.info.host,
-                stream.info.sample_rate,
-                stream.info.input_channels,
-                stream.info.output_channels,
-                stream.info.buffer_frames
-            );
-            self.streams.insert(
-                device.into(),
-                Open {
-                    stream,
-                    graph: handle,
-                    nodes: BTreeSet::new(),
-                    guest: None,
-                },
-            );
+            self.streams
+                .insert(device.into(), Open::new(device, options)?);
         }
         let open = self.streams.get_mut(device).expect("opened above");
         let id = open.graph.add(node);
@@ -108,6 +219,11 @@ impl Engine {
         Ok(id)
     }
 
+    fn guest(&mut self, device: &str, id: NodeId) {
+        let open = self.streams.get_mut(device).expect("runs the node");
+        open.guests.insert(id);
+    }
+
     /// Stops running a node; the device's stream closes with its last node.
     pub fn remove_node(&mut self, device: &str, id: NodeId) -> Result<(), String> {
         let open = self
@@ -117,7 +233,7 @@ impl Engine {
         if !open.nodes.remove(&id) {
             return Err(format!("No node {id} on {device}"));
         }
-        open.guest = open.guest.filter(|guest| *guest != id);
+        open.guests.remove(&id);
         open.graph.remove(id)?;
         if open.nodes.is_empty() {
             self.close(device);
@@ -125,16 +241,16 @@ impl Engine {
         Ok(())
     }
 
-    /// The stream a new node would run on; None while a guest is all it has, as it closes for that node.
+    /// The stream a new node would run on; None while guests are all it has, as it closes for that node.
     pub fn stream(&self, device: &str) -> Option<&Stream> {
         self.streams
             .get(device)
-            .filter(|open| !open.only_guest())
+            .filter(|open| !open.only_guests())
             .map(|open| &open.stream)
     }
 
     pub fn is_idle(&self) -> bool {
-        self.streams.is_empty()
+        self.streams.is_empty() && self.opening.is_empty()
     }
 
     /// Every open stream: what it runs at, its latency and its counters.
@@ -235,14 +351,14 @@ mod tests {
         assert!(engine.stream("null").is_none());
 
         let other = engine.add_node("null", &options(128), node()).unwrap();
-        assert!(!engine.runs_guest("null", guest));
+        assert!(!engine.runs("null", guest));
         assert_eq!(engine.stream("null").unwrap().info.buffer_frames, 128);
         assert_eq!(engine.status()["streams"][0]["nodes"], 1);
 
         let guest = engine.add_guest("null", &options(1_024), node()).unwrap();
         assert_eq!(engine.stream("null").unwrap().info.buffer_frames, 128);
         engine.remove_node("null", other).unwrap();
-        assert!(engine.runs_guest("null", guest));
+        assert!(engine.runs("null", guest));
         engine.remove_node("null", guest).unwrap();
         assert!(engine.is_idle());
     }

@@ -2,18 +2,33 @@
 //! - `devices.list {refresh?}`: every device, the null one last (`refresh` reads the hosts again, after a device
 //!   was plugged in).
 //! - `devices.streams`: the open streams, with what they run at, their latency and counters.
+//! - `devices.watchLevels {deviceIds}`: these cards' inputs, and no others from now on (none: it ends), as an event
+//!   every 100 ms: `devices.levels {levels: {<id>: [peak dBFS per input]}, failed: {<id>: why}}`.
+
+mod levels;
+mod peaks;
 
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
+use levels::Levels;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-pub struct Devices;
+#[derive(Default)]
+pub struct Devices {
+    levels: Levels,
+}
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 struct ListArgs {
     refresh: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WatchLevelsArgs {
+    device_ids: Vec<String>,
 }
 
 impl Module for Devices {
@@ -28,7 +43,22 @@ impl Module for Devices {
                 Ok(json!({ "devices": audio_io::list_devices(refresh) }))
             }
             "streams" => Ok(ctx.engine.status()),
+            "watchLevels" => {
+                let WatchLevelsArgs { device_ids } = args(raw)?;
+                self.levels
+                    .watch(device_ids, ctx)
+                    .map_err(Failure::failed)?;
+                Ok(json!({}))
+            }
             _ => Err(Failure::unknown_action(&format!("devices.{action}"))),
         }
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx) {
+        self.levels.poll(ctx);
+    }
+
+    fn busy(&self) -> bool {
+        self.levels.any()
     }
 }
