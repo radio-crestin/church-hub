@@ -111,8 +111,8 @@ async function openApp(
   await routeHubReleases(
     page,
     released &&
-      ['v9.1.0', `v${bundledVersion}`].map((tag) => ({
-        tag,
+      ['9.1.0', ...Object.keys(writtenNotes)].map((version) => ({
+        tag: `v${version}`,
         notes: renderWrittenNotes(released).join('\n'),
         prerelease: true,
       })),
