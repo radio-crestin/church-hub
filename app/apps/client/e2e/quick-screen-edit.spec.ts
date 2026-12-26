@@ -7,6 +7,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
 import { signedInUser } from './helpers/signed-in-user'
 
 /**
@@ -291,6 +292,32 @@ test.describe('Editing a screen from the preview', () => {
       screen.templateId,
     )
     expect(await live(request)).toMatchObject({ isHidden: false, slide: 1 })
+  })
+
+  test('on a phone the question shows its buttons whole, in Romanian too', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await setAppLanguage(page, 'ro')
+    await page.goto('/present')
+    await openQuickEdit(page, screen.id)
+    await clockSwitch(page).click()
+    await page.getByTestId('screen-editor-close').click()
+    const question = page.getByTestId('quick-screen-edit-discard')
+    await expect(question).toBeVisible()
+    for (const name of ['Continuă editarea', 'Renunță la modificări']) {
+      const cutBy = await question
+        .getByRole('button', { name })
+        .evaluate((button) => button.scrollHeight - button.clientHeight)
+      expect(cutBy, name).toBe(0)
+    }
+    expect(
+      await question.evaluate((dialog) => dialog.scrollWidth <= innerWidth),
+    ).toBe(true)
+    await question
+      .getByRole('button', { name: 'Renunță la modificări' })
+      .click()
+    await expect(modal(page)).toHaveCount(0)
   })
 
   test('Escape right after a change asks too, however busy the page is', async ({
