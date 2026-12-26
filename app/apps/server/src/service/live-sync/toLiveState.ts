@@ -81,7 +81,7 @@ function portableContent(
   return {
     ...content,
     data,
-    // Its item is a row of this device.
+    // Its item is a row of this device: found again by its step (fromLiveState).
     ...(content.countdown && {
       countdown: { ...content.countdown, itemId: null },
     }),

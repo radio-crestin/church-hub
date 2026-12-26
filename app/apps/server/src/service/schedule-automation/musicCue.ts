@@ -16,9 +16,21 @@ const logger = createLogger('schedule-automation')
 /** The music last started by a presentation, so going back and forth over it does not start it again. */
 let playing: string | null = null
 
+/** The music its countdown ended at zero: the rest of the run goes without it. */
+let ended: string | null = null
+
 /** A run starting over: its music starts again when it is reached. */
 export function forgetPresentationMusic(): void {
   playing = null
+}
+
+export function endPresentationMusic(): void {
+  ended = playing
+}
+
+/** The run is over: who presents a step by hand hears its music again. */
+export function allowPresentationMusic(): void {
+  ended = null
 }
 
 /** An item with no step of its own: the music before it starts with the next. */
@@ -59,6 +71,7 @@ export async function cueMusicForStep(
   if (music.length === 0) return
 
   const key = music.map((m) => m.id).join(',')
+  if (key === ended) return
   if (playing === key && getPlayerState().isPlaying) return
   playing = key
   logger.info(

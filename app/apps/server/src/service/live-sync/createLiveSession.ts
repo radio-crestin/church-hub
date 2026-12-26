@@ -7,6 +7,7 @@ import {
 } from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
+import { inOwnClock, withOwnClock } from './inOwnClock'
 import { isLiveState } from './isLiveState'
 import { liveHeaders } from './liveRequest'
 import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
@@ -45,6 +46,11 @@ type KnownState = Pick<LiveChange, 'seq' | 'id' | 'state'>
  * gives way to what the backend has.
  */
 const MESH_ECHO_MS = 2000
+
+const keptInOwnClock = (snapshot: LiveSnapshot): LiveSnapshot => ({
+  ...snapshot,
+  state: snapshot.state && inOwnClock(snapshot.state, snapshot),
+})
 
 /**
  * This device's part in its church's live state (the backend's /live): it
@@ -250,7 +256,12 @@ export function createLiveSession(
     markOwnLive(id)
     publisher.publish(id, state)
     if (options.isPc || !lease) {
-      options.mesh?.broadcast({ type: 'live', id, state, prevSeq })
+      options.mesh?.broadcast({
+        type: 'live',
+        id,
+        state: withOwnClock(state),
+        prevSeq,
+      })
     }
   }
 
@@ -260,7 +271,7 @@ export function createLiveSession(
     if (!shouldShowMeshLive(message, from, { isPc: options.isPc, lease }))
       return
     publisher.dropPending()
-    show(message)
+    show({ id: message.id, state: inOwnClock(message.state) })
     awaitEcho(message)
   }
 
@@ -272,9 +283,10 @@ export function createLiveSession(
     {
       onHello: (snapshot) => {
         meshStream?.onHello(snapshot)
-        onHello(snapshot)
+        onHello(keptInOwnClock(snapshot))
       },
-      onChange,
+      onChange: (change) =>
+        onChange({ ...change, state: inOwnClock(change.state) }),
       onLease: (next) => {
         lease = next
         if (!options.isPc && next) options.onPcLive(next)
@@ -288,7 +300,11 @@ export function createLiveSession(
     abort.signal,
   )
   const held = options.isPc
-    ? holdLiveLease(target, onLeaseTaken, abort.signal)
+    ? holdLiveLease(
+        target,
+        (snapshot) => onLeaseTaken(keptInOwnClock(snapshot)),
+        abort.signal,
+      )
     : null
   const stopMesh = [
     options.mesh?.onMessage(onMeshMessage),

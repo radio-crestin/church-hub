@@ -6,7 +6,7 @@ const SAME_SERVICE_MS = 12 * 60 * 60 * 1000
 let last: ShownCountdown | null = null
 
 /** Remembers the countdown on the screens, as each change to them is sent. */
-export function rememberCountdown(countdown: ShownCountdown): void {
+export function rememberCountdown(countdown: ShownCountdown | null): void {
   last = countdown
 }
 

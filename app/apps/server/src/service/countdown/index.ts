@@ -1,4 +1,5 @@
 export { applyCountdownSetting } from './applyCountdownSetting'
+export { applyItemEdit } from './applyItemEdit'
 export { changeCountdown } from './changeCountdown'
 export { COUNTDOWN_SETTING } from './countdownSetting'
 export { followCountdown } from './followCountdown'

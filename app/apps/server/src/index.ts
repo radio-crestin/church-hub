@@ -86,6 +86,7 @@ import {
 import { wireMusicPlayer } from './service/music-player/wireMusicPlayer'
 import { startNotificationCleanup } from './service/notifications'
 import {
+  getPresentationState,
   setOnScheduleStepPresentedCallback,
   setScheduleBackgroundResolver,
   setScheduleCountdownResolver,
@@ -101,6 +102,7 @@ import {
 import {
   cueMusicForStep,
   followStartDays,
+  noteScreensBeforeStart,
   startAppStartSchedule,
   stepBackground,
   stepCountdown,
@@ -438,8 +440,10 @@ async function runFtsRebuild(): Promise<void> {
  * throw here is attributed to the `finalizing` phase.
  */
 async function runFinalizeBoot(): Promise<void> {
-  // Clear the displayed slide on startup to ensure a clean state
+  // Clear the displayed slide on startup to ensure a clean state; whether one
+  // was up is noted first: nothing starts by itself in its place
   let t = performance.now()
+  noteScreensBeforeStart(getPresentationState())
   stopPresentation()
   logTiming('clear_presentation', t)
 

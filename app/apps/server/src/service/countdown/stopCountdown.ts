@@ -1,10 +1,10 @@
 import { saveCountdown } from './saveCountdown'
 import { shownCountdown } from './shownCountdown'
-import { broadcastPresentationState } from '../../websocket'
 import {
   clearTemporaryContent,
   getPresentationState,
 } from '../presentation/presentation-state'
+import { putOnScreens } from '../presentation/putOnScreens'
 import type { PresentationState } from '../presentation/types'
 import { stopScheduleAutomation } from '../schedule-automation'
 
@@ -24,6 +24,6 @@ export function stopCountdown(): PresentationState {
   if (ended && config.atZero !== 'stay') return getPresentationState()
   stopScheduleAutomation('its countdown was stopped', { clear: false })
   const state = clearTemporaryContent()
-  broadcastPresentationState(state)
+  putOnScreens(state)
   return state
 }

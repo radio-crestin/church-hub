@@ -4,7 +4,7 @@ import { shownCountdown } from './shownCountdown'
 import type { CountdownConfig, CountdownGoal, ShownCountdown } from './types'
 import type { PresentationState } from '../presentation/types'
 
-function sameGoal(a: CountdownGoal, b: CountdownGoal): boolean {
+export function sameGoal(a: CountdownGoal, b: CountdownGoal): boolean {
   if (a.until === 'time') return b.until === 'time' && a.time === b.time
   return b.until === 'minutes' && a.minutes === b.minutes
 }

@@ -3,14 +3,15 @@ import { saveCountdown } from './saveCountdown'
 import { shownCountdown } from './shownCountdown'
 import type { ShownCountdown } from './types'
 import { createLogger } from '../../utils/logger'
-import { broadcastPresentationState } from '../../websocket'
 import { executeCommand, getPlayerState } from '../music-player'
 import {
   clearTemporaryContent,
   updatePresentationState,
 } from '../presentation/presentation-state'
+import { putOnScreens } from '../presentation/putOnScreens'
 import type { TemporaryContent } from '../presentation/types'
 import {
+  endPresentationMusic,
   getScheduleAutomationState,
   presentStepAt,
   stopScheduleAutomation,
@@ -35,7 +36,7 @@ function stepOf({ data }: TemporaryContent): {
 }
 
 function showMessage(content: TemporaryContent, countdown: ShownCountdown) {
-  broadcastPresentationState(
+  putOnScreens(
     updatePresentationState({
       temporaryContent: {
         type: 'announcement',
@@ -58,7 +59,17 @@ async function goOn(content: TemporaryContent) {
   const next =
     scheduleId !== undefined &&
     (await presentStepAt(scheduleId, scheduleItemIndex + 1))
-  if (!next) broadcastPresentationState(clearTemporaryContent())
+  if (!next) putOnScreens(clearTemporaryContent())
+}
+
+function fadeMusicOut() {
+  // Going round again, the presentation does not start it once more.
+  if (getScheduleAutomationState().running) endPresentationMusic()
+  if (!getPlayerState().isPlaying) return
+  // Not awaited: the screens don't wait for the audio server.
+  executeCommand({ type: 'stop' }).catch((error) => {
+    logger.warning(`Could not fade the music out: ${error}`)
+  })
 }
 
 /**
@@ -74,12 +85,7 @@ export async function reachZero(): Promise<void> {
   const ended: ShownCountdown = { ...shown.countdown, ended: 'zero' }
   logger.info(`Countdown at zero: ${config.atZero}`)
 
-  if (config.fadeMusic && getPlayerState().isPlaying) {
-    // Not awaited: the screens don't wait for the audio server.
-    executeCommand({ type: 'stop' }).catch((error) => {
-      logger.warning(`Could not fade the music out: ${error}`)
-    })
-  }
+  if (config.fadeMusic) fadeMusicOut()
   switch (config.atZero) {
     case 'message':
       endRun()
@@ -87,7 +93,7 @@ export async function reachZero(): Promise<void> {
       return
     case 'clear':
       endRun()
-      broadcastPresentationState(clearTemporaryContent())
+      putOnScreens(clearTemporaryContent())
       return
     case 'stay':
       if (config.display === 'slide') endRun()

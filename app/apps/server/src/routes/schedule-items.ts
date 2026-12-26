@@ -1,7 +1,6 @@
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
-import { changeCountdown } from '../service/countdown'
-import { shownCountdown } from '../service/countdown/shownCountdown'
+import { applyItemEdit } from '../service/countdown'
 import type { CountdownConfig } from '../service/countdown/types'
 import { presentStepAt, repickSchedule } from '../service/schedule-automation'
 import { refreshPresentedDeck } from '../service/schedule-automation/refreshPresentedDeck'
@@ -73,9 +72,7 @@ export async function handleScheduleItemRoutes(
     if (item?.itemType === 'slides') {
       await refreshPresentedDeck(Number(config[1]), item.id)
     } else if (item?.itemType === 'countdown') {
-      if (shownCountdown()?.countdown.itemId === item.id) {
-        changeCountdown({ config: item.itemConfig as CountdownConfig })
-      }
+      applyItemEdit(item.id, item.itemConfig as CountdownConfig)
     } else {
       repickSchedule(Number(config[1]))
     }

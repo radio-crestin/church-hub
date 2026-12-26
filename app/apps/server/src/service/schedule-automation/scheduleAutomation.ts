@@ -7,7 +7,11 @@ import {
   startItemMidi,
   withPlayedMidi,
 } from './itemMidiPlayback'
-import { forgetPresentationMusic, playMusicOnly } from './musicCue'
+import {
+  allowPresentationMusic,
+  forgetPresentationMusic,
+  playMusicOnly,
+} from './musicCue'
 import { midiStepTimes, nextMidiStep } from './nextMidiStep'
 import { presentScheduleStep } from './presentScheduleStep'
 import { repickSchedule } from './repickSchedule'
@@ -19,7 +23,9 @@ import {
   broadcastScheduleAutomation,
 } from '../../websocket'
 import { dropCountdown } from '../countdown/dropCountdown'
+import { goalMoment } from '../countdown/goalMoment'
 import { countsOverSlides, shownCountdown } from '../countdown/shownCountdown'
+import type { CountdownConfig } from '../countdown/types'
 import { executeCommand, isPlayerAvailable } from '../music-player'
 import {
   clearTemporaryContent,
@@ -80,6 +86,7 @@ export function stopScheduleAutomation(
   stopTimer()
   if (!state.running) return state
   logger.info(`Presentation ${state.scheduleId} stopped: ${reason}`)
+  allowPresentationMusic()
   // An operator taking over leaves the music playing too.
   endItemMidi({ stop: clear }).catch((error) => {
     logger.warning(`Could not stop the MIDI audio: ${error}`)
@@ -135,6 +142,24 @@ async function presentStep(
 /** A countdown's own slide stays up until it has done what it does at zero. */
 function countdownHolds(step: ScheduleStep | undefined): boolean {
   return step?.type === 'countdown' && !shownCountdown()?.countdown.ended
+}
+
+/**
+ * The next step to show from `stepIndex`: a countdown that only makes way for
+ * the next slide has nothing to show once its time of day has passed.
+ */
+function nextToShow(steps: ScheduleStep[], stepIndex: number): number {
+  const next = steps.findIndex((step, index) => {
+    if (index < stepIndex) return false
+    const config = step.item.itemConfig as CountdownConfig | null
+    return !(
+      step.type === 'countdown' &&
+      config?.until === 'time' &&
+      config.atZero === 'continue' &&
+      goalMoment(config) <= Date.now()
+    )
+  })
+  return next === -1 ? steps.length : next
 }
 
 /** Where a run at its end goes on: the slides under a countdown still counting. */
@@ -281,7 +306,7 @@ async function tick() {
       return
     }
 
-    let stepIndex = midiNext ?? run.stepIndex + 1
+    let stepIndex = midiNext ?? nextToShow(steps, run.stepIndex + 1)
     if (stepIndex >= steps.length) {
       const counting = countsOverSlides()
       if (!schedule.automation.loop && !counting) {
@@ -293,7 +318,9 @@ async function tick() {
       steps = buildScheduleSteps(schedule.items)
       stepIndex = counting
         ? firstStepUnderCountdown(flattenScheduleItems(schedule.items), steps)
-        : 0
+        : nextToShow(steps, 0)
+      // Nothing but countdowns to a time that passed.
+      if (stepIndex >= steps.length) stepIndex = 0
     }
     const step = steps[stepIndex] as ScheduleStep
 
