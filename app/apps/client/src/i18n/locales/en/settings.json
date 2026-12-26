@@ -1,14 +1,14 @@
 {
   "title": "Settings",
   "nav": {
+    "back": "Back",
     "groups": {
       "general": "General",
       "account": "Account",
       "content": "Content",
       "presentation": "Presentation",
       "controls": "Controls",
-      "advanced": "Advanced",
-      "sound": "Sound"
+      "advanced": "Advanced"
     },
     "items": {
       "profile": "Profile",
@@ -21,22 +21,7 @@
       "backup": "Backup",
       "updates": "Updates",
       "logs": "Logs",
-      "shortcuts": "Shortcuts",
-      "privacy": "Privacy",
-      "webhooks": "Webhooks",
-      "mixing": "Mixing"
-    },
-    "searchWords": {
-      "mixing": "mixing"
-    },
-    "subpages": {
-      "label": "{{page}} settings",
-      "show": "Show the pages in {{page}}",
-      "hide": "Hide the pages in {{page}}"
-    },
-    "search": {
-      "placeholder": "Search settings…",
-      "noResults": "No settings match “{{query}}”."
+      "shortcuts": "Shortcuts"
     }
   },
   "sections": {
@@ -44,25 +29,25 @@
       "title": "Appearance"
     },
     "bible": {
-      "title": "Bible translations",
-      "description": "Choose up to 3 translations to show. Drag to reorder.",
-      "addTranslation": "Add translation",
+      "title": "Bible Translations",
+      "description": "Select up to 3 translations to display. Drag to reorder.",
+      "addTranslation": "Add Translation",
       "primary": "Primary",
       "secondary": "Secondary",
-      "tertiary": "Third",
+      "tertiary": "Tertiary",
       "noTranslations": "No translations selected",
-      "noTranslationsDescription": "Add a Bible translation to get started.",
-      "maxReached": "Up to 3 translations",
+      "noTranslationsDescription": "Add a Bible translation to get started",
+      "maxReached": "Maximum 3 translations",
       "translationsSelected": "translations selected",
       "modals": {
         "add": {
-          "title": "Add translation",
-          "selectLabel": "Choose a translation",
+          "title": "Add Translation",
+          "selectLabel": "Select a translation",
           "submit": "Add"
         },
         "delete": {
-          "title": "Delete translation",
-          "message": "Delete “{{name}}”? All its verses will be permanently deleted.",
+          "title": "Delete Translation",
+          "message": "Are you sure you want to delete \"{{name}}\"? All verses will be permanently removed.",
           "confirm": "Delete"
         }
       },
@@ -71,325 +56,305 @@
         "removed": "Translation removed",
         "added": "Translation added",
         "deleted": "Translation deleted",
-        "error": "Couldn’t save the change. Try again."
-      },
-      "primaryVersion": "Primary translation",
-      "selectPrimary": "Choose the primary translation…",
-      "primaryDescription": "This is the main Bible translation shown in the app.",
-      "secondaryVersion": "Second translation",
-      "selectSecondary": "None",
-      "secondaryDescription": "Appears on screen alongside the primary translation."
+        "error": "An error occurred"
+      }
     },
     "application": {
-      "title": "App settings",
-      "description": "Change your Church Hub settings here."
+      "title": "Application Settings",
+      "description": "Configure your Church Hub preferences here"
     },
     "language": {
       "title": "Language",
-      "description": "Choose the app’s language.",
+      "description": "Select your preferred language",
       "options": {
-        "system": "System default",
+        "system": "System Default",
         "english": "English",
         "romanian": "Romanian"
       }
     },
     "theme": {
       "title": "Theme",
-      "description": "Choose the app’s color theme.",
+      "description": "Choose your preferred color theme",
       "options": {
-        "system": "System default",
+        "system": "System Default",
         "light": "Light",
         "dark": "Dark"
       }
     },
     "aiSearch": {
-      "title": "AI song search",
-      "description": "AI helps find songs by topic or by the meaning of your search.",
+      "title": "Songs AI Search",
+      "description": "Configure AI-powered semantic search for songs. Uses AI to understand search intent and find relevant songs by topic.",
       "enable": {
-        "label": "Enable AI search",
-        "description": "Adds an AI button to the song search bar."
+        "label": "Enable AI Search",
+        "description": "Add an AI search button to the songs search bar"
       },
       "analyzeResults": {
-        "label": "Rank results with AI",
-        "description": "AI puts the closest matches first. This can take longer."
+        "label": "Analyze Results with AI",
+        "description": "Use AI to score and rank results by relevance (slower but more accurate)"
       },
       "provider": {
-        "label": "AI provider",
-        "description": "Choose your AI provider."
+        "label": "AI Provider",
+        "description": "Select your AI service provider"
       },
       "model": {
         "label": "Model",
-        "description": "This model generates search terms."
+        "description": "AI model to use for generating search terms"
       },
       "apiKey": {
-        "label": "API key",
-        "description": "Enter the API key for your provider.",
+        "label": "API Key",
+        "description": "Your API key for the selected provider",
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Custom server address",
-        "description": "Use this for your own server or another OpenAI-compatible service.",
+        "label": "Custom Base URL",
+        "description": "For self-hosted or custom OpenAI-compatible endpoints",
         "placeholder": "https://api.example.com/v1"
       },
-      "save": "Save",
-      "saving": "Saving…",
-      "status": {
-        "on": "AI search on",
-        "off": "AI search off"
-      }
+      "save": "Save Settings",
+      "saving": "Saving..."
     },
     "bibleAiSearch": {
-      "title": "AI Bible search",
-      "description": "AI helps find Bible verses by topic or by the meaning of your search.",
+      "title": "Bible AI Search",
+      "description": "Configure AI-powered semantic search for Bible verses. Uses AI to understand search intent and find relevant verses by topic.",
       "enable": {
-        "label": "Enable AI search",
-        "description": "Adds an AI button to the Bible search bar."
+        "label": "Enable AI Search",
+        "description": "Add an AI search button to the Bible search bar"
       },
       "analyzeResults": {
-        "label": "Rank results with AI",
-        "description": "AI puts the closest matches first. This can take longer."
+        "label": "Analyze Results with AI",
+        "description": "Use AI to score and rank results by relevance (slower but more accurate)"
       },
       "provider": {
-        "label": "AI provider",
-        "description": "Choose your AI provider."
+        "label": "AI Provider",
+        "description": "Select your AI service provider"
       },
       "model": {
         "label": "Model",
-        "description": "This model generates search terms."
+        "description": "AI model to use for generating search terms"
       },
       "apiKey": {
-        "label": "API key",
-        "description": "Enter the API key for your provider.",
+        "label": "API Key",
+        "description": "Your API key for the selected provider",
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Custom server address",
-        "description": "Use this for your own server or another OpenAI-compatible service.",
+        "label": "Custom Base URL",
+        "description": "For self-hosted or custom OpenAI-compatible endpoints",
         "placeholder": "https://api.example.com/v1"
       },
-      "save": "Save",
-      "saving": "Saving…"
+      "save": "Save Settings",
+      "saving": "Saving..."
     },
     "midi": {
-      "title": "MIDI controller",
-      "description": "Use MIDI buttons for shortcuts and their lights to show which ones are active."
+      "title": "MIDI Controller",
+      "description": "Use hardware MIDI controllers for shortcuts with LED feedback"
     },
     "sidebarItem": {
-      "title": "{{itemName}} settings",
+      "title": "{{itemName}} Settings",
       "shortcuts": {
-        "switchTitle": "Open page",
-        "switchDescription": "Shortcut that opens this page.",
-        "focusSearchTitle": "Go to search",
-        "focusSearchDescription": "Opens the page and puts the cursor in the search box.",
-        "sameShortcutHint": "Use the same shortcut to open the page and go straight to search.",
-        "duplicateError": "Shortcut already in use",
-        "conflictGlobal": "Already used by “{{action}}” across the app",
-        "conflictScene": "Already used by scene “{{scene}}”",
-        "conflictSidebar": "Already used by “{{item}}”",
+        "title": "Keyboard Shortcuts",
+        "description": "Configure shortcuts to navigate to this page",
+        "switchTitle": "Switch to Page",
+        "switchDescription": "Shortcut to navigate to this page",
+        "focusSearchTitle": "Focus Search",
+        "focusSearchDescription": "Shortcut to navigate to this page and focus the search input",
+        "sameShortcutHint": "You can use the same shortcut for switching to the page and focusing search.",
+        "duplicateError": "Shortcut already exists",
+        "conflictGlobal": "Already used by global action \"{{action}}\"",
+        "conflictScene": "Already used by scene \"{{scene}}\"",
+        "conflictSidebar": "Already used by \"{{item}}\"",
         "page": {
           "title": "Only on this page",
-          "description": "These shortcuts only work on this page, so you can reuse the keys on other pages. MIDI buttons work throughout the app.",
+          "description": "These keys work only while this page is open, so the same key can do something else on another page. Keyboard only — MIDI buttons are global.",
           "default": {
             "showSlide": {
               "title": "Show the selected item",
-              "description": "Show the selected item on screen."
+              "description": "Put the selected item on screen"
             },
             "nextSlide": {
               "title": "Next",
-              "description": "Go to the next item on screen."
+              "description": "Go to the next item on screen"
             },
             "prevSlide": {
               "title": "Previous",
-              "description": "Go to the previous item on screen."
+              "description": "Go to the previous item on screen"
             }
           },
           "songs": {
             "showSlide": {
               "title": "Show the selected slide",
-              "description": "Show the selected slide from the open song on screen."
+              "description": "Put the selected slide of the open song on screen"
             },
             "nextSlide": {
               "title": "Next slide",
-              "description": "Go to the next slide of the song on screen."
+              "description": "Go to the next slide of the song on screen"
             },
             "prevSlide": {
               "title": "Previous slide",
-              "description": "Go to the previous slide of the song on screen."
+              "description": "Go to the previous slide of the song on screen"
             }
           },
           "bible": {
             "showSlide": {
               "title": "Show the selected verse",
-              "description": "Show the selected verse on screen."
+              "description": "Put the selected verse on screen"
             },
             "nextSlide": {
               "title": "Next verse",
-              "description": "Go to the next verse on screen."
+              "description": "Go to the next verse on screen"
             },
             "prevSlide": {
               "title": "Previous verse",
-              "description": "Go to the previous verse on screen."
+              "description": "Go to the previous verse on screen"
             }
           }
         }
       },
       "visibility": {
-        "label": "Visible in sidebar",
-        "description": "Show this item in the sidebar."
+        "label": "Visible in Sidebar",
+        "description": "Show this item in the sidebar navigation"
       },
       "customPage": {
-        "title": "Page settings",
-        "dangerZone": "Delete custom page",
-        "deleteDescription": "Permanently delete this custom page."
+        "title": "Page Settings",
+        "dangerZone": "Danger Zone",
+        "deleteDescription": "Permanently delete this custom page"
       },
       "nativeWindow": {
-        "title": "Separate window",
-        "enableLabel": "Allow separate window",
-        "enableDescription": "Click with the mouse wheel to open this page in a separate window.",
-        "autoOpenLabel": "Open on startup",
-        "autoOpenDescription": "Open this page in a separate window when the app starts.",
-        "forceLabel": "Always open separately",
-        "forceDescription": "Any click opens this page in a separate window instead of the main window."
+        "title": "Native Window",
+        "enableLabel": "Enable Native Window",
+        "enableDescription": "Allow this page to be opened in a separate native window (middle-click)",
+        "autoOpenLabel": "Auto-open on Startup",
+        "autoOpenDescription": "Automatically open this page in a native window when the app starts",
+        "forceLabel": "Always Open in Native Window",
+        "forceDescription": "Always open this page in a native window instead of the main window (any click)"
       },
       "iconColor": {
-        "title": "Icon color",
-        "description": "Choose a color for the sidebar icon.",
+        "title": "Icon Color",
+        "description": "Choose a color for the sidebar icon",
         "default": "Default",
         "custom": "Custom color"
       }
     },
     "shortcuts": {
-      "title": "Keyboard shortcuts",
-      "description": "Set up shortcuts that work anywhere in Church Hub.",
+      "title": "Keyboard Shortcuts",
+      "description": "Configure global keyboard shortcuts for quick actions. These shortcuts work from anywhere in the application.",
       "groups": {
-        "presentation": "Slide controls",
+        "presentation": "Presentation",
         "presentationDescription": "Control slides from anywhere in the app.",
         "livestream": "Livestream",
-        "livestreamDescription": "Start and stop the livestream with a key or MIDI button.",
-        "otherPages": "Other pages",
-        "otherPagesDescription": "Use a key or MIDI button to open another sidebar page or go to its search box.",
-        "pagesDescription": "Set shortcuts to open a page, go to its search box, or use actions while it’s open."
+        "livestreamDescription": "Start and stop the live stream with a key or MIDI button.",
+        "pages": "Pages",
+        "pagesDescription": "Switch to a page, focus its search, and keys that only work while that page is open."
       },
       "scope": {
         "app": "Church Hub only",
-        "system": "Any app",
-        "appHint": "Works while Church Hub is active. Click to make it work in any app.",
-        "systemHint": "Works in any app and reserves the key for Church Hub. Click to limit it to Church Hub.",
+        "system": "Any program",
+        "appHint": "Works only while Church Hub is the window you are using. Click to make it work from any program.",
+        "systemHint": "Works from any program, and other programs can't use this key. Click to make it work only in Church Hub.",
         "toggle": "Where {{shortcut}} works"
       },
       "actions": {
         "startLive": {
-          "label": "Start livestream",
-          "description": "Start the YouTube livestream when it’s ready."
+          "label": "Start Live Stream",
+          "description": "Start the YouTube live stream (only when ready)"
         },
         "stopLive": {
-          "label": "Stop livestream",
-          "description": "Stop the active YouTube livestream."
+          "label": "Stop Live Stream",
+          "description": "Stop the current YouTube live stream"
         },
         "showSlide": {
-          "label": "Show slide",
-          "description": "Show the current slide again if it was hidden."
+          "label": "Show Slide",
+          "description": "Show the current slide (unhide presentation)"
         },
         "nextSlide": {
-          "label": "Next slide",
-          "description": "Go to the next slide in the presentation."
+          "label": "Next Slide",
+          "description": "Navigate to the next slide in the presentation"
         },
         "prevSlide": {
-          "label": "Previous slide",
-          "description": "Go to the previous slide in the presentation."
+          "label": "Previous Slide",
+          "description": "Navigate to the previous slide in the presentation"
         }
       },
-      "addShortcut": "Add shortcut",
-      "noShortcuts": "Add a shortcut for this action.",
+      "addShortcut": "Add Shortcut",
+      "noShortcuts": "No shortcuts configured",
       "enabled": "Enabled",
       "disabled": "Disabled",
-      "clickToRecord": "Set shortcut",
-      "recording": "Waiting for input…",
-      "recordShortcut": "Press keys…",
-      "recordShortcutOrMidi": "Press key or MIDI button…",
+      "clickToRecord": "Click to record",
+      "recording": "Recording...",
+      "recordShortcut": "Press keys...",
+      "recordShortcutOrMidi": "Press key or MIDI button...",
       "removeShortcut": "Remove",
       "conflicts": {
-        "global": "Already used by “{{action}}”",
-        "scene": "Already used by scene “{{scene}}”",
-        "sidebar": "Already used by “{{item}}”"
+        "global": "Already used by \"{{action}}\"",
+        "scene": "Already used by scene \"{{scene}}\"",
+        "sidebar": "Already used by \"{{item}}\""
       },
       "midi": {
-        "title": "MIDI controller",
-        "description": "Use MIDI buttons for shortcuts and their lights to show which ones are active.",
-        "notSupported": "This browser can’t use MIDI controllers. Open Church Hub in a browser that supports Web MIDI.",
-        "inputDevice": "Input device",
-        "outputDevice": "Output device (LEDs)",
-        "selectDevice": "Choose device…",
-        "noInputDevices": "No MIDI input devices found",
-        "noOutputDevices": "No MIDI output devices found",
+        "title": "MIDI Controller",
+        "description": "Use hardware MIDI controllers for shortcuts with LED feedback",
+        "notSupported": "Web MIDI API is not supported in this browser. MIDI controller features are unavailable.",
+        "inputDevice": "Input Device",
+        "outputDevice": "Output Device (LEDs)",
+        "selectDevice": "Select device...",
+        "noInputDevices": "No MIDI input devices detected",
+        "noOutputDevices": "No MIDI output devices detected",
         "refresh": "Refresh devices",
-        "requestPermission": "Allow MIDI access",
-        "permissionError": "Couldn’t access MIDI. {{error}}",
+        "requestPermission": "Grant MIDI Access",
+        "permissionError": "MIDI access denied: {{error}}",
         "fullyConnected": "Input and output connected",
-        "inputOnly": "Input connected (no LED indicators)",
-        "outputOnly": "Output connected (buttons can’t send commands)",
-        "reconnecting": "Reconnecting to {{device}}…",
+        "inputOnly": "Input connected (no LED feedback)",
+        "outputOnly": "Output connected (no triggers)",
+        "reconnecting": "Reconnecting to {{device}}...",
         "device": "device"
       }
     },
     "users": {
-      "title": "Users",
-      "description": "Manage who can access Church Hub.",
-      "addUser": "Add user",
+      "title": "Authorized Users",
+      "description": "Manage users that can access your Church Hub",
+      "addUser": "Add User",
       "searchPlaceholder": "Search users…",
-      "noResults": "No users match your search.",
-      "noUsers": "No users yet.",
-      "noUsersDescription": "Add a user to give them access to Church Hub from another device.",
-      "userName": "User name",
-      "userNamePlaceholder": "e.g., John’s tablet",
-      "permissions": "Permissions",
-      "permissionCount_one": "{{count}} permission",
-      "permissionCount_other": "{{count}} permissions",
-      "permissionsSelectedCount_one": "{{count}} permission selected",
-      "permissionsSelectedCount_other": "{{count}} permissions selected",
+      "noResults": "No users match your search",
+      "noUsers": "No users configured",
+      "noUsersDescription": "Add a user to allow external access to your Church Hub",
+      "userName": "User Name",
+      "userNamePlaceholder": "e.g., John's Tablet",
+      "permissions": "permissions",
+      "permissionsSelected": "permissions selected",
       "status": "Status",
       "active": "Active",
       "inactive": "Inactive",
       "lastUsed": "Last used",
       "never": "Never",
       "createdAt": "Created",
-      "roleTemplate": "Role",
-      "roleTemplateHint": "Choose a role, then change its permissions below.",
+      "roleTemplate": "Role template",
+      "roleTemplateHint": "Start from a preset, then fine-tune the permissions below.",
       "roles": {
         "admin": "Administrator",
         "presenter": "Presenter",
         "viewer": "Viewer",
-        "queue_manager": "Queue manager",
-        "song_key_only": "Song keys only",
-        "public": "Public",
-        "worship_team": "Worship team",
-        "worship_team_lead": "Worship team lead"
+        "queue_manager": "Queue Manager",
+        "song_key_only": "Song Key Only"
       },
       "groups": {
         "songs": "Songs",
         "song_versions": "Song versions",
         "bible": "Bible",
-        "control_room": "Control room",
-        "programs": "Presentations",
+        "control_room": "Control Room",
+        "programs": "Programs",
         "queue": "Queue",
         "settings": "Settings",
-        "displays": "Screens",
-        "users": "User management",
-        "song_key": "Song keys",
-        "logs": "Logs",
-        "chat": "Messages",
-        "mixing": "Mixing",
-        "music": "Music",
-        "livestream": "Livestream",
-        "live_translation": "Live translation"
+        "displays": "Displays",
+        "users": "User Management",
+        "song_key": "Song Keys",
+        "logs": "Logs"
       },
       "permissionLabels": {
         "songs.view": "View songs",
         "songs.create": "Create songs",
         "songs.edit": "Edit songs",
         "songs.delete": "Delete songs",
-        "songs.add_to_queue": "Add songs to the queue",
-        "songs.present_now": "Show songs now",
+        "songs.add_to_queue": "Add songs to queue",
+        "songs.present_now": "Present songs immediately",
         "song_versions.view": "View song versions",
         "song_versions.create": "Add a song version",
         "song_versions.edit": "Set primary song version",
@@ -397,127 +362,94 @@
         "bible.view": "View Bible",
         "bible.import": "Import Bible translations",
         "bible.delete": "Delete Bible translations",
-        "bible.add_to_queue": "Add Bible verses to the queue",
-        "bible.present_now": "Show Bible verses now",
-        "control_room.view": "Access the control room",
-        "control_room.control": "Control what’s on screen",
-        "control_room.propose": "Propose songs and verses to the control room",
-        "programs.view": "View presentations",
-        "programs.create": "Create presentations",
-        "programs.edit": "Edit presentations",
-        "programs.delete": "Delete presentations",
-        "programs.import_to_queue": "Add presentations to the queue",
-        "programs.propose": "Propose changes to presentations",
-        "programs.approve": "Approve proposed changes",
-        "queue.view": "View the queue",
-        "queue.add": "Add items to the queue",
-        "queue.remove": "Remove items from the queue",
+        "bible.add_to_queue": "Add Bible verses to queue",
+        "bible.present_now": "Present Bible verses immediately",
+        "control_room.view": "View control room",
+        "control_room.control": "Control presentation",
+        "programs.view": "View programs",
+        "programs.create": "Create programs",
+        "programs.edit": "Edit programs",
+        "programs.delete": "Delete programs",
+        "programs.import_to_queue": "Import programs to queue",
+        "queue.view": "View queue",
+        "queue.add": "Add items to queue",
+        "queue.remove": "Remove items from queue",
         "queue.reorder": "Reorder queue items",
-        "queue.clear": "Clear the queue",
+        "queue.clear": "Clear queue",
         "settings.view": "View settings",
         "settings.edit": "Edit settings",
-        "settings.edit_appearance": "Edit appearance (theme and language)",
-        "displays.view": "View screens",
-        "displays.create": "Create screens",
-        "displays.edit": "Edit screens",
-        "displays.delete": "Delete screens",
+        "settings.edit_appearance": "Edit appearance (theme & language)",
+        "displays.view": "View displays",
+        "displays.create": "Create displays",
+        "displays.edit": "Edit displays",
+        "displays.delete": "Delete displays",
         "users.view": "View users",
         "users.create": "Create users",
         "users.edit": "Edit users",
         "users.delete": "Delete users",
         "song_key.view": "View song keys",
         "song_key.edit": "Edit song keys",
-        "logs.view": "View app logs",
-        "logs.clear": "Clear app logs",
-        "chat.use": "Read and send messages",
-        "chat.manage": "Manage messages",
-        "mixing.view": "View the mixer",
-        "mixing.control": "Change the sound on the mixer",
-        "mixing.setup": "Choose and connect the mixer",
-        "mixing.terminals_watch": "Watch agent terminals",
-        "mixing.terminals_run": "Start agent terminals and type in them (administrators only)",
-        "music.use": "Play the church computer’s music: play, pause, volume, playlists",
-        "livestream.use": "Run the livestream: start, stop, scenes",
-        "live_translation.use": "Start and stop the live translation"
+        "logs.view": "View application logs",
+        "logs.clear": "Clear application logs"
       },
       "actions": {
         "edit": "Edit",
         "delete": "Delete",
-        "regenerateToken": "Reset access code",
-        "showQRCode": "Show QR code",
+        "regenerateToken": "Regenerate Token",
+        "showQRCode": "Show QR Code",
         "deactivate": "Deactivate",
         "activate": "Activate",
-        "copyUrl": "Copy link"
+        "copyUrl": "Copy URL"
       },
       "modals": {
         "cancel": "Cancel",
         "create": {
-          "title": "Add user",
-          "submit": "Create user"
+          "title": "Add New User",
+          "submit": "Create User"
         },
         "edit": {
-          "title": "Edit user",
-          "submit": "Save"
+          "title": "Edit User",
+          "submit": "Save Changes"
         },
         "delete": {
-          "title": "Delete user",
-          "message": "Delete “{{name}}”? You can’t undo this.",
+          "title": "Delete User",
+          "message": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
           "confirm": "Delete"
         },
         "qrCode": {
-          "title": "Scan QR code",
+          "title": "Scan QR Code",
           "userName": "User",
-          "description": "Scan this QR code with the device you want to give access to.",
-          "networkInterface": "Network connection",
-          "private": "Anyone with this link signs in as this user. If it reaches the wrong person, choose “Reset access code” in the user’s menu.",
-          "manualUrl": "Or open this link",
+          "description": "Scan this QR code with the device you want to authorize",
+          "networkInterface": "Network Interface",
+          "warning": "This token will only be shown once. Save it if needed.",
+          "manualUrl": "Or visit this URL manually:",
           "done": "Done"
         },
         "regenerate": {
-          "title": "Reset access code",
-          "message": "The current access code for “{{name}}” will stop working. The user will need to sign in again.",
-          "confirm": "Reset code"
-        },
-        "deactivate": {
-          "title": "Deactivate user",
-          "message": "“{{name}}” will no longer be able to sign in.",
-          "confirm": "Deactivate"
-        },
-        "administrator": {
-          "title": "Give “{{name}}” administrator access?",
-          "message": "“{{name}}” will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Give it only to someone you fully trust.",
-          "confirm": "Give administrator access"
-        },
-        "administratorInvite": {
-          "title": "Invite with administrator access?",
-          "message": "“{{name}}” is an administrator. Whoever signs in with this link or QR code will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Send it only to someone you fully trust.",
-          "confirm": "Show the link"
-        },
-        "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
-        "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
+          "title": "Regenerate Token",
+          "message": "This will invalidate the current token for \"{{name}}\". The user will need to be re-authenticated.",
+          "confirm": "Regenerate"
+        }
       },
       "toast": {
-        "created": "User created",
-        "updated": "User updated",
-        "deleted": "User deleted",
-        "tokenRegenerated": "Access code reset",
-        "urlCopied": "Link copied",
-        "error": "Couldn’t finish the action. Try again."
-      },
-      "email": "Sign-in email (optional)",
-      "emailPlaceholder": "name@example.com",
-      "emailHint": "Enter the email address for this user’s Google or Apple account. They can sign in from the church page or the web app with the permissions you choose, even when this computer is off. If they use Apple’s Hide My Email, ask for the address shown in their church menu after sign-in."
+        "created": "User created successfully",
+        "updated": "User updated successfully",
+        "deleted": "User deleted successfully",
+        "tokenRegenerated": "Token regenerated successfully",
+        "urlCopied": "URL copied to clipboard",
+        "error": "An error occurred"
+      }
     },
     "categories": {
-      "title": "Song categories",
-      "description": "Songs from categories higher on this list appear first in search results.",
-      "addCategory": "Add category",
-      "noCategories": "No categories yet.",
-      "noCategoriesDescription": "Add a category to organize your songs.",
-      "categoryName": "Category name",
-      "categoryNamePlaceholder": "e.g., worship, hymns, Christmas",
+      "title": "Song Categories",
+      "description": "Manage song categories and their search priority. Higher position = higher priority in search results.",
+      "addCategory": "Add Category",
+      "noCategories": "No categories configured",
+      "noCategoriesDescription": "Add a category to organize your songs",
+      "categoryName": "Category Name",
+      "categoryNamePlaceholder": "e.g., Worship, Hymns, Christmas",
       "priority": "Priority",
-      "value": "Priority",
+      "value": "Value",
       "songCount_one": "{{count}} song",
       "songCount_other": "{{count}} songs",
       "actions": {
@@ -529,61 +461,61 @@
       "hiddenBadge": "Hidden",
       "modals": {
         "create": {
-          "title": "Add category",
-          "submit": "Create category"
+          "title": "Add New Category",
+          "submit": "Create Category"
         },
         "edit": {
-          "title": "Edit category",
-          "submit": "Save"
+          "title": "Edit Category",
+          "submit": "Save Changes"
         },
         "delete": {
-          "title": "Delete category",
-          "message": "Delete “{{name}}”? Its songs will no longer have a category.",
+          "title": "Delete Category",
+          "message": "Are you sure you want to delete \"{{name}}\"? Songs in this category will become uncategorized.",
           "confirm": "Delete"
         }
       },
       "toast": {
-        "created": "Category created",
-        "updated": "Category updated",
-        "deleted": "Category deleted",
-        "reordered": "Category order saved",
+        "created": "Category created successfully",
+        "updated": "Category updated successfully",
+        "deleted": "Category deleted successfully",
+        "reordered": "Category order updated",
         "hidden": "Category hidden",
         "shown": "Category shown",
-        "error": "Couldn’t update categories. Try again."
+        "error": "An error occurred"
       },
       "uncategorized": {
         "title": "Uncategorized",
-        "count": "{{count}} uncategorized song",
-        "count_other": "{{count}} uncategorized songs",
+        "count": "{{count}} song without category",
+        "count_other": "{{count}} songs without category",
         "deleteSong": "Delete song",
-        "deleteAll": "Delete all",
+        "deleteAll": "Delete All",
         "modals": {
           "delete": {
-            "title": "Delete song",
-            "message": "Delete “{{name}}”? You can’t undo this.",
+            "title": "Delete Song",
+            "message": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
             "confirm": "Delete"
           },
           "deleteAll": {
-            "title": "Delete all uncategorized songs",
-            "message": "Delete all uncategorized songs ({{count}})? You can’t undo this.",
-            "confirm": "Delete songs ({{count}})",
-            "deleting": "Deleting…"
+            "title": "Delete All Uncategorized Songs",
+            "message": "Are you sure you want to delete all {{count}} uncategorized songs? This action cannot be undone.",
+            "confirm": "Delete {{count}} songs",
+            "deleting": "Deleting..."
           }
         },
         "toast": {
-          "deleted": "Song deleted",
-          "deletedAll": "Songs deleted: {{count}}"
+          "deleted": "Song deleted successfully",
+          "deletedAll": "{{count}} songs deleted successfully"
         }
       }
     },
     "tags": {
-      "title": "Song tags",
-      "description": "Use tags to show who sings a song, such as youth, men, women, or children. Each song can have one category and several tags.",
-      "addTag": "Add tag",
-      "noTags": "No tags yet.",
-      "noTagsDescription": "Add a tag for a group, such as youth or women.",
-      "tagName": "Tag name",
-      "tagNamePlaceholder": "e.g., youth, men, women, children",
+      "title": "Song Tags",
+      "description": "Audience tags orthogonal to categories — a song can have several (e.g. youth, men, sisters, children).",
+      "addTag": "Add Tag",
+      "noTags": "No tags configured",
+      "noTagsDescription": "Add a tag to mark songs by audience (youth, sisters, etc.)",
+      "tagName": "Tag Name",
+      "tagNamePlaceholder": "e.g., Youth, Men, Sisters, Children",
       "songCount_one": "{{count}} song",
       "songCount_other": "{{count}} songs",
       "actions": {
@@ -592,403 +524,344 @@
       },
       "modals": {
         "create": {
-          "title": "Add tag",
-          "submit": "Create tag"
+          "title": "Add New Tag",
+          "submit": "Create Tag"
         },
         "edit": {
-          "title": "Edit tag",
-          "submit": "Save"
+          "title": "Edit Tag",
+          "submit": "Save Changes"
         },
         "delete": {
-          "title": "Delete tag",
-          "message": "Delete “{{name}}”? The songs will stay in the library without this tag.",
+          "title": "Delete Tag",
+          "message": "Are you sure you want to delete \"{{name}}\"? Songs with this tag will lose the assignment but won't be deleted.",
           "confirm": "Delete"
         }
       },
       "toast": {
-        "created": "Tag created",
-        "updated": "Tag updated",
-        "deleted": "Tag deleted",
-        "error": "Couldn’t update tags. Try again."
+        "created": "Tag created successfully",
+        "updated": "Tag updated successfully",
+        "deleted": "Tag deleted successfully",
+        "error": "An error occurred"
       }
     },
     "synonyms": {
-      "title": "Search synonyms",
-      "description": "Add synonyms so a search also finds results with similar words.",
-      "addSynonym": "Add synonym",
-      "noSynonyms": "No synonyms yet.",
-      "noSynonymsDescription": "Add synonyms to find songs with other spellings.",
-      "primaryTerm": "Main term",
-      "primaryTermPlaceholder": "e.g., Cristos",
-      "synonymTerms": "Synonyms",
-      "synonymTermsPlaceholder": "e.g., Hristos, Christ",
-      "synonymTermsHint": "Separate synonyms with commas.",
+      "title": "Search Synonyms",
+      "description": "Define word synonyms to improve search results. When you search for one word, results with its synonyms will also appear.",
+      "addSynonym": "Add Synonym",
+      "noSynonyms": "No synonyms configured",
+      "noSynonymsDescription": "Add synonyms to find songs with alternative spellings",
+      "primaryTerm": "Primary Term",
+      "primaryTermPlaceholder": "e.g., cristos",
+      "synonymTerms": "Synonym Terms",
+      "synonymTermsPlaceholder": "e.g., hristos, christ",
+      "synonymTermsHint": "Separate multiple synonyms with commas",
       "actions": {
         "edit": "Edit",
         "delete": "Delete"
       },
       "modals": {
         "create": {
-          "title": "Add synonym",
-          "submit": "Create synonym"
+          "title": "Add New Synonym",
+          "submit": "Create Synonym"
         },
         "edit": {
-          "title": "Edit synonym",
-          "submit": "Save"
+          "title": "Edit Synonym",
+          "submit": "Save Changes"
         },
         "delete": {
-          "title": "Delete synonym",
-          "message": "Delete the synonyms for “{{primary}}”?",
+          "title": "Delete Synonym",
+          "message": "Are you sure you want to delete the synonym group for \"{{primary}}\"?",
           "confirm": "Delete"
         }
       },
       "toast": {
-        "created": "Synonym created",
-        "updated": "Synonym updated",
-        "deleted": "Synonym deleted",
-        "error": "Couldn’t update synonyms. Try again."
+        "created": "Synonym created successfully",
+        "updated": "Synonym updated successfully",
+        "deleted": "Synonym deleted successfully",
+        "error": "An error occurred"
       }
     },
     "importExport": {
-      "title": "Song import and export",
-      "description": "Import songs from files or export your song library.",
+      "title": "Import & Export Songs",
+      "description": "Import songs from files or export your song library",
       "import": {
-        "title": "Import songs",
-        "description": "Import songs from OpenSong XML files, PowerPoint files, or ZIP archives.",
-        "button": "Choose files",
+        "title": "Import Songs",
+        "description": "Import songs from OpenSong XML, PPTX, or ZIP files",
+        "button": "Select Files",
         "supportedFormats": "Supported: OpenSong XML, PPTX, PPT, ZIP",
-        "noSongsTitle": "No songs found",
-        "noSongsMessage": "Couldn’t find songs in these files. Choose different files and try again."
+        "noSongsTitle": "No Songs Found",
+        "noSongsMessage": "No valid songs were found in the selected files."
       },
       "export": {
-        "title": "Export songs",
-        "description": "Export songs as OpenSong or PowerPoint files.",
-        "button": "Export songs",
+        "title": "Export Songs",
+        "description": "Export songs to OpenSong or PowerPoint format",
+        "button": "Export Songs",
         "allSongs": "All songs",
         "byCategory": "By category",
-        "fileFormatLabel": "File format",
+        "fileFormatLabel": "File Format",
         "fileFormats": {
           "opensong": "OpenSong",
-          "opensongDescription": "XML format for OpenSong.",
+          "opensongDescription": "XML format for OpenSong",
           "pptx": "PowerPoint",
-          "pptxDescription": "PowerPoint file (.pptx)."
+          "pptxDescription": "PPTX presentation slides"
         },
-        "destinationLabel": "Save to",
+        "destinationLabel": "Export Destination",
         "destinations": {
           "folder": "Folder",
-          "folderDescription": "Save files directly to a folder to speed up the export.",
+          "folderDescription": "Faster, direct file export",
           "folderUnavailable": "Desktop app only",
-          "zip": "ZIP archive",
-          "zipDescription": "One compressed file."
+          "zip": "ZIP Archive",
+          "zipDescription": "Single compressed file"
         },
-        "exporting": "Exporting…",
-        "fetching": "Exporting songs…",
-        "generating": "Creating files…",
-        "zipping": "Creating ZIP archive…",
-        "writing": "Writing files…",
-        "saving": "Saving file…",
-        "processingProgress": "Processing {{current}} of {{total}}…"
+        "exporting": "Exporting...",
+        "fetching": "Exporting songs...",
+        "generating": "Generating files...",
+        "zipping": "Creating ZIP archive...",
+        "writing": "Writing files...",
+        "saving": "Saving file...",
+        "processingProgress": "Processing {{current}} of {{total}}"
+      },
+      "resurseCrestine": {
+        "title": "Import from Resurse Crestine",
+        "description": "Download and import songs from Resurse Crestine website",
+        "button": "Import from Resurse Crestine",
+        "importing": "Importing...",
+        "note": "Songs will be imported to the 'Resurse Crestine' category with first verse as title"
+      },
+      "recoverTitles": {
+        "description": "Songs imported before now are filed under their first verse, and the name the source knows them by was lost. Recover it so they can be found by that name again.",
+        "button": "Recover the original titles",
+        "running": "Recovering…",
+        "done": "{{count}} song(s) got their original title back"
       },
       "toast": {
-        "importSuccess": "Songs imported: {{count}}",
-        "importFailed": "Couldn’t import the songs ({{error}}).",
-        "exportSuccess": "Songs exported: {{count}}",
-        "exportFailed": "Couldn’t export the songs ({{error}})."
+        "importSuccess": "Successfully imported {{count}} songs",
+        "importFailed": "Import failed: {{error}}",
+        "exportSuccess": "Successfully exported {{count}} songs",
+        "exportFailed": "Export failed: {{error}}"
       }
     },
     "apiDocs": {
-      "title": "API documentation",
-      "description": "Read the REST API documentation for developers.",
-      "link": "Open API docs"
+      "title": "API Documentation",
+      "description": "Access the REST API documentation for developers",
+      "link": "Open API Docs"
     },
     "systemToken": {
-      "title": "System API token",
-      "description": "This token gives other apps full access to the API. Only share it with apps you trust. This section is only visible on localhost.",
+      "title": "System API Token",
+      "description": "Use this token to access the API with superuser privileges from external applications. This section is only visible on localhost.",
       "token": "Token",
-      "showToken": "Show token",
-      "loading": "Loading…",
+      "showToken": "Show Token",
+      "loading": "Loading...",
       "show": "Show token",
       "hide": "Hide token",
-      "copy": "Copy token",
-      "regenerate": "Regenerate token",
-      "regenerating": "Regenerating…",
-      "regenerateWarning": "The current token will stop working when you generate a new one.",
+      "copy": "Copy to clipboard",
+      "regenerate": "Regenerate Token",
+      "regenerating": "Regenerating...",
+      "regenerateWarning": "Regenerating will invalidate the current token",
       "createdAt": "Created",
       "lastUsed": "Last used",
       "never": "Never",
       "toast": {
-        "copied": "Token copied",
-        "regenerated": "System token regenerated",
-        "fetchError": "Couldn’t load the system token. Try again.",
-        "regenerateError": "Couldn’t regenerate the system token. Try again."
+        "copied": "Token copied to clipboard",
+        "regenerated": "System token regenerated successfully",
+        "fetchError": "Failed to fetch system token",
+        "regenerateError": "Failed to regenerate system token"
       }
     },
     "sidebar": {
-      "title": "Sidebar",
-      "description": "Choose which pages appear in the sidebar and in what order. You can also add your own pages.",
+      "title": "Sidebar Configuration",
+      "description": "Customize sidebar menu items, their order, and add custom pages",
       "builtIn": "Built-in",
-      "custom": "Custom page",
-      "addCustomPage": "Add custom page",
+      "custom": "Custom Page",
+      "addCustomPage": "Add Custom Page",
       "visible": "Visible",
       "hidden": "Hidden",
-      "pageNotFound": "Couldn’t find this page.",
+      "pageNotFound": "Page not found",
+      "openInNewTab": "Open in new tab",
+      "openInWindow": "Open in window",
       "openInBrowser": "Open in browser",
-      "loadingPage": "Loading page…",
-      "loadError": "Couldn’t open this page here.",
-      "loadErrorDescription": "Some websites block this for security. Open the page in a new tab.",
-      "nativeWindowTitle": "External page opened in a separate window",
-      "nativeWindowDescription": "The page opened in a separate window so all its features work. Click the button above to reopen it.",
+      "loadingPage": "Loading page...",
+      "loadError": "This page cannot be embedded",
+      "loadErrorDescription": "Some websites block embedding for security reasons. Open in a new tab instead.",
+      "nativeWindowTitle": "External page opened in native window",
+      "nativeWindowDescription": "This page has been opened in a separate window to ensure full functionality. Click the button above to reopen it if needed.",
       "fields": {
         "title": "Title",
-        "titlePlaceholder": "e.g., church calendar",
-        "url": "Web address",
+        "titlePlaceholder": "e.g., Church Calendar",
+        "url": "URL",
         "urlPlaceholder": "https://example.com/calendar",
-        "urlHint": "This page opens inside Church Hub.",
+        "urlHint": "The URL will be embedded in an iframe",
         "icon": "Icon",
-        "selectIcon": "Choose a sidebar icon",
-        "iconSourceDescription": "Use the website’s icon or choose your own.",
-        "useFavicon": "Site icon",
-        "useCustomIcon": "Custom icon",
-        "fetchFavicon": "Get site icon",
-        "refetchFavicon": "Refresh icon",
-        "faviconHint": "Enter the web address above to get the site icon automatically.",
-        "useIframeEmbedding": "Embed page",
-        "useIframeEmbeddingHint": "Show the page in the current tab. Use this for sites that allow embedding, such as YouTube."
+        "selectIcon": "Select an icon for the sidebar",
+        "iconSourceDescription": "Choose to use the website's favicon or a custom icon",
+        "useFavicon": "Favicon",
+        "useCustomIcon": "Custom Icon",
+        "fetchFavicon": "Fetch Favicon",
+        "refetchFavicon": "Refetch",
+        "faviconHint": "Enter a URL above to automatically fetch the website's favicon",
+        "useIframeEmbedding": "Use iframe embedding",
+        "useIframeEmbeddingHint": "Embed using an iframe instead of native webview. Recommended for sites like YouTube that support iframe embedding."
       },
       "validation": {
-        "titleRequired": "Enter a title.",
-        "urlRequired": "Enter a web address.",
-        "urlInvalid": "Enter a web address that starts with https:// or http://."
+        "titleRequired": "Title is required",
+        "urlRequired": "URL is required",
+        "urlInvalid": "Please enter a valid URL"
       },
       "modals": {
         "create": {
-          "title": "Add custom page",
-          "submit": "Add page"
+          "title": "Add Custom Page",
+          "submit": "Add Page"
         },
         "edit": {
-          "title": "Edit custom page",
-          "submit": "Save"
+          "title": "Edit Custom Page",
+          "submit": "Save Changes"
         },
         "delete": {
-          "title": "Delete custom page",
-          "message": "Delete “{{name}}”?",
+          "title": "Delete Custom Page",
+          "message": "Are you sure you want to delete \"{{name}}\"?",
           "confirm": "Delete"
         }
       },
       "toast": {
-        "saved": "Sidebar settings saved",
+        "saved": "Sidebar configuration saved",
         "customPageCreated": "Custom page added",
         "customPageUpdated": "Custom page updated",
         "customPageDeleted": "Custom page deleted",
-        "error": "Couldn’t update the sidebar. Try again."
-      },
-      "newTab": {
-        "title": "{{site}} opens in its own tab",
-        "hint": "{{site}} only opens in its own tab. Open it there to stay signed in.",
-        "open": "Open {{site}}",
-        "openInTab": "Open in a new tab"
-      },
-      "notWebPage": "Couldn’t open this page. Use a web address (https://…)."
-    },
-    "phones": {
-      "title": "Phones",
-      "description": "Sign in on a phone by scanning a code from this computer.",
-      "steps": {
-        "wifi": "Connect the phone to the same Wi-Fi as this computer.",
-        "account": "Choose the account to use on the phone.",
-        "scan": "Scan the code with the phone camera or use “Scan the QR code” in Church Hub."
-      },
-      "remote": {
-        "label": "Access from anywhere",
-        "description": "Phones that scan the code can connect over the internet, away from the church Wi-Fi. On phones you’ve already connected, scan the code again.",
-        "turnsOnWithLink": "“Access from anywhere” is off. Creating the link turns it on, so the device can connect to this computer from anywhere."
-      },
-      "account": "Account",
-      "noAccounts": "There’s no account to use on this phone yet.",
-      "createAccount": "Add one in Users"
+        "error": "An error occurred"
+      }
     },
     "apiUrl": {
-      "title": "Server connection",
-      "label": "Server address",
-      "hint": "Paste the sign-in link from Church Hub on the church computer.",
-      "settingsDescription": "Choose which server the mobile app connects to.",
-      "testConnection": "Test connection",
-      "testing": "Testing…",
-      "retry": "Try again",
-      "save": "Save and continue",
-      "saved": "Server address saved",
-      "connectionSuccess": "Connected",
-      "joinedByInvite": "Connected by invitation to {{church}}",
-      "joinedByInviteUnnamed": "Connected by invitation",
-      "scan": "Scan the QR code",
-      "authTokenDetected": "Access code detected",
+      "title": "Server Connection",
+      "label": "Server URL",
+      "hint": "Enter the auth URL from your Church Hub (e.g., http://192.168.1.100:3000/api/auth/user/usr_TOKEN)",
+      "settingsDescription": "Configure the server your mobile app connects to",
+      "testConnection": "Test Connection",
+      "testing": "Testing...",
+      "retry": "Retry",
+      "save": "Save & Continue",
+      "saved": "Server URL saved successfully",
+      "connectionSuccess": "Connection successful",
+      "authTokenDetected": "Authentication token detected",
       "reconnect": "Reconnect",
       "setup": {
-        "title": "Connect to server",
-        "description": "Scan the QR code or paste the sign-in link from Church Hub.",
-        "back": "Back"
+        "title": "Connect to Server",
+        "description": "Scan the QR code or paste the authentication URL from your Church Hub"
       },
       "modal": {
-        "title": "Reconnect to server",
-        "description": "Change the server address to reconnect."
+        "title": "Reconnect to Server",
+        "description": "Update the server URL to restore connection"
       },
       "errors": {
-        "emptyUrl": "Enter a server address.",
-        "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
-        "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
-        "notChurchHub": "That address isn’t a Church Hub computer. Check it, or scan the code on the church computer.",
-        "testFirst": "Test the connection before saving.",
-        "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
-        "scanFailed": "The code could not be read. Try again, or type the link below."
-      },
-      "start": {
-        "title": "Church Hub on your phone",
-        "description": "Connect to see the songs, presentations, and slides on the church computer.",
-        "connect": {
-          "title": "Connect to your church computer",
-          "hint": "Scan the QR code in Church Hub on the computer."
-        },
-        "install": {
-          "note": "No Church Hub on the church computer yet? Install it there first, so your phone can control it. It’s free for macOS, Windows, and Linux:"
-        },
-        "withoutComputer": "Away from the church computer?",
-        "demo": {
-          "title": "Try the demo",
-          "hint": "Try Church Hub with sample data. Your changes won’t be saved.",
-          "offline": "Connect your phone to the internet to try the demo."
-        }
-      },
-      "phoneMode": {
-        "demo": {
-          "title": "Demo church",
-          "leave": "Leave the demo",
-          "notice": "Demo church. Changes won’t be saved.",
-          "description": "You’re in the demo church. Changes won’t be saved."
-        }
-      },
-      "camera": {
-        "hint": "Point the camera at the QR code in Church Hub on the church computer, under Settings › Phones.",
-        "typeAddress": "Type the address"
-      },
-      "accounts": {
-        "title": "Choose an account",
-        "description": "Open an account you signed into on this phone, or add another.",
-        "add": "Add another account",
-        "signOut": "Sign out of {{name}}",
-        "viaCode": "QR code",
-        "viaInvite": "Invite",
-        "connecting": "Connecting",
-        "change": "Change account",
-        "cancel": "Cancel",
-        "signOutAsk": "Sign out of {{name}}?",
-        "signOutConfirm": "Sign out",
-        "keep": "Keep"
+        "emptyUrl": "Please enter a server URL",
+        "invalidUrl": "Please enter a valid URL (e.g., http://192.168.1.100:3000/api/auth/user/usr_TOKEN)",
+        "connectionFailed": "Could not connect to the server. Please check the URL and try again.",
+        "testFirst": "Please test the connection before saving"
       }
     },
     "kiosk": {
-      "title": "Kiosk mode",
-      "description": "Start the app in full screen on the page or screen you choose.",
+      "title": "Kiosk Mode",
+      "description": "Configure kiosk mode to start the app on a specific page or screen in fullscreen mode.",
       "enable": {
-        "label": "Enable kiosk mode",
-        "description": "The app opens on the page or screen you choose below."
+        "label": "Enable Kiosk Mode",
+        "description": "When enabled, the app will start on the configured startup page"
       },
       "startupPage": {
-        "label": "Startup page",
-        "description": "Choose the page or screen to show when the app starts."
+        "label": "Startup Page",
+        "description": "Select the page or screen to display when the app starts"
       },
       "routes": {
-        "present": "Control room",
+        "present": "Control Room",
         "songs": "Songs",
         "bible": "Bible",
-        "schedules": "Presentations",
+        "schedules": "Schedules",
         "livestream": "Livestream",
         "settings": "Settings"
       },
       "screenPrefix": "Screen",
-      "noKioskScreens": "Add a Kiosk screen in Screens to use it at startup.",
+      "noKioskScreens": "No kiosk screens configured. Create a screen with type 'Kiosk' in the Screens section above to use as a startup display.",
       "debug": {
-        "title": "Debug tools",
-        "testOverlay": "Test screen dimming",
-        "tapToDismiss": "Tap anywhere on the dimmed screen to close it.",
-        "brightnessControl": "Brightness control (iOS only)",
+        "title": "Debug Tools",
+        "testOverlay": "Test Screen Dim Overlay",
+        "tapToDismiss": "Tap anywhere on the overlay to dismiss it",
+        "brightnessControl": "Brightness Control (iOS only):",
         "supported": "Supported",
         "notSupported": "Not supported",
-        "dimScreen": "Dim screen",
-        "restoreBrightness": "Restore brightness"
+        "dimScreen": "Dim Screen",
+        "restoreBrightness": "Restore Brightness"
       },
       "toast": {
         "saved": "Kiosk settings saved",
-        "error": "Couldn’t save kiosk settings. Try again."
+        "error": "Failed to save kiosk settings"
       }
     },
     "database": {
-      "title": "Database management",
-      "description": "See where your database is stored and manage backups.",
-      "path": "Database path",
+      "title": "Database Management",
+      "description": "Manage your SQLite database backup and location",
+      "path": "Database Path",
       "copyPath": "Copy path",
-      "openFolder": "Open folder",
+      "openFolder": "Open in File Explorer",
       "size": "Size",
       "export": {
-        "title": "Export database",
-        "description": "Back up your database.",
-        "button": "Export database",
-        "exporting": "Exporting…"
+        "title": "Export Database",
+        "description": "Create a backup copy of your database",
+        "button": "Export Database",
+        "exporting": "Exporting..."
       },
       "import": {
-        "title": "Import database",
-        "description": "Restore the database from a backup file.",
-        "button": "Import database",
-        "importing": "Importing…",
+        "title": "Import Database",
+        "description": "Restore from a backup file",
+        "button": "Import Database",
+        "importing": "Importing...",
         "confirm": {
-          "title": "Import database",
-          "message": "The selected file will replace your database after a backup is made. Restart the app after importing.",
-          "warning": "You can’t undo this.",
+          "title": "Import Database",
+          "message": "This will replace your current database with the selected file. A backup of your current database will be created. The application will need to be restarted after import.",
+          "warning": "This action cannot be undone.",
           "confirm": "Import",
           "cancel": "Cancel"
         },
         "categories": {
-          "title": "Choose data to import",
-          "copyAndMigrate": "Import everything (recommended)",
-          "copyAndMigrateDescription": "Copies the entire database and updates its structure. Use this for databases from older versions.",
-          "orSelectiveImport": "Or choose specific data",
+          "title": "Select data to import:",
+          "copyAndMigrate": "Copy & Migrate (Recommended)",
+          "copyAndMigrateDescription": "Copies the entire database and runs migrations to update the schema. Best for importing from older versions.",
+          "orSelectiveImport": "Or select specific data",
           "songs": "Songs",
-          "songsDescription": "Song categories, songs, and slides.",
+          "songsDescription": "Song categories, songs and slides",
           "bible": "Bible",
-          "bibleDescription": "Bible translations and verses.",
-          "schedules": "Presentations",
-          "schedulesDescription": "Presentations and their items.",
-          "configurations": "Settings",
-          "configurationsDescription": "Screens, app settings, and preferences."
+          "bibleDescription": "Bible translations and verses",
+          "schedules": "Schedules",
+          "schedulesDescription": "Programs and schedule items",
+          "configurations": "Configurations",
+          "configurationsDescription": "Screens, settings and preferences"
         }
       },
       "restart": {
-        "title": "Database imported",
-        "message": "Restart the server to apply the imported data.",
-        "confirm": "Restart now",
-        "restarting": "Restarting…"
+        "title": "Import Successful",
+        "message": "The database was imported successfully. Click the button below to restart the server and apply changes.",
+        "confirm": "Restart Now",
+        "restarting": "Restarting..."
       },
       "toast": {
-        "pathCopied": "Database path copied",
-        "exportSuccess": "Database exported to {{path}}",
-        "exportFailed": "Couldn’t export the database ({{error}}). Check the destination folder and try again.",
-        "openFolderFailed": "Couldn’t open the folder. Check the path.",
-        "importSuccess": "Database imported. Reloading…",
-        "importFailed": "Couldn’t import the database ({{error}}). Check the file and try again.",
-        "restartFailed": "Couldn’t restart the server ({{error}}). Restart Church Hub."
+        "pathCopied": "Database path copied to clipboard",
+        "exportSuccess": "Database exported successfully to {{path}}",
+        "exportFailed": "Failed to export database: {{error}}",
+        "openFolderFailed": "Failed to open file explorer",
+        "importSuccess": "Database imported successfully. Reloading...",
+        "importFailed": "Failed to import database: {{error}}",
+        "restartFailed": "Failed to restart server: {{error}}"
       }
     },
     "backup": {
-      "title": "Google Drive",
-      "description": "Keep backups in your Google Drive and restore them on any computer. Sign in to Google Drive separately from Church Hub Cloud.",
-      "localhostOnly": "Manage backups only on the church computer running Church Hub.",
+      "title": "Google Drive Backup",
+      "description": "Back up your database to your Google Drive and restore it on any computer signed in with the same Google account.",
+      "localhostOnly": "Backups can only be managed from the computer running Church Hub.",
       "connect": {
         "title": "Connect Google Drive",
-        "description": "Sign in with Google to back up your data to a private folder in Google Drive.",
+        "description": "Sign in with Google to back up your data to a private folder in your Drive.",
         "button": "Connect Google Drive"
       },
       "expired": {
         "title": "Reconnect Google Drive",
-        "description": "Your Google session expired, so backups are paused. Reconnect to resume them.",
+        "description": "Your Google session expired and backups are paused. Reconnect to resume backing up.",
         "button": "Reconnect"
       },
       "status": {
@@ -996,18 +869,18 @@
         "disconnect": "Disconnect"
       },
       "reconnect": {
-        "message": "To back up your data, reconnect your Google account and allow access to Google Drive.",
+        "message": "Your Google account needs to grant Drive access before backups can work. Please reconnect.",
         "button": "Reconnect"
       },
       "now": {
-        "title": "Manual backup",
+        "title": "Back up now",
         "lastBackup": "Last backup",
         "button": "Back up now",
         "backingUp": "Backing up…"
       },
       "auto": {
         "title": "Automatic backups",
-        "description": "Make backups in the background at regular intervals.",
+        "description": "Periodically back up in the background.",
         "interval": "Backup frequency",
         "everyHours": "Every {{hours}} hours"
       },
@@ -1022,65 +895,63 @@
       },
       "restoreModal": {
         "title": "Restore backup?",
-        "message": "This restores the backup from {{date}}.",
-        "warning": "This replaces the current Church Hub data on this computer. The app keeps a separate backup of your current database.",
+        "message": "Restore the backup from {{date}}?",
+        "warning": "This will replace all current data on this computer. A safety copy of the current database is kept.",
         "cancel": "Cancel",
         "confirm": "Restore",
         "restoring": "Restoring…"
       },
       "toast": {
         "backupSuccess": "Backup uploaded to Google Drive",
-        "backupFailed": "Couldn’t back up the data ({{error}}).",
+        "backupFailed": "Backup failed: {{error}}",
         "restoreSuccess": "Backup restored. Reloading…",
-        "restoreFailed": "Couldn’t restore the backup ({{error}}).",
-        "reconnectNeeded": "Reconnect Google Drive and grant access for backups.",
-        "configFailed": "Couldn’t save backup settings. Try again.",
-        "linkCopied": "Sign-in link copied. Paste it into a private window.",
-        "linkCopyFailed": "Couldn’t copy the link. Try again.",
-        "linkShown": "Copy the sign-in link and open it in a private window.",
+        "restoreFailed": "Restore failed: {{error}}",
+        "reconnectNeeded": "Please reconnect Google Drive to grant backup access.",
+        "configFailed": "Failed to update backup settings",
+        "linkCopied": "Sign-in link copied — paste it into a private window",
+        "linkCopyFailed": "Could not copy the link",
+        "linkShown": "Sign-in link ready — copy it and open it in a private window",
         "deleteSuccess": "Backup deleted",
-        "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
-        "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
+        "deleteFailed": "Delete failed: {{error}}",
+        "insufficientSpace": "Backup failed: not enough free space in Google Drive"
       },
       "copyLink": "Copy link",
-      "copyLinkHint": "Copy the sign-in link to open it in a private window, for example to use another Google account.",
+      "copyLinkHint": "Copy the sign-in link to open it in a private/incognito window (e.g. to use a different Google account).",
       "deleteModal": {
         "title": "Delete backup?",
-        "message": "The backup from {{date}} will be permanently deleted.",
+        "message": "Permanently delete the backup from {{date}}? This cannot be undone.",
         "cancel": "Cancel",
         "confirm": "Delete"
       },
       "storage": {
         "summary": "{{used}} of {{total}} used · {{free}} free",
         "warningTitle": "Not enough Google Drive space for backups",
-        "warningMessage": "You have {{free}} free in Google Drive, and the next backup needs about {{needed}}. Free up space to keep making backups."
+        "warningMessage": "Your Drive has only {{free}} free, but the next backup needs about {{needed}}. Free up space in Google Drive, otherwise backups will fail."
       },
       "local": {
         "title": "Local backup",
-        "sectionTitle": "On this computer",
-        "description": "Keep backups on this computer or an external drive, with no Google account needed. Automatic backups are saved here first.",
+        "description": "Keep a copy on this computer or an external drive. Works without a Google account, and automatic backups write here first.",
         "folderLabel": "Backup folder",
         "noFolder": "No folder chosen",
         "chooseFolder": "Choose folder",
-        "clearFolder": "Remove",
-        "pathPlaceholder": "Full path, e.g., /Users/me/ChurchHubBackups",
-        "folderHint": "Local backups use the same file names and retention limit as Google Drive backups.",
+        "clearFolder": "Clear",
+        "pathPlaceholder": "Absolute path, e.g. /Users/me/ChurchHubBackups",
+        "folderHint": "Backups are named like the Drive ones and pruned to the same retention setting.",
         "button": "Back up locally",
-        "backingUp": "Backing up…",
+        "backingUp": "Backing up...",
         "lastBackup": "Last local backup",
         "listTitle": "Local backups",
-        "empty": "No local backups yet.",
+        "empty": "No local backups yet",
         "pathSaved": "Backup folder saved",
         "pathCleared": "Local backups turned off",
         "toast": {
           "success": "Local backup created",
-          "failed": "Couldn’t make the local backup. Check the folder and try again.",
+          "failed": "Local backup failed",
           "deleteSuccess": "Local backup deleted",
-          "deleteFailed": "Couldn’t delete the local backup. Try again.",
-          "restoreSuccess": "Backup restored. Reloading…",
-          "restoreFailed": "Couldn’t restore the backup. Try again.",
-          "restoreNeedsRestart": "The backup was restored, but the database couldn’t reopen. Restart the app."
+          "deleteFailed": "Could not delete the local backup",
+          "restoreSuccess": "Backup restored. Reloading...",
+          "restoreFailed": "Could not restore the backup",
+          "restoreNeedsRestart": "The backup was restored but the database could not be reopened. Please restart the application."
         },
         "restoreFrom": {
           "button": "Restore from a folder",
@@ -1088,33 +959,28 @@
           "label": "Restore from folder",
           "browsing": "Showing backups in {{path}}",
           "stopBrowsing": "Back to the backup folder",
-          "restore": "Restore backup"
-        },
-        "clearModal": {
-          "title": "Stop backing up to this folder?",
-          "message": "New local backups will stop going to this folder. Existing backups stay there.",
-          "confirm": "Remove folder"
+          "restore": "Restore this backup"
         },
         "restoreModal": {
           "title": "Restore this backup?",
           "message": "The database will be replaced with the copy made on {{date}}.",
-          "warning": "Changes made since then will be lost. Church Hub keeps a separate copy of the current database in case the restore fails.",
+          "warning": "Everything added since then is lost. A copy of the current database is kept next to it in case the restore fails.",
           "cancel": "Cancel",
           "confirm": "Restore",
-          "restoring": "Restoring…"
+          "restoring": "Restoring..."
         }
       },
       "retention": {
-        "title": "Number of backups to keep",
-        "description": "Google Drive keeps up to {{total}} backups. When you reach the limit, each new backup replaces the oldest one."
+        "title": "Backups kept",
+        "description": "Keeps the most recent {{total}} backups in Drive; when a new one exceeds that, the oldest is deleted automatically."
       },
       "inspectModal": {
         "title": "Backup contents",
         "close": "Close",
         "loading": "Downloading and reading the backup…",
-        "failed": "Couldn’t read this backup. Try again.",
+        "failed": "Could not read the backup contents.",
         "songs": "Songs ({{total}})",
-        "schedules": "Presentations ({{total}})",
+        "schedules": "Schedules ({{total}})",
         "scheduleSongs_one": "{{count}} song",
         "scheduleSongs_other": "{{count}} songs",
         "playlists": "Playlists ({{total}})",
@@ -1126,287 +992,23 @@
           "songSlides": "Song slides",
           "songCategories": "Song categories",
           "songBookmarks": "Song bookmarks",
-          "schedules": "Presentations",
-          "scheduleItems": "Presentation items",
+          "schedules": "Schedules",
+          "scheduleItems": "Schedule items",
           "musicPlaylists": "Playlists",
           "musicFiles": "Music files",
           "bibleTranslations": "Bible translations",
           "users": "Users",
-          "screens": "Screens",
-          "mixingSnapshots": "Mixer snapshots",
-          "mixingBackups": "Mixer backups",
-          "mixingChanges": "Mixer changes"
+          "screens": "Screens"
         }
-      },
-      "cloud": {
-        "on": "Cloud backups are on",
-        "off": {
-          "title": "Cloud backups are off",
-          "description": "Turn on backups and sign in with Google to back up your church’s data for free. Church Hub encrypts the backup on this computer before uploading it.",
-          "turnOn": "Turn on backups",
-          "cancel": "Cancel",
-          "waiting": "Finish signing in through your browser, then come back here.",
-          "failed": "Couldn’t start the sign-in. Check the internet connection and try again.",
-          "timedOut": "Sign-in didn’t finish. Try again."
-        },
-        "usage": "{{used}} of {{total}} used",
-        "deleteAccount": {
-          "button": "Delete my backups",
-          "title": "Delete all cloud backups?",
-          "message": "This permanently deletes all backups for this account in Church Hub Cloud and stops cloud backups on this computer. Cloud sync stays on. Any upload restrictions or extra storage still apply for 90 days. Local and Google Drive backups stay intact.",
-          "confirm": "Delete all"
-        },
-        "now": {
-          "title": "Manual backup",
-          "last": "Last backup: {{date}}",
-          "never": "No backup from this computer yet",
-          "button": "Back up now",
-          "running": "Backing up…",
-          "encrypted": "Your church’s data is encrypted on this computer before it’s sent. Bible texts and songs from libraries are stored as shared, unencrypted copies."
-        },
-        "auto": {
-          "title": "Automatic backups",
-          "description": "Make regular backups in Church Hub Cloud while the app is open.",
-          "interval": "How often",
-          "everyHours": "Every {{hours}} hours",
-          "short": {
-            "hours": "{{count}}h",
-            "days": "{{count}}d"
-          }
-        },
-        "list": {
-          "title": "Cloud backups",
-          "loading": "Loading backups…",
-          "empty": "Back up to Church Hub Cloud to see your backups here.",
-          "restore": "Restore",
-          "delete": "Delete backup"
-        },
-        "restoreModal": {
-          "title": "Restore this backup?",
-          "message": "The backup from {{date}} will replace all current data. The app first saves a copy of the current data on this computer, then reloads after restoring.",
-          "confirm": "Restore"
-        },
-        "deleteModal": {
-          "title": "Delete this backup?",
-          "message": "The backup from {{date}} will be permanently deleted from Church Hub Cloud.",
-          "confirm": "Delete"
-        },
-        "toast": {
-          "backedUp": "Backed up to Church Hub Cloud",
-          "restored": "Backup restored. Reloading…",
-          "deleted": "Backup deleted",
-          "deletedAll": "Cloud backups deleted"
-        },
-        "errors": {
-          "cloud_sign_in_required": "Your Church Hub Cloud session expired. Sign in again.",
-          "quota_exceeded": "Your free storage is full. Delete an older backup or wait for one to expire after 30 days.",
-          "too_large": "This database is too large for a free cloud backup. Save a local backup instead.",
-          "daily_limit": "You have reached today’s backup limit. Try again tomorrow.",
-          "rate_limited": "Too many requests. Wait a minute and try again.",
-          "busy": "A backup or restore is in progress. Wait for it to finish and try again.",
-          "upload_in_progress": "A backup is still uploading. Try again in a few minutes.",
-          "backup_unreadable": "Couldn’t open this backup. It was changed or belongs to another account.",
-          "not_found": "This backup no longer exists. Choose another backup.",
-          "service_unreachable": "Couldn’t reach Church Hub Cloud. Check your internet connection.",
-          "not_configured": "Church Hub Cloud is unavailable. Try again later.",
-          "generic": "Something went wrong with Church Hub Cloud. Try again.",
-          "quota_exceeded_details": "This backup needs {{needed}}. You have {{free}} free out of {{total}}. Delete an older backup or wait for one to expire after 30 days.",
-          "suspended": "Cloud backups are paused for this account. Contact Church Hub for help.",
-          "not_available": "Church Hub Cloud is not available in this version yet. It will be available after an update."
-        },
-        "retention": "Each backup is kept for {{days}} days. If free storage fills up, wait for an old backup to expire or delete one before making a new one.",
-        "unavailable": {
-          "title": "Not available yet",
-          "description": "This version of Church Hub can’t use Church Hub Cloud yet. It will be available after an update."
-        }
-      },
-      "cloudLink": {
-        "title": "Cloud backups",
-        "description": "Manage backups and sync in Church Hub Cloud."
-      }
-    },
-    "churchHubCloud": {
-      "title": "Church Hub Cloud",
-      "description": "Sync and back up your data in the cloud with one sign-in.",
-      "account": {
-        "signedInAs": "Signed in as",
-        "signOut": "Sign out",
-        "signOutTitle": "Sign out of Church Hub Cloud?",
-        "signOutMessage": "This computer will stop syncing and making cloud backups. Your church and backups will stay in the cloud, and you can recover them by signing in again with the same account.",
-        "signedOut": "Signed out of Church Hub Cloud",
-        "signOutFailed": "Couldn’t sign out. Check the internet connection and try again."
-      },
-      "picker": {
-        "label": "Where to keep church data",
-        "local": {
-          "title": "Only on this computer",
-          "caption": "No Church Hub account needed. You can save backups to a file or connect Google Drive."
-        },
-        "cloud": {
-          "local": "Synced on every device, with automatic backups",
-          "complete": "Synced, with cloud backups",
-          "guest": "Church without an owner: sign in to become its owner and get backups",
-          "syncOnly": "Sync on, cloud backups off",
-          "backupOnly": "Cloud backups on, sync off"
-        }
-      },
-      "benefits": {
-        "title": "Church Hub Cloud features",
-        "devices": "The same songs and presentations on every computer and phone.",
-        "backups": "Free automatic backups: {{size}} GB of space, with each backup kept for {{days}} days.",
-        "alwaysOn": "Find the songs on your phone or on the church’s web page even when the church computer is off.",
-        "newComputer": "Sign in with the same account on a new computer to recover your church’s data."
-      },
-      "guest": {
-        "title": "Rather not sign in?"
-      },
-      "localOnly": {
-        "title": "Keep the data on this computer only?",
-        "message": "Songs, presentations, and settings stay on this computer. Sync and cloud backups stop. Your church and backups stay in the cloud, and you can sign in again anytime with the same account.",
-        "guestMessage": "Songs, presentations, and settings stay on this computer, and sync stops. You can’t recover the church from the cloud because it has no owner."
-      },
-      "syncTitle": "Cloud sync",
-      "backupsTitle": "Cloud backups",
-      "deleteAccount": {
-        "title": "Delete account",
-        "description": "Delete your Church Hub account, {{email}}. Your churches keep all their data.",
-        "button": "Delete account",
-        "cancel": "Cancel",
-        "confirmTitle": "Delete your account?",
-        "confirmMessage": "You’ll be signed out on all devices. This browser will remove the churches you opened with this account from its list. Sign in again to confirm.",
-        "confirmOwner_one": "You own {{count}} church. It will keep all its data and have no owner.",
-        "confirmOwner_other": "You own {{count}} churches. They will keep all their data and have no owner."
-      }
-    },
-    "cloudDetails": {
-      "title": "Details",
-      "account": "Account",
-      "notSignedIn": "Not signed in",
-      "church": "Church",
-      "page": "Church page",
-      "place": "Location",
-      "roleLabel": "Role",
-      "role": {
-        "owner": "Owner of the church",
-        "user": "User",
-        "userNamed": "User: {{name}}",
-        "admin": "Church Hub admin access",
-        "adminUntil": "Church Hub admin access until {{date}}",
-        "computer": "The church’s computer"
-      },
-      "lastSync": "Last sync",
-      "never": "Never",
-      "pending": "Waiting to sync",
-      "pendingCount_one": "{{count}} change",
-      "pendingCount_other": "{{count}} changes",
-      "upToDate": "Everything is synced",
-      "lastError": "Last error",
-      "manageOnWeb": "Manage on the web",
-      "otherChurches": {
-        "title": "Your other churches",
-        "description": "Use your account to open these other churches on the web.",
-        "owner": "You own it",
-        "open": "Open on the web"
-      }
-    },
-    "secretStore": {
-      "title": "Saved passwords and keys",
-      "description": "This computer encrypts saved passwords, API keys, and sign-in details.",
-      "keptIn": {
-        "credentialManager": "The key that unlocks them stays in Windows Credential Manager. It’s never stored in the database or its backups.",
-        "secretService": "The key that unlocks them stays in the system keyring. It’s never stored in the database or its backups.",
-        "file": "The key that unlocks them stays in a file only you can read, in the Church Hub data folder. Backups leave out this file."
-      },
-      "locked": "Church Hub couldn’t unlock the saved passwords and keys. Unlock the system keyring, then restart Church Hub.",
-      "otherComputer": "When you restore a backup on another computer, sign in again and re-enter the keys there.",
-      "notInCloud": "Cloud and Google Drive backups exclude API keys, OBS passwords, webhook URLs, and YouTube and Google Drive sign-ins. Set them up again after restoring. To include them, save a local backup.",
-      "reset": {
-        "title": "Church Hub removed saved sign-ins and keys because it couldn’t open them on this computer. Set them up again.",
-        "features": {
-          "youtube": "YouTube: sign in again",
-          "googleDrive": "Google Drive backups: sign in again",
-          "cloudSync": "Cloud sync: ask the church owner to reconnect",
-          "listenerLink": "Live translation: share the new listener link",
-          "remoteAccess": "Phones: scan the pairing code again",
-          "cloudBackup": "Church Hub Cloud backup: sign in again",
-          "obs": "OBS: enter the password again",
-          "songSources": "Song sources: enter the S3 secret key again",
-          "aiSearch": "AI search: enter the API key again",
-          "liveTranslation": "Live translation: enter the API keys again",
-          "users": "Users: sign in again on each phone with a new code",
-          "livestreamHls": "HLS and S3: re-enter the S3 secret key, then turn uploads back on",
-          "webhooks": "Webhooks: re-enter the URLs and signing keys, then turn the webhooks back on",
-          "streamSource": "Livestream source: set up OBS again with the new key (OBS → Church Hub)"
-        },
-        "dismiss": "Done"
-      }
-    },
-    "cloudSync": {
-      "off": {
-        "title": "Cloud sync is off",
-        "description": "Turn it on to have the same songs and presentations on every computer and phone, and online.",
-        "guest": "Continue as a guest",
-        "ownerHint": "When you continue as a guest, the church has no owner or cloud backups. Sign in later to become its owner.",
-        "failed": "Couldn’t turn on cloud sync. Check your internet connection and try again."
-      },
-      "recover": {
-        "title": "Set up on another computer?",
-        "description": "Sign in with the church owner’s account to recover the church on this computer."
-      },
-      "on": {
-        "title": "Cloud sync is on",
-        "owner": "Owner: {{email}}",
-        "guest": "Church without an owner",
-        "claimHint": "Sign in to become the church’s owner. The church stays here and you can recover it on another computer.",
-        "manageHint": "Sign in as the owner to see your churches, transfer ownership, or remove access for every device.",
-        "turnOff": "Turn off cloud sync",
-        "turnOffTitle": "Turn off cloud sync?",
-        "turnOffConfirm": "This computer will stop syncing. The church stays in the cloud, so its owner can recover it later."
-      },
-      "owner": {
-        "signedInAs": "Signed in with {{email}}",
-        "yourChurches": "Your churches",
-        "thisPc": "This computer",
-        "offered": "Accept the transfer to become the church’s owner.",
-        "churchDetails_one": "{{count}} device · updated {{updated}}",
-        "churchDetails_other": "{{count}} devices · updated {{updated}}",
-        "noChurches": "This account doesn’t own a church yet.",
-        "listFailed": "Couldn’t load your churches. Try again.",
-        "recover": "Use on this computer",
-        "accept": "Accept",
-        "transferTitle": "Transfer ownership",
-        "transferHint": "You remain the owner until the recipient signs in with that account and accepts the transfer.",
-        "transferPlaceholder": "New owner’s email address",
-        "transfer": "Transfer",
-        "transferSent": "Transfer request sent to {{email}}. Ownership changes when the recipient accepts.",
-        "revokeTitle": "Remove all device access",
-        "revokeHint": "Use this if you lose a phone or someone gets a copy of your backup. You’ll need to reconnect your other devices.",
-        "revokeAll": "Remove all access",
-        "revokeConfirm": "The church gets a new private address. This computer keeps syncing. Other computers and phones lose access until you reconnect them.",
-        "revokedAll": "Access removed for all devices. Connect your phones again.",
-        "actionFailed": "Couldn’t finish the action. Sign in again and try again.",
-        "otherUser": "Another user on this computer is signed in as the church owner. To manage the church, sign in with the owner’s account."
-      },
-      "conflict": {
-        "title": "This church is also on another computer",
-        "body": "{{name}} (last active {{lastSeen}}) also uses this church, usually after restoring a backup. Choose which computer keeps it.",
-        "keepHere": "Keep it here",
-        "keepOther": "Keep it on {{name}}",
-        "unknownPc": "Another computer",
-        "unknownTime": "recently"
-      },
-      "signIn": {
-        "waiting": "Finish signing in through your browser…",
-        "failed": "Couldn’t start sign-in. Check your internet connection and try again."
       }
     },
     "sync": {
-      "title": "Library sync through Google Drive",
-      "description": "Keep your song library and presentations up to date across all your devices through your Google Drive account.",
+      "title": "Library Sync",
+      "description": "Keep your song library and schedules up to date across all your devices through your Google Drive account.",
       "loading": "Loading sync status…",
       "toggle": {
         "title": "Real-time library sync",
-        "description": "Changes sync automatically between your devices.",
+        "description": "Automatically apply changes made on your other devices and share yours with them.",
         "notConnectedHint": "Connect Google Drive above to enable sync."
       },
       "interval": {
@@ -1424,425 +1026,213 @@
         "syncing": "Syncing…"
       },
       "toast": {
-        "syncApplied": "Sync complete. Changes applied: {{count}}.",
-        "syncComplete": "Sync complete",
-        "syncUpToDate": "Already up to date",
-        "syncDisabled": "Sync is off",
+        "syncApplied": "Sync complete — {{count}} changes applied.",
+        "syncComplete": "Sync complete.",
+        "syncUpToDate": "Already up to date.",
+        "syncDisabled": "Sync is turned off.",
         "syncNotConnected": "Connect Google Drive to sync.",
-        "syncFailed": "Couldn’t sync ({{error}}). Try again.",
-        "configFailed": "Couldn’t save sync settings. Try again."
+        "syncFailed": "Sync failed: {{error}}",
+        "configFailed": "Failed to update sync settings"
       },
       "changes": {
         "toSend": "To send from this computer",
         "received": "Received from other devices",
         "empty": "Everything is synced.",
-        "pendingKind": {
-          "song_one": "{{count, number}} song",
-          "song_other": "{{count, number}} songs",
-          "song_category_one": "{{count, number}} category",
-          "song_category_other": "{{count, number}} categories",
-          "song_group_one": "{{count, number}} group",
-          "song_group_other": "{{count, number}} groups",
-          "schedule_one": "{{count, number}} presentation",
-          "schedule_other": "{{count, number}} presentations",
-          "song_tag_one": "{{count, number}} tag",
-          "song_tag_other": "{{count, number}} tags",
-          "song_bookmark_one": "{{count, number}} song bookmark",
-          "song_bookmark_other": "{{count, number}} song bookmarks",
-          "song_bookmark_note_one": "{{count, number}} note between song bookmarks",
-          "song_bookmark_note_other": "{{count, number}} notes between song bookmarks",
-          "bible_bookmark_one": "{{count, number}} Bible bookmark",
-          "bible_bookmark_other": "{{count, number}} Bible bookmarks",
-          "bible_bookmark_note_one": "{{count, number}} note between Bible bookmarks",
-          "bible_bookmark_note_other": "{{count, number}} notes between Bible bookmarks",
-          "music_playlist_one": "{{count, number}} playlist",
-          "music_playlist_other": "{{count, number}} playlists",
-          "setting_one": "{{count, number}} setting",
-          "setting_other": "{{count, number}} settings",
-          "role_one": "{{count, number}} role",
-          "role_other": "{{count, number}} roles",
-          "user_one": "{{count, number}} user",
-          "user_other": "{{count, number}} users",
-          "chord_version_one": "{{count, number}} chord version",
-          "chord_version_other": "{{count, number}} chord versions",
-          "user_chord_choice_one": "{{count, number}} chord version pick",
-          "user_chord_choice_other": "{{count, number}} chord version picks"
-        },
-        "pendingListed": "Latest {{listed, number}} of {{total, number}}",
-        "showMore": "Show more",
-        "receivedEmpty": "Changes from other devices will appear here after syncing.",
+        "receivedEmpty": "No changes received yet.",
         "onDevice": "on {{device}}",
         "markAllSeen": "Mark all as seen",
         "kind": {
           "added": "Added",
           "updated": "Updated",
           "removed": "Removed",
-          "conflict": "Conflict",
-          "rejected": "Not allowed"
+          "conflict": "Conflict"
         },
         "entity": {
           "song": "Song",
           "song_category": "Category",
           "song_group": "Group",
-          "schedule": "Presentation",
-          "song_tag": "Tag",
-          "song_bookmark": "Song bookmark",
-          "song_bookmark_note": "Note between song bookmarks",
-          "bible_bookmark": "Bible bookmark",
-          "bible_bookmark_note": "Note between Bible bookmarks",
-          "music_playlist": "Playlist",
-          "setting": "Setting",
-          "role": "Role",
-          "user": "User",
-          "chord_version": "Chord version",
-          "user_chord_choice": "Chord version pick"
-        },
-        "settingName": {
-          "search_synonyms": "Search synonyms",
-          "sidebar_configuration": "Sidebar pages",
-          "bible_reading_speed": "Reading speed",
-          "screen_links": "Live screen links"
-        },
-        "needs": "Requires {{permission}}",
-        "needsSpecial": {
-          "super_admin": "a super administrator",
-          "active_user": "an active account"
+          "schedule": "Schedule"
         }
       }
     },
     "debug": {
-      "title": "Debug mode",
-      "description": "Show the WebSocket debug panel with connection status and message counts."
+      "title": "Debug Mode",
+      "description": "Show WebSocket debug panel with connection status and message counts"
     },
     "screens": {
       "title": "Screens",
-      "addScreen": "Add screen",
-      "noScreens": "Add a screen to show slides here.",
-      "status": {
-        "open": "window open",
-        "closed": "window closed"
-      },
-      "groups": {
-        "look": "Appearance",
-        "idle": "When nothing is shown",
-        "where": "Where the screen opens",
-        "more": "More options",
-        "slides": "Slides"
-      },
-      "idle": {
-        "clock": {
-          "label": "Clock on the empty slide",
-          "description": "Shows the time when there’s nothing on screen, for example before the service."
-        }
-      },
+      "description": "Configure screens for different display purposes. Each screen type has its own layout and configuration options.",
+      "addScreen": "Add Screen",
+      "noScreens": "No screens configured",
       "window": {
-        "open": "Open window",
-        "close": "Close window"
-      },
-      "openOnStartup": {
-        "label": "Open on startup",
-        "description": "Turn this on to have the projector ready before the service. When it’s off, the window opens with the first slide.",
-        "enabled": "This screen will open when the app starts",
-        "disabled": "Screen stays closed until first use",
-        "error": "Couldn’t save the startup setting. Try again."
-      },
-      "closeOnEscape": {
-        "label": "Close the window when nothing is shown",
-        "description": "Pressing Esc or choosing “Hide” closes the window. The projector shows your desktop until the next slide. Leave this off to keep the clock and background visible.",
-        "enabled": "Window closes when nothing is shown",
-        "disabled": "Window stays open",
-        "error": "Couldn’t save the window closing setting. Try again."
-      },
-      "showChords": {
-        "label": "Show chords",
-        "description": "Chords above the lyrics of songs",
-        "enabled": "Chords now show on this screen",
-        "disabled": "Chords no longer show on this screen",
-        "error": "Couldn’t save the chords setting. Try again."
-      },
-      "previewScreen": {
-        "label": "Use in previews",
-        "description": "The previews in the Control room, Bible, Songs, and Presentations show this screen. Choose a different screen, or leave the main screen as the default.",
-        "enabled": "The previews now show this screen",
-        "error": "Couldn’t change the preview screen. Try again."
-      },
-      "fullscreen": {
-        "label": "Fill the monitor",
-        "description": "Turn this off to open a window you can move and resize.",
-        "enabled": "Screen fills the monitor",
-        "disabled": "Screen opens as a window",
-        "error": "Couldn’t save the full-screen setting. Try again."
+        "active": "Show in a native window",
+        "inactive": "Show in a native window",
+        "openTooltip": "Open a native display window for this screen",
+        "closeTooltip": "Close the native display window for this screen"
       },
       "alwaysOnTop": {
-        "label": "Keep above other windows",
-        "description": "Keeps other apps on that monitor from covering the slides.",
-        "enabled": "Window stays on top",
-        "disabled": "Window can be covered",
-        "error": "Couldn’t save the setting to keep the window on top. Try again."
+        "pin": "Make this window stay on top of others",
+        "unpin": "Allow other windows to cover this one",
+        "enabled": "Always on top",
+        "disabled": "Normal stacking",
+        "pinned": "Window set to always on top",
+        "unpinned": "Window no longer always on top",
+        "error": "Failed to update always on top setting"
+      },
+      "fullscreen": {
+        "fill": "Open this screen filling its display",
+        "windowed": "Open this screen as a window instead of filling its display",
+        "on": "Opens fullscreen",
+        "off": "Opens windowed",
+        "enabled": "Screen will open fullscreen",
+        "disabled": "Screen will open as a window",
+        "error": "Failed to update fullscreen setting"
+      },
+      "closeOnEscape": {
+        "tooltip": "Controls whether this screen's native window closes when nothing is being displayed (after Escape / hide). The slide content always clears and the clock shows — this only controls the window itself. Default: window stays open.",
+        "on": "Close window when nothing is displayed",
+        "off": "Keep window open at all times",
+        "enabled": "Window will close when nothing is displayed",
+        "disabled": "Window will stay open at all times",
+        "error": "Failed to update close-on-escape setting"
+      },
+      "openOnStartup": {
+        "tooltip": "Whether this screen's window opens by itself when the app starts",
+        "on": "Opens at startup",
+        "off": "Opens only when needed",
+        "enabled": "This screen will open when the app starts",
+        "disabled": "This screen will stay closed at startup and open on first use",
+        "error": "Failed to update the startup setting"
+      },
+      "previewScreen": {
+        "set": "Mirror this screen in the in-app preview",
+        "unset": "Stop mirroring this screen in the in-app preview",
+        "on": "Preview screen",
+        "off": "Use as preview",
+        "enabled": "This screen is now shown in the preview",
+        "disabled": "This screen is no longer shown in the preview",
+        "error": "Failed to update preview screen setting"
       },
       "actions": {
         "openInNewTab": "Open in new tab",
-        "copyUrl": "Copy link",
-        "duplicate": "Duplicate screen and settings",
-        "edit": "Edit theme",
-        "delete": "Delete screen",
-        "editTooltip": "Change the screen theme for each type of slide, including colors, text, background, and clock.",
-        "menu": "More screen actions"
+        "copyUrl": "Copy URL to clipboard",
+        "duplicate": "Duplicate the screen with all its settings",
+        "edit": "Edit",
+        "delete": "Delete screen"
       },
       "toast": {
-        "created": "Screen created",
-        "saved": "Screen saved",
-        "deleted": "Screen deleted",
-        "duplicated": "Screen duplicated: “{{name}}”",
-        "windowOpened": "Window “{{name}}” opened",
-        "windowClosed": "Window “{{name}}” closed",
-        "urlCopied": "Link copied",
-        "toggleError": "Couldn’t open or close the window. Try again.",
-        "copyError": "Couldn’t copy the link. Try again.",
-        "deleteError": "Couldn’t delete the screen. Try again.",
-        "duplicateError": "Couldn’t duplicate the screen. Try again.",
-        "saveError": "Couldn’t save the screen. Try again.",
-        "createError": "Couldn’t create the screen. Try again."
+        "created": "Screen created successfully",
+        "saved": "Screen saved successfully",
+        "deleted": "Screen deleted successfully",
+        "duplicated": "Screen duplicated: \"{{name}}\"",
+        "windowOpened": "Window \"{{name}}\" opened",
+        "windowClosed": "Window \"{{name}}\" closed",
+        "urlCopied": "URL copied to clipboard",
+        "toggleError": "Failed to toggle window",
+        "copyError": "Failed to copy URL",
+        "deleteError": "Failed to delete screen",
+        "duplicateError": "Could not duplicate the screen",
+        "saveError": "Failed to save screen",
+        "createError": "Failed to create screen"
       },
       "export": {
-        "title": "Export screen",
-        "description": "Choose how to open this screen.",
+        "title": "Export Screen",
+        "description": "Choose how to access this screen",
         "options": {
           "url": {
-            "title": "Open in browser",
-            "description": "Opens the screen in your default browser."
+            "title": "Open in Browser",
+            "description": "Opens the screen in your default browser"
           },
           "staticFile": {
-            "title": "Create HTML file",
-            "description": "Creates a local HTML file for OBS Browser Source.",
+            "title": "Generate Static File",
+            "description": "Creates a local HTML file for OBS Browser Source",
             "recommended": "Recommended for OBS"
           }
         },
-        "note": "HTML files load faster in OBS and don’t need a separate browser.",
+        "note": "Static files work better with OBS - faster loading, no browser needed.",
         "serverUrl": {
-          "label": "Server connection",
-          "localhost": "This computer",
-          "networkInterface": "Network connection",
-          "custom": "Custom address",
-          "result": "Server address"
+          "label": "Server Connection",
+          "localhost": "Localhost",
+          "networkInterface": "Network Interface",
+          "custom": "Custom URL",
+          "result": "Server URL"
         },
-        "generating": "Creating file…",
-        "success": "File saved",
+        "generating": "Generating file...",
+        "success": "File saved successfully!",
         "filePath": "Saved to: {{path}}",
-        "openFolder": "Open folder",
-        "retry": "Try again",
+        "openFolder": "Open Folder",
+        "retry": "Retry",
         "cancel": "Cancel",
         "export": "Export",
         "errors": {
-          "generateFailed": "Couldn’t create the HTML file. Try again.",
-          "saveFailed": "Couldn’t save the file. Try again.",
-          "cancelled": "Export canceled"
+          "generateFailed": "Failed to generate HTML file",
+          "saveFailed": "Failed to save file",
+          "cancelled": "Export cancelled"
         }
-      },
-      "slides": {
-        "description": "See how each type of slide looks on this screen. Click a slide to edit it."
-      },
-      "link": {
-        "title": "Show “{{name}}” on another device",
-        "description": "Open this link on a TV, laptop, or tablet to show the screen there.",
-        "making": "Creating link…",
-        "error": "Couldn’t create the link. Check your internet connection and try again.",
-        "qrAlt": "QR code for the screen link",
-        "urlLabel": "Screen link",
-        "copy": "Copy",
-        "copied": "Link copied",
-        "until": "Works until {{time}}.",
-        "revoke": "Disable link",
-        "revoked": "Link disabled. The device no longer shows this screen.",
-        "revokeError": "Couldn’t disable the link. Try again.",
-        "action": "Show on another device",
-        "phoneNote": "While the church computer is off, this phone sends the screen to the other device. Keep Church Hub open on the phone.",
-        "advanced": "Advanced",
-        "internet": "Over the internet",
-        "internetHint": "The device connects through Church Hub’s servers, from any network.",
-        "network": "Only on this network",
-        "networkHint": "Recommended. The device connects directly to this computer over the same Wi-Fi or local network.",
-        "address": "Address of this computer",
-        "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this screen over the internet."
-      },
-      "share": {
-        "action": "Share screen live",
-        "screen": "Screen",
-        "screenOption": "{{name}} · {{type}}",
-        "expiry": "Link duration",
-        "expiryChoice": {
-          "3": "3 hours",
-          "24": "1 day",
-          "168": "7 days",
-          "never": "Until deleted"
-        },
-        "followHidden": "Show viewers a black screen when you hide the content",
-        "create": "Create link",
-        "createError": "Couldn’t create the link. Try again.",
-        "linkLabel": "Live link",
-        "qrAlt": "QR code for the live link",
-        "showQr": "Show QR code on “{{name}}”",
-        "showQrHint": "The QR code replaces the slides on that screen until you turn it off.",
-        "qrError": "Couldn’t show the QR code. Try again.",
-        "copy": "Copy",
-        "open": "Open",
-        "copied": "Copied",
-        "expires": "Expires {{time}}",
-        "noExpiry": "Doesn’t expire",
-        "insteadHint": "Share the screen live for the whole congregation.",
-        "delete": "Delete",
-        "deleted": "Link deleted. Viewers can no longer see the screen.",
-        "deleteError": "Couldn’t delete the link. Try again.",
-        "watching_zero": "Nobody watching",
-        "watching_one": "1 watching",
-        "watching_other": "{{count}} watching"
       }
     },
-    "sharing": {
-      "action": "Share",
-      "title": "Share",
-      "popOut": "Open in a window",
-      "back": "Back",
-      "allLinks": "View all links",
-      "another": "Create another link",
-      "done": "Done",
-      "kinds": {
-        "screen": {
-          "title": "Share screen live",
-          "description": "Anyone with the link can watch the screen live on a phone or laptop. Viewers can’t change what’s on screen."
-        },
-        "access": {
-          "title": "Share app access",
-          "description": "Anyone who opens the link signs in as the user you choose and gets their permissions."
-        }
-      },
-      "steps": {
-        "kind": {
-          "title": "Share",
-          "description": "What do you want to share?"
-        },
-        "screen": {
-          "title": "Choose the screen",
-          "description": "Anyone with the link can watch the screen live but can’t change what’s on it."
-        },
-        "access": {
-          "title": "Choose the user",
-          "description": "Anyone who opens the link signs in as this user and gets their permissions."
-        },
-        "screen-link": {
-          "title": "Link to “{{name}}”",
-          "description": "Send the link or show its QR code."
-        },
-        "access-link": {
-          "title": "Access as {{name}}",
-          "description": "Send the link only to the person who will use it."
-        }
-      },
-      "access": {
-        "user": "User",
-        "name": "Link name (optional)",
-        "namePlaceholder": "Andrei’s phone",
-        "advanced": "Advanced settings",
-        "networkOnly": "Only on the church network",
-        "networkOnlyHint": "The link works only on the church network, without Church Hub Cloud.",
-        "notConnected": "Connect this computer to Church Hub Cloud to create a link that works from anywhere.",
-        "create": "Create link",
-        "createError": "Couldn’t create the link. Try again.",
-        "linkLabel": "Access link",
-        "qrAlt": "QR code for the access link",
-        "linkHint": "Whoever opens it is signed in as {{name}} until you delete the link.",
-        "reach": {
-          "cloud": "It works from anywhere.",
-          "network": "It works only on the church network."
-        },
-        "kind": {
-          "cloud": "From anywhere",
-          "network": "Church network"
-        },
-        "createdOn": "Created on {{date}}",
-        "lastUsed": "Last used on {{date}}",
-        "deleted": "Link deleted. It no longer gives access to the app.",
-        "deleteError": "Couldn’t delete the link. Try again.",
-        "notAllowed": "Choose another user. You can only share permissions you have yourself.",
-        "userGone": "This user no longer exists or has been deactivated. Choose another user.",
-        "notUsedYet": "Not used yet",
-        "permissions_one": "{{count}} permission",
-        "permissions_other": "{{count}} permissions"
-      },
-      "page": {
-        "title": "Shared links",
-        "newLink": "Create link",
-        "screens": "Live screen links",
-        "screensDescription": "Copy a link to share it again. Deleting it immediately stops live viewing through that link.",
-        "access": "Access links",
-        "accessDescription": "Anyone with the link can sign in as the selected user. Delete the link to revoke access immediately.",
-        "noScreenLinks": "Create a link to share a screen live.",
-        "noAccessLinks": "Create a link to share access to the app."
-      },
-      "allLinksCount": "View all links ({{count}})"
-    },
     "developer": {
-      "title": "Developer tools",
-      "description": "Advanced settings for developers and debugging."
+      "title": "Developer Tools",
+      "description": "Advanced settings for developers and debugging"
     },
     "factoryReset": {
-      "title": "Reset app settings",
-      "description": "Restore the app’s default settings.",
+      "title": "Factory Reset",
+      "description": "Reset application configuration to default settings",
       "card": {
-        "title": "Reset to defaults",
-        "description": "Clears screens and settings, then restores the defaults. Songs and Bible translations are kept."
+        "title": "Reset to Defaults",
+        "description": "Clears screens and settings, then restores factory defaults. Songs and Bible translations are preserved."
       },
       "button": {
-        "reset": "Reset settings",
-        "resetting": "Resetting…"
+        "reset": "Factory Reset",
+        "resetting": "Resetting..."
       },
       "confirm": {
-        "title": "Reset app settings?",
-        "message": "This resets all screens and app settings to their defaults. Your songs, categories, and Bible translations are kept.",
-        "warning": "You can’t undo this.",
+        "title": "Factory Reset",
+        "message": "This will reset all screens and application settings to their default values. Your songs, categories, and Bible translations will be preserved.",
+        "warning": "This action cannot be undone.",
         "cancel": "Cancel",
-        "confirm": "Reset settings"
+        "confirm": "Reset to Defaults"
       },
       "toast": {
-        "success": "Default settings restored",
-        "failed": "Couldn’t reset the settings ({{error}})."
+        "success": "Factory reset completed. Settings have been restored to defaults.",
+        "failed": "Factory reset failed: {{error}}"
       }
     },
     "searchIndex": {
-      "title": "Search index",
-      "description": "Rebuild the search index if songs are missing from your results.",
+      "title": "Search Index",
+      "description": "Rebuild the full-text search index if songs are not appearing in search results",
       "card": {
-        "title": "Rebuild search index",
-        "description": "Rebuilds the search index for every song. Use this if you get unexpected results."
+        "title": "Rebuild Search Index",
+        "description": "Rebuilds the FTS index for all songs. Use this if search results seem incorrect."
       },
       "button": {
-        "rebuild": "Rebuild index",
-        "rebuilding": "Rebuilding…"
+        "rebuild": "Rebuild Index",
+        "rebuilding": "Rebuilding..."
       },
       "toast": {
-        "success": "Search index rebuilt ({{duration}} ms)",
-        "failed": "Couldn’t rebuild the search index ({{error}})."
+        "success": "Search index rebuilt successfully ({{duration}}ms)",
+        "failed": "Failed to rebuild search index: {{error}}"
       }
     },
     "logs": {
-      "title": "App logs",
-      "description": "View or clear the logs on this device. They can help you find the cause of a problem.",
+      "title": "Application Logs",
+      "description": "View the app's local log files and clear them. Useful for diagnosing issues and errors.",
       "card": {
-        "title": "App logs",
-        "description": "Open the app’s log folder. Attach the latest files when you report a problem."
+        "title": "Application Logs",
+        "description": "Open the folder containing application logs. Attach the latest files when reporting an issue."
       },
       "button": {
-        "open": "Open logs folder",
-        "opening": "Opening…"
+        "open": "Open Logs Folder",
+        "opening": "Opening..."
       },
       "viewer": {
         "empty": "No logs to display.",
         "noMatches": "No logs match your filters.",
         "search": "Search logs…",
         "refresh": "Refresh",
-        "refreshing": "Refreshing…",
+        "refreshing": "Refreshing...",
         "serverHeading": "Server logs",
-        "tauriHeading": "Desktop app logs",
+        "tauriHeading": "App (Tauri) logs",
         "levels": {
           "error": "Errors",
           "warning": "Warnings",
@@ -1857,230 +1247,70 @@
         },
         "button": {
           "clear": "Clear logs",
-          "clearing": "Clearing…"
+          "clearing": "Clearing..."
         },
         "confirm": {
           "title": "Clear all logs?",
           "message": "This empties every local log file on this device.",
-          "warning": "You can’t undo this.",
+          "warning": "This action cannot be undone.",
           "cancel": "Cancel",
           "confirm": "Clear logs"
         }
       },
       "toast": {
         "opened": "Logs folder opened",
-        "failed": "Couldn’t open the logs folder ({{error}}).",
+        "failed": "Failed to open logs folder: {{error}}",
         "cleared": "Logs cleared",
-        "clearFailed": "Couldn’t clear the logs ({{error}}).",
-        "loadFailed": "Couldn’t load the logs ({{error}})."
+        "clearFailed": "Failed to clear logs: {{error}}",
+        "loadFailed": "Failed to load logs: {{error}}"
       }
     },
     "updates": {
       "title": "Updates",
-      "description": "How the app finds, checks, and installs updates.",
+      "description": "How the app finds, checks and installs new versions.",
       "whatsNew": "What's new in v{{version}}",
       "status": {
         "title": "Version",
         "check": "Check now",
-        "checking": "Checking…",
+        "checking": "Checking...",
         "upToDate": "You are on the latest version (v{{version}})",
         "available": "Version {{version}} is available"
       },
       "available": {
         "download": "Download",
         "retry": "Try again",
-        "downloading": "Downloading…",
+        "downloading": "Downloading...",
         "readyToInstall": "Ready to install",
         "install": "Install and restart",
-        "installing": "Installing…",
-        "unavailable": "Church Hub couldn’t choose an installer for this computer. Download the installer from GitHub.",
-        "openRelease": "Open on GitHub",
+        "installing": "Installing...",
+        "unavailable": "Could not work out which installer fits this machine, so there is nothing to download automatically.",
+        "openRelease": "Open the release on GitHub",
         "errors": {
-          "network": "Couldn’t download the installer from GitHub. Check your internet connection and make sure your network allows access to GitHub, then try again.",
-          "http": "Couldn’t download the installer from GitHub. Wait a moment and try again.",
-          "unknown": "Couldn’t download the update. Try again.",
-          "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the release from GitHub.",
-          "install": "Couldn’t install the update. You’re still using the current version. Try again or install the release from GitHub. Development builds can’t update themselves."
+          "network": "Could not reach GitHub to fetch the installer. Check that this computer is online (and that no proxy or firewall is in the way), then try again.",
+          "http": "GitHub did not hand over the installer. Wait a moment and try again.",
+          "unknown": "The download failed.",
+          "signature": "The downloaded file did not pass the signature check, so it was not installed. Try again; if it keeps failing, get the release from GitHub.",
+          "install": "The update could not be installed and the current version is still running. Try again, or install the release from GitHub. A development instance cannot replace itself."
         }
       },
-      "howItWorks": "Church Hub closes, installs the update, and reopens automatically. Your songs, presentations, and settings are kept. On Windows, a progress window may briefly appear. It needs no input.",
+      "howItWorks": "Installing closes Church Hub, replaces it with the new version and opens it again by itself. Your songs, schedules and settings are kept. On Windows a short progress window may appear; nothing needs to be clicked.",
       "outcome": {
         "updated": "Updated to v{{version}}",
-        "failed": "The update to v{{version}} didn’t finish. You’re still using v{{current}}. See the logs for details."
+        "failed": "The update to v{{version}} did not complete — still running v{{current}}. See the logs for details."
       }
-    },
-    "startup": {
-      "title": "Startup",
-      "description": "What happens when the computer starts.",
-      "openOnLogin": "Open Church Hub when the computer starts",
-      "openOnLoginDescription": "If you’ve set a presentation to start with Church Hub, it opens automatically too.",
-      "error": "Couldn’t change the startup setting. Try again."
     },
     "about": {
       "title": "About",
-      "description": "App version and updates.",
-      "currentVersion": "Current version",
+      "description": "Application version and update information",
+      "currentVersion": "Current Version",
       "checkForUpdates": "Check for updates",
-      "updateAvailable": "Update available",
-      "updateDescription": "Download and install the update for the latest features and fixes.",
-      "openUpdates": "Open Updates",
+      "updateAvailable": "Update Available",
+      "updateDescription": "A new version is available. Download and install to get the latest features and fixes.",
+      "openUpdates": "Open the updates page",
       "upToDate": "You are running the latest version.",
       "viewReleaseNotes": "View release notes on GitHub",
-      "devInstance": "Development build",
-      "devInstanceDescription": "Update checks are off in this development build."
-    },
-    "credits": {
-      "title": "Credits",
-      "description": "Content included from other sources.",
-      "bibleTopics": {
-        "title": "Bible verses by topic",
-        "attribution": "The topics and their verses come from the <site>OpenBible.info topical Bible</site> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
-      },
-      "sampleHymns": {
-        "title": "Sample hymns",
-        "attribution": "The recordings in the music library’s Sample Hymns folder, which every new library starts with:",
-        "source": "Source"
-      },
-      "ffmpeg": {
-        "title": "FFmpeg",
-        "attribution": "Church Hub uses <site>FFmpeg</site> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
-      },
-      "audioProcess": {
-        "title": "Audio process and ASIO",
-        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
-      },
-      "opus": {
-        "title": "Opus",
-        "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <site>Opus</site> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",
-        "license": "License text",
-        "arrayref": "The Opus encoder in the audio process is built with <site>arrayref</site> by David Roundy, under the BSD 2-clause license, whose notice is below.",
-        "arrayrefLicense": "arrayref license text"
-      }
-    },
-    "cloudDevices": {
-      "title": "Join with a link",
-      "description": "Open the link on a phone or in a browser from anywhere. The device stays connected to this church.",
-      "notConnected": "First connect this computer to Church Hub Cloud. It stores the church’s songs so connected devices can see them even when this computer is off.",
-      "connect": "Connect to Church Hub Cloud",
-      "connecting": "Connecting…",
-      "connectFailed": "Couldn’t connect to Church Hub Cloud ({{error}}).",
-      "account": "Account",
-      "name": "Device name",
-      "namePlaceholder": "e.g., Andrei’s phone",
-      "create": "Create link",
-      "creating": "Creating…",
-      "createFailed": "Couldn’t create the link ({{error}}).",
-      "linkHint": "Scan the QR code or send the link to the person who needs access. The link appears only once. Share it only with that person.",
-      "another": "Add another device",
-      "devices": "Devices",
-      "none": "No devices have joined with a link yet.",
-      "addedOn": "added {{date}}",
-      "revoke": "Remove access",
-      "revoked": "Access removed",
-      "revokeFailed": "Couldn’t remove the device’s access. Try again.",
-      "revokeConfirm": {
-        "title": "Remove this device’s access?",
-        "message": "{{name}} will lose access to read or change church data. Other devices will keep working."
-      },
-      "churchComputer": "Church computer",
-      "lastSeen": "last seen {{when}}",
-      "adminUntil": "Church Hub administrator until {{date}}",
-      "thisDevice": "This device"
-    },
-    "themes": {
-      "title": "Themes"
-    },
-    "churchProfile": {
-      "name": "Church name",
-      "namePlaceholder": "Biserica Emanuel",
-      "city": "City",
-      "country": "Country",
-      "address": "Page address",
-      "addressHint": "Use lowercase letters and digits, with hyphens between words. The old address still works.",
-      "promptTitle": "Church name",
-      "editTitle": "Church profile and page",
-      "description": "Enter your church’s name, city, and country to create its web page. You choose what to make public.",
-      "save": "Save",
-      "signInToSave": "Sign in to save",
-      "edit": "Edit",
-      "signInToEdit": "Sign in to edit",
-      "cancel": "Cancel",
-      "copy": "Copy link",
-      "open": "Open",
-      "copied": "Link copied",
-      "taken": "Another church has this address.",
-      "useSuggestion": "Use {{slug}}",
-      "failed": "Couldn't save. Check your connection and try again."
-    },
-    "publicAccess": {
-      "title": "Church page",
-      "description": "What anyone can see on your church's web page, without signing in.",
-      "choose": "Choose public content",
-      "songs": "Songs",
-      "songsOn": "Anyone can read the songs",
-      "allSongs": "All songs",
-      "chosenCategories": "Only these categories",
-      "programs": "Presentations",
-      "programsHint": "The church page shows the titles, songs, and readings from the presentations you select.",
-      "noPrograms": "No presentations yet.",
-      "save": "Save and publish",
-      "failed": "Couldn't save. Check your connection and try again.",
-      "publishFailed": "Couldn’t update the church’s page. Trying again in a few minutes.",
-      "nameFirst": "Name your church in Settings › Church Hub Cloud to give it a page.",
-      "cloudFirst": "Turn on cloud sync in Settings › Church Hub Cloud to give your church a page.",
-      "summary": {
-        "nothing": "Nothing published yet.",
-        "allSongs": "All songs",
-        "categories_one": "Songs in {{count}} category",
-        "categories_other": "Songs in {{count}} categories",
-        "programs_one": "{{count}} presentation",
-        "programs_other": "{{count}} presentations"
-      }
-    },
-    "webhooks": {
-      "signature": "Signature verification"
-    }
-  },
-  "developerPages": {
-    "overview": {
-      "debugging": "Debug mode and the logs folder",
-      "api": "API docs and the system token",
-      "database": "Search index, import, export, and reset settings"
-    },
-    "debugging": {
-      "title": "Debugging"
-    },
-    "api": {
-      "title": "API"
-    },
-    "database": {
-      "title": "Database"
-    }
-  },
-  "aiProvider": {
-    "custom": "Custom (OpenAI-compatible)",
-    "saveFailed": "Couldn’t save AI search settings. Try again."
-  },
-  "updateCheck": {
-    "failed": "Couldn’t check for updates. Check your connection and try again."
-  },
-  "midiErrors": {
-    "connection": "Check the connection to the church computer and try again.",
-    "unsupported": "This browser doesn’t support MIDI. Try the desktop app.",
-    "access": "Allow MIDI access in your browser and try again."
-  },
-  "lanAccess": {
-    "why": "So phones and screens on the church Wi-Fi can open this link, your computer will ask to let Church Hub find devices on your local network.",
-    "allow": "Allow on the church network",
-    "blocked": {
-      "title": "Phones on the Wi-Fi can't reach this computer",
-      "macos": "Church Hub isn't allowed on the local network. Turn it on in System Settings › Privacy & Security › Local Network, then come back here.",
-      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, then come back here. If this message stays, tick Public too. If Church Hub isn't in that list, look for “Bun”, its name in older versions.",
-      "anywhere": "Until then, use the link that works from anywhere."
-    },
-    "unknown": {
-      "macos": "Church Hub can't tell yet whether this Mac lets phones in. If it asks, choose Allow. If a phone can't open the link, turn Church Hub on in System Settings › Privacy & Security › Local Network.",
-      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too."
+      "devInstance": "Development instance",
+      "devInstanceDescription": "You're running a dev build — update checks are disabled."
     }
   }
 }

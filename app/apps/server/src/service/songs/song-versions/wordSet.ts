@@ -32,14 +32,11 @@ export function intersectionSize(a: WordSet, b: WordSet): number {
   let j = 0
   let shared = 0
   while (i < a.ids.length && j < b.ids.length) {
-    const x = a.ids[i]
-    const y = b.ids[j]
-    if (x === undefined || y === undefined) break
-    if (x === y) {
+    if (a.ids[i] === b.ids[j]) {
       shared++
       i++
       j++
-    } else if (x < y) i++
+    } else if (a.ids[i] < b.ids[j]) i++
     else j++
   }
   return shared

@@ -18,6 +18,11 @@ export interface OBSStreamingStatus {
 
 export interface OBSStatus extends OBSConnectionStatus, OBSStreamingStatus {}
 
+export interface MixerChannelActions {
+  mute: string[]
+  unmute: string[]
+}
+
 export interface OBSScene {
   id?: number
   obsSceneName: string
@@ -26,6 +31,7 @@ export interface OBSScene {
   sortOrder: number
   shortcuts: string[]
   contentTypes: ContentType[]
+  mixerChannelActions: MixerChannelActions
   isCurrent: boolean
   isCustom?: boolean
 }
@@ -47,10 +53,7 @@ export interface OBSConfig {
   id?: number
   host: string
   port: number
-  /** Only to users who may change the settings. */
-  password?: string
-  /** Sent instead of `password` to everyone else. */
-  passwordSet?: boolean
+  password: string
   autoConnect: boolean
 }
 
@@ -74,19 +77,7 @@ export interface YouTubeConfig {
   stopSceneName?: string | null
   selectedBroadcastId?: string
   broadcastMode: 'create' | 'reuse'
-  categoryId?: string
-  tags: string[]
-  madeForKids: boolean
-  latencyPreference: LatencyPreference
-  enableDvr: boolean
-  enableAutoStart: boolean
-  enableAutoStop: boolean
-  thumbnailUrl?: string
-  /** The songs and verses shown go into the description: chapters and full text. */
-  descriptionChapters: boolean
 }
-
-export type LatencyPreference = 'normal' | 'low' | 'ultraLow'
 
 export interface UpcomingBroadcast {
   broadcastId: string
@@ -94,6 +85,18 @@ export interface UpcomingBroadcast {
   scheduledStartTime: string
   privacyStatus: 'public' | 'unlisted' | 'private'
   url: string
+}
+
+export interface BroadcastTemplate {
+  id: number
+  name: string
+  title: string
+  description: string
+  privacyStatus: 'public' | 'unlisted' | 'private'
+  streamKeyId?: string
+  playlistId?: string
+  category?: string
+  usedAt: string
 }
 
 export interface PastBroadcast {
@@ -146,99 +149,29 @@ export type StreamStartStep =
   | 'creating_broadcast'
   | 'waiting_for_ready'
   | 'delay_before_stream'
-  | 'starting_engine'
   | 'starting_obs'
   | 'completed'
-  | 'cancelled'
   | 'error'
 
 export interface StreamStartProgress {
   step: StreamStartStep
   progress: number
-  /** While waiting for YouTube: the seconds before the video starts. */
-  secondsLeft?: number
+  message: string
   broadcastId?: string
   error?: string
-  /** A refused start: OBS sends somewhere the source does not. */
-  errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
   updatedAt: number
 }
 
-export interface VideoCategory {
-  id: string
-  title: string
+export interface MixerConfig {
+  id?: number
+  host: string
+  port: number
+  isEnabled: boolean
+  channelCount: number
 }
 
-/** Where the livestream's video comes from (Livestream › Stream source). */
-export type StreamSource = 'obs-direct' | 'obs-relay' | 'camera'
-
-export interface CameraSettings {
-  videoDevice: string | null
-  /** null: the first microphone; `none`: silence. */
-  audioDevice: string | null
-  resolution: '720p' | '1080p'
-  fps: 25 | 30
-  videoBitrateKbps: number
-  audioBitrateKbps: number
-}
-
-export interface StreamSourceConfig {
-  source: StreamSource
-  ingestPort: number
-  camera: CameraSettings
-  /** What OBS is given; the key only for who may change the settings. */
-  /**
-   * OBS → Church Hub: the SRT URLs OBS streams to, their passphrase (the
-   * key) only for who may change the settings; null for the other sources.
-   */
-  ingest: { local: string; lan: string | null } | null
-}
-
-export type StreamSourceConfigUpdate = Partial<
-  Pick<StreamSourceConfig, 'source' | 'ingestPort'> & {
-    camera: Partial<CameraSettings>
-  }
->
-
-export interface CaptureDevice {
-  id: string
-  name: string
-}
-
-export interface CaptureDevices {
-  video: CaptureDevice[]
-  audio: CaptureDevice[]
-}
-
-export type VideoEncoderName =
-  | 'h264_videotoolbox'
-  | 'h264_nvenc'
-  | 'h264_qsv'
-  | 'h264_amf'
-  | 'h264_mf'
-  | 'h264_vaapi'
-  | 'libx264'
-
-export interface ObsRelaySetup {
-  connected: boolean
-  obsVersion: string | null
-  /** OBS is older than 28: it cannot stream to Church Hub. */
-  obsTooOld: boolean
-  /** OBS streams to Church Hub's ingest now: address, port and key. */
-  usesChurchHub: boolean
-  /** OBS streams to a Church Hub ingest, even an outdated one. */
-  pointsToChurchHub: boolean
-  canRestore: boolean
-}
-
-export interface StreamEngineStatus {
-  running: boolean
-  source: StreamSource | null
-  encoder: VideoEncoderName | 'copy' | null
-  receiving: boolean
-  youtube: boolean
-  fps: number | null
-  restarts: number
-  error: string | null
-  configuredSource: StreamSource
+export interface MixerChannel {
+  id?: number
+  channelNumber: number
+  label: string
 }

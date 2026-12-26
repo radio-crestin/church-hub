@@ -1,8 +1,7 @@
-import { useNow } from '~/hooks/useNow'
+import { useEffect, useState } from 'react'
+
 import { AnimatedText } from './AnimatedText'
 import type { AnimationConfig, TextStyle } from '../../types'
-import { formatClockTime } from '../../utils/formatClockTime'
-import { NO_ANIMATION } from '../../utils/noAnimation'
 
 interface ClockTextProps {
   /** Whether to show seconds in the time display */
@@ -27,7 +26,17 @@ interface ClockTextProps {
   slideTransitionIn?: AnimationConfig
 }
 
-/** The screen's clock, updated every second. */
+const NO_ANIMATION: AnimationConfig = {
+  type: 'none',
+  duration: 0,
+  delay: 0,
+  easing: 'linear',
+}
+
+/**
+ * Clock component that updates every second.
+ * Uses precise timing synchronized to second boundaries to prevent drift.
+ */
 export function ClockText({
   showSeconds = false,
   style,
@@ -40,12 +49,48 @@ export function ClockText({
   slideTransitionIn = NO_ANIMATION,
   slideTransitionOut = NO_ANIMATION,
 }: ClockTextProps) {
-  const now = useNow()
+  const [time, setTime] = useState(() => new Date())
+
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout>
+    let isActive = true
+
+    const tick = () => {
+      if (!isActive) return
+
+      const now = new Date()
+      setTime(now)
+
+      // Calculate ms until the next second boundary
+      // This prevents drift by always syncing to :000ms
+      const msUntilNextSecond = 1000 - now.getMilliseconds()
+      timeoutId = setTimeout(tick, msUntilNextSecond)
+    }
+
+    // Start with immediate update, then sync to second boundary
+    const now = new Date()
+    setTime(now)
+    const msUntilNextSecond = 1000 - now.getMilliseconds()
+    timeoutId = setTimeout(tick, msUntilNextSecond)
+
+    return () => {
+      isActive = false
+      clearTimeout(timeoutId)
+    }
+  }, [])
+
+  const timeString = showSeconds
+    ? time.toLocaleTimeString('ro-RO', { hour12: false })
+    : time.toLocaleTimeString('ro-RO', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
 
   return (
     <AnimatedText
       key="clock"
-      content={formatClockTime(now, showSeconds)}
+      content={timeString}
       contentKey="clock"
       isVisible={true}
       style={style}

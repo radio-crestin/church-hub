@@ -1,29 +1,28 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
-import { getFiles } from '../service'
+import { getFileById, getFiles } from '../service'
 import type { MusicFile } from '../types'
 
-interface MusicFilesFilter {
+interface UseFilesParams {
   folderId?: number
-  recent?: boolean
   search?: string
-}
-
-export const musicFilesQuery = ({
-  folderId,
-  recent,
-  search,
-}: MusicFilesFilter) =>
-  queryOptions<MusicFile[]>({
-    queryKey: ['music', 'files', { folderId, recent, search }],
-    queryFn: () => getFiles({ folderId, recent, search }),
-  })
-
-interface UseFilesParams extends MusicFilesFilter {
   enabled?: boolean
 }
 
 export function useMusicFiles(params: UseFilesParams = {}) {
-  const { enabled = true, ...filter } = params
-  return useQuery({ ...musicFilesQuery(filter), enabled })
+  const { folderId, search, enabled = true } = params
+
+  return useQuery<MusicFile[]>({
+    queryKey: ['music', 'files', { folderId, search }],
+    queryFn: () => getFiles({ folderId, search }),
+    enabled,
+  })
+}
+
+export function useMusicFile(id: number | null) {
+  return useQuery<MusicFile | null>({
+    queryKey: ['music', 'file', id],
+    queryFn: () => (id ? getFileById(id) : null),
+    enabled: id !== null,
+  })
 }

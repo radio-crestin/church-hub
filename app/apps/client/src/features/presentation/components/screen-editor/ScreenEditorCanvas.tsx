@@ -1,10 +1,7 @@
-import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PreviewTexts, SelectedElement } from './hooks/useEditorState'
-import { sampleChords } from './sampleChords'
-import { sampleContent } from './sampleContent'
 import type {
   BibleContentConfig,
   Constraints,
@@ -12,14 +9,10 @@ import type {
   ScreenShareContentConfig,
   ScreenWithConfigs,
   SizeWithUnits,
-  SongContentConfig,
 } from '../../types'
 import { formatReferenceWithWrapper } from '../../utils/formatReferenceWithWrapper'
-import { formatSongTitle } from '../../utils/formatSongTitle'
-import { ChordedText } from '../rendering/ChordedText'
 import { ScreenBackground } from '../rendering/ScreenBackground'
 import { TextContent } from '../rendering/TextContent'
-import { scaleTextStyle } from '../rendering/utils/scaleTextStyle'
 import {
   calculatePixelBounds,
   clampBoundsToScreen,
@@ -40,9 +33,51 @@ interface ScreenEditorCanvasProps {
   ) => void
 }
 
+// Sample content for preview
+const SAMPLE_CONTENT: Record<
+  ContentType,
+  {
+    main?: string
+    reference?: string
+    person?: string
+    songKey?: string
+    amen?: string
+  }
+> = {
+  song: {
+    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
+    songKey: 'G',
+    amen: 'Amin!',
+  },
+  song_first_slide: {
+    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
+    songKey: 'G',
+  },
+  song_last_slide: {
+    main: 'Aleluia, Aleluia!\nMărire Domnului!\nAleluia, Aleluia!\nSlăvit să fie El!',
+    amen: 'Amin!',
+  },
+  bible: {
+    reference: 'Ioan 3:16',
+    main: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viață veșnică.',
+  },
+  bible_passage: {
+    reference: 'Psalmul 23:1-3',
+    main: 'Domnul este Păstorul meu: nu voi duce lipsă de nimic. El mă paște în pășuni verzi și mă duce la ape de odihnă; îmi înviorează sufletul.',
+  },
+  announcement: {
+    main: '<h1>Anunț Important</h1><p>Program special duminica viitoare!</p>',
+  },
+  versete_tineri: {
+    person: 'Andrei Popescu',
+    reference: 'Romani 8:28',
+    main: 'De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu.',
+  },
+  empty: {},
+  screen_share: {},
+}
+
 interface DraggableElementProps {
-  /** Names it for tests: `screen-editor-canvas-<type>` */
-  elementType: string
   x: number
   y: number
   width: number
@@ -51,8 +86,6 @@ interface DraggableElementProps {
   size: SizeWithUnits
   isSelected: boolean
   isHidden?: boolean
-  /** Pinned: it can be selected but not moved or resized */
-  isLocked?: boolean
   onClick: () => void
   onConstraintChange: (constraints: Constraints) => void
   onSizeChange: (size: SizeWithUnits) => void
@@ -66,7 +99,6 @@ interface DraggableElementProps {
 type ResizeHandle = 'n' | 's' | 'e' | 'w' | 'se' | 'sw' | 'ne' | 'nw' | null
 
 function DraggableElement({
-  elementType,
   x,
   y,
   width,
@@ -75,7 +107,6 @@ function DraggableElement({
   size,
   isSelected,
   isHidden = false,
-  isLocked = false,
   onClick,
   onConstraintChange,
   onSizeChange,
@@ -124,7 +155,6 @@ function DraggableElement({
     (e: React.MouseEvent) => {
       e.stopPropagation()
       onClick()
-      if (isLocked) return
 
       const canvasRect = canvasRef.current?.getBoundingClientRect()
       if (!canvasRect) return
@@ -135,7 +165,7 @@ function DraggableElement({
       setIsDragging(true)
       setDragStart({ x: mouseX - position.x, y: mouseY - position.y })
     },
-    [onClick, isLocked, position, canvasRef],
+    [onClick, position, canvasRef],
   )
 
   const handleResizeMouseDown = useCallback(
@@ -398,16 +428,15 @@ function DraggableElement({
 
   // Determine border style based on selection and hidden state
   const getBorderStyle = () => {
-    if (isSelected) return '2px solid var(--color-focus)'
-    if (isHidden) return '2px dashed var(--color-fg-hint)'
+    if (isSelected) return '2px solid #6366f1'
+    if (isHidden) return '2px dashed rgba(239, 68, 68, 0.5)' // Red dashed for hidden
     return '1px dashed rgba(255,255,255,0.3)'
   }
 
   return (
     <div
       ref={elementRef}
-      data-testid={`screen-editor-canvas-${elementType}`}
-      className={`absolute ${isLocked ? 'cursor-pointer' : 'cursor-move'} ${isDragging || isResizing ? 'z-50' : ''}`}
+      className={`absolute cursor-move ${isDragging || isResizing ? 'z-50' : ''}`}
       style={{
         left: position.x,
         top: position.y,
@@ -421,48 +450,40 @@ function DraggableElement({
       onClick={(e) => e.stopPropagation()}
     >
       {children}
-      {isLocked && (
-        <div
-          className="absolute top-1 right-1 p-0.5 rounded bg-primary text-white pointer-events-none"
-          data-testid="screen-editor-element-locked"
-        >
-          <Lock size={12} strokeWidth={2} />
-        </div>
-      )}
-      {isSelected && !isLocked && (
+      {isSelected && (
         <>
           {/* Corner resize handles */}
           <div
-            className="absolute -right-1 -bottom-1 w-3 h-3 bg-focus cursor-se-resize rounded-sm"
+            className="absolute -right-1 -bottom-1 w-3 h-3 bg-indigo-500 cursor-se-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'se')}
           />
           <div
-            className="absolute -left-1 -bottom-1 w-3 h-3 bg-focus cursor-sw-resize rounded-sm"
+            className="absolute -left-1 -bottom-1 w-3 h-3 bg-indigo-500 cursor-sw-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'sw')}
           />
           <div
-            className="absolute -right-1 -top-1 w-3 h-3 bg-focus cursor-ne-resize rounded-sm"
+            className="absolute -right-1 -top-1 w-3 h-3 bg-indigo-500 cursor-ne-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'ne')}
           />
           <div
-            className="absolute -left-1 -top-1 w-3 h-3 bg-focus cursor-nw-resize rounded-sm"
+            className="absolute -left-1 -top-1 w-3 h-3 bg-indigo-500 cursor-nw-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'nw')}
           />
           {/* Edge resize handles */}
           <div
-            className="absolute left-1/2 -translate-x-1/2 -top-1 w-6 h-2 bg-focus cursor-n-resize rounded-sm"
+            className="absolute left-1/2 -translate-x-1/2 -top-1 w-6 h-2 bg-indigo-500 cursor-n-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'n')}
           />
           <div
-            className="absolute left-1/2 -translate-x-1/2 -bottom-1 w-6 h-2 bg-focus cursor-s-resize rounded-sm"
+            className="absolute left-1/2 -translate-x-1/2 -bottom-1 w-6 h-2 bg-indigo-500 cursor-s-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 's')}
           />
           <div
-            className="absolute top-1/2 -translate-y-1/2 -left-1 w-2 h-6 bg-focus cursor-w-resize rounded-sm"
+            className="absolute top-1/2 -translate-y-1/2 -left-1 w-2 h-6 bg-indigo-500 cursor-w-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'w')}
           />
           <div
-            className="absolute top-1/2 -translate-y-1/2 -right-1 w-2 h-6 bg-focus cursor-e-resize rounded-sm"
+            className="absolute top-1/2 -translate-y-1/2 -right-1 w-2 h-6 bg-indigo-500 cursor-e-resize rounded-sm"
             onMouseDown={(e) => handleResizeMouseDown(e, 'e')}
           />
         </>
@@ -486,10 +507,7 @@ export function ScreenEditorCanvas({
   const [displaySize, setDisplaySize] = useState({ width: 800, height: 450 })
 
   const config = screen.contentConfigs[contentType]
-  const defaultSample = useMemo(
-    () => sampleContent(t)[contentType],
-    [contentType, t],
-  )
+  const defaultSample = SAMPLE_CONTENT[contentType]
   const canvasWidth = screen.width
   const canvasHeight = screen.height
 
@@ -503,8 +521,6 @@ export function ScreenEditorCanvas({
       // comes from the sample defaults only. Exposing it here lets the
       // first-slide preview render `sample.songKey` (see the songKey element).
       songKey: defaultSample?.songKey,
-      songTitle: defaultSample?.songTitle,
-      songTitleNumber: defaultSample?.songTitleNumber,
     }),
     [contentType, previewTexts, defaultSample],
   )
@@ -554,11 +570,6 @@ export function ScreenEditorCanvas({
     [onUpdateElement],
   )
 
-  // A song slide shows sample chords when the screen shows chords; the
-  // template editor (screen 0) always does, as its chord size is always shown.
-  const showsChords =
-    contentType.startsWith('song') && (screen.showChords || screen.id <= 0)
-
   // Render elements based on content type
   const elements = useMemo(() => {
     const els: React.ReactElement[] = []
@@ -582,7 +593,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="mainText"
-          elementType="mainText"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -591,7 +601,6 @@ export function ScreenEditorCanvas({
           size={mt.size}
           isSelected={selectedElement?.type === 'mainText'}
           isHidden={mt.hidden}
-          isLocked={mt.locked}
           onClick={() => onSelectElement({ type: 'mainText' })}
           onConstraintChange={handleConstraintChange('mainText')}
           onSizeChange={handleSizeChange('mainText')}
@@ -600,28 +609,13 @@ export function ScreenEditorCanvas({
           screenHeight={canvasHeight}
           canvasRef={canvasRef}
         >
-          {showsChords ? (
-            <ChordedText
-              content={sample.main ?? ''}
-              chords={sampleChords(sample.main ?? '')}
-              style={scaleTextStyle(mt.style, scale)}
-              width={bounds.width * scale}
-              height={bounds.height * scale}
-              left={0}
-              top={0}
-              contentScale={1}
-              chordScale={(config as SongContentConfig).chordScale}
-              chordLook={(config as SongContentConfig).chordStyle}
-            />
-          ) : (
-            <TextContent
-              content={sample?.main ?? 'Main Content'}
-              style={{ ...mt.style, maxFontSize: mt.style.maxFontSize * scale }}
-              containerWidth={bounds.width * scale}
-              containerHeight={bounds.height * scale}
-              isHtml={true}
-            />
-          )}
+          <TextContent
+            content={sample?.main ?? 'Main Content'}
+            style={{ ...mt.style, maxFontSize: mt.style.maxFontSize * scale }}
+            containerWidth={bounds.width * scale}
+            containerHeight={bounds.height * scale}
+            isHtml={true}
+          />
         </DraggableElement>,
       )
     }
@@ -652,7 +646,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="contentText"
-          elementType="contentText"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -661,7 +654,6 @@ export function ScreenEditorCanvas({
           size={ct.size}
           isSelected={selectedElement?.type === 'contentText'}
           isHidden={ct.hidden}
-          isLocked={ct.locked}
           onClick={() => onSelectElement({ type: 'contentText' })}
           onConstraintChange={handleConstraintChange('contentText')}
           onSizeChange={handleSizeChange('contentText')}
@@ -697,7 +689,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="referenceText"
-          elementType="referenceText"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -706,7 +697,6 @@ export function ScreenEditorCanvas({
           size={rt.size}
           isSelected={selectedElement?.type === 'referenceText'}
           isHidden={rt.hidden || isHiddenByInlineReference}
-          isLocked={rt.locked}
           onClick={() => onSelectElement({ type: 'referenceText' })}
           onConstraintChange={handleConstraintChange('referenceText')}
           onSizeChange={handleSizeChange('referenceText')}
@@ -746,7 +736,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="songKey"
-          elementType="songKey"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -755,7 +744,6 @@ export function ScreenEditorCanvas({
           size={sk.size}
           isSelected={selectedElement?.type === 'songKey'}
           isHidden={sk.hidden}
-          isLocked={sk.locked}
           onClick={() => onSelectElement({ type: 'songKey' })}
           onConstraintChange={handleConstraintChange('songKey')}
           onSizeChange={handleSizeChange('songKey')}
@@ -767,57 +755,6 @@ export function ScreenEditorCanvas({
           <TextContent
             content={sample?.songKey ?? 'G'}
             style={{ ...sk.style, maxFontSize: sk.style.maxFontSize * scale }}
-            containerWidth={bounds.width * scale}
-            containerHeight={bounds.height * scale}
-          />
-        </DraggableElement>,
-      )
-    }
-
-    // Song title — set on the "Cântec" layout alone; every slide of the song,
-    // first and last too, reads it from there.
-    if (
-      config &&
-      'songTitle' in config &&
-      config.songTitle &&
-      contentType === 'song'
-    ) {
-      const st = config.songTitle
-      const bounds = calculatePixelBounds(
-        st.constraints,
-        st.size,
-        canvasWidth,
-        canvasHeight,
-      )
-
-      els.push(
-        <DraggableElement
-          key="songTitle"
-          elementType="songTitle"
-          isLocked={st.locked}
-          x={bounds.x * scale}
-          y={bounds.y * scale}
-          width={bounds.width * scale}
-          height={bounds.height * scale}
-          constraints={st.constraints}
-          size={st.size}
-          isSelected={selectedElement?.type === 'songTitle'}
-          isHidden={st.hidden}
-          onClick={() => onSelectElement({ type: 'songTitle' })}
-          onConstraintChange={handleConstraintChange('songTitle')}
-          onSizeChange={handleSizeChange('songTitle')}
-          canvasWidth={displaySize.width}
-          screenWidth={canvasWidth}
-          screenHeight={canvasHeight}
-          canvasRef={canvasRef}
-        >
-          <TextContent
-            content={formatSongTitle(
-              sample?.songTitle,
-              sample?.songTitleNumber,
-              st.showNumber,
-            )}
-            style={{ ...st.style, maxFontSize: st.style.maxFontSize * scale }}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -846,7 +783,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="amen"
-          elementType="amen"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -855,7 +791,6 @@ export function ScreenEditorCanvas({
           size={am.size}
           isSelected={selectedElement?.type === 'amen'}
           isHidden={am.hidden}
-          isLocked={am.locked}
           onClick={() => onSelectElement({ type: 'amen' })}
           onConstraintChange={handleConstraintChange('amen')}
           onSizeChange={handleSizeChange('amen')}
@@ -887,7 +822,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="personLabel"
-          elementType="personLabel"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -896,7 +830,6 @@ export function ScreenEditorCanvas({
           size={pl.size}
           isSelected={selectedElement?.type === 'personLabel'}
           isHidden={pl.hidden}
-          isLocked={pl.locked}
           onClick={() => onSelectElement({ type: 'personLabel' })}
           onConstraintChange={handleConstraintChange('personLabel')}
           onSizeChange={handleSizeChange('personLabel')}
@@ -937,7 +870,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="clock"
-          elementType="clock"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -946,7 +878,6 @@ export function ScreenEditorCanvas({
           size={clockSize}
           isSelected={selectedElement?.type === 'clock'}
           isHidden={clockConfig.hidden}
-          isLocked={clockConfig.locked}
           onClick={() => onSelectElement({ type: 'clock' })}
           onConstraintChange={handleConstraintChange('clock')}
           onSizeChange={handleSizeChange('clock')}
@@ -981,7 +912,6 @@ export function ScreenEditorCanvas({
       els.push(
         <DraggableElement
           key="nextSlide"
-          elementType="nextSlide"
           x={bounds.x * scale}
           y={bounds.y * scale}
           width={bounds.width * scale}
@@ -990,7 +920,6 @@ export function ScreenEditorCanvas({
           size={ns.size}
           isSelected={selectedElement?.type === 'nextSlide'}
           isHidden={ns.hidden}
-          isLocked={ns.locked}
           onClick={() => onSelectElement({ type: 'nextSlide' })}
           onConstraintChange={handleConstraintChange('nextSlide')}
           onSizeChange={handleSizeChange('nextSlide')}
@@ -1055,7 +984,7 @@ export function ScreenEditorCanvas({
       els.push(
         <div
           key="screenSharePreview"
-          className="absolute bg-black/60 flex items-center justify-center overflow-hidden border border-dashed border-white/30"
+          className="absolute bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-dashed border-blue-400/50"
           style={{
             left: bounds.x * scale,
             top: bounds.y * scale,
@@ -1065,7 +994,7 @@ export function ScreenEditorCanvas({
         >
           {/* Video placeholder with object-fit preview */}
           <div
-            className="flex flex-col items-center justify-center gap-2"
+            className="bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center gap-2"
             style={{
               width: '100%',
               height: '100%',
@@ -1073,7 +1002,7 @@ export function ScreenEditorCanvas({
           >
             {/* Video icon */}
             <svg
-              className="w-8 h-8 text-white/60"
+              className="w-12 h-12 text-blue-400/70"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1085,10 +1014,10 @@ export function ScreenEditorCanvas({
                 d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
               />
             </svg>
-            <span className="text-white/60 text-xs font-medium">
+            <span className="text-blue-400/70 text-xs font-medium">
               {t('screens.editor.screenSharePreview')}
             </span>
-            <span className="text-white/50 text-xs">{ve.objectFit}</span>
+            <span className="text-gray-500 text-xs">{ve.objectFit}</span>
           </div>
         </div>,
       )
@@ -1108,7 +1037,6 @@ export function ScreenEditorCanvas({
     canvasHeight,
     handleConstraintChange,
     handleSizeChange,
-    showsChords,
   ])
 
   // Background style
@@ -1120,13 +1048,12 @@ export function ScreenEditorCanvas({
   return (
     <div
       ref={containerRef}
-      className="flex-1 min-h-0 flex items-center justify-center bg-app overflow-auto p-4"
+      className="flex-1 min-h-0 flex items-center justify-center bg-gray-100 dark:bg-gray-900 overflow-auto p-4"
       onClick={handleBackgroundClick}
     >
       <div
         ref={canvasRef}
-        data-testid="screen-editor-canvas"
-        className="relative rounded-lg overflow-hidden border border-line"
+        className="relative rounded-lg overflow-hidden shadow-2xl border border-gray-300 dark:border-gray-600"
         style={{
           width: displaySize.width,
           height: displaySize.height,

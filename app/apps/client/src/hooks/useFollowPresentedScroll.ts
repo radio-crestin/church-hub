@@ -1,7 +1,5 @@
 import { useEffect } from 'react'
 
-import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
-
 /**
  * The row that visually follows `element`, even across group boundaries.
  *
@@ -25,11 +23,11 @@ function findAdjacentRow(
   return null
 }
 
-/** How far to scroll so the live row and the one after it are both on screen. */
-function distanceToPresented(
+/** Scrolls so the live row and the one after it are both on screen. */
+function alignToPresented(
   container: HTMLElement,
   element: HTMLElement,
-): number {
+): boolean {
   const containerTop = container.getBoundingClientRect().top
   const viewportHeight = container.clientHeight
   /** Offset of an element's edge from the container's visible top. */
@@ -51,24 +49,17 @@ function distanceToPresented(
 
   // Inviolable: the live row's own top stays visible. Applied last, so a tall
   // live row keeps its top and the look-ahead gets whatever room is left.
-  return Math.min(delta, offsetTop(element))
-}
+  delta = Math.min(delta, offsetTop(element))
 
-/**
- * Animates the container to the live row, measuring it again on every frame
- * so a row that grows or a group that collapses mid-scroll is still landed on.
- */
-function alignToPresented(
-  containerRef: React.RefObject<HTMLElement | null>,
-  targetRef: React.RefObject<HTMLElement | null>,
-) {
-  const container = containerRef.current
-  if (!container || !targetRef.current) return
-  smoothScrollTo(container, () => {
-    const element = targetRef.current
-    if (!element?.isConnected) return container.scrollTop
-    return container.scrollTop + distanceToPresented(container, element)
-  })
+  const maxScrollTop = Math.max(0, container.scrollHeight - viewportHeight)
+  const targetScrollTop = Math.min(
+    Math.max(0, container.scrollTop + delta),
+    maxScrollTop,
+  )
+
+  if (Math.abs(targetScrollTop - container.scrollTop) < 2) return false
+  container.scrollTo({ top: targetScrollTop, behavior: 'smooth' })
+  return true
 }
 
 /**
@@ -108,12 +99,15 @@ export function useFollowPresentedScroll(
     // skip the scroll entirely and never run again, because the key is already
     // current. The passes below re-read the refs when they fire.
     //
-    // The first pass starts the scroll at once when the row is already there
-    // (the next slide of the same song); the second catches the auto-expand
-    // revealing it; the later ones the collapse of the item we just left. A
-    // pass for the place already being scrolled to just lets it carry on.
-    const timers = [0, 100, 320, 600].map((delay) =>
-      setTimeout(() => alignToPresented(containerRef, targetRef), delay),
+    // First pass waits for the auto-expand to reveal the row; the later passes
+    // catch the collapse of the item we just left, and are no-ops otherwise.
+    const timers = [100, 320, 600].map((delay) =>
+      setTimeout(() => {
+        const container = containerRef.current
+        const element = targetRef.current
+        if (!container || !element) return
+        alignToPresented(container, element)
+      }, delay),
     )
 
     return () => {

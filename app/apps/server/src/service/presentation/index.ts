@@ -1,7 +1,4 @@
 export * from './highlights'
-export * from './notifyScreenDesignChanged'
 export * from './presentation-state'
-export * from './replacePresentationState'
 export * from './screens'
-export * from './shareQr'
 export * from './types'

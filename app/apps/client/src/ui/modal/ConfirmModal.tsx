@@ -47,8 +47,8 @@ export function ConfirmModal({
 
   const confirmButtonClass =
     variant === 'danger'
-      ? 'bg-danger-fill hover:bg-danger-fill/90 text-white'
-      : 'bg-primary hover:bg-primary/90 text-white'
+      ? 'bg-red-600 hover:bg-red-700 text-white'
+      : 'bg-indigo-600 hover:bg-indigo-700 text-white'
 
   const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDialogElement>) => {
     mouseDownTargetRef.current = e.target
@@ -67,28 +67,24 @@ export function ConfirmModal({
     <dialog
       ref={dialogRef}
       data-testid={testId}
-      className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel"
-      // Escape asks to cancel; the parent closes the dialog through isOpen.
-      // Not onClose: the close event fires a frame after close(), so after a
-      // quick reopen it would cancel the next question.
-      onCancel={(event) => {
-        event.preventDefault()
-        onCancel()
-      }}
+      className="fixed inset-0 m-auto p-0 rounded-lg shadow-xl backdrop:bg-black/50 bg-white dark:bg-gray-800"
+      onClose={onCancel}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >
-      <div className="p-5 min-w-[300px] max-w-md">
-        <h2 className="text-base font-semibold text-fg mb-1.5">{title}</h2>
-        <div className="mb-5 space-y-3">
-          <p className="text-sm text-fg-label">{message}</p>
+      <div className="p-6 min-w-[300px] max-w-md">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          {title}
+        </h2>
+        <div className="mb-6 space-y-3">
+          <p className="text-gray-600 dark:text-gray-400">{message}</p>
           {children}
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="h-9 px-4 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             {cancelLabel ?? t('common:buttons.cancel')}
           </button>
@@ -96,7 +92,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${confirmButtonClass}`}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${confirmButtonClass}`}
           >
             {confirmLabel}
           </button>

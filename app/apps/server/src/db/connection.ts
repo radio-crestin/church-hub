@@ -1,20 +1,11 @@
 import { existsSync, readdirSync, unlinkSync } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
+import { copyFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { type BunSQLiteDatabase, drizzle } from 'drizzle-orm/bun-sqlite'
 
-import { stampActingUser } from './actingUser'
-import { copyDatabaseFile } from './copyDatabaseFile'
-import { getAppVersion } from './getAppVersion'
 import { type MigrationResult, runMigrations } from './migrations'
 import * as schema from './schema'
 import { Database } from 'bun:sqlite'
-import { keepDataOnDowngrade, rememberAppVersion } from '../service/data-notice'
-import { loadDataKey } from '../service/secret-store'
-import {
-  sealDatabaseSecrets,
-  sealLegacyCopies,
-} from '../service/secret-store/stored-secrets'
 import { getDatabasePath } from '../utils/paths'
 
 interface InitializeResult {
@@ -24,11 +15,6 @@ interface InitializeResult {
 
 const DEBUG = process.env.DEBUG === 'true'
 const DATABASE_PATH = getDatabasePath()
-
-// `db.query()` caches prepared statements up to this many SQL strings and
-// never evicts one: at Bun's default (20) the migrations fill it, and every
-// later query is prepared again on each call (10 s of a 26k-song sync).
-Database.MAX_QUERY_CACHE_SIZE = 1000
 
 let sqlite: Database | null = null
 let db: BunSQLiteDatabase<typeof schema> | null = null
@@ -50,10 +36,33 @@ const VERSION_BACKUP_PATTERN = /^app-v(.+)\.db$/
  * On first launch of a new version, copies the current app.db to app-v{version}.db.
  * Keeps only the latest MAX_VERSION_BACKUPS versioned files, deleting older ones.
  */
-async function createVersionBackup(
-  dbPath: string,
-  version: string | null,
-): Promise<void> {
+function getAppVersion(): string | null {
+  if (process.env.APP_VERSION) return process.env.APP_VERSION
+
+  // Fallback: read version from tauri.conf.json (dev mode)
+  try {
+    // This file is at: apps/server/src/db/connection.ts
+    // Monorepo root is at: ../../../../ (apps/server/src/db -> app/)
+    // tauri.conf.json is at: app/tauri/tauri.conf.json
+    const tauriConfPath = join(
+      import.meta.dir,
+      '..',
+      '..',
+      '..',
+      '..',
+      'tauri',
+      'tauri.conf.json',
+    )
+    const content = require('node:fs').readFileSync(tauriConfPath, 'utf8')
+    const conf = JSON.parse(content)
+    return conf.version || null
+  } catch {
+    return null
+  }
+}
+
+async function createVersionBackup(dbPath: string): Promise<void> {
+  const version = getAppVersion()
   if (!version) {
     log('debug', 'Could not determine app version, skipping version backup')
     return
@@ -72,7 +81,16 @@ async function createVersionBackup(
   // Copy current database (if it exists) to the versioned backup
   if (existsSync(dbPath)) {
     try {
-      await copyDatabaseFile(dbPath, versionedFile)
+      // Checkpoint WAL to ensure the main db file is up-to-date
+      const tempDb = new Database(dbPath, { readonly: true })
+      try {
+        tempDb.run('PRAGMA wal_checkpoint(TRUNCATE)')
+      } catch {
+        // WAL checkpoint may fail if no WAL exists — that's fine
+      }
+      tempDb.close()
+
+      await copyFile(dbPath, versionedFile)
       log('info', `Created version backup: app-v${version}.db`)
     } catch (err) {
       log('warning', `Failed to create version backup: ${err}`)
@@ -132,24 +150,13 @@ function applyPragmas(sqlite: Database): void {
   sqlite.run('PRAGMA cache_size = -65536')
   // Store temporary tables and indexes in memory
   sqlite.run('PRAGMA temp_store = MEMORY')
-  // No memory-mapped I/O: reads go through the page cache above. A mapping
-  // of the whole file counted in the app's memory (about 135 MB on a first
-  // start) for no gain a user could see.
-  sqlite.run('PRAGMA mmap_size = 0')
+  // 256MB memory-mapped I/O for faster file access
+  sqlite.run('PRAGMA mmap_size = 268435456')
   // NORMAL sync is safe with WAL and faster than FULL
   sqlite.run('PRAGMA synchronous = NORMAL')
   // Allow readers to proceed without acquiring shared locks, so SELECT
   // queries never block writes and long writes never block reads
   sqlite.run('PRAGMA read_uncommitted = ON')
-}
-
-/**
- * A worker's connection reads the library once, front to back (the song
- * updates): a large page cache would only add to the server's memory.
- */
-function applyWorkerPragmas(sqlite: Database): void {
-  // 8MB page cache
-  sqlite.run('PRAGMA cache_size = -8192')
 }
 
 /**
@@ -175,17 +182,9 @@ export async function initializeDatabase(): Promise<InitializeResult> {
     logTiming('db_mkdir', t)
     log('debug', `Data directory ensured: ${dbDir}`)
 
-    // The key secrets are sealed with, before any migration stores one
+    // Create versioned backup before migrations modify the database
     t = performance.now()
-    await loadDataKey(dbDir)
-    logTiming('data_key', t)
-
-    // Keep a copy of data a newer version saved, before this older one's
-    // migrations touch it, then the versioned backup
-    t = performance.now()
-    const version = getAppVersion()
-    if (version) await keepDataOnDowngrade(DATABASE_PATH, version)
-    await createVersionBackup(DATABASE_PATH, version)
+    await createVersionBackup(DATABASE_PATH)
     logTiming('db_version_backup', t)
 
     // Create database connection using Bun's built-in SQLite
@@ -206,24 +205,12 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
     // Run migrations
     t = performance.now()
-    const migrationResult = runMigrations(sqlite)
+    const migrationResult = runMigrations(db, sqlite)
     logTiming('run_migrations', t)
-    if (version) rememberAppVersion(version)
-    stampActingUser(sqlite)
-
-    // No secret stays in plain text, here or in the copies next to it; one
-    // restored from another computer is forgotten (set up again)
-    t = performance.now()
-    await sealDatabaseSecrets(sqlite, { forgetUnreadable: true })
-    await sealLegacyCopies(DATABASE_PATH, dbDir)
-    logTiming('seal_secrets', t)
 
     return { db, migrationResult }
   } catch (error) {
     log('error', `Failed to initialize database: ${error}`)
-    // Let go of the file, or a restore can't put the previous one back
-    // (Windows locks an open database).
-    closeDatabase()
     throw error
   }
 }
@@ -235,8 +222,6 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 export function connectDatabase(): void {
   sqlite = new Database(DATABASE_PATH)
   applyPragmas(sqlite)
-  applyWorkerPragmas(sqlite)
-  stampActingUser(sqlite)
   db = drizzle(sqlite, { schema })
 }
 

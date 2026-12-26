@@ -54,11 +54,6 @@ export const usersPaths = {
                 name: { type: 'string' },
                 roleId: { type: 'integer' },
                 permissions: { type: 'array', items: { type: 'string' } },
-                email: {
-                  type: ['string', 'null'],
-                  description:
-                    'The Google account the user signs in with on the web app (the web app’s church menu, or the church’s page); null or empty: none',
-                },
                 password: {
                   type: 'string',
                   description:
@@ -92,8 +87,6 @@ export const usersPaths = {
     put: {
       tags: ['Users'],
       summary: 'Update a user',
-      description:
-        'Deactivating a user (isActive: false) signs out every cloud sync device joined as them, right after the response (the response does not wait for it); reactivating does not bring those devices back: they are added again.',
       parameters: [idParam],
       requestBody: {
         content: {
@@ -104,11 +97,6 @@ export const usersPaths = {
                 name: { type: 'string' },
                 isActive: { type: 'boolean' },
                 roleId: { type: ['integer', 'null'] },
-                email: {
-                  type: ['string', 'null'],
-                  description:
-                    'The Google account the user signs in with on the web app (the web app’s church menu, or the church’s page); null or empty: none',
-                },
               },
             },
           },
@@ -124,8 +112,7 @@ export const usersPaths = {
     delete: {
       tags: ['Users'],
       summary: 'Delete a user',
-      description:
-        'The super-admin account cannot be deleted. Every cloud sync device joined as the user is signed out right after the response (the response does not wait for it).',
+      description: 'The super-admin account cannot be deleted.',
       parameters: [idParam],
       responses: {
         '200': {

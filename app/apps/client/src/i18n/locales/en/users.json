@@ -1,68 +1,39 @@
 {
   "login": {
     "title": "Welcome",
-    "tagline": "Organize your presentations for every service.",
-    "selectUser": "Choose your account.",
-    "enterPassword": "Enter your password.",
+    "tagline": "Your presentation hub for every service.",
+    "selectUser": "Select your account to continue",
+    "enterPassword": "Enter your password to continue",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",
-    "wrongPassword": "Incorrect password. Try again.",
+    "wrongPassword": "Incorrect password. Please try again.",
     "signIn": "Sign in",
     "back": "Back",
     "noAccounts": "No accounts found. Restart Church Hub or contact your administrator.",
-    "failed": "Couldn’t sign in. Check your connection and try again.",
-    "enterCode": "Enter the code shown on the church computer.",
-    "codeLabel": "Sign-in code",
-    "codeHint": "This account has no password. Look for a 6-digit code on the church computer.",
-    "wrongCode": "Wrong or expired code. Try again or request a new code.",
-    "newCode": "Request new code",
-    "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again."
+    "failed": "Sign-in failed. Check the connection and try again."
   },
   "password": {
     "label": "Password",
-    "optional": "optional",
-    "setPlaceholder": "Set a password",
-    "changePlaceholder": "Leave blank to keep the password",
-    "hint": "If you set a password, this user must enter it to sign in.",
+    "optional": "Optional",
+    "setPlaceholder": "Set a password (optional)",
+    "changePlaceholder": "Leave blank to keep current password",
+    "hint": "If set, this user must enter the password to sign in.",
     "show": "Show password",
     "hide": "Hide password",
     "hasPassword": "Password protected",
-    "remove": "Delete password",
-    "removed": "Password deleted",
-    "updated": "Password updated",
-    "needsChurchPc": "Set passwords on the church computer."
+    "remove": "Remove password",
+    "removed": "Password removed",
+    "updated": "Password updated"
   },
   "switchUser": "Switch user",
-  "logout": "Sign out",
-  "superAdmin": "Super administrator",
-  "signInEmail": "Sign-in email: {{email}}",
+  "logout": "Log out",
+  "superAdmin": "Super Admin",
   "profile": {
     "title": "Account",
     "user": "User",
     "permissions": "Permissions",
-    "fullAccess": "Full access",
+    "fullAccess": "Full access to all features",
     "noPermissions": "No permissions assigned",
     "close": "Close"
-  },
-  "pairing": {
-    "title": "Sign-in from another device",
-    "description": "Someone at {{ip}} wants to sign in as {{name}}.",
-    "expires": "Expires in {{seconds}} s",
-    "warning": "Share this code only if you know who requested it.",
-    "dismiss": "Close"
-  },
-  "leaveChurch": {
-    "button": "Remove from this device",
-    "title": "Remove {{church}} from this device?",
-    "message": "The app removes the church from this device, then opens another saved church or switches to guest mode. To reconnect, use a new link or an account with access.",
-    "cancel": "Cancel",
-    "sectionTitle": "This device",
-    "sectionBody": "Removing this church also removes its data from this device. To reconnect, sign in again or use a join link.",
-    "thisChurch": "this church"
-  },
-  "defaultAccounts": {
-    "public": "Public",
-    "worship_team": "Worship team",
-    "worship_team_lead": "Worship team lead"
   }
 }

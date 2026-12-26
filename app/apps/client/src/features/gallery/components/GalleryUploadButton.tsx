@@ -41,20 +41,14 @@ export function GalleryUploadButton({
         {progress ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
-          <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />
+          <Upload className="mr-2 h-4 w-4" />
         )}
-        {!progress
-          ? t('upload.button')
-          : progress.sent == null
-            ? t('upload.progress', {
-                current: progress.current,
-                total: progress.total,
-              })
-            : t('upload.progressPercent', {
-                current: progress.current,
-                total: progress.total,
-                percent: Math.round(progress.sent * 100),
-              })}
+        {progress
+          ? t('upload.progress', {
+              current: progress.current,
+              total: progress.total,
+            })
+          : t('upload.button')}
       </Button>
       <input
         ref={inputRef}

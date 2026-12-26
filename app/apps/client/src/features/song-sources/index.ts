@@ -1,2 +1,1 @@
-export { ReceiveSongsSettings } from './components/ReceiveSongsSettings'
-export { ShareSongsSettings } from './components/ShareSongsSettings'
+export { SongSourcesSettings } from './components/SongSourcesSettings'

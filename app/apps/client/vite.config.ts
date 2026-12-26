@@ -1,22 +1,12 @@
 import { execSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
-import { tanstackRouter } from '@tanstack/router-plugin/vite'
+import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig, loadEnv } from 'vite'
 import viteTsConfigPaths from 'vite-tsconfig-paths'
 
-import { appChunks } from './appChunks'
-import { serverInBrowser } from './browserServerBuild'
-import { buildStamp } from './buildStamp'
-import { isPhoneAppBuild } from './phoneAppBuild'
-import {
-  isPublicAppBuild,
-  publicAppBase,
-  publicAppPlugins,
-  securityPolicyInHashes,
-} from './publicAppBuild'
 import tauriConf from '../../tauri/tauri.conf.json'
 
 const host = process.env.TAURI_DEV_HOST
@@ -103,29 +93,12 @@ function socketErrorHandler(): Plugin {
   }
 }
 
-/** How this build's browser server reaches the built-in media (BuiltInMedia). */
-function builtInMediaOfBuild() {
-  if (isPublicAppBuild) return 'ship'
-  return isPhoneAppBuild ? 'link' : 'none'
-}
-
-/**
- * Whether the browser server carries the songs and Bibles: in the public
- * build and on the dev server, not in the desktop and phone builds.
- */
-function shipsLibrary(command: 'build' | 'serve') {
-  return isPublicAppBuild || (command === 'serve' && !isPhoneAppBuild)
-}
-
-const config = defineConfig(({ command, mode }) => {
+const config = defineConfig(({ mode }) => {
   // Load env from app/ directory (two levels up from apps/client)
   const env = loadEnv(mode, '../../', ['VITE_'])
 
   // Merge with process.env so VITE_ vars are available
   Object.assign(process.env, env)
-  // index.html reads it (%VITE_THEME_FOLLOWS_DEVICE%): defined in every build.
-  process.env.VITE_THEME_FOLLOWS_DEVICE =
-    isPhoneAppBuild || isPublicAppBuild ? '1' : ''
 
   return {
     plugins: [
@@ -133,28 +106,12 @@ const config = defineConfig(({ command, mode }) => {
       viteTsConfigPaths({
         projects: ['./tsconfig.json'],
       }),
-      tanstackRouter({
+      TanStackRouterVite({
         routeFileIgnorePattern: '(^[A-Z].*)',
-        // Each route's component loads with its route, not with the router.
-        autoCodeSplitting: true,
       }),
       tailwindcss(),
       viteReact(),
-      buildStamp(),
-      ...(isPublicAppBuild ? publicAppPlugins() : []),
     ],
-    ...(isPublicAppBuild && { base: publicAppBase }),
-    build: {
-      ...(isPublicAppBuild && { outDir: 'dist-public', emptyOutDir: true }),
-      rollupOptions: {
-        output: {
-          manualChunks: appChunks(),
-          // Only the modules appChunks names: their imports stay where
-          // Rollup puts them, so the web app's own pages load no group.
-          onlyExplicitManualChunks: true,
-        },
-      },
-    },
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     // 1. prevent Vite from obscuring rust errors
     clearScreen: false,
@@ -184,22 +141,8 @@ const config = defineConfig(({ command, mode }) => {
         '~': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    // The browser server (features/browser-server): the server's own code
-    // in a module worker, on sqlite-wasm.
-    worker: {
-      format: 'es',
-      plugins: () => [
-        serverInBrowser({
-          builtInMedia: builtInMediaOfBuild(),
-          shipLibrary: shipsLibrary(command),
-        }),
-        ...(isPublicAppBuild ? [securityPolicyInHashes()] : []),
-      ],
-    },
     // Pre-bundle heavy dependencies for faster dev startup
     optimizeDeps: {
-      // sqlite-wasm finds its .wasm next to its own module.
-      exclude: ['@sqlite.org/sqlite-wasm'],
       include: [
         'react',
         'react-dom',
@@ -227,12 +170,11 @@ const config = defineConfig(({ command, mode }) => {
         'zod',
         'jszip',
         'qrcode',
-        // PostHog (postHogModule.ts): if we don't pre-bundle it Vite
-        // discovers it on first import and triggers a mid-boot reload that
-        // ends up loading React twice — which crashes TanStackRouterDevtools
-        // with "dispatcher.useContext is null".
-        'posthog-js/dist/module.slim.js',
-        'posthog-js/dist/extension-bundles.js',
+        // PostHog ships rrweb (session recording) as a dep; if we don't
+        // pre-bundle it Vite discovers it on first import and triggers a
+        // mid-boot reload that ends up loading React twice — which crashes
+        // TanStackRouterDevtools with "dispatcher.useContext is null".
+        'posthog-js',
       ],
     },
     // See `src/router.tsx` file to assign these defined values to window.

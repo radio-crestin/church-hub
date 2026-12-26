@@ -1,5 +1,3 @@
-import type { CloudMediaState } from '../cloud-media/types'
-
 export type BackgroundMediaKind = 'image' | 'video'
 
 export interface BackgroundMediaType {
@@ -20,13 +18,6 @@ export interface BackgroundMedia {
   url: string
   /** Upload time (file mtime), ms since epoch. */
   createdAt: number
-  /** The name it was uploaded with ("Botez 2026.jpg"); none on older files. */
-  name?: string
-  /**
-   * Where the church keeps it, when it syncs: in its storage, waiting to
-   * be uploaded from this PC, or only here (too large, storage full).
-   */
-  cloud?: CloudMediaState
 }
 
 /** A background shipped with the app and copied into every install's gallery. */
@@ -43,7 +34,7 @@ export interface SaveBackgroundMediaInput {
   contentType: string | null
   /** Raw `Content-Length` header value, when the client sent one. */
   contentLength: string | null
-  /** The file's name on the device it came from, kept for the gallery. */
+  /** Original file name, used for logging only. */
   originalName?: string | null
 }
 

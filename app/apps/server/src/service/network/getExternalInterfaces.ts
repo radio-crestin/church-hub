@@ -1,7 +1,5 @@
 import os from 'node:os'
 
-import { networkAddressRank } from './networkAddressRank'
-
 export interface NetworkInterface {
   name: string
   address: string
@@ -9,18 +7,27 @@ export interface NetworkInterface {
 }
 
 /**
- * This computer's IPv4 addresses on its networks, the ones a phone on the
- * church network reaches first: a VPN's or a virtual adapter's come after
- * them, whatever order the operating system lists them in. The first is the
- * default everywhere an address is picked (defaultNetworkAddress).
+ * Gets all external (non-internal) IPv4 network interfaces
+ * Returns a list of interface names and their IP addresses
  */
 export function getExternalInterfaces(): NetworkInterface[] {
-  return Object.entries(os.networkInterfaces())
-    .flatMap(([name, addresses]) =>
-      (addresses ?? [])
-        .filter(({ internal, family }) => !internal && family === 'IPv4')
-        .map((info) => ({ name, info, rank: networkAddressRank(name, info) })),
-    )
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ name, info }) => ({ name, address: info.address, family: 'IPv4' }))
+  const interfaces = os.networkInterfaces()
+  const result: NetworkInterface[] = []
+
+  for (const [name, addrs] of Object.entries(interfaces)) {
+    if (!addrs) continue
+
+    for (const addr of addrs) {
+      // Only include external IPv4 addresses
+      if (!addr.internal && addr.family === 'IPv4') {
+        result.push({
+          name,
+          address: addr.address,
+          family: 'IPv4',
+        })
+      }
+    }
+  }
+
+  return result
 }

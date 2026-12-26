@@ -27,25 +27,6 @@ export const youtubeConfig = sqliteTable('youtube_config', {
   stopSceneName: text('stop_scene_name'),
   selectedBroadcastId: text('selected_broadcast_id'),
   broadcastMode: text('broadcast_mode').notNull().default('create'),
-  categoryId: text('category_id'),
-  tags: text('tags').notNull().default('[]'),
-  madeForKids: integer('made_for_kids', { mode: 'boolean' })
-    .notNull()
-    .default(false),
-  latencyPreference: text('latency_preference').notNull().default('normal'),
-  enableDvr: integer('enable_dvr', { mode: 'boolean' })
-    .notNull()
-    .default(false),
-  enableAutoStart: integer('enable_auto_start', { mode: 'boolean' })
-    .notNull()
-    .default(true),
-  enableAutoStop: integer('enable_auto_stop', { mode: 'boolean' })
-    .notNull()
-    .default(true),
-  thumbnailUrl: text('thumbnail_url'),
-  descriptionChapters: integer('description_chapters', { mode: 'boolean' })
-    .notNull()
-    .default(true),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -82,6 +63,9 @@ export const obsScenes = sqliteTable(
     sortOrder: integer('sort_order').notNull().default(0),
     shortcuts: text('shortcuts').notNull().default('[]'),
     contentTypes: text('content_types').notNull().default('[]'),
+    mixerChannelActions: text('mixer_channel_actions')
+      .notNull()
+      .default('{"mute":[],"unmute":[]}'),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -143,4 +127,36 @@ export const broadcastTemplates = sqliteTable(
       .default(sql`(unixepoch())`),
   },
   (table) => [index('idx_broadcast_templates_used_at').on(table.usedAt)],
+)
+
+export const mixerConfig = sqliteTable('mixer_config', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  host: text('host').notNull().default('192.168.0.50'),
+  port: integer('port').notNull().default(10024),
+  isEnabled: integer('is_enabled', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  channelCount: integer('channel_count').notNull().default(16),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+})
+
+export const mixerChannels = sqliteTable(
+  'mixer_channels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    channelNumber: integer('channel_number').notNull().unique(),
+    label: text('label').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer('updated_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [index('idx_mixer_channels_number').on(table.channelNumber)],
 )

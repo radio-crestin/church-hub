@@ -7,6 +7,4 @@ export type GalleryFilter = 'all' | BackgroundMediaKind
 export interface GalleryUploadProgress {
   current: number
   total: number
-  /** Share of the current file sent (0–1), when it can be counted */
-  sent?: number | null
 }

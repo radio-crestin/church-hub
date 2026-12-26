@@ -1,16 +1,7 @@
-import i18n from 'i18next'
-
 import { getApiUrl } from '~/config'
-import type { S3Storage, S3StorageInput } from '~/features/s3-storage'
-import { songSourceErrorText } from '~/features/song-discovery/service/songSourcesApi'
 import { fetcher } from '~/utils/fetcher'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
-import type {
-  LibraryShare,
-  LibraryShareInput,
-  LibraryShareState,
-  Publication,
-} from '../types'
+import type { Publication, S3Storage, S3StorageInput } from '../types'
 
 interface ApiResponse<T> {
   data?: T
@@ -24,7 +15,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
     // Publishing uploads one file per song; a large category takes a while.
     timeout: 5 * 60_000,
   })
-  if (response.error) throw new Error(songSourceErrorText(response.error))
+  if (response.error) throw new Error(response.error)
   return response.data as T
 }
 
@@ -65,38 +56,6 @@ export async function exportCategoryFile(
     `${getApiUrl()}/api/song-sources/export?categoryId=${categoryId}&format=${format}`,
     { credentials: 'include', headers: getAuthHeaders() },
   )
-  if (!response.ok)
-    throw new Error(i18n.t('songDiscovery:serverErrors.exportRetry'))
+  if (!response.ok) throw new Error(`Export failed: ${response.status}`)
   return new Uint8Array(await response.arrayBuffer())
 }
-
-export async function getLibraryShares(): Promise<LibraryShareState> {
-  const response = await fetcher<{
-    data: LibraryShare[]
-    cloudSync: boolean
-    error?: string
-  }>('/api/song-sources/shares')
-  if (response.error) throw new Error(songSourceErrorText(response.error))
-  return { shares: response.data, cloudSync: response.cloudSync }
-}
-
-/** Creates a share (no id) or changes one. */
-export const saveLibraryShare = ({
-  id,
-  ...input
-}: LibraryShareInput & { id?: number }) =>
-  call<LibraryShare>(
-    id === undefined
-      ? '/api/song-sources/shares'
-      : `/api/song-sources/shares/${id}`,
-    {
-      method: id === undefined ? 'POST' : 'PUT',
-      body: JSON.stringify(input),
-    },
-  )
-
-export const syncLibraryShare = (id: number) =>
-  call<LibraryShare>(`/api/song-sources/shares/${id}/sync`, { method: 'POST' })
-
-export const stopLibraryShare = (id: number) =>
-  call<null>(`/api/song-sources/shares/${id}`, { method: 'DELETE' })

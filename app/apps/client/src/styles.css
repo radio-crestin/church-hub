@@ -1,100 +1,20 @@
-@import "@fontsource-variable/inter";
 @import "tailwindcss";
-@import "./styles/tokens.css";
 
-/* A device used by touch (a phone, a tablet), as isTouchScreen() tells it:
-   no mouse that hovers and points finely. Keyboard hints hide there. */
-@custom-variant touch (@media not ((hover: hover) and (pointer: fine)));
-
-/* The app's font and its retuned palette classes. The colour tokens are in
-   styles/tokens.css, shared with the landing page. */
-@theme {
-  --font-sans:
-    "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  /* The gray palette is retuned to the design's neutral graphite, so the
-     existing gray-* classes already land on design values in both themes. */
-  --color-gray-50: #f1f1f1;
-  --color-gray-100: #e8e8e8;
-  --color-gray-200: #e3e3e3;
-  --color-gray-300: #d4d4d4;
-  --color-gray-400: #8f8f8f;
-  --color-gray-500: #737373;
-  --color-gray-600: #4d4d4d;
-  --color-gray-700: #2a2a2a;
-  --color-gray-800: #1a1a1a;
-  --color-gray-900: #161616;
-  --color-gray-950: #111111;
-
-  /* indigo, violet and purple were the old accent: all three now resolve to
-     the design blue (primary #0070dd at 600). */
-  --color-indigo-50: #eef6ff;
-  --color-indigo-100: #d9ebff;
-  --color-indigo-200: #b3d7ff;
-  --color-indigo-300: #7dbcff;
-  --color-indigo-400: #3d9bff;
-  --color-indigo-500: #0a84ff;
-  --color-indigo-600: #0070dd;
-  --color-indigo-700: #005cb8;
-  --color-indigo-800: #004a94;
-  --color-indigo-900: #003b75;
-  --color-indigo-950: #00264d;
-  --color-violet-50: var(--color-indigo-50);
-  --color-violet-100: var(--color-indigo-100);
-  --color-violet-200: var(--color-indigo-200);
-  --color-violet-300: var(--color-indigo-300);
-  --color-violet-400: var(--color-indigo-400);
-  --color-violet-500: var(--color-indigo-500);
-  --color-violet-600: var(--color-indigo-600);
-  --color-violet-700: var(--color-indigo-700);
-  --color-violet-800: var(--color-indigo-800);
-  --color-violet-900: var(--color-indigo-900);
-  --color-violet-950: var(--color-indigo-950);
-  --color-purple-50: var(--color-indigo-50);
-  --color-purple-100: var(--color-indigo-100);
-  --color-purple-200: var(--color-indigo-200);
-  --color-purple-300: var(--color-indigo-300);
-  --color-purple-400: var(--color-indigo-400);
-  --color-purple-500: var(--color-indigo-500);
-  --color-purple-600: var(--color-indigo-600);
-  --color-purple-700: var(--color-indigo-700);
-  --color-purple-800: var(--color-indigo-800);
-  --color-purple-900: var(--color-indigo-900);
-  --color-purple-950: var(--color-indigo-950);
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 html {
-  @apply h-full bg-app;
+  @apply h-full bg-white dark:bg-gray-950;
 }
 
 body {
-  @apply m-0 h-full bg-app text-fg overflow-x-hidden;
-  font-family: var(--font-sans);
+  @apply m-0 h-full bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 overflow-x-hidden;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
+    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* Enable fullscreen mode on iOS - extend content behind status bar */
   -webkit-touch-callout: none;
-}
-
-/* <dialog> keeps none of the browser's own look: every dialog draws its own
-   rounded panel, and the default background and border showed at its corners. */
-@layer base {
-  dialog {
-    background: transparent;
-    border: 0;
-    color: inherit;
-    padding: 0;
-  }
-}
-
-/* The pairing camera (features/api-url-config) draws the camera behind the
-   webview: the page goes clear and the app hides, leaving its own screen. */
-html.camera-live,
-html.camera-live body {
-  background: transparent;
-}
-html.camera-live body > :not([data-camera-screen]) {
-  visibility: hidden;
 }
 
 #app {
@@ -104,60 +24,13 @@ html.camera-live body > :not([data-camera-screen]) {
   min-height: 100dvh;
 }
 
-/* A finger needs 44px: on a phone every control in a page's top bar or an
-   editor's toolbar (`.touch-targets`) takes taps up to 44px around it,
-   whatever size it is drawn. In the base layer, so a control's own utilities
-   (absolute, after:) still win. */
-@layer base {
-  @media (width < 48rem) {
-    :where(.touch-targets) :where(button, a[href]) {
-      position: relative;
-    }
-    :where(.touch-targets) :where(button, a[href])::after {
-      content: "";
-      position: absolute;
-      inset: min(0px, calc((100% - 44px) / 2));
-    }
-  }
-}
-
-/* The top a page keeps clear: a phone's status bar, and the web app's
-   "Open in the app" banner while it shows (features/app-banner sets
-   --app-banner-height). The bottom: the home indicator, unless the on-screen
-   keyboard covers it (followKeyboard sets --keyboard-height). */
-:root {
-  --top-inset: calc(
-    env(safe-area-inset-top, 0px) +
-    var(--app-banner-height, 0px)
-  );
-  --bottom-inset: env(safe-area-inset-bottom, 0px);
-}
-
-/* The app's window: the screen a browser shows, not the one behind its
-   toolbars (100vh is that larger one on a phone, so the bottom bar went
-   under Safari's), less the on-screen keyboard. 100vh only where dvh is
-   unknown. */
-.app-shell {
-  height: 100vh;
-  height: calc(100dvh - var(--keyboard-height, 0px));
-}
-
-/* While the app shows, only its own areas scroll: the page never moves
-   under them, rubber-bands, or pulls to refresh. Set by AppLayout
-   (lockPageScroll): a :has() here restyled the whole page on every change. */
-:root[data-app-shell],
-:root[data-app-shell] body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
 /* Safe area inset utilities for mobile fullscreen */
 .safe-area-top {
-  padding-top: var(--top-inset);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .safe-area-bottom {
-  padding-bottom: var(--bottom-inset);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .safe-area-left {
@@ -223,7 +96,7 @@ button {
 .scrollbar-stable {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(209 213 219) transparent;
 }
 
 .scrollbar-stable::-webkit-scrollbar {
@@ -235,26 +108,26 @@ button {
 }
 
 .scrollbar-stable::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(209 213 219);
   border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 .scrollbar-stable::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(156 163 175);
 }
 
 .dark .scrollbar-stable {
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(75 85 99 / 0.6) transparent;
 }
 
 .dark .scrollbar-stable::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(75 85 99 / 0.6);
 }
 
 .dark .scrollbar-stable::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(107 114 128 / 0.7);
 }
 
 /* Custom thin scrollbar — sized to feel like part of the surface (not a
@@ -262,7 +135,7 @@ button {
    reads as in-design rather than a stray gray rectangle. */
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(209 213 219 / 0.5) transparent;
   transition: scrollbar-color 0.15s ease;
 }
 
@@ -276,33 +149,33 @@ button {
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(209 213 219 / 0.5);
   border-radius: 3px;
   transition: background-color 0.15s ease;
 }
 
 .scrollbar-thin:hover::-webkit-scrollbar-thumb,
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(99 102 241 / 0.55);
 }
 
 .dark .scrollbar-thin {
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(75 85 99 / 0.4) transparent;
 }
 
 .dark .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(75 85 99 / 0.4);
 }
 
 .dark .scrollbar-thin:hover::-webkit-scrollbar-thumb,
 .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(129 140 248 / 0.55);
 }
 
 /* Global scrollbar theming - applies to all scrollable elements */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(209 213 219 / 0.5) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -315,27 +188,73 @@ button {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(209 213 219 / 0.5);
   border-radius: 3px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(156 163 175 / 0.7);
 }
 
 .dark *,
 .dark {
-  scrollbar-color: var(--ch-scrollbar) transparent;
+  scrollbar-color: rgb(75 85 99 / 0.4) transparent;
 }
 
 .dark *::-webkit-scrollbar-thumb,
 .dark::-webkit-scrollbar-thumb {
-  background-color: var(--ch-scrollbar);
+  background-color: rgb(75 85 99 / 0.4);
 }
 
 .dark *::-webkit-scrollbar-thumb:hover,
 .dark::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ch-scrollbar-hover);
+  background-color: rgb(107 114 128 / 0.5);
+}
+
+/* Animated login brand panel ------------------------------------------------ */
+@keyframes login-gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes login-blob {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(24px, -32px) scale(1.12);
+  }
+  66% {
+    transform: translate(-18px, 22px) scale(0.94);
+  }
+}
+
+/* Pans a (200%-sized) gradient back and forth for a slow living background. */
+.login-gradient {
+  background-size: 200% 200%;
+  animation: login-gradient-pan 16s ease-in-out infinite;
+}
+
+.login-blob {
+  animation: login-blob 20s ease-in-out infinite;
+}
+
+.login-blob-slow {
+  animation: login-blob 28s ease-in-out infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-gradient,
+  .login-blob,
+  .login-blob-slow {
+    animation: none;
+  }
 }
 
 /* Wrong-password feedback: a quick horizontal shake on the input. -------- */
@@ -368,15 +287,37 @@ button {
   }
 }
 
-/* Music: the bars beside the track that is playing (PlayingBars.tsx). Only
-   transform moves; under reduced motion the bars stand still. */
-@keyframes playing-bar {
-  0%,
-  100% {
-    transform: scaleY(0.3);
+/* Discover button: one living gradient shared by the border + the star icon,
+   so the colours visibly drift across both in sync. --------------------- */
+@keyframes discover-gradient-pan {
+  0% {
+    background-position: 0% 50%;
   }
   50% {
-    transform: scaleY(1);
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.discover-gradient {
+  background-image: linear-gradient(
+    110deg,
+    #6366f1,
+    #8b5cf6,
+    #d946ef,
+    #ec4899,
+    #8b5cf6,
+    #6366f1
+  );
+  background-size: 300% 300%;
+  animation: discover-gradient-pan 5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-gradient {
+    animation: none;
   }
 }
 
@@ -414,43 +355,4 @@ button {
 
 .song-drop-row-in {
   animation: song-drop-row-in 260ms ease-out;
-}
-
-/*
- * Screen-share picker: a preview still being captured (SourceThumbnail.tsx).
- * A faint band sweeps across it, moving only transform; under reduced motion
- * the placeholder stays still.
- */
-@keyframes preview-shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.preview-shimmer {
-  position: relative;
-  overflow: hidden;
-}
-
-.preview-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--ch-fg) 7%, transparent),
-    transparent
-  );
-  animation: preview-shimmer 1.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .preview-shimmer::after {
-    animation: none;
-    display: none;
-  }
 }

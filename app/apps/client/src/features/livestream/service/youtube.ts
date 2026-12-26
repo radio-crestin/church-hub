@@ -4,15 +4,12 @@ import type {
   PastBroadcast,
   StreamKey,
   UpcomingBroadcast,
-  VideoCategory,
   YouTubeAuthStatus,
   YouTubeConfig,
   YouTubePlaylist,
 } from '../types'
 
 interface StoreTokensInput {
-  /** The sign-in's state, from {@link startYouTubeSignIn}. */
-  state: string
   accessToken: string
   refreshToken: string
   expiresAt: number
@@ -20,33 +17,36 @@ interface StoreTokensInput {
   channelName?: string
 }
 
-/**
- * Starts a YouTube sign-in on the server: the backend page to open (the
- * server knows where the backend is) and the state the tokens must come back
- * with (single use, 10 minutes).
- */
-export async function startYouTubeSignIn(
-  mode: 'redirect' | 'postMessage',
-): Promise<{ state: string; authUrl: string }> {
-  const response = await fetcher<{
-    data?: { state: string; authUrl: string }
-    error?: string
-  }>('/api/livestream/youtube/sign-in', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode }),
-  })
-  if (!response.data) throw new Error(response.error ?? 'sign_in_failed')
-  return response.data
+interface StorePKCESessionInput {
+  codeVerifier: string
+  codeChallenge: string
 }
 
 /**
- * Stores the tokens a sign-in brought back, with that sign-in's state.
+ * Store PKCE session on server for server-side token exchange.
+ * Used when auth is initiated from Tauri and callback can't use postMessage.
+ */
+export async function storePKCESession(
+  session: StorePKCESessionInput,
+): Promise<string> {
+  const response = await fetcher<{ data: { sessionId: string } }>(
+    '/api/livestream/youtube/pkce-session',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(session),
+    },
+  )
+  return response.data.sessionId
+}
+
+/**
+ * Store OAuth tokens on the server after PKCE exchange on the client.
  */
 export async function storeYouTubeTokens(
   tokens: StoreTokensInput,
 ): Promise<YouTubeAuthStatus> {
-  const response = await fetcher<{ data?: YouTubeAuthStatus; error?: string }>(
+  const response = await fetcher<{ data: YouTubeAuthStatus }>(
     '/api/livestream/youtube/tokens',
     {
       method: 'POST',
@@ -54,7 +54,6 @@ export async function storeYouTubeTokens(
       body: JSON.stringify(tokens),
     },
   )
-  if (!response.data) throw new Error(response.error ?? 'store_failed')
   return response.data
 }
 
@@ -76,13 +75,8 @@ export async function getYouTubeConfig(): Promise<YouTubeConfig> {
   return response.data
 }
 
-/** A changed setting; `null` clears an optional one. */
-export type YouTubeConfigUpdate = {
-  [K in keyof Omit<YouTubeConfig, 'id'>]?: YouTubeConfig[K] | null
-}
-
 export async function updateYouTubeConfig(
-  config: YouTubeConfigUpdate,
+  config: Partial<YouTubeConfig>,
 ): Promise<YouTubeConfig> {
   const response = await fetcher<{ data: YouTubeConfig }>(
     '/api/livestream/youtube/config',
@@ -140,25 +134,6 @@ export async function getPastBroadcasts(): Promise<PastBroadcast[]> {
 export async function getYoutubePlaylists(): Promise<YouTubePlaylist[]> {
   const response = await fetcher<{ data: YouTubePlaylist[] }>(
     '/api/livestream/youtube/playlists',
-  )
-  return response.data
-}
-
-/** A past broadcast's settings, to fill the YouTube settings from. */
-export async function getBroadcastTemplate(
-  broadcastId: string,
-): Promise<Partial<YouTubeConfig>> {
-  const response = await fetcher<{ data: Partial<YouTubeConfig> }>(
-    `/api/livestream/youtube/broadcasts/${encodeURIComponent(broadcastId)}/template`,
-  )
-  return response.data
-}
-
-export async function getVideoCategories(
-  language: string,
-): Promise<VideoCategory[]> {
-  const response = await fetcher<{ data: VideoCategory[] }>(
-    `/api/livestream/youtube/categories?hl=${encodeURIComponent(language)}`,
   )
   return response.data
 }

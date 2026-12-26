@@ -1,12 +1,10 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
 import { AlphabetIndex } from './AlphabetIndex'
 import { SongSectionHeader } from './SongSectionHeader'
 import { ALPHABET_INDEX_LETTERS } from '../constants/alphabet'
 import { useAlphabetScroll } from '../hooks/useAlphabetScroll'
-import { useListScrollElement } from '../hooks/useListScrollElement'
 import { buildAlphabetRows } from '../utils/buildAlphabetRows'
 import type { AlphabetSection } from '../utils/buildAlphabetSections'
 import { findNearestLetter } from '../utils/findNearestLetter'
@@ -39,8 +37,6 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
   renderSong,
 }: AlphabetSongScrollerProps<T>) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  // On a phone the page scrolls, not this box (see useListScrollElement).
-  const scroll = useListScrollElement(scrollContainerRef)
 
   const { rows, headerIndexByLetter, songRowIndexByFlatIndex } = useMemo(
     () => buildAlphabetRows(songs, sections),
@@ -49,8 +45,7 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
 
   const virtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => scroll.element,
-    scrollMargin: scroll.offset,
+    getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index) =>
       rows[index].type === 'header'
         ? ESTIMATED_HEADER_HEIGHT
@@ -82,7 +77,9 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
   useEffect(() => {
     if (selectedIndex < 0) return
     const rowIndex = songRowIndexByFlatIndex.get(selectedIndex)
-    if (rowIndex != null) smoothScrollToIndex(virtualizer, rowIndex)
+    if (rowIndex != null) {
+      virtualizer.scrollToIndex(rowIndex, { align: 'auto' })
+    }
   }, [selectedIndex, songRowIndexByFlatIndex, virtualizer])
 
   const virtualItems = virtualizer.getVirtualItems()
@@ -109,9 +106,7 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
                 data-index={item.index}
                 ref={virtualizer.measureElement}
                 className="absolute left-0 top-0 w-full"
-                style={{
-                  transform: `translateY(${item.start - scroll.offset}px)`,
-                }}
+                style={{ transform: `translateY(${item.start}px)` }}
               >
                 {row.type === 'header' ? (
                   <SongSectionHeader letter={row.letter} />
@@ -126,21 +121,16 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
         </div>
       </div>
 
-      {/* Pinned to the visible part of the list, also when the page scrolls. */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="sticky top-0 h-full max-h-dvh">
-          <AlphabetIndex
-            letters={ALPHABET_INDEX_LETTERS}
-            availableLetters={availableLetters}
-            activeLetter={activeLetter}
-            indicatorLetter={indicatorLetter}
-            isDragging={isDragging}
-            railRef={railRef}
-            onJumpToLetter={scrollToLetter}
-            railHandlers={railHandlers}
-          />
-        </div>
-      </div>
+      <AlphabetIndex
+        letters={ALPHABET_INDEX_LETTERS}
+        availableLetters={availableLetters}
+        activeLetter={activeLetter}
+        indicatorLetter={indicatorLetter}
+        isDragging={isDragging}
+        railRef={railRef}
+        onJumpToLetter={scrollToLetter}
+        railHandlers={railHandlers}
+      />
     </div>
   )
 }

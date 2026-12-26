@@ -56,11 +56,6 @@ export const screenSchemas = {
       bold: { type: 'boolean' },
       italic: { type: 'boolean' },
       underline: { type: 'boolean' },
-      underlineColor: {
-        type: 'string',
-        description: "The line's hex colour; the text's when not given",
-        example: '#FF3B30',
-      },
       alignment: { type: 'string', enum: ['left', 'center', 'right'] },
       lineHeight: { type: 'number' },
       shadow: { type: 'boolean' },
@@ -126,17 +121,12 @@ export const screenSchemas = {
       isPreviewScreen: {
         type: 'boolean',
         description:
-          'If true, every in-app preview (Control Room, Bible, songs, programs) mirrors this screen. At most one screen at a time; with none, the previews mirror the first primary screen. Setting it to true clears it on every other screen.',
+          'If true, this screen is mirrored in the in-app control-room preview panel. At most one screen is the preview screen at a time.',
       },
       openOnStartup: {
         type: 'boolean',
         description:
           "Open this screen's window automatically when the app launches. Independent of isActive: when false the window stays closed at launch but still opens as soon as content is presented. Defaults to true.",
-      },
-      showChords: {
-        type: 'boolean',
-        description:
-          "Draw a song's chords above its lyrics on this screen (a musicians' screen). Per screen, not per template; the chord look is the template's song layout: chordScale (size as a share of the lyrics) and chordStyle (fontFamily, color, bold, italic, shadow, spacing).",
       },
       monitorName: {
         type: 'string',
@@ -144,33 +134,9 @@ export const screenSchemas = {
         description:
           'Name of the physical monitor this screen projects onto, as the OS reports it (e.g. "Built-in Retina Display", "\\\\.\\DISPLAY1", "HDMI-1"). Null opens the window wherever it lands. Written both by the operator and by the window itself when it is dragged to another monitor.',
       },
-      templateId: {
-        type: 'integer',
-        description: 'The slide template the screen draws with',
-      },
-      followsPresentation: {
-        type: 'boolean',
-        description:
-          "A running presentation (or one of its items) restyles this screen with the presentation's template. On for primary and kiosk screens by default.",
-      },
-      sceneTemplates: {
-        type: 'object',
-        additionalProperties: { type: 'integer' },
-        description:
-          'OBS scene name → template id: while that scene is live, the screen draws with that template',
-      },
-      width: {
-        type: 'integer',
-        description: "The design canvas width in pixels (its template's)",
-      },
-      height: {
-        type: 'integer',
-        description: "The design canvas height in pixels (its template's)",
-      },
-      globalSettings: {
-        $ref: '#/components/schemas/ScreenGlobalSettings',
-        description: "The clock and fallback background (its template's)",
-      },
+      width: { type: 'integer', description: 'Screen width in pixels' },
+      height: { type: 'integer', description: 'Screen height in pixels' },
+      globalSettings: { $ref: '#/components/schemas/ScreenGlobalSettings' },
       sortOrder: { type: 'integer' },
       createdAt: { type: 'integer', description: 'Unix timestamp' },
       updatedAt: { type: 'integer', description: 'Unix timestamp' },
@@ -219,27 +185,13 @@ export const screenSchemas = {
         description:
           "Open this screen's window automatically when the app launches",
       },
-      showChords: {
-        type: 'boolean',
-        description:
-          'Chords above the lyrics of songs on this screen. New screens default to false.',
-      },
       monitorName: {
         type: 'string',
         nullable: true,
         description:
           'Monitor to project onto, by the name the OS reports. Null opens the window wherever it lands.',
       },
-      templateId: {
-        type: 'integer',
-        description: 'Draw with this slide template',
-      },
-      followsPresentation: { type: 'boolean' },
-      width: {
-        type: 'integer',
-        description:
-          "Saved into the screen's template (a bundled one is copied first)",
-      },
+      width: { type: 'integer' },
       height: { type: 'integer' },
       globalSettings: { $ref: '#/components/schemas/ScreenGlobalSettings' },
       sortOrder: { type: 'integer' },

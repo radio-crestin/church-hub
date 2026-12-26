@@ -1,5 +1,3 @@
-import { scopedKey } from '~/utils/storageScope'
-
 /**
  * Last visited page localStorage service
  * Stores the last visited page state per section (songs, bible, schedules)
@@ -51,7 +49,7 @@ export function getLastVisitedState(): LastVisitedState {
   if (typeof window === 'undefined') return {}
 
   try {
-    const stored = localStorage.getItem(scopedKey(STORAGE_KEY))
+    const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return {}
     return JSON.parse(stored) as LastVisitedState
   } catch {
@@ -66,7 +64,7 @@ function setLastVisitedState(state: LastVisitedState): void {
   if (typeof window === 'undefined') return
 
   try {
-    localStorage.setItem(scopedKey(STORAGE_KEY), JSON.stringify(state))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
     // Storage errors are not critical - silently fail
   }
@@ -126,7 +124,7 @@ export function clearLastVisitedState(): void {
   if (typeof window === 'undefined') return
 
   try {
-    localStorage.removeItem(scopedKey(STORAGE_KEY))
+    localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Silently fail
   }

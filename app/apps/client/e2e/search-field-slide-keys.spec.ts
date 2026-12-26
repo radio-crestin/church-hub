@@ -1,110 +1,125 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 /**
- * The keys an operator presents with. Default sidebar keys run F4 upward in
- * the sidebar's order, so F5 opens Songs with its search focused; on an open
- * song F5 keeps its presenter-remote meaning and presents it. T-140: with the
- * focus in a search field, Down/Up/PageDown/PageUp still move the live slide,
- * while the field keeps Left/Right for the caret and Space for a space.
+ * T-140: with the focus in a search field, Down (and Up, PageDown, PageUp)
+ * still moves the live slide — the operator keeps the search focused to find
+ * what comes next. The field keeps the keys it uses itself: a results list it
+ * walks with the arrows, and Left/Right for the caret.
+ *
+ * Presentation state is a server singleton, so we assert against
+ * /api/presentation/state filtered by our song id.
  */
 
-const SIDEBAR_SETTING = '/api/settings/app_settings/sidebar_configuration'
+test.describe('Slide keys in a search field', () => {
+  // Presentation state is global on the server — keep these serial.
+  test.describe.configure({ mode: 'serial' })
 
-async function sidebarKeys(request: APIRequestContext) {
-  const { data } = await (await request.get(SIDEBAR_SETTING)).json()
-  const config = JSON.parse(data.value) as {
-    items: Array<{ builtinId?: string; settings?: { shortcuts?: string[] } }>
-  }
-  return Object.fromEntries(
-    config.items
-      .filter((item) => item.builtinId)
-      .map((item) => [item.builtinId, item.settings?.shortcuts?.[0]]),
-  )
-}
+  let songId: number
 
-test('F5 opens Songs and presents a song; slide keys work from a search field', async ({
-  page,
-  request,
-}) => {
-  await request.post('/api/presentation/clear-temporary')
-  const res = await request.post('/api/songs', {
-    data: {
-      title: `E2E Search Keys ${Date.now()}`,
-      slides: [1, 2, 3, 4, 5].map((n) => ({
-        content: `Search keys slide ${n}`,
-        sortOrder: n - 1,
-      })),
-    },
-  })
-  expect(res.status()).toBe(201)
-  const songId = (await res.json()).data.id as number
-  const slideIndex = async () => {
+  const slideIndex = async (request: APIRequestContext) => {
     const { data } = await (await request.get('/api/presentation/state')).json()
-    const live = data?.temporaryContent
-    return live?.type === 'song' && live.data.songId === songId
-      ? (live.data.currentSlideIndex as number)
+    const tc = data?.temporaryContent
+    return tc?.type === 'song' && tc.data.songId === songId
+      ? (tc.data.currentSlideIndex as number)
       : -1
   }
-  const blur = () =>
-    page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
-  try {
-    await test.step('default page keys run F4 upward in sidebar order', async () => {
-      expect(await sidebarKeys(request)).toMatchObject({
-        present: 'F4',
-        songs: 'F5',
-        bible: 'F6',
-        schedules: 'F7',
-      })
-    })
-
-    await test.step('F5 opens Songs with the search focused', async () => {
-      await page.goto('/bible')
-      await page.waitForLoadState('networkidle')
-      await blur()
-      await page.keyboard.press('F5')
-      await expect(page).toHaveURL(/\/songs\/?(\?.*)?$/)
-      await expect(page.getByPlaceholder(/search|caut/i).first()).toBeFocused()
-    })
-
-    await test.step('F5 on an open song presents it and stays on the song', async () => {
-      await page.goto(`/songs/${songId}`)
-      await page.waitForLoadState('networkidle')
-      await blur()
-      await page.keyboard.press('F5')
-      await expect.poll(slideIndex).toBe(0)
-      await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
-    })
-
-    await test.step('in the Bible search, Down/PageDown/Up move the live song', async () => {
-      await page.goto('/bible')
-      const search = page.getByPlaceholder(/search|caut/i).first()
-      await expect(search).toBeFocused()
-      // "Ioan" opens the book's chapters: no verse list to walk.
-      await search.pressSequentially('Ioan')
-      await expect(
-        page.getByRole('button', { name: '21', exact: true }),
-      ).toBeVisible()
-      await search.press('ArrowDown')
-      await expect.poll(slideIndex).toBe(1)
-      await search.press('PageDown')
-      await expect.poll(slideIndex).toBe(2)
-      await search.press('ArrowUp')
-      await expect.poll(slideIndex).toBe(1)
-
-      // Right moves the caret only: the next Down lands one slide on.
-      await search.press('ArrowRight')
-      await search.press('ArrowDown')
-      await expect.poll(slideIndex).toBe(2)
-      // Space types a space only: the next Up lands one slide back.
-      await search.press('Space')
-      await expect(search).toHaveValue('Ioan ')
-      await search.press('ArrowUp')
-      await expect.poll(slideIndex).toBe(1)
-      await expect(search).toBeFocused()
-    })
-  } finally {
-    await request.post('/api/presentation/clear-temporary')
-    await request.delete(`/api/songs/${songId}`)
+  /** Presents the first slide of the song from its page, with F5. */
+  async function presentSong(page: Page, request: APIRequestContext) {
+    await page.goto(`/songs/${songId}`)
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    )
+    await page.keyboard.press('F5')
+    await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(0)
+    // Let the client's presentation state catch up (websocket round-trip) so
+    // the next key acts on a live presentation.
+    await page.waitForTimeout(1500)
   }
+
+  test.beforeEach(async ({ request }) => {
+    await request.post('/api/presentation/clear-temporary').catch(() => {})
+    const slides = [1, 2, 3].map((n) => ({
+      content: `Search keys slide ${n}`,
+      type: n === 1 ? 'verse' : 'chorus',
+    }))
+    const res = await request.post('/api/songs', {
+      data: { title: `E2E Search Keys ${Date.now()}`, slides },
+    })
+    expect(res.status()).toBe(201)
+    songId = (await res.json()).data.id
+  })
+
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/presentation/clear-temporary').catch(() => {})
+    await request.delete(`/api/songs/${songId}`).catch(() => {})
+  })
+
+  test('Down and Up in the Bible search move the live song', async ({
+    page,
+    request,
+  }) => {
+    await presentSong(page, request)
+
+    await page.goto('/bible')
+    const search = page.getByPlaceholder(/search|caut/i).first()
+    await expect(search).toBeFocused()
+    // "Ioan" opens the book's chapters: no verse list to walk.
+    await search.pressSequentially('Ioan')
+    await expect(
+      page.getByRole('button', { name: '21', exact: true }),
+    ).toBeVisible({ timeout: 10000 })
+
+    await search.press('ArrowDown')
+    await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(1)
+    await search.press('PageDown')
+    await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(2)
+    await search.press('ArrowUp')
+    await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(1)
+
+    // Left/Right stay with the caret, and the typed text stays as it was.
+    await search.press('ArrowRight')
+    await page.waitForTimeout(1000)
+    expect(await slideIndex(request)).toBe(1)
+    await expect(search).toHaveValue('Ioan')
+    await expect(search).toBeFocused()
+  })
+
+  test('Down in the Programe search on the song page moves the live song', async ({
+    page,
+    request,
+  }) => {
+    const res = await request.post('/api/schedules', {
+      data: { title: `E2E Search Keys Prog ${Date.now()}` },
+    })
+    const scheduleId = (await res.json()).data.id as number
+
+    try {
+      await page.addInitScript((id: number) => {
+        window.localStorage.setItem('song-detail:schedules-open', 'true')
+        window.localStorage.setItem('songPage.selectedScheduleId', String(id))
+      }, scheduleId)
+      await page.setViewportSize({ width: 1400, height: 900 })
+      await presentSong(page, request)
+
+      const panel = page.getByTestId('schedule-songs-panel')
+      await panel.getByTestId('schedule-search-toggle').click()
+      const search = panel.getByTestId('schedule-search-input')
+      await search.fill('E2E')
+      await expect(search).toBeFocused()
+
+      await search.press('ArrowDown')
+      await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(1)
+      await search.press('ArrowUp')
+      await expect.poll(() => slideIndex(request), { timeout: 10000 }).toBe(0)
+    } finally {
+      await request.delete(`/api/schedules/${scheduleId}`).catch(() => {})
+    }
+  })
 })

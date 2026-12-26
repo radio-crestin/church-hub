@@ -1,7 +1,6 @@
 import { Check, ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useTranslation } from 'react-i18next'
 
 import { ClearSearchButton } from '../search'
 
@@ -37,7 +36,7 @@ export function MultiSelectCombobox({
   options,
   value,
   onChange,
-  placeholder: placeholderProp,
+  placeholder = 'Select...',
   allSelectedLabel,
   disabled = false,
   className = '',
@@ -45,8 +44,6 @@ export function MultiSelectCombobox({
   emptyMeansAll = false,
   allOptionLabel,
 }: MultiSelectComboboxProps) {
-  const { t } = useTranslation('common')
-  const placeholder = placeholderProp ?? t('picker.placeholder')
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [dropdownPosition, setDropdownPosition] = useState<{
@@ -89,7 +86,7 @@ export function MultiSelectCombobox({
     if (selectedOptions.length === 1) {
       return selectedOptions[0].label
     }
-    return t('picker.selected', { count: selectedOptions.length })
+    return `${selectedOptions.length} selected`
   }
 
   useEffect(() => {
@@ -200,13 +197,13 @@ export function MultiSelectCombobox({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className="w-full h-9 touch:h-11 flex items-center justify-between gap-2 px-3 text-sm bg-field rounded-[10px] text-left text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-left text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
         <span
           className={
             value.length > 0 || (emptyMeansAll && value.length === 0)
               ? 'truncate'
-              : 'text-fg-hint'
+              : 'text-gray-400 dark:text-gray-500'
           }
         >
           {getDisplayText()}
@@ -214,14 +211,12 @@ export function MultiSelectCombobox({
         <div className="flex items-center gap-1 flex-shrink-0">
           {value.length > 0 && !isAllSelected && (
             <X
-              strokeWidth={1.5}
-              className="w-4 h-4 text-fg-hint hover:text-fg"
+              className="w-4 h-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               onClick={handleClear}
             />
           )}
           <ChevronDown
-            strokeWidth={1.5}
-            className={`w-4 h-4 text-fg-label transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           />
         </div>
       </button>
@@ -230,7 +225,7 @@ export function MultiSelectCombobox({
         createPortal(
           <div
             ref={dropdownRef}
-            className="fixed z-[9999] bg-panel border border-line rounded-[10px] shadow-popover overflow-hidden"
+            className="fixed z-[9999] bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden"
             style={{
               ...(dropdownPosition.openUpward
                 ? { bottom: dropdownPosition.bottom }
@@ -239,7 +234,7 @@ export function MultiSelectCombobox({
               width: dropdownPosition.width,
             }}
           >
-            <div className="p-1.5 border-b border-line">
+            <div className="p-2 border-b border-gray-200 dark:border-gray-700">
               <div className="relative">
                 <input
                   ref={inputRef}
@@ -247,8 +242,8 @@ export function MultiSelectCombobox({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={t('picker.search')}
-                  className={`w-full h-8 touch:h-11 pl-2.5 bg-field rounded-lg text-base md:text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
+                  placeholder="Search..."
+                  className={`w-full pl-2 py-1 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
                     search ? 'pr-7' : 'pr-2'
                   }`}
                 />
@@ -257,42 +252,42 @@ export function MultiSelectCombobox({
                     inputRef={inputRef}
                     onClear={() => setSearch('')}
                     size={14}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-hint hover:text-fg"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                   />
                 )}
               </div>
             </div>
 
-            <div className="max-h-48 overflow-y-auto scrollbar-thin p-1">
+            <div className="max-h-48 overflow-y-auto">
               {allOptionLabel && (
                 <button
                   type="button"
                   onClick={() => {
                     if (value.length > 0) onChange([])
                   }}
-                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 touch:min-h-11 rounded-lg text-sm text-left ${
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left border-b border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 ${
                     value.length === 0
-                      ? 'bg-selected text-fg font-medium'
-                      : 'text-fg-body hover:bg-hover'
+                      ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 font-medium'
+                      : 'text-gray-900 dark:text-white'
                   }`}
                 >
                   <div
                     className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 ${
                       value.length === 0
-                        ? 'border-primary'
-                        : 'border-line-strong'
+                        ? 'border-indigo-600'
+                        : 'border-gray-300 dark:border-gray-500'
                     }`}
                   >
                     {value.length === 0 && (
-                      <div className="w-2 h-2 rounded-full bg-primary" />
+                      <div className="w-2 h-2 rounded-full bg-indigo-600" />
                     )}
                   </div>
                   <span className="truncate">{allOptionLabel}</span>
                 </button>
               )}
               {filteredOptions.length === 0 ? (
-                <div className="px-2.5 py-1.5 text-sm text-fg-hint">
-                  {t('picker.none')}
+                <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                  No options found
                 </div>
               ) : (
                 filteredOptions.map((option) => {
@@ -305,23 +300,20 @@ export function MultiSelectCombobox({
                       key={option.value}
                       type="button"
                       onClick={() => handleToggle(option.value)}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 touch:min-h-11 rounded-lg text-sm text-left hover:bg-hover ${
-                        isSelected ? 'text-fg' : 'text-fg-body'
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                        isSelected
+                          ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400'
+                          : 'text-gray-900 dark:text-white'
                       }`}
                     >
                       <div
                         className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${
                           isSelected
-                            ? 'bg-primary border-primary'
-                            : 'border-line-strong'
+                            ? 'bg-indigo-600 border-indigo-600'
+                            : 'border-gray-300 dark:border-gray-500'
                         }`}
                       >
-                        {isSelected && (
-                          <Check
-                            strokeWidth={2}
-                            className="w-3 h-3 text-white"
-                          />
-                        )}
+                        {isSelected && <Check className="w-3 h-3 text-white" />}
                       </div>
                       <span className="truncate">{option.label}</span>
                     </button>

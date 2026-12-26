@@ -12,15 +12,11 @@ export function useSidebarCollapsed() {
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true',
   )
 
-  function setCollapsed(next: boolean) {
-    if (next === isCollapsed) return
+  function toggleCollapsed() {
+    const next = !isCollapsed
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next))
     setIsCollapsed(next)
   }
 
-  return {
-    isCollapsed,
-    setCollapsed,
-    toggleCollapsed: () => setCollapsed(!isCollapsed),
-  }
+  return { isCollapsed, toggleCollapsed }
 }

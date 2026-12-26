@@ -1,62 +1,16 @@
 import { join } from 'node:path'
+import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite'
 
 import { addBackupConfig } from './add-backup-config'
-import { addBibleTopicTemplates } from './add-bible-topic-templates'
-import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
-import { addChatCloudLog } from './add-chat-cloud-log'
-import { addChatMessages } from './add-chat-messages'
-import { addChatProposalCards } from './add-chat-proposal-cards'
-import { addChatRooms } from './add-chat-rooms'
-import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
-import { addCloudSync } from './add-cloud-sync'
-import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
-import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
-import { addMixLayers } from './add-mix-layers'
-import { addMixingCaptureSetups } from './add-mixing-capture-setups'
-import { addMixingChangeAgent } from './add-mixing-change-agent'
-import { addMixingChangeMixer } from './add-mixing-change-mixer'
-import { addMixingChangeResetOf } from './add-mixing-change-reset-of'
-import { addMixingChangeSession } from './add-mixing-change-session'
-import { addMixingChanges } from './add-mixing-changes'
-import { addMixingConsoleSetups } from './add-mixing-console-setups'
-import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
-import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
-import { addMixingListens } from './add-mixing-listens'
-import { addMixingMemory } from './add-mixing-memory'
-import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
-import { addMixingObsSync } from './add-mixing-obs-sync'
-import { addMixingPages } from './add-mixing-pages'
-import { addMixingPerformers } from './add-mixing-performers'
-import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
-import { addMixingPlaybooks } from './add-mixing-playbooks'
-import { addMixingProposals } from './add-mixing-proposals'
-import { addMixingRecordings } from './add-mixing-recordings'
-import { addMixingRingouts } from './add-mixing-ringouts'
-import { addMixingRooms } from './add-mixing-rooms'
-import { addMixingScenes } from './add-mixing-scenes'
-import { addMixingSongHostFx } from './add-mixing-song-hostfx'
-import { addMixingSoundNotes } from './add-mixing-sound-notes'
-import { addMixingStage } from './add-mixing-stage'
-import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
-import { addProgramProposals } from './add-program-proposals'
-import { addProposals } from './add-proposals'
-import { addRecordingDroppedFrames } from './add-recording-dropped-frames'
-import { addRecordingListen } from './add-recording-listen'
-import { addScheduleAutomation } from './add-schedule-automation'
-import { addScheduleItemConfig } from './add-schedule-item-config'
-import { addScheduleItemMidi } from './add-schedule-item-midi'
 import { addScheduleItemSung } from './add-schedule-item-sung'
-import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
 import { addScreenOpenOnStartup } from './add-screen-open-on-startup'
-import { addScreenShowChords } from './add-screen-show-chords'
-import { addSlideTemplates } from './add-slide-templates'
 import { addSongBackground } from './add-song-background'
 import { addSongBookmarkSung } from './add-song-bookmark-sung'
 import { addSongEditHistory } from './add-song-edit-history'
@@ -67,52 +21,31 @@ import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
-import { addWebhooks } from './add-webhooks'
-import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
-import { alignFactorySongSlides } from './align-factory-song-slides'
 import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
-import { commaBelowBibleLetters } from './comma-below-bible-letters'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
 import { dropSongKeyColumn } from './drop-song-key-column'
 import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
-import { grantChatToPresenters } from './grant-chat-to-presenters'
-import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
-import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
-import { moveAmenBottomRight } from './move-amen-bottom-right'
-import { moveChordsToScreens } from './move-chords-to-screens'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
-import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
-import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
-import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
-import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
-import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
-import { runOnce } from './runOnce'
 import { seedSystemRoles } from './seed'
-import { seedBibleTopics } from './seed-bible-topics'
 import { seedBibleTranslations } from './seed-bibles'
-import { seedBundledTemplates } from './seed-bundled-templates'
-import { seedDefaultAccounts } from './seed-default-accounts'
 import { seedSampleMusic } from './seed-music'
 import { seedDefaultObsScenes } from './seed-obs-scenes'
 import { seedDefaultScreens } from './seed-screens'
 import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
-import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
-import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
-import { upgradeStoredPermissions } from './upgrade-permissions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
 import { reportError } from '../../utils/reportError'
@@ -222,7 +155,10 @@ function runStep(key: string, label: string, fn: () => void): void {
   console.log(`[startup] ${key}: ${(performance.now() - start).toFixed(1)}ms`)
 }
 
-export function runMigrations(rawDb: Database): MigrationResult {
+export function runMigrations(
+  _drizzleDb: BunSQLiteDatabase,
+  rawDb: Database,
+): MigrationResult {
   // Always use embedded migrations for consistency between dev and production
   // (same hash-based tracking regardless of environment).
   runStep('drizzle_migrations', 'Running Drizzle migrations', () =>
@@ -239,12 +175,6 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Initialize presentation_state singleton row
   runStep('init_presentation_state', 'Initializing presentation state', () =>
     initializePresentationState(rawDb),
-  )
-
-  // Where the seeds remember each default they seeded, so they seed it once
-  // (seedOnce): before every seed.
-  runStep('track_seeded_defaults', 'Tracking seeded defaults', () =>
-    trackSeededDefaults(rawDb),
   )
 
   // Seed system roles and permissions
@@ -266,10 +196,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep(
     'add_song_versions_permissions',
     'Running add song_versions permissions migration',
-    () =>
-      runOnce(rawDb, 'add_song_versions_permissions_v1', () =>
-        addSongVersionsPermissions(rawDb),
-      ),
+    () => addSongVersionsPermissions(rawDb),
   )
 
   // Backfill the new logs.view permission onto roles + users that already had
@@ -279,10 +206,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep(
     'add_logs_permissions',
     'Running add logs permissions migration',
-    () =>
-      runOnce(rawDb, 'add_logs_permissions_v1', () =>
-        addLogsPermissions(rawDb),
-      ),
+    () => addLogsPermissions(rawDb),
   )
 
   // Add screen behavior columns BEFORE seeding default screens so the seed can
@@ -322,35 +246,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => addScreenMonitor(rawDb),
   )
 
-  // show_chords on screens: chords above the lyrics, per screen. Before
-  // seed_screens so the seed can set it.
-  runStep(
-    'add_screen_show_chords',
-    'Running add screen show_chords migration',
-    () => addScreenShowChords(rawDb),
-  )
-
   // Screens are always on top by default now: switch existing ones on, once.
   runStep(
     'enable_screens_always_on_top',
     'Running enable screens always-on-top migration',
     () => enableScreensAlwaysOnTop(rawDb),
-  )
-
-  // The YouTube broadcast settings the operator sets (category, tags, DVR, …).
-  runStep(
-    'add_youtube_broadcast_settings',
-    'Running add YouTube broadcast settings migration',
-    () => addYouTubeBroadcastSettings(rawDb),
-  )
-
-  // Slide templates (CH-184): the tables, then the bundled designs, before
-  // seed-screens gives each new screen a template of its own.
-  runStep('add_slide_templates', 'Running add slide templates migration', () =>
-    addSlideTemplates(rawDb),
-  )
-  runStep('seed_bundled_templates', 'Seeding bundled slide templates', () =>
-    seedBundledTemplates(rawDb),
   )
 
   // Seed default screens
@@ -389,13 +289,6 @@ export function runMigrations(rawDb: Database): MigrationResult {
     seedBibleTranslations(rawDb),
   )
 
-  // Romanian's ș ț in the Bibles seeded with the cedilla ş ţ (not synced).
-  runStep(
-    'comma_below_bible_letters',
-    'Running comma-below Bible letters migration',
-    () => commaBelowBibleLetters(rawDb),
-  )
-
   // Seed app settings (sidebar config, search synonyms, appearance, etc.)
   runStep('seed_app_settings', 'Seeding app settings', () =>
     seedAppSettings(rawDb),
@@ -414,13 +307,6 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Give existing installs the default page keys (F4 upward) they lack
   runStep('assign_default_page_keys', 'Assigning default page keys', () =>
     assignDefaultPageKeys(rawDb),
-  )
-
-  // The WhatsApp page older default settings seeded opens inside the app
-  runStep(
-    'open_shipped_whatsapp_in_app',
-    'Opening the seeded WhatsApp page inside the app',
-    () => openShippedWhatsAppInApp(rawDb),
   )
 
   // The "only when Church Hub is in front" switch becomes a choice per key
@@ -513,34 +399,6 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => addScheduleItemSung(rawDb),
   )
 
-  // Autoplay, loop, music volume and start-on-app-start of a presentation.
-  runStep(
-    'add_schedule_automation',
-    'Running add schedule automation migration',
-    () => addScheduleAutomation(rawDb),
-  )
-
-  // The settings of the music, video and verses items of a presentation.
-  runStep(
-    'add_schedule_item_config',
-    'Running add schedule item config migration',
-    () => addScheduleItemConfig(rawDb),
-  )
-
-  // A song item's MIDI file, its slides synced to the music.
-  runStep(
-    'add_schedule_item_midi',
-    'Running add schedule item MIDI migration',
-    () => addScheduleItemMidi(rawDb),
-  )
-
-  // Presentations inside presentations, and the control room's queue.
-  runStep(
-    'add_schedule_nesting',
-    'Running add schedule nesting migration',
-    () => addScheduleNesting(rawDb),
-  )
-
   // Merge the legacy `bible_passage` schedule items into the surviving
   // "Versete Biblice" shape (one versete_tineri slide holding the whole
   // passage). Must run after the Bible translations are seeded, because the
@@ -569,229 +427,15 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addSongSources(rawDb),
   )
 
-  // Mixing's change log and the operator's locks (Changes, Undo, Manual).
-  runStep('add_mixing_changes', 'Running add mixing changes migration', () =>
-    addMixingChanges(rawDb),
-  )
-
   // The notifications history (song syncs, app updates), kept 60 days.
   runStep('add_notifications', 'Running add notifications migration', () =>
     addNotifications(rawDb),
-  )
-
-  // Bible verses by topic (T-203): the bundled topics, added on the first
-  // start and refreshed on upgrade, the user's changes kept.
-  runStep('add_bible_topics', 'Running add bible topics migration', () =>
-    addBibleTopics(rawDb),
-  )
-  runStep('seed_bible_topics', 'Seeding Bible topics', () =>
-    seedBibleTopics(rawDb),
-  )
-  // A topic's slide template, and a passage's own (T-902).
-  runStep(
-    'add_bible_topic_templates',
-    'Running add bible topic templates migration',
-    () => addBibleTopicTemplates(rawDb),
-  )
-
-  // Mixing's default mix and overrides; the livestream's old OBS-scene mixer
-  // rules and address move into it (then their tables go).
-  runStep('add_mix_layers', 'Running add mix layers migration', () =>
-    addMixLayers(rawDb),
-  )
-  runStep(
-    'move_scene_mutes_into_mixing',
-    'Moving the OBS scene mixer rules into Mixing',
-    () => moveSceneMutesIntoMixing(rawDb),
-  )
-  // The agent behind a mixing change made over MCP (CH-281).
-  runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
-    addMixingChangeAgent(rawDb),
-  )
-  // Which mixer each change went to: the console or the virtual mixer (CH-324).
-  runStep('add_mixing_change_mixer', 'Adding the mixer to mixing changes', () =>
-    addMixingChangeMixer(rawDb),
-  )
-  // The virtual mixer's saved configurations (CH-324).
-  runStep(
-    'add_mixing_virtual_configs',
-    'Running add mixing virtual configs migration',
-    () => addMixingVirtualConfigs(rawDb),
-  )
-  // Agents' proposals, each for one mixer, applied or dismissed by a person (CH-325).
-  runStep(
-    'add_mixing_proposals',
-    'Running add mixing proposals migration',
-    () => addMixingProposals(rawDb),
-  )
-  // Agents' pages: HTML views an agent made (CH-281).
-  runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
-    addMixingPages(rawDb),
-  )
-  runStep(
-    'add_mixing_playbooks',
-    'Running add mixing playbooks migration',
-    () => addMixingPlaybooks(rawDb),
-  )
-  // A Sunday's step marks, and the agent session behind each run (CH-312).
-  runStep(
-    'add_mixing_playbook_marks',
-    'Running add mixing playbook marks migration',
-    () => addMixingPlaybookMarks(rawDb),
-  )
-  runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
-    addMixingMemory(rawDb),
-  )
-  runStep(
-    'add_mixing_sound_notes',
-    'Running add mixing sound notes migration',
-    () => addMixingSoundNotes(rawDb),
-  )
-  // Rooms, the first one "main" (CH-294).
-  runStep('add_mixing_rooms', 'Running add mixing rooms migration', () =>
-    addMixingRooms(rawDb),
-  )
-  // Measurement mics' capture setups (CH-294).
-  runStep(
-    'add_mixing_capture_setups',
-    'Running add mixing capture setups migration',
-    () => addMixingCaptureSetups(rawDb),
-  )
-  // Mics and speakers from their datasheets, and mic calibrations (CH-291).
-  runStep(
-    'add_mixing_equipment_profiles',
-    'Running add mixing equipment profiles migration',
-    () => addMixingEquipmentProfiles(rawDb),
-  )
-  // Performers, bands and their songs, and a room's stage (CH-291).
-  runStep(
-    'add_mixing_performers',
-    'Running add mixing performers migration',
-    () => addMixingPerformers(rawDb),
-  )
-  runStep('add_mixing_stage', 'Running add mixing stage migration', () =>
-    addMixingStage(rawDb),
-  )
-  // Console setups: each proposed layout of the whole console, applied and undone (CH-291).
-  runStep(
-    'add_mixing_console_setups',
-    'Running add mixing console setups migration',
-    () => addMixingConsoleSetups(rawDb),
-  )
-  // Host FX saved with a song, set again when it comes back (CH-295).
-  runStep(
-    'add_mixing_song_hostfx',
-    'Running add mixing song Host FX migration',
-    () => addMixingSongHostFx(rawDb),
-  )
-  // Multitrack recordings, their imports and analysis (CH-292).
-  runStep(
-    'add_mixing_recordings',
-    'Running add mixing recordings migration',
-    () => addMixingRecordings(rawDb),
-  )
-  // A restore point per console and owner, not one shared (CH-292's review).
-  runStep(
-    'key_routing_restores_by_owner',
-    'Keying the routing restore points by owner',
-    () => keyRoutingRestoresByOwner(rawDb),
-  )
-  // A recording's error said in the person's language (CH-292's review).
-  runStep(
-    'recording_errors_as_plan_text',
-    'Saving recording errors as plan texts',
-    () => recordingErrorsAsPlanText(rawDb),
-  )
-  // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
-  runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
-    addRecordingListen(rawDb),
-  )
-  // The frames a recording lost, shown as a warning on it (CH-332).
-  runStep(
-    'add_recording_dropped_frames',
-    'Adding the frames a recording dropped',
-    () => addRecordingDroppedFrames(rawDb),
-  )
-  // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
-  runStep(
-    'add_mixing_monitor_routings',
-    'Running add mixing monitor routings migration',
-    () => addMixingMonitorRoutings(rawDb),
-  )
-  // The Listen on now, kept across a reconnect or a restart (CH-303).
-  runStep('add_mixing_listens', 'Running add mixing listens migration', () =>
-    addMixingListens(rawDb),
-  )
-  // Ring-outs: a mic's gain raised into a mix until it rang, and the notches that held it (CH-298).
-  runStep('add_mixing_ringouts', 'Running add mixing ring-outs migration', () =>
-    addMixingRingouts(rawDb),
-  )
-  // OBS camera sync profiles (CH-296).
-  runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
-    addMixingObsSync(rawDb),
-  )
-  // Host FX slots and the console routing each needs (CH-295).
-  runStep(
-    'add_mixing_hostfx_slots',
-    'Running add mixing Host FX slots migration',
-    () => addMixingHostFxSlots(rawDb),
-  )
-
-  // Mixing's snapshots, console backups and the Changes view's locators.
-  runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
-    addMixingScenes(rawDb),
-  )
-
-  // Each user's own chord versions and picks; before add_sync, which gives
-  // them their sync triggers.
-  runStep('add_chord_versions', 'Running add chord versions migration', () =>
-    addChordVersions(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and
   // change-tracking triggers. Must run LAST so seeded rows get their uuid
   // backfilled without being marked as dirty local edits.
   runStep('add_sync', 'Running add sync migration', () => addSync(rawDb))
-  runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
-    addCloudSync(rawDb),
-  )
-
-  // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
-  // tables (one fixed uuid per account on every device of a church) and
-  // the settings (named in the app's language).
-  runStep('seed_default_accounts', 'Seeding the default accounts', () =>
-    seedDefaultAccounts(rawDb),
-  )
-
-  // What the default accounts gained since (#462), once, on installs that
-  // already have them; then the chat for whoever runs the projection.
-  runStep(
-    'grant_default_account_permissions',
-    'Granting the default accounts their new permissions',
-    () => grantDefaultAccountPermissions(rawDb),
-  )
-  // And what they lost: Worship team proposes changes to presentations
-  // instead of making them.
-  runStep(
-    'revoke_default_account_permissions',
-    'Taking back what the default accounts no longer have',
-    () => revokeDefaultAccountPermissions(rawDb),
-  )
-  runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
-    grantChatToPresenters(rawDb),
-  )
-
-  // Permissions as this version names them: Music, Livestream and Live
-  // translation out of settings.view (v1), and `mixing.use`, which v0.1.110
-  // to v0.1.113 merged Mixing's view and control into, split again (v2).
-  runStep('upgrade_permissions', 'Upgrading permission names', () => {
-    runOnce(rawDb, 'upgrade_permissions_v1', () =>
-      upgradeStoredPermissions(rawDb),
-    )
-    runOnce(rawDb, 'upgrade_permissions_v2', () =>
-      upgradeStoredPermissions(rawDb),
-    )
-  })
 
   // Strip <i>, <b> and similar formatting tags from every song. After
   // add_sync on purpose: the cleaned songs are queued for the library sync,
@@ -808,108 +452,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
     removeSeededTestSong(rawDb),
   )
 
-  // Current factory transitions on the screens that still have older ones.
+  // Calm factory transitions on the screens that still have the old ones.
   runStep(
     'upgrade_factory_transitions',
     'Running upgrade factory transitions migration',
     () => upgradeFactoryTransitions(rawDb),
   )
 
-  // Every screen's own layouts become its template (after the steps above
-  // that still upgrade those layouts in place).
-  runStep(
-    'move_screen_layouts_into_templates',
-    'Moving screen layouts into slide templates',
-    () => moveScreenLayoutsIntoTemplates(rawDb),
-  )
-
-  // Song lyrics left like the Bible and the Amin bottom-right, on the
-  // templates still holding the old centred factory elements (after the
-  // layouts moved into templates).
-  runStep('align_factory_song_slides', 'Aligning the factory song slides', () =>
-    alignFactorySongSlides(rawDb),
-  )
-
-  // The smooth slide dissolve on the templates still holding the old factory
-  // crossfade (after the layouts moved into templates).
-  runStep(
-    'smooth_factory_slide_dissolve',
-    'Smoothing the factory slide dissolve',
-    () => smoothFactorySlideDissolve(rawDb),
-  )
-
-  // Chords per screen: the templates' chord switch moves to their screens and
-  // the chord size becomes a share of the lyrics (after the layouts moved
-  // into templates).
-  runStep('move_chords_to_screens', 'Moving the chords switch to screens', () =>
-    moveChordsToScreens(rawDb),
-  )
-
-  // "Amin" sits bottom-right on every screen: the stage design's top-left one
-  // moves there, its last slide's lyrics ending above it.
-  runStep('move_amen_bottom_right', 'Moving "Amin" to the bottom right', () =>
-    moveAmenBottomRight(rawDb),
-  )
-
   // Song typos are found through the songs_fts vocabulary now (T-128).
   runStep('drop_songs_trigram_index', 'Dropping the songs trigram index', () =>
     dropSongsTrigramIndex(rawDb),
-  )
-
-  // Each livestream's HLS, subtitles and events, uploaded to an S3 bucket.
-  runStep('add_livestream_hls', 'Running add livestream HLS migration', () =>
-    addLivestreamHls(rawDb),
-  )
-
-  // Webhooks: live events POSTed to the URLs the user sets up.
-  runStep('add_webhooks', 'Running add webhooks migration', () =>
-    addWebhooks(rawDb),
-  )
-
-  // The chat between the worship team and the control room, kept 30 days.
-  runStep('add_chat_messages', 'Running add chat messages migration', () =>
-    addChatMessages(rawDb),
-  )
-  // Its rooms (the messages so far go to "General") and their guest links.
-  runStep('add_chat_rooms', 'Running add chat rooms migration', () =>
-    addChatRooms(rawDb),
-  )
-
-  // What the worship team proposes to the control room, kept a service day.
-  runStep('add_proposals', 'Running add proposals migration', () =>
-    addProposals(rawDb),
-  )
-  // Each proposal is also a card in the first chat room.
-  runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
-    addChatProposalCards(rawDb),
-  )
-
-  // The chat's bridge to the church's encrypted cloud log (CH-246).
-  runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
-    addChatCloudLog(rawDb),
-  )
-  // What the worship team proposes to change in a program, kept 30 days.
-  runStep('add_program_proposals', 'Adding program proposals', () =>
-    addProgramProposals(rawDb),
-  )
-
-  // The names gallery files were uploaded with.
-  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
-    addGalleryMediaNames(rawDb),
-  )
-
-  // The effect type change whose new effect reset a setting (CH-323).
-  runStep(
-    'add_mixing_change_reset_of',
-    'Linking the settings an effect change resets to it',
-    () => addMixingChangeResetOf(rawDb),
-  )
-
-  // The agent's session behind a mixing change, for the change log's filters (CH-339).
-  runStep(
-    'add_mixing_change_session',
-    'Adding the agent session to mixing changes',
-    () => addMixingChangeSession(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

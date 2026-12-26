@@ -145,6 +145,18 @@ jobs:
 
           ---
 
+          ## macOS Installation Note
+
+          After installing, if you see **"church-hub.app is damaged and can't be opened"**, run this command in Terminal:
+
+          \`\`\`bash
+          xattr -c /Applications/church-hub.app
+          \`\`\`
+
+          This removes the quarantine flag from unsigned apps.
+
+          ---
+
           ## Documentation
 
           - [README](https://github.com/radio-crestin/church-hub#readme)
@@ -216,9 +228,9 @@ jobs:
           ls -la sigs
 
           # The signed asset for a platform, found by its tail rather than
-          # spelled out: tauri-action names them after the product name, and
-          # GitHub turns its space into a dot (`Church.Hub_<version>_aarch64.app.tar.gz`,
-          # `church-hub_aarch64.app.tar.gz` in older releases); either way the
+          # spelled out: tauri-action names the macOS updater archives
+          # `church-hub_aarch64.app.tar.gz` today and is moving to
+          # `church-hub_<version>_aarch64.app.tar.gz`; either way the
           # signature file sits next to it under the same name plus `.sig`.
           asset_for() {
             local match

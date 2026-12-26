@@ -1,5 +1,4 @@
 export { useAIBibleSearch } from './useAIBibleSearch'
-export { useAutoPresentOnSelect } from './useAutoPresentOnSelect'
 export type {
   AvailableBible,
   AvailableBiblesData,
@@ -59,11 +58,6 @@ export type { ChapterVerses } from './useMultiChapterVerses'
 export { useChapterCount } from './useMultiChapterVerses'
 export type { MultiTranslationVerseResult } from './useMultiTranslationVerse'
 export { useMultiTranslationVerse } from './useMultiTranslationVerse'
-export { useOwnVerseSends } from './useOwnVerseSends'
-export {
-  usePresentWhenSelected,
-  type VerseTarget,
-} from './usePresentWhenSelected'
 export { useSearchBible } from './useSearchBible'
 export {
   MAX_TRANSLATIONS,
@@ -71,8 +65,5 @@ export {
   useSelectedBibleTranslations,
 } from './useSelectedBibleTranslations'
 export { useSmartSearch } from './useSmartSearch'
-export { useToggleVerseBookmark } from './useToggleVerseBookmark'
 export { TRANSLATIONS_QUERY_KEY, useTranslations } from './useTranslations'
-export type { VerseMenuTarget } from './useVerseMenuItems'
-export { useVerseMenuItems } from './useVerseMenuItems'
 export { useVerse, useVerses } from './useVerses'

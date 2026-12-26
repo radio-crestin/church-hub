@@ -12,6 +12,13 @@ import json
 import sys
 from pathlib import Path
 
+VALID_NS = {
+    "bible", "bibleBooks", "common", "livestream", "music", "presentation",
+    "queue", "schedules", "settings", "sidebar", "songKey", "songs",
+    "liveTranslation",
+}
+
+
 def find_repo_root() -> Path:
     here = Path(__file__).resolve()
     for parent in here.parents:
@@ -47,10 +54,10 @@ def main() -> int:
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
+    if args.namespace not in VALID_NS:
+        sys.exit(f"error: unknown namespace '{args.namespace}'. Valid: {sorted(VALID_NS)}")
+
     root = find_repo_root()
-    valid_ns = {p.stem for p in (root / "app/apps/client/src/i18n/locales/en").glob("*.json")}
-    if args.namespace not in valid_ns:
-        sys.exit(f"error: unknown namespace '{args.namespace}'. Valid: {sorted(valid_ns)}")
     locales_root = root / "app" / "apps" / "client" / "src" / "i18n" / "locales"
 
     for locale, value in (("en", args.en_value), ("ro", args.ro_value)):

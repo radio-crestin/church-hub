@@ -3,16 +3,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
-import { BrowserCustomPage } from './BrowserCustomPage'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
 import {
   hideCurrentWebview,
   showCustomPageWebview,
 } from '../service/webviewManager'
 import type { CustomPageMenuItem } from '../types'
-import { frameSandbox } from '../utils/frameSandbox'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
-import { isWebPageUrl } from '../utils/webPageUrl'
 
 interface CustomPageViewProps {
   pageId: string
@@ -22,7 +19,7 @@ interface CustomPageViewProps {
  * Component that renders a custom page embedded full-screen
  * In Tauri (default): Uses a WebviewWindow that appears over the main window
  * With useIframeEmbedding: Uses iframe (works for YouTube embed URLs, may fail for sites with X-Frame-Options)
- * In a browser: BrowserCustomPage (an iframe, or a new tab for sites that refuse frames)
+ * In browser: Always uses iframe
  */
 export function CustomPageView({ pageId }: CustomPageViewProps) {
   const { t } = useTranslation('settings')
@@ -35,9 +32,6 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
   const page = config?.items.find(
     (item) => item.id === pageId && item.type === 'custom',
   ) as CustomPageMenuItem | undefined
-
-  // Only a web page is ever shown: a javascript: or data: URL would run here
-  const isWebPage = page ? isWebPageUrl(page.url) : false
 
   // Transform URL if needed (e.g., YouTube watch URL → embed URL)
   const embedUrl = useMemo(
@@ -64,7 +58,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
 
   // Create/show webview in Tauri (only if not using iframe)
   useEffect(() => {
-    if (!page || !isWebPage || !isInTauri || shouldUseIframe) {
+    if (!page || !isInTauri || shouldUseIframe) {
       if (!shouldUseIframe) {
         setIsWebviewLoading(false)
       }
@@ -88,15 +82,12 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     return () => {
       clearTimeout(timeoutId)
     }
-  }, [page?.id, page?.url, isWebPage, isInTauri, shouldUseIframe])
+  }, [page?.id, page?.url, isInTauri, shouldUseIframe])
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <Loader2
-          strokeWidth={1.5}
-          className="w-8 h-8 animate-spin text-fg-hint"
-        />
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     )
   }
@@ -104,8 +95,8 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
   if (!page) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4">
-        <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-fg-hint" />
-        <p className="text-fg-label">
+        <AlertCircle className="w-12 h-12 text-gray-400" />
+        <p className="text-gray-600 dark:text-gray-400">
           {t('sections.sidebar.pageNotFound', {
             defaultValue: 'Page not found',
           })}
@@ -114,21 +105,9 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
     )
   }
 
-  if (!isWebPage) {
-    return (
-      <div
-        data-testid="custom-page-not-web"
-        className="flex flex-col items-center justify-center h-full gap-4"
-      >
-        <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-fg-hint" />
-        <p className="text-fg-label">{t('sections.sidebar.notWebPage')}</p>
-      </div>
-    )
-  }
-
-  if (!isInTauri) return <BrowserCustomPage page={page} />
-
-  // In Tauri, the user opted for iframe embedding
+  // Use iframe when:
+  // - Not in Tauri (browser)
+  // - Or user opted for iframe embedding
   if (shouldUseIframe) {
     return (
       <div className="-m-4 md:-m-6 h-[calc(100%+2rem)] md:h-[calc(100%+3rem)] flex flex-col">
@@ -136,7 +115,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
           src={embedUrl ?? page.url}
           title={page.title}
           className="flex-1 w-full border-0"
-          sandbox={frameSandbox(page.url)}
+          sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads"
           allow="clipboard-write; clipboard-read; fullscreen"
         />
       </div>
@@ -151,16 +130,13 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
 
   return (
     <div className="-m-4 md:-m-6 h-[calc(100%+2rem)] md:h-[calc(100%+3rem)] flex flex-col">
-      <div className="flex-1 relative bg-panel">
+      <div className="flex-1 relative bg-white dark:bg-gray-900">
         {/* Loading overlay */}
         {isWebviewLoading && !webviewError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-field z-10">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-50 dark:bg-gray-800 z-10">
             <div className="flex flex-col items-center gap-3">
-              <Loader2
-                strokeWidth={1.5}
-                className="w-8 h-8 animate-spin text-fg-hint"
-              />
-              <p className="text-sm text-fg-hint">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 {t('sections.sidebar.loadingPage', {
                   defaultValue: 'Loading page...',
                 })}
@@ -171,15 +147,17 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
 
         {/* Error state */}
         {webviewError && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-field gap-4 p-8">
-            <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-danger" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-800 gap-4 p-8">
+            <AlertCircle className="w-12 h-12 text-red-500" />
             <div className="text-center max-w-md">
-              <p className="text-fg font-medium mb-2">
+              <p className="text-gray-900 dark:text-white font-medium mb-2">
                 {t('sections.sidebar.loadError', {
                   defaultValue: 'Failed to load page',
                 })}
               </p>
-              <p className="text-sm text-fg-label">{webviewError}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {webviewError}
+              </p>
             </div>
           </div>
         )}

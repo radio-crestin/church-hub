@@ -7,7 +7,6 @@ import {
   LIBRARY_MIME_TYPE,
   LIBRARY_SCHEMA_VERSION,
 } from './constants'
-import { normalizeLibrary } from './normalizeLibrary'
 import type { LibraryFile } from './types'
 import { createLogger } from '../../utils/logger'
 
@@ -48,7 +47,7 @@ export async function downloadLibrary(
   )
   const compressed = new Uint8Array(res.data as ArrayBuffer)
   const json = new TextDecoder().decode(Bun.gunzipSync(compressed))
-  return normalizeLibrary(JSON.parse(json) as LibraryFile)
+  return JSON.parse(json) as LibraryFile
 }
 
 /**

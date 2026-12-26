@@ -1,36 +1,3 @@
-const dataNotice = {
-  type: 'object',
-  nullable: true,
-  description:
-    "What happened to this computer's data at startup, until an administrator dismisses it; null when nothing did",
-  properties: {
-    kind: {
-      type: 'string',
-      enum: ['downgrade'],
-      description: 'An older Church Hub opened data a newer one had saved',
-    },
-    at: { type: 'string', format: 'date-time' },
-    fromVersion: {
-      type: 'string',
-      description: 'The newer version that last saved the data',
-    },
-    toVersion: {
-      type: 'string',
-      description: 'The older version that opened it',
-    },
-    keptIn: {
-      type: 'string',
-      nullable: true,
-      description:
-        "The copy of the newer data next to app.db (app-v<from>-kept-<when>.db), taken before this version's migrations; null when it could not be made",
-    },
-  },
-}
-
-const adminHere = {
-  description: 'Only from this computer, for a super admin or the system token',
-}
-
 export const databasePaths: Record<string, Record<string, unknown>> = {
   '/api/database/info': {
     get: {
@@ -89,7 +56,7 @@ export const databasePaths: Record<string, Record<string, unknown>> = {
       tags: ['Database'],
       summary: 'Export database to a file',
       description:
-        'Exports a consistent snapshot of the database (`VACUUM INTO`, checked with `PRAGMA quick_check`) to the specified path, without the chat and the proposals (they stay on this computer). Answers 500 with `backup_check_failed` when the copy fails its check (nothing is written). Only accessible from localhost.',
+        'Checkpoints the WAL and exports the database to the specified path. Only accessible from localhost.',
       requestBody: {
         required: true,
         content: {
@@ -450,55 +417,6 @@ export const databasePaths: Record<string, Record<string, unknown>> = {
             },
           },
         },
-      },
-    },
-  },
-  '/api/database/notice': {
-    get: {
-      tags: ['Database'],
-      summary: 'Get the data notice',
-      description:
-        "The notice about this computer's data at startup: when an older version of Church Hub opens data a newer one saved, it keeps a copy of that data first and says so here, until dismissed. Only from this computer, for an administrator.",
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-      responses: {
-        '200': {
-          description: 'The notice, or null',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: { data: dataNotice },
-              },
-            },
-          },
-        },
-        '403': adminHere,
-      },
-    },
-    delete: {
-      tags: ['Database'],
-      summary: 'Dismiss the data notice',
-      description:
-        'Hides the data notice for good (the copy it names stays). Only from this computer, for an administrator.',
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-      responses: {
-        '200': {
-          description: 'Dismissed',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  data: {
-                    type: 'object',
-                    properties: { dismissed: { type: 'boolean' } },
-                  },
-                },
-              },
-            },
-          },
-        },
-        '403': adminHere,
       },
     },
   },

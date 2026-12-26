@@ -1,6 +1,6 @@
 import { type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
-import { Copy, GripVertical, Loader2, Trash2 } from 'lucide-react'
+import { GripVertical, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,16 +10,12 @@ import type {
 } from '~/features/presentation'
 import { usePreviewScreen } from '~/features/presentation'
 import { useDividerPosition } from '~/hooks/useDividerPosition'
-import { useContextMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
-import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { SlideFilmstrip } from './SlideFilmstrip'
 import { StageCanvas } from './StageCanvas'
-import { useSlidePermissions } from '../../hooks/useSlidePermissions'
-import { useSongSlideMenuItems } from '../../hooks/useSongSlideMenuItems'
-import type { LocalSlide } from '../../types'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
+import { type LocalSlide } from '../SongSlideList'
 
 /** How many slides after the active one the filmstrip keeps in view. */
 const FILMSTRIP_LOOKAHEAD = 2
@@ -43,22 +39,22 @@ interface SongStageEditorProps {
    * moved the projector. Used to step the selection when nothing is being
    * projected. */
   navDir?: number
-  /** Whether the last navigation drove the projector. When true it snaps the
-   * selection to the projected slide (if this song is still on it); when false
-   * it steps it by `navDir`. */
-  navLive?: boolean
+  /** Whether this song is currently live. When true a navigation snaps the
+   * selection to the projected slide; when false it steps it by `navDir`. */
+  isPresenting?: boolean
   /** Bumped by the parent when the projector moved to another slide of this
    * song without this page's navigation — the projection window, MIDI, the
    * program page, another device. The canvas follows it unless a slide is
    * being edited. */
   followSeq?: number
-  /** Bumped by the parent when the song has finished on the projector: the
-   * selection goes back to the first slide, unless a slide is being edited. */
-  restartSeq?: number
+  /** When false the canvas is read-only (presentation/navigation mode). */
+  editable?: boolean
+  /** PowerPoint-style implicit editing: click the stage to edit, and leave edit
+   * mode automatically on any slide change. Off = the canvas is always editable
+   * (the classic /edit form). */
+  clickToEdit?: boolean
   /** Project a slide to the screen by its index, without moving the editor. */
   onProjectSlide?: (index: number) => void
-  /** Open a slide, by its index, in the slide editor dialog. */
-  onEditSlide?: (index: number) => void
   /** Notifies the parent which slide is currently selected on the canvas, so it
    * can render per-slide UI (e.g. the speaker-notes panel) below the canvas. */
   onActiveSlideChange?: (index: number) => void
@@ -75,11 +71,12 @@ interface SongStageEditorProps {
    */
   textVersion?: number
   canvasFooter?: React.ReactNode
-  /** Rendered directly above the stage, as wide as the slide itself. */
-  canvasHeader?: React.ReactNode
   /** Rendered at the very bottom of the canvas column, below the stage/nav
    * zone (e.g. the speaker-notes panel pinned to the column footer). */
   columnFooter?: React.ReactNode
+  /** Fill the parent's height (filmstrip runs to the bottom). Needs a bounded
+   * parent — used on the song page, not on the scrolling /edit form. */
+  fillHeight?: boolean
   onSlidesChange: (slides: LocalSlide[]) => void
 }
 
@@ -90,9 +87,7 @@ function reindex(slides: LocalSlide[]): LocalSlide[] {
 /**
  * PowerPoint-style song editor: a filmstrip of slide thumbnails plus a large
  * canvas that renders the current slide exactly as it will be projected and
- * lets the operator edit the lyrics directly on it (click the stage to edit;
- * changing slide leaves editing). It fills its parent's height on a large
- * screen, so the parent must be bounded.
+ * lets the operator edit the lyrics directly on it.
  */
 export function SongStageEditor({
   slides,
@@ -105,17 +100,17 @@ export function SongStageEditor({
   presentedSlidePosition = null,
   navSeq = 0,
   navDir = 1,
-  navLive = false,
+  isPresenting = false,
   followSeq = 0,
-  restartSeq = 0,
+  editable = true,
+  clickToEdit = false,
   onProjectSlide,
-  onEditSlide,
   onActiveSlideChange,
   canvasToolbar,
   textVersion,
   canvasFooter,
-  canvasHeader,
   columnFooter,
+  fillHeight = false,
   onSlidesChange,
 }: SongStageEditorProps) {
   const { t } = useTranslation('songs')
@@ -185,10 +180,10 @@ export function SongStageEditor({
   const navStateRef = useRef({
     slides,
     presentedSlidePosition,
-    navLive,
+    isPresenting,
     navDir,
   })
-  navStateRef.current = { slides, presentedSlidePosition, navLive, navDir }
+  navStateRef.current = { slides, presentedSlidePosition, isPresenting, navDir }
   // By position, not by id: an id the draft does not know would select
   // nothing, and the stage used to drop back to the first slide. With no live
   // slide to find, the selection stays where it is.
@@ -200,7 +195,7 @@ export function SongStageEditor({
   }, [])
   useEffect(() => {
     if (navSeq === 0) return
-    const { slides: sl, navLive: live, navDir: dir } = navStateRef.current
+    const { slides: sl, isPresenting: live, navDir: dir } = navStateRef.current
     if (live) {
       selectLiveSlide()
       return
@@ -229,24 +224,6 @@ export function SongStageEditor({
     if (followSeq === 0 || isEditingRef.current) return
     selectLiveSlide()
   }, [followSeq, selectLiveSlide])
-
-  // The song finished on the projector. If the stage was following it — on
-  // the slide that was live last — it goes back to the first slide, ready to
-  // present again, rather than holding the last one as if it were still
-  // running. A slide the operator picked themselves stays, and so does one
-  // being edited, for the same reason as above.
-  const lastLivePositionRef = useRef<number | null>(null)
-  if (presentedSlidePosition !== null) {
-    lastLivePositionRef.current = presentedSlidePosition
-  }
-  useEffect(() => {
-    if (restartSeq === 0 || isEditingRef.current) return
-    const wasFollowing =
-      lastActiveIndexRef.current === lastLivePositionRef.current
-    lastLivePositionRef.current = null
-    const first = navStateRef.current.slides[0]
-    if (wasFollowing && first) setActiveId(first.id)
-  }, [restartSeq])
 
   // The canvas always shows the SELECTED slide (the one "you're on"), in both
   // modes — projecting a different slide doesn't move it, and switching to Edit
@@ -308,10 +285,11 @@ export function SongStageEditor({
       activeRect.top < containerRect.top + margin ||
       aheadRect.bottom > containerRect.bottom - margin
     ) {
-      smoothScrollTo(
-        container,
-        container.scrollTop + (activeRect.top - containerRect.top - margin),
-      )
+      container.scrollTo({
+        top:
+          container.scrollTop + (activeRect.top - containerRect.top - margin),
+        behavior: 'smooth',
+      })
     }
   }, [activeIndex, slides.length])
 
@@ -374,8 +352,6 @@ export function SongStageEditor({
     [activeIndex, slides, onSlidesChange],
   )
 
-  // Bumped by each slide added, so the stage opens it with the caret in it.
-  const [editRequest, setEditRequest] = useState(0)
   const handleAdd = useCallback(() => {
     const newSlide: LocalSlide = {
       id: `temp-${Date.now()}`,
@@ -384,7 +360,6 @@ export function SongStageEditor({
     }
     onSlidesChange([...slides, newSlide])
     setActiveId(newSlide.id)
-    setEditRequest((count) => count + 1)
   }, [slides, onSlidesChange])
 
   const handleClone = useCallback(
@@ -421,39 +396,6 @@ export function SongStageEditor({
     setSlideToDelete(null)
   }, [slideToDelete, slides, onSlidesChange])
 
-  // A thumbnail's right-click menu: show it, edit it in the dialog, or the
-  // copy and delete its own buttons offer.
-  const slideMenu = useContextMenu('slide-context-menu')
-  const slideMenuItems = useSongSlideMenuItems()
-  // Showing a slide (its button, a double-click) is for those who run the
-  // presentation; the server refuses anyone else.
-  const { canPresent } = useSlidePermissions()
-  const thumbnailMenuProps = (index: number) =>
-    slideMenu.triggerProps(() => ({
-      label: t('slideMenu.label', { number: index + 1 }),
-      items: slideMenuItems({
-        onPresent: onProjectSlide && (() => onProjectSlide(index)),
-        onEdit: onEditSlide && (() => onEditSlide(index)),
-        editItems: [
-          {
-            id: 'duplicate',
-            label: t('stageEditor.cloneSlide'),
-            icon: <Copy strokeWidth={1.5} />,
-            onSelect: () => handleClone(slides[index]),
-            separatorBefore: true,
-            testId: 'slide-menu-duplicate',
-          },
-          {
-            id: 'delete',
-            label: t('stageEditor.deleteSlide'),
-            icon: <Trash2 strokeWidth={1.5} />,
-            onSelect: () => setSlideToDelete(slides[index]),
-            testId: 'slide-menu-delete',
-          },
-        ],
-      }),
-    }))
-
   const handleReorder = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event
@@ -467,7 +409,7 @@ export function SongStageEditor({
 
   if (isLoading || !screen) {
     return (
-      <div className="flex items-center justify-center py-16 text-fg-hint">
+      <div className="flex items-center justify-center py-16 text-gray-400">
         <Loader2 className="w-6 h-6 animate-spin" />
       </div>
     )
@@ -476,13 +418,17 @@ export function SongStageEditor({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col lg:flex-row gap-3 lg:gap-1 lg:h-full lg:min-h-0"
+      className={`flex flex-col lg:flex-row gap-3 lg:gap-1 ${
+        fillHeight ? 'lg:h-full lg:min-h-0' : ''
+      }`}
     >
       {/* Filmstrip (column 1, resizable) */}
       <div
         ref={filmstripScrollRef}
         data-testid="stage-filmstrip-scroll"
-        className="order-2 lg:order-1 lg:overflow-y-auto lg:pr-1 lg:h-full lg:min-h-0"
+        className={`order-2 lg:order-1 lg:overflow-y-auto lg:pr-1 ${
+          fillHeight ? 'lg:h-full lg:min-h-0' : 'lg:max-h-[70vh]'
+        }`}
         style={isLargeScreen ? { width: `${dividerPosition}%` } : undefined}
       >
         <SlideFilmstrip
@@ -500,23 +446,24 @@ export function SongStageEditor({
           onClone={handleClone}
           onDelete={setSlideToDelete}
           onAdd={handleAdd}
-          onProject={canPresent ? onProjectSlide : undefined}
-          menuTriggerProps={thumbnailMenuProps}
+          onProject={onProjectSlide}
         />
       </div>
 
       {/* Draggable divider */}
       <div
-        className="hidden lg:flex lg:order-2 items-center justify-center w-2 cursor-col-resize hover:bg-hover rounded transition-colors group shrink-0 lg:h-full"
+        className={`hidden lg:flex lg:order-2 items-center justify-center w-2 cursor-col-resize hover:bg-indigo-100 dark:hover:bg-indigo-900/30 rounded transition-colors group shrink-0 ${
+          fillHeight ? 'lg:h-full' : ''
+        }`}
         onMouseDown={handleDividerMouseDown}
       >
         <GripVertical
           size={16}
-          className="text-fg-hint group-hover:text-fg-label transition-colors"
+          className="text-gray-400 group-hover:text-indigo-500 transition-colors"
         />
       </div>
 
-      {/* Canvas column. A size-container "stage zone" fills
+      {/* Canvas column. In fillHeight mode a size-container "stage zone" fills
           the space above the column footer: the stage fits (letterboxed) and is
           top-aligned with the nav hugging its bottom, so collapsing the notes
           leaves the stage put (it just grows) rather than re-centring. The
@@ -529,27 +476,47 @@ export function SongStageEditor({
           width: its height is the stage's at that width, and with no container
           for the block axis `cqh` falls back to the viewport's height, so a
           phone held sideways still gets a stage that fits on screen. */}
-      <div className="order-1 lg:order-3 lg:flex-1 lg:min-w-0 flex flex-col lg:min-h-0">
-        <div className="flex flex-col items-center [container-type:inline-size] lg:min-h-0 lg:flex-1 lg:[container-type:size]">
-          <StageCanvas
-            header={canvasHeader}
-            screen={screen}
-            previewContent={previewContent}
-            hideBackground={hideBackground}
-            canEdit={activeIndex >= 0}
-            editingToolbar={canvasToolbar}
-            onEditText={handleEditText}
-            textVersion={textVersion}
-            onEditingChange={handleEditingChange}
-            editRequest={editRequest}
-            onAddSlide={slides.length === 0 ? handleAdd : undefined}
-          />
-          {canvasFooter}
-        </div>
+      <div
+        className={`order-1 lg:order-3 lg:flex-1 lg:min-w-0 flex flex-col ${
+          fillHeight ? 'lg:min-h-0' : ''
+        }`}
+      >
+        {fillHeight ? (
+          <div className="flex flex-col items-center [container-type:inline-size] lg:min-h-0 lg:flex-1 lg:[container-type:size]">
+            <StageCanvas
+              screen={screen}
+              previewContent={previewContent}
+              hideBackground={hideBackground}
+              canEdit={editable && activeIndex >= 0}
+              clickToEdit={clickToEdit}
+              fitHeight
+              editingToolbar={canvasToolbar}
+              onEditText={handleEditText}
+              textVersion={textVersion}
+              onEditingChange={handleEditingChange}
+            />
+            {canvasFooter}
+          </div>
+        ) : (
+          <>
+            <div className="shrink-0">
+              <StageCanvas
+                screen={screen}
+                previewContent={previewContent}
+                hideBackground={hideBackground}
+                canEdit={editable && activeIndex >= 0}
+                clickToEdit={clickToEdit}
+                editingToolbar={canvasToolbar}
+                onEditText={handleEditText}
+                textVersion={textVersion}
+                onEditingChange={handleEditingChange}
+              />
+            </div>
+            {canvasFooter}
+          </>
+        )}
         {columnFooter}
       </div>
-
-      {slideMenu.element}
 
       <ConfirmModal
         isOpen={!!slideToDelete}

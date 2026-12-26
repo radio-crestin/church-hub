@@ -2,15 +2,15 @@ import { Loader2, Server, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isMobile } from '~/config'
-import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
-import { getStoredApiUrl, setApiUrl } from '~/service/api-url'
+import {
+  getStoredApiUrl,
+  isValidApiUrl,
+  setApiUrl,
+  testApiConnection,
+} from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { useToast } from '~/ui/toast'
-import { JoinedByInviteLine } from './JoinedByInviteLine'
-import { ScanPairingCodeButton } from './ScanPairingCodeButton'
-import { useConnectionTest } from '../hooks/useConnectionTest'
 
 /**
  * Settings section for managing the API URL on mobile
@@ -19,22 +19,17 @@ export function ApiUrlSettings() {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
 
-  // Connected by an invite, the address is the tunnel's own: not shown.
-  const [joined, setJoined] = useState(() => joinedDevice(getStoredApiUrl()))
   const [url, setUrl] = useState('')
   const [originalUrl, setOriginalUrl] = useState('')
-  const {
-    status: connectionStatus,
-    isLoading,
-    errorMessage,
-    setErrorMessage,
-    test,
-    reset,
-  } = useConnectionTest()
+  const [isLoading, setIsLoading] = useState(false)
+  const [connectionStatus, setConnectionStatus] = useState<
+    'idle' | 'testing' | 'success' | 'error'
+  >('idle')
+  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     const storedUrl = getStoredApiUrl()
-    if (storedUrl && !joinedDevice(storedUrl)) {
+    if (storedUrl) {
       setUrl(storedUrl)
       setOriginalUrl(storedUrl)
     }
@@ -42,19 +37,31 @@ export function ApiUrlSettings() {
 
   const hasChanges = url !== originalUrl
 
-  const handleTestConnection = () => test(url)
+  const handleTestConnection = async () => {
+    if (!url.trim()) {
+      setErrorMessage(t('sections.apiUrl.errors.emptyUrl'))
+      return
+    }
 
-  // A scanned code is tested and, once it answers, saved.
-  const handleScanned = async (scanned: string) => {
-    setUrl(scanned)
-    if (await test(scanned)) save(scanned)
-  }
+    if (!isValidApiUrl(url)) {
+      setErrorMessage(t('sections.apiUrl.errors.invalidUrl'))
+      return
+    }
 
-  const save = (target: string) => {
-    setApiUrl(target)
-    setJoined(joinedDevice(getStoredApiUrl()))
-    setOriginalUrl(target)
-    showToast(t('sections.apiUrl.saved'), 'success')
+    setIsLoading(true)
+    setConnectionStatus('testing')
+    setErrorMessage('')
+
+    const isConnected = await testApiConnection(url)
+
+    if (isConnected) {
+      setConnectionStatus('success')
+    } else {
+      setConnectionStatus('error')
+      setErrorMessage(t('sections.apiUrl.errors.connectionFailed'))
+    }
+
+    setIsLoading(false)
   }
 
   const handleSave = () => {
@@ -63,37 +70,29 @@ export function ApiUrlSettings() {
       return
     }
 
-    save(url)
+    setApiUrl(url)
+    setOriginalUrl(url)
+    showToast(t('sections.apiUrl.saved'), 'success')
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Server strokeWidth={1.5} className="w-4 h-4 text-fg-label" />
-        <h3 className="text-base font-semibold text-fg">
+        <Server className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
           {t('sections.apiUrl.title')}
         </h3>
       </div>
 
-      <p className="text-sm text-fg-label">
+      <p className="text-sm text-gray-600 dark:text-gray-400">
         {t('sections.apiUrl.settingsDescription')}
       </p>
 
       <div className="space-y-3">
-        {joined && <JoinedByInviteLine device={joined} />}
-
-        {isMobile() && (
-          <ScanPairingCodeButton
-            onScanned={handleScanned}
-            onError={setErrorMessage}
-            disabled={isLoading}
-          />
-        )}
-
         <div className="space-y-2">
           <label
             htmlFor="settings-api-url"
-            className="block text-sm font-medium text-fg-body"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
           >
             {t('sections.apiUrl.label')}
           </label>
@@ -104,17 +103,22 @@ export function ApiUrlSettings() {
             value={url}
             onChange={(e) => {
               setUrl(e.target.value)
-              reset()
+              setConnectionStatus('idle')
+              setErrorMessage('')
             }}
             disabled={isLoading}
           />
         </div>
 
-        {errorMessage && <p className="text-sm text-danger">{errorMessage}</p>}
+        {errorMessage && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            {errorMessage}
+          </p>
+        )}
 
         {connectionStatus === 'success' && (
-          <div className="flex items-center gap-2 text-sm text-fg-body">
-            <Wifi strokeWidth={1.5} className="w-4 h-4 text-ok" />
+          <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+            <Wifi className="w-4 h-4" />
             <span>{t('sections.apiUrl.connectionSuccess')}</span>
           </div>
         )}
@@ -128,20 +132,17 @@ export function ApiUrlSettings() {
           >
             {isLoading ? (
               <>
-                <Loader2
-                  strokeWidth={1.5}
-                  className="w-4 h-4 mr-2 animate-spin"
-                />
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 {t('sections.apiUrl.testing')}
               </>
             ) : connectionStatus === 'error' ? (
               <>
-                <WifiOff strokeWidth={1.5} className="w-4 h-4 mr-2" />
+                <WifiOff className="w-4 h-4 mr-2" />
                 {t('sections.apiUrl.retry')}
               </>
             ) : (
               <>
-                <Wifi strokeWidth={1.5} className="w-4 h-4 mr-2" />
+                <Wifi className="w-4 h-4 mr-2" />
                 {t('sections.apiUrl.testConnection')}
               </>
             )}

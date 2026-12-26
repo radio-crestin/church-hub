@@ -1,31 +1,31 @@
 {
   "title": "Bible",
   "search": {
-    "placeholder": "Search “Gen 1:1” or words",
-    "hint": "Enter a reference like “Gen 1:1” or words from a verse.",
-    "noResults": "No matching verses",
-    "searching": "Searching…",
-    "directReference": "Reference",
+    "placeholder": "Search verses (e.g., \"Gen 1:1\" or \"In the beginning\")",
+    "hint": "Type a reference like \"Gen 1:1\" or search for text",
+    "noResults": "No results found",
+    "searching": "Searching...",
+    "directReference": "Direct reference",
     "resultsCount": "{{count}} verse found",
     "resultsCount_other": "{{count}} verses found",
-    "aiSearchTooltip": "Use AI to find verses by meaning.",
-    "aiProcessing": "AI…",
+    "aiSearchTooltip": "AI-enhanced search - finds semantically relevant verses",
+    "aiProcessing": "AI...",
     "fullTextSearchTooltip": "Search in verse text"
   },
   "navigation": {
-    "search": "Search",
+    "back": "Back",
     "oldTestament": "Old Testament",
     "newTestament": "New Testament",
     "noBooks": "No books available",
     "previousChapter": "Previous chapter",
     "nextChapter": "Next chapter",
-    "scrollToVerse": "Go to current verse",
+    "scrollToVerse": "Scroll to current verse",
     "loadPrevious": "Load previous verses",
     "loadNext": "Load more verses"
   },
   "queue": {
-    "title": "Queue",
-    "empty": "No verses in the queue yet.",
+    "title": "Bible Queue",
+    "empty": "No verses in queue",
     "removed": "Verse removed from queue",
     "remove": "Remove"
   },
@@ -35,119 +35,99 @@
     "next": "Next",
     "prevVerse": "Previous verse",
     "nextVerse": "Next verse",
-    "show": "Show on screen",
+    "show": "Show",
     "hide": "Hide",
-    "clearHighlights": "Clear highlights",
-    "showHint": "Show the preview on the projector and other screens.",
-    "settings": "Preview settings",
-    "bibleSettings": "More Bible settings"
+    "clearHighlights": "Clear Highlights"
   },
   "shortcuts": {
-    "title": "Keyboard shortcuts",
-    "navigate": "Move between verses",
+    "title": "Keyboard Shortcuts",
+    "navigate": "Navigate verses",
     "back": "Go back",
-    "hide": "Hide",
-    "present": "Show verse"
+    "hide": "Hide display",
+    "present": "Present verse"
   },
   "actions": {
-    "presentNow": "Show now",
+    "presentNow": "Present now",
     "addToQueue": "Add to queue",
     "import": "Import",
-    "importFirst": "Import translation",
+    "importFirst": "Import Bible Translation",
     "settings": "Settings",
-    "openSettings": "Open settings"
+    "openSettings": "Open Settings"
   },
   "empty": {
-    "title": "No Bible translations yet.",
-    "description": "Import a Bible translation from an XML file to get started.",
-    "loadingTitle": "Downloading the Bible…",
-    "loadingDescription": "The Bible opens here when it’s ready. You can use songs and presentations in the meantime.",
+    "title": "No Bible translations",
+    "description": "Import a Bible translation in USFX XML format to get started.",
     "noTranslationsSelected": "No translations selected",
-    "noTranslationsSelectedDescription": "Choose translations in Settings › Bible › Translations."
+    "noTranslationsSelectedDescription": "Go to Settings > Bible Translations to select which translations to use."
   },
   "import": {
-    "title": "Import a Bible translation",
-    "error": "Couldn’t import the translation. Check the file format and try again.",
-    "errorTitle": "Couldn’t import the translation",
-    "success": "Translation imported"
+    "title": "Import Bible Translation",
+    "error": "Failed to import translation",
+    "errorTitle": "Import Error",
+    "success": "Translation imported successfully"
   },
   "settings": {
-    "title": "Bible settings",
+    "title": "Bible Settings",
     "import": {
-      "title": "Import a translation",
-      "description": "Import a Bible translation from an XML file.",
-      "button": "Choose file",
-      "formatTitle": "Supported formats",
-      "formatDescription": "Use an XML file in OSIS or Holy Bible XML Format. Church Hub detects the format automatically.",
-      "formatSimple": "Use an XML file in OSIS or Holy Bible XML Format. Church Hub detects the format automatically.",
-      "formatExamples": "See examples at",
-      "structureTitle": "Example file structure",
+      "title": "Import Translation",
+      "description": "Import a Bible translation from an OSIS XML file.",
+      "button": "Select File",
+      "formatTitle": "Supported Formats",
+      "formatDescription": "The Bible translation must be in OSIS (Open Scripture Information Standard) XML format.",
+      "formatSimple": "Upload Bible files in USFX, OSIS, or Zefania XML format. The format is automatically detected.",
+      "formatExamples": "For format examples, see:",
+      "structureTitle": "File Structure Example:",
       "hints": {
-        "rootElement": "Use <osis> as the root element.",
-        "bookElement": "Use <div type=\"book\" osisID=\"Gen\"> for each book.",
-        "chapterElement": "Use <chapter osisID=\"Gen.1\"> for chapters.",
-        "verseElement": "Use <verse osisID=\"Gen.1.1\">text</verse> for verses."
+        "rootElement": "Root element must be <osis>",
+        "bookElement": "Each book uses <div type=\"book\" osisID=\"Gen\">",
+        "chapterElement": "Chapters use <chapter osisID=\"Gen.1\">",
+        "verseElement": "Verses use <verse osisID=\"Gen.1.1\">text</verse>"
       }
     },
     "download": {
-      "title": "Download a translation",
-      "description": "Download Bible translations from the Holy Bible XML Format collection.",
-      "translationsAvailable": "available",
-      "fetchError": "Couldn’t load the list of translations. Try again later.",
-      "loading": "Loading translations…",
-      "selectBible": "Choose a translation",
-      "button": "Download",
-      "success": "Translation downloaded and imported",
-      "error": "Couldn’t download the translation. Try again.",
-      "willImport": "Will be imported as:",
-      "language": "Language",
-      "source": "Source:",
-      "needsChurchPc": "Bible translations are downloaded on the church computer."
-    },
-    "readingSpeed": {
-      "title": "Reading speed",
-      "description": "This speed determines how long each verse stays on screen when you play bookmarks or topics automatically. Each verse appears for at least 3 seconds.",
-      "label": "Words per minute"
-    },
-    "autoPresent": {
-      "label": "Show verses as you choose them",
-      "description": "Choose a verse from search results, History, Bookmarks, or a presentation to show it on screen right away."
+      "title": "Download Bible",
+      "description": "Download Bibles from the Holy Bible XML Format repository",
+      "translationsAvailable": "translations available",
+      "fetchError": "Failed to load available Bibles. Please try again later.",
+      "loading": "Loading available Bibles...",
+      "selectBible": "Select a Bible to download...",
+      "button": "Download"
     }
   },
   "translation": {
-    "select": "Choose translation",
-    "loading": "Loading translations…"
+    "select": "Select translation",
+    "loading": "Loading translations..."
   },
   "history": {
     "title": "History",
-    "empty": "Verses will appear here after you show them on screen.",
-    "clear": "Clear history",
+    "empty": "No verses displayed yet",
+    "clear": "Clear",
     "today": "Today",
     "yesterday": "Yesterday",
-    "export": "Export as presentation",
+    "export": "Export as schedule",
     "exportLastSession": "Last session",
     "exportEntireHistory": "Entire history",
     "exportVerseCount_one": "{{count}} verse",
     "exportVerseCount_other": "{{count}} verses",
-    "exportTitleSession": "Verse history (last session)",
-    "exportTitle": "Verse history",
-    "exportHelp": "Put [V] after each Bible reference.",
+    "exportTitleSession": "Bible History - last session",
+    "exportTitle": "Bible History",
+    "exportHelp": "Use [V] for Bible verses",
     "expand": "Expand",
     "collapse": "Collapse",
-    "searchPlaceholder": "Search history",
-    "noResults": "No matching verses"
+    "searchPlaceholder": "Search history...",
+    "noResults": "No matching verses found"
   },
   "bookmarks": {
     "title": "Bookmarks",
-    "add": "Bookmark verse",
+    "add": "Bookmark this verse",
     "remove": "Remove bookmark",
     "clear": "Clear all",
-    "empty": "No bookmarks yet.",
-    "emptyDescription": "Bookmark the verses you want to come back to.",
-    "searchPlaceholder": "Search bookmarks",
-    "noResults": "No matching bookmarks",
+    "empty": "No bookmarked verses",
+    "emptyDescription": "Bookmark a verse to build your reading list",
+    "searchPlaceholder": "Search bookmarks...",
+    "noResults": "No matching bookmarks found",
     "addNote": "Add heading",
-    "notePlaceholder": "Heading",
+    "notePlaceholder": "Heading text...",
     "editNote": "Edit heading",
     "deleteNote": "Delete heading",
     "exportAsMarkdown": "Export as Markdown",
@@ -156,94 +136,27 @@
     "collapse": "Collapse",
     "import": {
       "title": "Import bookmarks",
-      "description": "Paste Markdown bookmarks or one reference per line, such as “John 3:16” or “John 3:16-18”. Add “ - KJV” to specify a translation. To keep **bold**, <u>underline</u>, and <mark>highlighting</mark>, put “## John 3:16” above the verse. Start notes with “>”.",
-      "placeholder": "## John 3:16 - KJV\n\nFor <mark>God</mark> so loved <u>the world</u>\n\n> Sunday service\nPsalms 23:1-3",
+      "description": "Paste the Markdown a bookmarks export wrote, or a list of references, one per line, for example \"Ioan 3:16\" or \"Ioan 3:16-18\". Add \" - RCCV\" to pick a translation. Under a \"## Ioan 3:16\" heading, the verse keeps its **bold**, <u>underline</u> and <mark>highlight</mark>. Start a note with \">\".",
+      "placeholder": "## Ioan 3:16 - RCCV\n\nFiindcă atât de mult a iubit <mark>Dumnezeu</mark> <u>lumea</u>\n\n> Sunday service\nPsalmi 23:1-3",
       "chooseFile": "Choose a Markdown or text file",
       "cancel": "Cancel",
       "confirm": "Import",
-      "partial": "Imported: {{imported}}. Skipped: {{skipped}}.",
+      "partial": "Imported {{imported}}, skipped {{skipped}}",
       "line": "Line {{line}}:",
       "errors": {
-        "unknown_reference": "Couldn’t find the book. Check the reference.",
-        "verse_required": "Add a verse number.",
-        "verse_not_found": "This verse isn’t in the translation. Check the reference.",
-        "no_translation": "No translation available. Add a Bible translation.",
-        "text_mismatch": "The text doesn’t match this verse. The verse was imported without formatting."
+        "unknown_reference": "book not recognised",
+        "verse_required": "add a verse number",
+        "verse_not_found": "not in this translation",
+        "no_translation": "no translation available",
+        "text_mismatch": "not the text of this verse, imported without its styles"
       }
     },
-    "exportEmpty": "No bookmarks to export",
-    "slideshow": {
-      "play": "Show in order",
-      "playHint": "Show the verses in order. Press → or Space for the next verse.",
-      "stop": "Stop",
-      "loop": "Repeat verses",
-      "loopHint": "Each verse stays on screen long enough to read, then the next appears. The list starts over at the end.",
-      "stopLoop": "Stop repeating",
-      "position": "{{current}}/{{count}}"
-    }
+    "exportEmpty": "Nothing to export yet"
   },
   "actionsMenu": {
     "trigger": "More",
-    "addToScheduleDescription": "Add the open verse to the presentation you chose.",
-    "addToSchedule": "Add to presentation"
-  },
-  "topics": {
-    "title": "Topics",
-    "searchPlaceholder": "Search topics",
-    "empty": "No topics",
-    "noResults": "No matching topics",
-    "verseCount_one": "{{count}} passage",
-    "verseCount_other": "{{count}} passages",
-    "previous": "Show previous passage",
-    "next": "Show next passage",
-    "present": "Show on screen",
-    "openInBible": "Open in the Bible",
-    "expand": "Expand topics",
-    "collapse": "Collapse topics",
-    "passageTemplate": {
-      "none": "Topic template"
-    },
-    "slideshow": {
-      "play": "Show automatically",
-      "loop": "Repeat verses",
-      "stopPlay": "Stop",
-      "stopLoop": "Stop repeating"
-    }
-  },
-  "slideshow": {
-    "wordsPerMinute_one": "{{count}} word per minute",
-    "wordsPerMinute_other": "{{count}} words per minute",
-    "slower": "Slower",
-    "faster": "Faster",
-    "speedHint": "Each verse stays on screen long enough to read at this speed, at least 3 seconds.",
-    "nextIn": "Next verse in {{seconds}} s"
-  },
-  "contextMenu": {
-    "present": "Show on screen",
-    "open": "Open verse",
-    "copy": "Copy verse",
-    "copied": "Verse copied",
-    "copyFailed": "Couldn’t copy the verse. Try again."
-  },
-  "settingsPages": {
-    "overview": {
-      "translations": "Manage installed translations, download more, or import from a file.",
-      "presenting": "Show verses as you choose them and set the reading speed.",
-      "search": "Find verses with AI."
-    },
-    "translations": {
-      "title": "Translations"
-    },
-    "presenting": {
-      "title": "Verse display"
-    },
-    "search": {
-      "title": "Search"
-    },
-    "status": {
-      "translations_zero": "No translations",
-      "translations_one": "{{count}} translation",
-      "translations_other": "{{count}} translations"
-    }
+    "bookmarkDescription": "Bookmark the verse you currently have open",
+    "addToScheduleDescription": "Add the open verse to the selected program",
+    "addToSchedule": "Add verse to program"
   }
 }

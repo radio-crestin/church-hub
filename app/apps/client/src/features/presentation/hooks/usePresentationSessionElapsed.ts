@@ -56,20 +56,12 @@ export function usePresentationSessionElapsed(): number | null {
     }
   }, [stateLoaded, isLive])
 
-  // Tick once a second while live so the elapsed value stays current; a
-  // hidden window skips the ticks (nobody reads it) and catches up when shown.
+  // Tick once a second while live so the elapsed value stays current.
   useEffect(() => {
     if (!isLive) return
-    const tick = () => {
-      if (document.visibilityState !== 'hidden') setNow(Date.now())
-    }
-    tick()
-    const id = window.setInterval(tick, 1000)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
-    }
+    setNow(Date.now())
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
   }, [isLive])
 
   if (!isLive) return null

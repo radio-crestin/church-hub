@@ -1,28 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { useChordVersions } from '~/features/chord-versions/hooks/useChordVersions'
-import { sameSlideChords } from '~/features/chord-versions/utils/sameSlideChords'
-import { withSlideChords } from '~/features/chord-versions/utils/withSlideChords'
-import { useTemplatedScreen } from '~/features/slide-templates/hooks/useTemplatedScreen'
-import type { DeckShownSlide } from '~/features/slides-deck/types'
-import {
-  type DeckShownBefore,
-  deckShownSlide,
-} from '~/features/slides-deck/utils/deckShownSlide'
 import type { SlideStyleOverride } from '~/features/songs/types'
 import { createLogger } from '~/utils/logger'
-import { useContentExit } from './useContentExit'
-import {
-  type ShownContent,
-  useContentTypeHandoff,
-} from './useContentTypeHandoff'
+import { useContentTypeHandoff } from './useContentTypeHandoff'
 import { usePresentationState } from './usePresentationState'
-import { type ShareOnScreen, useShareOnScreen } from './useShareOnScreen'
 import type { NextSlideData } from '../components/rendering/types'
-import { useSongUpdateTimestamp } from '../socket/socketStore'
+import { calculateMaxExitAnimationDuration } from '../components/rendering/utils/calculateMaxExitAnimationDuration'
+import { useSongUpdateTimestamp } from '../context/WebSocketContext'
 import type {
   ContentType,
-  PresentationBackground,
   ScreenBackgroundConfig,
   ScreenWithConfigs,
   SongContentConfig,
@@ -31,8 +17,6 @@ import type {
   TemporarySongContent,
 } from '../types'
 import { resolveSlideChords } from '../utils/resolveSlideChords'
-import { type ShownSlide, sharesSlideLines } from '../utils/sharesSlideLines'
-import { shownTemplateId } from '../utils/shownTemplateId'
 import {
   resolveSongKey,
   resolveSongSlideBody,
@@ -40,6 +24,9 @@ import {
 } from '../utils/songElements'
 
 const logger = createLogger('app:presentation:content')
+
+// Extra buffer time after animation completes before transitioning to empty state (ms)
+const EXIT_ANIMATION_BUFFER = 200
 
 interface ChordMapping {
   wordIndex: number
@@ -55,8 +42,6 @@ export interface ContentData {
   chords?: ChordMapping[] | null
   songKey?: string // Song key ("gama"), populated only on the first slide
   amen?: string // "Amin", populated only on the last slide
-  songTitle?: string // The song's title, on every slide of a song
-  songTitleNumber?: string // Its songbook and number ("PDC 19"), if it has one
   /**
    * Per-slide text styling for the main text, merged over the screen's own
    * style by the renderer. Undefined means the screen settings apply as-is.
@@ -64,27 +49,13 @@ export interface ContentData {
   styleOverrides?: SlideStyleOverride | null
   /** The song's own background (see `resolveScreenBackground`). */
   songBackground?: ScreenBackgroundConfig | null
-  /** A presentation's video item, shown full screen (ScreenVideo). */
-  videoUrl?: string
-  /** The video item plays again from the start until the step changes. */
-  videoLoop?: boolean
-  /** When the video item was put up (epoch ms), to start it there. */
-  videoStartedAt?: number
-  /** A gallery image, shown full screen (ScreenImage). */
-  imageUrl?: string
-  /** A presentation's looping background video (see `resolveScreenBackground`). */
-  presentationBackground?: PresentationBackground | null
-  /** A Slides item's slide (DeckSlideRenderer). */
-  deck?: DeckShownSlide
-  /** A live link, shown as a full-screen QR code instead of the content. */
-  shareQrUrl?: string
 }
 
 interface UsePresentationContentOptions {
-  /** The screen drawing the content, with its own template's layouts. */
+  /** Screen config for animation duration calculation */
   screen: ScreenWithConfigs | null | undefined
-  /** The live OBS scene: a screen may draw with another template for it. */
-  obsSceneName?: string | null
+  /** Whether to calculate next slide data (for preview) */
+  includeNextSlide?: boolean
   /** Function to get next verse for bible passages */
   getNextVerse?: (verseId: number) => Promise<{
     bookName: string
@@ -92,6 +63,8 @@ interface UsePresentationContentOptions {
     verse: number
     text: string
   } | null>
+  /** Function to get localized book name */
+  getBookName?: (bookCode: string) => string | undefined
   /**
    * Local "preview" override. When provided, the hook renders this content
    * instead of the server presentation state, bypassing projection entirely.
@@ -100,52 +73,16 @@ interface UsePresentationContentOptions {
    * this, so external screens are unaffected.
    */
   previewContent?: TemporaryContent | null
-  /**
-   * A song shows with the chords the viewer picked (their chord version, or
-   * the song's own), not the presenter's: a person's own previews. Screens
-   * leave it off and show what the presenter picked.
-   */
-  ownChords?: boolean
 }
 
 interface UsePresentationContentResult {
-  /**
-   * The screen with the template the content is drawn with (an OBS scene's,
-   * a presentation's): draw with this one, not the screen passed in.
-   */
-  screen: ScreenWithConfigs | null | undefined
   contentType: ContentType
   contentData: ContentData
   /** Identity-based key that only changes on slide navigation, not content edits */
   contentKey: string
   isVisible: boolean
   isExitAnimating: boolean
-  /**
-   * The slide keeps the previous slide's kind of content, background and
-   * template and keeps or changes in place some of its lines, so the renderer
-   * animates only the lines and words that changed (see sharesSlideLines).
-   * False means the whole slide transitions.
-   */
-  morphLines: boolean
   nextSlideData: NextSlideData | undefined
-  /**
-   * The previous kind of slide while it fades out before the new one fades
-   * in (a song, then a verse, or another template), with the screen it was
-   * drawn with; drawn by ScreenContentLayers. Null otherwise.
-   */
-  leaving: ShownContent<ContentData, NextSlideData | undefined> | null
-  /**
-   * The live screen share: mount its ScreenShareView (hidden until `shown`)
-   * over the content, which stays until the share's first frame is drawn.
-   */
-  share: ShareOnScreen | null
-  /** The song's chords here are the viewer's pick, not the projector's. */
-  showsOwnChords: boolean
-  /**
-   * Until it drew what the presentation state shows: the state still on
-   * its way, or its content not drawn yet (an app's first page waits).
-   */
-  isDrawing: boolean
   presentationState: ReturnType<typeof usePresentationState>['data']
 }
 
@@ -218,8 +155,6 @@ function buildSongSlideContent(
       chords: resolvedChords,
       songKey: songKeyValue,
       amen: amenValue,
-      songTitle: data.displayTitle ?? data.title,
-      songTitleNumber: data.titleNumber,
       styleOverrides: currentSlide.styleOverrides ?? null,
       songBackground: data.background ?? null,
     },
@@ -236,128 +171,143 @@ function buildSongSlideContent(
  * 1. Exit animation timing - delays empty state transition for smooth animations
  * 2. Content fetching - determines what to display based on presentation state
  * 3. Visibility calculation - determines if content should be visible
- * 4. Line morphing - whether a slide change animates only its changed lines
  */
 export function usePresentationContent({
-  screen: ownScreen,
-  obsSceneName = null,
+  screen,
+  includeNextSlide = false,
   getNextVerse,
+  getBookName,
   previewContent = null,
-  ownChords = false,
 }: UsePresentationContentOptions): UsePresentationContentResult {
-  const { data: presentationState, isLoading: stateLoading } =
-    usePresentationState()
-  const shownContent = previewContent ?? presentationState?.temporaryContent
-  const { pickedChords } = useChordVersions(
-    ownChords && shownContent?.type === 'song'
-      ? shownContent.data.songId
-      : null,
-  )
-  const ownChordsFor = (song: TemporarySongContent): TemporarySongContent =>
-    pickedChords
-      ? { ...song, slides: withSlideChords(song.slides, pickedChords) }
-      : song
-  // A presentation's (or its item's, or a topic passage's) template, carried
-  // by what is shown
-  const contentTemplateId = shownTemplateId(
-    previewContent ?? presentationState?.temporaryContent,
-  )
-  const screen = useTemplatedScreen(ownScreen, obsSceneName, contentTemplateId)
-  // The projector's own song, drawn here with other chords than it has there
-  const liveSong =
-    !previewContent && shownContent?.type === 'song' ? shownContent.data : null
-  const showsOwnChords =
-    !!liveSong &&
-    !presentationState?.isHidden &&
-    !!screen?.showChords &&
-    !sameSlideChords(liveSong.slides, ownChordsFor(liveSong).slides)
-  const includeNextSlide = screen?.nextSlideConfig?.enabled ?? false
+  const { data: presentationState } = usePresentationState()
   const songUpdateTimestamp = useSongUpdateTimestamp()
-  // The screen's live link as a QR code, shown over its content, hidden or not
-  const shareQrUrl =
-    previewContent || !ownScreen
-      ? undefined
-      : presentationState?.shareQr?.[ownScreen.id]
-  const share = useShareOnScreen(
-    presentationState?.temporaryContent,
-    !previewContent && !presentationState?.isHidden && !shareQrUrl,
-  )
-  const shareShown = share?.shown ?? false
 
   const [contentType, setContentType] = useState<ContentType>('empty')
   const [contentData, setContentData] = useState<ContentData>({})
   const [contentKey, setContentKey] = useState('empty')
-  const [stateDrawn, setStateDrawn] = useState(false)
   const [nextSlideData, setNextSlideData] = useState<
     NextSlideData | undefined
   >()
-  const [morphLines, setMorphLines] = useState(false)
-  // The slide shown last, which the next one is compared with for morphLines
-  const shownSlideRef = useRef<ShownSlide>({ type: 'empty', data: {} })
+  const [isExitAnimating, setIsExitAnimating] = useState(false)
 
+  const exitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const prevHiddenRef = useRef(presentationState?.isHidden)
   const currentContentTypeRef = useRef<ContentType>(contentType)
+  // Track if exit animation should complete - prevents race condition where
+  // timeout fires after user has started a new presentation
+  const shouldCompleteExitRef = useRef(false)
+  // Synchronous flag to prevent visibility flicker during the render cycle
+  // where isHidden becomes true but isExitAnimating hasn't been set yet
+  const exitAnimatingSyncRef = useRef(false)
   // Tracks whether the previous render was showing a local preview override, so
   // we can clear the stage when preview is dismissed while the real projection
   // is hidden (no visible -> hidden transition to drive the exit animation).
   const prevPreviewRef = useRef<TemporaryContent | null>(previewContent)
-  // What this screen showed last, for how a deck slide comes on (played, or
-  // drawn as it stands); null until it has seen a presentation state.
-  const deckBeforeRef = useRef<DeckShownBefore | null>(null)
 
   // Keep track of current content type for exit animation calculation
   if (contentType !== 'empty') {
     currentContentTypeRef.current = contentType
   }
 
-  const clearContent = useCallback(() => {
-    logger.debug('Exit animation complete, clearing content')
-    shownSlideRef.current = { type: 'empty', data: {} }
-    setContentData({})
-    setContentKey('')
-    setContentType('empty')
-    setNextSlideData(undefined)
-  }, [])
-  const {
-    isExiting: isExitAnimating,
-    beginExit,
-    cancelExit,
-  } = useContentExit(screen?.contentConfigs, clearContent)
+  // Detect transition synchronously during render to prevent visibility flicker.
+  // useEffect runs after render, so without this, there's one frame where
+  // isHidden=true and isExitAnimating=false, causing content to disappear then reappear.
+  const wasHiddenSync = prevHiddenRef.current
+  const isHiddenSync = presentationState?.isHidden
+  if (
+    wasHiddenSync === false &&
+    isHiddenSync &&
+    !exitAnimatingSyncRef.current
+  ) {
+    exitAnimatingSyncRef.current = true
+  }
+  if (wasHiddenSync && !isHiddenSync && exitAnimatingSyncRef.current) {
+    exitAnimatingSyncRef.current = false
+  }
 
-  // Fade the slide out when the presentation is hidden, and back in when it
-  // is shown again before the fade is over
+  // Handle exit animation timing - delay empty state transition
   useEffect(() => {
     const wasHidden = prevHiddenRef.current
     const isHidden = presentationState?.isHidden
-    prevHiddenRef.current = isHidden
 
     // While a local preview override drives the stage, the real isHidden state
     // is irrelevant — skip the exit-animation machinery so toggling the real
-    // projection (or it being hidden) never clears the staged content.
-    if (previewContent) return
+    // projection (or it being hidden) never clears the staged content. Keep the
+    // ref in sync so resuming normal mode doesn't see a phantom transition.
+    if (previewContent) {
+      prevHiddenRef.current = isHidden
+      return
+    }
 
     logger.debug(
-      `Exit animation effect: wasHidden=${wasHidden}, isHidden=${isHidden}, updatedAt=${presentationState?.updatedAt}`,
+      `Exit animation effect: wasHidden=${wasHidden}, isHidden=${isHidden}, isExitAnimating=${isExitAnimating}, updatedAt=${presentationState?.updatedAt}`,
     )
 
+    // Detect transition from visible to hidden
     // wasHidden must be explicitly false (not undefined) to count as "was visible"
     // This prevents false triggering on initial load when prevHiddenRef is undefined
-    // A QR code stays up while the slide is hidden.
-    if (wasHidden === false && isHidden && !shareQrUrl) {
+    if (wasHidden === false && isHidden) {
       logger.debug('Transition: visible -> hidden, starting exit animation')
-      beginExit(currentContentTypeRef.current)
+      // Clear any existing timeout
+      if (exitTimeoutRef.current) {
+        clearTimeout(exitTimeoutRef.current)
+      }
+
+      // Mark that exit animation should complete
+      shouldCompleteExitRef.current = true
+
+      // Start exit animation
+      setIsExitAnimating(true)
+
+      // Calculate the max exit animation duration from the current content type's config
+      const currentConfig =
+        screen?.contentConfigs[currentContentTypeRef.current]
+      const animationDuration = calculateMaxExitAnimationDuration(currentConfig)
+      const totalDelay = animationDuration + EXIT_ANIMATION_BUFFER
+
+      logger.debug(
+        `Exit animation scheduled for ${totalDelay}ms (animation: ${animationDuration}ms)`,
+      )
+
+      // After animation duration + buffer, transition to empty state
+      exitTimeoutRef.current = setTimeout(() => {
+        // Only execute if exit wasn't cancelled (e.g., by starting new presentation)
+        if (!shouldCompleteExitRef.current) {
+          logger.debug('Exit animation cancelled, skipping content clear')
+          return
+        }
+        logger.debug('Exit animation complete, clearing content')
+        exitAnimatingSyncRef.current = false
+        setContentData({})
+        setContentKey('')
+        setContentType('empty')
+        setNextSlideData(undefined)
+        setIsExitAnimating(false)
+      }, totalDelay)
     }
+
+    // If becoming visible, cancel any pending exit transition
     if (wasHidden && !isHidden) {
       logger.debug('Transition: hidden -> visible, cancelling exit animation')
-      cancelExit()
+      // Cancel exit animation - this prevents the timeout from clearing content
+      shouldCompleteExitRef.current = false
+      exitAnimatingSyncRef.current = false
+
+      if (exitTimeoutRef.current) {
+        clearTimeout(exitTimeoutRef.current)
+        exitTimeoutRef.current = null
+      }
+      setIsExitAnimating(false)
     }
-  }, [
-    presentationState?.isHidden,
-    previewContent,
-    shareQrUrl,
-    beginExit,
-    cancelExit,
-  ])
+
+    prevHiddenRef.current = isHidden
+
+    return () => {
+      if (exitTimeoutRef.current) {
+        clearTimeout(exitTimeoutRef.current)
+      }
+    }
+  }, [presentationState?.isHidden, screen, previewContent])
 
   // Fetch content based on presentation state
   useEffect(() => {
@@ -373,30 +323,8 @@ export function usePresentationContent({
       data: ContentData,
       key = '',
     ): void => {
-      // The content ended while on screen (stopped, or an empty item): fade
-      // the slide out, then clear it, instead of cutting to the empty screen
-      if (
-        type === 'empty' &&
-        shownSlideRef.current.type !== 'empty' &&
-        !previewContent
-      ) {
-        beginExit(currentContentTypeRef.current)
-        return
-      }
-      cancelExit()
-      // A presentation's background video stays behind every step it covers.
-      const presentationBackground =
-        previewContent || presentationState?.isHidden
-          ? null
-          : presentationState?.temporaryContent?.presentationBackground
-      const shown = presentationBackground
-        ? { ...data, presentationBackground }
-        : data
-      const slide = { type, data: shown, template: contentTemplateId }
-      setMorphLines(sharesSlideLines(shownSlideRef.current, slide, screen))
-      shownSlideRef.current = slide
       setContentType(type)
-      setContentData(shown)
+      setContentData(data)
       setContentKey(key)
     }
 
@@ -415,7 +343,7 @@ export function usePresentationContent({
         const built =
           previewContent.type === 'song'
             ? buildSongSlideContent(
-                ownChordsFor(previewContent.data),
+                previewContent.data,
                 screen,
                 includeNextSlide,
               )
@@ -455,37 +383,11 @@ export function usePresentationContent({
         return
       }
 
-      // How a deck step comes on depends on what was shown before it.
-      const live = presentationState.temporaryContent
-      const deck =
-        live?.type === 'deck_slide' && !presentationState.isHidden
-          ? deckShownSlide(live.data, deckBeforeRef.current)
-          : null
-      if (!presentationState.isHidden || !deckBeforeRef.current) {
-        const data = live?.data as DeckShownBefore['step'] | undefined
-        deckBeforeRef.current = presentationState.isHidden
-          ? { deck: null, step: null }
-          : { deck, step: data ?? null }
-      }
-
-      // The screen shows its live link's QR code instead of its content
-      if (shareQrUrl) {
-        if (isCancelled) return
-        showContent('empty', { shareQrUrl }, `share-qr|${shareQrUrl}`)
-        setNextSlideData(undefined)
-        return
-      }
-
       // When hidden, don't fetch new content - check isHidden directly here because
       // isExitAnimating may still be false in the same render cycle that triggered
       // the exit animation (stale closure). isHidden is always current.
       // The exit animation effect will handle transitioning to empty state.
       if (presentationState.isHidden) {
-        // The QR code turned off while hidden fades out to nothing.
-        if (shownSlideRef.current.data.shareQrUrl && !isCancelled) {
-          showContent('empty', {})
-          setNextSlideData(undefined)
-        }
         logger.debug(
           `Skipping fetch: isHidden=${presentationState.isHidden}, isExitAnimating=${isExitAnimating}`,
         )
@@ -503,10 +405,15 @@ export function usePresentationContent({
             data.secondaryText && data.secondaryBookName,
           )
 
+          // Build reference using localized book name
           const chapterVerseMatch = data.reference.match(/(\d+:\d+)/)
           const chapterVerse = chapterVerseMatch?.[1] || ''
 
-          const referenceText = `${data.bookName} ${chapterVerse}`
+          // Use localized book name if available
+          const localizedBookName =
+            getBookName?.(data.bookCode) || data.bookName
+
+          const referenceText = `${localizedBookName} ${chapterVerse}`
 
           // Combine primary + secondary text with empty line
           let contentText = data.text
@@ -545,7 +452,7 @@ export function usePresentationContent({
 
         if (temp.type === 'song') {
           const built = buildSongSlideContent(
-            ownChordsFor(temp.data),
+            temp.data,
             screen,
             includeNextSlide,
           )
@@ -606,9 +513,7 @@ export function usePresentationContent({
               if (nextEntry) {
                 setNextSlideData({
                   contentType: 'versete_tineri',
-                  preview: nextEntry.personName
-                    ? `${nextEntry.personName}: ${nextEntry.reference}`
-                    : nextEntry.reference,
+                  preview: `${nextEntry.personName}: ${nextEntry.reference}`,
                 })
               } else {
                 setNextSlideData(undefined)
@@ -619,46 +524,8 @@ export function usePresentationContent({
         }
 
         if (temp.type === 'screen_share') {
-          // What is on screen stays until the share's first frame is drawn
-          if (isCancelled || !shareShown) return
+          if (isCancelled) return
           showContent('screen_share', {})
-          setNextSlideData(undefined)
-          return
-        }
-
-        // A video item plays full screen over the empty slide, whose own
-        // settings (its background, its clock) stay as they are.
-        if (temp.type === 'video') {
-          if (isCancelled) return
-          showContent(
-            'empty',
-            {
-              videoUrl: temp.data.url,
-              videoLoop: temp.data.loop === true,
-              videoStartedAt: temp.data.startedAt,
-            },
-            `video|${temp.data.url}`,
-          )
-          setNextSlideData(undefined)
-          return
-        }
-
-        // A gallery image, fit full screen over the empty slide, like a video.
-        if (temp.type === 'image') {
-          if (isCancelled) return
-          showContent(
-            'empty',
-            { imageUrl: temp.data.url },
-            `image|${temp.data.url}`,
-          )
-          setNextSlideData(undefined)
-          return
-        }
-
-        // A Slides item's slide draws itself, with its own design.
-        if (deck) {
-          if (isCancelled) return
-          showContent('deck_slide', { deck }, deck.key)
           setNextSlideData(undefined)
           return
         }
@@ -680,9 +547,7 @@ export function usePresentationContent({
       setNextSlideData(undefined)
     }
 
-    fetchContent().finally(() => {
-      if (!isCancelled && presentationState) setStateDrawn(true)
-    })
+    fetchContent()
 
     // Cleanup: mark this effect as cancelled so stale async ops don't set state
     return () => {
@@ -706,27 +571,21 @@ export function usePresentationContent({
     songUpdateTimestamp,
     includeNextSlide,
     getNextVerse,
+    getBookName,
     previewContent,
-    // The viewer's own chord version pick, for their previews.
-    pickedChords,
-    beginExit,
-    cancelExit,
-    shareShown,
-    shareQrUrl,
   ])
 
   // Calculate visibility
-  // Hidden the moment the presentation is, so every text element starts its
-  // exit fade at once (AnimatedText keeps drawing the slide while it fades).
-  // The content itself stays until the fade is over (the exit effect above),
-  // so the slide's layout stays mounted under its fade.
+  // isVisible stays true during exit animation so CSS transitions can complete smoothly.
+  // Content becomes invisible only after the exit animation finishes and state is cleared.
   const hasContent = Object.keys(contentData).length > 0
   const isVisible = previewContent
     ? // Staged preview is always shown locally regardless of the real
       // projection's hidden state.
       hasContent
-    : (!presentationState?.isHidden || !!shareQrUrl) &&
-      !isExitAnimating &&
+    : (!presentationState?.isHidden ||
+        isExitAnimating ||
+        exitAnimatingSyncRef.current) &&
       hasContent
 
   logger.debug(
@@ -734,18 +593,10 @@ export function usePresentationContent({
   )
 
   const shown = useContentTypeHandoff(
-    { contentType, contentData, contentKey, nextSlideData, screen },
+    { contentType, contentData, contentKey, nextSlideData },
     isVisible,
+    screen?.contentConfigs,
   )
 
-  return {
-    ...shown,
-    screen,
-    morphLines,
-    isExitAnimating,
-    share,
-    showsOwnChords,
-    presentationState,
-    isDrawing: stateLoading || (presentationState !== undefined && !stateDrawn),
-  }
+  return { ...shown, isExitAnimating, presentationState }
 }

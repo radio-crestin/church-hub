@@ -1,97 +1,83 @@
 {
-  "title": "Traducere live",
+  "title": "Traducere Live",
   "status": {
     "live": "Live",
-    "inactive": "Inactivă"
+    "inactive": "Inactiv"
   },
   "dashboard": {
-    "cardTitle": "Traducere live",
+    "cardTitle": "Stream-uri Traducere Live",
     "cardDescription": "Distribuie acest link ascultătorilor. Ei aleg limba din player.",
-    "configuredLanguages": "Limbi de traducere",
-    "noLanguages": "Nu ai ales încă nicio limbă. Adaugă una din Setări.",
-    "openSettings": "Deschide setările",
-    "linkChanged": "Linkul pentru ascultători s-a schimbat după actualizare, iar cel vechi nu mai funcționează. Distribuie noul link de mai jos.",
-    "dismissLinkChanged": "Închide"
+    "configuredLanguages": "Limbi configurate",
+    "noLanguages": "Nicio limbă țintă configurată.",
+    "openSettings": "Deschide setările"
   },
   "settings": {
     "button": "Setări",
     "close": "Închide",
-    "engine": "Serviciu",
-    "engineDefault": "Implicit",
-    "outputModality": "Formatul traducerii",
-    "outputModalityDescription": "Alege audio și text sau doar text. Varianta doar cu text e mai rapidă și mai ieftină.",
+    "engine": "Motor",
+    "engineDefault": "implicit",
+    "outputModality": "Tip de ieșire",
+    "outputModalityDescription": "Tradu în voce + transcript, sau doar în transcript text (mai ieftin și mai rapid).",
     "outputModality_audio_text": "Audio + text",
-    "outputModality_audio_text_description": "Redă traducerea cu voce tare și afișează textul.",
+    "outputModality_audio_text_description": "Sintetizează vocea tradusă și afișează transcriptul.",
     "outputModality_text_only": "Doar text",
-    "outputModality_text_only_description": "Afișează traducerea ca text. Costă mai puțin și apare mai repede.",
+    "outputModality_text_only_description": "Doar transcript — fără voce sintetizată. Cost și latență mai mici.",
     "apiKey": {
       "openai": "Cheie API OpenAI",
       "gemini": "Cheie API Gemini"
     },
     "apiKeyPlaceholder": {
       "openai": "sk-...",
-      "gemini": "Introdu cheia API Gemini"
+      "gemini": "Introduceți cheia API Gemini"
     },
     "apiKeyDescription": {
       "openai": "Necesară pentru OpenAI Realtime API (GPT-4o Realtime). Cheia este stocată în siguranță pe server.",
-      "gemini": "Ai nevoie de cheie pentru traducerea cu Gemini 2.5 Flash și funcția sa audio integrată. Cheia este stocată în siguranță pe server."
+      "gemini": "Necesară pentru traducerea audio nativă Gemini 2.5 Flash. Cheia este stocată în siguranță pe server."
     },
-    "apiKeyConfigured": "Cheie API salvată",
-    "howToGetKey": "Ai nevoie de o cheie API?",
-    "getApiKey": "Obține o cheie",
-    "sourceLanguage": "Limba vorbită",
-    "targetLanguage": "Traducere în",
-    "targetLanguages": "Limbi",
-    "targetLanguagesHint": "Ascultătorii aleg limba din player.",
+    "apiKeyConfigured": "Cheia API este configurată și salvată.",
+    "howToGetKey": "Cum obțineți cheia API:",
+    "getApiKey": "Deschide site-ul furnizorului",
+    "sourceLanguage": "Limba sursă",
+    "targetLanguage": "Limba țintă",
+    "targetLanguages": "Limbi țintă",
+    "targetLanguagesHint": "Ascultătorii aleg limba din player",
     "addTarget": "Adaugă o limbă",
-    "removeTarget": "Scoate limba",
+    "removeTarget": "Elimină această limbă",
     "primary": "Principală",
-    "makePrimary": "Setează ca limbă principală",
-    "primaryTargetTooltip": "Difuzorul tău redă traducerea în limba principală.",
-    "swapLanguages": "Inversează limbile",
+    "makePrimary": "Setează ca principală",
+    "primaryTargetTooltip": "Sunetul redat pe difuzorul local folosește limba principală",
+    "swapLanguages": "Schimbă limbile",
     "voice": "Voce",
-    "inputDevice": "Intrare audio",
-    "outputDevice": "Ieșire audio",
-    "defaultDevice": "Dispozitivul implicit",
-    "outputMode": "Redare locală",
+    "inputDevice": "Dispozitiv de intrare",
+    "outputDevice": "Dispozitiv de ieșire",
+    "defaultDevice": "Implicit sistem",
+    "outputMode": "Redare audio locală",
     "outputModeDevice": "Difuzor local",
-    "outputModeWebrtc": "Oprit",
-    "outputModeBoth": "Difuzor + transmisiune",
-    "outputModeDescription": "Alege cum se redă traducerea audio pe acest dispozitiv. Ascultătorii primesc în continuare traducerea în limba aleasă, prin linkul distribuit.",
-    "streamUrl": "Link pentru ascultători",
-    "streamUrlDescription": "Distribuie acest link ascultătorilor. Ei aleg limba din player.",
+    "outputModeWebrtc": "Dezactivat",
+    "outputModeBoth": "Difuzor + stream",
+    "outputModeDescription": "Alegeți cum se redă traducerea pe acest dispozitiv. Ascultătorii primesc întotdeauna limba lor prin link-ul partajat.",
+    "streamUrl": "Link ascultător",
+    "streamUrlDescription": "Distribuie acest link ascultătorilor — ei aleg limba din player.",
     "copyUrl": "Copiază",
-    "copiedUrl": "Copiat",
-    "resetSecret": "Înlocuiește linkul",
-    "resetSecretConfirm": "Înlocuiești linkul pentru ascultători? Linkul vechi nu va mai funcționa și toți ascultătorii vor fi deconectați.",
+    "copiedUrl": "Copiat!",
+    "resetSecret": "Resetează link-ul",
+    "resetSecretConfirm": "Aceasta va invalida link-ul curent și va deconecta toți ascultătorii. Continuați?",
     "listenersCount_one": "{{count}} ascultător",
     "listenersCount_few": "{{count}} ascultători",
     "listenersCount_other": "{{count}} de ascultători",
-    "listenersCount_zero": "Niciun ascultător"
+    "listenersCount_zero": "niciun ascultător"
   },
   "controls": {
     "start": "Pornește traducerea",
     "stop": "Oprește traducerea",
-    "clear": "Șterge textul"
-  },
-  "problems": {
-    "configureKey": "Editează cheia",
-    "api_key_missing": "Lipsește cheia API {{engine}}. Adaug-o în Setări ca să pornești traducerea.",
-    "api_key_missing_admin": "Lipsește cheia API {{engine}}. Cere unui administrator să o adauge.",
-    "api_key_invalid": "Cheia API {{engine}} nu este validă. Verific-o în Setări.",
-    "api_key_invalid_admin": "Cheia API {{engine}} nu este validă. Cere unui administrator să o verifice.",
-    "quota_exceeded": "Contul {{engine}} a atins limita de utilizare. Verifică abonamentul și plățile la {{engine}}, apoi încearcă din nou.",
-    "network": "Nu s-a putut stabili legătura cu serviciul de traducere. Verifică conexiunea la internet și încearcă din nou.",
-    "no_target_language": "Alege cel puțin o limbă pentru traducere.",
-    "not_allowed": "Nu ai permisiunea să pornești traducerea. Cere ajutorul unui administrator.",
-    "unknown": "Traducerea nu a reușit. Încearcă din nou. Dacă problema se repetă, verifică setările traducerii."
+    "clear": "Șterge conversația"
   },
   "levels": {
-    "input": "Original",
-    "output": "Traducere"
+    "input": "Intrare",
+    "output": "Ieșire"
   },
   "transcription": {
-    "waitingForSpeech": "Se așteaptă să vorbească cineva…",
-    "startSpeaking": "Traducerea începe când vorbești."
+    "waitingForSpeech": "Se așteaptă vorbirea...",
+    "startSpeaking": "Începeți să vorbiți pentru a începe traducerea"
   }
 }

@@ -1,15 +1,20 @@
-import { Eraser, Eye, EyeOff, Loader2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  EyeOff,
+  Loader2,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
   ContentTypeButton,
   LivePreview,
-  useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
+  useWebSocket,
 } from '~/features/presentation'
-import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
-import { PreviewStage } from '~/features/presentation/components/PreviewStage'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
@@ -31,14 +36,15 @@ export function SchedulePreviewPanel({
 }: SchedulePreviewPanelProps) {
   const { t } = useTranslation(['schedules', 'bible'])
 
+  // Connect to WebSocket for real-time updates
+  useWebSocket()
+
   const { data: state } = usePresentationState()
   const clearTemporary = useClearTemporaryContent()
 
   // Highlight management
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
-  // Who only follows the screens (Worship team) sees them without controls.
-  const canPresent = useCanPresent()
   const hasHighlights = highlights && highlights.length > 0
 
   // Check if we have active temporary content
@@ -61,26 +67,26 @@ export function SchedulePreviewPanel({
   }
 
   return (
-    <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
+    <div className="flex flex-col lg:h-full bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
       {/* Header with LIVE indicator and controls */}
-      <div className="flex items-center justify-between p-2 lg:p-3 border-b border-line">
+      <div className="flex items-center justify-between p-2 lg:p-3 border-b border-gray-200 dark:border-gray-700">
         {/* Left side - Content type button and clear highlights */}
         <div className="flex items-center gap-2">
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
-          {hasHighlights && canPresent && (
+          {hasHighlights && (
             <button
               type="button"
               onClick={() => clearHighlights.mutate()}
               disabled={clearHighlights.isPending}
-              className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-fg-label rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-gray-600 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
               title={t('bible:controls.clearHighlights')}
             >
               {clearHighlights.isPending ? (
-                <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Eraser size={16} strokeWidth={1.5} />
+                <Eraser size={16} />
               )}
             </button>
           )}
@@ -88,28 +94,38 @@ export function SchedulePreviewPanel({
         {/* Right side - LIVE indicator and controls */}
         <div className="flex items-center gap-2">
           {/* LIVE Indicator */}
-          <div className="flex items-center gap-1.5 px-2 py-1">
+          <div
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-md ${
+              isLive
+                ? 'bg-red-100 dark:bg-red-900/30'
+                : 'bg-gray-100 dark:bg-gray-700'
+            }`}
+          >
             <span
               className={`w-2 h-2 rounded-full ${
-                isLive ? 'bg-live' : 'bg-line-strong'
+                isLive
+                  ? 'bg-red-500 animate-pulse'
+                  : 'bg-gray-400 dark:bg-gray-500'
               }`}
             />
             <span
               className={`text-xs font-semibold ${
-                isLive ? 'text-live' : 'text-fg-hint'
+                isLive
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-gray-400 dark:text-gray-500'
               }`}
             >
-              {t('common:indicators.live')}
+              LIVE
             </span>
           </div>
 
           {/* Hide/Show Button */}
-          {!canPresent ? null : isLive ? (
+          {isLive ? (
             <button
               type="button"
               onClick={handleHide}
               disabled={clearTemporary.isPending}
-              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
               title={`${t('bible:controls.hide')} (Esc)`}
             >
               {clearTemporary.isPending ? (
@@ -120,14 +136,17 @@ export function SchedulePreviewPanel({
               <span className="hidden sm:inline">
                 {t('bible:controls.hide')}
               </span>
-              <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
+              <KeyboardShortcutBadge
+                shortcut="Escape"
+                variant="muted"
+                className="hidden sm:inline-block"
+              />
             </button>
           ) : (
             <button
               type="button"
               disabled
-              title={t('bible:controls.showHint')}
-              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-hint rounded-lg border border-line opacity-50 cursor-not-allowed"
+              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-gray-400 dark:text-gray-500 rounded-lg border border-gray-300 dark:border-gray-600 opacity-50 cursor-not-allowed"
             >
               <Eye size={18} />
               <span className="hidden sm:inline">
@@ -138,21 +157,39 @@ export function SchedulePreviewPanel({
         </div>
       </div>
 
-      <PreviewStage
-        className="p-2 lg:p-3"
-        controls={
-          <PreviewNavControls
-            onPrev={handlePrev}
-            onNext={handleNext}
-            canPrev={canNavigatePrev}
-            canNext={canNavigateNext}
-            isBusy={clearTemporary.isPending}
-            testIdPrefix="schedule-preview"
-          />
-        }
-      >
-        <LivePreview />
-      </PreviewStage>
+      {/* Preview Area */}
+      <div className="p-2 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col">
+        <div className="w-full flex-shrink-0">
+          <LivePreview />
+        </div>
+
+        {/* Navigation Controls */}
+        <div className="flex items-center justify-center gap-3 pt-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={handlePrev}
+            disabled={!canNavigatePrev || clearTemporary.isPending}
+            data-testid="schedule-preview-prev"
+            className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors"
+            title={t('bible:controls.prev')}
+          >
+            <ChevronLeft size={20} />
+            <span className="text-base">{t('bible:controls.prev')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={!canNavigateNext || clearTemporary.isPending}
+            data-testid="schedule-preview-next"
+            className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors"
+            title={t('bible:controls.next')}
+          >
+            <span className="text-base">{t('bible:controls.next')}</span>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

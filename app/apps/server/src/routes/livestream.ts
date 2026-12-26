@@ -6,15 +6,14 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   console.log(`[${level.toUpperCase()}] [livestream-routes] ${message}`)
 }
 
-import { LIVESTREAM_PERMISSIONS } from './livestream-permissions'
-import { handleStreamSourceRoutes } from './stream-source'
-import { holdsPermission } from '../middleware/permissions'
-import {
-  type CheckPermission,
-  checkRoutePermission,
-} from '../middleware/route-permissions'
-import type { RequestContext } from '../middleware/types'
 import { generateBroadcastMessage } from '../service/livestream/message'
+import {
+  getMixerChannels,
+  getMixerConfig,
+  testMixerConnection,
+  updateMixerChannels,
+  updateMixerConfig,
+} from '../service/livestream/mixer'
 import {
   createScene,
   deleteScene,
@@ -35,29 +34,29 @@ import {
   startStream,
   stopStream,
 } from '../service/livestream/stream-control'
-import type { ContentType, OBSConfig } from '../service/livestream/types'
+import type {
+  ContentType,
+  MixerConfig,
+  OBSConfig,
+  YouTubeConfig,
+} from '../service/livestream/types'
 import {
+  consumePKCESession,
   createBroadcast,
-  createYouTubeAuthUrl,
   endBroadcast,
   getActiveBroadcast,
   getAuthStatus,
-  getBroadcastTemplate,
   getPastBroadcasts,
   getPlaylists,
   getStreamKeys,
   getUpcomingBroadcasts,
-  getVideoCategories,
   getYouTubeConfig,
   logout,
+  storePKCESession,
   storeTokens,
   updateYouTubeConfig,
 } from '../service/livestream/youtube'
-import type { YouTubeConfigUpdate } from '../service/livestream/youtube/config'
 import { loadMIDIShortcuts } from '../service/midi/shortcuts'
-import { SecretDestinationChangedError } from '../service/secret-store'
-import { createFlowStates } from '../utils/createFlowStates'
-import { hideSecrets } from '../utils/hideSecrets'
 import { toErrorMessage } from '../utils/toErrorMessage'
 import {
   broadcastLivestreamStatus,
@@ -68,67 +67,213 @@ import {
 
 type HandleCors = (req: Request, res: Response) => Response
 
-/**
- * YouTube sign-ins this server started. Tokens are stored only with one of
- * their states, so a link that lands on the app's callback page with tokens
- * of someone else's choosing can't connect another channel.
- */
-const youtubeSignIns = createFlowStates()
+// Environment variables for OAuth (needed for server-side token exchange)
+// Note: Google requires client_secret even for Desktop apps with PKCE
+const YOUTUBE_CLIENT_ID = process.env.YOUTUBE_CLIENT_ID || ''
+const YOUTUBE_CLIENT_SECRET = process.env.YOUTUBE_CLIENT_SECRET || ''
+const YOUTUBE_REDIRECT_URI =
+  'http://localhost:3000/api/livestream/youtube/callback'
 
 export async function handleLivestreamRoutes(
   req: Request,
   url: URL,
   handleCors: HandleCors,
-  checkPermission: CheckPermission,
-  context: RequestContext | null,
 ): Promise<Response | null> {
-  if (!url.pathname.startsWith('/api/livestream/')) return null
-  const sourceResponse = await handleStreamSourceRoutes(
-    req,
-    url,
-    handleCors,
-    checkPermission,
-    context,
-  )
-  if (sourceResponse) return sourceResponse
-  const refused = checkRoutePermission(
-    req,
-    url.pathname,
-    LIVESTREAM_PERMISSIONS,
-    checkPermission,
-  )
-  if (refused) return refused
   // YouTube OAuth endpoints
 
-  // POST /api/livestream/youtube/sign-in { mode } - Starts a YouTube sign-in:
-  // the backend page to open, and the state its tokens must come back with
-  // (single use, 10 minutes)
+  // POST /api/livestream/youtube/pkce-session - Store PKCE session for server-side token exchange
+  // Used when auth is initiated from Tauri and callback can't use postMessage
   if (
     req.method === 'POST' &&
-    url.pathname === '/api/livestream/youtube/sign-in'
+    url.pathname === '/api/livestream/youtube/pkce-session'
   ) {
-    const body = (await req.json().catch(() => ({}))) as { mode?: unknown }
-    const mode = body.mode ?? 'redirect'
-    if (mode !== 'redirect' && mode !== 'postMessage') {
+    try {
+      const body = (await req.json()) as {
+        codeVerifier: string
+        codeChallenge: string
+      }
+
+      if (!body.codeVerifier || !body.codeChallenge) {
+        return handleCors(
+          req,
+          new Response(
+            JSON.stringify({ error: 'Missing codeVerifier or codeChallenge' }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } },
+          ),
+        )
+      }
+
+      const sessionId = storePKCESession(body.codeVerifier, body.codeChallenge)
+
       return handleCors(
         req,
-        Response.json(
-          { error: 'mode must be redirect or postMessage' },
-          { status: 400 },
+        new Response(JSON.stringify({ data: { sessionId } }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    } catch {
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    }
+  }
+
+  // GET /api/livestream/youtube/callback - Handles OAuth callback
+  // If there's a PKCE session ID in state, exchanges tokens server-side
+  // Otherwise sends code to client via postMessage for client-side exchange
+  if (
+    req.method === 'GET' &&
+    url.pathname === '/api/livestream/youtube/callback'
+  ) {
+    const code = url.searchParams.get('code')
+    const error = url.searchParams.get('error')
+    const state = url.searchParams.get('state')
+
+    if (error) {
+      return handleCors(
+        req,
+        new Response(
+          `<!DOCTYPE html>
+          <html>
+          <body>
+            <script>
+              window.opener?.postMessage({ type: 'youtube-auth-error', error: '${error}' }, '*');
+              window.close();
+            </script>
+            <p>Authorization failed: ${error}. You can close this window.</p>
+          </body>
+          </html>`,
+          { headers: { 'Content-Type': 'text/html' } },
         ),
       )
     }
-    const state = youtubeSignIns.issue()
+
+    if (!code) {
+      return handleCors(
+        req,
+        new Response(
+          `<!DOCTYPE html>
+          <html>
+          <body>
+            <script>
+              window.opener?.postMessage({ type: 'youtube-auth-error', error: 'No authorization code received' }, '*');
+              window.close();
+            </script>
+            <p>Authorization failed. You can close this window.</p>
+          </body>
+          </html>`,
+          { headers: { 'Content-Type': 'text/html' } },
+        ),
+      )
+    }
+
+    // Check if there's a PKCE session ID in state (used for Tauri/external browser flow)
+    if (state) {
+      const session = consumePKCESession(state)
+      if (session) {
+        try {
+          // Exchange code for tokens on the server
+          const tokenResponse = await fetch(
+            'https://oauth2.googleapis.com/token',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: new URLSearchParams({
+                client_id: YOUTUBE_CLIENT_ID,
+                client_secret: YOUTUBE_CLIENT_SECRET,
+                code,
+                code_verifier: session.codeVerifier,
+                grant_type: 'authorization_code',
+                redirect_uri: YOUTUBE_REDIRECT_URI,
+              }),
+            },
+          )
+
+          if (!tokenResponse.ok) {
+            const errorData = await tokenResponse.json()
+            throw new Error(
+              errorData.error_description || 'Token exchange failed',
+            )
+          }
+
+          const tokenData = await tokenResponse.json()
+
+          // Store tokens
+          const status = await storeTokens({
+            accessToken: tokenData.access_token,
+            refreshToken: tokenData.refresh_token,
+            expiresAt: new Date(Date.now() + tokenData.expires_in * 1000),
+          })
+
+          // Broadcast auth status to all clients
+          broadcastYouTubeAuthStatus({
+            isAuthenticated: status.isAuthenticated,
+            channelId: status.channelId,
+            channelName: status.channelName,
+            expiresAt: status.expiresAt,
+            updatedAt: Date.now(),
+          })
+
+          return handleCors(
+            req,
+            new Response(
+              `<!DOCTYPE html>
+              <html>
+              <body>
+                <p>Authorization successful! You can close this window.</p>
+                <p>Connected as: ${status.channelName || 'Unknown'}</p>
+              </body>
+              </html>`,
+              { headers: { 'Content-Type': 'text/html' } },
+            ),
+          )
+        } catch (err) {
+          const errorMessage =
+            err instanceof Error ? err.message : 'Token exchange failed'
+          return handleCors(
+            req,
+            new Response(
+              `<!DOCTYPE html>
+              <html>
+              <body>
+                <p>Authorization failed: ${errorMessage}</p>
+                <p>You can close this window and try again.</p>
+              </body>
+              </html>`,
+              { headers: { 'Content-Type': 'text/html' } },
+            ),
+          )
+        }
+      }
+    }
+
+    // No PKCE session - use postMessage for client-side token exchange (popup flow)
     return handleCors(
       req,
-      Response.json({
-        data: { state, authUrl: createYouTubeAuthUrl(mode, state) },
-      }),
+      new Response(
+        `<!DOCTYPE html>
+        <html>
+        <body>
+          <script>
+            window.opener?.postMessage({ type: 'youtube-auth-code', code: '${code}' }, '*');
+            window.close();
+          </script>
+          <p>Authorization successful! You can close this window.</p>
+        </body>
+        </html>`,
+        { headers: { 'Content-Type': 'text/html' } },
+      ),
     )
   }
 
-  // POST /api/livestream/youtube/tokens - Store the tokens a sign-in brought
-  // back, with the state POST /api/livestream/youtube/sign-in gave it
+  // POST /api/livestream/youtube/tokens - Store tokens from client after PKCE exchange
   if (
     req.method === 'POST' &&
     url.pathname === '/api/livestream/youtube/tokens'
@@ -139,22 +284,11 @@ export async function handleLivestreamRoutes(
     )
     try {
       const body = (await req.json()) as {
-        state?: string
         accessToken: string
         refreshToken: string
         expiresAt: number
         channelId?: string
         channelName?: string
-      }
-
-      if (!youtubeSignIns.consume(body.state)) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'unknown_sign_in' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
       }
 
       if (!body.accessToken || !body.refreshToken || !body.expiresAt) {
@@ -451,62 +585,6 @@ export async function handleLivestreamRoutes(
     }
   }
 
-  // GET /api/livestream/youtube/categories?hl=ro
-  if (
-    req.method === 'GET' &&
-    url.pathname === '/api/livestream/youtube/categories'
-  ) {
-    try {
-      const categories = await getVideoCategories(
-        url.searchParams.get('hl') || 'en',
-      )
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: categories }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    } catch (error) {
-      return handleCors(
-        req,
-        new Response(
-          JSON.stringify({
-            error: toErrorMessage(error),
-          }),
-          { status: 500, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-    }
-  }
-
-  // GET /api/livestream/youtube/broadcasts/:id/template
-  const templateMatch = url.pathname.match(
-    /^\/api\/livestream\/youtube\/broadcasts\/([^/]+)\/template$/,
-  )
-  if (req.method === 'GET' && templateMatch?.[1]) {
-    try {
-      const template = await getBroadcastTemplate(
-        decodeURIComponent(templateMatch[1]),
-      )
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ data: template }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    } catch (error) {
-      return handleCors(
-        req,
-        new Response(
-          JSON.stringify({
-            error: toErrorMessage(error),
-          }),
-          { status: 500, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-    }
-  }
-
   // YouTube Config endpoints
   // GET /api/livestream/youtube/config
   if (
@@ -527,9 +605,9 @@ export async function handleLivestreamRoutes(
     req.method === 'PUT' &&
     url.pathname === '/api/livestream/youtube/config'
   ) {
-    let body: YouTubeConfigUpdate
+    let body: Partial<YouTubeConfig>
     try {
-      body = (await req.json()) as YouTubeConfigUpdate
+      body = (await req.json()) as Partial<YouTubeConfig>
     } catch {
       return handleCors(
         req,
@@ -572,8 +650,6 @@ export async function handleLivestreamRoutes(
   // OBS endpoints
   // GET /api/livestream/obs/status
   if (req.method === 'GET' && url.pathname === '/api/livestream/obs/status') {
-    // Someone is looking at OBS: try it now, not at the next slow attempt
-    obsConnection.retryNow()
     const status = obsConnection.getConnectionStatus()
     const streaming = obsConnection.getStreamingStatus()
     return handleCors(
@@ -950,14 +1026,12 @@ export async function handleLivestreamRoutes(
         ),
       )
     } else {
-      // Refused (OBS sends elsewhere) or cancelled (Stop): no server fault.
-      const status = result.refused || result.cancelled ? 409 : 500
       return handleCors(
         req,
-        new Response(
-          JSON.stringify({ error: result.error, refused: result.refused }),
-          { status, headers: { 'Content-Type': 'application/json' } },
-        ),
+        new Response(JSON.stringify({ error: result.error }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        }),
       )
     }
   }
@@ -989,15 +1063,11 @@ export async function handleLivestreamRoutes(
 
   // OBS Config endpoints
   // GET /api/livestream/obs/config
-  // The password only to who may change it (they copy it into OBS)
   if (req.method === 'GET' && url.pathname === '/api/livestream/obs/config') {
     const config = await getOBSConfig()
-    const shown = holdsPermission(context, 'settings.edit')
-      ? config
-      : hideSecrets(config, { password: 'passwordSet' })
     return handleCors(
       req,
-      new Response(JSON.stringify({ data: shown }), {
+      new Response(JSON.stringify({ data: config }), {
         headers: { 'Content-Type': 'application/json' },
       }),
     )
@@ -1014,17 +1084,123 @@ export async function handleLivestreamRoutes(
           headers: { 'Content-Type': 'application/json' },
         }),
       )
-    } catch (error) {
-      const message =
-        error instanceof SecretDestinationChangedError
-          ? error.message
-          : 'Invalid JSON body'
+    } catch {
       return handleCors(
         req,
-        new Response(JSON.stringify({ error: message }), {
+        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
           status: 400,
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+    }
+  }
+
+  // Mixer Config endpoints
+  // GET /api/livestream/mixer/config
+  if (req.method === 'GET' && url.pathname === '/api/livestream/mixer/config') {
+    const config = await getMixerConfig()
+    return handleCors(
+      req,
+      new Response(JSON.stringify({ data: config }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+  }
+
+  // PUT /api/livestream/mixer/config
+  if (req.method === 'PUT' && url.pathname === '/api/livestream/mixer/config') {
+    try {
+      const body = (await req.json()) as Partial<MixerConfig>
+      const config = await updateMixerConfig(body)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: config }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    } catch {
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    }
+  }
+
+  // GET /api/livestream/mixer/channels
+  if (
+    req.method === 'GET' &&
+    url.pathname === '/api/livestream/mixer/channels'
+  ) {
+    const channels = await getMixerChannels()
+    return handleCors(
+      req,
+      new Response(JSON.stringify({ data: channels }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+  }
+
+  // PUT /api/livestream/mixer/channels
+  if (
+    req.method === 'PUT' &&
+    url.pathname === '/api/livestream/mixer/channels'
+  ) {
+    try {
+      const body = (await req.json()) as {
+        channels: { channelNumber: number; label: string }[]
+      }
+      if (!body.channels || !Array.isArray(body.channels)) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: 'Invalid channels array' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      const channels = await updateMixerChannels(body.channels)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: channels }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    } catch {
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    }
+  }
+
+  // POST /api/livestream/mixer/test
+  if (req.method === 'POST' && url.pathname === '/api/livestream/mixer/test') {
+    try {
+      const result = await testMixerConnection()
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: result }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    } catch (error) {
+      return handleCors(
+        req,
+        new Response(
+          JSON.stringify({
+            data: {
+              success: false,
+              error: error instanceof Error ? error.message : 'Unknown error',
+            },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
   }

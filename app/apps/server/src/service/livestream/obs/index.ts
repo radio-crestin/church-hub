@@ -3,24 +3,10 @@ import { obsConnection } from './websocket-client'
 import {
   broadcastOBSConnectionStatus,
   broadcastOBSCurrentScene,
-  broadcastOBSScenesChanged,
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
-import { followBroadcastScene } from '../../mixing/broadcast/follow/sceneFollow'
-import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
-import { followObsScene } from '../../mixing/follow'
-import { mixingLogger } from '../../mixing/logger'
-import { emitMixingEvent } from '../../mixing/mixingEvents'
-import { obsRequester } from '../../mixing/obs/obsRequester'
-import { abandonSyncTest } from '../../mixing/obs/run/abandonSyncTest'
-import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
-import { recoverSyncTest } from '../../mixing/obs/run/recoverSyncTest'
-import { SYNC_SCENE } from '../../mixing/obs/sync/syncScene'
-import {
-  onOutputsChanged,
-  onSceneSelected,
-} from '../../schedule-automation/automationEvents'
+import { handleSceneMixerActions } from '../mixer/scene-handler'
 
 export { getOBSConfig, updateOBSConfig } from './config'
 export { detectContentType } from './content-type-detector'
@@ -50,53 +36,22 @@ export {
 export { broadcastOBSCurrentScene, obsConnection }
 
 export function initializeOBSCallbacks() {
-  // A camera sync test's own scene is never Church Hub's, even when OBS tells
-  // of it late: once the test puts OBS back, the scene it went back to is
-  // followed (announceProgramScene).
-  obsConnection.holdScenes(
-    (sceneName) => sceneName === SYNC_SCENE || isSyncTestRunning(),
-  )
-  obsConnection.setCurrentSceneCallback((sceneName) => {
+  obsConnection.setCurrentSceneCallback(async (sceneName) => {
     broadcastOBSCurrentScene(sceneName)
-    // The Cameras place shows which scene is on program.
-    emitMixingEvent({ type: 'obs_sync' })
-    onSceneSelected(sceneName)
-    followObsScene(sceneName)
+    // Trigger mixer automation when scene changes
+    try {
+      await handleSceneMixerActions(sceneName)
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: Error logging
+      console.error('[obs] Failed to handle mixer actions:', error)
+    }
   })
 
-  // Each retry of a missing OBS reports the same status again: only a
-  // change reaches the open pages, so an idle window hears nothing.
-  let lastConnection = ''
   obsConnection.setConnectionStatusCallback((status) => {
-    const connection = `${status.connected} ${status.host}:${status.port}`
-    if (connection === lastConnection) return
-    lastConnection = connection
     broadcastOBSConnectionStatus({
       ...status,
       updatedAt: Date.now(),
     })
-    // The Cameras place shows whether OBS is there.
-    emitMixingEvent({ type: 'obs_sync' })
-    // A test can't go on without OBS; when OBS is back, it goes back as the
-    // test found it (also after a restart).
-    // The broadcast mix's feeds go back into OBS; without OBS, no scene picks its profile.
-    void syncObsFeeds()
-    if (!status.connected) followBroadcastScene(null)
-    if (!status.connected) abandonSyncTest('OBS disconnected during the test.')
-    if (status.connected) {
-      void recoverSyncTest(obsRequester()).catch((error: unknown) =>
-        mixingLogger.warn('Could not put OBS back after a sync test', {
-          error: String(error),
-        }),
-      )
-    }
-  })
-
-  // A scene added, renamed or removed in OBS itself
-  obsConnection.setScenesListCallback(() => {
-    broadcastOBSScenesChanged()
-    // A new scene gets the broadcast mix's feeds too.
-    void syncObsFeeds()
   })
 
   obsConnection.setStreamingStatusCallback((status) => {
@@ -104,10 +59,6 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
-    // A camera sync test's own recording starts no automation.
-    if (!isSyncTestRunning()) {
-      onOutputsChanged(status, obsConnection.isConnected())
-    }
   })
 
   // Register status provider for new WebSocket clients

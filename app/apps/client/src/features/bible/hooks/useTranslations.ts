@@ -1,16 +1,13 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { getTranslations } from '../service'
 
 export const TRANSLATIONS_QUERY_KEY = ['bible', 'translations']
 
-export const translationsQuery = () =>
-  queryOptions({
+export function useTranslations() {
+  return useQuery({
     queryKey: TRANSLATIONS_QUERY_KEY,
     queryFn: getTranslations,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   })
-
-export function useTranslations() {
-  return useQuery(translationsQuery())
 }

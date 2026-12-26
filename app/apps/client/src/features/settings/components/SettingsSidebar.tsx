@@ -1,26 +1,23 @@
-import { useState } from 'react'
-
+import { isLocalhost, isMobile } from '~/config'
+import { usePermissions } from '~/provider/permissions-provider'
 import { SettingsNavGroup } from './SettingsNavGroup'
-import { SettingsSearch } from './SettingsSearch'
-import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
 import { getVisibleGroups } from '../registry'
 
-/**
- * The settings category rail: a search over every setting the user may see,
- * then every permission-visible group, which the search results replace while
- * it holds a query.
- */
+/** The settings category rail. Renders every permission-visible group. */
 export function SettingsSidebar() {
-  const [query, setQuery] = useState('')
-  const groups = getVisibleGroups(useSettingsVisibilityContext())
+  const { hasPermission } = usePermissions()
+
+  const groups = getVisibleGroups({
+    hasPermission,
+    isMobile: isMobile(),
+    isLocalhost: isLocalhost(),
+  })
 
   return (
     <nav className="space-y-3 pt-1">
-      <SettingsSearch groups={groups} query={query} onQueryChange={setQuery} />
-      {!query.trim() &&
-        groups.map((group) => (
-          <SettingsNavGroup key={group.id} group={group} />
-        ))}
+      {groups.map((group) => (
+        <SettingsNavGroup key={group.id} group={group} />
+      ))}
     </nav>
   )
 }

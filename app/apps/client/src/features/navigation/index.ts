@@ -1,4 +1,3 @@
-export { useWarmPagesWhenIdle } from './hooks/useWarmPagesWhenIdle'
 export type {
   BibleLastVisited,
   LastVisitedState,

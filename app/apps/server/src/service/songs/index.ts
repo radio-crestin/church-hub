@@ -17,7 +17,6 @@ export {
 } from './categories'
 // Discovery (external-source import)
 export {
-  createLibraryMatcher,
   keepNotInLibrary,
   matchCandidatesAgainstLibrary,
 } from './discovery'
@@ -57,18 +56,6 @@ export {
   reorderSongSlides,
   upsertSongSlide,
 } from './song-slides'
-// Songs on the same theme
-export { findSameThemeSongs } from './song-themes/findSameThemeSongs'
-// The library's version index, shared with the song updates' worker
-export {
-  borrowLibraryVersionIndexFrom,
-  builtLibraryVersionIndex,
-  type LibraryVersionIndex,
-  prepareLibraryVersionIndex,
-  refreshLibrarySong,
-  takeChangedLibrarySongs,
-  trackLibrarySongChanges,
-} from './song-versions/libraryVersionIndex'
 // Songs
 export {
   batchImportSongs,
@@ -84,7 +71,6 @@ export {
   type SongFilters,
   upsertSong,
 } from './songs'
-export * from './source-link'
 // Tags
 export {
   deleteTag,

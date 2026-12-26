@@ -1,22 +1,15 @@
-import { type Common, type drive_v3, google } from 'googleapis'
+import { OAuth2Client } from 'google-auth-library'
+import { type drive_v3, google } from 'googleapis'
 
 import {
   clearDriveAuth,
   getDriveAuth,
   updateDriveAccessToken,
 } from './driveAuthStore'
+import { getOAuthWorkerUrl } from './oauth/config'
 import { createLogger } from '../../utils/logger'
-import { getBackendBaseUrl } from '../backend'
 
 const logger = createLogger('backup')
-
-// Where the Drive API lives; the e2e suite points it at a stand-in. Uploads
-// take it per call: googleapis applies a service-wide rootUrl to plain
-// requests only, not to media uploads.
-export const DRIVE_ROOT_URL = `${process.env.DRIVE_API_ORIGIN || 'https://www.googleapis.com'}/`
-
-/** The backend answers a token refresh well within this. */
-const REFRESH_TIMEOUT_MS = 15_000
 
 interface WorkerRefreshResponse {
   success?: boolean
@@ -36,11 +29,10 @@ async function refreshViaWorker(
   | { ok: true; accessToken: string; expiresAt: number }
   | { ok: false; requiresReauth: boolean; error: string }
 > {
-  const response = await fetch(`${getBackendBaseUrl()}/auth/drive/refresh`, {
+  const response = await fetch(`${getOAuthWorkerUrl()}/auth/drive/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken }),
-    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
   })
 
   const data = (await response.json()) as WorkerRefreshResponse
@@ -64,14 +56,13 @@ async function refreshViaWorker(
  * Returns null when not connected or the refresh token is no longer valid (in
  * which case the connection is cleared and a reconnect is required).
  */
-async function getAuthenticatedDriveClient(): Promise<Common.OAuth2Client | null> {
+async function getAuthenticatedDriveClient(): Promise<OAuth2Client | null> {
   const record = await getDriveAuth()
   if (!record) return null
 
   // No client id/secret here — token refresh goes through the worker, the
-  // client only carries the access token for API calls. It comes from
-  // googleapis, whose google-auth-library copy is the one google.drive accepts.
-  const client = new google.auth.OAuth2()
+  // client only carries the access token for API calls.
+  const client = new OAuth2Client()
 
   const needsRefresh = record.expiresAt.getTime() < Date.now() + 5 * 60 * 1000
   if (!needsRefresh) {
@@ -131,11 +122,7 @@ async function getAuthenticatedDriveClient(): Promise<Common.OAuth2Client | null
 export async function getDriveService(): Promise<drive_v3.Drive | null> {
   const client = await getAuthenticatedDriveClient()
   if (!client) return null
-  return google.drive({
-    version: 'v3',
-    auth: client,
-    rootUrl: DRIVE_ROOT_URL,
-  })
+  return google.drive({ version: 'v3', auth: client })
 }
 
 /**

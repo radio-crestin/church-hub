@@ -1,17 +1,16 @@
 {
   "menu": {
-    "label": "Deschide istoricul",
-    "description": "Vezi cine a editat cântarea și când."
+    "label": "Istoric",
+    "description": "Vezi cine a editat această cântare și când"
   },
   "title": "Istoricul cântării",
-  "description": "Cine a editat „{{title}}” și când",
+  "description": "Cine a modificat „{{title}}” și când",
   "close": "Închide",
-  "empty": "Modificările pe care le salvezi vor apărea aici.",
+  "empty": "Nicio modificare înregistrată încă. Fiecare modificare salvată de acum încolo va apărea aici.",
   "kind": {
     "created": "A creat cântarea",
     "edited": "A editat",
-    "restored": "A restaurat o versiune anterioară",
-    "chords_default": "A făcut implicită o variantă de acorduri"
+    "restored": "A restaurat o versiune anterioară"
   },
   "summary": {
     "created_one": "A început cu {{count}} slide",
@@ -31,16 +30,16 @@
   "details": {
     "title": "Titlu",
     "slide": "Slide {{number}}",
-    "noSlide": "(Fără text)",
-    "unavailable": "Nu s-au putut încărca detaliile. Încearcă din nou."
+    "noSlide": "(fără slide)",
+    "unavailable": "Această intrare nu a putut fi încărcată."
   },
   "restore": {
-    "before": "Restaurează versiunea anterioară",
+    "before": "Restaurează versiunea de dinainte de această modificare",
     "after": "Restaurează această versiune",
     "confirmTitle": "Restaurezi această versiune?",
-    "confirmMessage": "Această versiune o va înlocui pe cea actuală. Poți restaura oricare dintre ele din istoricul cântării.",
+    "confirmMessage": "Cântarea revine la această versiune. Versiunea de acum rămâne în istoric, deci poți anula această acțiune.",
     "confirm": "Restaurează",
     "success": "Versiune restaurată",
-    "error": "Nu s-a putut restaura această versiune. Încearcă din nou."
+    "error": "Nu am putut restaura această versiune"
   }
 }

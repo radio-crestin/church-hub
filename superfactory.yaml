@@ -8,29 +8,22 @@ description: >-
   with a Bun-compiled sidecar server and a React client, on macOS, Windows and Linux.
 tags: [typescript, bun, react, tauri, rust, playwright]
 links:
-  repo: https://github.com/radio-crestin/church-hub
-# rust: the audio process (app/tauri/crates, built by `bun install` and the e2e setup) and the Tauri shell.
+  repo: https://github.com/bringes/church-hub
 machines:
   - os: linux
     default: true
     purpose: Most tasks, the e2e suite (chromium and webkit), demo videos
-    needs: [bun, rust]
+    needs: [bun]
   - os: macos
     purpose: The macOS build, the sidecar smoke test and the e2e suite on macOS
-    needs: [bun, rust]
+    needs: [bun]
   - os: windows
     purpose: The Windows build, the sidecar smoke test and the e2e suite on Windows
-    needs: [bun, rust]
+    needs: [bun]
 setup:
-  # Every OS: gitleaks, which the pre-commit and pre-push hooks (.githooks/) require, on a PATH that
-  # Superfactory's processes see.
-  macos: scripts/setup/macos.sh
-  windows: scripts/setup/windows.ps1
-  # Linux: gitleaks, the CodeQL bundle (scripts/security-check.sh, which release.sh runs), then WebKit's system libraries for Playwright and the Tauri shell's build libraries
-  # (WebKitGTK, ALSA…) for the review build.
+  # WebKit's system libraries (libevent, gstreamer-plugins-bad, libavif, libwoff…); macOS and Windows need none.
   linux: scripts/setup/linux.sh
   inputs: [app/package.json, app/bun.lock]
-# Per worktree, in bash from its root: the app's dependencies, the backend's (churchhub-backend has its own
-# bun.lock: its typecheck and tests need them), then every browser the Playwright projects use
+# Per worktree, in bash from its root: the dependencies, then every browser the Playwright projects use
 # (app/apps/client/playwright.config.ts: chromium, webkit), into the shared per-user cache (a no-op when present).
-install: cd app && bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
+install: cd app && bun install --frozen-lockfile && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit

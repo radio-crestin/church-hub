@@ -5,15 +5,8 @@ import { join } from 'node:path'
 import { BackgroundMediaError } from './BackgroundMediaError'
 import { BACKGROUND_MEDIA_MAX_BYTES, BACKGROUND_MEDIA_TYPES } from './constants'
 import { getBackgroundMediaDir } from './getBackgroundMediaDir'
-import {
-  MEDIA_SIGNATURE_BYTES,
-  matchesMediaSignature,
-} from './matchesMediaSignature'
-import { readFileStart } from './readFileStart'
-import { sanitizeMediaName } from './sanitizeMediaName'
 import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia, SaveBackgroundMediaInput } from './types'
-import { upsertMediaName } from './upsertMediaName'
 import { writeLimitedStreamToFile } from './writeLimitedStreamToFile'
 import { createLogger } from '../../utils/logger'
 
@@ -25,9 +18,8 @@ const logger = createLogger('background-media')
  * once it is complete and within the size limit for its kind, so a listing
  * never shows a half-written file.
  *
- * Throws {@link BackgroundMediaError}: 415 unsupported/missing type or bytes
- * that aren't that type (magic bytes), 413 over the limit (declared or
- * streamed), 400 empty body.
+ * Throws {@link BackgroundMediaError}: 415 unsupported/missing type, 413 over
+ * the limit (declared or streamed), 400 empty body.
  */
 export async function saveBackgroundMedia(
   input: SaveBackgroundMediaInput,
@@ -69,21 +61,10 @@ export async function saveBackgroundMedia(
     throw new BackgroundMediaError(400, 'Request body is empty')
   }
 
-  const start = await readFileStart(tempPath, MEDIA_SIGNATURE_BYTES)
-  if (!matchesMediaSignature(type.mimeType, start)) {
-    await rm(tempPath, { force: true })
-    throw new BackgroundMediaError(415, `The file is not ${type.mimeType}`)
-  }
-
   const finalPath = join(dir, id)
   await rename(tempPath, finalPath)
   const { mtimeMs } = await stat(finalPath)
-  const originalName = sanitizeMediaName(input.originalName)
-  if (originalName) upsertMediaName(id, originalName)
 
   logger.info(`Saved background ${type.kind} ${id} (${size} bytes, ${name})`)
-  return {
-    ...toBackgroundMedia(id, size, mtimeMs),
-    ...(originalName && { name: originalName }),
-  }
+  return toBackgroundMedia(id, size, mtimeMs)
 }

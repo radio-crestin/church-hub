@@ -1,4 +1,3 @@
-import { findBookByName } from './findBookByName'
 import type { BibleBook } from '../types'
 
 export type ParsedReferenceType = 'book' | 'chapter' | 'verse' | 'none'
@@ -36,7 +35,7 @@ export function parseReference(
   const bookQuery = bookPart.trim().toLowerCase()
 
   // Find matching book
-  const matchedBook = findBookByName(bookQuery, books)
+  const matchedBook = findMatchingBook(bookQuery, books)
   if (!matchedBook) {
     return { type: 'none' }
   }
@@ -73,4 +72,45 @@ export function parseReference(
     bookName: matchedBook.bookName,
     matchedBook,
   }
+}
+
+function findMatchingBook(
+  query: string,
+  books: BibleBook[],
+): BibleBook | undefined {
+  const normalizedQuery = normalizeText(query)
+
+  // First try exact match
+  const exactMatch = books.find(
+    (book) => normalizeText(book.bookName) === normalizedQuery,
+  )
+  if (exactMatch) {
+    return exactMatch
+  }
+
+  // Then try prefix match (e.g., "ioan" matches "Ioan")
+  const prefixMatch = books.find((book) =>
+    normalizeText(book.bookName).startsWith(normalizedQuery),
+  )
+  if (prefixMatch) {
+    return prefixMatch
+  }
+
+  // Try matching book code (e.g., "gen" for Genesis)
+  const codeMatch = books.find(
+    (book) => normalizeText(book.bookCode) === normalizedQuery,
+  )
+  if (codeMatch) {
+    return codeMatch
+  }
+
+  return undefined
+}
+
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+    .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric
 }

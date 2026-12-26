@@ -1,4 +1,5 @@
 import { sanitizeSongTitle } from '@church-hub/song-formats'
+import JSZip from 'jszip'
 
 export interface ParsedSlide {
   slideNumber: number
@@ -44,7 +45,6 @@ export async function parsePptxFile(
   file: File | ArrayBuffer,
   filename?: string,
 ): Promise<ParsedPptx> {
-  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(file)
   const slides: ParsedSlide[] = []
 

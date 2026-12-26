@@ -3,14 +3,13 @@
  * feature (tauri/src/review.rs) and reused by every task's review build, so a
  * review build compiles no Rust unless the task changed the shell itself.
  *
- * Shells live in the user's cache, `<userCacheDir>/review-shells/<key>/`,
- * shared by every checkout and writable from task sessions. The key
+ * Shells live in the main checkout's `.review-build/.shells/<key>/`. The key
  * hashes every file the binary is built from (app/tauri without its
  * per-task resources and sidecar, app/tauri-plugins), committed or not, so a
  * task that touches the shell gets its own, built from its own code.
  */
 
-import { spawn } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   cpSync,
@@ -24,25 +23,18 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 
-import { withLock } from './review-shell-lock'
-import { run, userCacheDir } from './worktree-common'
+import { run } from './worktree-common'
 
 const SHELL_SOURCES = ['app/tauri', 'app/tauri-plugins']
 // Copied per task, so they never make a new shell.
 const PER_TASK = ['app/tauri/bin/', 'app/tauri/resources/']
 const SHELLS_KEPT = 3
-const SHELLS_DIR = join(userCacheDir(), 'review-shells')
+const LOCK_WAIT_MS = 30 * 60 * 1000
 
 export const SHELL_BINARY =
   process.platform === 'win32' ? 'church-hub.exe' : 'church-hub'
-
-/** tauri.conf.json's productName: it names the .app and Linux's usr/lib/<name>. */
-export function desktopProductName(app: string): string {
-  return JSON.parse(readFileSync(join(app, 'tauri', 'tauri.conf.json'), 'utf8'))
-    .productName
-}
 
 /** What the shell folder holds: the .app on macOS, the executable elsewhere. */
 export function shellEntry() {
@@ -76,6 +68,68 @@ export function shellKey(root: string) {
   return hash.digest('hex').slice(0, 16)
 }
 
+function isAlive(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Who holds the lock: its pid, or null while the holder is still writing it. */
+function lockHolder(lock: string): number | null {
+  try {
+    return Number(readFileSync(join(lock, 'pid'), 'utf8')) || null
+  } catch {
+    return null
+  }
+}
+
+/** A pid-less lock older than a minute: its holder died before writing the pid. */
+function isAbandoned(lock: string) {
+  try {
+    return Date.now() - statSync(lock).mtimeMs > 60_000
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A lock folder in the Cargo target dir, held only while a shell compiles
+ * (worktrees share that target dir). A lock whose holder died (dead pid, or
+ * no pid written for a minute) is taken over; any other is waited for.
+ */
+function withLock(targetDir: string, action: () => void) {
+  const lock = join(targetDir, '.review-build.lock')
+  const started = Date.now()
+  mkdirSync(targetDir, { recursive: true })
+  while (true) {
+    try {
+      mkdirSync(lock)
+      break
+    } catch {
+      const holder = lockHolder(lock)
+      if (holder ? !isAlive(holder) : isAbandoned(lock)) {
+        rmSync(lock, { recursive: true, force: true })
+        continue
+      }
+      if (Date.now() - started > LOCK_WAIT_MS) {
+        throw new Error(`another review shell build holds ${lock}`)
+      }
+      Bun.sleepSync(5000)
+    }
+  }
+  const release = () => rmSync(lock, { recursive: true, force: true })
+  process.on('exit', release)
+  try {
+    writeFileSync(join(lock, 'pid'), String(process.pid))
+    action()
+  } finally {
+    release()
+  }
+}
+
 export function cargoTargetDir(app: string) {
   const config = join(app, 'tauri', '.cargo', 'config.toml')
   const shared = existsSync(config)
@@ -84,10 +138,7 @@ export function cargoTargetDir(app: string) {
   return shared ? (JSON.parse(shared) as string) : join(app, 'tauri', 'target')
 }
 
-/**
- * Its resources and external binaries (the sidecar, FFmpeg) come from each
- * task, so the template carries none.
- */
+/** Its resources and sidecar come from each task, so the template carries none. */
 function stripPerTaskFiles(app: string, template: string) {
   if (process.platform !== 'darwin') return
   const conf = JSON.parse(
@@ -98,10 +149,9 @@ function stripPerTaskFiles(app: string, template: string) {
     conf.bundle.resources as Record<string, string>,
   ))
     rmSync(join(resources, target), { recursive: true, force: true })
-  for (const entry of conf.bundle.externalBin as string[])
-    rmSync(join(template, 'Contents', 'MacOS', basename(entry)), {
-      force: true,
-    })
+  rmSync(join(template, 'Contents', 'MacOS', 'church-hub-sidecar'), {
+    force: true,
+  })
 }
 
 /**
@@ -115,16 +165,7 @@ function ensureFrontendDist(app: string) {
   writeFileSync(join(dist, 'index.html'), '<!doctype html>\n')
 }
 
-/** Runs a command to its end without blocking the lock's heartbeat. */
-function spawnAndWait(command: string, args: string[], cwd: string) {
-  return new Promise<number | null>((done, fail) => {
-    spawn(command, args, { cwd, stdio: 'inherit' })
-      .on('error', fail)
-      .on('exit', (code) => done(code))
-  })
-}
-
-async function compileShell(app: string, targetDir: string, staging: string) {
+function compileShell(app: string, targetDir: string, staging: string) {
   ensureFrontendDist(app)
   const config = join(staging, 'tauri.shell.conf.json')
   // The task's web build and sidecar are built by review-build.ts itself.
@@ -146,28 +187,16 @@ async function compileShell(app: string, targetDir: string, staging: string) {
     '--features',
     'review-shell',
   ]
-  const status = await spawnAndWait(
+  const result = spawnSync(
     process.execPath,
     [...args, '--config', config, '--', '--profile', 'review'],
-    app,
+    { cwd: app, stdio: 'inherit' },
   )
-  if (status !== 0) {
-    // A missing system library fails in a -sys crate's build script (e.g. alsa-sys: no alsa.pc).
-    const hint =
-      process.platform === 'linux'
-        ? ': see the Rust error above; on Linux, scripts/setup/linux.sh installs the build libraries'
-        : ': see the Rust error above'
-    throw new Error(`review shell build failed (exit ${status})${hint}`)
-  }
+  if (result.status !== 0)
+    throw new Error(`review shell build failed (exit ${result.status})`)
   const built =
     process.platform === 'darwin'
-      ? join(
-          targetDir,
-          'review',
-          'bundle',
-          'macos',
-          `${desktopProductName(app)}.app`,
-        )
+      ? join(targetDir, 'review', 'bundle', 'macos', 'church-hub.app')
       : join(targetDir, 'review', SHELL_BINARY)
   const template = join(staging, shellEntry())
   cpSync(built, template, { recursive: true, verbatimSymlinks: true })
@@ -189,21 +218,20 @@ function pruneShells(shellsDir: string, keep: string) {
  * The shell for this checkout's code: the cached one, or built now (under
  * the lock, then cached). Returns its folder and whether it was built.
  */
-export async function ensureShell(root: string) {
-  const shellsDir = SHELLS_DIR
+export function ensureShell(root: string, shellsDir: string) {
   const app = join(root, 'app')
   const key = shellKey(root)
   const shell = join(shellsDir, key)
   let built = false
   if (!existsSync(shell)) {
     const targetDir = cargoTargetDir(app)
-    await withLock(targetDir, async () => {
+    withLock(targetDir, () => {
       if (existsSync(shell)) return // another task built it while we waited
       const staging = join(shellsDir, `.building-${key}-${process.pid}`)
       rmSync(staging, { recursive: true, force: true })
       mkdirSync(staging, { recursive: true })
       try {
-        await compileShell(app, targetDir, staging)
+        compileShell(app, targetDir, staging)
         renameSync(staging, shell) // appears whole or not at all
       } finally {
         rmSync(staging, { recursive: true, force: true })

@@ -1,5 +1,4 @@
 import type { ParsedOpenSong } from '@church-hub/song-formats'
-import i18n from 'i18next'
 
 import { getApiUrl } from '~/config'
 import { fetcher } from '~/utils/fetcher'
@@ -20,7 +19,7 @@ async function call<T>(
     ...init,
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
   })
-  if (response.error) throw new Error(songSourceErrorText(response.error))
+  if (response.error) throw new Error(response.error)
   return response.data as T
 }
 
@@ -56,11 +55,7 @@ export async function downloadSourceArchive(
     { credentials: 'include', headers: getAuthHeaders() },
   )
   if (!response.ok || !response.body) {
-    throw new Error(
-      i18n.t('songDiscovery:source.downloadFailed', {
-        status: response.status,
-      }),
-    )
+    throw new Error(`Download failed: ${response.status}`)
   }
   const total = Number(response.headers.get('content-length')) || null
   const reader = response.body.getReader()
@@ -107,70 +102,3 @@ export const getLackingSongs = (sourceId: string) =>
   call<LackingSong[]>(
     `/api/song-sources/${encodeURIComponent(sourceId)}/lacking`,
   )
-
-/** A library song a source changed, with both versions (the server's last check). */
-export interface ChangedSong {
-  songId: number
-  /** The library song as it is now: title and slides (HTML). */
-  library: { title: string; slides: string[] }
-  /** The source's newer version. */
-  song: { id: string; sourceFilename: string | null; parsed: ParsedOpenSong }
-  /** Changed here since the source gave it: never updated on its own. */
-  edited: boolean
-}
-
-/** The library songs a source changed, waiting for the user's choice. */
-export const getChangedSongs = (sourceId: string) =>
-  call<ChangedSong[]>(
-    `/api/song-sources/${encodeURIComponent(sourceId)}/changed`,
-  )
-
-/** A shared library a church listed in the public catalog. */
-export interface CatalogLibrary {
-  sourceId: string
-  name: string
-  publisher: string
-  songCount: number
-  updatedAt: string
-  /** What to add as a song source. */
-  manifestUrl: string
-}
-
-/** The shared libraries in the public catalog. */
-export const getLibraryCatalog = () =>
-  call<CatalogLibrary[]>('/api/song-sources/catalog')
-
-/** Translate known server responses without changing the API or third-party errors. */
-export function songSourceErrorText(message: string): string {
-  switch (message) {
-    case 'Choose at least one category or song':
-      return i18n.t('songDiscovery:serverErrors.choose')
-    case 'Share not found':
-    case 'Nothing is shared':
-    case 'Publication not found':
-      return i18n.t('songDiscovery:serverErrors.missing')
-    case 'The song sources are being checked':
-      return i18n.t('songDiscovery:serverErrors.checking')
-    case 'No S3 storage is configured':
-      return i18n.t('songDiscovery:serverErrors.storage')
-    case 'The library changed meanwhile':
-      return i18n.t('songDiscovery:serverErrors.changed')
-    case 'The link is not a valid URL':
-    case 'url is required':
-      return i18n.t('songDiscovery:serverErrors.link')
-    case 'The link is not a Church Hub song source':
-      return i18n.t('songDiscovery:serverErrors.invalid')
-    case 'This song source needs a newer Church Hub':
-      return i18n.t('songDiscovery:serverErrors.newer')
-    case 'The link must not contain a user name or password':
-      return i18n.t('songDiscovery:serverErrors.credentials')
-    case 'The link must start with https://':
-      return i18n.t('songDiscovery:serverErrors.https')
-    case 'The song file has no manifest.json':
-      return i18n.t('songDiscovery:serverErrors.archive')
-    case 'cloud_sync_off':
-      return i18n.t('songDiscovery:serverErrors.cloud')
-    default:
-      return message
-  }
-}

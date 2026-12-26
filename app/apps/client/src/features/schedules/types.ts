@@ -1,27 +1,10 @@
-import type { SlideDeck } from '~/features/slides-deck/types'
-import type {
-  ItemConfig,
-  MediaItemType,
-  ScheduleMusicSummary,
-  ScheduleVideoPick,
-} from './media-items/types'
 import type { VerseSegment } from '../bible/utils/parseVerseList'
 import type { SongSlide } from '../songs/types'
 
 /**
  * Schedule item types (same as queue)
  */
-export type ScheduleItemType =
-  | 'song'
-  | 'slide'
-  | 'bible_passage'
-  | 'music'
-  | 'video'
-  | 'verses'
-  /** A deck of our own slides (features/slides-deck), its `itemConfig`. */
-  | 'slides'
-  /** Another presentation, played in its place (`childSchedule`). */
-  | 'schedule'
+export type ScheduleItemType = 'song' | 'slide' | 'bible_passage'
 
 /**
  * Slide template types for standalone slides (same as queue)
@@ -57,88 +40,17 @@ export interface ScheduleVerseteTineriEntry {
   sortOrder: number
 }
 
-/** What happens in OBS that can start or stop a presentation. */
-export type AutomationTriggerEvent =
-  | 'scene_selected'
-  | 'stream_started'
-  | 'stream_stopped'
-  | 'recording_started'
-  | 'recording_stopped'
-
-/** A presentation's start or stop trigger. */
-export interface AutomationTrigger {
-  event: AutomationTriggerEvent
-  /** The scene that fires it (`scene_selected` only); null otherwise. */
-  sceneName: string | null
-}
-
-/**
- * How a presentation runs by itself: the server moves it on, each step after
- * its own time (see `utils/stepSeconds` and the server's
- * service/schedule-automation).
- */
-export interface ScheduleAutomationSettings {
-  /**
-   * Seconds each slide stays up while it runs; null = manual. An item's own
-   * `advanceSeconds` wins over it.
-   */
-  autoplaySeconds: number | null
-  /** A slide with more text stays up longer, so it can be read. */
-  autoplayByText: boolean
-  /** Past the last step, start again from the first. */
-  loop: boolean
-  /** Music player volume (0-100) set when it starts; null = unchanged. */
-  musicVolume: number | null
-  /** Started by itself when Church Hub starts (one presentation at most). */
-  startOnAppStart: boolean
-  /** Started by itself when this happens in OBS; null = never. */
-  startTrigger: AutomationTrigger | null
-  /** Stopped (and taken off the screens) when this happens; null = never. */
-  stopTrigger: AutomationTrigger | null
-}
-
-/** What the presentation runner on the server is doing. */
-export type ScheduleAutomationState =
-  | { running: false }
-  | {
-      running: true
-      scheduleId: number
-      title: string
-      /** Position of the step on screen in the running order. */
-      stepIndex: number
-      stepCount: number
-      /** How long the step on screen stays up. */
-      stepSeconds: number
-      loop: boolean
-      /** When the next step goes up (epoch ms). */
-      nextStepAt: number
-    }
-
 /**
  * Schedule list item
  */
 export interface Schedule {
   id: number
-  /** The church's identity for it, the same on every device (links use it). */
-  uuid: string
   title: string
   description: string | null
-  automation: ScheduleAutomationSettings
-  /** The slide template for all its slides; null = each screen's own. */
-  templateId: number | null
   itemCount: number
   songCount: number
-  /** The presentations its `schedule` items play. */
-  childScheduleIds: number[]
   createdAt: number
   updatedAt: number
-}
-
-/** The presentation a `schedule` item plays, with its items (nested too). */
-export interface ChildSchedule {
-  id: number
-  title: string
-  items: ScheduleItem[]
 }
 
 /**
@@ -172,46 +84,9 @@ export interface ScheduleItem {
   verseteTineriEntries: ScheduleVerseteTineriEntry[]
   // Scene fields (present when itemType === 'slide' && slideType === 'scene')
   obsSceneName: string | null
-  /** Seconds each slide of this item stays up when it runs by itself; null = the presentation's. */
-  advanceSeconds: number | null
-  /** This item's own slide template; null = the presentation's. */
-  templateId: number | null
-  /**
-   * A music, video or verses item's settings, or how many of a Versete
-   * Biblice slide's passages it shows; null for the others. A verses item's
-   * passages of this run are in `verseteTineriEntries`.
-   */
-  itemConfig: ItemConfig | null
-  /**
-   * Every passage of a Versete Biblice slide that shows only some of them at
-   * random (its `itemConfig.count`), for its editor; null otherwise.
-   */
-  allVerseteTineriEntries: ScheduleVerseteTineriEntry[] | null
-  /** A music item's tracks. */
-  music: ScheduleMusicSummary | null
-  /** The video a video item shows this run; null when the gallery has none. */
-  video: ScheduleVideoPick | null
-  /** A MIDI file played when the running presentation reaches this song item. */
-  midi: ScheduleItemMidi | null
-  /** A `schedule` item's presentation id. */
-  childScheduleId: number | null
-  /** A `schedule` item's presentation with its items; null when it is gone or would loop. */
-  childSchedule: ChildSchedule | null
   sortOrder: number
   createdAt: number
   updatedAt: number
-}
-
-/**
- * A song item's MIDI file: played when the running presentation reaches the
- * item, each slide going up at its time in the music.
- */
-export interface ScheduleItemMidi {
-  hash: string
-  fileName: string
-  durationSeconds: number
-  /** The second each slide (choruses expanded) starts at; null = split evenly. */
-  verseTimes: number[] | null
 }
 
 /**
@@ -228,8 +103,6 @@ export interface UpsertScheduleInput {
   id?: number
   title: string
   description?: string | null
-  /** Only the settings given change; the others keep their value. */
-  automation?: Partial<ScheduleAutomationSettings>
 }
 
 /**
@@ -281,12 +154,6 @@ export interface AddToScheduleInput {
   verseteTineriEntries?: VerseteTineriEntryInput[]
   // Scene fields
   obsSceneName?: string
-  /** A music, video or verses item and its settings. */
-  media?: { itemType: MediaItemType; itemConfig: ItemConfig }
-  /** A Slides item: its deck. */
-  slides?: SlideDeck
-  /** Another presentation, played in its place. */
-  childScheduleId?: number
 }
 
 /**

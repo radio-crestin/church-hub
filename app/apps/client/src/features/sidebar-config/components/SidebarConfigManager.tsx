@@ -17,7 +17,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
-import { SectionHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { CustomPageFormModal } from './CustomPageFormModal'
 import { SidebarItemCard } from './SidebarItemCard'
@@ -27,14 +26,12 @@ import {
 } from './SidebarItemSettingsModal'
 import { getDefaultSidebarItemSettings } from '../constants'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
-import { useSidebarItemChanges } from '../hooks/useSidebarItemChanges'
 import { generateCustomPageId } from '../service/sidebarConfig'
 import type {
   CustomPageInput,
   CustomPageMenuItem,
   SidebarMenuItem,
 } from '../types'
-import { isGroupable } from '../utils/sidebarGroups'
 
 /**
  * Main component for managing sidebar configuration in settings
@@ -44,7 +41,6 @@ export function SidebarConfigManager() {
   const { showToast } = useToast()
 
   const { config, isLoading, updateConfig } = useSidebarConfig()
-  const { toggleVisibility, changeGroup, moveNextTo } = useSidebarItemChanges()
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [settingsItem, setSettingsItem] = useState<SidebarMenuItem | null>(null)
@@ -60,10 +56,59 @@ export function SidebarConfigManager() {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
 
-    if (!over || active.id === over.id) return
-    const ids = sortedItems.map((item) => item.id)
-    const isDown = ids.indexOf(String(active.id)) < ids.indexOf(String(over.id))
-    moveNextTo(String(active.id), String(over.id), isDown ? 'after' : 'before')
+    if (!over || !config || active.id === over.id) {
+      return
+    }
+
+    const items = [...config.items]
+    const oldIndex = items.findIndex((item) => item.id === active.id)
+    const newIndex = items.findIndex((item) => item.id === over.id)
+
+    if (oldIndex === -1 || newIndex === -1) {
+      return
+    }
+
+    // Reorder items
+    const [removed] = items.splice(oldIndex, 1)
+    items.splice(newIndex, 0, removed)
+
+    // Update order values
+    const updatedItems = items.map((item, index) => ({
+      ...item,
+      order: index,
+    }))
+
+    updateConfig.mutate(
+      { ...config, items: updatedItems },
+      {
+        onSuccess: () => {
+          showToast(t('sections.sidebar.toast.saved'), 'success')
+        },
+        onError: () => {
+          showToast(t('sections.sidebar.toast.error'), 'error')
+        },
+      },
+    )
+  }
+
+  const handleToggleVisibility = (itemId: string) => {
+    if (!config) return
+
+    const updatedItems = config.items.map((item) =>
+      item.id === itemId ? { ...item, isVisible: !item.isVisible } : item,
+    )
+
+    updateConfig.mutate(
+      { ...config, items: updatedItems },
+      {
+        onSuccess: () => {
+          showToast(t('sections.sidebar.toast.saved'), 'success')
+        },
+        onError: () => {
+          showToast(t('sections.sidebar.toast.error'), 'error')
+        },
+      },
+    )
   }
 
   const handleCreateCustomPage = (input: CustomPageInput) => {
@@ -181,31 +226,33 @@ export function SidebarConfigManager() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2
-          strokeWidth={1.5}
-          className="w-6 h-6 animate-spin text-fg-hint"
-        />
+        <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
       </div>
     )
   }
 
   return (
     <div>
-      <SectionHeader
-        title={t('sections.sidebar.title')}
-        description={t('sections.sidebar.description')}
-        icon={PanelLeft}
-        actions={
-          <button
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 h-8 touch:h-11 px-3 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            <Plus strokeWidth={1.5} size={16} />
-            {t('sections.sidebar.addCustomPage')}
-          </button>
-        }
-      />
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+            <PanelLeft className="w-5 h-5" />
+            {t('sections.sidebar.title')}
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            {t('sections.sidebar.description')}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          <Plus size={16} />
+          {t('sections.sidebar.addCustomPage')}
+        </button>
+      </div>
 
       {/* Items List with Drag and Drop */}
       <DndContext
@@ -222,12 +269,7 @@ export function SidebarConfigManager() {
               <SidebarItemCard
                 key={item.id}
                 item={item}
-                onToggleVisibility={() => toggleVisibility(item.id)}
-                onChangeGroup={
-                  isGroupable(item.id)
-                    ? (group) => changeGroup(item.id, group)
-                    : undefined
-                }
+                onToggleVisibility={() => handleToggleVisibility(item.id)}
                 onOpenSettings={() => setSettingsItem(item)}
                 onDelete={
                   item.type === 'custom'

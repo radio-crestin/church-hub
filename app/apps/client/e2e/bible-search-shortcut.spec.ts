@@ -30,14 +30,15 @@ async function bibleShortcut(request: APIRequestContext): Promise<string> {
   return shortcut as string
 }
 
-const searchBox = (page: Page) => page.getByPlaceholder(/search|caută/i).first()
+const searchBox = (page: Page) =>
+  page.getByPlaceholder(/search|cauta|căuta/i).first()
 
 async function searchAndShow(page: Page, reference: string) {
   const search = searchBox(page)
   await search.fill(reference)
   await page.waitForTimeout(800)
   await search.press('Enter')
-  await expect(page.locator('button.ring-live')).toBeVisible({
+  await expect(page.locator('button.ring-green-500')).toBeVisible({
     timeout: 10000,
   })
 }
@@ -61,47 +62,51 @@ test.describe('Bible search shortcut', () => {
     await page.request.post('/api/presentation/clear-temporary').catch(() => {})
   })
 
-  test('the search shortcut focuses the search, from the verse list and from another page', async ({
+  test('selects the previous reference when the search box already has focus', async ({
     page,
     request,
   }) => {
-    await test.step('selects the previous reference when the search box already has focus', async () => {
-      const shortcut = await bibleShortcut(request)
-      await page.goto('/bible')
-      await searchAndShow(page, 'Ioan 3:16')
-      await expect(searchBox(page)).toBeFocused()
+    const shortcut = await bibleShortcut(request)
+    await page.goto('/bible')
+    await searchAndShow(page, 'Ioan 3:16')
+    await expect(searchBox(page)).toBeFocused()
 
-      await page.keyboard.press(shortcut)
-      await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
+    await page.keyboard.press(shortcut)
+    await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
 
-      await page.keyboard.type('Gen 1:1')
-      await expect(searchBox(page)).toHaveValue('Gen 1:1')
-    })
-    await test.step('moves the focus back to the search box from the verse list', async () => {
-      await page.request.post('/api/presentation/clear-temporary')
-      const shortcut = await bibleShortcut(request)
-      await page.goto('/bible')
-      await searchAndShow(page, 'Ioan 3:16')
+    await page.keyboard.type('Gen 1:1')
+    await expect(searchBox(page)).toHaveValue('Gen 1:1')
+  })
 
-      await page
-        .getByTestId('bible-verses-scroll')
-        .locator('[data-verse="17"]')
-        .last()
-        .click()
-      await expect(searchBox(page)).not.toBeFocused()
+  test('moves the focus back to the search box from the verse list', async ({
+    page,
+    request,
+  }) => {
+    const shortcut = await bibleShortcut(request)
+    await page.goto('/bible')
+    await searchAndShow(page, 'Ioan 3:16')
 
-      await page.keyboard.press(shortcut)
-      await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
-    })
-    await test.step('opens the Bible with its search focused from another page', async () => {
-      await page.request.post('/api/presentation/clear-temporary')
-      const shortcut = await bibleShortcut(request)
-      await page.goto('/settings')
-      await page.waitForLoadState('networkidle')
+    await page
+      .getByTestId('bible-verses-scroll')
+      .locator('[data-verse="17"]')
+      .last()
+      .click()
+    await expect(searchBox(page)).not.toBeFocused()
 
-      await page.keyboard.press(shortcut)
-      await expect(page).toHaveURL(/\/bible/)
-      await expect(searchBox(page)).toBeFocused()
-    })
+    await page.keyboard.press(shortcut)
+    await expectSearchFocusedAndSelected(page, 'Ioan 3:16')
+  })
+
+  test('opens the Bible with its search focused from another page', async ({
+    page,
+    request,
+  }) => {
+    const shortcut = await bibleShortcut(request)
+    await page.goto('/settings')
+    await page.waitForLoadState('networkidle')
+
+    await page.keyboard.press(shortcut)
+    await expect(page).toHaveURL(/\/bible/)
+    await expect(searchBox(page)).toBeFocused()
   })
 })

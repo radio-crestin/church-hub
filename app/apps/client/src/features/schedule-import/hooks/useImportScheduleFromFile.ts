@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import i18n from 'i18next'
+import { open } from '@tauri-apps/plugin-dialog'
+import { readFile } from '@tauri-apps/plugin-fs'
 import { useCallback, useState } from 'react'
 
-import { pickFile } from '~/utils/pickFile'
 import type { ExportedScheduleItem } from '../../schedule-export/types'
 import {
   addItemToSchedule,
@@ -13,20 +13,43 @@ import type { SlideInput } from '../../songs/types'
 import type { ImportScheduleResult } from '../types'
 import { parseChurchProgram } from '../utils/parseChurchProgram'
 
+const LAST_IMPORT_PATH_KEY = 'church-hub-last-schedule-import-path'
+
 export function useImportScheduleFromFile() {
   const [isPending, setIsPending] = useState(false)
   const queryClient = useQueryClient()
 
   const importSchedule =
     useCallback(async (): Promise<ImportScheduleResult> => {
-      const file = await pickFile(['churchprogram'])
-      if (file === null) {
+      const lastPath = localStorage.getItem(LAST_IMPORT_PATH_KEY)
+
+      const filePath = await open({
+        defaultPath: lastPath ?? undefined,
+        filters: [{ name: 'Church Program', extensions: ['churchprogram'] }],
+        multiple: false,
+      })
+
+      if (!filePath) {
         return { success: false, cancelled: true }
       }
 
       setIsPending(true)
       try {
-        const jsonContent = await file.text()
+        // Store directory for next time
+        const pathStr = typeof filePath === 'string' ? filePath : filePath[0]
+        const lastSlashIndex = Math.max(
+          pathStr.lastIndexOf('/'),
+          pathStr.lastIndexOf('\\'),
+        )
+        if (lastSlashIndex > 0) {
+          const dirPath = pathStr.substring(0, lastSlashIndex)
+          localStorage.setItem(LAST_IMPORT_PATH_KEY, dirPath)
+        }
+
+        // Read and parse file
+        const content = await readFile(pathStr)
+        const decoder = new TextDecoder()
+        const jsonContent = decoder.decode(content)
 
         const parseResult = parseChurchProgram(jsonContent)
         if (!parseResult.success || !parseResult.data) {
@@ -44,8 +67,7 @@ export function useImportScheduleFromFile() {
         if (!scheduleResult.success || !scheduleResult.data) {
           return {
             success: false,
-            error:
-              scheduleResult.error ?? i18n.t('schedules:messages.importError'),
+            error: scheduleResult.error ?? 'Failed to create schedule',
           }
         }
 
@@ -129,9 +151,7 @@ async function processScheduleItem(
     })
 
     if (!songResult.success || !songResult.data) {
-      throw new Error(
-        i18n.t('schedules:files.createSong', { title: item.song.title }),
-      )
+      throw new Error(`Failed to create song: ${item.song.title}`)
     }
 
     songId = songResult.data.id

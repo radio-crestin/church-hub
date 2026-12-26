@@ -1,32 +1,30 @@
 {
-  "title": "Live translation",
+  "title": "Live Translation",
   "status": {
     "live": "Live",
     "inactive": "Inactive"
   },
   "dashboard": {
-    "cardTitle": "Live translation",
+    "cardTitle": "Live Translation Streams",
     "cardDescription": "Share this link with listeners. They pick their language in the player.",
-    "configuredLanguages": "Translation languages",
-    "noLanguages": "No languages yet. Add a language in Settings.",
-    "openSettings": "Open settings",
-    "linkChanged": "This update replaced your listener link, so the old one no longer works. Share the new link below.",
-    "dismissLinkChanged": "Dismiss"
+    "configuredLanguages": "Configured languages",
+    "noLanguages": "No target languages configured yet.",
+    "openSettings": "Open settings"
   },
   "settings": {
     "button": "Settings",
     "close": "Close",
-    "engine": "Service",
-    "engineDefault": "Default",
-    "outputModality": "Translation format",
-    "outputModalityDescription": "Choose audio and text or text only. Text only is faster and costs less.",
+    "engine": "Engine",
+    "engineDefault": "default",
+    "outputModality": "Output type",
+    "outputModalityDescription": "Translate to spoken audio + transcript, or to a text transcript only (cheaper, faster).",
     "outputModality_audio_text": "Audio + text",
-    "outputModality_audio_text_description": "Plays the translation aloud and shows the text.",
+    "outputModality_audio_text_description": "Synthesizes a spoken translation and shows the transcript.",
     "outputModality_text_only": "Text only",
-    "outputModality_text_only_description": "Shows the translation as text. It costs less and appears sooner.",
+    "outputModality_text_only_description": "Transcript only — no spoken audio. Lower cost & latency.",
     "apiKey": {
-      "openai": "OpenAI API key",
-      "gemini": "Gemini API key"
+      "openai": "OpenAI API Key",
+      "gemini": "Gemini API Key"
     },
     "apiKeyPlaceholder": {
       "openai": "sk-...",
@@ -34,63 +32,51 @@
     },
     "apiKeyDescription": {
       "openai": "Required for the OpenAI Realtime API (GPT-4o Realtime). Your key is stored securely on the server.",
-      "gemini": "Required to translate with Gemini 2.5 Flash and its built-in audio. Your key is stored securely on the server."
+      "gemini": "Required for Gemini 2.5 Flash native-audio translation. Your key is stored securely on the server."
     },
-    "apiKeyConfigured": "API key saved",
-    "howToGetKey": "Need an API key?",
-    "getApiKey": "Get a key",
-    "sourceLanguage": "Spoken language",
-    "targetLanguage": "Translate into",
-    "targetLanguages": "Languages",
-    "targetLanguagesHint": "Listeners pick a language in the player.",
-    "addTarget": "Add a language",
-    "removeTarget": "Remove language",
+    "apiKeyConfigured": "API key configured and saved.",
+    "howToGetKey": "How to get your API key:",
+    "getApiKey": "Open provider site",
+    "sourceLanguage": "Source language",
+    "targetLanguage": "Target language",
+    "targetLanguages": "Target languages",
+    "targetLanguagesHint": "Listeners pick a language in the player",
+    "addTarget": "Add another language",
+    "removeTarget": "Remove this language",
     "primary": "Primary",
     "makePrimary": "Make primary",
-    "primaryTargetTooltip": "Your speaker plays the translation in the primary language.",
+    "primaryTargetTooltip": "Audio played to your local speaker uses the primary language",
     "swapLanguages": "Swap languages",
     "voice": "Voice",
-    "inputDevice": "Audio input",
-    "outputDevice": "Audio output",
+    "inputDevice": "Input device",
+    "outputDevice": "Output device",
     "defaultDevice": "System default",
-    "outputMode": "Local playback",
+    "outputMode": "Local audio output",
     "outputModeDevice": "Local speaker",
     "outputModeWebrtc": "Off",
     "outputModeBoth": "Speaker + stream",
-    "outputModeDescription": "Choose how to play translated audio on this device. Listeners still get the translation in their chosen language through the shared link.",
+    "outputModeDescription": "Choose how translated audio is played on this device. Listeners always receive their language via the shared link.",
     "streamUrl": "Listener link",
-    "streamUrlDescription": "Share this link with listeners. They pick their language in the player.",
+    "streamUrlDescription": "Share this link with listeners — they pick their language in the player.",
     "copyUrl": "Copy",
-    "copiedUrl": "Copied",
-    "resetSecret": "Replace link",
-    "resetSecretConfirm": "Replace the listener link? The old link will stop working and all listeners will be disconnected.",
+    "copiedUrl": "Copied!",
+    "resetSecret": "Reset link",
+    "resetSecretConfirm": "This will invalidate the current link and disconnect all listeners. Continue?",
     "listenersCount_one": "{{count}} listener",
     "listenersCount_other": "{{count}} listeners",
-    "listenersCount_zero": "No listeners"
+    "listenersCount_zero": "no listeners"
   },
   "controls": {
-    "start": "Start translation",
-    "stop": "Stop translation",
-    "clear": "Clear text"
-  },
-  "problems": {
-    "configureKey": "Edit key",
-    "api_key_missing": "The {{engine}} API key is missing. Add it in Settings to start the translation.",
-    "api_key_missing_admin": "The {{engine}} API key is missing. Ask an administrator to add it.",
-    "api_key_invalid": "The {{engine}} API key isn't valid. Check it in Settings.",
-    "api_key_invalid_admin": "The {{engine}} API key isn't valid. Ask an administrator to check it.",
-    "quota_exceeded": "The {{engine}} account has reached its usage limit. Check your plan and billing with {{engine}}, then try again.",
-    "network": "Couldn't connect to the translation service. Check the internet connection and try again.",
-    "no_target_language": "Choose at least one language to translate into.",
-    "not_allowed": "You don't have permission to start the translation. Ask an administrator.",
-    "unknown": "Translation failed. Try again. If the problem continues, check your translation settings."
+    "start": "Start Translation",
+    "stop": "Stop Translation",
+    "clear": "Clear conversation"
   },
   "levels": {
-    "input": "Original",
-    "output": "Translation"
+    "input": "Input",
+    "output": "Output"
   },
   "transcription": {
-    "waitingForSpeech": "Waiting for speech…",
-    "startSpeaking": "Translation starts when you speak."
+    "waitingForSpeech": "Waiting for speech...",
+    "startSpeaking": "Start speaking to begin translation"
   }
 }

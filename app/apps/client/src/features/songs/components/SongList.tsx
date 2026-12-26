@@ -3,18 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
-import { useLibraryLoading, useSyncUpdatesMap } from '~/features/sync'
+import { useSyncUpdatesMap } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
-import { revealSearchField } from '~/ui/layout/revealSearchField'
-import {
-  type ContextMenuItem,
-  isContextMenuKey,
-  useContextMenu,
-} from '~/ui/menu'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
-import { isTouchScreen } from '~/utils/isTouchScreen'
 import { AlphabetSongScroller } from './AlphabetSongScroller'
 import { SongCard } from './SongCard'
 import { SongCategoryFilter } from './SongCategoryFilter'
@@ -32,7 +25,6 @@ import {
   useSearchKeyboardNavigation,
   useSearchSongs,
   useSongBookmarks,
-  useSongMenuContent,
   useSongsAISearchSettings,
   useSongsInfinite,
   useTags,
@@ -40,24 +32,16 @@ import {
 import type { SongFilters, SongSortBy } from '../service'
 import type { AISearchResult, SongSearchResult } from '../types'
 import { buildAlphabetSections } from '../utils/buildAlphabetSections'
-import {
-  readStoredFlag,
-  readStoredIds,
-  readStoredSortBy,
-  SONG_LIST_STORAGE_KEYS,
-} from '../utils/storedSongListFilters'
 
 const SEARCH_DEBOUNCE_MS = 200
 
-const {
-  categories: CATEGORY_FILTER_STORAGE_KEY,
-  tags: TAG_FILTER_STORAGE_KEY,
-  presentedOnly: PRESENTED_ONLY_STORAGE_KEY,
-  inSchedulesOnly: IN_SCHEDULES_ONLY_STORAGE_KEY,
-  hasKeyLine: HAS_KEY_LINE_STORAGE_KEY,
-  bookmarkedOnly: BOOKMARKED_ONLY_STORAGE_KEY,
-  sortBy: SORT_BY_STORAGE_KEY,
-} = SONG_LIST_STORAGE_KEYS
+const CATEGORY_FILTER_STORAGE_KEY = 'songList.categoryFilter'
+const TAG_FILTER_STORAGE_KEY = 'songList.tagFilter'
+const PRESENTED_ONLY_STORAGE_KEY = 'songList.presentedOnly'
+const IN_SCHEDULES_ONLY_STORAGE_KEY = 'songList.inSchedulesOnly'
+const HAS_KEY_LINE_STORAGE_KEY = 'songList.hasKeyLine'
+const BOOKMARKED_ONLY_STORAGE_KEY = 'songList.bookmarkedOnly'
+const SORT_BY_STORAGE_KEY = 'songList.sortBy'
 
 interface SongListProps {
   onSongClick: (songId: number) => void
@@ -83,8 +67,6 @@ interface SongListProps {
    * other way would close an import cycle.
    */
   onAddSongToSchedule?: (song: { id: number; title: string }) => void
-  /** Rows the page adds to a song's right-click menu (with `showRowActions`). */
-  songMenuItems?: (song: { id: number; title: string }) => ContextMenuItem[]
 }
 
 export function SongList({
@@ -102,16 +84,26 @@ export function SongList({
   onAISearchSaved,
   showRowActions = false,
   onAddSongToSchedule,
-  songMenuItems,
 }: SongListProps) {
   const { t } = useTranslation('songs')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const hasSelectedAllRef = useRef(false)
 
   // Initialize tag filter from local storage (orthogonal to category)
-  const [tagIds, setTagIds] = useState<number[]>(() =>
-    readStoredIds(TAG_FILTER_STORAGE_KEY),
-  )
+  const [tagIds, setTagIds] = useState<number[]>(() => {
+    try {
+      const stored = localStorage.getItem(TAG_FILTER_STORAGE_KEY)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) {
+          return parsed.filter((id): id is number => typeof id === 'number')
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return []
+  })
 
   const handleTagChange = useCallback((newTagIds: Array<number | string>) => {
     const numericIds = newTagIds.filter(
@@ -126,24 +118,79 @@ export function SongList({
   }, [])
 
   // Initialize category filter from local storage or props
-  const [categoryIds, setCategoryIds] = useState<number[]>(() =>
-    propCategoryIds && propCategoryIds.length > 0
-      ? propCategoryIds
-      : readStoredIds(CATEGORY_FILTER_STORAGE_KEY),
-  )
-  const [presentedOnly, setPresentedOnly] = useState(() =>
-    readStoredFlag(PRESENTED_ONLY_STORAGE_KEY),
-  )
-  const [inSchedulesOnly, setInSchedulesOnly] = useState(() =>
-    readStoredFlag(IN_SCHEDULES_ONLY_STORAGE_KEY),
-  )
-  const [hasKeyLine, setHasKeyLine] = useState(() =>
-    readStoredFlag(HAS_KEY_LINE_STORAGE_KEY),
-  )
-  const [bookmarkedOnly, setBookmarkedOnly] = useState(() =>
-    readStoredFlag(BOOKMARKED_ONLY_STORAGE_KEY),
-  )
-  const [sortBy, setSortBy] = useState<SongSortBy | undefined>(readStoredSortBy)
+  const [categoryIds, setCategoryIds] = useState<number[]>(() => {
+    // If props provide category IDs, use them
+    if (propCategoryIds && propCategoryIds.length > 0) {
+      return propCategoryIds
+    }
+    // Otherwise try to load from local storage
+    try {
+      const stored = localStorage.getItem(CATEGORY_FILTER_STORAGE_KEY)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) {
+          return parsed.filter((id): id is number => typeof id === 'number')
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return []
+  })
+
+  // Initialize presented only filter from local storage
+  const [presentedOnly, setPresentedOnly] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(PRESENTED_ONLY_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  // Initialize in schedules only filter from local storage
+  const [inSchedulesOnly, setInSchedulesOnly] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(IN_SCHEDULES_ONLY_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  // Initialize has key line filter from local storage
+  const [hasKeyLine, setHasKeyLine] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(HAS_KEY_LINE_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  // Initialize bookmarked only filter from local storage
+  const [bookmarkedOnly, setBookmarkedOnly] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(BOOKMARKED_ONLY_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  // Initialize sort from local storage
+  const [sortBy, setSortBy] = useState<SongSortBy | undefined>(() => {
+    try {
+      const stored = localStorage.getItem(SORT_BY_STORAGE_KEY)
+      if (
+        stored &&
+        ['lastPlayed', 'mostPlayed', 'title', 'newest', 'oldest'].includes(
+          stored,
+        )
+      ) {
+        return stored as SongSortBy
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return undefined
+  })
 
   // Sync with props when they change
   useEffect(() => {
@@ -281,8 +328,8 @@ export function SongList({
 
   // Alphabet fast-scroll is the natural companion of the A–Z sort: it only
   // engages while browsing the full list in title order (no search / bookmarks
-  // filter). The whole list is loaded at once via useAllSongsAlphabetical so
-  // any letter is reachable; the infinite query's first page shows meanwhile.
+  // filter). When it does, the infinite query is disabled and the whole list is
+  // loaded at once via useAllSongsAlphabetical so any letter is reachable.
   const alphabetEligible =
     sortBy === 'title' && debouncedQuery.length === 0 && !bookmarkedOnly
 
@@ -293,7 +340,7 @@ export function SongList({
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useSongsInfinite(songFilters)
+  } = useSongsInfinite(songFilters, !alphabetEligible)
 
   // Search query for search mode
   const {
@@ -463,10 +510,9 @@ export function SongList({
     setLocalQuery(searchQuery)
   }, [searchQuery])
 
-  // Opening the page focuses the search, where there's a keyboard to type
-  // with: on a touch screen it would pop the on-screen keyboard up.
+  // Auto-focus search input on mount
   useEffect(() => {
-    if (!isTouchScreen()) searchInputRef.current?.focus({ preventScroll: true })
+    searchInputRef.current?.focus()
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut)
@@ -485,23 +531,11 @@ export function SongList({
 
   // Alphabet mode also requires that no AI search is showing its own results.
   const alphabetMode = alphabetEligible && !isAISearchActive
-  const libraryLoading = useLibraryLoading()
-  // More songs still arriving: a church's first sync, or a guest's library.
-  const songsArriving = libraryLoading.church || libraryLoading.songs
-  const arrivingText = libraryLoading.church
-    ? 'libraryLoading.more'
-    : 'libraryLoading.moreSongs'
-  // Not while the library fills in: the list refreshes as it goes.
-  const { data: alphabetData } = useAllSongsAlphabetical(
-    songFilters,
-    alphabetMode && !songsArriving,
-  )
-  // Until the whole list is in (tens of thousands of songs), the first page
-  // shows: the page never waits for the rail.
-  const showsAlphabet = alphabetMode && alphabetData !== undefined
+  const { data: alphabetData, isLoading: alphabetLoading } =
+    useAllSongsAlphabetical(songFilters, alphabetMode)
 
-  const isLoading = showsAlphabet
-    ? false
+  const isLoading = alphabetMode
+    ? alphabetLoading
     : hasSearchQuery
       ? searchLoading || isFetching
       : songsLoading
@@ -518,24 +552,11 @@ export function SongList({
     [bookmarks],
   )
 
-  const isSongBookmarked = useCallback(
-    (songId: number) => bookmarkedSongIds.has(songId),
-    [bookmarkedSongIds],
-  )
-  const songMenu = useContextMenu('song-context-menu')
-  const getSongMenu = useSongMenuContent({
-    onOpen: onSongClick,
-    onOpenInWindow: onSongMiddleClick,
-    isBookmarked: isSongBookmarked,
-    onToggleBookmark: handleToggleBookmark,
-    extraItems: songMenuItems,
-  })
-
   // Group the fully-loaded list into diacritic-aware A–Z sections for the rail.
   // Server order is binary-collated, so we re-sort client-side here (see
   // buildAlphabetSections). Null when not in alphabet mode.
   const alphabetGrouping = useMemo(() => {
-    if (!showsAlphabet) return null
+    if (!alphabetMode) return null
     // Resolve category names via a Map — a per-song `.find()` over the category
     // list is O(songs × categories), which is painful across 25k+ songs.
     const categoryNameById = new Map(
@@ -554,12 +575,12 @@ export function SongList({
       tagNames: song.tagNames,
     }))
     return buildAlphabetSections(mapped)
-  }, [showsAlphabet, alphabetData, categories])
+  }, [alphabetMode, alphabetData, categories])
 
   const { displaySongs, totalCount } = useMemo(() => {
     // Alphabet mode renders the fully-loaded, re-sorted list so the flat index
     // stays aligned with the rail sections and keyboard navigation.
-    if (showsAlphabet) {
+    if (alphabetMode) {
       const sorted = alphabetGrouping?.sortedSongs ?? []
       return { displaySongs: sorted, totalCount: sorted.length }
     }
@@ -666,7 +687,7 @@ export function SongList({
       totalCount: total,
     }
   }, [
-    showsAlphabet,
+    alphabetMode,
     alphabetGrouping,
     hasSearchQuery,
     searchResults,
@@ -753,13 +774,6 @@ export function SongList({
             : t('bookmarks.add')
         }
         addToScheduleLabel={t('actions.addToSchedule')}
-        menuTriggerProps={
-          showRowActions
-            ? songMenu.triggerProps(() =>
-                getSongMenu({ id: song.id, title: song.title }),
-              )
-            : undefined
-        }
       />
     ),
     [
@@ -773,8 +787,6 @@ export function SongList({
       onAddSongToSchedule,
       bookmarkedSongIds,
       handleToggleBookmark,
-      songMenu.triggerProps,
-      getSongMenu,
       t,
     ],
   )
@@ -823,15 +835,6 @@ export function SongList({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // The Menu key on the song the arrows picked opens that song's menu.
-    const selectedSong = displaySongs[selectedIndex]
-    const selectedRow = itemRefs.current.get(selectedIndex)
-    if (isContextMenuKey(e) && showRowActions && selectedSong && selectedRow) {
-      e.preventDefault()
-      songMenu.openFor(selectedRow, getSongMenu(selectedSong))
-      return
-    }
-
     // First handle navigation keys (Arrow Up/Down, Enter when item selected)
     handleNavigationKeyDown(e)
 
@@ -860,17 +863,16 @@ export function SongList({
   const [isCategoryOpen, setIsCategoryOpen] = useState(false)
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-panel p-3 rounded-lg border border-line">
-      <div className="flex-shrink-0 pb-3 space-y-2 border-b border-line">
+    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+      <div className="flex-shrink-0 pb-3 space-y-2 border-b border-gray-200 dark:border-gray-700">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-hint"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
             <input
               ref={searchInputRef}
-              data-testid="songs-search"
               data-slide-navigation=""
               type="text"
               value={localQuery}
@@ -893,7 +895,6 @@ export function SongList({
                 e.target.select()
                 hasSelectedAllRef.current = true
                 setSelectedIndex(-1)
-                revealSearchField(e.target)
               }}
               onBlur={() => {
                 hasSelectedAllRef.current = false
@@ -903,30 +904,30 @@ export function SongList({
               w-full 
               pl-9 
               py-2 
-              text-sm
-              bg-field
-              border-0
-              rounded-[10px]
-              focus:outline-none
-              focus:ring-1
-              focus:ring-inset
-              focus:ring-focus
-              text-fg
-              placeholder:text-fg-hint
-              ${searchSongShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'}
+              text-sm 
+              bg-gray-50 dark:bg-gray-700 
+              border border-gray-200 dark:border-gray-600 
+              rounded-lg 
+              focus:ring-2 f
+              ocus:ring-indigo-500 
+              focus:border-indigo-500 
+              text-gray-900 
+              dark:text-white 
+              placeholder-gray-400
+              ${searchSongShortcut && !localQuery ? 'pr-20' : 'pr-9'}
               `}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (
               <div className="absolute top-1/2 transform -translate-y-1/2 flex items-center gap-1 right-9">
                 {aiSearchMutation.isPending ? (
                   <>
-                    <Sparkles className="w-4 h-4 text-fg-label animate-pulse" />
-                    <span className="text-xs text-fg-hint">
+                    <Sparkles className="w-4 h-4 text-indigo-500 animate-pulse" />
+                    <span className="text-xs text-indigo-500">
                       {t('search.aiProcessing')}
                     </span>
                   </>
                 ) : (
-                  <div className="w-2 h-2 bg-fg-hint rounded-full" />
+                  <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
                 )}
               </div>
             )}
@@ -936,7 +937,7 @@ export function SongList({
                 onClear={handleClearSearch}
               />
             ) : searchSongShortcut ? (
-              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 hidden md:block">
+              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                 <KeyboardShortcutBadge shortcut={searchSongShortcut} />
               </div>
             ) : null}
@@ -946,10 +947,10 @@ export function SongList({
               type="button"
               onClick={handleAISearch}
               disabled={!localQuery.trim() || aiSearchMutation.isPending}
-              className={`px-2 py-1.5 md:px-3 md:py-2 rounded-lg border transition-colors flex items-center gap-1.5 focus:ring-2 focus:ring-focus focus:border-focus ${
+              className={`px-2 py-1.5 md:px-3 md:py-2 rounded-lg border transition-colors flex items-center gap-1.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
                 isAISearchActive
-                  ? 'bg-selected text-fg border-transparent'
-                  : 'bg-panel border-line text-fg-hint'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
               title={t('search.aiSearchTooltip')}
             >
@@ -970,8 +971,8 @@ export function SongList({
               onClick={() => setIsCategoryOpen(!isCategoryOpen)}
               className={`px-2 py-1.5 rounded-lg border transition-colors flex items-center ${
                 categoryIds.length > 0
-                  ? 'bg-selected border-transparent text-fg'
-                  : 'bg-panel border-line text-fg-hint'
+                  ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-300 dark:border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400'
               }`}
               title={t('search.allCategories')}
             >
@@ -989,7 +990,7 @@ export function SongList({
                   onClick={() => setIsCategoryOpen(false)}
                 />
                 <div
-                  className="md:hidden absolute right-0 top-full mt-1 z-20 bg-panel border border-line rounded-[10px] shadow-popover overflow-hidden"
+                  className="md:hidden absolute right-0 top-full mt-1 z-20 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden"
                   style={{ minWidth: 200, maxWidth: 'calc(100vw - 24px)' }}
                 >
                   <div className="p-1 max-h-64 overflow-y-auto">
@@ -1005,15 +1006,17 @@ export function SongList({
                               : [...categoryIds, category.id]
                             handleCategoryChange(next)
                           }}
-                          className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded hover:bg-hover ${
-                            isSelected ? 'bg-selected text-fg' : 'text-fg'
+                          className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                            isSelected
+                              ? 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400'
+                              : 'text-gray-900 dark:text-white'
                           }`}
                         >
                           <div
                             className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${
                               isSelected
-                                ? 'bg-primary border-primary'
-                                : 'border-line'
+                                ? 'bg-indigo-600 border-indigo-600'
+                                : 'border-gray-300 dark:border-gray-500'
                             }`}
                           >
                             {isSelected && <X className="w-3 h-3 text-white" />}
@@ -1047,47 +1050,39 @@ export function SongList({
       {isLoading ? (
         <div className="flex-1 mt-4 grid gap-3 content-start">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 bg-field rounded-lg animate-pulse" />
+            <div
+              key={i}
+              className="h-20 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"
+            />
           ))}
         </div>
-      ) : displaySongs.length === 0 && libraryLoading.church ? (
-        <EmptyState
-          icon={Music}
-          title={t('libraryLoading.title')}
-          hint={t('libraryLoading.hint')}
-          testId="songs-library-loading"
-        />
       ) : displaySongs.length === 0 ? (
-        <EmptyState
-          icon={Music}
-          title={
-            isSearching
-              ? t('search.noResults', { query: localQuery })
-              : t('noSongs')
-          }
-          hint={
-            isSearching
-              ? songsArriving
-                ? t('libraryLoading.searchHint')
-                : undefined
-              : t('noSongsDescription')
-          }
-          action={
-            hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearAllFilters}
-                className="mt-2 py-2 px-4 text-sm text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors inline-flex items-center gap-2"
-              >
-                <X className="w-4 h-4" />
-                {t('search.clearFiltersForMore')}
-              </button>
-            )
-          }
-        />
+        <div className="flex-1 mt-4">
+          <EmptyState
+            icon={Music}
+            title={
+              isSearching
+                ? t('search.noResults', { query: localQuery })
+                : t('noSongs')
+            }
+            hint={isSearching ? undefined : t('noSongsDescription')}
+            action={
+              hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearAllFilters}
+                  className="mt-2 py-2 px-4 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors inline-flex items-center gap-2"
+                >
+                  <X className="w-4 h-4" />
+                  {t('search.clearFiltersForMore')}
+                </button>
+              )
+            }
+          />
+        </div>
       ) : (
         <div className="flex-1 flex flex-col min-h-0 mt-4">
-          <p className="flex-shrink-0 text-sm text-fg-hint truncate mb-3 flex items-center gap-1.5">
+          <p className="flex-shrink-0 text-sm text-gray-500 dark:text-gray-400 truncate mb-3 flex items-center gap-1.5">
             <span>
               {isSearching
                 ? t('search.resultsCount', { count: totalCount })
@@ -1097,21 +1092,13 @@ export function SongList({
                   })}
             </span>
             {!isSearching && (!sortBy || sortBy === 'lastPlayed') && (
-              <span className="inline-flex items-center gap-1 text-xs text-fg-hint">
+              <span className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
                 <Clock className="w-3 h-3" />
                 {t('search.sortLastPlayed')}
               </span>
             )}
-            {songsArriving && (
-              <span
-                className="text-xs text-fg-hint"
-                data-testid="songs-library-loading-more"
-              >
-                · {t(arrivingText)}
-              </span>
-            )}
           </p>
-          {showsAlphabet && alphabetGrouping ? (
+          {alphabetMode && alphabetGrouping ? (
             <AlphabetSongScroller
               songs={displaySongs}
               sections={alphabetGrouping.sections}
@@ -1131,7 +1118,6 @@ export function SongList({
           )}
         </div>
       )}
-      {songMenu.element}
     </div>
   )
 }

@@ -2,7 +2,6 @@ import { AlertTriangle } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useSongSlideMenu } from '~/features/songs/hooks/useSongSlideMenu'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import type { ScheduleItem } from '../types'
@@ -21,9 +20,7 @@ interface ScheduleSongSlideListProps {
 /**
  * The slides of a program's song, chorus-expanded exactly the way the projector
  * expands them, so row N here is step N of the program. Shared by the program
- * page's item list, the Control Room queue and the Programe panel on the
- * song/Bible pages. A click or double-click shows a slide; its right-click menu
- * shows it or opens it in the slide editor.
+ * page's item list and the Programe panel on the song/Bible pages.
  */
 export function ScheduleSongSlideList({
   item,
@@ -33,7 +30,6 @@ export function ScheduleSongSlideList({
   onSlideClick,
 }: ScheduleSongSlideListProps) {
   const { t } = useTranslation('schedules')
-  const slideMenu = useSongSlideMenu()
 
   const expandedSlides = useMemo(
     () => expandSongSlidesWithChoruses(item.slides),
@@ -42,13 +38,14 @@ export function ScheduleSongSlideList({
 
   if (expandedSlides.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-warning-tint border border-warning/40">
+      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
         <AlertTriangle
           size={16}
-          className="text-warning flex-shrink-0"
-          strokeWidth={1.5}
+          className="text-amber-600 dark:text-amber-400 flex-shrink-0"
         />
-        <span className="text-sm text-warning">{t('warnings.noSlides')}</span>
+        <span className="text-sm text-amber-700 dark:text-amber-300">
+          {t('warnings.noSlides')}
+        </span>
       </div>
     )
   }
@@ -66,53 +63,45 @@ export function ScheduleSongSlideList({
 
         return (
           <button
-            {...(item.songId === null
-              ? {}
-              : slideMenu.triggerProps({
-                  songId: item.songId,
-                  slideId: slide.id,
-                  number: index + 1,
-                  onPresent: () => onSlideClick(item, index),
-                }))}
             key={`${slide.id}-${index}`}
             ref={isPresented ? highlightedRef : null}
             type="button"
             data-testid={`schedule-sub-item-${itemStartFlatIndex + index}`}
             onClick={() => onSlideClick(item, index)}
-            onDoubleClick={() =>
-              slideMenu.canPresent && !isPresented && onSlideClick(item, index)
-            }
-            className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               isPresented
-                ? 'bg-live-tint ring-1 ring-inset ring-live'
-                : 'hover:bg-hover'
+                ? 'bg-green-100 dark:bg-green-900/50 ring-2 ring-inset ring-green-500'
+                : 'hover:bg-gray-100 dark:hover:bg-gray-700 bg-gray-50 dark:bg-gray-900/50'
             }`}
           >
             <div className="flex items-start gap-2">
               <span
                 className={`font-semibold text-sm min-w-[24px] ${
-                  isPresented ? 'text-live' : 'text-fg-hint'
+                  isPresented
+                    ? 'text-green-700 dark:text-green-300'
+                    : 'text-gray-500 dark:text-gray-400'
                 }`}
               >
                 {index + 1}
               </span>
               <span
                 className={`text-sm whitespace-pre-line ${
-                  isPresented ? 'text-fg' : 'text-fg-body'
+                  isPresented
+                    ? 'text-green-900 dark:text-green-100'
+                    : 'text-gray-600 dark:text-gray-400'
                 }`}
               >
                 {plainText}
               </span>
             </div>
             {slide.label && (
-              <span className="text-xs text-fg-hint ml-8 mt-1 block">
+              <span className="text-xs text-gray-400 dark:text-gray-500 ml-8 mt-1 block">
                 {slide.label}
               </span>
             )}
           </button>
         )
       })}
-      {slideMenu.element}
     </>
   )
 }

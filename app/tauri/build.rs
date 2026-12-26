@@ -5,11 +5,7 @@
 /// capability does not grant, and the display, song and page windows load the
 /// app from the sidecar's http://127.0.0.1:<port>: their startup's
 /// get_server_config was refused and the projector stayed black (T-138).
-/// A command added to the handler goes here and in that set too, except the
-/// file dialog commands: only the app's own pages may open them (default.json,
-/// and file_dialogs/mod.rs for the windows on the app's server port); and the
-/// notification commands, the main window's alone
-/// (notifications.json).
+/// A command added to the handler goes here and in that set too.
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
     "get_pending_import",
@@ -29,25 +25,9 @@ const APP_COMMANDS: &[&str] = &[
     "prepare_update_install",
     "abort_update_install",
     "take_update_outcome",
-    "screen_capture_sources",
-    "screen_capture_start",
-    "screen_capture_stop",
-    "screen_share_surface_show",
-    "screen_share_surface_hide",
-    "save_file_with_dialog",
-    "save_files_to_folder_with_dialog",
-    "pick_path_with_dialog",
-    "notification_permission",
-    "request_notification_permission",
-    "show_notification",
 ];
 
 fn main() {
-    // ScreenCaptureKit (macOS 12.3+) is linked weakly: on an older macOS the
-    // app still starts, and screen sharing polls screenshots instead.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
-        println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
-    }
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(APP_COMMANDS)),

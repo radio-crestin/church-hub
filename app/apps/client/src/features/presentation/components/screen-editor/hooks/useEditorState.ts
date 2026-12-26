@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type {
   ContentType,
@@ -14,7 +14,6 @@ export type SelectedElement =
   | { type: 'referenceText' }
   | { type: 'songKey' }
   | { type: 'amen' }
-  | { type: 'songTitle' }
   | { type: 'personLabel' }
   | { type: 'clock' }
   | { type: 'nextSlide' }
@@ -40,13 +39,13 @@ const createEmptyPreviewTexts = (): PreviewTextsMap => ({
   versete_tineri: {},
   empty: {},
   screen_share: {},
-  deck_slide: {},
 })
 
 interface EditorState {
-  /** The screen with the template being edited, unsaved changes included. */
   screen: ScreenWithConfigs | null
+  effectiveScreen: ScreenWithConfigs | null
   selectedContentType: ContentType
+  selectedScene: string | null
   selectedElement: SelectedElement
   zoom: number
   isDirty: boolean
@@ -57,6 +56,7 @@ interface EditorActions {
   setScreen: (screen: ScreenWithConfigs) => void
   setScreenExternal: (screen: ScreenWithConfigs) => void
   setSelectedContentType: (contentType: ContentType) => void
+  setSelectedScene: (scene: string | null) => void
   setSelectedElement: (element: SelectedElement) => void
   setZoom: (zoom: number) => void
   updateContentConfig: (
@@ -65,10 +65,6 @@ interface EditorActions {
   ) => void
   updateNextSlideConfig: (config: Partial<NextSlideSectionConfig>) => void
   updateGlobalSettings: (settings: ScreenGlobalSettings) => void
-  /** A change across the whole theme (the Design panel). */
-  updateScreen: (
-    update: (screen: ScreenWithConfigs) => ScreenWithConfigs,
-  ) => void
   updateScreenDimensions: (width: number, height: number) => void
   clearSelection: () => void
   markClean: () => void
@@ -84,42 +80,58 @@ export function useEditorState(): [EditorState, EditorActions] {
   const [screen, setScreenState] = useState<ScreenWithConfigs | null>(null)
   const [selectedContentType, setSelectedContentType] =
     useState<ContentType>('song')
+  const [selectedScene, setSelectedScene] = useState<string | null>(null)
   const [selectedElement, setSelectedElement] = useState<SelectedElement>(null)
   const [zoom, setZoom] = useState(1)
   const [isDirty, setIsDirty] = useState(false)
-  const isDirtyRef = useRef(isDirty)
-  isDirtyRef.current = isDirty
   const [previewTexts, setPreviewTexts] = useState<PreviewTextsMap>(
     createEmptyPreviewTexts,
   )
+
+  // Compute effective screen with scene overrides applied to contentConfigs
+  const effectiveScreen = useMemo(() => {
+    if (!screen || !selectedScene) return screen
+    const overrides = screen.sceneOverrides?.[selectedScene]
+    if (!overrides) return screen
+    const merged = { ...screen.contentConfigs } as Record<string, unknown>
+    for (const [ct, config] of Object.entries(overrides)) {
+      merged[ct] = config
+    }
+    return {
+      ...screen,
+      contentConfigs: merged as unknown as ScreenWithConfigs['contentConfigs'],
+    }
+  }, [screen, selectedScene])
 
   const setScreen = useCallback((newScreen: ScreenWithConfigs) => {
     setScreenState(newScreen)
     setIsDirty(false)
   }, [])
 
-  // A change made outside the editor (a save elsewhere, a screen switch such
-  // as Show chords), keeping isDirty: taken whole while nothing is unsaved;
-  // over unsaved changes only the screen's own settings come in.
+  // Updates screen without resetting isDirty - for external updates while editing
   const setScreenExternal = useCallback((newScreen: ScreenWithConfigs) => {
-    setScreenState((prev) =>
-      prev && isDirtyRef.current
-        ? {
-            ...newScreen,
-            width: prev.width,
-            height: prev.height,
-            globalSettings: prev.globalSettings,
-            contentConfigs: prev.contentConfigs,
-            nextSlideConfig: prev.nextSlideConfig,
-          }
-        : newScreen,
-    )
+    setScreenState(newScreen)
   }, [])
 
   const updateContentConfig = useCallback(
     (contentType: ContentType, config: ContentTypeConfig) => {
       setScreenState((prev) => {
         if (!prev) return prev
+        if (selectedScene) {
+          // Update scene override - store as Record<string, unknown>
+          const existingOverrides = prev.sceneOverrides ?? {}
+          const sceneConfigs = existingOverrides[selectedScene] ?? {}
+          return {
+            ...prev,
+            sceneOverrides: {
+              ...existingOverrides,
+              [selectedScene]: {
+                ...sceneConfigs,
+                [contentType]: config as unknown as Record<string, unknown>,
+              },
+            },
+          }
+        }
         return {
           ...prev,
           contentConfigs: {
@@ -130,13 +142,13 @@ export function useEditorState(): [EditorState, EditorActions] {
       })
       setIsDirty(true)
     },
-    [],
+    [selectedScene],
   )
 
   const updateNextSlideConfig = useCallback(
     (config: Partial<NextSlideSectionConfig>) => {
       setScreenState((prev) => {
-        if (!prev) return prev
+        if (!prev || !prev.nextSlideConfig) return prev
         return {
           ...prev,
           nextSlideConfig: {
@@ -160,14 +172,6 @@ export function useEditorState(): [EditorState, EditorActions] {
     })
     setIsDirty(true)
   }, [])
-
-  const updateScreen = useCallback(
-    (update: (screen: ScreenWithConfigs) => ScreenWithConfigs) => {
-      setScreenState((prev) => (prev ? update(prev) : prev))
-      setIsDirty(true)
-    },
-    [],
-  )
 
   const updateScreenDimensions = useCallback(
     (width: number, height: number) => {
@@ -217,12 +221,12 @@ export function useEditorState(): [EditorState, EditorActions] {
       setScreen,
       setScreenExternal,
       setSelectedContentType,
+      setSelectedScene,
       setSelectedElement,
       setZoom,
       updateContentConfig,
       updateNextSlideConfig,
       updateGlobalSettings,
-      updateScreen,
       updateScreenDimensions,
       clearSelection,
       markClean,
@@ -233,12 +237,12 @@ export function useEditorState(): [EditorState, EditorActions] {
       setScreen,
       setScreenExternal,
       setSelectedContentType,
+      setSelectedScene,
       setSelectedElement,
       setZoom,
       updateContentConfig,
       updateNextSlideConfig,
       updateGlobalSettings,
-      updateScreen,
       updateScreenDimensions,
       clearSelection,
       markClean,
@@ -250,7 +254,9 @@ export function useEditorState(): [EditorState, EditorActions] {
   return [
     {
       screen,
+      effectiveScreen,
       selectedContentType,
+      selectedScene,
       selectedElement,
       zoom,
       isDirty,

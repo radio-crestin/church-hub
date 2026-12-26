@@ -1,9 +1,9 @@
 import {
+  ArrowLeft,
   ChevronDown,
   ChevronUp,
   Loader2,
   LocateFixed,
-  MonitorPlay,
 } from 'lucide-react'
 import {
   useCallback,
@@ -14,25 +14,12 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
-import { useFontScale } from '~/hooks/useFontScale'
-import { FontSizeButtons } from '~/ui/button'
-import {
-  type ContextMenuContent,
-  type ContextMenuItem,
-  isContextMenuKey,
-  useContextMenu,
-} from '~/ui/menu'
-import { getScrollContainer } from '~/ui/scroll/getScrollContainer'
-import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
-import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { MultiTranslationVerse } from './MultiTranslationVerse'
 import { useLocalizedBookNames } from '../hooks'
 import type { ChapterData } from '../hooks/useInfiniteChapters'
 import { useMultiTranslationVerse } from '../hooks/useMultiTranslationVerse'
-import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
-import type { BibleTranslation, BibleVerse } from '../types'
-import { getVisibleScrollArea } from '../utils/getVisibleScrollArea'
+import type { BibleTranslation } from '../types'
 
 interface VersesListProps {
   bookId: number
@@ -43,26 +30,20 @@ interface VersesListProps {
   searchedIndex: number | null
   isLoading: boolean
   selectedTranslations: BibleTranslation[]
-  /** Picks a verse; without it the verses are only read. */
-  onSelectVerse?: (
+  onSelectVerse: (
     index: number,
     chapter?: number,
     bookId?: number,
     bookName?: string,
   ) => void
+  onGoBack: () => void
   onLoadPrevious: () => void
   onLoadNext: () => void
   canLoadPrevious: boolean
   canLoadNext: boolean
   isLoadingPrevious: boolean
   isLoadingNext: boolean
-  /** Rows a verse's right-click menu adds after "Show on screen". */
-  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
-
-// The verses' own size, Tailwind's `text-base`, scaled per device.
-const VERSE_FONT_BASE_REM = 1
-const VERSE_FONT_SCALE_KEY = 'bible-verses-font-scale'
 
 export function VersesList({
   bookId,
@@ -74,23 +55,21 @@ export function VersesList({
   isLoading,
   selectedTranslations,
   onSelectVerse,
+  onGoBack,
   onLoadPrevious,
   onLoadNext,
   canLoadPrevious,
   canLoadNext,
   isLoadingPrevious,
   isLoadingNext,
-  verseMenuItems,
 }: VersesListProps) {
   const { t } = useTranslation('bible')
-  // The verse text, sized by the A↓/A↑ buttons like the song lyrics.
-  const fontScale = useFontScale(VERSE_FONT_SCALE_KEY, VERSE_FONT_BASE_REM)
-  const highlightedRef = useRef<HTMLElement>(null)
+  const highlightedRef = useRef<HTMLButtonElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const topSentinelRef = useRef<HTMLDivElement>(null)
   const bottomSentinelRef = useRef<HTMLDivElement>(null)
   // Ref to the first verse of the current chapter (for scrolling when no verse is selected)
-  const currentChapterFirstVerseRef = useRef<HTMLElement>(null)
+  const currentChapterFirstVerseRef = useRef<HTMLButtonElement>(null)
   // Track if infinite scroll observers should be active (requires user scroll)
   const [isInfiniteScrollReady, setIsInfiniteScrollReady] = useState(false)
   // Track the current chapter key to detect chapter changes
@@ -101,9 +80,6 @@ export function VersesList({
   // While true, the auto-scroll below stands down so it never fights an
   // in-progress gesture. Picking a new target hands control back to it.
   const userTookOverScrollRef = useRef(false)
-  // The list's first placement lands at once (it has not been seen yet, so
-  // there is nothing to animate from); every move after that animates.
-  const hasPlacedListRef = useRef(false)
   // Track previous chapters count for scroll position preservation
   const prevChaptersCountRef = useRef(chapters.length)
   const scrollPreservationRef = useRef<{
@@ -230,68 +206,51 @@ export function VersesList({
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     let cancelled = false
 
-    // The list's own box on a desktop; on a phone the list grows with its
-    // verses and the page scrolls, so the page is what has to move.
-    const scroller = () =>
-      containerRef.current ? getScrollContainer(containerRef.current) : null
-
     const isInView = (el: HTMLElement) => {
-      const container = scroller()
+      const container = containerRef.current
       if (!container) return false
-      const c = getVisibleScrollArea(container)
+      const c = container.getBoundingClientRect()
       const r = el.getBoundingClientRect()
       return r.top >= c.top - 1 && r.bottom <= c.bottom + 1
     }
 
-    const animate = hasPlacedListRef.current
-
-    // Moves by a distance measured from bounding rects (again on every frame
-    // while animating). scrollIntoView() can silently no-op when the verse list
-    // re-mounts mid-chapter-cross, and offsetTop math fails when an
-    // intermediate ancestor (e.g., a chapter wrapper) is positioned and breaks
-    // the offsetParent chain.
-    const scrollBy = (
-      distance: (area: ReturnType<typeof getVisibleScrollArea>) => number,
-    ) => {
-      const container = scroller()
+    // Compute and set scrollTop directly using bounding rects. scrollIntoView()
+    // can silently no-op when the verse list re-mounts mid-chapter-cross, and
+    // offsetTop math fails when an intermediate ancestor (e.g., a chapter
+    // wrapper) is positioned and breaks the offsetParent chain.
+    const scrollElementToCenter = (el: HTMLElement) => {
+      const container = containerRef.current
       if (!container) return
-      const target = () =>
-        container.scrollTop + distance(getVisibleScrollArea(container))
-      if (animate) smoothScrollTo(container, target)
-      else container.scrollTop = target()
-      hasPlacedListRef.current = true
+      const cRect = container.getBoundingClientRect()
+      const eRect = el.getBoundingClientRect()
+      const delta = eRect.top - cRect.top - cRect.height / 2 + eRect.height / 2
+      container.scrollTop += delta
     }
 
-    // The rows are looked up again on every measure: crossing a chapter can
-    // re-mount them mid-scroll, and a detached row measures as all zeros.
-    const scrollHighlightedToCenter = () =>
-      scrollBy((area) => {
-        const el = highlightedRef.current
-        if (!el) return 0
-        const eRect = el.getBoundingClientRect()
-        return eRect.top - area.top - area.height / 2 + eRect.height / 2
-      })
-
-    const chapterGroupOf = (verse: HTMLElement | null) =>
-      verse?.closest<HTMLElement>('[data-chapter-group]') ?? null
-
-    const scrollChapterToStart = () =>
-      scrollBy((area) => {
-        const group = chapterGroupOf(currentChapterFirstVerseRef.current)
-        return group ? group.getBoundingClientRect().top - area.top : 0
-      })
+    const scrollElementToStart = (el: HTMLElement) => {
+      const container = containerRef.current
+      if (!container) return
+      const cRect = container.getBoundingClientRect()
+      const eRect = el.getBoundingClientRect()
+      container.scrollTop += eRect.top - cRect.top
+    }
 
     const scrollToTarget = () => {
       if (cancelled || !containerRef.current) return false
 
       if (scrollTargetIndex !== null && highlightedRef.current) {
-        scrollHighlightedToCenter()
+        scrollElementToCenter(highlightedRef.current)
         return isInView(highlightedRef.current)
       }
-      const verseElement = currentChapterFirstVerseRef.current
-      if (verseElement && chapterGroupOf(verseElement)) {
-        scrollChapterToStart()
-        return isInView(verseElement)
+      if (currentChapterFirstVerseRef.current) {
+        const verseElement = currentChapterFirstVerseRef.current
+        const chapterContainer = verseElement.closest(
+          '[data-chapter-group]',
+        ) as HTMLElement | null
+        if (chapterContainer) {
+          scrollElementToStart(chapterContainer)
+          return isInView(verseElement)
+        }
       }
       return false
     }
@@ -399,7 +358,6 @@ export function VersesList({
       verseBookId: number,
       verseBookName: string,
     ) => {
-      if (!onSelectVerse) return
       if (chapterNum === chapter && verseBookId === bookId) {
         onSelectVerse(verseIndex)
       } else {
@@ -409,96 +367,39 @@ export function VersesList({
     [chapter, bookId, onSelectVerse],
   )
 
-  const verseMenu = useContextMenu('verse-context-menu')
-  // A verse nobody may pick is text, not a button.
-  const Row = onSelectVerse ? 'button' : 'div'
-  const canPresent = useCanPresent()
-
-  const getVerseMenu = useCallback(
-    (
-      verse: BibleVerse,
-      verseIndex: number,
-      chapterData: ChapterData,
-    ): ContextMenuContent => ({
-      label: `${verse.bookName} ${verse.chapter}:${verse.verse}`,
-      items: [
-        ...(canPresent
-          ? [
-              {
-                id: 'present',
-                label: t('contextMenu.present'),
-                icon: <MonitorPlay strokeWidth={1.5} />,
-                shortcut: 'Enter',
-                onSelect: () =>
-                  handleVerseClick(
-                    verseIndex,
-                    chapterData.chapter,
-                    chapterData.bookId,
-                    chapterData.bookName,
-                  ),
-                testId: 'verse-menu-present',
-              },
-            ]
-          : []),
-        ...(verseMenuItems?.(verse) ?? []),
-      ],
-    }),
-    [t, canPresent, handleVerseClick, verseMenuItems],
-  )
-
-  // The Menu key (or Shift+F10) opens the menu of the verse the page has in
-  // focus: verse rows take no keyboard focus, the page's arrows move it.
-  useEffect(() => {
-    if (!currentChapterData) return
-    function handleKeyDown(event: KeyboardEvent) {
-      if (!isContextMenuKey(event) || event.defaultPrevented) return
-      // A dialog open over the page keeps its keys.
-      if (event.target instanceof Element && event.target.closest('dialog'))
-        return
-      const index = presentedIndex ?? searchedIndex
-      const verse = index !== null ? currentVerses[index] : undefined
-      const row = highlightedRef.current
-      if (!verse || index === null || !row || !currentChapterData) return
-      event.preventDefault()
-      verseMenu.openFor(row, getVerseMenu(verse, index, currentChapterData))
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [
-    currentChapterData,
-    currentVerses,
-    presentedIndex,
-    searchedIndex,
-    verseMenu.openFor,
-    getVerseMenu,
-  ])
-
   if (isLoading && chapters.length === 0) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-fg" />
+        <Loader2 className="w-6 h-6 animate-spin text-indigo-600 dark:text-indigo-400" />
       </div>
     )
   }
 
   return (
     <div className="flex flex-col h-full">
-      {/* As over the song's verses: the text size left, the way to the
-          verse on screen right; the way back is in the page's bar. */}
       <div className="flex items-center justify-between mb-3">
-        <FontSizeButtons fontScale={fontScale} testIdPrefix="bible-font" />
+        <button
+          type="button"
+          onClick={onGoBack}
+          className="flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+        >
+          <ArrowLeft size={16} />
+          {t('navigation.back')}
+          <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
+        </button>
         {presentedIndex !== null && (
           <button
             type="button"
             onClick={() => {
-              if (highlightedRef.current) {
-                smoothScrollIntoView(highlightedRef.current, 'center')
-              }
+              highlightedRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+              })
             }}
-            className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            className="p-1.5 rounded-md text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
             title={t('navigation.scrollToVerse')}
           >
-            <LocateFixed size={16} strokeWidth={1.5} />
+            <LocateFixed size={16} />
           </button>
         )}
       </div>
@@ -514,12 +415,12 @@ export function VersesList({
             type="button"
             onClick={onLoadPrevious}
             disabled={isLoadingPrevious}
-            className="w-full flex items-center justify-center gap-2 py-2 mb-2 text-sm text-fg hover:bg-hover rounded-lg transition-colors lg:hidden disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 py-2 mb-2 text-sm text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors lg:hidden disabled:opacity-50"
           >
             {isLoadingPrevious ? (
-              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <ChevronUp size={16} strokeWidth={1.5} />
+              <ChevronUp size={16} />
             )}
             {t('navigation.loadPrevious')}
           </button>
@@ -530,10 +431,7 @@ export function VersesList({
           className="hidden lg:flex h-8 items-center justify-center"
         >
           {isLoadingPrevious && (
-            <Loader2
-              className="w-4 h-4 animate-spin text-fg-hint"
-              strokeWidth={1.5}
-            />
+            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
           )}
         </div>
 
@@ -551,14 +449,13 @@ export function VersesList({
                 data-chapter-group
                 className="pb-4"
               >
-                <div className="sticky top-0 z-10 -mx-1 px-4 py-1.5 bg-panel">
-                  <span className="text-sm font-bold text-fg">{label}</span>
+                <div className="sticky top-0 z-10 -mx-1 px-4 py-1.5 bg-white dark:bg-gray-800">
+                  <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                    {label}
+                  </span>
                 </div>
                 <div className="flex items-center justify-center py-8">
-                  <Loader2
-                    className="w-5 h-5 animate-spin text-fg-hint"
-                    strokeWidth={1.5}
-                  />
+                  <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
                 </div>
               </div>
             )
@@ -571,8 +468,10 @@ export function VersesList({
               className="pb-4"
             >
               {/* Sticky chapter label */}
-              <div className="sticky top-0 z-10 -mx-1 px-4 py-1.5 bg-panel">
-                <span className="text-sm font-bold text-fg">{label}</span>
+              <div className="sticky top-0 z-10 -mx-1 px-4 py-1.5 bg-white dark:bg-gray-800">
+                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                  {label}
+                </span>
               </div>
 
               <div className="space-y-1">
@@ -587,32 +486,32 @@ export function VersesList({
 
                   const getButtonClass = () => {
                     if (isPresented) {
-                      return 'bg-live-tint ring-1 ring-inset ring-live'
+                      return 'bg-green-100 dark:bg-green-900/50 ring-2 ring-inset ring-green-500'
                     }
                     if (isSearched) {
-                      return 'bg-selected'
+                      return 'bg-indigo-100 dark:bg-indigo-900/50 ring-2 ring-inset ring-indigo-500'
                     }
-                    return onSelectVerse ? 'hover:bg-hover' : ''
+                    return 'hover:bg-gray-100 dark:hover:bg-gray-700'
                   }
 
                   const getVerseNumberClass = () => {
                     if (isPresented) {
-                      return 'text-live'
+                      return 'text-green-700 dark:text-green-300'
                     }
                     if (isSearched) {
-                      return 'text-fg'
+                      return 'text-indigo-700 dark:text-indigo-300'
                     }
-                    return 'text-fg-hint'
+                    return 'text-gray-500 dark:text-gray-400'
                   }
 
                   const getTextClass = () => {
                     if (isPresented) {
-                      return 'text-fg'
+                      return 'text-green-900 dark:text-green-100'
                     }
                     if (isSearched) {
-                      return 'text-fg'
+                      return 'text-indigo-900 dark:text-indigo-100'
                     }
-                    return 'text-fg-body'
+                    return 'text-gray-700 dark:text-gray-200'
                   }
 
                   // Track first verse of current chapter for scroll targeting
@@ -629,34 +528,20 @@ export function VersesList({
 
                   return (
                     <div key={verse.id}>
-                      <Row
-                        ref={
-                          getButtonRef() as React.Ref<
-                            HTMLButtonElement & HTMLDivElement
-                          >
-                        }
-                        type={onSelectVerse ? 'button' : undefined}
+                      <button
+                        ref={getButtonRef()}
+                        type="button"
                         data-verse={verse.verse}
-                        data-testid="bible-verse-row"
                         tabIndex={-1}
-                        {...(verseMenuItems
-                          ? verseMenu.triggerProps(() =>
-                              getVerseMenu(verse, verseIndex, chapterData),
-                            )
-                          : {})}
-                        onClick={
-                          onSelectVerse
-                            ? () =>
-                                handleVerseClick(
-                                  verseIndex,
-                                  chapterData.chapter,
-                                  chapterData.bookId,
-                                  chapterData.bookName,
-                                )
-                            : undefined
+                        onClick={() =>
+                          handleVerseClick(
+                            verseIndex,
+                            chapterData.chapter,
+                            chapterData.bookId,
+                            chapterData.bookName,
+                          )
                         }
-                        style={fontScale.textStyle}
-                        className={`block w-full text-left px-3 py-2 rounded-lg outline-none transition-colors [-webkit-touch-callout:none] ${getButtonClass()}`}
+                        className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${getButtonClass()}`}
                       >
                         <span
                           className={`font-semibold mr-2 ${getVerseNumberClass()}`}
@@ -664,7 +549,7 @@ export function VersesList({
                           {verse.verse}
                         </span>
                         <span className={getTextClass()}>{verse.text}</span>
-                      </Row>
+                      </button>
                       {isPresented && otherTranslations.length > 0 && (
                         <MultiTranslationVerse
                           results={multiTranslationResults}
@@ -685,10 +570,7 @@ export function VersesList({
           className="hidden lg:flex h-8 items-center justify-center"
         >
           {isLoadingNext && (
-            <Loader2
-              className="w-4 h-4 animate-spin text-fg-hint"
-              strokeWidth={1.5}
-            />
+            <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
           )}
         </div>
         {/* Mobile: load next button */}
@@ -697,18 +579,17 @@ export function VersesList({
             type="button"
             onClick={onLoadNext}
             disabled={isLoadingNext}
-            className="w-full flex items-center justify-center gap-2 py-2 mt-2 text-sm text-fg hover:bg-hover rounded-lg transition-colors lg:hidden disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 py-2 mt-2 text-sm text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors lg:hidden disabled:opacity-50"
           >
             {isLoadingNext ? (
-              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <ChevronDown size={16} strokeWidth={1.5} />
+              <ChevronDown size={16} />
             )}
             {t('navigation.loadNext')}
           </button>
         )}
       </div>
-      {verseMenu.element}
     </div>
   )
 }

@@ -1,23 +1,15 @@
+import { eq } from 'drizzle-orm'
+import { OAuth2Client } from 'google-auth-library'
 import { google } from 'googleapis'
 
 import { parseGoogleAuthError, type YouTubeAuthError } from './errors'
-import { readYouTubeAuth, updateYouTubeAccessToken } from './youtubeAuthStore'
 import { getDatabase } from '../../../db'
 import { youtubeAuth } from '../../../db/schema'
 import { broadcastYouTubeAuthStatus } from '../../../websocket'
-import { getBackendBaseUrl } from '../../backend'
-
-/**
- * The OAuth2 client of the `google-auth-library` googleapis itself builds on,
- * so `google.youtube({ auth })` accepts it.
- */
-const OAuth2Client = google.auth.OAuth2
-type OAuth2Client = InstanceType<typeof OAuth2Client>
 
 const DEBUG = process.env.DEBUG === 'true'
-// Where the YouTube Data API lives; the e2e suite points it at a stand-in.
-export const YOUTUBE_API_ORIGIN =
-  process.env.YOUTUBE_API_ORIGIN || 'https://www.googleapis.com'
+const YOUTUBE_OAUTH_SERVER =
+  process.env.YOUTUBE_OAUTH_SERVER || 'https://churchub-backend.radiocrestin.ro'
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   if (level === 'debug' && !DEBUG) return
@@ -67,9 +59,6 @@ async function clearInvalidAuth(): Promise<void> {
   log('info', 'Cleared invalid YouTube authentication from database')
 }
 
-/** The backend answers a token refresh well within this. */
-const REFRESH_TIMEOUT_MS = 15_000
-
 interface RefreshTokenResponse {
   success?: boolean
   tokens?: {
@@ -90,14 +79,13 @@ async function refreshTokensViaWorker(
 ): Promise<RefreshTokenResponse> {
   try {
     const response = await fetch(
-      `${getBackendBaseUrl()}/auth/youtube/refresh`,
+      `${YOUTUBE_OAUTH_SERVER}/auth/youtube/refresh`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ refreshToken }),
-        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       },
     )
 
@@ -121,11 +109,14 @@ async function refreshTokensViaWorker(
 }
 
 export async function getAuthenticatedClient(): Promise<OAuth2Client | null> {
-  const auth = await readYouTubeAuth()
+  const db = getDatabase()
+  const authRecords = await db.select().from(youtubeAuth).limit(1)
 
-  if (!auth) {
+  if (authRecords.length === 0) {
     return null
   }
+
+  const auth = authRecords[0]
   const needsRefresh = auth.expiresAt.getTime() < Date.now() + 5 * 60 * 1000
 
   // Try to refresh tokens if needed
@@ -145,11 +136,16 @@ export async function getAuthenticatedClient(): Promise<OAuth2Client | null> {
         const { credentials } = await localClient.refreshAccessToken()
         log('info', 'Token refreshed successfully via local client')
 
-        await updateYouTubeAccessToken(
-          auth.id,
-          credentials.access_token!,
-          new Date(credentials.expiry_date || Date.now() + 3600 * 1000),
-        )
+        await db
+          .update(youtubeAuth)
+          .set({
+            accessToken: credentials.access_token!,
+            expiresAt: new Date(
+              credentials.expiry_date || Date.now() + 3600 * 1000,
+            ),
+            updatedAt: new Date(),
+          })
+          .where(eq(youtubeAuth.id, auth.id))
 
         localClient.setCredentials(credentials)
         return localClient
@@ -180,11 +176,14 @@ export async function getAuthenticatedClient(): Promise<OAuth2Client | null> {
     if (workerResult.success && workerResult.tokens) {
       log('info', 'Token refreshed successfully via OAuth worker')
 
-      await updateYouTubeAccessToken(
-        auth.id,
-        workerResult.tokens.accessToken,
-        new Date(workerResult.tokens.expiresAt),
-      )
+      await db
+        .update(youtubeAuth)
+        .set({
+          accessToken: workerResult.tokens.accessToken,
+          expiresAt: new Date(workerResult.tokens.expiresAt),
+          updatedAt: new Date(),
+        })
+        .where(eq(youtubeAuth.id, auth.id))
 
       // Create a simple OAuth2Client with the new credentials for googleapis
       const client = new OAuth2Client()
@@ -251,11 +250,7 @@ export async function getYouTubeService() {
     return null
   }
 
-  return google.youtube({
-    version: 'v3',
-    auth: client,
-    rootUrl: `${YOUTUBE_API_ORIGIN}/`,
-  })
+  return google.youtube({ version: 'v3', auth: client })
 }
 
 /**
@@ -264,11 +259,14 @@ export async function getYouTubeService() {
  * This can be used for direct API calls without needing OAuth credentials.
  */
 export async function getAccessToken(): Promise<string | null> {
-  const auth = await readYouTubeAuth()
+  const db = getDatabase()
+  const authRecords = await db.select().from(youtubeAuth).limit(1)
 
-  if (!auth) {
+  if (authRecords.length === 0) {
     return null
   }
+
+  const auth = authRecords[0]
 
   // Check if token is expired or expiring soon
   if (auth.expiresAt.getTime() < Date.now() + 5 * 60 * 1000) {
@@ -286,11 +284,16 @@ export async function getAccessToken(): Promise<string | null> {
         const { credentials } = await client.refreshAccessToken()
         log('info', 'Token refreshed successfully via local client')
 
-        await updateYouTubeAccessToken(
-          auth.id,
-          credentials.access_token!,
-          new Date(credentials.expiry_date || Date.now() + 3600 * 1000),
-        )
+        await db
+          .update(youtubeAuth)
+          .set({
+            accessToken: credentials.access_token!,
+            expiresAt: new Date(
+              credentials.expiry_date || Date.now() + 3600 * 1000,
+            ),
+            updatedAt: new Date(),
+          })
+          .where(eq(youtubeAuth.id, auth.id))
 
         return credentials.access_token!
       } catch (error) {
@@ -306,11 +309,14 @@ export async function getAccessToken(): Promise<string | null> {
     if (workerResult.success && workerResult.tokens) {
       log('info', 'Token refreshed successfully via OAuth worker')
 
-      await updateYouTubeAccessToken(
-        auth.id,
-        workerResult.tokens.accessToken,
-        new Date(workerResult.tokens.expiresAt),
-      )
+      await db
+        .update(youtubeAuth)
+        .set({
+          accessToken: workerResult.tokens.accessToken,
+          expiresAt: new Date(workerResult.tokens.expiresAt),
+          updatedAt: new Date(),
+        })
+        .where(eq(youtubeAuth.id, auth.id))
 
       return workerResult.tokens.accessToken
     }
@@ -362,7 +368,7 @@ export async function youtubeApiFetch<T>(
     throw new Error('Not authenticated with YouTube')
   }
 
-  const url = new URL(`${YOUTUBE_API_ORIGIN}/youtube/v3/${endpoint}`)
+  const url = new URL(`https://www.googleapis.com/youtube/v3/${endpoint}`)
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value)
   }

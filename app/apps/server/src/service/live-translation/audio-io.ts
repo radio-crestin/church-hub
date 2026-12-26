@@ -1,5 +1,4 @@
 import { log } from '../../utils/fileLogger'
-import { isCompiledSidecar } from '../../utils/isCompiledSidecar'
 
 const logger = {
   debug: (msg: string, data?: unknown) => log('audio-io', 'debug', msg, data),
@@ -8,40 +7,15 @@ const logger = {
   error: (msg: string, data?: unknown) => log('audio-io', 'error', msg, data),
 }
 
-type Audify = typeof import('audify')
-/**
- * audify exports RtAudioFormat at runtime, but its typings declare it as a
- * module-private const enum: naming it as `import('audify').RtAudioFormat`
- * crashed tsc (T-146). Its type is taken from where the typings use it.
- */
-type RtAudioFormatValue = Parameters<
-  InstanceType<Audify['RtAudio']>['openStream']
->[2]
-/**
- * The stream-flags bitmask; its typings list only the single flags, not the
- * empty mask 0 ("no flags") that rt_audio.cpp reads as a plain number.
- */
-type RtAudioStreamFlagsValue = NonNullable<
-  Parameters<InstanceType<Audify['RtAudio']>['openStream']>[8]
->
-const NO_STREAM_FLAGS = 0 as RtAudioStreamFlagsValue
-type AudifyRuntime = Audify & {
-  RtAudioFormat: Record<'RTAUDIO_SINT16', RtAudioFormatValue>
-}
-
-let RtAudio: Audify['RtAudio'] | null = null
-let RtAudioFormat: AudifyRuntime['RtAudioFormat'] | null = null
+let RtAudio: typeof import('audify').RtAudio | null = null
+let RtAudioFormat: typeof import('audify').RtAudioFormat | null = null
 
 async function loadAudify() {
   if (RtAudio) return
   try {
-    // The app ships no copy of audify's native module, and the compiled
-    // sidecar must not look for one in the folder it was built in: from
-    // source only, found when needed (never bundled by package name).
-    if (isCompiledSidecar()) throw new Error('not bundled with the app')
-    const audify = require(
-      Bun.resolveSync('audify', import.meta.dir),
-    ) as AudifyRuntime
+    // Use require() instead of dynamic import to avoid module cache issues
+    // when the native binary becomes available after initial failure
+    const audify = require('audify') as typeof import('audify')
     RtAudio = audify.RtAudio
     RtAudioFormat = audify.RtAudioFormat
     logger.info('Audio library (audify) loaded successfully')
@@ -55,8 +29,8 @@ async function loadAudify() {
   }
 }
 
-let inputAudio: InstanceType<Audify['RtAudio']> | null = null
-let outputAudio: InstanceType<Audify['RtAudio']> | null = null
+let inputAudio: InstanceType<typeof import('audify').RtAudio> | null = null
+let outputAudio: InstanceType<typeof import('audify').RtAudio> | null = null
 
 /** Hardware capture rate (most devices support 48kHz) */
 const HARDWARE_RATE = 48000
@@ -96,9 +70,14 @@ function resampleInt16(
   return output
 }
 
+/** Microphone audio (48kHz) at the rate the engines take (16kHz). */
+export function toEngineInputRate(pcm48k: Buffer): Buffer {
+  return resampleInt16(pcm48k, HARDWARE_RATE, GEMINI_INPUT_RATE)
+}
+
 /**
  * Start capturing audio from the microphone using RtAudio.
- * Captures at 48kHz and resamples to 16kHz before calling onChunk.
+ * Hands onChunk 48kHz 16-bit mono PCM in 40ms frames (see toEngineInputRate).
  */
 export async function startAudioCapture(
   onChunk: AudioChunkCallback,
@@ -128,12 +107,9 @@ export async function startAudioCapture(
     HARDWARE_RATE,
     1920,
     'translation-input',
-    (pcm) => {
-      const resampled = resampleInt16(pcm, HARDWARE_RATE, GEMINI_INPUT_RATE)
-      onChunk(resampled)
-    },
+    onChunk,
     null,
-    NO_STREAM_FLAGS,
+    0,
     (type, msg) => {
       logger.error('RtAudio input error', { type, msg })
     },
@@ -196,7 +172,7 @@ export async function startAudioPlayback(
     'translation-output',
     null,
     null,
-    NO_STREAM_FLAGS,
+    0,
     (type, msg) => {
       logger.error('RtAudio output error', { type, msg })
     },

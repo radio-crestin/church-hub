@@ -7,23 +7,14 @@ import { ClearSearchButton } from '~/ui/search'
 import { useToast } from '~/ui/toast'
 import { AddSourceLink } from './AddSourceLink'
 import { CandidateEditorPanel } from './CandidateEditorPanel'
-import { ChangedSongList } from './ChangedSongList'
-import { ChangedSongPanel } from './ChangedSongPanel'
 import { DiscoveryHeader } from './DiscoveryHeader'
-import { LibraryCatalog } from './LibraryCatalog'
 import { SongChecklist } from './SongChecklist'
 import { SourceChecklist } from './SourceChecklist'
-import {
-  type ChangedItem,
-  useChangedSelection,
-} from '../hooks/useChangedSelection'
-import { useChangedSongs } from '../hooks/useChangedSongs'
 import { useDiscoverySelection } from '../hooks/useDiscoverySelection'
 import { useImportSelected } from '../hooks/useImportSelected'
 import { useLackingSongs } from '../hooks/useLackingSongs'
 import { useSongSources } from '../hooks/useSongSources'
 import { useSongUpdates } from '../hooks/useSongUpdates'
-import { useSourceErrors } from '../hooks/useSourceErrors'
 import { useOpenedSongFileSources } from '../opened-files/openedSongFiles'
 import { foldForSearch } from '../utils/foldForSearch'
 
@@ -35,10 +26,8 @@ interface SongDiscoveryScreenProps {
 
 /**
  * Song discovery: every source's songs the library lacks, in one list, all
- * picked at first, and (with syncing without approval off) the library songs
- * a source changed, each with its old and new lyrics to update or keep.
- * Untick a source or a song to leave it out, search on the left, review a
- * song on the right, then apply them all with one button.
+ * picked at first. Untick a source or a song to leave it out, search on the
+ * left, review a song on the right, then import them all with one button.
  */
 export function SongDiscoveryScreen({
   focusSourceId,
@@ -60,13 +49,9 @@ export function SongDiscoveryScreen({
     focusSourceId,
   )
   const { importSelected, isImporting } = useImportSelected(sources)
-  const changedEntries = useChangedSongs(sources, state?.finishedAt ?? null)
-  const changed = useChangedSelection(changedEntries, selection.isSourceChecked)
-  const errors = useSourceErrors()
 
   const [query, setQuery] = useState('')
   const [openTempId, setOpenTempId] = useState<string | null>(null)
-  const [openChangedKey, setOpenChangedKey] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const visible = useMemo(() => {
@@ -76,27 +61,14 @@ export function SongDiscoveryScreen({
       foldForSearch(item.draft.title).includes(folded),
     )
   }, [selection.items, query])
-  const visibleChanged = useMemo(() => {
-    const folded = foldForSearch(query.trim())
-    if (!folded) return changed.items
-    return changed.items.filter((item) =>
-      foldForSearch(item.library.title).includes(folded),
-    )
-  }, [changed.items, query])
   const picked = selection.items.filter((item) => item.selected)
-  const pickedChanged = changed.items.filter((item) => item.selected)
   const openItem = selection.items.find((item) => item.tempId === openTempId)
-  const openChanged = changed.items.find((item) => item.key === openChangedKey)
   const sourceNames = useMemo(
     () => new Map(sources.map((s) => [s.id, s.name])),
     [sources],
   )
   const counts = new Map(
-    lacking.loaded.map((s) => [
-      s.id,
-      (selection.countBySource.get(s.id) ?? 0) +
-        (changed.countBySource.get(s.id) ?? 0),
-    ]),
+    lacking.loaded.map((s) => [s.id, selection.countBySource.get(s.id) ?? 0]),
   )
 
   const checkAgain = () =>
@@ -106,40 +78,6 @@ export function SongDiscoveryScreen({
         .filter((s) => s.origin !== 'file' && selection.isSourceChecked(s.id))
         .map((s) => s.id),
     })
-
-  const openSong = (tempId: string) => {
-    setOpenTempId(tempId)
-    setOpenChangedKey(null)
-  }
-  const openChangedSong = (key: string) => {
-    setOpenChangedKey(key)
-    setOpenTempId(null)
-  }
-
-  const resolveChanged = async (
-    items: ChangedItem[],
-    action: 'update' | 'keep',
-  ) => {
-    try {
-      await changed.resolve(items, action)
-      if (items.some((item) => item.key === openChangedKey)) {
-        setOpenChangedKey(null)
-      }
-      showToast(
-        t(action === 'update' ? 'toast.updated' : 'toast.kept', {
-          count: items.length,
-        }),
-        'success',
-      )
-    } catch (error) {
-      showToast(t('toast.updateFailed', { error: String(error) }), 'error')
-    }
-  }
-
-  const handleApply = async () => {
-    if (pickedChanged.length > 0) await resolveChanged(pickedChanged, 'update')
-    if (picked.length > 0) await handleImport()
-  }
 
   const handleImport = async () => {
     try {
@@ -159,7 +97,7 @@ export function SongDiscoveryScreen({
 
   const emptyText = lacking.isLoading
     ? null
-    : selection.items.length === 0 && changed.items.length === 0
+    : selection.items.length === 0
       ? t('allPresent')
       : null
 
@@ -167,11 +105,10 @@ export function SongDiscoveryScreen({
     <Page>
       <DiscoveryHeader
         onBack={onBack}
-        selectedCount={picked.length + pickedChanged.length}
-        totalCount={selection.items.length + changed.items.length}
-        includesUpdates={pickedChanged.length > 0}
-        onImport={() => void handleApply()}
-        isImporting={isImporting || changed.isResolving}
+        selectedCount={picked.length}
+        totalCount={selection.items.length}
+        onImport={handleImport}
+        isImporting={isImporting}
         isChecking={isRunning}
         checkedAt={state?.finishedAt ?? null}
         onCheckAgain={checkAgain}
@@ -180,7 +117,7 @@ export function SongDiscoveryScreen({
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <aside className="flex min-h-0 w-full flex-col gap-3 lg:w-96 lg:shrink-0">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg-hint" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               ref={searchRef}
               type="search"
@@ -188,7 +125,7 @@ export function SongDiscoveryScreen({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('search.placeholder')}
               aria-label={t('search.placeholder')}
-              className="w-full h-9 rounded-[10px] border-0 bg-field pr-9 pl-9 text-sm text-fg placeholder:text-fg-hint focus:ring-1 focus:ring-inset focus:ring-focus focus:outline-none"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pr-9 pl-9 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
             />
             {query && (
               <ClearSearchButton
@@ -204,38 +141,19 @@ export function SongDiscoveryScreen({
             counts={counts}
             isLoading={lacking.isLoading || isRunning}
             failed={lacking.failed}
-            errors={errors}
           />
           <AddSourceLink />
-          <LibraryCatalog sources={sources} />
-          {changed.items.length > 0 && (
-            <ChangedSongList
-              items={visibleChanged}
-              sourceNames={sourceNames}
-              openKey={openChangedKey}
-              onOpen={openChangedSong}
-              onSelect={changed.setSelected}
-            />
-          )}
           <SongChecklist
             items={visible}
             sourceNames={sourceNames}
             openTempId={openTempId}
-            onOpen={openSong}
+            onOpen={setOpenTempId}
             onSelect={selection.setSelected}
           />
         </aside>
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0">
-          {openChanged ? (
-            <ChangedSongPanel
-              item={openChanged}
-              sourceName={sourceNames.get(openChanged.sourceId) ?? ''}
-              onUpdate={() => void resolveChanged([openChanged], 'update')}
-              onKeep={() => void resolveChanged([openChanged], 'keep')}
-              isResolving={changed.isResolving}
-            />
-          ) : openItem ? (
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          {openItem ? (
             <CandidateEditorPanel
               item={openItem}
               onDraftChange={selection.setDraft}
@@ -244,7 +162,6 @@ export function SongDiscoveryScreen({
             <EmptyState
               icon={Sparkles}
               title={emptyText ?? t('selectPrompt')}
-              panel
             />
           )}
         </main>

@@ -17,7 +17,7 @@ interface LivestreamGuideModalProps {
 
 /**
  * Walks a church through the livestream setup: OBS, Church Hub's screen in
- * OBS, the first scene, switching scenes, MIDI, the sound (Mixing) and YouTube. Each
+ * OBS, the first scene, switching scenes, MIDI, the mixer and YouTube. Each
  * step ticks itself once Church Hub can see it done.
  */
 export function LivestreamGuideModal({
@@ -38,41 +38,43 @@ export function LivestreamGuideModal({
     <dialog
       ref={dialogRef}
       aria-labelledby="livestream-guide-title"
-      className="fixed inset-0 m-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-0 shadow-xl backdrop:bg-black/50 max-h-[90vh]"
-      // The OBS setup opens inside the guide: its close and clicks bubble
-      // up the React tree, and must not close the guide too.
+      className="fixed inset-0 m-auto w-full max-w-2xl rounded-lg bg-white p-0 shadow-xl backdrop:bg-black/50 dark:bg-gray-800 max-h-[90vh]"
+      // The OBS and mixer setups open inside the guide: their close and
+      // clicks bubble up the React tree, and must not close the guide too.
       onClose={(e) => e.target === dialogRef.current && onClose()}
       onClick={(e) => e.target === dialogRef.current && onClose()}
     >
       {isOpen && (
         <div className="flex max-h-[90vh] flex-col">
-          <div className="flex items-start justify-between gap-4 border-b border-line p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-4 border-b border-gray-200 p-4 sm:p-6 dark:border-gray-700">
             <div>
               <h2
                 id="livestream-guide-title"
-                className="text-base font-semibold text-fg"
+                className="text-xl font-semibold text-gray-900 dark:text-white"
               >
                 {t('guide.title')}
               </h2>
-              <p className="mt-1 text-sm text-fg-label">{t('guide.intro')}</p>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {t('guide.intro')}
+              </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label={t('guide.close')}
-              className="flex h-8 touch:h-11 touch:w-11 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
             >
-              <X size={16} strokeWidth={1.5} aria-hidden />
+              <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
           <ol className="space-y-6 overflow-y-auto p-4 sm:p-6">
-            <ConnectObsStep number={1} onNavigate={onClose} />
+            <ConnectObsStep number={1} />
             <BrowserSourceStep number={2} onNavigate={onClose} />
             <FirstSceneStep number={3} />
             <SwitchScenesStep number={4} onNavigate={onClose} />
             <MidiStep number={5} onNavigate={onClose} />
-            <MixerStep number={6} onNavigate={onClose} />
-            <YouTubeStep number={7} onNavigate={onClose} />
+            <MixerStep number={6} />
+            <YouTubeStep number={7} />
           </ol>
         </div>
       )}

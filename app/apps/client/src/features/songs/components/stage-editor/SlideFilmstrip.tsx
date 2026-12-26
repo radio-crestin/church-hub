@@ -20,7 +20,7 @@ import type {
   ScreenWithConfigs,
 } from '~/features/presentation'
 import { SlideThumbnail } from './SlideThumbnail'
-import type { LocalSlide } from '../../types'
+import type { LocalSlide } from '../SongSlideList'
 
 interface SlideFilmstripProps {
   screen: ScreenWithConfigs
@@ -41,10 +41,6 @@ interface SlideFilmstripProps {
   onAdd: () => void
   /** Project a slide to the screen by index, without moving the editor. */
   onProject?: (index: number) => void
-  /** What opens a slide's right-click menu, by index. */
-  menuTriggerProps?: (
-    index: number,
-  ) => React.ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 /**
@@ -67,7 +63,6 @@ export function SlideFilmstrip({
   onDelete,
   onAdd,
   onProject,
-  menuTriggerProps,
 }: SlideFilmstripProps) {
   const { t } = useTranslation('songs')
 
@@ -109,7 +104,6 @@ export function SlideFilmstrip({
                 onClone={() => onClone(slide)}
                 onDelete={() => onDelete(slide)}
                 onProject={onProject ? () => onProject(index) : undefined}
-                menuTriggerProps={menuTriggerProps?.(index)}
               />
             ))}
           </div>
@@ -120,7 +114,7 @@ export function SlideFilmstrip({
         type="button"
         data-testid="stage-add-slide"
         onClick={onAdd}
-        className="flex items-center justify-center gap-2 px-3 py-2 border-2 border-dashed border-line rounded-lg text-sm text-fg-label hover:border-line-strong hover:text-fg transition-colors"
+        className="flex items-center justify-center gap-2 px-3 py-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-colors"
       >
         <Plus size={16} />
         {t('actions.addSlide')}

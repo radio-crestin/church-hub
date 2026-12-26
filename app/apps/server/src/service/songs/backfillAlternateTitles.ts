@@ -49,10 +49,7 @@ export function backfillAlternateTitles(
   const changedIds: number[] = []
   let matched = 0
 
-  // IMMEDIATE: the song updates' worker writes too; a deferred
-  // transaction that read first fails at once ("database is locked")
-  // when another connection wrote meanwhile, instead of waiting its turn.
-  db.run('BEGIN IMMEDIATE')
+  db.run('BEGIN TRANSACTION')
   try {
     for (const entry of entries) {
       const filename = entry.sourceFilename?.trim()

@@ -12,45 +12,23 @@ import {
 } from '@dnd-kit/core'
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { GripHorizontal } from 'lucide-react'
-import {
-  Fragment,
-  type RefObject,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useState,
-} from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
   Group,
   Panel,
   useDefaultLayout,
-  useGroupRef,
+  usePanelRef,
 } from 'react-resizable-panels'
 
-import { isWebApp } from '~/config'
-import { isDemoPage } from '~/features/demo/demoPaths'
 import { WorkspaceColumnView } from './WorkspaceColumnView'
 import { WorkspaceEditToolbar } from './WorkspaceEditToolbar'
 import { WorkspaceSeparator } from './WorkspaceSeparator'
-import { WorkspaceTabs } from './WorkspaceTabs'
-import {
-  useCollapsedColumns,
-  type WorkspaceControl,
-} from '../hooks/useCollapsedColumns'
-import {
-  COLUMN_MIN_PERCENT,
-  useLastColumnToggle,
-} from '../hooks/useLastColumnToggle'
-import { usePreviewColumnToggle } from '../hooks/usePreviewColumnToggle'
 import { useWorkspaceEditing } from '../hooks/useWorkspaceEditing'
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
-import { columnMaxWidth } from '../service/columnMaxWidth'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
-import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
 import { sizesStorageKey } from '../service/workspaceStorage'
 import type {
-  WorkspaceColumn,
   WorkspaceDropTarget,
   WorkspaceLayout,
   WorkspacePanel,
@@ -62,43 +40,13 @@ interface WorkspaceProps {
   panels: WorkspacePanel[]
   /** Where panels sit until the operator moves them. */
   defaultLayout: WorkspaceLayout
-  /**
-   * Width each column opens at, e.g. `['30%', '40%', '30%']`, in the order
-   * of the columns shown; or worked out from those columns, for a page whose
-   * panels come and go and can be moved between them.
-   */
-  defaultColumnSizes?: string[] | ((columns: WorkspaceColumn[]) => string[])
-  /**
-   * The panel showing the slide (the page's preview). Its column gets a
-   * hide/show button on the divider before it, like the last column's, and
-   * on the web app it opens hidden, its width shared by the columns beside
-   * it, until the operator shows it (a choice the stored sizes keep).
-   */
-  previewPanelId?: string
+  /** Width each default column opens at, e.g. `['30%', '40%', '30%']`. */
+  defaultColumnSizes?: string[]
   /**
    * `true` on small screens: panels stack in their default order, with no
    * resizing and no dragging. The stored desktop arrangement is left untouched.
    */
   stacked: boolean
-  /**
-   * When stacked, show the panels as tabs under the `pinned` ones instead of
-   * one long column (see WorkspaceTabs).
-   */
-  stackedAsTabs?: boolean
-  /**
-   * The open tab when stacked as tabs, for a page that switches it itself
-   * (a verse picked from Istoric opens the Bible tab). Left out, the tabs
-   * keep their own.
-   */
-  activeTab?: string
-  onActiveTabChange?: (id: string) => void
-  /**
-   * Told which panels sit in a column dragged shut from its divider, so the
-   * page's own show/hide buttons can say they are hidden.
-   */
-  onHiddenPanelsChange?: (panelIds: string[]) => void
-  /** Lets the page bring back a panel whose column is shut (`showPanel`). */
-  controlRef?: RefObject<WorkspaceControl | null>
   className?: string
 }
 
@@ -122,14 +70,8 @@ export function Workspace({
   id,
   panels,
   defaultLayout,
-  defaultColumnSizes: defaultColumnSizesOf,
-  previewPanelId,
+  defaultColumnSizes,
   stacked,
-  stackedAsTabs = false,
-  activeTab,
-  onActiveTabChange,
-  onHiddenPanelsChange,
-  controlRef,
   className = '',
 }: WorkspaceProps) {
   const available = panels.filter((panel) => panel.available !== false)
@@ -166,11 +108,6 @@ export function Workspace({
     }))
     .filter((column) => column.panelIds.length > 0)
 
-  const defaultColumnSizes =
-    typeof defaultColumnSizesOf === 'function'
-      ? defaultColumnSizesOf(columns)
-      : defaultColumnSizesOf
-
   const columnKey = columns.map((column) => column.id).join('|')
   const columnIds = useMemo(
     () => (columnKey === '' ? [] : columnKey.split('|')),
@@ -182,57 +119,20 @@ export function Workspace({
     storage: typeof window === 'undefined' ? undefined : window.localStorage,
   })
 
-  // The last column (the side panels on most pages) and the preview's can be
-  // hidden and brought back from the divider before them, not only by
-  // dragging that divider home. A preview in the first column has no divider
-  // before it, so it gets neither the button nor the hidden start.
-  const lastIndex = columns.length - 1
-  const previewIndex = previewPanelId
-    ? columns.findIndex((column) => column.panelIds.includes(previewPanelId))
-    : -1
-  // The landing's demo keeps its preview: the landing shows a picture of
-  // the page it opens on until it is up (docs/landing-demo.md).
-  const previewStartsHidden = isWebApp && !isDemoPage() && previewIndex > 0
-  const columnDefaultSizes =
-    previewStartsHidden && defaultColumnSizes
-      ? sizesWithColumnHidden(defaultColumnSizes, previewIndex)
-      : defaultColumnSizes
-  const groupRef = useGroupRef()
-  const lastColumn = useLastColumnToggle(defaultColumnSizes?.[lastIndex])
-  const previewColumn = usePreviewColumnToggle(
-    groupRef,
-    previewIndex > 0 && previewIndex < lastIndex
-      ? columns[previewIndex].id
-      : undefined,
-    Number.parseFloat(defaultColumnSizes?.[previewIndex] ?? '40%'),
-  )
-
-  const collapsedColumns = useCollapsedColumns(
-    groupRef,
-    columns,
-    defaultColumnSizes,
-    onHiddenPanelsChange,
-  )
-  useImperativeHandle(
-    controlRef,
-    () => ({ showPanel: collapsedColumns.showPanel }),
-    [collapsedColumns.showPanel],
-  )
+  // The last column (the side panels on most pages) can be hidden and brought
+  // back from the divider before it, not only by dragging that divider home.
+  const lastColumnRef = usePanelRef()
+  const [lastColumnCollapsed, setLastColumnCollapsed] = useState(false)
+  const toggleLastColumn = () => {
+    const panel = lastColumnRef.current
+    if (!panel) return
+    if (panel.isCollapsed()) panel.expand()
+    else panel.collapse()
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   )
-
-  if (stacked && stackedAsTabs) {
-    return (
-      <WorkspaceTabs
-        panels={available}
-        activeTab={activeTab}
-        onActiveTabChange={onActiveTabChange}
-        className={className}
-      />
-    )
-  }
 
   if (stacked) {
     return (
@@ -299,35 +199,25 @@ export function Workspace({
       // sizes are mounted afresh rather than resized from the previous one's.
       key={id}
       id={`${id}-columns`}
-      groupRef={groupRef}
       orientation="horizontal"
       className={
         editing ? 'min-h-0 min-w-0 flex-1' : `min-h-0 min-w-0 ${className}`
       }
       defaultLayout={columnSizes}
-      onLayoutChanged={(sizes, meta) => {
-        onLayoutChanged(sizes, meta)
-        collapsedColumns.report(sizes)
-      }}
+      onLayoutChanged={onLayoutChanged}
     >
       {columns.map((column, index) => {
-        const isLastColumn = index > 0 && index === lastIndex
-        const isPreviewColumn = index > 0 && index === previewIndex
-        const toggle = isLastColumn ? lastColumn : previewColumn
+        const isLastColumn = index > 0 && index === columns.length - 1
         return (
           <Fragment key={column.id}>
             {index > 0 ? (
               <WorkspaceSeparator
                 orientation="horizontal"
                 columnToggle={
-                  isLastColumn || isPreviewColumn
+                  isLastColumn
                     ? {
-                        collapsed: toggle.collapsed,
-                        onToggle: toggle.toggle,
-                        holds: isPreviewColumn ? 'preview' : 'side',
-                        atEnd: isLastColumn,
-                        besideHiddenColumn:
-                          index - 1 === previewIndex && previewColumn.collapsed,
+                        collapsed: lastColumnCollapsed,
+                        onToggle: toggleLastColumn,
                       }
                     : undefined
                 }
@@ -338,12 +228,13 @@ export function Workspace({
               className="min-h-0 min-w-0"
               collapsible
               collapsedSize="0%"
-              minSize={`${COLUMN_MIN_PERCENT}%`}
-              maxSize={columnMaxWidth(column.panelIds, panelsById)}
-              defaultSize={columnDefaultSizes?.[index]}
-              panelRef={isLastColumn ? lastColumn.panelRef : undefined}
+              minSize="10%"
+              defaultSize={defaultColumnSizes?.[index]}
+              panelRef={isLastColumn ? lastColumnRef : undefined}
               onResize={
-                isLastColumn || isPreviewColumn ? toggle.onResize : undefined
+                isLastColumn
+                  ? (size) => setLastColumnCollapsed(size.asPercentage === 0)
+                  : undefined
               }
             >
               <WorkspaceColumnView
@@ -391,12 +282,8 @@ export function Workspace({
           *what* is being moved. */}
       <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
         {draggingPanelId ? (
-          <div className="pointer-events-none inline-flex items-center gap-2 rounded-[10px] border border-line bg-panel px-3 py-2 text-sm font-medium text-fg shadow-popover">
-            <GripHorizontal
-              size={14}
-              strokeWidth={1.75}
-              className="text-fg-label"
-            />
+          <div className="pointer-events-none inline-flex items-center gap-2 rounded-lg border border-indigo-400 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-lg dark:bg-gray-800 dark:text-gray-200">
+            <GripHorizontal size={14} className="text-indigo-500" />
             {panelsById.get(draggingPanelId)?.title}
           </div>
         ) : null}

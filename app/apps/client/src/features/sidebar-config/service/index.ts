@@ -1,7 +1,7 @@
-export { openPageInBrowserWindow } from './pageBrowserWindow'
 export {
   closePageWindow,
   focusPageWindow,
+  getPageWindowState,
   isPageWindowOpen,
   openInBrowserTab,
   openPageInNativeWindow,
@@ -13,6 +13,9 @@ export {
   saveSidebarConfiguration,
 } from './sidebarConfig'
 export {
+  destroyAllCustomPageWebviews,
+  forceCloseAllCustomPageWebviews,
   hideAllCustomPageWebviews,
   hideCurrentWebview,
+  updateCurrentWebviewBounds,
 } from './webviewManager'

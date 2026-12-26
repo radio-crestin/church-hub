@@ -1,45 +1,35 @@
 import { useMemo } from 'react'
 
-import { useCanViewScreens } from './useCanViewScreens'
 import { useScreen } from './useScreen'
 import { useScreens } from './useScreens'
-import type { Screen, ScreenWithConfigs } from '../types'
-import { resolvePreviewScreen } from '../utils/resolvePreviewScreen'
+import type { ScreenWithConfigs } from '../types'
 
 /**
  * Resolve the screen used for operator-side previews (LivePreview, the song
- * stage editor), as chosen in Settings > Screens or from the preview's own
- * picker (see resolvePreviewScreen for the fallback to the main screen).
+ * stage editor). Mirrors the projection the operator cares about:
+ * 1. the screen explicitly flagged as the preview screen, if any
+ * 2. otherwise the first primary screen, by sort order
  *
- * `screen` is the fully-loaded screen (with content configs), undefined while
- * loading; `previewScreen` is its entry in the list, known sooner;
- * `isLoading` while either is still on its way; `canView`: false for a
- * user who may not see the screens (no preview screen ever comes).
- * `enabled: false` asks for no screen at all (a page showing no preview).
+ * Returns the fully-loaded screen (with content configs) or null while loading.
  */
-export function usePreviewScreen({
-  enabled = true,
-}: {
-  enabled?: boolean
-} = {}): {
+export function usePreviewScreen(): {
   screen: ScreenWithConfigs | undefined
-  previewScreen: Screen | null
   isLoading: boolean
-  canView: boolean
 } {
-  const { canView, isLoading: permissionsLoading } = useCanViewScreens()
-  const { data: screens, isLoading: screensLoading } = useScreens({ enabled })
+  const { data: screens } = useScreens()
 
-  const previewScreen = useMemo(() => resolvePreviewScreen(screens), [screens])
+  const previewScreen = useMemo(() => {
+    if (!screens) return null
+    const flagged = screens.find((s) => s.isPreviewScreen)
+    if (flagged) return flagged
+    return (
+      screens
+        .filter((s) => s.type === 'primary')
+        .sort((a, b) => a.sortOrder - b.sortOrder)[0] || null
+    )
+  }, [screens])
 
-  const { data: screen, isLoading: screenLoading } = useScreen(
-    previewScreen?.id ?? undefined,
-  )
+  const { data: screen, isLoading } = useScreen(previewScreen?.id ?? undefined)
 
-  return {
-    screen,
-    previewScreen,
-    isLoading: permissionsLoading || screensLoading || screenLoading,
-    canView,
-  }
+  return { screen, isLoading }
 }

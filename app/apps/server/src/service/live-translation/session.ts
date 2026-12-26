@@ -4,9 +4,9 @@ import {
   startAudioPlayback,
   stopAudioCapture,
   stopAudioPlayback,
+  toEngineInputRate,
 } from './audio-io'
 import { createEngineSession, type EngineSession } from './engines'
-import { translationErrorCode } from './translationErrorCode'
 import type {
   LiveTranslationConfig,
   LiveTranslationState,
@@ -15,6 +15,10 @@ import type {
   TranslationTarget,
 } from './types'
 import { DEFAULT_TRANSLATION_STATE } from './types'
+import {
+  createIsolationFilter,
+  type IsolationFilter,
+} from './voice-isolation/createIsolationFilter'
 import { log } from '../../utils/fileLogger'
 
 const logger = {
@@ -56,6 +60,9 @@ let transcriptionIdCounter = 0
 let currentOutputMode: OutputMode = 'device'
 let primaryTargetId: string | undefined
 let capturing = false
+let isolationFilter: IsolationFilter | null = null
+/** How far the isolated voice may lag the microphone before it's bypassed. */
+const MAX_ISOLATION_LAG_MS = 1000
 
 export function setStateCallback(cb: StateCallback) {
   stateCallback = cb
@@ -219,9 +226,12 @@ export async function startTranslation(
   const useDevice =
     outputModality === 'audio_text' &&
     (currentOutputMode === 'device' || currentOutputMode === 'both')
-  try {
-    if (useDevice) await startAudioPlayback(config.outputDeviceId)
-    for (const target of config.targets) {
+  if (useDevice) {
+    await startAudioPlayback(config.outputDeviceId)
+  }
+
+  for (const target of config.targets) {
+    try {
       const engine = await createEngineSession(
         {
           engine: config.engine,
@@ -248,7 +258,7 @@ export async function startTranslation(
               targetId: target.id,
               error: err,
             })
-            updateState({ error: err, errorCode: translationErrorCode(err) })
+            updateState({ error: err })
           },
           onClose: () => {
             logger.info('Engine closed', { targetId: target.id })
@@ -256,23 +266,39 @@ export async function startTranslation(
         },
       )
       runningTargets.set(target.id, { target, engine, outputLevel: 0 })
+    } catch (err) {
+      logger.error('Failed to start engine', {
+        targetId: target.id,
+        error: String(err),
+      })
+      // Tear down anything started so far
+      for (const rt of runningTargets.values()) await rt.engine.close()
+      runningTargets.clear()
+      if (useDevice) stopAudioPlayback()
+      throw err
     }
+  }
 
-    // Start mic capture only after all engines are ready
-    await startAudioCapture((pcmBuffer) => {
-      handleMicInput(pcmBuffer)
-    }, config.inputDeviceId)
-    capturing = true
+  // The mic goes through voice isolation (if chosen), then to the engines
+  const filter = createIsolationFilter(
+    config.voiceIsolation ?? 'off',
+    (pcm48k) => handleMicInput(toEngineInputRate(pcm48k)),
+    {
+      maxLagMs: MAX_ISOLATION_LAG_MS,
+      onStatus: (voiceIsolation) => updateState({ voiceIsolation }),
+    },
+  )
+  isolationFilter = filter
+
+  // Start mic capture only after all engines are ready
+  try {
+    await startAudioCapture(filter.push, config.inputDeviceId)
   } catch (err) {
-    logger.error('Failed to start translation', { error: String(err) })
-    // Tear down anything started so far, and tell the pages it is not running
-    for (const rt of runningTargets.values()) await rt.engine.close()
-    runningTargets.clear()
-    if (useDevice) stopAudioPlayback()
-    currentState = { ...DEFAULT_TRANSLATION_STATE }
-    stateCallback?.(currentState)
+    filter.stop()
+    isolationFilter = null
     throw err
   }
+  capturing = true
 }
 
 function handleEngineAudio(target: TranslationTarget, pcm: Buffer): void {
@@ -306,6 +332,8 @@ export async function stopTranslation(): Promise<void> {
     stopAudioCapture()
     capturing = false
   }
+  isolationFilter?.stop()
+  isolationFilter = null
   stopAudioPlayback()
 
   for (const rt of runningTargets.values()) {

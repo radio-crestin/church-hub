@@ -3,11 +3,6 @@ import type { ScreenBackgroundConfig } from '~/features/presentation/types'
 export interface ChordMapping {
   wordIndex: number
   chord: string
-  /**
-   * The letter of the word the chord starts on (its offset in the word, as
-   * slideWords splits it); absent or 0: the word's first letter.
-   */
-  charIndex?: number
 }
 
 export interface SongCategory {
@@ -32,8 +27,6 @@ export interface SongTag {
 
 export interface Song {
   id: number
-  /** The church's identity for it, the same on every device (links use it). */
-  uuid: string
   title: string
   categoryId: number | null
   /**
@@ -125,17 +118,6 @@ export interface SongWithSlides extends Song {
   tags: SongTag[]
 }
 
-/** A slide as an editor holds it: `id` is a string until the slide is saved. */
-export interface LocalSlide {
-  id: string | number
-  content: string
-  chords?: ChordMapping[] | null
-  sortOrder: number
-  label?: string | null
-  notes?: string | null
-  styleOverrides?: SlideStyleOverride | null
-}
-
 export interface SlideInput {
   id?: number | string
   content: string
@@ -176,12 +158,9 @@ export interface UpsertSlideInput {
   id?: number
   songId: number
   content: string
-  /** Omitted or null clears them: send the slide's own to keep them. */
-  chords?: ChordMapping[] | null
   sortOrder?: number
   label?: string | null
   notes?: string | null
-  styleOverrides?: SlideStyleOverride | null
 }
 
 export interface UpsertCategoryInput {
@@ -251,25 +230,6 @@ export interface SongGroup {
  * Surfaced as a "Sugestii" section on the song detail page so the operator
  * can accept ("aceeași cântare") or dismiss it.
  */
-/**
- * A different song on the same theme as the opened one (never one of its
- * versions), from `GET /api/songs/:id/same-theme`.
- */
-export interface SongThemeSuggestion {
-  songId: number
-  title: string
-  hymnNumber: string | null
-  author: string | null
-  categoryName: string | null
-  keyLine: string | null
-  /** How close the two songs' words are, 0..1. */
-  score: number
-  /** Named themes both songs are on: keys of `songs:sameTheme.themes`. */
-  themes: string[]
-  /** The distinctive words both hold, as the opened song writes them. */
-  sharedWords: string[]
-}
-
 export interface SongVersionSuggestion {
   songId: number
   title: string

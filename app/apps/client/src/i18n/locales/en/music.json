@@ -1,141 +1,69 @@
 {
   "title": "Music",
-  "library": {
-    "title": "Library",
-    "all": "All music",
-    "recent": "Recently played"
-  },
-  "tracks": {
-    "title": "Tracks",
-    "count_one": "{{count}} track",
-    "count_other": "{{count}} tracks",
-    "search": "Search library…",
-    "recentSearches": "Recent searches",
-    "resultsFor": "Results for “{{query}}”",
-    "columns": {
-      "title": "Title",
-      "artist": "Artist",
-      "plays": "Plays",
-      "lastPlayed": "Last played"
-    },
-    "plays_one": "{{count}} play",
-    "plays_other": "{{count}} plays",
-    "queue": "Add to queue",
-    "more": "More actions",
-    "viewActions": "Actions for this list",
-    "newPlaylistWith": "Create playlist",
-    "removeFromPlaylist": "Remove from playlist",
-    "hint": "Click a track to play it. Use the ⋮ menu to add it to a playlist.",
-    "empty": {
-      "all": "No tracks yet.",
-      "recent": "No tracks played yet.",
-      "playlist": "No tracks in this playlist yet.",
-      "folder": "No tracks in this folder",
-      "search": "No tracks found"
-    },
-    "emptyHint": {
-      "all": "Add a folder with audio files.",
-      "recent": "Tracks you play show up here.",
-      "playlist": "Find a track in the library and add it from its ⋮ menu.",
-      "folder": "Rescan the folder to check for audio files."
-    }
-  },
   "folders": {
     "title": "Folders",
-    "add": "Add folder",
-    "addDescription": "Choose a folder with audio files",
-    "sync": "Rescan folder",
-    "syncing": "Rescanning…",
-    "syncComplete": "Scan complete",
-    "delete": "Remove folder",
-    "deleteConfirm": "Remove this folder from the library? Its tracks will also be removed from playlists.",
-    "empty": "Add a folder with audio files.",
-    "emptyDescription": "Add a folder to browse its audio files.",
-    "tracks": "Tracks: {{count}}",
-    "lastSync": "Last scan: {{date}}",
+    "add": "Add Folder",
+    "addDescription": "Select a folder to scan for audio files",
+    "sync": "Sync",
+    "syncing": "Syncing...",
+    "syncComplete": "Sync complete",
+    "delete": "Remove Folder",
+    "deleteConfirm": "Are you sure you want to remove this folder?",
+    "empty": "No folders added",
+    "emptyDescription": "Add a folder to start browsing your music files",
+    "tracks": "{{count}} tracks",
+    "lastSync": "Last sync: {{date}}",
     "rename": "Rename",
-    "name": "Folder name"
+    "name": "Folder Name"
   },
   "files": {
     "title": "Files",
     "empty": "No files found",
-    "search": "Search files…",
-    "addToQueue": "Add to queue",
-    "addFolderToQueue": "Queue all tracks",
+    "search": "Search files...",
+    "addToQueue": "Add to Queue",
+    "addFolderToQueue": "Add All to Queue",
     "play": "Play"
   },
   "player": {
     "title": "Player",
-    "nowPlaying": "Now playing",
-    "playFailed": "This track can’t be played: its file may have been moved or deleted. Rescan its folder.",
+    "nowPlaying": "Now Playing",
     "queue": "Queue",
+    "queueCount": "{{count}} tracks in queue",
     "queueCount_one": "{{count}} track in queue",
-    "queueCount_other": "{{count}} tracks in queue",
-    "clearQueue": "Clear queue",
-    "previous": "Previous track",
-    "next": "Next track",
+    "clearQueue": "Clear Queue",
+    "shuffle": "Shuffle",
+    "previous": "Previous",
+    "next": "Next",
     "play": "Play",
     "pause": "Pause",
-    "stop": "Stop",
-    "resume": "Resume",
     "volume": "Volume",
-    "position": "Position in track",
     "mute": "Mute",
     "unmute": "Unmute",
     "noTrack": "No track playing",
     "queueEmpty": "Queue is empty",
-    "emptyQueue": "Add tracks from the library.",
+    "emptyQueue": "Queue is empty",
     "removeFromQueue": "Remove from queue",
-    "addSongsToQueue": "Add tracks to the queue, then press “Play”.",
-    "order": "Play order",
-    "loop": "Repeat the queue",
-    "startAtZeroVolume": "Start the music at volume 0",
-    "startAtZeroVolumeHint": "Each time Church Hub starts, instead of the last volume set.",
-    "orders": {
-      "in_order": "In order",
-      "random": "Random",
-      "most_played": "Most played",
-      "least_played": "Least played"
-    }
-  },
-  "bar": {
-    "openMusic": "{{title}}, open in Music"
-  },
-  "controls": {
-    "playTrack": "Play {{title}}",
-    "pauseTrack": "Pause {{title}}",
-    "volume": "Music volume"
+    "addSongsToQueue": "Add songs to the queue to start playing"
   },
   "playlist": {
     "title": "Playlists",
-    "create": "Create playlist",
-    "edit": "Edit playlist",
-    "delete": "Delete playlist",
-    "deleteConfirm": "Delete this playlist? You can’t undo this.",
-    "name": "Playlist name",
+    "create": "Create Playlist",
+    "edit": "Edit Playlist",
+    "delete": "Delete Playlist",
+    "deleteConfirm": "Are you sure you want to delete this playlist?",
+    "name": "Playlist Name",
     "description": "Description",
-    "empty": "Create a playlist to group tracks.",
-    "emptyDescription": "Create a playlist to organize your music.",
-    "addTo": "Add to playlist",
-    "removeFrom": "Remove from playlist",
-    "items": "Tracks: {{count}}",
-    "duration": "Total duration: {{duration}}",
-    "new": "Create playlist",
-    "newMessage": "Group tracks you play together.",
-    "newWithTrack": "“{{title}}” will be the first track."
+    "empty": "No playlists",
+    "emptyDescription": "Create a playlist to organize your music",
+    "addTo": "Add to Playlist",
+    "removeFrom": "Remove from Playlist",
+    "items": "{{count}} items",
+    "duration": "{{duration}} total"
   },
   "syncResult": {
-    "added": "Files added: {{count}}",
-    "removed": "Files removed from the library: {{count}}",
-    "updated": "Files updated: {{count}}",
-    "errors": "Scan errors: {{count}}"
-  },
-  "playlistPicker": {
-    "search": "Search playlists…",
-    "noMatch": "No matching playlists",
-    "close": "Close"
-  },
-  "demo": {
-    "playlist": "Before the service"
+    "added": "{{count}} files added",
+    "removed": "{{count}} files removed",
+    "updated": "{{count}} files updated",
+    "errors": "{{count}} errors"
   }
 }

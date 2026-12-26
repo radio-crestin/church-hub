@@ -1,16 +1,14 @@
 import type { AnimationConfig, ContentTypeConfig } from '../../../types'
-import { FACTORY_TRANSITIONS } from '../../../utils/factoryTransitions'
+import { CALM_TRANSITIONS } from '../../../utils/calmTransitions'
 
-/** The text elements that animate in and out (AnimatedText). */
-export const ANIMATED_ELEMENTS = [
+const ANIMATED_ELEMENTS = [
   'mainText',
   'contentText',
   'referenceText',
   'personLabel',
 ] as const
 
-/** An animation's whole length, its delay included; a cut takes none. */
-export function totalDuration(animation: AnimationConfig): number {
+function totalDuration(animation: AnimationConfig): number {
   if (animation.type === 'none') return 0
   return animation.duration + (animation.delay ?? 0)
 }
@@ -30,7 +28,7 @@ export function calculateMaxExitAnimationDuration(
       | undefined
     if (!element) return []
     return [
-      totalDuration(element.animationOut ?? FACTORY_TRANSITIONS.animationOut),
+      totalDuration(element.animationOut ?? CALM_TRANSITIONS.animationOut),
     ]
   })
   return durations.length > 0 ? Math.max(...durations) : 0

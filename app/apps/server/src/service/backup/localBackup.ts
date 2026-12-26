@@ -4,10 +4,8 @@ import { isAbsolute, join } from 'node:path'
 import { getBackupConfig, upsertBackupConfig } from './backupConfig'
 import { buildBackupFileName, isBackupFile } from './constants'
 import { parseAppVersion } from './parseAppVersion'
-import { saveBackupCopy } from './saveBackupCopy'
 import { createLogger } from '../../utils/logger'
-import { getBackupAudio } from '../mixing/recordings/backup/backupAudioSetting'
-import { backupRecordingAudio } from '../mixing/recordings/backup/backupRecordingAudio'
+import { checkpointAndExport } from '../database/database'
 
 const logger = createLogger('backup')
 
@@ -26,8 +24,6 @@ export interface LocalBackupResult {
   fileName?: string
   path?: string
   error?: string
-  /** The database was backed up, but copying the recordings' audio failed: why. */
-  audioError?: string
 }
 
 /**
@@ -119,10 +115,10 @@ export async function pruneLocalBackups(): Promise<void> {
 /**
  * Writes a backup to the configured local folder.
  *
- * A copy of the database without the chat (saveBackupCopy), the only backup
- * that keeps the saved sign-ins and keys, sealed with this computer's key. It
- * restores through the same path a Drive backup does. Independent of Drive:
- * this works with no Google account connected at all.
+ * Uses the same `checkpointAndExport` the Drive upload does — a WAL checkpoint
+ * followed by a plain file copy — so a local backup is byte-for-byte the same
+ * artefact and restores through the same path. Independent of Drive: this works
+ * with no Google account connected at all.
  */
 export async function runLocalBackup(): Promise<LocalBackupResult> {
   const dir = await getLocalBackupDir()
@@ -137,32 +133,12 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // Creates the folder tree if the operator picked one that doesn't exist
     // yet; a no-op when it does.
     await mkdir(dir, { recursive: true })
-    await saveBackupCopy(destination)
+    await checkpointAndExport(destination)
+
     await upsertBackupConfig({ lastLocalBackupAt: Date.now() })
     await pruneLocalBackups()
-    logger.info(`Local backup written: ${destination}`)
 
-    // The recordings' notes and analyses are in the database; their audio
-    // only when the operator chose it (Mixing › Recordings › Settings). The
-    // database backup stands even when copying the audio fails: that is
-    // logged and reported, and the next backup copies what is missing.
-    if (getBackupAudio()) {
-      try {
-        await backupRecordingAudio(dir)
-      } catch (error) {
-        logger.error(`Recordings audio not backed up: ${String(error)}`)
-        // Only an Error's message goes back to the operator: never the
-        // thrown value itself, which may carry a stack.
-        const message =
-          error instanceof Error ? error.message : 'audio_backup_failed'
-        return {
-          success: true,
-          fileName,
-          path: destination,
-          audioError: message,
-        }
-      }
-    }
+    logger.info(`Local backup written: ${destination}`)
     return { success: true, fileName, path: destination }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error'

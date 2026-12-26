@@ -9,7 +9,6 @@ import type {
 import { getDatabase, getRawDatabase } from '../../db'
 import { songCategories, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 
 const logger = createLogger('song-categories')
 
@@ -224,9 +223,6 @@ export function deleteCategory(id: number): OperationResult {
 
     const db = getDatabase()
 
-    // Bands' songs linked to them keep their title, key and tempo, sound-only.
-    detachLibrarySongs(eq(songs.categoryId, id))
-
     // Delete all songs belonging to this category first
     // (song_slides are deleted automatically via CASCADE on songs table)
     const deletedSongs = db
@@ -262,8 +258,6 @@ export function deleteUncategorizedSongs(): OperationResult & {
     logger.debug('Deleting uncategorized songs')
 
     const db = getDatabase()
-
-    detachLibrarySongs(isNull(songs.categoryId))
 
     // Delete all songs without a category
     const deletedSongs = db
@@ -305,7 +299,8 @@ export function reorderCategories(
       const db = getDatabase()
 
       // Assign priorities in descending order (first = highest)
-      for (const [i, id] of input.categoryIds.entries()) {
+      for (let i = 0; i < input.categoryIds.length; i++) {
+        const id = input.categoryIds[i]
         const priority = input.categoryIds.length - i
 
         db.update(songCategories)

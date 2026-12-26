@@ -1,12 +1,7 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 import {
+  detectSystemTheme,
   getThemePreference,
   resolveTheme,
   saveThemePreference,
@@ -19,34 +14,36 @@ interface ThemeContextType {
   preference: ThemePreference
   setThemePreference: (preference: ThemePreference) => Promise<void>
   isLoading: boolean
-  /** Reads the saved preference again (another user signed in). */
-  reload: () => Promise<void>
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
-/** The theme index.html painted first, shown until the saved one loads. */
-function paintedTheme(): Theme {
-  return document.documentElement.classList.contains('light') ? 'light' : 'dark'
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreference] = useState<ThemePreference>('system')
-  const [theme, setTheme] = useState<Theme>(paintedTheme)
+  const [theme, setTheme] = useState<Theme>('dark')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Loads the saved preference: on mount, and again for each new user
-  // (AppearanceFollowsUser), whose theme may be the church's or their own.
-  const reload = useCallback(async () => {
-    const effectivePreference = (await getThemePreference()) ?? 'system'
-    setPreference(effectivePreference)
-    setTheme(resolveTheme(effectivePreference))
-    setIsLoading(false)
-  }, [])
-
+  // Load theme preference on mount
   useEffect(() => {
-    void reload()
-  }, [reload])
+    async function loadThemePreference() {
+      try {
+        const savedPreference = await getThemePreference()
+        const effectivePreference = savedPreference || 'system'
+        const effectiveTheme = resolveTheme(effectivePreference)
+
+        setPreference(effectivePreference)
+        setTheme(effectiveTheme)
+      } catch (_error) {
+        // Fallback to system theme
+        const systemTheme = detectSystemTheme()
+        setTheme(systemTheme)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadThemePreference()
+  }, [])
 
   // Apply theme to DOM
   useEffect(() => {
@@ -58,17 +55,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     body.classList.remove('light', 'dark')
     body.classList.add(theme)
-  }, [theme])
 
-  // index.html paints the next visit's first frame with it: the device's
-  // own light or dark while the preference is 'system'.
-  useEffect(() => {
-    if (isLoading) return
-    localStorage.setItem(
-      'church-hub-theme',
-      preference === 'system' ? 'system' : theme,
-    )
-  }, [isLoading, preference, theme])
+    // Also update localStorage for offline support
+    localStorage.setItem('church-hub-theme', theme)
+  }, [theme])
 
   // Listen for system theme changes when preference is 'system'
   useEffect(() => {
@@ -86,14 +76,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [preference])
 
   const setThemePreference = async (newPreference: ThemePreference) => {
-    if (!(await saveThemePreference(newPreference))) return
-    setPreference(newPreference)
-    setTheme(resolveTheme(newPreference))
+    try {
+      // Resolve the actual theme
+      const effectiveTheme = resolveTheme(newPreference)
+
+      // Save to database
+      const success = await saveThemePreference(newPreference)
+
+      if (success) {
+        // Update state
+        setPreference(newPreference)
+        setTheme(effectiveTheme)
+      } else {
+      }
+    } catch (_error) {}
   }
 
   return (
     <ThemeContext.Provider
-      value={{ theme, preference, setThemePreference, isLoading, reload }}
+      value={{ theme, preference, setThemePreference, isLoading }}
     >
       {children}
     </ThemeContext.Provider>

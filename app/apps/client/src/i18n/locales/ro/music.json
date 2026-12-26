@@ -1,144 +1,69 @@
 {
   "title": "Muzică",
-  "library": {
-    "title": "Bibliotecă",
-    "all": "Toată muzica",
-    "recent": "Redate recent"
-  },
-  "tracks": {
-    "title": "Piese",
-    "count_one": "{{count}} piesă",
-    "count_few": "{{count}} piese",
-    "count_other": "{{count}} de piese",
-    "search": "Caută în bibliotecă…",
-    "recentSearches": "Căutări recente",
-    "resultsFor": "Rezultate pentru „{{query}}”",
-    "columns": {
-      "title": "Titlu",
-      "artist": "Artist",
-      "plays": "Redări",
-      "lastPlayed": "Ultima redare"
-    },
-    "plays_one": "{{count}} redare",
-    "plays_few": "{{count}} redări",
-    "plays_other": "{{count}} de redări",
-    "queue": "Adaugă în listă",
-    "more": "Mai multe acțiuni",
-    "viewActions": "Acțiuni pentru listă",
-    "newPlaylistWith": "Creează playlist",
-    "removeFromPlaylist": "Scoate din playlist",
-    "hint": "Apasă pe o piesă ca s-o redai. Din meniul ⋮ o poți adăuga într-un playlist.",
-    "empty": {
-      "all": "Nu ai încă piese în bibliotecă.",
-      "recent": "Nu ai redat încă nicio piesă.",
-      "playlist": "Nu ai încă piese în acest playlist.",
-      "folder": "Nicio piesă în folder",
-      "search": "Nicio piesă găsită"
-    },
-    "emptyHint": {
-      "all": "Adaugă un folder cu fișiere audio.",
-      "recent": "Piesele redate apar aici.",
-      "playlist": "Caută o piesă în bibliotecă și adaug-o din meniul ⋮ al piesei.",
-      "folder": "Scanează din nou folderul ca să cauți fișiere audio."
-    }
-  },
   "folders": {
     "title": "Foldere",
-    "add": "Adaugă folder",
-    "addDescription": "Alege un folder cu fișiere audio",
-    "sync": "Scanează din nou folderul",
-    "syncing": "Se scanează din nou…",
-    "syncComplete": "Scanare încheiată",
-    "delete": "Scoate folderul",
-    "deleteConfirm": "Scoți folderul din bibliotecă? Piesele din el vor fi scoase și din playlisturi.",
-    "empty": "Adaugă un folder cu fișiere audio.",
-    "emptyDescription": "Adaugă un folder ca să-i vezi fișierele audio.",
-    "tracks": "Piese: {{count}}",
-    "lastSync": "Ultima scanare: {{date}}",
+    "add": "Adaugă Folder",
+    "addDescription": "Selectează un folder pentru a scana fișierele audio",
+    "sync": "Sincronizează",
+    "syncing": "Se sincronizează...",
+    "syncComplete": "Sincronizare completă",
+    "delete": "Șterge Folder",
+    "deleteConfirm": "Ești sigur că vrei să ștergi acest folder?",
+    "empty": "Niciun folder adăugat",
+    "emptyDescription": "Adaugă un folder pentru a începe să navighezi prin fișierele muzicale",
+    "tracks": "{{count}} piese",
+    "lastSync": "Ultima sincronizare: {{date}}",
     "rename": "Redenumește",
-    "name": "Numele folderului"
+    "name": "Nume Folder"
   },
   "files": {
     "title": "Fișiere",
-    "empty": "Nu s-a găsit niciun fișier",
-    "search": "Caută fișiere…",
-    "addToQueue": "Adaugă în lista de redare",
-    "addFolderToQueue": "Adaugă toate piesele în lista de redare",
+    "empty": "Niciun fișier găsit",
+    "search": "Caută fișiere...",
+    "addToQueue": "Adaugă în Coadă",
+    "addFolderToQueue": "Adaugă Tot în Coadă",
     "play": "Redă"
   },
   "player": {
-    "title": "Redare",
+    "title": "Player",
     "nowPlaying": "Acum se redă",
-    "playFailed": "Piesa nu poate fi redată: fișierul ei poate a fost mutat sau șters. Scanează din nou folderul ei.",
-    "queue": "Listă de redare",
-    "queueCount_one": "{{count}} piesă în lista de redare",
-    "queueCount_few": "{{count}} piese în lista de redare",
-    "queueCount_other": "{{count}} de piese în lista de redare",
-    "clearQueue": "Golește lista de redare",
-    "previous": "Piesa anterioară",
-    "next": "Piesa următoare",
+    "queue": "Coadă",
+    "queueCount": "{{count}} piese în coadă",
+    "queueCount_one": "{{count}} piesă în coadă",
+    "clearQueue": "Golește Coada",
+    "shuffle": "Amestecă",
+    "previous": "Anterior",
+    "next": "Următor",
     "play": "Redă",
-    "pause": "Pune pe pauză",
-    "stop": "Oprește",
-    "resume": "Continuă",
+    "pause": "Pauză",
     "volume": "Volum",
-    "position": "Poziția în piesă",
-    "mute": "Oprește sunetul",
-    "unmute": "Reactivează sunetul",
-    "noTrack": "Nu se redă nicio piesă",
-    "queueEmpty": "Lista de redare e goală",
-    "emptyQueue": "Adaugă piese din bibliotecă.",
-    "removeFromQueue": "Scoate din lista de redare",
-    "addSongsToQueue": "Adaugă piese în lista de redare, apoi apasă „Redă”.",
-    "order": "Ordinea de redare",
-    "loop": "Repetă lista de redare",
-    "startAtZeroVolume": "Pornește muzica cu volumul la 0",
-    "startAtZeroVolumeHint": "La fiecare pornire, în locul ultimului volum folosit.",
-    "orders": {
-      "in_order": "În ordine",
-      "random": "Aleator",
-      "most_played": "Cele mai des redate",
-      "least_played": "Cele mai rar redate"
-    }
-  },
-  "bar": {
-    "openMusic": "{{title}}, deschide în Muzică"
-  },
-  "controls": {
-    "playTrack": "Redă „{{title}}”",
-    "pauseTrack": "Pune pe pauză „{{title}}”",
-    "volume": "Volumul muzicii"
+    "mute": "Dezactivează sunet",
+    "unmute": "Activează sunet",
+    "noTrack": "Nicio piesă în redare",
+    "queueEmpty": "Coada este goală",
+    "emptyQueue": "Coada este goală",
+    "removeFromQueue": "Șterge din coadă",
+    "addSongsToQueue": "Adaugă piese în coadă pentru a începe redarea"
   },
   "playlist": {
     "title": "Playlisturi",
-    "create": "Creează playlist",
-    "edit": "Editează playlistul",
-    "delete": "Șterge playlistul",
-    "deleteConfirm": "Ștergi acest playlist? Ștergerea nu poate fi anulată.",
-    "name": "Numele playlistului",
+    "create": "Creează Playlist",
+    "edit": "Editează Playlist",
+    "delete": "Șterge Playlist",
+    "deleteConfirm": "Ești sigur că vrei să ștergi acest playlist?",
+    "name": "Nume Playlist",
     "description": "Descriere",
-    "empty": "Creează un playlist ca să grupezi piese.",
-    "emptyDescription": "Creează un playlist ca să-ți organizezi muzica.",
-    "addTo": "Adaugă în playlist",
-    "removeFrom": "Scoate din playlist",
-    "items": "Piese: {{count}}",
-    "duration": "Durată totală: {{duration}}",
-    "new": "Creează playlist",
-    "newMessage": "Grupează piesele pe care le redai împreună.",
-    "newWithTrack": "„{{title}}” va fi prima piesă."
+    "empty": "Niciun playlist",
+    "emptyDescription": "Creează un playlist pentru a-ți organiza muzica",
+    "addTo": "Adaugă la Playlist",
+    "removeFrom": "Șterge din Playlist",
+    "items": "{{count}} elemente",
+    "duration": "{{duration}} total"
   },
   "syncResult": {
-    "added": "Fișiere adăugate: {{count}}",
-    "removed": "Fișiere scoase din bibliotecă: {{count}}",
-    "updated": "Fișiere actualizate: {{count}}",
-    "errors": "Erori la scanare: {{count}}"
-  },
-  "playlistPicker": {
-    "search": "Caută playlisturi…",
-    "noMatch": "Niciun playlist găsit",
-    "close": "Închide"
-  },
-  "demo": {
-    "playlist": "Înainte de slujbă"
+    "added": "{{count}} fișiere adăugate",
+    "removed": "{{count}} fișiere șterse",
+    "updated": "{{count}} fișiere actualizate",
+    "errors": "{{count}} erori"
   }
 }

@@ -89,7 +89,7 @@ export function AppUpdateNotification({
     <NotificationShell
       testId="notification-app-update"
       icon={isReady ? CheckCircle2 : Download}
-      tone="neutral"
+      tone="emerald"
       title={
         isReady
           ? t('version.readyToInstall', { version })

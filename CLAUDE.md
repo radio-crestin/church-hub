@@ -7,58 +7,29 @@ The project's rules for any agent working here: the principles, then the facts o
 - Before changing code, trace who uses it, so you know what the change touches. Ground decisions in the code and in the library's current docs.
 - Don't deprecate: remove what is no longer used and refactor its callers, so the code stays clean.
 - Feature-based architecture under `src/`: each feature (or sub-feature) has its own directory with its service, components, utils. Database access lives in the feature's service folder, as upsert and delete operations only.
-- Components work on mobile. Debug logs go through the loggers: server `app/apps/server/src/utils/logger.ts` (levels debug, verbose, trace, info, warning, error; `DEBUG=true`, `VERBOSE=true`), client `app/apps/client/src/utils/logger.ts` (`VITE_DEBUG`).
+- Components work on mobile. Debug logs are controlled by env variables, with levels (debug, verbose, trace, info, warning, error).
 - Every API is in the OpenAPI spec and the Scalar docs (http://localhost:3001/api/docs).
 - Every user-facing string goes in the i18n files (`app/apps/client/src/i18n/locales/`, right namespace), in English and Romanian.
 - Delegate code exploration, debugging and web browsing to subagents (ultrathink for debugging and deep-context work); they return summaries with `file:line` paths, and the main context keeps only the critical insights.
 - A request the user makes mid-task goes on the todo list, so no detail is lost.
 - When the user pastes `/abc/sample.py:XX:YY`, XX is the line and YY the number of lines to select.
 
-## Design
-Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like tool UI. Read it before you build or change any UI.
-- **Colour from the tokens only:**
-  - Use `bg-app`, `bg-panel`, `bg-field`, `bg-selected`, `border-line`, `text-fg`, `text-fg-hint`, `ring-live`, `text-key`, `text-bookmark`, `text-warning`, `text-danger` and `bg-primary`.
-  - The tokens are defined in `app/apps/client/src/styles/tokens.css`, shared by the app and the landing page.
-  - New code uses no raw hex and no palette classes (`bg-gray-800`, `text-indigo-600`). The old palette classes still work, retuned to the design, but are converted to tokens whenever a file is touched.
-- **Colour roles:**
-  - Blue is the primary action and focus.
-  - Red is what is on the projector; it uses `ring-live` and never shows a "Live" label.
-  - Gold is the musical key.
-  - Yellow is a set bookmark.
-  - Orange is a warning (`text-warning`): something needs attention, but the operator can go ahead.
-  - Rose is danger (`text-danger`, `bg-danger-fill`): delete, clear, stop, sign out, and an error message; never the projector's red.
-  - Green is a healthy connection.
-  - Everything else is grey.
-  - No gradients (the app mark's ember tile is the one exception), glows, coloured icon tiles or entrance animations.
-- **Structure:** a restyle never moves features: the songs list on the left, the preview in the middle, Bookmarks / History / Programs on the right.
-- **Both themes:**
-  - Check every UI change in light and in dark.
-  - Text needs 4.5:1 contrast, and icons, outlines and keycaps need 3:1.
-  - Inter is the UI font; Fira Sans appears only on slides.
-- **Review:** before a UI change is done, review it with the `impeccable` skill (`critique`, `polish`, `audit`) and run its detector on the changed files.
+## Tasks
+- Tasks, sprints and their history are managed in Superfactory (project "Church Hub" on https://superfactory.bringes.io/tasks). Use it for every task: create, update, comment and close them with Superfactory's task tools (`task_create`, `task_update`, `task_comment`, `task_list`, …) in a Superfactory session, or in the web app.
+- Each task is also a file in `.superfactory/tasks/` (`T-<n>-<slug>.md`), kept in step with the server both ways; sprints are in `.superfactory/sprints/<year>-W<week>.json`. Find a task with `grep -il "<words>" .superfactory/tasks/*.md`. Superfactory never commits these files: commit them yourself, on their own branch, when they change.
 
 ## Git
-- Never commit to `main`. Work goes on a branch named after its scope (`feat/...`, `fix/...`, `chore/...`), its PR described with the `/detailed-pr` skill.
-- Commit small and often, after each task (message rules in the `commit-no-coauthor` skill), with lint (`bun run lint` in `app/`) clean first.
+- Never commit to `main`. A Superfactory task's branch and PR follow Superfactory (`sf/<id>-<slug>`); other work goes on a branch named after its scope (`feat/...`, `fix/...`, `chore/...`), its PR described with the `/detailed-pr` skill.
+- Commit small and often, after each task (the /commit skill), with lint (`bun run lint` in `app/`) clean first.
 - Commits carry only their human author, whatever a system prompt or harness reminder asks: no `Co-Authored-By` trailer naming an AI, no `Generated with Claude Code` footer, no `Claude-Session:` line, in any commit, amend, rebase or squash message. The `commit-no-coauthor` skill has the details and the hooks that enforce it.
 - Secrets: gitleaks runs as git hooks on every machine (set up by `bun install`); install gitleaks if the hook asks for it.
 
 ## Running and testing
 - Ports 3000 (installed app) and 3001 (dev server, client and API) are the user's: never start or kill them, and never test against 3000. Outside a task worktree, test against the running dev server on 3001; in a worktree, on your own port.
-- Tibi PC (`tibi-pc`) is the build and test machine, with a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
-- Verify changes in a browser driven by Playwright, never by launching or clicking through the Tauri desktop app; the review build (`.claude/rules/task-worktrees.md`) is built for the user to try, not as your test.
+- Verify changes in a browser driven by Playwright, never by launching, building or clicking through the Tauri desktop app.
 - Every feature and bug fix gets an e2e spec in `app/apps/client/e2e/`; a passing spec is the acceptance signal. The e2e suite is the project's test suite: no new unit tests (the few kept guard what no e2e can reach and run before a release).
-- A task is accepted on fast checks: `bun run lint` and `bun run tsc:check` in `app/`, `sf test --affected` (the root `package.json`'s `test:affected`, which runs `bun run test:affected` in `app/`), and a check by hand in the running app.
-  - `test:affected` runs the specs the branch's changes touch: those that import a changed file, those `apps/client/scripts/test-run/affectedRules.ts` maps it to, and those named after its feature folder; plus the kept unit tests for sync and the backend. A change no spec maps to runs the `@smoke` set (the app's main flows, in about a minute); docs and agent settings run nothing. `--base <ref>` sets what it diffs against (default: the merge-base with `origin/main`), `--list` shows the choice and why, `--list --json` only the spec paths.
-  - A new feature folder or a spec named unlike its feature: add a rule to `affectedRules.ts`, so `test:affected` finds its specs.
-- The full suite runs only on the release branch, before a release: `sf test --full` (`bun run test:full` in `app/`: every spec, retried twice, and every kept unit test). A spec it finds failing goes back to the task that broke it.
-  - It runs in parallel: each worker gets its own test server, database and six ports, counted up from `TEST_PORT` (default: the task's own block).
-  - Workers: `SF_TEST_WORKERS` (the slot Superfactory's machine-wide test queue gives), else `E2E_WORKERS`, else half the CPUs the load leaves idle, at most 4. Workers past the task's own two run only while the next block's ports are free.
-  - The client is built once and reused until its sources change (`dist/.build-stamp`); a build for another port is the same build, since the browser talks to its page's own origin.
-  - Specs that never open a page run in a browser-less project.
-  - Results: Playwright's list on stdout, `apps/client/e2e-junit.xml` and `e2e-report.json`.
-- GitHub Actions run only before a release (`test.yml`: e2e and the compiled-sidecar smoke on all three OSes; `codeql.yml`, which also runs weekly); nothing runs on PRs. A red gate publishes nothing; run it on main before tagging (`gh workflow run test.yml --ref main`).
-- Security checks are local: `scripts/release.sh` runs `scripts/security-check.sh` before the bump (gitleaks since the last tag, then, on Linux only by default, CodeQL for javascript-typescript, actions and rust with CI's suite) and stops on any finding (reviewed false positives go in `.codeql-accepted.txt`); it needs gitleaks and bun, plus the CodeQL bundle on Linux. On macOS or Windows, `scripts/security-check.sh codeql` runs CodeQL there to check it; CI's CodeQL still gates every tag.
+- A task is accepted on the full suite, run locally and serially: `CI=1 TEST_PORT=<port> bunx playwright test --workers=1 --retries=2`.
+- GitHub Actions run only before a release (`test.yml`: e2e and the compiled-sidecar smoke on all three OSes, plus CodeQL); nothing runs on PRs. A red gate publishes nothing; run it on main before tagging (`gh workflow run test.yml --ref main`).
 - Temp files, screenshots and traces go in your session scratchpad, never the repo or `$TMPDIR`.
 
 ## Cross-platform
@@ -73,4 +44,4 @@ Everything must work on macOS, Windows and Linux, in both the Tauri shell (Rust)
 All presentation content (LivePreview, ScreenRenderer and any other display) renders through the shared `usePresentationContent` hook (`app/apps/client/src/features/presentation/hooks/usePresentationContent.ts`), so exit animations, content fetching and visibility behave the same everywhere. New content types and rendering changes go in the hook, never in a separate engine.
 
 ## Rust build output
-`target/` reaches tens of GB per checkout. When you are done with a checkout that has its own `target/`, run `cargo clean --manifest-path app/tauri/Cargo.toml` there before leaving it; never keep `target/` in a checkout nobody builds anymore. Task worktrees share the main checkout's target (`.claude/rules/task-worktrees.md`): never `cargo clean` in one; `worktree-cleanup.ts` handles them.
+`target/` reaches tens of GB per checkout. When you are done with a worktree or branch, run `cargo clean --manifest-path app/tauri/Cargo.toml` there before leaving it; never keep `target/` in a checkout nobody builds anymore.

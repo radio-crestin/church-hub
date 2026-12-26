@@ -1,5 +1,3 @@
-import { libraryChanged } from './libraryChanged'
-import { emptyLibrary as emptyLibraryOf } from './libraryCollections'
 import { dirtyKey, mergeLibraries } from './mergeLibraries'
 import type { LibraryFile, LibrarySong } from './types'
 import { describe, expect, test } from 'bun:test'
@@ -7,7 +5,15 @@ import { describe, expect, test } from 'bun:test'
 const NOW = 1_800_000_000
 
 function emptyLibrary(device = 'device-a'): LibraryFile {
-  return emptyLibraryOf(device)
+  return {
+    schemaVersion: 1,
+    updatedByDevice: device,
+    categories: [],
+    groups: [],
+    songs: [],
+    schedules: [],
+    tombstones: [],
+  }
 }
 
 function song(overrides: Partial<LibrarySong> & { uuid: string }): LibrarySong {
@@ -44,7 +50,7 @@ describe('mergeLibraries', () => {
     const result = mergeLibraries(local, null, new Set(), NOW)
 
     expect(result.applyOps).toEqual([])
-    expect(libraryChanged(result.merged, null)).toBe(true)
+    expect(result.uploadNeeded).toBe(true)
     expect(result.merged.songs.map((s) => s.uuid)).toEqual(['a'])
   })
 
@@ -108,7 +114,7 @@ describe('mergeLibraries', () => {
     const result = mergeLibraries(local, remote, new Set(), NOW)
 
     expect(result.applyOps).toEqual([])
-    expect(libraryChanged(result.merged, remote)).toBe(true)
+    expect(result.uploadNeeded).toBe(true)
     expect(result.merged.songs[0]?.title).toBe('Newer')
   })
 
@@ -245,7 +251,7 @@ describe('mergeLibraries', () => {
     const result = mergeLibraries(local, remote, new Set(), NOW)
 
     expect(result.applyOps).toEqual([])
-    expect(libraryChanged(result.merged, remote)).toBe(false)
+    expect(result.uploadNeeded).toBe(false)
   })
 
   test('expired tombstones are pruned from the merged file', () => {

@@ -1,11 +1,20 @@
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
-import type { NativeWindowSettings } from '~/features/sidebar-config/types'
-import { UnreadBadge } from './unread-badge'
-import { UnreadDot } from './unread-dot'
-import { useSidebarLinkHandlers } from './use-sidebar-link-handlers'
-import { useUnreadLabel } from './use-unread-label'
+import { ICON_COLOR_CLASSES } from '~/features/sidebar-config/constants'
+import {
+  openInBrowserTab,
+  openPageInNativeWindow,
+} from '~/features/sidebar-config/service'
+import type {
+  IconColor,
+  NativeWindowSettings,
+} from '~/features/sidebar-config/types'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { isTauri } from '~/utils/isTauri'
+import { createLogger } from '~/utils/logger'
+
+const logger = createLogger('app:sidebar')
 
 interface SidebarItemProps {
   icon: LucideIcon
@@ -16,6 +25,7 @@ interface SidebarItemProps {
   className?: string
   disabled?: boolean
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
+  shortcut?: string
   /** Page ID for window management */
   pageId: string
   /** Native window settings for this page */
@@ -24,16 +34,12 @@ interface SidebarItemProps {
   iconName?: string
   /** External URL for custom pages (loaded directly in native window) */
   externalUrl?: string
+  /** Icon color for the sidebar item */
+  iconColor?: IconColor
   /** Custom icon URL (base64 data URL) for favicon */
   customIconUrl?: string
-  /** Opens the page's right-click menu (right-click, long press, Menu key). */
-  menuTriggerProps?: React.HTMLAttributes<HTMLElement>
-  /** Unread count the page shows in its title ("3", "99+"), if any. */
-  unreadCount?: string
-  /** One of its submenu's rows is the current place: it shows as their parent, not selected. */
-  isParentOfCurrent?: boolean
-  /** Leaves room on the right for a button over the row (a submenu's toggle). */
-  hasTrailingAction?: boolean
+  /** Favicon background color (hex) */
+  faviconBgColor?: string
 }
 
 export function SidebarItem({
@@ -45,65 +51,156 @@ export function SidebarItem({
   className = '',
   disabled = false,
   onClick,
+  shortcut,
   pageId,
   nativeWindowSettings,
   iconName,
   externalUrl,
+  iconColor,
   customIconUrl,
-  menuTriggerProps,
-  unreadCount,
-  isParentOfCurrent = false,
-  hasTrailingAction = false,
+  faviconBgColor,
 }: SidebarItemProps) {
-  const unreadLabel = useUnreadLabel(unreadCount)
-  const linkHandlers = useSidebarLinkHandlers(
-    {
-      pageId,
-      label,
-      to,
-      nativeWindowSettings,
-      iconName,
-      externalUrl,
-      customIconUrl,
-    },
-    onClick,
-  )
+  /**
+   * Handle middle-click to open page in native window or new tab
+   * Prevents default behavior and stops propagation to avoid navigation
+   */
+  const handleAuxClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Only handle middle button (button === 1)
+    if (e.button !== 1) return
+
+    logger.debug(`Middle-click on ${pageId}, preventing navigation`)
+    e.preventDefault()
+    e.stopPropagation()
+
+    // Check if native window is enabled for this page
+    if (isTauri() && nativeWindowSettings?.openInNativeWindow) {
+      logger.debug(`Opening ${pageId} in native window`)
+      void openPageInNativeWindow(
+        pageId,
+        label,
+        to,
+        iconName,
+        externalUrl,
+        customIconUrl,
+      )
+    } else {
+      // Browser mode or native window not enabled: open in new tab
+      logger.debug(`Opening ${pageId} in browser tab`)
+      // For external URLs, open them directly
+      if (externalUrl) {
+        window.open(externalUrl, '_blank')
+      } else {
+        openInBrowserTab(to)
+      }
+    }
+  }
+
+  /**
+   * Handle mousedown to prevent middle-click from triggering navigation
+   */
+  const handleMouseDown = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Prevent middle-click from triggering any default link behavior
+    if (e.button === 1) {
+      logger.debug(`Middle mousedown on ${pageId}, preventing default`)
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  /**
+   * Handle mouseup to prevent middle-click from triggering navigation
+   */
+  const handleMouseUp = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Prevent middle-click from triggering any default link behavior
+    if (e.button === 1) {
+      logger.debug(`Middle mouseup on ${pageId}, preventing default`)
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  /**
+   * Handle click - only process left-click, ignore middle-click
+   * If forceNativeWindow is enabled, open in native window instead of navigating
+   */
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Middle-click should not trigger onClick navigation
+    if (e.button === 1) {
+      logger.debug(`Middle-click in onClick on ${pageId}, blocking`)
+      e.preventDefault()
+      e.stopPropagation()
+      return
+    }
+
+    // If force native window is enabled, intercept left-click and open in native window
+    if (isTauri() && nativeWindowSettings?.forceNativeWindow) {
+      logger.debug(
+        `Force native window enabled for ${pageId}, opening in native window`,
+      )
+      e.preventDefault()
+      e.stopPropagation()
+      void openPageInNativeWindow(
+        pageId,
+        label,
+        to,
+        iconName,
+        externalUrl,
+        customIconUrl,
+      )
+      return
+    }
+
+    // Call parent's onClick handler for left-click
+    onClick?.(e)
+  }
   const baseClasses = `
-    flex items-center gap-3 py-2.5 md:h-9 md:py-0 rounded-lg transition-colors duration-150
-    ${hasTrailingAction ? 'pl-3 pr-12 md:pl-2.5 md:pr-9' : 'px-3 md:px-2.5'}
+    flex items-center gap-3 px-4 py-3 rounded-lg transition-all
     ${isCollapsed ? 'md:justify-center' : ''}
     ${className}
   `
 
   const enabledClasses = isActive
-    ? 'bg-selected text-fg'
-    : isParentOfCurrent
-      ? 'text-fg hover:bg-hover'
-      : 'text-fg-label hover:bg-hover hover:text-fg'
+    ? 'bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400'
+    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
 
-  const disabledClasses = 'opacity-50 cursor-not-allowed text-fg-hint'
+  const disabledClasses =
+    'opacity-50 cursor-not-allowed text-gray-400 dark:text-gray-600'
 
-  // A custom page shows its site favicon; every other item a plain line icon
-  // in the row's colour (DESIGN.md: no coloured icon tiles).
-  const renderIcon = () =>
-    customIconUrl ? (
-      <img
-        src={customIconUrl}
-        alt=""
-        className="w-[18px] h-[18px] flex-shrink-0 object-contain"
-      />
-    ) : (
-      <Icon size={18} strokeWidth={1.5} className="flex-shrink-0" />
-    )
+  // Get icon color classes if specified
+  const iconColorClasses = iconColor ? ICON_COLOR_CLASSES[iconColor] : null
+
+  // Render icon based on available data: customIconUrl (favicon) > iconColorClasses > regular icon
+  const renderIcon = () => {
+    // If custom icon URL is provided (favicon), show with colored background
+    if (customIconUrl) {
+      return (
+        <div
+          className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: faviconBgColor ?? '#6366f1' }}
+        >
+          <img src={customIconUrl} alt="" className="w-4 h-4 object-contain" />
+        </div>
+      )
+    }
+
+    // If icon color is specified, show colored circle with icon
+    if (iconColorClasses) {
+      return (
+        <div
+          className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center ${iconColorClasses.bg}`}
+        >
+          <Icon size={16} className={iconColorClasses.text} />
+        </div>
+      )
+    }
+
+    // Default: regular icon
+    return <Icon size={20} className="flex-shrink-0" />
+  }
 
   const content = (
     <>
-      <span className="relative flex flex-shrink-0">
-        {renderIcon()}
-        {unreadCount && isCollapsed && (
-          <UnreadDot pageId={pageId} count={unreadCount} />
-        )}
-      </span>
+      {renderIcon()}
       {/* Mobile: always show label, Desktop: respect isCollapsed */}
       <span className="text-sm font-medium md:hidden">{label}</span>
       {!isCollapsed && (
@@ -111,12 +208,11 @@ export function SidebarItem({
           {label}
         </span>
       )}
-      {unreadCount && unreadLabel && (
-        <UnreadBadge
-          pageId={pageId}
-          count={unreadCount}
-          label={unreadLabel}
-          isCollapsed={isCollapsed}
+      {shortcut && !isCollapsed && (
+        <KeyboardShortcutBadge
+          shortcut={shortcut}
+          variant="muted"
+          className="hidden md:inline-block ml-auto"
         />
       )}
     </>
@@ -136,15 +232,12 @@ export function SidebarItem({
   return (
     <Link
       to={to}
-      {...menuTriggerProps}
-      data-testid={`sidebar-link-${pageId}`}
-      className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
-      title={
-        isCollapsed
-          ? [label, unreadLabel].filter(Boolean).join(' · ')
-          : undefined
-      }
-      {...linkHandlers}
+      className={`${baseClasses} ${enabledClasses}`}
+      title={isCollapsed ? label : undefined}
+      onClick={handleClick}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+      onAuxClick={handleAuxClick}
     >
       {content}
     </Link>

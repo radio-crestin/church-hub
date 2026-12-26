@@ -1,8 +1,6 @@
-import i18n from 'i18next'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
 import { useToast } from '~/ui/toast'
 import { isTauri } from '~/utils/isTauri'
 import { takeUpdateOutcome } from '../services/takeUpdateOutcome'
@@ -17,10 +15,6 @@ const CHECK_INTERVAL = 1000 * 60 * 60 // Check every hour
 // artifact to compare against, so we never check for or prompt updates — and
 // surface a "dev instance" badge instead.
 const IS_DEV_INSTANCE = import.meta.env.DEV
-
-// Checks run on their own only where an update can follow: not on a dev
-// instance, and not in the web app, which updates itself as a PWA.
-const CHECKS_ON_ITS_OWN = !IS_DEV_INSTANCE && !isWebApp
 
 interface UseAppUpdateResult {
   updateInfo: UpdateInfo | null
@@ -78,28 +72,26 @@ export function useAppUpdate(): UseAppUpdateResult {
       setUpdateInfo(info)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : i18n.t('settings:updateCheck.failed'),
+        err instanceof Error ? err.message : 'Failed to check for updates',
       )
     } finally {
       setIsLoading(false)
     }
   }, [])
 
-  // On mount a dev instance (or the web app) only shows its own version; on a
-  // dev instance the operator can still press "Check now" to reach the feed.
+  // On mount a dev instance only shows its own version; the operator can still
+  // press "Check now" to reach the release feed deliberately.
   useEffect(() => {
-    if (!CHECKS_ON_ITS_OWN) {
+    if (IS_DEV_INSTANCE) {
       void showLocalVersionOnly()
       return
     }
     void checkNow()
   }, [checkNow, showLocalVersionOnly])
 
-  // Periodic check — skipped on dev instances and in the web app.
+  // Periodic check — skipped entirely on dev instances (nothing to poll).
   useEffect(() => {
-    if (!CHECKS_ON_ITS_OWN) return
+    if (IS_DEV_INSTANCE) return
     const intervalId = setInterval(() => {
       void checkNow()
     }, CHECK_INTERVAL)

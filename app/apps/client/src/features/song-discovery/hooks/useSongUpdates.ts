@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { isWebApp } from '~/config'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
   cancelSongUpdates,
   getSongUpdates,
   recountSourceSongs,
-  resolveChangedSongs,
   runSongUpdates,
   type SongUpdatesState,
   setAutoUpdateSongs,
@@ -31,9 +29,7 @@ export function useSongUpdates() {
   const query = useQuery<SongUpdatesState>({
     queryKey: SONG_UPDATES_QUERY_KEY,
     queryFn: getSongUpdates,
-    // The church PC checks the sources: the web app has no updates to read.
-    // Only who may run a check or a sync reads them (as the server says).
-    enabled: !isWebApp && hasPermission('songs.create'),
+    enabled: hasPermission('songs.view'),
     refetchInterval: (q) =>
       q.state.data?.running ? RUNNING_POLL_MS : IDLE_POLL_MS,
   })
@@ -61,20 +57,6 @@ export function useSongUpdates() {
     onSuccess: setState,
   })
 
-  const resolve = useMutation({
-    mutationFn: (choice: {
-      sourceId: string
-      songIds: number[]
-      action: 'update' | 'keep'
-    }) => resolveChangedSongs(choice.sourceId, choice.songIds, choice.action),
-    onSuccess: (state, choice) => {
-      setState(state)
-      if (choice.action === 'update') {
-        void queryClient.invalidateQueries({ queryKey: ['songs'] })
-      }
-    },
-  })
-
   const sources = query.data?.sources ?? []
   return {
     state: query.data,
@@ -91,8 +73,5 @@ export function useSongUpdates() {
     isSyncing: sync.isPending,
     setAutoUpdate: autoUpdate.mutate,
     recount: (sourceId: string) => recount.mutate(sourceId),
-    /** Updates or keeps some library songs a source changed. */
-    resolveChanged: resolve.mutateAsync,
-    isResolving: resolve.isPending,
   }
 }

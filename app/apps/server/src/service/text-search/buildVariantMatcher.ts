@@ -34,17 +34,11 @@ export function buildVariantMatcher(groups: TermGroup[]): VariantMatcher {
     const entries = words.get(form)
     if (entries) {
       for (const [group, cost] of entries) {
-        const current = edits[group]
-        if (current !== undefined && cost < current) edits[group] = cost
+        if (cost < edits[group]) edits[group] = cost
       }
     }
     for (const prefix of prefixes) {
-      const current = edits[prefix.group]
-      if (
-        current !== undefined &&
-        prefix.edits < current &&
-        form.startsWith(prefix.text)
-      ) {
+      if (prefix.edits < edits[prefix.group] && form.startsWith(prefix.text)) {
         edits[prefix.group] = prefix.edits
       }
     }

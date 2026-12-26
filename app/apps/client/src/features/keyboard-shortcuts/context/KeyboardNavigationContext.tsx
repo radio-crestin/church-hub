@@ -13,7 +13,6 @@ import {
   type HandledNavigationKey,
   isEchoedNavigationKey,
 } from '../utils/isEchoedNavigationKey'
-import { isPressingFocusedControl } from '../utils/isPressingFocusedControl'
 import { isSearchFieldSlideKey } from '../utils/isSearchFieldSlideKey'
 import { isSlideEditorPageKey } from '../utils/isSlideEditorPageKey'
 import { listenForNavigationShortcuts } from '../utils/navigationShortcutEvent'
@@ -174,10 +173,6 @@ export function KeyboardNavigationProvider({
       // list or hide the projection behind the dialog — and its preventDefault
       // would keep the dialog open.
       if (isDialogKey(event)) {
-        return
-      }
-
-      if (isPressingFocusedControl(event)) {
         return
       }
 

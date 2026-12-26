@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings'
 import { useI18n } from '~/provider/i18n-provider'
+import { usePermissions } from '~/provider/permissions-provider'
 import { useTheme } from '~/provider/theme-provider'
 import type { LanguagePreference } from '~/service/locale'
 import type { ThemePreference } from '~/service/theme'
-import { Select } from '~/ui/select'
+import { Combobox } from '~/ui/combobox'
 
 export const Route = createFileRoute('/settings/appearance')({
   component: AppearanceSettings,
@@ -15,8 +16,11 @@ export const Route = createFileRoute('/settings/appearance')({
 
 function AppearanceSettings() {
   const { t } = useTranslation('settings')
-  // Always editable: whoever may not change the church computer's language
-  // or theme changes this device's own (service/device-preferences).
+  const { hasPermission } = usePermissions()
+  // Appearance can be changed with full edit OR the granular appearance
+  // permission; without either, the controls are shown read-only.
+  const canEditAppearance =
+    hasPermission('settings.edit') || hasPermission('settings.edit_appearance')
 
   const {
     preference: languagePreference,
@@ -46,23 +50,19 @@ function AppearanceSettings() {
       {/* Language */}
       <div className="mb-6 space-y-2">
         <div className="flex items-center gap-2">
-          <Languages strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-          <label
-            htmlFor="appearance-language"
-            className="text-sm font-medium text-fg"
-          >
+          <Languages className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+          <label className="text-sm font-medium text-gray-900 dark:text-white">
             {t('sections.language.title')}
           </label>
         </div>
-        <Select
-          id="appearance-language"
-          testId="appearance-language"
+        <Combobox
           options={languageOptions}
           value={languagePreference}
-          onChange={setLanguagePreference}
-          disabled={isLanguageLoading}
+          onChange={(val) => setLanguagePreference(val as LanguagePreference)}
+          disabled={isLanguageLoading || !canEditAppearance}
+          allowClear={false}
         />
-        <p className="text-xs text-fg-label">
+        <p className="text-xs text-gray-600 dark:text-gray-400">
           {t('sections.language.description')}
         </p>
       </div>
@@ -70,23 +70,19 @@ function AppearanceSettings() {
       {/* Theme */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <Palette strokeWidth={1.5} className="h-4 w-4 text-fg-label" />
-          <label
-            htmlFor="appearance-theme"
-            className="text-sm font-medium text-fg"
-          >
+          <Palette className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+          <label className="text-sm font-medium text-gray-900 dark:text-white">
             {t('sections.theme.title')}
           </label>
         </div>
-        <Select
-          id="appearance-theme"
-          testId="appearance-theme"
+        <Combobox
           options={themeOptions}
           value={themePreference}
-          onChange={setThemePreference}
-          disabled={isThemeLoading}
+          onChange={(val) => setThemePreference(val as ThemePreference)}
+          disabled={isThemeLoading || !canEditAppearance}
+          allowClear={false}
         />
-        <p className="text-xs text-fg-label">
+        <p className="text-xs text-gray-600 dark:text-gray-400">
           {t('sections.theme.description')}
         </p>
       </div>

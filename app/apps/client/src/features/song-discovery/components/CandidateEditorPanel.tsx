@@ -5,7 +5,8 @@ import {
   SongDetailsSection,
   type SongMetadata,
 } from '~/features/songs/components/SongDetailsSection'
-import { SongTextEditor } from '~/features/songs/components/song-editor/SongTextEditor'
+import type { LocalSlide } from '~/features/songs/components/SongSlideList'
+import { SongSlidesSection } from '~/features/songs/components/SongSlidesSection'
 import { SimilarInLibraryPanel } from './SimilarInLibraryPanel'
 import type { CandidateDraft, StagingItem } from '../types'
 import { slidesToLines } from '../utils/lyricsDiff'
@@ -17,7 +18,7 @@ interface CandidateEditorPanelProps {
 
 /**
  * Edits a not-yet-imported candidate using the SAME building blocks as the
- * real song editor (`SongDetailsSection` + `SongTextEditor`), driven purely
+ * real song editor (`SongDetailsSection` + `SongSlidesSection`), driven purely
  * by the staging item's in-memory draft. Nothing touches the DB until the user
  * imports the approved set. The "similar in library" panel sits on top so the
  * operator sees potential duplicates while editing.
@@ -63,17 +64,14 @@ export function CandidateEditorPanel({
         }
       />
 
-      <div className="h-[60vh]">
-        <SongTextEditor
-          // Each candidate's text is its own.
-          key={item.tempId}
-          songId={null}
-          slides={draft.slides}
-          onSlidesChange={(slides) => patch({ slides })}
-        />
-      </div>
+      <SongSlidesSection
+        slides={draft.slides}
+        onSlidesChange={(slides: LocalSlide[]) => patch({ slides })}
+      />
 
-      <p className="text-xs text-fg-hint">{t('editorHint')}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        {t('editorHint')}
+      </p>
     </div>
   )
 }

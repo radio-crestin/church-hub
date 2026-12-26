@@ -2,11 +2,7 @@ import { FolderOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SubmitToLibraryDialog } from '~/features/song-library/components/SubmitToLibraryDialog'
-import { usePermissions } from '~/provider/permissions-provider'
-import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
-import { SectionHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { CategoryCard } from './CategoryCard'
 import { CategoryForm } from './CategoryForm'
@@ -17,14 +13,12 @@ import {
   useUpsertCategory,
 } from '../../hooks'
 import type { SongCategory } from '../../types'
-import type { SongSelection } from '../SongSelectionPicker'
 
 type ModalState =
   | { type: 'none' }
   | { type: 'create' }
   | { type: 'edit'; category: SongCategory }
   | { type: 'delete'; category: SongCategory }
-  | { type: 'submit'; initial: SongSelection }
 
 export function CategoryManager() {
   const { t } = useTranslation('settings')
@@ -32,7 +26,6 @@ export function CategoryManager() {
   const { data: categories, isLoading, error } = useCategories()
   const upsertCategory = useUpsertCategory()
   const deleteCategory = useDeleteCategory()
-  const canSubmit = usePermissions().hasPermission('songs.edit')
 
   const [modal, setModal] = useState<ModalState>({ type: 'none' })
 
@@ -95,14 +88,14 @@ export function CategoryManager() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-hint" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="text-center py-8 text-danger">
+      <div className="text-center py-8 text-red-500">
         {t('sections.categories.toast.error')}
       </div>
     )
@@ -110,19 +103,24 @@ export function CategoryManager() {
 
   return (
     <div className="space-y-4">
-      <SectionHeader
-        title={t('sections.categories.title')}
-        description={t('sections.categories.description')}
-        actions={
-          <Button
-            onClick={() => setModal({ type: 'create' })}
-            className="gap-2 whitespace-nowrap shrink-0"
-          >
-            <Plus size={16} strokeWidth={1.5} />
-            {t('sections.categories.addCategory')}
-          </Button>
-        }
-      />
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+            {t('sections.categories.title')}
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {t('sections.categories.description')}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModal({ type: 'create' })}
+          className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap shrink-0"
+        >
+          <Plus size={16} />
+          {t('sections.categories.addCategory')}
+        </button>
+      </div>
 
       {/* Uncategorized Songs */}
       <UncategorizedSongsCard />
@@ -136,25 +134,19 @@ export function CategoryManager() {
               onEdit={() => setModal({ type: 'edit', category })}
               onDelete={() => setModal({ type: 'delete', category })}
               onToggleHidden={() => handleToggleHidden(category)}
-              onSubmitToLibrary={
-                canSubmit
-                  ? () =>
-                      setModal({
-                        type: 'submit',
-                        initial: { categoryIds: [category.id], songs: [] },
-                      })
-                  : undefined
-              }
             />
           ))}
         </div>
       ) : (
-        <div className="text-center py-12 border border-dashed border-line rounded-lg">
-          <FolderOpen size={48} className="mx-auto text-fg-hint mb-3" />
-          <p className="text-fg-label font-medium">
+        <div className="text-center py-12 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+          <FolderOpen
+            size={48}
+            className="mx-auto text-gray-400 dark:text-gray-500 mb-3"
+          />
+          <p className="text-gray-600 dark:text-gray-400 font-medium">
             {t('sections.categories.noCategories')}
           </p>
-          <p className="text-sm text-fg-hint mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
             {t('sections.categories.noCategoriesDescription')}
           </p>
         </div>
@@ -184,14 +176,6 @@ export function CategoryManager() {
           onConfirm={handleDelete}
           onCancel={() => setModal({ type: 'none' })}
           variant="danger"
-        />
-      )}
-
-      {modal.type === 'submit' && (
-        <SubmitToLibraryDialog
-          isOpen={true}
-          initial={modal.initial}
-          onClose={() => setModal({ type: 'none' })}
         />
       )}
     </div>

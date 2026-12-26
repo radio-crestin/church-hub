@@ -1,25 +1,26 @@
+import { Keyboard } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  getDefaultSidebarItemSettings,
-  PAGES_WITH_SEARCH,
-  PAGES_WITH_SLIDE_KEYS,
-} from '~/features/sidebar-config/constants'
+import { getDefaultSidebarItemSettings } from '~/features/sidebar-config/constants'
 import { useSidebarConfig } from '~/features/sidebar-config/hooks/useSidebarConfig'
 import {
+  type BuiltInMenuItem,
+  type BuiltInMenuItemId,
   PAGE_SHORTCUT_ACTIONS,
   type PageShortcutAction,
   type SidebarItemSettings,
 } from '~/features/sidebar-config/types'
 import { ShortcutListSection } from './ShortcutListSection'
 import { useAppShortcuts } from '../hooks'
-import type { ShortcutPage } from '../hooks/useShortcutPages'
 import type { GlobalShortcutActionId } from '../types'
 import { VALID_ACTION_IDS } from '../utils'
 
 interface PageShortcutsSettingsProps {
-  page: ShortcutPage
+  /** The built-in page ID (e.g. 'songs', 'bible') */
+  pageId: BuiltInMenuItemId
+  /** Render the internal "Keyboard Shortcuts" heading (default true). */
+  showHeading?: boolean
 }
 
 type PageShortcutLists = Record<PageShortcutAction, string[]>
@@ -44,20 +45,15 @@ const emptyPageLists = (): PageShortcutLists => ({
 })
 
 /**
- * Shortcut settings for one sidebar page: switch to it, focus its search
- * (pages that have one), and its own presentation keys (show the selected
- * slide/verse, next, previous; Songs and Bible) — which work only while that
- * page is open, so two pages may bind the same key. Hosted in the
- * consolidated Shortcuts settings page.
+ * Shortcut settings for one page: switch to it, focus its search, and its own
+ * presentation keys (show the selected slide/verse, next, previous) — which
+ * work only while that page is open, so two pages may bind the same key.
+ * Hosted in the consolidated Shortcuts settings page.
  */
-export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
-  const { itemId, builtinId } = page
-  const hasSearch = builtinId ? PAGES_WITH_SEARCH[builtinId] : false
-  const hasSlideKeys = builtinId
-    ? PAGES_WITH_SLIDE_KEYS.includes(builtinId)
-    : false
-  const testKey = builtinId ?? itemId
-
+export function PageShortcutsSettings({
+  pageId,
+  showHeading = true,
+}: PageShortcutsSettingsProps) {
   const { t } = useTranslation('settings')
   const { config, updateConfig } = useSidebarConfig()
   const { shortcuts: globalShortcuts } = useAppShortcuts()
@@ -66,10 +62,15 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
   const [focusSearchShortcuts, setFocusSearchShortcuts] = useState<string[]>([])
   const [pageLists, setPageLists] = useState<PageShortcutLists>(emptyPageLists)
 
-  const sidebarItem = useMemo(
-    () => config?.items.find((item) => item.id === itemId) ?? null,
-    [config, itemId],
-  )
+  // Find the sidebar item for this page
+  const sidebarItem = useMemo(() => {
+    if (!config) return null
+    return config.items.find(
+      (item) =>
+        item.type === 'builtin' &&
+        (item as BuiltInMenuItem).builtinId === pageId,
+    )
+  }, [config, pageId])
 
   // This page's settings as last loaded or written here. The config changes
   // whenever any page saves (and is refetched after each save); unless this
@@ -81,7 +82,7 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
   useEffect(() => {
     if (!sidebarItem) return
     const settings =
-      sidebarItem.settings ?? getDefaultSidebarItemSettings(builtinId)
+      sidebarItem.settings ?? getDefaultSidebarItemSettings(pageId)
     const snapshot = snapshotOf(settings)
     if (appliedRef.current === snapshot) return
     appliedRef.current = snapshot
@@ -103,7 +104,7 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
       lists[action] = [...(settings.pageShortcuts?.[action] ?? [])]
     }
     setPageLists(lists)
-  }, [sidebarItem, builtinId])
+  }, [sidebarItem, pageId])
 
   const clean = (list: string[]) => list.filter((s) => s.trim())
 
@@ -117,19 +118,15 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
       if (!config || !sidebarItem) return
 
       const settings: SidebarItemSettings = {
-        ...(sidebarItem.settings ?? getDefaultSidebarItemSettings(builtinId)),
+        ...(sidebarItem.settings ?? getDefaultSidebarItemSettings(pageId)),
         shortcuts: clean(nextSwitch),
-        ...(hasSearch && {
-          focusSearchOnNavigate: false,
-          focusSearchShortcuts: clean(nextFocusSearch),
-        }),
-        ...(hasSlideKeys && {
-          pageShortcuts: {
-            showSlide: clean(nextPageLists.showSlide),
-            nextSlide: clean(nextPageLists.nextSlide),
-            prevSlide: clean(nextPageLists.prevSlide),
-          },
-        }),
+        focusSearchOnNavigate: false,
+        focusSearchShortcuts: clean(nextFocusSearch),
+        pageShortcuts: {
+          showSlide: clean(nextPageLists.showSlide),
+          nextSlide: clean(nextPageLists.nextSlide),
+          prevSlide: clean(nextPageLists.prevSlide),
+        },
       }
       appliedRef.current = snapshotOf(settings)
 
@@ -139,7 +136,7 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
 
       updateConfig.mutate({ ...config, items: updatedItems })
     },
-    [config, sidebarItem, builtinId, hasSearch, hasSlideKeys, updateConfig],
+    [config, sidebarItem, pageId, updateConfig],
   )
 
   const handleSwitchChange = useCallback(
@@ -229,7 +226,7 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
     action: PageShortcutAction,
     field: 'title' | 'description',
   ) =>
-    t(`sections.sidebarItem.shortcuts.page.${builtinId}.${action}.${field}`, {
+    t(`sections.sidebarItem.shortcuts.page.${pageId}.${action}.${field}`, {
       defaultValue: t(
         `sections.sidebarItem.shortcuts.page.default.${action}.${field}`,
       ),
@@ -237,6 +234,15 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
 
   return (
     <div className="space-y-4">
+      {showHeading && (
+        <div className="mb-2 flex items-center gap-2">
+          <Keyboard className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+            {t('sections.sidebarItem.shortcuts.title')}
+          </h3>
+        </div>
+      )}
+
       <ShortcutListSection
         title={t('sections.sidebarItem.shortcuts.switchTitle')}
         description={t('sections.sidebarItem.shortcuts.switchDescription')}
@@ -244,59 +250,51 @@ export function PageShortcutsSettings({ page }: PageShortcutsSettingsProps) {
         onChange={handleSwitchChange}
         getError={(s, i, list) => getShortcutError(s, i, list, 'switch')}
         scopeKind="sidebar"
-        testId={`page-shortcuts-${testKey}-switch`}
+        testId={`page-shortcuts-${pageId}-switch`}
       />
 
-      {hasSearch && (
-        <>
-          <div className="border-line border-t pt-2">
-            <ShortcutListSection
-              title={t('sections.sidebarItem.shortcuts.focusSearchTitle')}
-              description={t(
-                'sections.sidebarItem.shortcuts.focusSearchDescription',
-              )}
-              shortcuts={focusSearchShortcuts}
-              onChange={handleFocusSearchChange}
-              getError={(s, i, list) =>
-                getShortcutError(s, i, list, 'focusSearch')
-              }
-              scopeKind="sidebar"
-              testId={`page-shortcuts-${testKey}-focus-search`}
-            />
-          </div>
+      <div className="border-gray-200 border-t pt-2 dark:border-gray-700">
+        <ShortcutListSection
+          title={t('sections.sidebarItem.shortcuts.focusSearchTitle')}
+          description={t(
+            'sections.sidebarItem.shortcuts.focusSearchDescription',
+          )}
+          shortcuts={focusSearchShortcuts}
+          onChange={handleFocusSearchChange}
+          getError={(s, i, list) => getShortcutError(s, i, list, 'focusSearch')}
+          scopeKind="sidebar"
+          testId={`page-shortcuts-${pageId}-focus-search`}
+        />
+      </div>
 
-          <p className="text-fg-hint text-xs">
-            {t('sections.sidebarItem.shortcuts.sameShortcutHint')}
-          </p>
-        </>
-      )}
+      <p className="text-gray-400 text-xs italic dark:text-gray-500">
+        {t('sections.sidebarItem.shortcuts.sameShortcutHint')}
+      </p>
 
       {/* Presentation keys that only work while this page is open */}
-      {hasSlideKeys && (
-        <div className="space-y-4 border-line border-t pt-3">
-          <div>
-            <h4 className="font-semibold text-fg text-sm">
-              {t('sections.sidebarItem.shortcuts.page.title')}
-            </h4>
-            <p className="mt-0.5 text-fg-hint text-xs">
-              {t('sections.sidebarItem.shortcuts.page.description')}
-            </p>
-          </div>
-          {PAGE_SHORTCUT_ACTIONS.map((action) => (
-            <ShortcutListSection
-              key={action}
-              title={pageLabel(action, 'title')}
-              description={pageLabel(action, 'description')}
-              shortcuts={pageLists[action]}
-              onChange={(next) => handlePageListChange(action, next)}
-              getError={(s, i, list) => getShortcutError(s, i, list, action)}
-              allowMidi={false}
-              scopeKind="page"
-              testId={`page-shortcuts-${testKey}-${action}`}
-            />
-          ))}
+      <div className="space-y-4 border-gray-200 border-t pt-3 dark:border-gray-700">
+        <div>
+          <h4 className="font-semibold text-gray-900 text-sm dark:text-white">
+            {t('sections.sidebarItem.shortcuts.page.title')}
+          </h4>
+          <p className="mt-0.5 text-gray-500 text-xs dark:text-gray-400">
+            {t('sections.sidebarItem.shortcuts.page.description')}
+          </p>
         </div>
-      )}
+        {PAGE_SHORTCUT_ACTIONS.map((action) => (
+          <ShortcutListSection
+            key={action}
+            title={pageLabel(action, 'title')}
+            description={pageLabel(action, 'description')}
+            shortcuts={pageLists[action]}
+            onChange={(next) => handlePageListChange(action, next)}
+            getError={(s, i, list) => getShortcutError(s, i, list, action)}
+            allowMidi={false}
+            scopeKind="page"
+            testId={`page-shortcuts-${pageId}-${action}`}
+          />
+        ))}
+      </div>
     </div>
   )
 }

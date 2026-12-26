@@ -1,111 +1,119 @@
 {
   "button": {
     "discover": "Descarcă cântări",
-    "syncPending_one": "Sincronizează {{count}} cântare de aprobat",
-    "syncPending_few": "Sincronizează {{count}} cântări de aprobat",
-    "syncPending_other": "Sincronizează {{count}} de cântări de aprobat"
+    "syncPending_one": "Sincronizează {{count}} cântare în așteptare",
+    "syncPending_few": "Sincronizează {{count}} cântări în așteptare",
+    "syncPending_other": "Sincronizează {{count}} de cântări în așteptare"
   },
-  "selectPrompt": "Alege o cântare din listă ca s-o verifici și s-o editezi înainte de import.",
-  "allPresent": "Ai deja în bibliotecă toate cântările din această sursă.",
+  "back": "Înapoi la cântări",
+  "selectPrompt": "Selectează o cântare din stânga pentru a o verifica și edita înainte de import.",
+  "allPresent": "Biblioteca ta conține deja toate cântările din această sursă.",
   "error": {
-    "failed": "Nu s-a putut încărca catalogul. Verifică conexiunea și încearcă din nou."
+    "failed": "Catalogul nu a putut fi încărcat. Verifică conexiunea și încearcă din nou."
   },
-  "untitled": "(Fără titlu)",
-  "editorHint": "Modificările se salvează doar în copia pe care o imporți.",
+  "untitled": "(fără titlu)",
+  "editorHint": "Modificările de aici se aplică doar copiei importate. Nimic nu se salvează până la import.",
   "source": {
-    "label": "Surse",
-    "openedFile": "(fișier)",
-    "lastChecked": "Ultima verificare: {{when}}",
-    "checkAll": "Verifică sursele",
+    "label": "Sursă",
+    "openedFile": "fișier",
+    "lastChecked": "Verificat {{when}}",
+    "checkAll": "Verifică toate sursele",
     "checkingAll": "Se verifică sursele…",
-    "upToDate": "La zi",
-    "downloadFailed": "Nu s-au putut descărca cântările ({{status}}). Încearcă din nou.",
-    "checkFailed": "Nu s-a putut verifica sursa. {{error}}"
+    "upToDate": "La zi"
   },
   "verdict": {
     "new": "Nouă",
-    "similar": "Cântare similară",
-    "exact-source": "Deja în bibliotecă",
-    "exact-lyrics": "Deja în bibliotecă",
+    "similar": "Există ceva similar",
     "exact-title": "Deja în bibliotecă",
     "exact-filename": "Deja în bibliotecă"
   },
   "similar": {
-    "title": "Cântări similare în biblioteca ta ({{count}})"
+    "title": "Similare în biblioteca ta ({{count}})"
   },
   "diff": {
     "show": "Compară",
     "hide": "Ascunde",
     "loading": "Se încarcă cântarea din bibliotecă…",
     "identical": "Versurile sunt identice.",
-    "inLibrary": "În biblioteca ta",
-    "inCatalog": "În sursă"
+    "inLibrary": "în biblioteca ta",
+    "inCatalog": "în catalog"
   },
   "actions": {
-    "select": "Bifează „{{title}}”"
+    "select": "Selectează „{{title}}”"
   },
   "toolbar": {
     "importSelected": "Importă selecția ({{count}})",
     "importAll_one": "Importă {{count}} cântare",
     "importAll_few": "Importă toate cele {{count}} cântări",
-    "importAll_other": "Importă toate cele {{count}} de cântări",
-    "applySelected": "Aplică selecția ({{count}})"
+    "importAll_other": "Importă toate cele {{count}} de cântări"
   },
   "toast": {
-    "imported": "Cântări importate: {{count}}",
-    "importFailed": "Nu s-au putut importa cântările. {{error}}",
-    "updated_one": "{{count}} cântare actualizată",
-    "updated_few": "{{count}} cântări actualizate",
-    "updated_other": "{{count}} de cântări actualizate",
-    "kept_one": "Ai păstrat versiunea ta pentru {{count}} cântare",
-    "kept_few": "Ai păstrat versiunea ta pentru {{count}} cântări",
-    "kept_other": "Ai păstrat versiunea ta pentru {{count}} de cântări",
-    "updateFailed": "Nu s-a putut salva alegerea. {{error}}"
+    "imported": "Au fost importate {{count}} cântări",
+    "importFailed": "Importul a eșuat: {{error}}"
   },
   "settings": {
-    "title": "Actualizări pentru cântări",
-    "description": "Dacă ai internet, Church Hub verifică sursele după pornire, apoi zilnic. Adaugă cântările noi și le actualizează pe cele pe care nu le-ai editat. Modificările tale se păstrează. La „Descarcă cântări” poți verifica dacă ai deja unele cântări sub alt titlu.",
+    "title": "Cântări noi",
+    "description": "La scurt timp după pornire, apoi zilnic, Church Hub verifică sursele tale de cântări când ai internet. Cântările noi și versiunile mai recente ale celor pe care nu le-ai modificat se sincronizează automat. Cântările modificate de tine nu sunt înlocuite. Cele pe care s-ar putea să le ai deja sub alt titlu așteaptă la „Descarcă cântări”.",
     "enableLabel": "Sincronizează automat cântările noi și actualizările",
     "checkNow": "Verifică acum",
-    "enableHint": "Când sincronizarea automată e oprită, poți sincroniza totul din notificare sau poți verifica fiecare modificare la „Descarcă cântări”.",
+    "enableHint": "Când oprești opțiunea, cântările așteaptă în Notificări până le sincronizezi.",
     "pendingCount_one": "{{count}} cântare de aprobat",
     "pendingCount_few": "{{count}} cântări de aprobat",
     "pendingCount_other": "{{count}} de cântări de aprobat"
   },
   "songFile": {
-    "openFailed": "Nu s-a putut deschide fișierul cu cântări. {{error}}"
+    "openFailed": "Nu s-a putut deschide fișierul cu cântări: {{error}}"
   },
   "songSources": {
+    "title": "Surse de cântări",
+    "description": "De unde vin cântările noi la Descarcă cântări. Adaugă surse din linkurile primite și distribuie categoriile tale ca fișier sau prin link.",
     "builtIn": "Surse incluse",
     "links": {
       "title": "Surse adăugate prin link",
-      "description": "Lipește un link primit către un fișier .chsongs sau manifest.json. Găsești cântările la „Descarcă cântări”.",
+      "description": "Lipește un link primit către un fișier .chsongs sau manifest.json. Cântările din sursă vor apărea la Descarcă cântări.",
       "placeholder": "https://…/manifest.json",
       "add": "Adaugă sursa",
-      "remove": "Scoate",
-      "empty": "Lipește un link ca să adaugi aici o sursă de cântări.",
-      "added": "Sursa {{name}} a fost adăugată la „Descarcă cântări”",
-      "addFailed": "Nu s-a putut adăuga sursa. {{error}}"
+      "remove": "Elimină",
+      "empty": "Nu ai adăugat încă surse prin link.",
+      "added": "Sursa {{name}} a fost adăugată la Descarcă cântări",
+      "addFailed": "Nu s-a putut adăuga sursa: {{error}}"
     },
     "export": {
-      "title": "Export de cântări",
-      "description": "Salvează cântările dintr-o categorie într-un fișier pe care îl poți trimite prin email sau copia pe un stick USB. Church Hub deschide fișierele .chsongs, iar arhivele .zip sunt pentru alte aplicații.",
+      "title": "Fișier cu cântări",
+      "description": "Salvează cântările dintr-o categorie într-un fișier .chsongs, pe care îl poate deschide oricine are Church Hub, într-o arhivă .zip cu fișiere OpenSong pentru alte programe sau într-o arhivă .zip cu fișiere PowerPoint.",
       "category": "Alege o categorie",
-      "failed": "Nu s-au putut exporta cântările. {{error}}",
+      "failed": "Exportul a eșuat: {{error}}",
       "chsongs": "Exportă .chsongs",
       "zip": "Exportă OpenSong (.zip)",
       "pptx": "Exportă PowerPoint (.zip)"
     },
     "storage": {
-      "title": "Setări de stocare S3",
-      "description": "Conectează un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO) ca să distribui categorii prin link. Cheia secretă rămâne pe acest calculator.",
+      "title": "Stocarea ta S3",
+      "description": "Pentru a distribui categorii prin link, conectează un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Cheia secretă rămâne pe acest computer.",
+      "endpoint": "Endpoint S3",
+      "region": "Regiune",
+      "bucket": "Bucket",
+      "pathPrefix": "Folder în bucket",
+      "accessKeyId": "Cheie de acces",
+      "secretAccessKey": "Cheie secretă",
+      "publicBaseUrl": "URL-ul public al bucketului",
+      "secretKept": "Salvată; lasă câmpul gol ca să o păstrezi",
+      "placeholder": {
+        "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
+        "region": "auto",
+        "bucket": "church-songs",
+        "pathPrefix": "church-hub",
+        "accessKeyId": "",
+        "secretAccessKey": "",
+        "publicBaseUrl": "https://pub-….r2.dev"
+      },
       "save": "Salvează setările S3",
       "saved": "Setările S3 au fost salvate",
-      "saveFailed": "Nu s-au putut salva setările S3. {{error}}"
+      "saveFailed": "Nu s-au putut salva setările S3: {{error}}"
     },
     "publish": {
       "title": "Categorii distribuite",
-      "description": "Church Hub sincronizează fiecare categorie distribuită cu bucketul tău la fiecare 5 minute și încarcă doar cântările modificate. Trimite linkul celor care vor să importe cântările.",
+      "description": "Fiecare categorie distribuită se sincronizează cu bucketul: la fiecare 5 minute se încarcă doar cântările modificate. Trimite linkul celor care vor să importe cântările.",
       "needsStorage": "Salvează mai întâi setările S3.",
       "category": "Alege o categorie de distribuit",
       "button": "Distribuie",
@@ -113,46 +121,18 @@
       "songs_one": "{{count}} cântare",
       "songs_few": "{{count}} cântări",
       "songs_other": "{{count}} de cântări",
-      "syncedAt": "Ultima sincronizare: {{time}}",
-      "notSynced": "Încă nesincronizată",
+      "syncedAt": "sincronizată la {{time}}",
+      "notSynced": "încă nesincronizată",
       "copyLink": "Copiază linkul",
       "copied": "Link copiat",
       "syncNow": "Sincronizează acum",
-      "syncing": "Se sincronizează…",
-      "synced": "„{{name}}” s-a sincronizat",
       "stop": "Oprește distribuirea",
-      "failed": "A apărut o problemă la distribuirea categoriei. {{error}}"
-    },
-    "share": {
-      "title": "Distribuirea cântărilor",
-      "description": "Trimite altor biserici un link către toată biblioteca de cântări sau către categoriile și cântările pe care le alegi. Modificările tale se sincronizează automat.",
-      "needsCloudSync": "Pornește sincronizarea în cloud ca să poți distribui cântări.",
-      "name": "Nume",
-      "namePlaceholder": "de ex. Cântările bisericii noastre",
-      "scope": "Ce distribui",
-      "wholeLibrary": "Toată biblioteca",
-      "chosenSongs": "Categoriile și cântările alese",
-      "listed": "Afișează în catalogul public",
-      "listedHint": "Dacă lași opțiunea debifată, doar cei care au linkul pot găsi cântările.",
-      "button": "Distribuie",
-      "update": "Salvează",
-      "inCatalog": "În catalog",
-      "unlisted": "Doar cu link",
-      "stop": "Oprește distribuirea",
-      "edit": "Editează",
-      "failed": "A apărut o problemă la distribuirea cântărilor. {{error}}",
-      "newShare": "Creează un link",
-      "empty": "Nu ai distribuit încă nimic.",
-      "cancel": "Anulează",
-      "copyPage": "Copiază linkul paginii"
-    },
-    "advanced": {
-      "title": "Distribuire prin propriul spațiu de stocare S3",
-      "description": "Aceste setări avansate sunt pentru bisericile cu bucket S3 propriu. Majoritatea bisericilor pot trece peste ele."
+      "failed": "Distribuirea a eșuat: {{error}}"
     }
   },
   "page": {
-    "title": "Descarcă cântări"
+    "title": "Descarcă ultimele cântări",
+    "description": "Cântări noi din sursele tale, pe care nu le ai încă în bibliotecă."
   },
   "search": {
     "placeholder": "Caută cântări…"
@@ -186,71 +166,20 @@
     "updatedList": "Actualizate ({{count}})",
     "toAddList": "De adăugat ({{count}})",
     "toUpdateList": "De actualizat ({{count}})",
-    "showAll": "Afișează toate ({{count}})",
-    "showLess": "Afișează mai puține",
-    "andMore_one": "Încă {{count}} cântare",
-    "andMore_few": "Încă {{count}} cântări",
-    "andMore_other": "Încă {{count}} de cântări",
+    "showAll": "Arată toate ({{count}})",
+    "showLess": "Arată mai puține",
+    "andMore_one": "…și încă {{count}} cântare",
+    "andMore_few": "…și încă {{count}} cântări",
+    "andMore_other": "…și încă {{count}} de cântări",
     "syncNow": "Sincronizează acum",
     "review": "Verifică cântările",
     "syncSettings": "Setări de sincronizare",
     "syncDone_one": "{{count}} cântare sincronizată",
     "syncDone_few": "{{count}} cântări sincronizate",
     "syncDone_other": "{{count}} de cântări sincronizate",
-    "syncFailed": "Nu s-au putut sincroniza cântările. {{error}}",
+    "syncFailed": "Nu s-au putut sincroniza cântările: {{error}}",
     "checkingTitle": "Se verifică sursele…",
-    "checkingDescription": "Cântările noi și actualizările vor apărea aici. Poți folosi aplicația în timp ce Church Hub verifică sursele.",
+    "checkingDescription": "Cântările noi și actualizările vor apărea aici la final. Verificarea nu încetinește aplicația.",
     "cancel": "Anulează"
-  },
-  "changed": {
-    "title": "Actualizări ({{count}})",
-    "selectAll": "Selectează toate actualizările",
-    "select": "Bifează „{{title}}”",
-    "badge": "Versiune nouă",
-    "subtitle": "{{source}} · Versiune mai nouă a cântării din biblioteca ta",
-    "update": "Actualizează",
-    "keep": "Păstrează versiunea mea",
-    "editedBadge": "Modificată aici · versiune nouă",
-    "editedSubtitle": "{{source}} · Versiune mai nouă a unei cântări pe care ai editat-o aici",
-    "editedUpdate": "Dacă actualizezi cântarea, pierzi modificările făcute aici.",
-    "followsSource": "Cântările pe care nu le-ai modificat se actualizează automat din sursa lor."
-  },
-  "recoverTitles": {
-    "description": "În versiunile mai vechi, Church Hub folosea primul vers drept titlu pentru cântările importate din Resurse Creștine. Recuperează titlurile originale ca să găsești cântările și după ele.",
-    "button": "Recuperează titlurile originale",
-    "running": "Se recuperează…",
-    "done_one": "Ai recuperat titlul original pentru {{count}} cântare",
-    "done_few": "Ai recuperat titlurile originale pentru {{count}} cântări",
-    "done_other": "Ai recuperat titlurile originale pentru {{count}} de cântări",
-    "failed": "Nu s-au putut recupera titlurile. {{error}}"
-  },
-  "catalog": {
-    "title": "Biblioteci distribuite",
-    "loading": "Se încarcă catalogul…",
-    "failed": "Nu s-a putut încărca catalogul. Închide-l și deschide-l din nou.",
-    "empty": "Încă nu e nicio bibliotecă în catalogul public.",
-    "meta_one": "{{publisher}} · {{count}} cântare",
-    "meta_few": "{{publisher}} · {{count}} cântări",
-    "meta_other": "{{publisher}} · {{count}} de cântări",
-    "add": "Adaugă",
-    "added": "Adăugată"
-  },
-  "openedFile": {
-    "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."
-  },
-  "serverErrors": {
-    "choose": "Alege cel puțin o categorie sau o cântare.",
-    "missing": "Aceste cântări nu mai sunt distribuite. Reîncarcă lista.",
-    "checking": "Așteaptă să se încheie verificarea cântărilor și încearcă din nou.",
-    "storage": "Configurează mai întâi stocarea S3.",
-    "changed": "Biblioteca s-a modificat. Reîncarcă lista și încearcă din nou.",
-    "link": "Lipește linkul complet către sursa de cântări.",
-    "invalid": "Verifică dacă linkul duce la o sursă de cântări Church Hub.",
-    "newer": "Actualizează Church Hub ca să folosești această sursă de cântări.",
-    "credentials": "Șterge numele de utilizator și parola din link.",
-    "https": "Folosește un link care începe cu https://",
-    "archive": "Fișierul de cântări este incomplet. Descarcă-l din nou.",
-    "cloud": "Conectează-te mai întâi la Church Hub Cloud.",
-    "exportRetry": "Verifică conexiunea și încearcă din nou."
   }
 }

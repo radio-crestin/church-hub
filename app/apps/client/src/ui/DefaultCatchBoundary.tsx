@@ -7,13 +7,10 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { getCurrentRoute } from '~/features/analytics/utils/currentRoute'
 import { captureError } from '~/utils/error-handler'
 
 export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
-  const { t } = useTranslation('common')
   const router = useRouter()
   const isRoot = useMatch({
     strict: false,
@@ -28,9 +25,7 @@ export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
       captureError(error, {
         source: 'react-router-boundary',
         component: 'DefaultCatchBoundary',
-        // Its pattern (`/songs/$songId`), never the address: ids, a
-        // church's name, a link's secret stay out.
-        route: getCurrentRoute(),
+        route: router.state.location.pathname,
       })
     }
   }, [error, router.state.location.pathname])
@@ -43,27 +38,27 @@ export default function DefaultCatchBoundary({ error }: ErrorComponentProps) {
           onClick={() => {
             router.invalidate()
           }}
-          className="inline-flex h-8 items-center px-3 bg-field hover:bg-hover rounded-lg text-sm font-medium text-fg transition-colors"
+          className={`px-2 py-1 bg-gray-600 dark:bg-gray-800 hover:bg-gray-700 dark:hover:bg-gray-700 rounded-sm text-white uppercase font-extrabold transition-colors`}
         >
-          {t('buttons.retry')}
+          Try Again
         </button>
         {isRoot ? (
           <Link
             to="/present"
-            className="inline-flex h-8 items-center px-3 bg-field hover:bg-hover rounded-lg text-sm font-medium text-fg transition-colors"
+            className={`px-2 py-1 bg-gray-600 dark:bg-gray-800 hover:bg-gray-700 dark:hover:bg-gray-700 rounded-sm text-white uppercase font-extrabold transition-colors`}
           >
-            {t('buttons.startOver')}
+            Home
           </Link>
         ) : (
           <Link
             to="/present"
-            className="inline-flex h-8 items-center px-3 bg-field hover:bg-hover rounded-lg text-sm font-medium text-fg transition-colors"
+            className={`px-2 py-1 bg-gray-600 dark:bg-gray-800 hover:bg-gray-700 dark:hover:bg-gray-700 rounded-sm text-white uppercase font-extrabold transition-colors`}
             onClick={(e) => {
               e.preventDefault()
               window.history.back()
             }}
           >
-            {t('buttons.goBack')}
+            Go Back
           </Link>
         )}
       </div>

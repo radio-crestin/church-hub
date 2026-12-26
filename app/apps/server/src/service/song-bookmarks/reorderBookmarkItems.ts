@@ -26,7 +26,8 @@ export function reorderBookmarkItems(
     const db = getDatabase()
 
     db.transaction((tx) => {
-      for (const [i, item] of items.entries()) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]
         if (item.type === 'song') {
           tx.update(songBookmarks)
             .set({ sortOrder: i })

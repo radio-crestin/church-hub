@@ -26,8 +26,9 @@ export function searchByHymnNumber(
   filter: SongFilterSql,
   limit: number,
 ): SongSearchResult[] | null {
-  const typed = query.trim().match(HYMN_NUMBER_RE)?.[1]
-  if (!typed) return null
+  const match = query.trim().match(HYMN_NUMBER_RE)
+  if (!match) return null
+  const typed = match[1]
   const value = Number.parseInt(typed, 10).toString()
 
   const rows = getRawDatabase()

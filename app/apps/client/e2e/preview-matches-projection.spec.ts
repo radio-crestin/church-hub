@@ -68,9 +68,10 @@ async function getPreviewScreen(
 
 /**
  * Serves the screen with a custom "Amin" label, without chords and without
- * the next-slide section, which would cover the lyrics. The settings arrive
- * after the presentation state — the order the previews always get them in,
- * since they look the screen up in the screen list first.
+ * the next-slide section (the projection would draw it, the preview never
+ * does). The settings arrive after the presentation state — the order the
+ * previews always get them in, since they look the screen up in the screen
+ * list first.
  */
 async function serveScreen(page: Page, screenId: number) {
   await page.route(`**/api/screens/${screenId}`, async (route) => {
@@ -78,8 +79,9 @@ async function serveScreen(page: Page, screenId: number) {
     const response = await route.fetch()
     const body = await response.json()
     const screen = body.data
+    const song = screen.contentConfigs.song
     const lastSlide = screen.contentConfigs.song_last_slide
-    screen.showChords = false
+    song.displayChords = false
     lastSlide.mainText.hidden = false
     lastSlide.amen = { ...lastSlide.amen, hidden: false, text: AMEN_LABEL }
     if (screen.nextSlideConfig) {
@@ -92,44 +94,9 @@ async function serveScreen(page: Page, screenId: number) {
   })
 }
 
-/** The live state with the last slide of a song on screen. */
-function lastSlideState(live: Record<string, unknown>) {
-  return {
-    ...live,
-    currentSongSlideId: null,
-    lastSongSlideId: null,
-    isPresenting: true,
-    isHidden: false,
-    slideHighlights: [],
-    temporaryContent: {
-      type: 'song',
-      data: {
-        songId: 1,
-        title: 'E2E Preview Song',
-        keyLine: null,
-        slides: [
-          { id: 1, sortOrder: 0, content: '<p>First</p>' },
-          { id: 2, sortOrder: 1, content: '<p>Middle</p>' },
-          {
-            id: 3,
-            sortOrder: 2,
-            content: LAST_SLIDE_LINES.map((line) => `<p>${line}</p>`).join(''),
-          },
-        ],
-        currentSlideIndex: 2,
-      },
-    },
-    // Newer than anything the server broadcasts, so a live state never
-    // replaces this one.
-    updatedAt: Date.now() + 10 ** 10,
-  }
-}
-
 /**
- * Serves the last slide of a song as the presentation state, both read over
- * HTTP and pushed by the socket (which sends the whole state as it opens,
- * often before anything reads it). Writes are refused, so nothing the page
- * does reaches the live presentation.
+ * Serves a presentation state with the last slide of a song on screen. Writes
+ * are refused, so nothing the page does reaches the live presentation.
  */
 async function servePresentation(page: Page) {
   await page.route('**/api/presentation/**', async (route) => {
@@ -140,18 +107,38 @@ async function servePresentation(page: Page) {
     }
     const response = await route.fetch()
     const body = await response.json()
-    body.data = lastSlideState(body.data)
+    body.data = {
+      ...body.data,
+      currentSongSlideId: null,
+      lastSongSlideId: null,
+      isPresenting: true,
+      isHidden: false,
+      slideHighlights: [],
+      temporaryContent: {
+        type: 'song',
+        data: {
+          songId: 1,
+          title: 'E2E Preview Song',
+          keyLine: null,
+          slides: [
+            { id: 1, sortOrder: 0, content: '<p>First</p>' },
+            { id: 2, sortOrder: 1, content: '<p>Middle</p>' },
+            {
+              id: 3,
+              sortOrder: 2,
+              content: LAST_SLIDE_LINES.map((line) => `<p>${line}</p>`).join(
+                '',
+              ),
+            },
+          ],
+          currentSlideIndex: 2,
+        },
+      },
+      // Newer than anything the server broadcasts, so the live state the
+      // WebSocket sends never replaces this one.
+      updatedAt: Date.now() + 10 ** 10,
+    }
     await route.fulfill({ response, json: body })
-  })
-  await page.routeWebSocket(/\/ws$/, (ws) => {
-    const server = ws.connectToServer()
-    server.onMessage((message) => {
-      const data = JSON.parse(message.toString())
-      if (data.type === 'presentation_state') {
-        data.payload = lastSlideState(data.payload)
-      }
-      ws.send(JSON.stringify(data))
-    })
   })
 }
 
@@ -229,8 +216,8 @@ function readTexts(page: Page, rootSelector: string): Promise<DrawnText[]> {
             text,
             lines,
             fontShare:
-              // Both in the page's own pixels: the preview is shrunk whole
-              Math.round((fontSize / box.offsetWidth) * 1e6) / 1e6,
+              Math.round((fontSize / box.getBoundingClientRect().width) * 1e6) /
+              1e6,
             hiddenWords: words.filter(
               (word) =>
                 word.left < area.left - 1 ||
@@ -271,9 +258,11 @@ async function readSettledTexts(
 }
 
 test.describe('Control Room preview matches the projection', () => {
-  // One laptop-sized window: its small preview is where whole-pixel fitting
-  // drifted from the projection.
-  for (const viewport of [{ width: 1440, height: 900 }]) {
+  for (const viewport of [
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
     test(`draws the last slide as the projection does at ${viewport.width}x${viewport.height}`, async ({
       page,
       request,

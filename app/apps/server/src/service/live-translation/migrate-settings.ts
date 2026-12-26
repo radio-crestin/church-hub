@@ -1,11 +1,10 @@
-import { randomBytes } from 'node:crypto'
-
-import { defaultVoiceForEngine, GEMINI_VOICES, OPENAI_VOICES } from './engines'
+import { defaultVoiceForEngine } from './engines'
 import type {
   OutputModality,
   TranslationEngine,
   TranslationTarget,
 } from './types'
+import { VOICE_ISOLATIONS, type VoiceIsolation } from './voice-isolation/types'
 
 export interface PersistedSettings {
   engine: TranslationEngine
@@ -18,36 +17,11 @@ export interface PersistedSettings {
   inputDeviceId?: number | null
   outputDeviceId?: number | null
   outputMode?: 'device' | 'webrtc' | 'both'
-}
-
-const ENGINE_VOICES: Record<TranslationEngine, readonly string[]> = {
-  gemini: GEMINI_VOICES,
-  openai: OPENAI_VOICES,
-}
-
-/**
- * The engine the settings run on. Those saved before there was a choice
- * (no `engine`) ran on Gemini: they stay on it when they hold its key; the
- * shipped settings, never set up, take the default engine.
- */
-function savedEngine(obj: Record<string, unknown>): TranslationEngine {
-  if (obj.engine === 'gemini' || obj.engine === 'openai') return obj.engine
-  const geminiKey = typeof obj.geminiApiKey === 'string' && obj.geminiApiKey
-  return geminiKey ? 'gemini' : defaultSettings().engine
-}
-
-/**
- * A voice the engine has: the saved one, else the engine's default. The
- * shipped settings name Gemini's "Kore" while OpenAI is the default engine.
- */
-function engineVoice(engine: TranslationEngine, saved: unknown): string {
-  return typeof saved === 'string' && ENGINE_VOICES[engine].includes(saved)
-    ? saved
-    : defaultVoiceForEngine(engine)
+  voiceIsolation: VoiceIsolation
 }
 
 export function generateTargetId(): string {
-  return `tgt-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
+  return `tgt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 export function defaultSettings(): PersistedSettings {
@@ -67,6 +41,7 @@ export function defaultSettings(): PersistedSettings {
     inputDeviceId: null,
     outputDeviceId: null,
     outputMode: 'device',
+    voiceIsolation: 'off',
   }
 }
 
@@ -79,7 +54,11 @@ export function defaultSettings(): PersistedSettings {
 export function migrateSettings(raw: unknown): PersistedSettings {
   const obj = (raw as Record<string, unknown>) || {}
   const defaults = defaultSettings()
-  const engine = savedEngine(obj)
+
+  const engine: TranslationEngine =
+    obj.engine === 'gemini' || obj.engine === 'openai'
+      ? obj.engine
+      : defaults.engine
 
   let targets: TranslationTarget[]
   if (Array.isArray(obj.targets) && obj.targets.length > 0) {
@@ -87,7 +66,10 @@ export function migrateSettings(raw: unknown): PersistedSettings {
       id: typeof t.id === 'string' ? t.id : generateTargetId(),
       targetLanguage:
         typeof t.targetLanguage === 'string' ? t.targetLanguage : 'en',
-      voiceName: engineVoice(engine, t.voiceName),
+      voiceName:
+        typeof t.voiceName === 'string'
+          ? t.voiceName
+          : defaultVoiceForEngine(engine),
     }))
   } else {
     targets = [
@@ -95,7 +77,10 @@ export function migrateSettings(raw: unknown): PersistedSettings {
         id: generateTargetId(),
         targetLanguage:
           typeof obj.targetLanguage === 'string' ? obj.targetLanguage : 'en',
-        voiceName: engineVoice(engine, obj.voiceName),
+        voiceName:
+          typeof obj.voiceName === 'string'
+            ? obj.voiceName
+            : defaultVoiceForEngine(engine),
       },
     ]
   }
@@ -127,5 +112,10 @@ export function migrateSettings(raw: unknown): PersistedSettings {
       obj.outputMode === 'both'
         ? obj.outputMode
         : defaults.outputMode,
+    voiceIsolation: VOICE_ISOLATIONS.includes(
+      obj.voiceIsolation as VoiceIsolation,
+    )
+      ? (obj.voiceIsolation as VoiceIsolation)
+      : defaults.voiceIsolation,
   }
 }

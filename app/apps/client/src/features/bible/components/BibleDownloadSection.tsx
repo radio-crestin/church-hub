@@ -3,24 +3,25 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getApiUrl } from '~/config'
-import { hasChurchPc } from '~/features/app-runtime'
-import { SectionHeader } from '~/ui/page'
-import { Select } from '~/ui/select'
+import { Combobox } from '~/ui/combobox'
 import { useToast } from '~/ui/toast'
 import { useAvailableBibles, useImportTranslation } from '../hooks'
 
-export function BibleDownloadSection() {
+interface BibleDownloadSectionProps {
+  portalContainer?: HTMLElement | null
+}
+
+export function BibleDownloadSection({
+  portalContainer,
+}: BibleDownloadSectionProps) {
   const { t } = useTranslation('bible')
   const { showToast } = useToast()
   const { mutateAsync: importTranslation, isPending } = useImportTranslation()
-  // GitHub doesn't let a browser read its downloads: the PC fetches them
-  // (the web app's browser server and the phone's demo have none).
-  const downloadsHere = hasChurchPc()
   const {
     data: biblesData,
     isLoading: isLoadingBibles,
     error: biblesError,
-  } = useAvailableBibles({ enabled: downloadsHere })
+  } = useAvailableBibles()
 
   const [selectedBible, setSelectedBible] = useState<string>('')
   const [isDownloading, setIsDownloading] = useState(false)
@@ -59,11 +60,20 @@ export function BibleDownloadSection() {
         language: bible.languageCode,
       })
 
-      showToast(t('settings.download.success'), 'success')
+      showToast(
+        t('settings.download.success', {
+          defaultValue: 'Bible downloaded and imported successfully!',
+        }),
+        'success',
+      )
       setSelectedBible('')
     } catch (error) {
       showToast(
-        error instanceof Error ? error.message : t('settings.download.error'),
+        error instanceof Error
+          ? error.message
+          : t('settings.download.error', {
+              defaultValue: 'Failed to download Bible',
+            }),
         'error',
       )
     } finally {
@@ -73,7 +83,7 @@ export function BibleDownloadSection() {
 
   const isLoading = isPending || isDownloading
 
-  // Convert available Bibles to Select options
+  // Convert available Bibles to Combobox options
   // The name from the XML already includes language info (e.g., "Romani from Romanian (E Romaii Biblia 2020)")
   const bibleOptions = useMemo(() => {
     if (!biblesData) return []
@@ -93,39 +103,34 @@ export function BibleDownloadSection() {
 
   return (
     <div>
-      <SectionHeader
-        title={t('settings.download.title')}
-        icon={Globe}
-        description={
-          <>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+            <Globe className="w-5 h-5" />
+            {t('settings.download.title')}
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
             {t('settings.download.description')}
             {biblesData && (
-              <span className="ml-1 text-fg">
+              <span className="ml-1 text-indigo-600 dark:text-indigo-400">
                 ({biblesData.metadata.totalTranslations}{' '}
                 {t('settings.download.translationsAvailable')})
               </span>
             )}
-          </>
-        }
-      />
+          </p>
+        </div>
+      </div>
 
-      {!downloadsHere ? (
-        <p
-          data-testid="bible-download-needs-church-pc"
-          className="text-sm text-fg-hint"
-        >
-          {t('settings.download.needsChurchPc')}
-        </p>
-      ) : biblesError ? (
-        <div className="flex items-center gap-2 rounded-lg border border-line p-3 text-fg">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} />
+      {biblesError ? (
+        <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm">{t('settings.download.fetchError')}</p>
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap gap-3">
-            <div className="min-w-0 flex-1 basis-60">
-              <Select
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <Combobox
                 options={bibleOptions}
                 value={selectedBible || null}
                 onChange={handleBibleSelect}
@@ -135,7 +140,8 @@ export function BibleDownloadSection() {
                     : t('settings.download.selectBible')
                 }
                 disabled={isLoading || isLoadingBibles}
-                onClear={() => handleBibleSelect(null)}
+                allowClear
+                portalContainer={portalContainer}
               />
             </div>
 
@@ -143,27 +149,29 @@ export function BibleDownloadSection() {
               type="button"
               onClick={handleDownload}
               disabled={!selectedBible || isLoading || isLoadingBibles}
-              className="flex items-center gap-2 h-9 touch:h-11 px-3.5 bg-primary hover:bg-primary/90 disabled:bg-line-strong disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
             >
               {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Download className="w-4 h-4" strokeWidth={1.5} />
+                <Download className="w-4 h-4" />
               )}
               {t('settings.download.button')}
             </button>
           </div>
 
           {selectedBibleInfo && (
-            <div className="text-xs text-fg-hint mt-2 space-y-1">
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-2 space-y-1">
               <p>
-                {t('settings.download.willImport')}{' '}
+                {t('settings.download.willImport', {
+                  defaultValue: 'Will import as:',
+                })}{' '}
                 {selectedBibleInfo.filename
                   .replace(/\.xml$/i, '')
                   .substring(0, 15)
                   .toUpperCase()}
                 {selectedBibleInfo.languageCode &&
-                  ` (${t('settings.download.language')}: ${selectedBibleInfo.languageCode.toUpperCase()})`}
+                  ` (${t('settings.download.language', { defaultValue: 'Language' })}: ${selectedBibleInfo.languageCode.toUpperCase()})`}
               </p>
               {selectedBibleInfo.copyright && (
                 <p className="italic">{selectedBibleInfo.copyright}</p>
@@ -173,13 +181,13 @@ export function BibleDownloadSection() {
         </>
       )}
 
-      <p className="text-xs text-fg-hint mt-3">
-        {t('settings.download.source')}{' '}
+      <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+        {t('settings.download.source', { defaultValue: 'Source:' })}{' '}
         <a
           href="https://github.com/radio-crestin/Holy-Bible-XML-Format"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-fg hover:underline"
+          className="text-indigo-600 dark:text-indigo-400 hover:underline"
         >
           github.com/radio-crestin/Holy-Bible-XML-Format
         </a>

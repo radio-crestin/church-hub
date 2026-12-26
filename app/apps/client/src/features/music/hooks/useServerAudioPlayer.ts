@@ -1,8 +1,14 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
-import type { QueueOrder, ServerPlayerState } from '../types'
+import type { ServerPlayerState } from '../types'
+
+const VOLUME_STORAGE_KEY = 'music-player-volume'
+
+function storeVolume(volume: number): void {
+  localStorage.setItem(VOLUME_STORAGE_KEY, String(volume))
+}
 
 const defaultState: ServerPlayerState = {
   isPlaying: false,
@@ -10,9 +16,7 @@ const defaultState: ServerPlayerState = {
   duration: 0,
   volume: 0,
   isMuted: false,
-  queueOrder: 'in_order',
-  loop: false,
-  startAtZeroVolume: false,
+  isShuffled: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
@@ -23,7 +27,6 @@ const defaultState: ServerPlayerState = {
 
 export function useServerAudioPlayer() {
   const { send, status } = useWebSocket()
-  const queryClient = useQueryClient()
 
   const { data: state } = useQuery<ServerPlayerState>({
     queryKey: ['music', 'playerState'],
@@ -47,15 +50,6 @@ export function useServerAudioPlayer() {
       send({ type: 'music_get_state' })
     }
   }, [status, state?.updatedAt, send])
-
-  // A track that starts was counted as played: refresh the lists' play
-  // counts and "last played".
-  const playingItemId = state?.currentTrack?.id
-  useEffect(() => {
-    if (playingItemId === undefined) return
-    queryClient.invalidateQueries({ queryKey: ['music', 'files'] })
-    queryClient.invalidateQueries({ queryKey: ['music', 'playlist'] })
-  }, [playingItemId, queryClient])
 
   const play = useCallback(() => {
     send({ type: 'music_play' })
@@ -88,6 +82,7 @@ export function useServerAudioPlayer() {
     (volume: number) => {
       const level = Math.round(volume * 100)
       send({ type: 'music_volume', payload: { level } })
+      storeVolume(volume)
     },
     [send],
   )
@@ -138,23 +133,24 @@ export function useServerAudioPlayer() {
     send({ type: 'music_clear_queue' })
   }, [send])
 
-  const setQueueOrder = useCallback(
-    (order: QueueOrder) => {
-      send({ type: 'music_queue_order', payload: { order } })
+  const setQueue = useCallback(
+    (fileIds: number[]) => {
+      send({ type: 'music_set_queue', payload: { fileIds } })
     },
     [send],
   )
 
-  const toggleLoop = useCallback(() => {
-    send({ type: 'music_loop', payload: { loop: !state?.loop } })
-  }, [send, state?.loop])
-
-  const setStartAtZeroVolume = useCallback(
-    (enabled: boolean) => {
-      send({ type: 'music_start_at_zero_volume', payload: { enabled } })
+  const reorderQueue = useCallback(
+    (itemIds: number[]) => {
+      send({ type: 'music_reorder_queue', payload: { itemIds } })
     },
     [send],
   )
+
+  const toggleShuffle = useCallback(() => {
+    const newShuffled = !state?.isShuffled
+    send({ type: 'music_shuffle', payload: { enabled: newShuffled } })
+  }, [send, state?.isShuffled])
 
   const currentTrack = state?.currentTrack
     ? {
@@ -169,15 +165,9 @@ export function useServerAudioPlayer() {
       }
     : null
 
-  const shownState = state ?? defaultState
-
   return {
-    state: shownState,
+    state: state ?? defaultState,
     currentTrack,
-    canPlayPrevious: shownState.currentIndex > 0,
-    canPlayNext:
-      shownState.currentIndex < shownState.queueLength - 1 ||
-      (shownState.loop && shownState.queueLength > 0),
     isConnected: status === 'connected',
     play,
     pause,
@@ -193,10 +183,8 @@ export function useServerAudioPlayer() {
     addToQueue,
     removeFromQueue,
     clearQueue,
-    setQueueOrder,
-    toggleLoop,
-    setStartAtZeroVolume,
+    setQueue,
+    reorderQueue,
+    toggleShuffle,
   }
 }
-
-export type ServerAudioPlayer = ReturnType<typeof useServerAudioPlayer>

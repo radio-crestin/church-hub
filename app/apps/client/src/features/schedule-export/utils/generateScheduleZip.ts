@@ -1,5 +1,5 @@
 import { sanitizeFilename } from '@church-hub/song-formats'
-import i18n from 'i18next'
+import JSZip from 'jszip'
 
 import {
   generateChurchProgramJson,
@@ -7,6 +7,7 @@ import {
 } from './generateChurchProgramJson'
 import type { ScheduleWithItems } from '../../schedules/types'
 import { generateScheduleText } from '../../schedules/utils/generateScheduleText'
+import { generatePptx } from '../../song-export/utils/generatePptx'
 
 /**
  * Progress callback type for schedule ZIP generation
@@ -32,18 +33,13 @@ export async function generateScheduleZip(
   schedule: ScheduleWithItems,
   onProgress?: ProgressCallback,
 ): Promise<Blob> {
-  // The archive and slide writers (~360 KB) load with the first export.
-  const [{ default: JSZip }, { generatePptx }] = await Promise.all([
-    import('jszip'),
-    import('../../song-export/utils/generatePptx'),
-  ])
   const zip = new JSZip()
   const sanitizedScheduleTitle = sanitizeFilename(schedule.title)
 
   // Create root folder with schedule name
   const rootFolder = zip.folder(sanitizedScheduleTitle)
   if (!rootFolder) {
-    throw new Error(i18n.t('schedules:files.exportFailed'))
+    throw new Error('Failed to create schedule folder')
   }
 
   // Add schedule text file (using same format as Edit as Text modal)
@@ -58,7 +54,7 @@ export async function generateScheduleZip(
   // Create a songs folder for PPTX files
   const songsFolder = rootFolder.folder('songs')
   if (!songsFolder) {
-    throw new Error(i18n.t('schedules:files.exportFailed'))
+    throw new Error('Failed to create songs folder')
   }
 
   // Get all songs from the schedule

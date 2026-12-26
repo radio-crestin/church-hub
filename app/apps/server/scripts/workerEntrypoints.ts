@@ -6,6 +6,4 @@
  */
 export const WORKER_ENTRYPOINTS = [
   'src/service/song-sources/updates/songUpdatesWorker.ts',
-  'src/service/midi-audio/renderMidiWorker.ts',
-  'src/service/mixing/recordings/analysis/analysisWorker.ts',
 ]

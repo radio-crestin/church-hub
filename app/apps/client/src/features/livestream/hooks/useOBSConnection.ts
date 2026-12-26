@@ -1,17 +1,14 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
 import { connectToOBS, disconnectFromOBS, getOBSStatus } from '../service'
 
 const logger = createLogger('app:livestream:obs')
 
-export const obsStatusQuery = () =>
-  queryOptions({
+export function useOBSConnection() {
+  const queryClient = useQueryClient()
+
+  const query = useQuery({
     queryKey: ['livestream', 'obs', 'status'],
     queryFn: async () => {
       logger.debug('Polling OBS status')
@@ -22,13 +19,6 @@ export const obsStatusQuery = () =>
       return status
     },
     staleTime: 10 * 1000,
-  })
-
-export function useOBSConnection() {
-  const queryClient = useQueryClient()
-
-  const query = useQuery({
-    ...obsStatusQuery(),
     refetchInterval: 30 * 1000,
   })
 

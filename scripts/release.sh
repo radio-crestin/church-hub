@@ -1,26 +1,13 @@
 #!/usr/bin/env bash
 # Release helper, in two steps, because main only takes pull requests:
 #
-#   1. On a branch: checks the version's release notes are written
-#      (written-notes.json, the release-notes skill), bumps
-#      app/tauri/tauri.conf.json, regenerates the changelog, commits and
-#      pushes the branch. Open (or update) its PR and merge it.
+#   1. On a branch: bumps app/tauri/tauri.conf.json, regenerates the changelog,
+#      commits and pushes the branch. Open (or update) its PR and merge it.
 #   2. `tag`: makes the release a pre-release draft, then tags the merged
 #      commit on origin/main with the version main now carries and pushes the
 #      tag.
-#   3. On the release Mac, before promoting: replace CI's unsigned macOS
-#      files with signed, notarized ones (`bun run release:macos:build`, then
-#      `bun run release:macos:publish -- vX.Y.Z`, docs/macos-signing.md).
-#   4. `promote`: once the pre-release's installers were tested by hand, marks
-#      it Latest, which is what the in-app updater offers (docs/auto-update.md),
-#      then points the Homebrew cask at it (`brew install --cask
-#      radio-crestin/tap/church-hub`): version and the signed DMGs' sha256,
-#      committed to radio-crestin/homebrew-tap with your gh login, which needs
-#      push access there (`bun run release:homebrew`, docs/macos-signing.md).
-#      It refuses while the release's macOS DMGs are still CI's unsigned ones.
-#
-# Before the bump it runs scripts/security-check.sh (gitleaks since the last
-# tag, CodeQL locally on Linux only); any finding stops the release.
+#   3. `promote`: once the pre-release's installers were tested by hand, marks
+#      it Latest, which is what the in-app updater offers (docs/auto-update.md).
 #
 # CI takes over from the tag push (build-release.yml): first the pre-release
 # gate — the e2e suite and the compiled-sidecar smoke on macOS, Windows and
@@ -38,7 +25,7 @@
 #   ./scripts/release.sh major       # 0.1.71 -> 1.0.0
 #   ./scripts/release.sh 0.1.72      # explicit version
 #   ./scripts/release.sh tag         # after the merge: tag origin/main, as a pre-release
-#   ./scripts/release.sh promote     # after testing it: make it Latest for churches, update the brew cask
+#   ./scripts/release.sh promote     # after testing it: make it Latest for churches
 #
 # Why this exists: previously the version drift between
 # `tauri.conf.json` and the tags meant local builds shipped with an
@@ -110,35 +97,25 @@ if [[ "$ARG" == "tag" ]]; then
   echo "only if it is green, it builds every platform and publishes v$VERSION as a pre-release."
   echo "Watch: https://github.com/$REPO/actions"
   echo "Test its installers: https://github.com/$REPO/releases/tag/v$VERSION"
-  echo "On the release Mac, sign the macOS build (docs/macos-signing.md):"
-  echo "  cd app && bun run release:macos:build && bun run release:macos:publish -- v$VERSION"
-  echo "Then ship it to churches, and to Homebrew (radio-crestin/tap/church-hub): ./scripts/release.sh promote"
+  echo "Then ship it to churches: ./scripts/release.sh promote"
   exit 0
 fi
 
 # Step 3: ship the tested pre-release. Latest is what releases/latest (and so
-# the in-app updater's latest.json) points at. The Homebrew cask follows it.
+# the in-app updater's latest.json) points at.
 if [[ "$ARG" == "promote" ]]; then
   VERSION=$(main_version)
-  HOMEBREW_CASK="$REPO_ROOT/app/scripts/release/updateHomebrewCask.ts"
   STATE=$(gh release view "v$VERSION" --repo "$REPO" \
     --json isDraft,isPrerelease,assets \
     -q '"\(.isDraft) \(.isPrerelease) \([.assets[].name] | index("latest.json") != null)"')
   case "$STATE" in
     "false true true") ;;
-    "false false true")
-      echo "v$VERSION is already Latest."
-      bun "$HOMEBREW_CASK" "v$VERSION"
-      exit 0
-      ;;
+    "false false true") echo "v$VERSION is already Latest."; exit 0 ;;
     *)
       echo "error: v$VERSION is not a published pre-release with latest.json yet (draft, pre-release, latest.json: $STATE)" >&2
       exit 1
       ;;
   esac
-  # The cask takes only the signed, notarized DMGs: refuse before shipping
-  # CI's unsigned macOS files to churches.
-  bun "$HOMEBREW_CASK" "v$VERSION" --check
   confirm "Make v$VERSION Latest, so the in-app updater offers it to every church?"
   gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest
   SERVED=$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" \
@@ -147,8 +124,6 @@ if [[ "$ARG" == "promote" ]]; then
   echo
   echo "v$VERSION is Latest; the updater's latest.json reports $SERVED."
   [[ "$SERVED" == "$VERSION" ]] || { echo "error: latest.json should report $VERSION" >&2; exit 1; }
-  # Run promote again if this fails: it only updates the cask then.
-  bun "$HOMEBREW_CASK" "v$VERSION"
   exit 0
 fi
 
@@ -195,24 +170,6 @@ fi
 
 echo "New version:     $NEW"
 
-# The release notes people read in the app (Settings > About, the updates
-# page): written in plain English and Romanian by whoever cuts the release
-# (the release-notes skill), from the commits since the last tag. No API
-# key: the agent running this writes them. RELEASE_NOTES=commits releases
-# with the commit list only.
-NOTES_FILE="$REPO_ROOT/app/apps/client/src/features/release-notes/written-notes.json"
-if [[ "${RELEASE_NOTES:-}" != "commits" ]] && ! grep -q "\"$NEW\"" "$NOTES_FILE"; then
-  LAST_TAG=$(git -C "$REPO_ROOT" describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
-  echo >&2
-  echo "error: no release notes for v$NEW yet." >&2
-  echo "Write them in app/apps/client/src/features/release-notes/written-notes.json" >&2
-  echo "(.claude/skills/release-notes/SKILL.md says how), commit, then run this again." >&2
-  echo "The commits since ${LAST_TAG:-the start}:" >&2
-  echo >&2
-  git -C "$REPO_ROOT" log --no-merges --format='- %s' ${LAST_TAG:+"$LAST_TAG..HEAD"} >&2
-  exit 1
-fi
-
 # The bump goes in through a pull request: main's rule set refuses pushes.
 BRANCH=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)
 if [[ "$BRANCH" == "main" ]]; then
@@ -224,11 +181,6 @@ if [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
   echo "error: working tree not clean — commit or stash first" >&2
   exit 1
 fi
-
-# No release without the security checks, run here because main's rule set
-# no longer requires them on pull requests: gitleaks over every commit since
-# the last tag, and CodeQL with the same suite as CI. Any finding stops it.
-"$SCRIPT_DIR/security-check.sh"
 
 confirm "Bump to v$NEW on $BRANCH?"
 

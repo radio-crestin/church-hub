@@ -1,13 +1,7 @@
-import { LIVE_TRANSLATION_PERMISSIONS } from './live-translation-permissions'
-import { holdsPermission } from '../middleware/permissions'
-import {
-  type CheckPermission,
-  checkRoutePermission,
-} from '../middleware/route-permissions'
-import type { RequestContext } from '../middleware/types'
+import { handleVoiceIsolationRoutes } from './voice-isolation'
+import type { RequestContext } from '../middleware'
 import { getAudioDevices } from '../service/live-translation/audio-io'
 import { defaultVoiceForEngine } from '../service/live-translation/engines'
-import { listenerLink } from '../service/live-translation/listenerLink'
 import {
   defaultSettings,
   generateTargetId,
@@ -28,30 +22,27 @@ import {
 import {
   broadcastAudioForTarget,
   broadcastTextForTarget,
-  closeListenerRoom,
   getListenerCount,
   getListenerCountsByTarget,
-  openListenerRoom,
+  getStreamSecret,
   resetStreamSecret,
   setAvailableLanguages,
   setListenerCountsCallback,
+  startSignalingRelay,
+  stopSignalingRelay,
 } from '../service/live-translation/stream'
-import {
-  dismissLinkChange,
-  getStreamSecret,
-  isLinkChangeUnseen,
-} from '../service/live-translation/streamLink'
-import { translationErrorCode } from '../service/live-translation/translationErrorCode'
 import type {
   LiveTranslationConfig,
   OutputModality,
   TranslationEngine,
   TranslationTarget,
 } from '../service/live-translation/types'
-import { isSecretMask, maskSettingValue } from '../service/secret-store'
-import { getSetting, SETTING_SECRETS, upsertSetting } from '../service/settings'
+import {
+  VOICE_ISOLATIONS,
+  type VoiceIsolation,
+} from '../service/live-translation/voice-isolation/types'
+import { getSetting, upsertSetting } from '../service/settings'
 import { log } from '../utils/fileLogger'
-import { hideSecrets } from '../utils/hideSecrets'
 import { toErrorMessage } from '../utils/toErrorMessage'
 import {
   broadcastTranslationAudioLevel,
@@ -117,17 +108,11 @@ setListenerCountsCallback((counts) => {
 export async function handleLiveTranslationRoutes(
   req: Request,
   url: URL,
-  checkPermission: CheckPermission,
-  context: RequestContext | null,
+  _context: RequestContext,
 ): Promise<Response | null> {
-  if (!url.pathname.startsWith('/api/live-translation/')) return null
-  const refused = checkRoutePermission(
-    req,
-    url.pathname,
-    LIVE_TRANSLATION_PERMISSIONS,
-    checkPermission,
-  )
-  if (refused) return refused
+  const voiceIsolation = handleVoiceIsolationRoutes(req, url)
+  if (voiceIsolation) return voiceIsolation
+
   if (req.method === 'GET' && url.pathname === '/api/live-translation/state') {
     return Response.json(getTranslationState())
   }
@@ -165,7 +150,7 @@ export async function handleLiveTranslationRoutes(
     req.method === 'GET' &&
     url.pathname === '/api/live-translation/settings'
   ) {
-    return handleGetSettings(holdsPermission(context, 'settings.edit'))
+    return handleGetSettings()
   }
 
   if (
@@ -179,28 +164,14 @@ export async function handleLiveTranslationRoutes(
     req.method === 'GET' &&
     url.pathname === '/api/live-translation/stream-secret'
   ) {
-    const secret = getStreamSecret()
-    return Response.json({
-      secret,
-      link: listenerLink(secret),
-      linkChanged: isLinkChangeUnseen(),
-    })
-  }
-
-  if (
-    req.method === 'DELETE' &&
-    url.pathname === '/api/live-translation/link-changed'
-  ) {
-    dismissLinkChange()
-    return Response.json({ success: true })
+    return Response.json({ secret: getStreamSecret() })
   }
 
   if (
     req.method === 'POST' &&
     url.pathname === '/api/live-translation/stream-secret/reset'
   ) {
-    const secret = resetStreamSecret()
-    return Response.json({ secret, link: listenerLink(secret) })
+    return Response.json({ secret: resetStreamSecret() })
   }
 
   if (
@@ -228,22 +199,8 @@ function loadPersistedSettings(): PersistedSettings {
   }
 }
 
-/** The saved settings as an editor sees them: API keys masked. */
-const publicSettings = (): PersistedSettings =>
-  JSON.parse(
-    maskSettingValue(SETTINGS_KEY, JSON.stringify(loadPersistedSettings())),
-  )
-
-/** Editors see the keys masked; readers learn only whether each is set. */
-function handleGetSettings(mayEdit: boolean): Response {
-  return Response.json(
-    mayEdit
-      ? publicSettings()
-      : hideSecrets(
-          loadPersistedSettings(),
-          SETTING_SECRETS.live_translation_settings ?? {},
-        ),
-  )
+function handleGetSettings(): Response {
+  return Response.json(loadPersistedSettings())
 }
 
 function handleSaveSettings(req: Request): Response {
@@ -255,7 +212,7 @@ function handleSaveSettings(req: Request): Response {
         key: SETTINGS_KEY,
         value: JSON.stringify(migrated),
       })
-      return Response.json({ success: true, settings: publicSettings() })
+      return Response.json({ success: true, settings: migrated })
     } catch (error) {
       logger.error('Failed to save settings', { error: String(error) })
       return Response.json({ error: toErrorMessage(error) }, { status: 500 })
@@ -286,25 +243,19 @@ function handleStart(req: Request): Response {
 
       if (!targets || targets.length === 0) {
         return Response.json(
-          {
-            error: 'At least one target language is required',
-            code: 'no_target_language',
-          },
+          { error: 'At least one target language is required' },
           { status: 400 },
         )
       }
 
-      // A masked key from the form means the saved one.
-      const sent = (key?: string) => (isSecretMask(key) ? undefined : key)
-      const geminiApiKey = sent(body.geminiApiKey) || saved.geminiApiKey
-      const openaiApiKey = sent(body.openaiApiKey) || saved.openaiApiKey
+      const geminiApiKey = body.geminiApiKey || saved.geminiApiKey
+      const openaiApiKey = body.openaiApiKey || saved.openaiApiKey
 
       const apiKey = engine === 'gemini' ? geminiApiKey : openaiApiKey
       if (!apiKey) {
         return Response.json(
           {
             error: `${engine === 'gemini' ? 'Gemini' : 'OpenAI'} API key is required`,
-            code: 'api_key_missing',
           },
           { status: 400 },
         )
@@ -329,6 +280,11 @@ function handleStart(req: Request): Response {
         outputDeviceId:
           body.outputDeviceId ?? saved.outputDeviceId ?? undefined,
         outputMode: body.outputMode ?? saved.outputMode ?? 'device',
+        voiceIsolation: VOICE_ISOLATIONS.includes(
+          body.voiceIsolation as VoiceIsolation,
+        )
+          ? body.voiceIsolation
+          : saved.voiceIsolation,
       }
 
       // Publish target languages to listeners BEFORE starting the relay
@@ -341,7 +297,7 @@ function handleStart(req: Request): Response {
       // Always start the signaling relay — listeners use a single link
       // regardless of outputMode. (Device-only output still allows external
       // listeners to connect to the configured target languages.)
-      await openListenerRoom()
+      await startSignalingRelay()
 
       logger.info('Translation started', {
         engine: config.engine,
@@ -353,11 +309,7 @@ function handleStart(req: Request): Response {
       return Response.json({ success: true })
     } catch (error) {
       logger.error('Failed to start translation', { error: String(error) })
-      const message = toErrorMessage(error)
-      return Response.json(
-        { error: message, code: translationErrorCode(message) },
-        { status: 500 },
-      )
+      return Response.json({ error: toErrorMessage(error) }, { status: 500 })
     }
   })()
   return startPromise as unknown as Response
@@ -366,7 +318,7 @@ function handleStart(req: Request): Response {
 function handleStop(): Response {
   const stopPromise = (async () => {
     try {
-      await closeListenerRoom()
+      await stopSignalingRelay()
       await stopTranslation()
       setAvailableLanguages([])
       logger.info('Translation stopped')

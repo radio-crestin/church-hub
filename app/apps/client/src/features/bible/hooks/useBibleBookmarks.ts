@@ -1,9 +1,4 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   BIBLE_BOOKMARK_NOTES_QUERY_KEY,
@@ -20,14 +15,11 @@ import {
 
 export { BIBLE_BOOKMARKS_QUERY_KEY }
 
-export const bibleBookmarksQuery = () =>
-  queryOptions<BibleBookmark[]>({
+export function useBibleBookmarks() {
+  return useQuery<BibleBookmark[]>({
     queryKey: BIBLE_BOOKMARKS_QUERY_KEY,
     queryFn: getBookmarks,
   })
-
-export function useBibleBookmarks() {
-  return useQuery(bibleBookmarksQuery())
 }
 
 export function useAddBibleBookmark() {

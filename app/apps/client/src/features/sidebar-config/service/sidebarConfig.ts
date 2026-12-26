@@ -11,7 +11,6 @@ import type {
   SidebarConfiguration,
   SidebarMenuItem,
 } from '../types'
-import { withMixingPlaced } from '../utils/mixingPlace'
 
 /**
  * Merges stored configuration with defaults to handle new built-in items
@@ -43,22 +42,6 @@ function mergeWithDefaults(stored: SidebarConfiguration): SidebarConfiguration {
   return {
     ...stored,
     items: [...stored.items, ...newItems],
-  }
-}
-
-/**
- * Drops built-in pages a stored configuration still names but this version
- * no longer has (the Feedback page, removed with "Request a feature").
- */
-function dropRemovedBuiltins(
-  config: SidebarConfiguration,
-): SidebarConfiguration {
-  return {
-    ...config,
-    items: config.items.filter(
-      (item) =>
-        item.type !== 'builtin' || Object.hasOwn(BUILTIN_ITEMS, item.builtinId),
-    ),
   }
 }
 
@@ -110,7 +93,7 @@ function migrateToV2(config: SidebarConfiguration): SidebarConfiguration {
 }
 
 /**
- * Gets the sidebar configuration from settings.
+ * Gets the sidebar configuration from settings
  * Returns default configuration if none exists or if parsing fails
  * Automatically migrates older versions to the current version
  */
@@ -131,8 +114,8 @@ export async function getSidebarConfiguration(): Promise<SidebarConfiguration> {
     // Migrate to latest version if needed
     const migrated = migrateToV2(parsed)
 
-    // Merge with defaults to handle new built-in items; Mixing stays last
-    return withMixingPlaced(mergeWithDefaults(dropRemovedBuiltins(migrated)))
+    // Merge with defaults to handle new built-in items
+    return mergeWithDefaults(migrated)
   } catch {
     return DEFAULT_SIDEBAR_CONFIG
   }

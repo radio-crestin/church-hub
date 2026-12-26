@@ -61,13 +61,15 @@ export function IconColorPicker({
           type="button"
           onClick={handleClearSelection}
           className={`
-            w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
-            bg-field
-            ${isDefaultSelected ? 'ring-2 ring-offset-2 ring-offset-panel ring-fg' : 'hover:ring-2 hover:ring-line'}
+            w-8 h-8 rounded-full transition-all flex items-center justify-center
+            bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600
+            ${isDefaultSelected ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800 ring-gray-900 dark:ring-white' : 'hover:ring-2 hover:ring-gray-300 dark:hover:ring-gray-600'}
           `}
           title={t('sections.sidebarItem.iconColor.default')}
         >
-          <span className="text-xs font-bold text-fg-hint">A</span>
+          <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
+            A
+          </span>
         </button>
       )}
 
@@ -82,10 +84,10 @@ export function IconColorPicker({
             type="button"
             onClick={() => handlePredefinedColorSelect(color)}
             className={`
-              w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
+              w-8 h-8 rounded-full transition-all flex items-center justify-center
               ${colorClasses.bg}
-              ${isSelected ? 'ring-2 ring-offset-2 ring-offset-panel' : ''}
-              ${isSelected ? 'ring-fg' : 'hover:ring-2 hover:ring-line'}
+              ${isSelected ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800' : ''}
+              ${isSelected ? 'ring-gray-900 dark:ring-white' : 'hover:ring-2 hover:ring-gray-300 dark:hover:ring-gray-600'}
             `}
             title={color}
           >
@@ -103,16 +105,20 @@ export function IconColorPicker({
             type="button"
             onClick={handleCustomColorClick}
             className={`
-              w-8 h-8 touch:h-11 touch:w-11 rounded-full transition-all flex items-center justify-center
-              border-2 border-dashed border-line
-              ${hasCustomColor ? 'ring-2 ring-offset-2 ring-offset-panel ring-fg' : 'hover:ring-2 hover:ring-line'}
+              w-8 h-8 rounded-full transition-all flex items-center justify-center
+              border-2 border-dashed border-gray-300 dark:border-gray-600
+              ${hasCustomColor ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-800 ring-gray-900 dark:ring-white' : 'hover:ring-2 hover:ring-gray-300 dark:hover:ring-gray-600'}
             `}
             style={
               hasCustomColor ? { backgroundColor: customColor } : undefined
             }
             title={t('sections.sidebarItem.iconColor.custom')}
           >
-            {!hasCustomColor && <span className="text-lg text-fg-hint">+</span>}
+            {!hasCustomColor && (
+              <span className="text-lg text-gray-400 dark:text-gray-500">
+                +
+              </span>
+            )}
           </button>
           <input
             ref={colorInputRef}

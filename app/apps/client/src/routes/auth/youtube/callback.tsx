@@ -1,13 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import i18n from 'i18next'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { storeYouTubeTokens } from '~/features/livestream/service'
 
 export const Route = createFileRoute('/auth/youtube/callback')({
   validateSearch: (search: Record<string, unknown>) => ({
-    state: (search.state as string) || '',
     accessToken: (search.accessToken as string) || '',
     refreshToken: (search.refreshToken as string) || '',
     expiresAt: (search.expiresAt as string) || '',
@@ -19,9 +16,7 @@ export const Route = createFileRoute('/auth/youtube/callback')({
 })
 
 function YouTubeCallbackPage() {
-  const { t } = useTranslation('livestream')
   const {
-    state,
     accessToken,
     refreshToken,
     expiresAt,
@@ -45,13 +40,12 @@ function YouTubeCallbackPage() {
 
       if (!accessToken || !refreshToken || !expiresAt) {
         setStatus('error')
-        setErrorMessage(i18n.t('livestream:youtubeConnection.incomplete'))
+        setErrorMessage('Missing token data')
         return
       }
 
       try {
         await storeYouTubeTokens({
-          state,
           accessToken,
           refreshToken,
           expiresAt: parseInt(expiresAt, 10),
@@ -61,59 +55,53 @@ function YouTubeCallbackPage() {
 
         setStatus('success')
 
-        // Go on to the YouTube settings, which start from the latest stream
+        // Redirect to livestream settings after a short delay
         setTimeout(() => {
-          navigate({ to: '/settings/livestream/youtube' })
+          navigate({ to: '/livestream' })
         }, 1500)
       } catch (err) {
         setStatus('error')
         setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : i18n.t('livestream:youtubeConnection.saveFailed'),
+          err instanceof Error ? err.message : 'Failed to store tokens',
         )
       }
     }
 
     handleCallback()
-  }, [state, accessToken, refreshToken, expiresAt, error, navigate])
+  }, [accessToken, refreshToken, expiresAt, error, navigate])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-app">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="text-center">
         {status === 'processing' && (
           <>
-            <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-fg-label border-t-transparent mx-auto" />
-            <p className="text-base text-fg">
-              {t('youtubeConnection.connecting')}
-            </p>
+            <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto" />
+            <p className="text-lg">Connecting YouTube account...</p>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <div className="mb-4 text-4xl text-ok">✓</div>
-            <p className="text-base text-ok">
-              {t('youtubeConnection.connected')}
+            <div className="mb-4 text-4xl">✓</div>
+            <p className="text-lg text-green-600">
+              YouTube account connected successfully!
             </p>
-            <p className="text-sm text-fg-hint mt-2">
-              {t('youtubeConnection.redirecting')}
+            <p className="text-sm text-muted-foreground mt-2">
+              Redirecting to livestream settings...
             </p>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <div className="mb-4 text-4xl text-danger">✗</div>
-            <p className="text-base text-danger">
-              {t('youtubeConnection.failed')}
-            </p>
-            <p className="text-sm text-fg-hint mt-2">{errorMessage}</p>
+            <div className="mb-4 text-4xl">✗</div>
+            <p className="text-lg text-red-600">Connection failed</p>
+            <p className="text-sm text-muted-foreground mt-2">{errorMessage}</p>
             <button
               onClick={() => navigate({ to: '/livestream' })}
-              className="mt-4 h-9 px-4 bg-primary hover:bg-primary/90 text-sm font-medium text-white rounded-lg"
+              className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md"
             >
-              {t('settingsPages.openPage')}
+              Go to Livestream Settings
             </button>
           </>
         )}

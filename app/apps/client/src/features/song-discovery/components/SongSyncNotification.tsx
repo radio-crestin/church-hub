@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { NotificationAction } from '~/features/notifications/components/NotificationAction'
 import { NotificationShell } from '~/features/notifications/components/NotificationShell'
 import type { AppNotification } from '~/features/notifications/service/notificationsApi'
-import { usePermissions } from '~/provider/permissions-provider'
 import { useToast } from '~/ui/toast'
 import { SongRefList } from './SongRefList'
 import { useSongUpdates } from '../hooks/useSongUpdates'
@@ -25,9 +24,7 @@ interface SongSyncNotificationProps {
 /**
  * What the song sync added and updated (songs-synced), or what waits for
  * the user's approval (songs-pending), with the songs by title, per source.
- * Waiting songs sync from here with one click. Only who may add songs
- * gets it (NOTIFICATION_PERMISSION); its sync settings, only who may change
- * the settings.
+ * Waiting songs sync from here with one click.
  */
 export function SongSyncNotification({
   notification,
@@ -41,7 +38,6 @@ export function SongSyncNotification({
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { syncPending, isSyncing, isRunning } = useSongUpdates()
-  const { hasPermission } = usePermissions()
   const isPending = notification.kind === 'songs-pending'
   const { sources } = notification.data as SongSyncData
 
@@ -60,7 +56,7 @@ export function SongSyncNotification({
     .filter(Boolean)
     .join(' · ')
 
-  const go = (to: '/songs/discover' | '/settings/songs/get-songs') => {
+  const go = (to: '/songs/discover' | '/settings/songs') => {
     void navigate({ to })
     onActed?.()
   }
@@ -81,7 +77,7 @@ export function SongSyncNotification({
     <NotificationShell
       testId={`notification-${notification.kind}`}
       icon={isPending ? Download : Music}
-      tone={isPending ? 'attention' : 'neutral'}
+      tone={isPending ? 'amber' : 'indigo'}
       title={t(
         isPending ? 'notification.pendingTitle' : 'notification.syncedTitle',
       )}
@@ -108,15 +104,12 @@ export function SongSyncNotification({
             >
               {t('notification.review')}
             </NotificationAction>
-            {hasPermission('settings.edit') && (
-              <NotificationAction
-                icon={Settings2}
-                onClick={() => go('/settings/songs/get-songs')}
-                testId="notification-sync-settings"
-              >
-                {t('notification.syncSettings')}
-              </NotificationAction>
-            )}
+            <NotificationAction
+              icon={Settings2}
+              onClick={() => go('/settings/songs')}
+            >
+              {t('notification.syncSettings')}
+            </NotificationAction>
           </>
         )
       }
@@ -126,7 +119,7 @@ export function SongSyncNotification({
           {sources.map((source) => (
             <section key={source.sourceId} className="flex flex-col gap-2">
               {sources.length > 1 && (
-                <h4 className="text-sm font-medium text-fg-body">
+                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   {source.name}
                 </h4>
               )}

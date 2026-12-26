@@ -2,6 +2,7 @@ import {
   type APIRequestContext,
   expect,
   type Page,
+  type TestInfo,
   test,
 } from '@playwright/test'
 
@@ -16,7 +17,7 @@ import {
  */
 
 const NOT_FOUND_TOAST =
-  /Song not found|Cântarea nu a fost găsită|no longer available|nu mai e disponibilă/i
+  /Song not found|Cântarea nu a fost găsită|no longer exists|nu mai există/i
 
 /** Songs made by the running test, deleted after it so no other spec finds them. */
 let createdSongIds: number[] = []
@@ -45,16 +46,22 @@ const notFoundToast = (page: Page) => page.getByText(NOT_FOUND_TOAST).first()
 const songSlide = (page: Page, lyric: string) =>
   page.getByTestId('song-slide-0').filter({ hasText: lyric })
 
-test.afterEach(async ({ request }) => {
-  for (const id of createdSongIds) await request.delete(`/api/songs/${id}`)
-  createdSongIds = []
-})
+/** A screenshot per step, kept with the run's output (for the demo video). */
+async function snap(page: Page, testInfo: TestInfo, name: string) {
+  await page.waitForTimeout(700) // let a toast finish sliding in
+  await page.screenshot({ path: testInfo.outputPath(`${name}.png`) })
+}
 
-test('a song opens unless the server really lacks it: offline, after a failed load, or deleted', async ({
-  page,
-  request,
-}) => {
-  await test.step('opens while the computer reports no internet', async () => {
+test.describe('Opening a song (T-096)', () => {
+  test.afterEach(async ({ request }) => {
+    for (const id of createdSongIds) await request.delete(`/api/songs/${id}`)
+    createdSongIds = []
+  })
+
+  test('opens while the computer reports no internet', async ({
+    page,
+    request,
+  }, testInfo) => {
     const song = await createSong(request, 'offline')
     await page.goto(`/songs?q=${encodeURIComponent(song.title)}`)
     const row = page.locator('h3', { hasText: song.title }).first()
@@ -62,16 +69,21 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
 
     // What the webview does when Wi-Fi drops: the local server still answers.
     await page.evaluate(() => window.dispatchEvent(new Event('offline')))
+    await snap(page, testInfo, '1-list-offline')
     await row.click()
 
     const lyric = songSlide(page, song.lyric)
     await expect(lyric.or(notFoundToast(page))).toBeVisible({ timeout: 10000 })
+    await snap(page, testInfo, '2-after-click')
     await expect(lyric).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${song.id}`))
     await expect(notFoundToast(page)).toHaveCount(0)
   })
 
-  await test.step('a failed load offers a retry instead of "not found"', async () => {
+  test('a failed load offers a retry instead of "not found"', async ({
+    page,
+    request,
+  }, testInfo) => {
     const song = await createSong(request, 'retry')
     const songApi = `**/api/songs/${song.id}`
     await page.route(songApi, (route) => route.abort('failed'))
@@ -81,6 +93,7 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
     await expect(loadError.or(notFoundToast(page))).toBeVisible({
       timeout: 20000,
     })
+    await snap(page, testInfo, '3-load-failed')
     await expect(loadError).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${song.id}`))
     await expect(notFoundToast(page)).toHaveCount(0)
@@ -88,14 +101,19 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
     await page.unroute(songApi)
     await page.getByTestId('song-load-retry').click()
     await expect(songSlide(page, song.lyric)).toBeVisible({ timeout: 10000 })
+    await snap(page, testInfo, '4-retried')
   })
 
-  await test.step('a deleted song says so and leads back to the list', async () => {
+  test('a deleted song says so and leads back to the list', async ({
+    page,
+    request,
+  }, testInfo) => {
     const song = await createSong(request, 'deleted')
     expect((await request.delete(`/api/songs/${song.id}`)).ok()).toBe(true)
 
     await page.goto(`/songs/${song.id}`)
     await expect(notFoundToast(page)).toBeVisible({ timeout: 10000 })
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
+    await snap(page, testInfo, '5-deleted')
   })
 })

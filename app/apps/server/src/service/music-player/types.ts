@@ -1,16 +1,3 @@
-/** What plays next: as added, at random, or by how often each was played. */
-export type QueueOrder = 'in_order' | 'random' | 'most_played' | 'least_played'
-
-export const QUEUE_ORDERS: QueueOrder[] = [
-  'in_order',
-  'random',
-  'most_played',
-  'least_played',
-]
-
-/** The player's error when the audio server could not play a track. */
-export const PLAY_FAILED = 'play_failed'
-
 export interface QueueItemSummary {
   id: number
   fileId: number
@@ -26,17 +13,12 @@ export interface MusicPlayerState {
   duration: number
   volume: number
   isMuted: boolean
-  queueOrder: QueueOrder
-  /** After the last track, the queue starts again from its first. */
-  loop: boolean
-  /** The volume starts at 0 when Church Hub starts, not at the last one set. */
-  startAtZeroVolume: boolean
+  isShuffled: boolean
   currentIndex: number
   queueLength: number
   currentTrack: CurrentTrack | null
   queue: QueueItemSummary[]
-  /** PLAY_FAILED: the audio server could not play the current track. */
-  error: typeof PLAY_FAILED | null
+  error: string | null
   updatedAt: number
 }
 
@@ -64,7 +46,6 @@ export interface NowPlayingItem {
     artist: string | null
     album: string | null
     duration: number | null
-    playCount: number
   }
 }
 
@@ -78,4 +59,4 @@ export type MusicPlayerCommand =
   | { type: 'next' }
   | { type: 'previous' }
   | { type: 'play_index'; index: number }
-  | { type: 'play_file'; fileId: number }
+  | { type: 'shuffle'; enabled: boolean }

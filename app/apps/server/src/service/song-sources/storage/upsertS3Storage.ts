@@ -1,22 +1,39 @@
 import { getS3Storage } from './getS3Storage'
+import type { S3Storage, S3StorageInput } from './types'
 import { getRawDatabase } from '../../../db'
-import {
-  resolveS3Storage,
-  type S3Storage,
-  type S3StorageInput,
-} from '../../s3-storage'
-import { sealSecret, secretPlaces } from '../../secret-store'
+
+const trimSlashes = (value: string) => value.trim().replace(/^\/+|\/+$/g, '')
+
+/** Throws when a URL is not http(s); the message names the field. */
+function requireHttpUrl(value: string, field: string): string {
+  const url = new URL(value.trim())
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error(`${field} must be an http(s) URL`)
+  }
+  return url.toString().replace(/\/+$/, '')
+}
 
 /**
- * Saves the S3 storage. A missing secret keeps the stored one, but only for
- * the same endpoint (resolveS3Storage).
+ * Saves the S3 storage. A missing secret keeps the stored one, so the form
+ * never has to show it again.
  */
 export function upsertS3Storage(input: S3StorageInput): S3Storage {
-  const storage = resolveS3Storage(
-    input,
-    getS3Storage(),
-    secretPlaces.s3SecretAccessKey,
-  )
+  const secretAccessKey =
+    input.secretAccessKey?.trim() || getS3Storage()?.secretAccessKey
+  if (!secretAccessKey) throw new Error('The secret access key is required')
+  if (!input.bucket.trim() || !input.accessKeyId.trim()) {
+    throw new Error('The bucket and the access key are required')
+  }
+
+  const storage: S3Storage = {
+    endpoint: requireHttpUrl(input.endpoint, 'Endpoint'),
+    region: input.region?.trim() || null,
+    bucket: input.bucket.trim(),
+    pathPrefix: trimSlashes(input.pathPrefix ?? ''),
+    accessKeyId: input.accessKeyId.trim(),
+    secretAccessKey,
+    publicBaseUrl: requireHttpUrl(input.publicBaseUrl, 'Public URL'),
+  }
 
   getRawDatabase()
     .query(
@@ -37,7 +54,7 @@ export function upsertS3Storage(input: S3StorageInput): S3Storage {
       storage.bucket,
       storage.pathPrefix,
       storage.accessKeyId,
-      sealSecret(storage.secretAccessKey, secretPlaces.s3SecretAccessKey),
+      storage.secretAccessKey,
       storage.publicBaseUrl,
     )
   return storage

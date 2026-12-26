@@ -1,9 +1,4 @@
 import { LIBRARY_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './constants'
-import {
-  collectionOf,
-  emptyLibrary,
-  LIBRARY_COLLECTIONS,
-} from './libraryCollections'
 import type {
   ApplyOp,
   LibraryAggregate,
@@ -11,6 +6,37 @@ import type {
   LibraryTombstone,
   MergeResult,
 } from './types'
+import type { SyncEntityType } from '../../db/schema/sync'
+
+interface Collection {
+  entityType: SyncEntityType
+  key: 'categories' | 'groups' | 'songs' | 'schedules'
+  titleOf: (item: LibraryAggregate) => string
+}
+
+/** Merge order respects FK-ish dependencies (songs need categories/groups). */
+const COLLECTIONS: Collection[] = [
+  {
+    entityType: 'song_category',
+    key: 'categories',
+    titleOf: (item) => ('name' in item ? item.name : ''),
+  },
+  {
+    entityType: 'song_group',
+    key: 'groups',
+    titleOf: (item) => ('canonicalTitle' in item ? item.canonicalTitle : ''),
+  },
+  {
+    entityType: 'song',
+    key: 'songs',
+    titleOf: (item) => ('title' in item ? item.title : ''),
+  },
+  {
+    entityType: 'schedule',
+    key: 'schedules',
+    titleOf: (item) => ('title' in item ? item.title : ''),
+  },
+]
 
 /** Per-device usage fields that should never surface a "new version" badge. */
 const USAGE_FIELDS = new Set([
@@ -30,6 +56,22 @@ function contentKey(item: LibraryAggregate): string {
 
 export function dirtyKey(entityType: string, uuid: string): string {
   return `${entityType}:${uuid}`
+}
+
+/** Canonical, order-independent serialization used to detect real file changes. */
+function canonicalize(file: LibraryFile): string {
+  const sortByUuid = (a: { uuid: string }, b: { uuid: string }) =>
+    a.uuid < b.uuid ? -1 : a.uuid > b.uuid ? 1 : 0
+  return JSON.stringify({
+    schemaVersion: file.schemaVersion,
+    categories: [...file.categories].sort(sortByUuid),
+    groups: [...file.groups].sort(sortByUuid),
+    songs: [...file.songs].sort(sortByUuid),
+    schedules: [...file.schedules].sort(sortByUuid),
+    tombstones: [...file.tombstones].sort((a, b) =>
+      dirtyKey(a.entityType, a.uuid) < dirtyKey(b.entityType, b.uuid) ? -1 : 1,
+    ),
+  })
 }
 
 /**
@@ -54,7 +96,15 @@ export function mergeLibraries(
     )
   }
 
-  const merged = emptyLibrary(local.updatedByDevice)
+  const merged: LibraryFile = {
+    schemaVersion: LIBRARY_SCHEMA_VERSION,
+    updatedByDevice: local.updatedByDevice,
+    categories: [],
+    groups: [],
+    songs: [],
+    schedules: [],
+    tombstones: [],
+  }
   const applyOps: ApplyOp[] = []
   const deleteOps: ApplyOp[] = []
   const tombstoneCutoff = nowSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600
@@ -69,15 +119,12 @@ export function mergeLibraries(
   }
   const mergedTombs = new Map<string, LibraryTombstone>()
 
-  for (const collection of LIBRARY_COLLECTIONS) {
+  for (const collection of COLLECTIONS) {
     const localItems = new Map(
-      collectionOf(local, collection.key).map((item) => [item.uuid, item]),
+      local[collection.key].map((item) => [item.uuid, item]),
     )
     const remoteItems = new Map(
-      (remote ? collectionOf(remote, collection.key) : []).map((item) => [
-        item.uuid,
-        item,
-      ]),
+      (remote?.[collection.key] ?? []).map((item) => [item.uuid, item]),
     )
 
     const uuids = new Set<string>([...localItems.keys(), ...remoteItems.keys()])
@@ -186,5 +233,8 @@ export function mergeLibraries(
     (tomb) => tomb.deletedAt > tombstoneCutoff,
   )
 
-  return { merged, applyOps: [...applyOps, ...deleteOps] }
+  const uploadNeeded =
+    remote === null || canonicalize(merged) !== canonicalize(remote)
+
+  return { merged, applyOps: [...applyOps, ...deleteOps], uploadNeeded }
 }

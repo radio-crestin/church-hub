@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
 
 import { getAuthenticatedClient, getOAuth2Client } from './client'
-import { readYouTubeAuth, sealYouTubeTokens } from './youtubeAuthStore'
 import { getDatabase } from '../../../db'
 import { youtubeAuth } from '../../../db/schema'
 import type { YouTubeAuthStatus } from '../types'
@@ -39,22 +38,24 @@ export async function storeTokens(
   const channelId = tokens.channelId || null
   const channelName = tokens.channelName || null
 
-  const [existingAuth] = await db.select().from(youtubeAuth).limit(1)
+  const existingAuth = await db.select().from(youtubeAuth).limit(1)
 
-  if (existingAuth) {
+  if (existingAuth.length > 0) {
     await db
       .update(youtubeAuth)
       .set({
-        ...sealYouTubeTokens(tokens),
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
         expiresAt: tokens.expiresAt,
         channelId,
         channelName,
         updatedAt: new Date(),
       })
-      .where(eq(youtubeAuth.id, existingAuth.id))
+      .where(eq(youtubeAuth.id, existingAuth[0].id))
   } else {
     await db.insert(youtubeAuth).values({
-      ...sealYouTubeTokens(tokens),
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
       expiresAt: tokens.expiresAt,
       channelId,
       channelName,
@@ -83,14 +84,16 @@ export async function getAuthStatus(): Promise<YouTubeAuthStatus> {
     return authStatusCache.data
   }
 
-  const auth = await readYouTubeAuth()
+  const db = getDatabase()
+  const authRecords = await db.select().from(youtubeAuth).limit(1)
 
-  if (!auth) {
+  if (authRecords.length === 0) {
     const result: YouTubeAuthStatus = { isAuthenticated: false }
     authStatusCache = { data: result, timestamp: Date.now() }
     return result
   }
 
+  const auth = authRecords[0]
   const isExpired = auth.expiresAt.getTime() < Date.now()
 
   if (isExpired) {
@@ -121,23 +124,24 @@ export async function logout(): Promise<void> {
   // Clear cache immediately
   clearAuthStatusCache()
 
-  const auth = await readYouTubeAuth()
+  const db = getDatabase()
+  const authRecords = await db.select().from(youtubeAuth).limit(1)
 
-  if (auth) {
+  if (authRecords.length > 0) {
     // Try to revoke credentials if OAuth client is available
     const client = getOAuth2Client()
     if (client) {
       try {
         client.setCredentials({
-          access_token: auth.accessToken,
-          refresh_token: auth.refreshToken,
+          access_token: authRecords[0].accessToken,
+          refresh_token: authRecords[0].refreshToken,
         })
         await client.revokeCredentials()
       } catch {
         // Revoke credentials silently failed
       }
     }
+
+    await db.delete(youtubeAuth).where(eq(youtubeAuth.id, authRecords[0].id))
   }
-  // Signed out even when the tokens couldn't be opened.
-  await getDatabase().delete(youtubeAuth)
 }

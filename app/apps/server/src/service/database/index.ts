@@ -1,5 +1,7 @@
 export {
+  checkpointAndExport,
   type DatabaseInfo,
+  type ExportResult,
   getDatabaseInfo,
   type ImportOptions,
   type ImportResult,

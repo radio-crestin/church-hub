@@ -145,11 +145,9 @@ async fn wait_for_port_release(port: u16) -> Result<(), String> {
 }
 
 /// Everything that has to happen before the installer takes over: the
-/// marker for the next launch, then the sidecar — killed with what it
-/// started and waited for, so the installer never meets a locked
-/// `church-hub-sidecar.exe` or `church-hub-ffmpeg.exe`, or a port 3000 that
-/// is still taken when the new version starts. `church-hub-audio.exe` exits
-/// on its own once the sidecar's end of its stdin closes.
+/// marker for the next launch, then the sidecar — killed and waited for,
+/// so the installer never meets a locked `church-hub-sidecar.exe` or a
+/// port 3000 that is still taken when the new version starts.
 #[tauri::command]
 pub async fn prepare_update_install(app: AppHandle, version: String) -> Result<(), String> {
     let path = pending_path().ok_or("no data directory for the update marker")?;

@@ -1,75 +1,76 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { calculateMaxExitAnimationDuration } from '../components/rendering/utils/calculateMaxExitAnimationDuration'
-import type { ContentType, ScreenWithConfigs } from '../types'
-import { slideKind } from '../utils/slideKind'
+import type { ContentType, ContentTypeConfig } from '../types'
+
+/** A beat after the slowest fade, so the old text is fully gone before the new mounts. */
+const HANDOFF_BUFFER_MS = 50
 
 export interface ShownContent<Data, Next> {
   contentType: ContentType
   contentData: Data
   contentKey: string
   nextSlideData: Next
-  /** The screen as it draws this content: with the template it is shown in */
-  screen: ScreenWithConfigs | null | undefined
 }
 
-/** A song, then a verse; or the same kind of slide in another template. */
-function isNewKindOfSlide(from: string | null, to: string | null): boolean {
-  return from !== null && to !== null && from !== to
+/** A song's first, middle and last slides are one family: they change as slides. */
+function family(contentType: ContentType): string {
+  return contentType.startsWith('song') ? 'song' : contentType
+}
+
+function isTypeChange(from: ContentType, to: ContentType): boolean {
+  return from !== 'empty' && to !== 'empty' && family(from) !== family(to)
 }
 
 /**
- * When a new kind of slide comes while one is on screen (a song, then a Bible
- * verse, or another template), hands the old one back as `leaving` for the
- * length of its exit fade, drawn with its own template (ScreenContentLayers),
- * and keeps the new content hidden until it is gone: the old slide fades out,
- * then the new one fades in, so the two are never on screen together. A
- * change during the hand-off (the new template finishing loading, another
- * step) leaves the slide that is fading out as it is.
+ * When the content changes type while on screen (a song, then a Bible verse),
+ * keeps showing the old content, invisible, for the length of its exit fade,
+ * then hands over to the new content, which fades in. Without this the old
+ * text vanished at once and the new one cut in.
  */
 export function useContentTypeHandoff<Data, Next>(
   target: ShownContent<Data, Next>,
   isVisible: boolean,
-): ShownContent<Data, Next> & {
-  isVisible: boolean
-  leaving: ShownContent<Data, Next> | null
-} {
+  configs: Partial<Record<ContentType, unknown>> | undefined,
+): ShownContent<Data, Next> & { isVisible: boolean } {
   const [leaving, setLeaving] = useState<ShownContent<Data, Next> | null>(null)
-  const kind = slideKind(target.contentType, target.screen)
-  const [last, setLast] = useState({ kind, isVisible })
-  // The last content actually on screen, which a hand-off fades out
   const shownRef = useRef(target)
+  const targetRef = useRef(target)
+  const wasVisibleRef = useRef(isVisible)
+  const configsRef = useRef(configs)
 
-  // Derived during render, so the old content never leaves the page for a
-  // frame between the change and its exit.
-  let leavingNow = leaving
-  if (last.kind !== kind || last.isVisible !== isVisible) {
-    if (
-      !leaving &&
-      isVisible &&
-      last.isVisible &&
-      isNewKindOfSlide(last.kind, kind)
-    ) {
-      leavingNow = shownRef.current
-      setLeaving(leavingNow)
-    }
-    setLast({ kind, isVisible })
-  }
+  const startsHandoff =
+    !leaving &&
+    isVisible &&
+    wasVisibleRef.current &&
+    isTypeChange(shownRef.current.contentType, target.contentType)
+  if (startsHandoff) setLeaving(shownRef.current)
+
+  const handingOff = leaving ?? (startsHandoff ? shownRef.current : null)
 
   useEffect(() => {
     if (!leaving) return
+    const config = configsRef.current?.[leaving.contentType] as
+      | ContentTypeConfig
+      | undefined
+    const handOver = () => {
+      shownRef.current = targetRef.current
+      setLeaving(null)
+    }
     const timer = setTimeout(
-      () => setLeaving(null),
-      calculateMaxExitAnimationDuration(
-        leaving.screen?.contentConfigs[leaving.contentType],
-      ),
+      handOver,
+      calculateMaxExitAnimationDuration(config) + HANDOFF_BUFFER_MS,
     )
     return () => clearTimeout(timer)
   }, [leaving])
 
   useEffect(() => {
-    if (!leavingNow) shownRef.current = target
+    configsRef.current = configs
+    targetRef.current = target
+    wasVisibleRef.current = isVisible
+    if (!handingOff) shownRef.current = target
   })
 
-  return { ...target, isVisible: isVisible && !leavingNow, leaving: leavingNow }
+  if (handingOff) return { ...handingOff, isVisible: false }
+  return { ...target, isVisible }
 }

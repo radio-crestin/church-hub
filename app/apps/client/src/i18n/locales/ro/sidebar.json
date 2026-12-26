@@ -2,150 +2,39 @@
   "navigation": {
     "home": "Acasă",
     "dashboard": "Panou",
-    "schedules": "Prezentări",
+    "schedules": "Programe",
     "songs": "Cântări",
     "gallery": "Galerie",
     "bible": "Biblia",
-    "present": "Proiecție",
-    "livestream": "Transmisiune live",
+    "present": "Camera de control",
+    "livestream": "Live Stream",
     "music": "Muzică",
-    "songKey": "Gamele cântărilor",
-    "mixing": "Mixer",
-    "liveTranslation": "Traducere live",
+    "songKey": "Game Cantari",
+    "liveTranslation": "Traducere Live",
     "kiosk": "Kiosk",
     "settings": "Setări",
-    "admin": "Administrare",
-    "chat": "Mesaje"
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Restrânge",
     "expand": "Extinde bara laterală",
     "collapseSidebar": "Restrânge bara laterală",
-    "openMenu": "Deschide meniul",
-    "openMenuUnread": "Deschide meniul, mesaje necitite",
-    "closeMenu": "Închide meniul",
-    "resize": "Lățimea barei laterale"
-  },
-  "unread": {
-    "count_one": "{{count}} mesaj necitit",
-    "count_few": "{{count}} mesaje necitite",
-    "count_other": "{{count}} de mesaje necitite",
-    "moreThan": "Peste {{count}} de mesaje necitite"
+    "openMenu": "Deschide meniu",
+    "closeMenu": "Închide meniu"
   },
   "version": {
-    "updateAvailable": "Actualizarea v{{version}} e disponibilă",
+    "updateAvailable": "v{{version}} disponibilă",
     "readyToInstall": "v{{version}} gata de instalare",
-    "clickToInstall": "Actualizarea s-a descărcat. Instaleaz-o acum.",
+    "clickToInstall": "Descarcata - instaleaz-o acum",
     "viewUpdate": "Vezi ce e nou",
-    "install": "Instalează acum",
+    "install": "Instaleaza acum",
     "download": "Descarcă actualizarea",
-    "downloading": "Se descarcă {{progress}}%…",
+    "downloading": "Se descarcă… {{progress}}%",
     "installing": "Se instalează…",
-    "updateDescription": "Descarcă actualizarea. Aplicația va reporni la instalare."
+    "updateDescription": "Descarcă actualizarea aici. Instalarea va reporni aplicația."
   },
   "notifications": {
     "title": "Notificări",
-    "unread": "Notificări necitite"
-  },
-  "tabs": {
-    "present": "Proiecție"
-  },
-  "groups": {
-    "live": "Live",
-    "library": "Resurse",
-    "tools": "Instrumente",
-    "label": "Grup din bara laterală"
-  },
-  "contextMenu": {
-    "openInNewWindow": "Deschide într-o fereastră nouă",
-    "alwaysInNewWindow": "Deschide mereu într-o fereastră nouă",
-    "windowBlocked": "Browserul a blocat fereastra nouă. Permite ferestrele pop-up pentru acest site și încearcă din nou.",
-    "pageSettings": "Deschide setările · {{section}}",
-    "moveToGroup": "Mută în",
-    "moveUp": "Mută mai sus",
-    "moveDown": "Mută mai jos",
-    "hide": "Ascunde din bara laterală",
-    "customize": "Personalizează bara laterală"
-  },
-  "libraryLoading": {
-    "church": "Se sincronizează biblioteca bisericii…",
-    "songs": "Se încarcă cântările…",
-    "bible": "Se descarcă Biblia…"
-  },
-  "backendStatus": {
-    "notSynced": "Modificări nesincronizate",
-    "remoteOffline": "Acces la distanță indisponibil",
-    "sync": {
-      "title": "Serviciul de sincronizare nu răspunde",
-      "description": "Restul aplicației funcționează ca de obicei. Modificările nesincronizate rămân pe acest calculator și se sincronizează automat când serviciul revine.",
-      "lastSync": "Ultima sincronizare: {{time}}",
-      "never": "niciodată",
-      "pending": "Modificări de sincronizat: {{count}}",
-      "nextTry": "Următoarea încercare la {{time}}",
-      "retry": "Sincronizează acum"
-    },
-    "relay": {
-      "title": "Telefoanele din afara rețelei bisericii nu se pot conecta",
-      "description": "Telefoanele și ecranele din rețeaua Wi-Fi a bisericii se conectează în continuare direct. Telefoanele care folosesc date mobile se vor reconecta când serviciul va fi din nou disponibil."
-    }
-  },
-  "churchMenu": {
-    "label": "Biserica și contul",
-    "unnamed": "Biserica ta",
-    "guest": {
-      "title": "Alege-ți biserica",
-      "noChurch": "Încă nicio biserică"
-    },
-    "signIn": "Conectează-te",
-    "signInTitle": "Conectează-te ca să-ți vezi bisericile",
-    "signInHint": "Folosește contul pe care biserica l-a adăugat pentru tine.",
-    "signInFailed": "Nu te-ai putut conecta. Încearcă din nou.",
-    "accountDeleted": "Contul tău a fost șters. Datele bisericilor tale s-au păstrat.",
-    "accountDeletedAppleKept": "Contul tău a fost șters. Ca să retragi accesul aplicației Church Hub la contul tău Apple, elimină aplicația din secțiunea „Conectare cu Apple” din setările contului Apple.",
-    "signedInAs": "Contul conectat",
-    "signOut": "Deconectează-te",
-    "churches": "Bisericile tale",
-    "search": "Caută printre bisericile tale",
-    "searchAll": "Caută în toate bisericile",
-    "kept": "Salvată în browser",
-    "noMatch": "Nu s-a găsit nicio biserică.",
-    "noChurch": "Încă nu ai acces la nicio biserică.",
-    "failed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
-    "join": "Alătură-te sau adaugă o biserică",
-    "joinWithLink": "Alătură-te cu un link",
-    "opening": "Se deschide…",
-    "signInFor": "Conectează-te ca să ai acces la {{church}}",
-    "signInForHint": "Doar cei de la {{church}} pot vedea această pagină. Folosește contul pe care biserica l-a adăugat pentru tine.",
-    "switchTo": "Schimbă biserica",
-    "allChurches": "Toate bisericile"
-  },
-  "homePage": "Pagina principală Church Hub",
-  "installApp": {
-    "button": "Instalează aplicația",
-    "title": "Instalează Church Hub",
-    "recommended": "Recomandat",
-    "native": {
-      "title": "Aplicația desktop",
-      "body": "Controlează proiectorul de pe calculatorul bisericii, chiar și fără internet."
-    },
-    "web": {
-      "title": "Aplicația web",
-      "body": "Se deschide ca o aplicație, fără să descarci nimic.",
-      "install": "Instalează",
-      "homeScreen": "Apasă Partajează, apoi „Adaugă pe ecranul principal”.",
-      "dock": "Alege Fișier › Adaugă în Dock."
-    }
-  },
-  "mixingViews": {
-    "label": "Vederile paginii Mixer",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Slujbă",
-    "mixer": "Mixer",
-    "console": "Rutare și efecte",
-    "stream": "Transmisiune",
-    "recordings": "Înregistrări",
-    "rooms": "Săli",
-    "settings": "Setări",
-    "agents": "Agenți"
+    "unread": "Notificări noi"
   }
 }

@@ -1,5 +1,5 @@
 import { Loader2, Music, RefreshCw } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -57,17 +57,11 @@ export function SongKeyPage() {
     data,
     isLoading,
     refetch,
+    isRefetching,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
   } = usePresentedSongs()
-  // Spins for a refresh asked for, not for the list's background polls.
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const refresh = async () => {
-    setIsRefreshing(true)
-    await refetch()
-    setIsRefreshing(false)
-  }
   const dialogRef = useRef<KeyLineEditDialogHandle>(null)
   const loadMoreRef = useRef<HTMLDivElement>(null)
 
@@ -146,14 +140,14 @@ export function SongKeyPage() {
           <Button
             variant="secondary"
             size="icon"
-            onClick={refresh}
-            disabled={isRefreshing}
+            onClick={() => refetch()}
+            disabled={isRefetching}
             title={t('actions.refresh')}
             aria-label={t('actions.refresh')}
           >
             <RefreshCw
               size={20}
-              className={isRefreshing ? 'animate-spin' : ''}
+              className={isRefetching ? 'animate-spin' : ''}
             />
           </Button>
         }
@@ -162,7 +156,7 @@ export function SongKeyPage() {
       <PagePanel testId="song-key-list">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-hint" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
           </div>
         ) : allSongs.length === 0 ? (
           <EmptyState
@@ -172,15 +166,15 @@ export function SongKeyPage() {
           />
         ) : (
           <div className="space-y-6">
-            <p className="text-sm text-fg-hint">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('songCount', { count: totalCount })}
             </p>
 
             {groupedSongs.map((group) => (
               <div key={group.dateKey}>
                 {/* Date Header */}
-                <div className="bg-app/95 py-2 px-3 rounded-lg mb-3">
-                  <h2 className="text-sm font-semibold text-fg-label">
+                <div className="bg-gray-50/95 dark:bg-gray-900/95 py-2 px-3 rounded-lg mb-3">
+                  <h2 className="text-sm font-semibold text-gray-600 dark:text-gray-400">
                     {group.dateLabel}
                   </h2>
                 </div>
@@ -193,16 +187,16 @@ export function SongKeyPage() {
                       data-testid="song-key-row"
                       onClick={() => handleSongClick(song)}
                       className="w-full flex items-center justify-between px-3 sm:px-4 py-3 rounded-lg
-                        bg-panel border border-line
-                        hover:border-line-strong
-                        hover:bg-hover
+                        bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700
+                        hover:border-indigo-300 dark:hover:border-indigo-600
+                        hover:bg-indigo-50 dark:hover:bg-indigo-900/20
                         transition-colors text-left"
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-fg truncate">
+                        <p className="font-medium text-gray-900 dark:text-white truncate">
                           {song.title}
                         </p>
-                        <p className="text-xs text-fg-hint">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                           {t('presentedCount', {
                             count: song.presentationCount,
                           })}
@@ -210,11 +204,11 @@ export function SongKeyPage() {
                       </div>
                       <div className="ml-2 sm:ml-4 flex-shrink-0">
                         {song.keyLine ? (
-                          <span className="text-sm font-medium text-key">
+                          <span className="px-2 sm:px-3 py-1 text-sm font-medium rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">
                             {song.keyLine}
                           </span>
                         ) : (
-                          <span className="px-2 sm:px-3 py-1 text-sm rounded-full bg-field text-fg-hint">
+                          <span className="px-2 sm:px-3 py-1 text-sm rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
                             {t('noKeyLine')}
                           </span>
                         )}
@@ -229,7 +223,7 @@ export function SongKeyPage() {
             {hasNextPage && (
               <div ref={loadMoreRef} className="py-4 flex justify-center">
                 {isFetchingNextPage && (
-                  <Loader2 className="w-6 h-6 text-fg-hint animate-spin" />
+                  <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
                 )}
               </div>
             )}

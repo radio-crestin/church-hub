@@ -8,10 +8,7 @@ import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('bible:verses')
 
-type VerseWithBook = Pick<
-  typeof bibleVerses.$inferSelect,
-  'id' | 'translationId' | 'bookId' | 'chapter' | 'verse' | 'text'
-> & {
+type VerseWithBook = typeof bibleVerses.$inferSelect & {
   bookCode: string
   bookName: string
 }

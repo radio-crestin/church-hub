@@ -21,21 +21,29 @@ const FILTER_LEVELS: FilterLevel[] = ['error', 'warn', 'info', 'debug']
 
 // Per-line text colour: errors red, warnings amber, info normal, debug muted.
 const LINE_COLOR: Record<LogLevel, string> = {
-  error: 'text-danger',
-  warn: 'text-warning',
-  info: 'text-fg-body',
-  debug: 'text-fg-hint',
-  other: 'text-fg-label',
+  error: 'text-red-600 dark:text-red-400',
+  warn: 'text-amber-600 dark:text-amber-400',
+  info: 'text-gray-800 dark:text-gray-200',
+  debug: 'text-gray-400 dark:text-gray-500',
+  other: 'text-gray-600 dark:text-gray-300',
 }
 
-const CHIP_ACTIVE = 'bg-selected text-fg'
-const CHIP_INACTIVE = 'text-fg-hint hover:bg-hover hover:text-fg'
+const CHIP_ACTIVE: Record<FilterLevel, string> = {
+  error:
+    'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300',
+  warn: 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  info: 'border-gray-300 bg-gray-100 text-gray-700 dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-200',
+  debug:
+    'border-gray-300 bg-gray-100 text-gray-600 dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-300',
+}
+const CHIP_INACTIVE =
+  'border-gray-200 bg-transparent text-gray-400 dark:border-gray-700 dark:text-gray-500'
 
 const DOT: Record<FilterLevel, string> = {
-  error: 'bg-danger',
-  warn: 'bg-warning',
-  info: 'bg-fg-label',
-  debug: 'bg-fg-hint',
+  error: 'bg-red-500',
+  warn: 'bg-amber-500',
+  info: 'bg-gray-400',
+  debug: 'bg-gray-300 dark:bg-gray-600',
 }
 
 function LogBlock({
@@ -48,10 +56,14 @@ function LogBlock({
   const { t } = useTranslation('settings')
   return (
     <div className="min-w-0">
-      <h4 className="mb-1.5 text-xs font-medium text-fg-hint">{heading}</h4>
-      <div className="max-h-72 overflow-auto rounded-xl border border-line bg-app p-3 font-mono text-xs leading-relaxed">
+      <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        {heading}
+      </h4>
+      <div className="max-h-72 overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs leading-relaxed dark:border-gray-700 dark:bg-gray-900">
         {lines.length === 0 ? (
-          <p className="text-fg-hint">{t('sections.logs.viewer.noMatches')}</p>
+          <p className="text-gray-400 dark:text-gray-500">
+            {t('sections.logs.viewer.noMatches')}
+          </p>
         ) : (
           lines.map((line, i) => (
             <div
@@ -59,7 +71,7 @@ function LogBlock({
               key={i}
               className={`whitespace-pre-wrap break-words ${
                 line.isSeparator
-                  ? 'mt-2 font-semibold text-fg'
+                  ? 'mt-2 font-semibold text-indigo-600 dark:text-indigo-400'
                   : LINE_COLOR[line.level]
               }`}
             >
@@ -122,19 +134,16 @@ export function LogsViewer({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 break-all font-mono text-xs text-fg-hint">
+        <p className="min-w-0 break-all font-mono text-xs text-gray-500 dark:text-gray-400">
           {data?.logsDir}
         </p>
         <button
           type="button"
           onClick={onRefresh}
           disabled={isLoading}
-          className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
         >
-          <RefreshCw
-            strokeWidth={1.5}
-            className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
-          />
+          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           {isLoading
             ? t('sections.logs.viewer.refreshing')
             : t('sections.logs.viewer.refresh')}
@@ -144,9 +153,9 @@ export function LogsViewer({
       {error ? (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-lg bg-danger-tint p-3 text-sm text-danger"
+          className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400"
         >
-          <AlertCircle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+          <AlertCircle className="h-4 w-4 shrink-0" />
           {t('sections.logs.toast.loadFailed', { error })}
         </p>
       ) : (
@@ -154,16 +163,13 @@ export function LogsViewer({
           {/* Full-width search, with the level filters arranged below it. */}
           <div className="space-y-2">
             <div className="relative w-full">
-              <Search
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-hint"
-              />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('sections.logs.viewer.search')}
-                className="h-9 touch:h-11 w-full rounded-[10px] bg-field pl-9 pr-3 text-sm text-fg placeholder:text-fg-hint outline-none transition-colors focus:ring-1 focus:ring-inset focus:ring-focus"
+                className="w-full rounded-md border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
               />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -173,11 +179,11 @@ export function LogsViewer({
                   type="button"
                   onClick={() => toggle(level)}
                   aria-pressed={enabled[level]}
-                  className={`inline-flex h-7 touch:h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                    enabled[level] ? CHIP_ACTIVE : CHIP_INACTIVE
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    enabled[level] ? CHIP_ACTIVE[level] : CHIP_INACTIVE
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${DOT[level]}`} />
+                  <span className={`h-2 w-2 rounded-full ${DOT[level]}`} />
                   {t(
                     `sections.logs.viewer.levels.${
                       level === 'warn' ? 'warning' : level

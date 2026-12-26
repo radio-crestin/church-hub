@@ -1,30 +1,13 @@
-import { useNavigate } from '@tanstack/react-router'
-import {
-  forwardRef,
-  type ReactNode,
-  useCallback,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from 'react'
+import { forwardRef, useCallback, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useAddDeckItem } from '~/features/slides-deck/hooks/useAddDeckItem'
-import { useOpenDeckEditor } from '~/features/slides-deck/hooks/useOpenDeckEditor'
-import { PptxImportDialog } from '~/features/slides-deck/pptx-import/components/PptxImportDialog'
-import { useImportPptxItem } from '~/features/slides-deck/pptx-import/hooks/useImportPptxItem'
 import { SongEditorModal } from '~/features/songs/components'
 import { useToast } from '~/ui/toast'
-import { AddProgramModal } from './AddProgramModal'
 import { AddScheduleItemModal } from './AddScheduleItemModal'
 import { BiblePassagePickerModal } from './BiblePassagePickerModal'
-import { InsertSlideModalWhenOpen } from './InsertSlideModalWhenOpen'
+import { InsertSlideModal } from './InsertSlideModal'
 import { ScenePickerModal } from './ScenePickerModal'
 import { useAddItemToSchedule } from '../hooks'
-import {
-  MediaItemEditors,
-  type MediaItemEditorsHandle,
-} from '../media-items/MediaItemEditors'
 import type { ScheduleItem, SlideTemplate } from '../types'
 
 export interface ScheduleItemEditorsHandle {
@@ -36,10 +19,6 @@ export interface ScheduleItemEditorsHandle {
 
 interface ScheduleItemEditorsProps {
   scheduleId: number
-  /** New items go right after this item; without it, at the end. */
-  afterItemId?: number
-  /** Where new items go, shown above the add menu's kinds (the control room's). */
-  placement?: ReactNode
   /** Called after anything is added or saved, so the caller can refetch. */
   onChanged?: () => void
 }
@@ -61,10 +40,7 @@ interface ScheduleItemEditorsProps {
 export const ScheduleItemEditors = forwardRef<
   ScheduleItemEditorsHandle,
   ScheduleItemEditorsProps
->(function ScheduleItemEditors(
-  { scheduleId, afterItemId, placement, onChanged },
-  ref,
-) {
+>(function ScheduleItemEditors({ scheduleId, onChanged }, ref) {
   const { t } = useTranslation('schedules')
   const { showToast } = useToast()
   const addItemMutation = useAddItemToSchedule()
@@ -80,32 +56,13 @@ export const ScheduleItemEditors = forwardRef<
   const [editingBiblePassageItem, setEditingBiblePassageItem] =
     useState<ScheduleItem | null>(null)
   const [showScenePicker, setShowScenePicker] = useState(false)
-  const [showProgramPicker, setShowProgramPicker] = useState(false)
   const [editingSongId, setEditingSongId] = useState<number | null>(null)
-  const mediaEditorsRef = useRef<MediaItemEditorsHandle>(null)
-  const addDeck = useAddDeckItem(scheduleId, onChanged)
-  const { pptx, importPptx } = useImportPptxItem(scheduleId, onChanged)
-  const openDeckEditor = useOpenDeckEditor()
-  const navigate = useNavigate()
 
   useImperativeHandle(
     ref,
     () => ({
       addItem: () => setShowAddMenu(true),
       editItem: (item: ScheduleItem) => {
-        if (mediaEditorsRef.current?.edit(item)) return
-        if (item.itemType === 'slides') {
-          openDeckEditor(item.scheduleId, item.id)
-          return
-        }
-        // A presentation inside it is edited on its own page.
-        if (item.itemType === 'schedule' && item.childScheduleId !== null) {
-          void navigate({
-            to: '/schedules/$scheduleId',
-            params: { scheduleId: String(item.childScheduleId) },
-          })
-          return
-        }
         if (item.itemType === 'song' && item.songId) {
           setEditingSongId(item.songId)
         } else if (item.itemType === 'bible_passage') {
@@ -115,33 +72,30 @@ export const ScheduleItemEditors = forwardRef<
         }
       },
     }),
-    [navigate, openDeckEditor],
+    [],
   )
 
   const handleAddSong = useCallback(
     (songId: number) => {
       addItemMutation.mutate(
-        { scheduleId, input: { songId, afterItemId } },
+        { scheduleId, input: { songId } },
         {
           onSuccess: () => onChanged?.(),
           onError: () => showToast(t('messages.error'), 'error'),
         },
       )
     },
-    [addItemMutation, afterItemId, onChanged, scheduleId, showToast, t],
+    [addItemMutation, onChanged, scheduleId, showToast, t],
   )
 
   const handleSceneSelect = useCallback(
     (obsSceneName: string) => {
       addItemMutation.mutate(
-        {
-          scheduleId,
-          input: { slideType: 'scene', obsSceneName, afterItemId },
-        },
+        { scheduleId, input: { slideType: 'scene', obsSceneName } },
         { onSuccess: () => onChanged?.() },
       )
     },
-    [addItemMutation, afterItemId, onChanged, scheduleId],
+    [addItemMutation, onChanged, scheduleId],
   )
 
   return (
@@ -156,36 +110,10 @@ export const ScheduleItemEditors = forwardRef<
           setShowSlideModal(true)
         }}
         onAddScene={() => setShowScenePicker(true)}
-        onAddMedia={(type) => mediaEditorsRef.current?.add(type, afterItemId)}
-        onAddDeck={() => addDeck(afterItemId)}
-        onImportPptx={() => importPptx(afterItemId)}
-        onAddProgram={() => setShowProgramPicker(true)}
-        placement={placement}
         showTrigger={false}
       />
 
-      {showProgramPicker && (
-        <AddProgramModal
-          scheduleId={scheduleId}
-          afterItemId={afterItemId}
-          onClose={(added) => {
-            setShowProgramPicker(false)
-            if (added) onChanged?.()
-            else setShowAddMenu(true)
-          }}
-        />
-      )}
-
-      <PptxImportDialog pptx={pptx} />
-
-      <MediaItemEditors
-        ref={mediaEditorsRef}
-        scheduleId={scheduleId}
-        onChanged={() => onChanged?.()}
-        onAddCancelled={() => setShowAddMenu(true)}
-      />
-
-      <InsertSlideModalWhenOpen
+      <InsertSlideModal
         isOpen={showSlideModal || !!editingSlideItem}
         onClose={() => {
           // Adding (not editing) came from the type menu — go back to it.
@@ -194,7 +122,6 @@ export const ScheduleItemEditors = forwardRef<
           setEditingSlideItem(null)
         }}
         scheduleId={scheduleId}
-        afterItemId={editingSlideItem ? undefined : afterItemId}
         initialTemplate={slideTemplate}
         editingItem={
           editingSlideItem
@@ -202,19 +129,11 @@ export const ScheduleItemEditors = forwardRef<
                 id: editingSlideItem.id,
                 slideType: editingSlideItem.slideType,
                 slideContent: editingSlideItem.slideContent,
-                verseteTineriEntries:
-                  editingSlideItem.allVerseteTineriEntries ??
-                  editingSlideItem.verseteTineriEntries,
-                itemConfig: editingSlideItem.itemConfig,
+                verseteTineriEntries: editingSlideItem.verseteTineriEntries,
               }
             : undefined
         }
-        onSaved={() => {
-          // Done: the slide is in, so the add menu stays closed.
-          setShowSlideModal(false)
-          setEditingSlideItem(null)
-          onChanged?.()
-        }}
+        onSaved={() => onChanged?.()}
       />
 
       <BiblePassagePickerModal

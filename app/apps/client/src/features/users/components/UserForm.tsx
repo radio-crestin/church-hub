@@ -2,16 +2,12 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
-import { hasChurchPc } from '~/features/app-runtime'
 import { UserPermissions } from './UserPermissions'
 import type { Permission, RoleTemplate, UserWithPermissions } from '../types'
-import { matchingRoleTemplate } from '../utils/matchingRoleTemplate'
+import { ROLE_TEMPLATES } from '../types'
 
 export interface UserFormData {
   name: string
-  /** The Google account for the web app's sign-in ('' = none). */
-  email: string
   permissions: Permission[]
   /**
    * Password change intent:
@@ -38,17 +34,24 @@ export function UserForm({
   const { t } = useTranslation(['settings', 'users'])
   const [name, setName] = useState(user?.name ?? '')
   const [password, setPassword] = useState('')
-  const [email, setEmail] = useState(user?.email ?? '')
   const [showPassword, setShowPassword] = useState(false)
-  // Login passwords stay on the church computer: they never sync.
-  const passwordsHere = !isWebApp || hasChurchPc()
   const [removePassword, setRemovePassword] = useState(false)
   const [permissions, setPermissions] = useState<Permission[]>(
     user?.permissions ?? [],
   )
-  const [selectedRole, setSelectedRole] = useState<RoleTemplate | null>(() =>
-    user?.permissions ? matchingRoleTemplate(user.permissions) : null,
-  )
+  const [selectedRole, setSelectedRole] = useState<RoleTemplate | null>(() => {
+    // Try to detect if current permissions match a role template
+    if (!user?.permissions) return null
+    for (const [role, rolePerms] of Object.entries(ROLE_TEMPLATES)) {
+      if (
+        rolePerms.length === user.permissions.length &&
+        rolePerms.every((p) => user.permissions.includes(p))
+      ) {
+        return role as RoleTemplate
+      }
+    }
+    return null
+  })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,12 +66,7 @@ export function UserForm({
       passwordChange = undefined
     }
 
-    onSubmit({
-      name: name.trim(),
-      email: email.trim(),
-      permissions,
-      password: passwordChange,
-    })
+    onSubmit({ name: name.trim(), permissions, password: passwordChange })
   }
 
   const isEditing = !!user
@@ -79,7 +77,7 @@ export function UserForm({
         <div>
           <label
             htmlFor="user-name"
-            className="block text-sm font-medium text-fg-body mb-1"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
           >
             {t('sections.users.userName')}
           </label>
@@ -90,10 +88,10 @@ export function UserForm({
             onChange={(e) => setName(e.target.value)}
             placeholder={t('sections.users.userNamePlaceholder')}
             disabled={isLoading}
-            className="block w-full h-9 touch:h-11 px-3 bg-field
-            border-0 rounded-[10px] text-sm
-            text-fg placeholder:text-fg-hint
-            focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
+            className="block w-full px-3 py-2 bg-white dark:bg-gray-800
+            border border-gray-300 dark:border-gray-600 rounded-lg
+            text-gray-900 dark:text-white
+            focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
             disabled:opacity-50"
             autoFocus
           />
@@ -101,105 +99,68 @@ export function UserForm({
 
         <div>
           <label
-            htmlFor="user-email"
-            className="block text-sm font-medium text-fg-body mb-1"
+            htmlFor="user-password"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
           >
-            {t('sections.users.email')}
+            {t('users:password.label')}{' '}
+            <span className="text-gray-400 font-normal">
+              ({t('users:password.optional')})
+            </span>
           </label>
-          <input
-            id="user-email"
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t('sections.users.emailPlaceholder')}
-            disabled={isLoading}
-            className="block w-full h-9 touch:h-11 px-3 bg-field
-            border-0 rounded-[10px] text-base md:text-sm
-            text-fg placeholder:text-fg-hint
-            focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
-            disabled:opacity-50"
-            data-testid="user-email"
-          />
-          <p className="mt-1 text-xs text-fg-hint">
-            {t('sections.users.emailHint')}
-          </p>
-        </div>
-
-        {passwordsHere ? (
-          <div>
-            <label
-              htmlFor="user-password"
-              className="block text-sm font-medium text-fg-body mb-1"
+          <div className="relative">
+            <input
+              id="user-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={
+                isEditing && user?.hasPassword
+                  ? t('users:password.changePlaceholder')
+                  : t('users:password.setPlaceholder')
+              }
+              disabled={isLoading || removePassword}
+              autoComplete="new-password"
+              className="block w-full pl-3 pr-11 py-2 bg-white dark:bg-gray-800
+              border border-gray-300 dark:border-gray-600 rounded-lg
+              text-gray-900 dark:text-white
+              focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
+              disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              tabIndex={-1}
+              disabled={isLoading || removePassword}
+              aria-label={
+                showPassword
+                  ? t('users:password.hide')
+                  : t('users:password.show')
+              }
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
             >
-              {t('users:password.label')}{' '}
-              <span className="text-fg-hint font-normal">
-                ({t('users:password.optional')})
-              </span>
-            </label>
-            <div className="relative">
-              <input
-                id="user-password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  isEditing && user?.hasPassword
-                    ? t('users:password.changePlaceholder')
-                    : t('users:password.setPlaceholder')
-                }
-                disabled={isLoading || removePassword}
-                autoComplete="new-password"
-                className="block w-full h-9 touch:h-11 pl-3 pr-11 bg-field
-                border-0 rounded-[10px] text-sm
-                text-fg placeholder:text-fg-hint
-                focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
-                disabled:opacity-50"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((s) => !s)}
-                tabIndex={-1}
-                disabled={isLoading || removePassword}
-                aria-label={
-                  showPassword
-                    ? t('users:password.hide')
-                    : t('users:password.show')
-                }
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-hint transition-colors hover:bg-hover hover:text-fg-label disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-fg-hint"
-              >
-                {showPassword ? (
-                  <EyeOff strokeWidth={1.5} className="h-4 w-4" />
-                ) : (
-                  <Eye strokeWidth={1.5} className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            <p className="text-xs text-fg-hint mt-1">
-              {t('users:password.hint')}
-            </p>
-            {isEditing && user?.hasPassword && (
-              <label className="flex items-center gap-2 mt-2 text-sm text-fg-body">
-                <input
-                  type="checkbox"
-                  checked={removePassword}
-                  onChange={(e) => setRemovePassword(e.target.checked)}
-                  disabled={isLoading}
-                  className="rounded border-line accent-primary text-primary focus:ring-focus"
-                />
-                {t('users:password.remove')}
-              </label>
-            )}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
           </div>
-        ) : (
-          <p
-            data-testid="user-password-needs-church-pc"
-            className="text-xs text-fg-hint"
-          >
-            {t('users:password.needsChurchPc')}
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {t('users:password.hint')}
           </p>
-        )}
+          {isEditing && user?.hasPassword && (
+            <label className="flex items-center gap-2 mt-2 text-sm text-gray-700 dark:text-gray-300">
+              <input
+                type="checkbox"
+                checked={removePassword}
+                onChange={(e) => setRemovePassword(e.target.checked)}
+                disabled={isLoading}
+                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              {t('users:password.remove')}
+            </label>
+          )}
+        </div>
 
         <UserPermissions
           permissions={permissions}
@@ -211,13 +172,13 @@ export function UserForm({
       </div>
 
       {/* Sticky footer — Close (cancel) and the primary Save action. */}
-      <div className="flex shrink-0 justify-end gap-3 border-t border-line px-6 py-4">
+      <div className="flex shrink-0 justify-end gap-3 border-t border-gray-200 dark:border-gray-700 px-6 py-4">
         <button
           type="button"
           onClick={onCancel}
           disabled={isLoading}
-          className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-field text-fg
-            hover:bg-hover rounded-lg
+          className="px-4 py-2 text-gray-700 dark:text-gray-300
+            hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg
             transition-colors disabled:opacity-50"
         >
           {t('users:profile.close')}
@@ -225,7 +186,7 @@ export function UserForm({
         <button
           type="submit"
           disabled={isLoading || !name.trim()}
-          className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
+          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg
             transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? (

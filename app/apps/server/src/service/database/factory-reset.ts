@@ -1,5 +1,4 @@
 import { getRawDatabase } from '../../db/connection'
-import { forgetSeededDefaults } from '../../db/migrations/forgetSeededDefaults'
 import { seedBibleTranslations } from '../../db/migrations/seed-bibles'
 import { seedDefaultScreens } from '../../db/migrations/seed-screens'
 import { seedAppSettings } from '../../db/migrations/seed-settings'
@@ -33,7 +32,7 @@ export interface FactoryResetResult {
  * Performs a factory reset by clearing configuration tables and re-seeding defaults.
  *
  * Always resets:
- * - Screens and the church's own slide templates
+ * - Screens (screen_content_configs, screen_next_slide_configs, screens)
  * - App settings
  *
  * Optionally resets (via options):
@@ -59,19 +58,18 @@ export function performFactoryReset(
     db.run('BEGIN TRANSACTION')
 
     // Clear screen-related tables (order matters due to foreign keys)
-    log('debug', 'Clearing screens and their own slide templates...')
-    db.run('DELETE FROM screen_scene_templates')
+    log('debug', 'Clearing screen_content_configs...')
+    db.run('DELETE FROM screen_content_configs')
+
+    log('debug', 'Clearing screen_next_slide_configs...')
+    db.run('DELETE FROM screen_next_slide_configs')
+
+    log('debug', 'Clearing screens...')
     db.run('DELETE FROM screens')
-    db.run('DELETE FROM slide_templates WHERE bundled_key IS NULL')
-    db.run('UPDATE schedules SET template_id = NULL')
-    db.run('UPDATE schedule_items SET template_id = NULL')
 
     // Clear app settings
     log('debug', 'Clearing app_settings...')
     db.run('DELETE FROM app_settings')
-    forgetSeededDefaults(db, 'setting')
-    // New signaling host keys: links and pairing codes shared before stop
-    db.run('DELETE FROM server_secrets')
 
     // Optionally clear and reseed Bible translations
     if (includeBibles) {
@@ -87,8 +85,6 @@ export function performFactoryReset(
       db.run('DELETE FROM song_slides')
       db.run('DELETE FROM songs')
       db.run('DELETE FROM song_categories')
-      forgetSeededDefaults(db, 'song_category')
-      forgetSeededDefaults(db, 'songs')
     }
 
     // Re-seed defaults

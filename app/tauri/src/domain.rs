@@ -11,9 +11,6 @@ pub struct AppState {
     /// process-event loop can tell a deliberate kill from an unexpected crash
     /// (only the latter is reported as an error).
     pub shutting_down: Arc<AtomicBool>,
-    /// Set true once the running sidecar has exited: a quit waits for it to
-    /// shut down by itself before killing it (server::shutdown_server).
-    pub server_exited: Arc<AtomicBool>,
 }
 
 impl Drop for AppState {
@@ -24,7 +21,7 @@ impl Drop for AppState {
             if let Err(e) = child.kill() {
                 let msg = format!("Failed to kill server on drop: {e}");
                 eprintln!("[sidecar] {msg}");
-                crate::report::error("sidecar-drop", &msg);
+                crate::report::error("sidecar-drop", &msg, serde_json::json!({}));
             } else {
                 println!("[sidecar] Server killed on AppState drop.");
             }

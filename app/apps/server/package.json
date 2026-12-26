@@ -12,27 +12,15 @@
   "scripts": {
     "dev": "node ../../scripts/run-bun.js --watch ./src/index.ts",
     "compile": "node ../../scripts/run-bun.js ./scripts/compile.ts",
-    "bundle:song-libraries": "node ../../scripts/run-bun.js ./scripts/bundle-song-libraries.ts",
-    "publish:library": "node ../../scripts/run-bun.js ./scripts/publish-library.ts",
     "smoke:sidecar": "bun scripts/smoke-compiled-sidecar.ts",
-    "fetch:ffmpeg": "bun scripts/fetch-ffmpeg.ts",
-    "build:audio": "bun scripts/build-audio.ts",
-    "test": "bun test src/service/sync src/service/cloud-media"
+    "test": "bun test src/service/sync"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.84",
     "@ai-sdk/google": "^2.0.77",
     "@ai-sdk/openai": "^2.0.110",
-    "@church-hub/chat-crypto": "workspace:*",
-    "@church-hub/mixer-osc": "workspace:*",
-    "@church-hub/permissions": "workspace:*",
     "@church-hub/song-formats": "workspace:*",
-    "@fontsource-variable/inter": "^5.3.0",
     "@google/genai": "^1.48.0",
-    "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/server": "2.4.0",
-    "@resvg/resvg-wasm": "^2.6.2",
-    "acorn": "^8.15.0",
     "ai": "^5.0.207",
     "audify": "^1.10.1",
     "cfb": "^1.2.2",
@@ -44,14 +32,10 @@
     "googleapis": "^169.0.0",
     "jszip": "^3.10.1",
     "music-metadata": "^11.12.3",
+    "obs-websocket-js": "^5.0.8",
     "posthog-node": "^4.5.0",
     "ppt-to-text": "^1.0.1",
-    "preact": "^10.29.1",
-    "reflect-metadata": "^0.2.2",
-    "spessasynth_core": "^4.4.12",
-    "tailwindcss": "^4.2.2",
-    "werift": "^0.22.9",
-    "zod": "^4.3.6"
+    "werift": "^0.22.9"
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 
 interface UseQRCodeResult {
@@ -21,18 +22,14 @@ export function useQRCode(url: string | null): UseQRCodeResult {
     setIsLoading(true)
     setError(null)
 
-    // The QR encoder (~25 KB) loads with the first code shown.
-    import('qrcode')
-      .then(({ default: QRCode }) =>
-        QRCode.toDataURL(url, {
-          width: 256,
-          margin: 2,
-          color: {
-            dark: '#000000',
-            light: '#ffffff',
-          },
-        }),
-      )
+    QRCode.toDataURL(url, {
+      width: 256,
+      margin: 2,
+      color: {
+        dark: '#000000',
+        light: '#ffffff',
+      },
+    })
       .then((dataUrl) => {
         setQrDataUrl(dataUrl)
         setIsLoading(false)

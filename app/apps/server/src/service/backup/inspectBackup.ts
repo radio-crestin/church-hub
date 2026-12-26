@@ -1,10 +1,11 @@
 import { unlink } from 'node:fs/promises'
+import { join } from 'node:path'
 
-import { backupTempPath } from './backupTempPath'
 import { downloadBackupToTemp } from './downloadBackupToTemp'
 import { getDriveService, isInsufficientScopeError } from './getDriveService'
 import { Database } from 'bun:sqlite'
 import { createLogger } from '../../utils/logger'
+import { getDataDir } from '../../utils/paths'
 
 const logger = createLogger('backup')
 
@@ -33,10 +34,6 @@ export interface BackupCounts {
   bibleTranslations: number
   users: number
   screens: number
-  /** Mixing: the console's snapshots, its backups, and the change log. */
-  mixingSnapshots: number
-  mixingBackups: number
-  mixingChanges: number
 }
 
 export interface BackupSchedule {
@@ -78,7 +75,7 @@ export async function inspectBackup(
     return { success: false, error: 'not_connected' }
   }
 
-  const tempPath = backupTempPath('backup-inspect', 'db')
+  const tempPath = join(getDataDir(), `.backup-inspect-${Date.now()}.db`)
 
   try {
     await downloadBackupToTemp(drive, fileId, tempPath)
@@ -95,9 +92,7 @@ export async function inspectBackup(
     try {
       return { success: true, contents: readBackupContents(db) }
     } finally {
-      // Its statements finalized: the temp copy is let go now (Windows won't
-      // delete an open file).
-      db.close(true)
+      db.close()
     }
   } catch (error) {
     if (isInsufficientScopeError(error)) {
@@ -201,15 +196,6 @@ export function readBackupContents(db: Database): BackupContents {
           .get()?.c ?? 0)
       : 0
 
-  const countScenes = (kind: 'snapshot' | 'backup'): number =>
-    tableExists('mixing_scenes')
-      ? (db
-          .query<{ c: number }, [string]>(
-            'SELECT COUNT(*) AS c FROM mixing_scenes WHERE kind = ?',
-          )
-          .get(kind)?.c ?? 0)
-      : 0
-
   const songs = tableExists('songs')
     ? db
         .query<{ title: string; category: string | null }, []>(
@@ -247,9 +233,6 @@ export function readBackupContents(db: Database): BackupContents {
       bibleTranslations: count('bible_translations'),
       users: count('users'),
       screens: count('screens'),
-      mixingSnapshots: countScenes('snapshot'),
-      mixingBackups: countScenes('backup'),
-      mixingChanges: count('mixing_changes'),
     },
     songs,
     schedules,

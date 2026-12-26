@@ -59,8 +59,27 @@ export function EditSongBookmarksTextModal({
   }, [text, replaceMutation, handleClose])
 
   /** Reads an exported .md (or a .txt list) into the editor. */
-  const handlePickFile = useCallback(() => {
-    fileInputRef.current?.click()
+  const handlePickFile = useCallback(async () => {
+    const isTauri =
+      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+
+    if (!isTauri) {
+      fileInputRef.current?.click()
+      return
+    }
+
+    const { open } = await import('@tauri-apps/plugin-dialog')
+    const { readTextFile } = await import('@tauri-apps/plugin-fs')
+
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }],
+    })
+
+    if (typeof selected === 'string') {
+      setText(await readTextFile(selected))
+      setErrors([])
+    }
   }, [])
 
   const handleFileInputChange = useCallback(
@@ -98,14 +117,11 @@ export function EditSongBookmarksTextModal({
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >
-      <div className="bg-panel rounded-lg shadow-popover flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl flex flex-col max-h-[90vh]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText
-              className="w-4 h-4 shrink-0 text-fg-label"
-              strokeWidth={1.5}
-            />
-            <h2 className="text-base font-semibold text-fg truncate">
+            <FileText className="w-5 h-5 shrink-0 text-amber-500" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white truncate">
               {t('bookmarks.textEdit.title')}
             </h2>
           </div>
@@ -113,14 +129,14 @@ export function EditSongBookmarksTextModal({
             type="button"
             onClick={handleClose}
             aria-label={t('bookmarks.textEdit.cancel')}
-            className="p-1 hover:bg-hover rounded transition-colors"
+            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
           >
-            <X className="w-5 h-5 text-fg-hint" />
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
         <div className="p-4 space-y-3 overflow-y-auto">
-          <p className="text-sm text-fg-label">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
             {t('bookmarks.textEdit.description')}
           </p>
 
@@ -135,13 +151,13 @@ export function EditSongBookmarksTextModal({
             spellCheck={false}
             disabled={loadMutation.isPending}
             data-testid="bookmarks-text-textarea"
-            className="w-full px-3 py-2 bg-field border-0 rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus resize-y font-mono text-sm"
+            className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 resize-y font-mono text-sm"
           />
 
           <button
             type="button"
             onClick={handlePickFile}
-            className="inline-flex items-center gap-1.5 text-sm text-fg-label hover:text-fg"
+            className="inline-flex items-center gap-1.5 text-sm text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
           >
             <FolderOpen className="w-4 h-4" />
             {t('bookmarks.textEdit.chooseFile')}
@@ -158,9 +174,9 @@ export function EditSongBookmarksTextModal({
           {errors.length > 0 && (
             <div
               data-testid="bookmarks-text-errors"
-              className="rounded-lg border border-warning/40 bg-warning-tint p-3"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20"
             >
-              <div className="flex items-center gap-1.5 text-sm font-medium text-warning">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 {t('bookmarks.textEdit.notSaved')}
               </div>
@@ -168,7 +184,7 @@ export function EditSongBookmarksTextModal({
                 {errors.map((error) => (
                   <li
                     key={`${error.line}-${error.content}`}
-                    className="text-xs text-fg-body break-words"
+                    className="text-xs text-amber-700 dark:text-amber-400 break-words"
                   >
                     <span className="font-mono">
                       {t('bookmarks.textEdit.line', { line: error.line })}
@@ -182,11 +198,11 @@ export function EditSongBookmarksTextModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
           <button
             type="button"
             onClick={handleClose}
-            className="h-9 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             {t('bookmarks.textEdit.cancel')}
           </button>
@@ -195,7 +211,7 @@ export function EditSongBookmarksTextModal({
             onClick={handleSave}
             disabled={loadMutation.isPending || replaceMutation.isPending}
             data-testid="bookmarks-text-save"
-            className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('bookmarks.textEdit.save')}
           </button>

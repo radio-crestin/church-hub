@@ -14,7 +14,7 @@ export interface RenameFolderInput {
 
 export function renameFolder(
   input: RenameFolderInput,
-): OperationResult & { data?: MusicFolder } {
+): OperationResult<MusicFolder> {
   const db = getDatabase()
 
   try {

@@ -21,23 +21,17 @@ interface SongSlideRailListProps {
   highlightedIndex: number | null
   /** Reader-controlled font size for the lyrics. */
   textStyle?: React.CSSProperties
-  presentedRef?: React.RefObject<HTMLElement | null>
-  highlightedRef?: React.RefObject<HTMLElement | null>
-  /**
-   * What a click on a row does. None (who may not present): the rows are
-   * read only, with nothing that looks clickable.
-   */
-  onSlideClick?: (index: number) => void
+  presentedRef?: React.RefObject<HTMLButtonElement | null>
+  highlightedRef?: React.RefObject<HTMLButtonElement | null>
+  onSlideClick: (index: number) => void
   onSlideDoubleClick?: (index: number) => void
-  /** Extra props for a row, e.g. what opens its right-click menu. */
-  rowProps?: (index: number) => React.HTMLAttributes<HTMLElement>
   /** Row testids are `${testIdPrefix}-${index}`. */
   testIdPrefix?: string
 }
 
 /**
  * The song's lyrics as a clickable list — the left rail on the song page and on
- * the song editor — or, with no onSlideClick, as text to read. Purely presentational: whoever renders it decides what each
+ * the song editor. Purely presentational: whoever renders it decides what each
  * click means (project it, stage it, jump the program to it) and which row is
  * green or indigo.
  */
@@ -50,11 +44,9 @@ export function SongSlideRailList({
   highlightedRef,
   onSlideClick,
   onSlideDoubleClick,
-  rowProps,
   testIdPrefix = 'song-slide',
 }: SongSlideRailListProps) {
   const { t } = useTranslation('songs')
-  const Row = onSlideClick ? 'button' : 'div'
 
   return (
     <div className="space-y-1">
@@ -64,20 +56,23 @@ export function SongSlideRailList({
         const plainText = stripHtmlTags(item.content)
 
         const getButtonClass = () => {
-          if (isPresented) return 'bg-live-tint ring-1 ring-inset ring-live'
-          if (isHighlighted) return 'bg-selected'
-          return onSlideClick ? 'hover:bg-hover' : ''
+          if (isPresented)
+            return 'bg-green-100 dark:bg-green-900/50 ring-2 ring-inset ring-green-500'
+          if (isHighlighted)
+            return 'bg-indigo-100 dark:bg-indigo-900/50 ring-2 ring-inset ring-indigo-500'
+          return 'hover:bg-gray-100 dark:hover:bg-gray-700'
         }
 
         const getNumberClass = () => {
-          if (isPresented) return 'text-live'
-          if (isHighlighted) return 'text-fg'
-          return 'text-fg-hint'
+          if (isPresented) return 'text-green-700 dark:text-green-300'
+          if (isHighlighted) return 'text-indigo-700 dark:text-indigo-300'
+          return 'text-gray-500 dark:text-gray-400'
         }
 
         const getTextClass = () => {
-          if (isPresented || isHighlighted) return 'text-fg'
-          return 'text-fg-body'
+          if (isPresented) return 'text-green-900 dark:text-green-100'
+          if (isHighlighted) return 'text-indigo-900 dark:text-indigo-100'
+          return 'text-gray-700 dark:text-gray-200'
         }
 
         const getRef = () => {
@@ -87,28 +82,22 @@ export function SongSlideRailList({
         }
 
         return (
-          <Row
-            {...rowProps?.(index)}
+          <button
             key={item.key}
-            // One ref type for both tags: React sets it on whichever renders.
-            ref={getRef() as React.Ref<HTMLButtonElement & HTMLDivElement>}
-            type={onSlideClick ? 'button' : undefined}
+            ref={getRef()}
+            type="button"
             data-testid={`${testIdPrefix}-${index}`}
             aria-current={isPresented ? 'true' : undefined}
-            onClick={
-              onSlideClick
-                ? () => !isPresented && onSlideClick(index)
-                : undefined
-            }
+            onClick={() => !isPresented && onSlideClick(index)}
             onDoubleClick={() => !isPresented && onSlideDoubleClick?.(index)}
-            className={`block w-full text-left px-2 py-2 rounded-lg outline-none transition-colors group ${getButtonClass()} ${
+            className={`w-full text-left px-2 py-2 rounded-lg transition-colors group ${getButtonClass()} ${
               item.isDuplicate ? 'opacity-60' : ''
             }`}
           >
             <div className="flex items-start gap-2">
               <span
                 style={textStyle}
-                className={`font-medium tabular-nums min-w-[24px] ${getNumberClass()}`}
+                className={`font-semibold min-w-[24px] ${getNumberClass()}`}
               >
                 {index + 1}
               </span>
@@ -119,17 +108,17 @@ export function SongSlideRailList({
                 {plainText}
               </span>
               {item.isDuplicate && (
-                <span className="text-xs text-fg-hint italic shrink-0">
+                <span className="text-xs text-gray-400 dark:text-gray-500 italic shrink-0">
                   {t('preview.chorusRepeat')}
                 </span>
               )}
             </div>
             {item.label && (
-              <span className="text-xs text-fg-hint ml-8 mt-1 block">
+              <span className="text-xs text-gray-400 dark:text-gray-500 ml-8 mt-1 block">
                 {item.label}
               </span>
             )}
-          </Row>
+          </button>
         )
       })}
     </div>

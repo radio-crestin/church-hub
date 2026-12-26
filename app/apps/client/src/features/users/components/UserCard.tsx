@@ -12,9 +12,7 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { UserEmail } from './UserEmail'
 import type { UserWithPermissions } from '../types'
-import { matchingRoleTemplate } from '../utils/matchingRoleTemplate'
 
 interface UserCardProps {
   user: UserWithPermissions
@@ -33,24 +31,22 @@ export function UserCard({
   onRegenerateToken,
   onToggleActive,
 }: UserCardProps) {
-  const { t, i18n } = useTranslation(['settings', 'users'])
+  const { t } = useTranslation(['settings', 'users'])
   const [menuOpen, setMenuOpen] = useState(false)
 
   const formatDate = (timestamp: number | null) => {
     if (!timestamp) return t('sections.users.never')
-    return new Date(timestamp * 1000).toLocaleDateString(i18n.language)
+    return new Date(timestamp * 1000).toLocaleDateString()
   }
 
   const permissionCount = user.permissions.length
-  // A role the user was given, else the template their permissions match.
-  const role = user.roleName ?? matchingRoleTemplate(user.permissions)
-  const roleLabel = role && t(`sections.users.roles.${role}`, role)
 
   return (
     <div
-      data-testid="user-card"
-      className={`relative min-w-0 border rounded-xl p-4 transition-colors hover:bg-hover ${
-        user.isActive ? 'border-line bg-panel' : 'border-line bg-app'
+      className={`relative border rounded-lg p-4 transition-colors hover:border-indigo-300 dark:hover:border-indigo-500/60 ${
+        user.isActive
+          ? 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+          : 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900'
       }`}
     >
       {/* Full-card click target → opens the edit modal. It's an overlay button
@@ -70,78 +66,75 @@ export function UserCard({
             actions dropdown stays opaque and isn't trapped under sibling cards
             (opacity on the root would create a stacking context). */}
         <div className={`flex-1 min-w-0 ${user.isActive ? '' : 'opacity-60'}`}>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="min-w-0 max-w-full truncate text-base font-medium text-fg">
+          <div className="flex items-center gap-2">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white truncate">
               {user.name}
             </h3>
             <span
-              className={`inline-flex items-center gap-1.5 text-xs ${
-                user.isActive ? 'text-fg-label' : 'text-fg-hint'
+              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                user.isActive
+                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'
               }`}
             >
-              {user.isActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-              )}
               {user.isActive
                 ? t('sections.users.active')
                 : t('sections.users.inactive')}
             </span>
             {user.isSuperAdmin && (
               <span
-                className="inline-flex items-center gap-1 text-xs text-fg-label"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400"
                 title={t('users:superAdmin')}
               >
-                <ShieldCheck strokeWidth={2} size={12} />
+                <ShieldCheck size={12} />
                 {t('users:superAdmin')}
               </span>
             )}
             {user.hasPassword && (
               <span
-                className="inline-flex items-center gap-1 text-xs text-fg-hint"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
                 title={t('users:password.hasPassword')}
               >
-                <Lock strokeWidth={2} size={12} />
+                <Lock size={12} />
                 {t('users:password.hasPassword')}
               </span>
             )}
           </div>
-          {user.email && (
-            <UserEmail email={user.email} className="mt-0.5 text-sm" />
-          )}
-          {roleLabel && roleLabel !== user.name && (
-            <p className="mt-1 text-sm text-fg-label" data-testid="user-role">
-              {roleLabel}
+          {user.roleName && (
+            <p className="mt-1 text-sm text-indigo-600 dark:text-indigo-400">
+              {t(`sections.users.roles.${user.roleName}`, user.roleName)}
             </p>
           )}
-          <p className="text-sm text-fg-hint">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
             {t('sections.users.lastUsed')}: {formatDate(user.lastUsedAt)}
           </p>
-          <p className="text-sm text-fg-hint">
-            {t('sections.users.permissionCount', { count: permissionCount })}
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {permissionCount} {t('sections.users.permissions').toLowerCase()}
           </p>
         </div>
 
-        {/* Raised while its menu is open, so the menu sits above the next
-            cards' click targets (z-10 each) instead of under them. */}
-        <div
-          className={`relative flex items-center gap-1 ${menuOpen ? 'z-30' : 'z-10'}`}
-        >
+        <div className="relative z-10 flex items-center gap-1">
           {/* QR Code button - always visible */}
           <button
             onClick={() => onShowQR(user)}
-            className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             title={t('sections.users.actions.showQRCode')}
           >
-            <QrCode strokeWidth={1.5} size={16} />
+            <QrCode
+              size={20}
+              className="text-indigo-600 dark:text-indigo-400"
+            />
           </button>
 
           {/* More options menu */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            data-testid="user-menu"
-            className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
           >
-            <MoreVertical strokeWidth={1.5} size={16} />
+            <MoreVertical
+              size={20}
+              className="text-gray-500 dark:text-gray-400"
+            />
           </button>
 
           {menuOpen && (
@@ -150,15 +143,15 @@ export function UserCard({
                 className="fixed inset-0 z-10"
                 onClick={() => setMenuOpen(false)}
               />
-              <div className="absolute right-0 top-full mt-1 w-48 bg-panel rounded-[10px] p-1 shadow-popover border border-line z-20">
+              <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-20">
                 <button
                   onClick={() => {
                     onShowQR(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <QrCode strokeWidth={1.5} size={16} />
+                  <QrCode size={16} />
                   {t('sections.users.actions.showQRCode')}
                 </button>
                 <button
@@ -166,9 +159,9 @@ export function UserCard({
                     onEdit(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <Edit strokeWidth={1.5} size={16} />
+                  <Edit size={16} />
                   {t('sections.users.actions.edit')}
                 </button>
                 <button
@@ -176,9 +169,9 @@ export function UserCard({
                     onRegenerateToken(user)
                     setMenuOpen(false)
                   }}
-                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <RefreshCw strokeWidth={1.5} size={16} />
+                  <RefreshCw size={16} />
                   {t('sections.users.actions.regenerateToken')}
                 </button>
                 {/* The super admin is always active and cannot be toggled. */}
@@ -188,16 +181,16 @@ export function UserCard({
                       onToggleActive(user)
                       setMenuOpen(false)
                     }}
-                    className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     {user.isActive ? (
                       <>
-                        <PowerOff strokeWidth={1.5} size={16} />
+                        <PowerOff size={16} />
                         {t('sections.users.actions.deactivate')}
                       </>
                     ) : (
                       <>
-                        <Power strokeWidth={1.5} size={16} />
+                        <Power size={16} />
                         {t('sections.users.actions.activate')}
                       </>
                     )}
@@ -206,15 +199,15 @@ export function UserCard({
                 {/* The super admin (owner) cannot be deleted. */}
                 {!user.isSuperAdmin && (
                   <>
-                    <div className="border-t border-line" />
+                    <div className="border-t border-gray-200 dark:border-gray-700" />
                     <button
                       onClick={() => {
                         onDelete(user)
                         setMenuOpen(false)
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-danger-tint"
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                     >
-                      <Trash2 strokeWidth={1.5} size={16} />
+                      <Trash2 size={16} />
                       {t('sections.users.actions.delete')}
                     </button>
                   </>

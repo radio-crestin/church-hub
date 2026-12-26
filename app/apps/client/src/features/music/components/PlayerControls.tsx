@@ -1,52 +1,63 @@
-import { Pause, Play, Repeat } from 'lucide-react'
+import { Pause, Play, Shuffle, SkipBack, SkipForward } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { SkipButton } from './SkipButton'
 
 interface PlayerControlsProps {
   isPlaying: boolean
+  isShuffled: boolean
   canPlayPrevious: boolean
   canPlayNext: boolean
   onPlayPause: () => void
   onPrevious: () => void
   onNext: () => void
-  /** The repeat toggle, where there is room for it. */
-  loop?: { isOn: boolean; onToggle: () => void }
-  /** 44px buttons, for a thumb on a phone. */
-  touch?: boolean
+  onShuffle: () => void
+  hideShuffle?: boolean
 }
 
 export function PlayerControls({
   isPlaying,
+  isShuffled,
   canPlayPrevious,
   canPlayNext,
   onPlayPause,
   onPrevious,
   onNext,
-  loop,
-  touch = false,
+  onShuffle,
+  hideShuffle = false,
 }: PlayerControlsProps) {
   const { t } = useTranslation('music')
-  const skipSize = touch ? 'h-11 w-11' : 'h-8 w-8'
-  const playSize = touch ? 'h-11 w-11' : 'h-10 w-10'
 
   return (
     <div className="flex items-center justify-center gap-2">
-      <SkipButton
-        to="previous"
-        className={skipSize}
-        onSkip={onPrevious}
+      {!hideShuffle && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`h-8 w-8 ${isShuffled ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
+          onClick={onShuffle}
+          title={t('player.shuffle')}
+        >
+          <Shuffle className="h-4 w-4" />
+        </Button>
+      )}
+
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        onClick={onPrevious}
         disabled={!canPlayPrevious}
-        testId="music-previous"
-      />
+        title={t('player.previous')}
+      >
+        <SkipBack className="h-4 w-4" />
+      </Button>
 
       <Button
         size="icon"
-        className={`${playSize} rounded-full`}
+        className="h-10 w-10 rounded-full"
         onClick={onPlayPause}
         title={isPlaying ? t('player.pause') : t('player.play')}
-        data-testid="music-play-pause"
       >
         {isPlaying ? (
           <Pause className="h-5 w-5" />
@@ -55,27 +66,18 @@ export function PlayerControls({
         )}
       </Button>
 
-      <SkipButton
-        to="next"
-        className={skipSize}
-        onSkip={onNext}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        onClick={onNext}
         disabled={!canPlayNext}
-        testId="music-next"
-      />
-      {loop && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className={`${skipSize} ${loop.isOn ? 'bg-selected text-primary hover:text-primary' : ''}`}
-          onClick={loop.onToggle}
-          aria-pressed={loop.isOn}
-          aria-label={t('player.loop')}
-          title={t('player.loop')}
-          data-testid="music-loop"
-        >
-          <Repeat className="h-4 w-4" strokeWidth={1.5} />
-        </Button>
-      )}
+        title={t('player.next')}
+      >
+        <SkipForward className="h-4 w-4" />
+      </Button>
+
+      {!hideShuffle && <div className="h-8 w-8" />}
     </div>
   )
 }

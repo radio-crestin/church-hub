@@ -33,11 +33,11 @@ export async function getBackupConfig(): Promise<BackupConfig> {
   const db = getDatabase()
   const rows = await db.select().from(backupConfig).limit(1)
 
-  const row = rows[0]
-  if (!row) {
+  if (rows.length === 0) {
     return { ...DEFAULT_CONFIG }
   }
 
+  const row = rows[0]
   return {
     autoBackupEnabled: row.autoBackupEnabled,
     intervalHours: row.intervalHours,
@@ -65,8 +65,7 @@ export async function upsertBackupConfig(
   const lastBackupAt = toDate(patch.lastBackupAt)
   const lastLocalBackupAt = toDate(patch.lastLocalBackupAt)
 
-  const existing = rows[0]
-  if (!existing) {
+  if (rows.length === 0) {
     await db.insert(backupConfig).values({
       autoBackupEnabled:
         patch.autoBackupEnabled ?? DEFAULT_CONFIG.autoBackupEnabled,
@@ -96,7 +95,7 @@ export async function upsertBackupConfig(
         ...(lastLocalBackupAt !== undefined && { lastLocalBackupAt }),
         updatedAt: new Date(),
       })
-      .where(eq(backupConfig.id, existing.id))
+      .where(eq(backupConfig.id, rows[0].id))
   }
 
   return getBackupConfig()

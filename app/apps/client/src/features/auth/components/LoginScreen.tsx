@@ -9,14 +9,8 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  type LoginResult,
-  login,
-  PairingRequiredError,
-  TooManyAttemptsError,
-} from '~/features/users/service'
+import { type LoginResult, login } from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
-import { AppMark } from '~/ui/brand/AppMark'
 import { captureActivity } from '~/utils/activity-logger'
 import { UserAvatar } from './UserAvatar'
 
@@ -24,25 +18,31 @@ interface LoginScreenProps {
   users: LocalUser[]
   /** Called after a successful login so the app can finalize the session. */
   onLoggedIn: (result: LoginResult) => void | Promise<void>
-  /** A pairing already opened for this user: ask for its code at once. */
-  initialPairing?: { user: LocalUser; pairingId: string } | null
 }
 
-/** The quiet brand half shown on large screens. */
+/** Decorative branded panel shown on large screens. */
 function BrandPanel({ tagline }: { tagline: string }) {
   return (
-    <div className="hidden w-1/2 flex-col justify-between border-r border-line bg-panel p-12 lg:flex">
-      <div className="flex items-center gap-3">
-        <AppMark size={40} />
-        <span className="text-base font-semibold text-fg">Church Hub</span>
+    <div className="login-gradient relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-12 text-white lg:flex">
+      {/* Soft decorative blobs that drift slowly */}
+      <div className="login-blob pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+      <div className="login-blob-slow pointer-events-none absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-fuchsia-300/20 blur-3xl" />
+
+      <div className="relative flex items-center gap-3">
+        <img
+          src="/logo192.png"
+          alt="Church Hub"
+          className="h-11 w-11 rounded-xl shadow-lg"
+        />
+        <span className="text-lg font-semibold tracking-tight">Church Hub</span>
       </div>
 
-      <div>
-        <h2 className="text-2xl font-semibold text-fg">Church Hub</h2>
-        <p className="mt-2 max-w-sm text-base text-fg-label">{tagline}</p>
+      <div className="relative">
+        <h2 className="text-4xl font-bold leading-tight">Church Hub</h2>
+        <p className="mt-3 max-w-sm text-lg text-white/80">{tagline}</p>
       </div>
 
-      <div className="text-xs text-fg-hint">
+      <div className="relative text-sm text-white/50">
         © {new Date().getFullYear()} Church Hub
       </div>
     </div>
@@ -51,30 +51,16 @@ function BrandPanel({ tagline }: { tagline: string }) {
 
 /**
  * Modern split-screen local login. A branded panel sits beside the account
- * chooser; selecting a user signs in immediately (passwordless, on the Church
- * Hub computer), or reveals a password field, or, for a passwordless account
- * from another device, a field for the pairing code the desktop app shows.
+ * chooser; selecting a user signs in immediately (passwordless) or reveals a
+ * password field.
  */
-export function LoginScreen({
-  users,
-  onLoggedIn,
-  initialPairing,
-}: LoginScreenProps) {
+export function LoginScreen({ users, onLoggedIn }: LoginScreenProps) {
   const { t } = useTranslation('users')
-  const [selected, setSelected] = useState<LocalUser | null>(
-    initialPairing?.user ?? null,
-  )
+  const [selected, setSelected] = useState<LocalUser | null>(null)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(false)
-  // Set when the server asks this account to wait (too many wrong tries).
-  const [throttled, setThrottled] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  // Set while signing in to a passwordless account from another device.
-  const [pairingId, setPairingId] = useState<string | null>(
-    initialPairing?.pairingId ?? null,
-  )
-  const codeMode = pairingId !== null
   const passwordRowRef = useRef<HTMLDivElement>(null)
 
   // Re-trigger the shake animation on every wrong-password attempt by
@@ -89,27 +75,16 @@ export function LoginScreen({
     el.classList.add('animate-shake')
   }, [error])
 
-  async function doLogin(
-    user: LocalUser,
-    pw?: string,
-    pairing?: { pairingId: string; code: string },
-  ) {
+  async function doLogin(user: LocalUser, pw?: string) {
     setSubmitting(true)
     setError(false)
     try {
-      const result = await login(user.id, pw, pairing)
+      const result = await login(user.id, pw)
       captureActivity('login', { source: 'login-screen', userId: user.id })
       await onLoggedIn(result)
-    } catch (err) {
-      setSubmitting(false)
-      if (err instanceof PairingRequiredError) {
-        setSelected(user)
-        setPairingId(err.pairingId)
-        setPassword('')
-        return
-      }
-      setThrottled(err instanceof TooManyAttemptsError)
+    } catch {
       setError(true)
+      setSubmitting(false)
     }
   }
 
@@ -117,7 +92,6 @@ export function LoginScreen({
     setError(false)
     setPassword('')
     setShowPassword(false)
-    setPairingId(null)
     if (user.hasPassword) {
       setSelected(user)
     } else {
@@ -127,17 +101,14 @@ export function LoginScreen({
 
   function handleSubmitPassword(e: React.FormEvent) {
     e.preventDefault()
-    if (!selected) return
-    if (pairingId)
-      void doLogin(selected, undefined, { pairingId, code: password })
-    else void doLogin(selected, password)
+    if (selected) void doLogin(selected, password)
   }
 
   const roleLabel = (user: LocalUser) =>
     user.isSuperAdmin ? t('superAdmin') : t('profile.user')
 
   return (
-    <div className="flex min-h-screen bg-app">
+    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
       <BrandPanel tagline={t('login.tagline')} />
 
       {/* Account chooser */}
@@ -145,17 +116,21 @@ export function LoginScreen({
         <div className="mx-auto w-full max-w-sm">
           {/* Brand (mobile only, since the side panel is hidden) */}
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <AppMark size={32} />
-            <span className="text-base font-semibold text-fg">Church Hub</span>
+            <img
+              src="/logo192.png"
+              alt="Church Hub"
+              className="h-9 w-9 rounded-lg"
+            />
+            <span className="font-semibold text-gray-900 dark:text-white">
+              Church Hub
+            </span>
           </div>
 
-          <h1 className="text-2xl font-semibold text-fg">{t('login.title')}</h1>
-          <p className="mt-1.5 text-sm text-fg-hint">
-            {!selected
-              ? t('login.selectUser')
-              : codeMode
-                ? t('login.enterCode')
-                : t('login.enterPassword')}
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            {t('login.title')}
+          </h1>
+          <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+            {selected ? t('login.enterPassword') : t('login.selectUser')}
           </p>
 
           <div className="mt-8">
@@ -168,10 +143,10 @@ export function LoginScreen({
                     size="lg"
                   />
                   <div className="text-center">
-                    <p className="text-base font-semibold text-fg">
+                    <p className="text-lg font-semibold text-gray-900 dark:text-white">
                       {selected.name}
                     </p>
-                    <p className="text-xs text-fg-hint">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       {roleLabel(selected)}
                     </p>
                   </div>
@@ -180,26 +155,15 @@ export function LoginScreen({
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="mb-1.5 block text-sm font-medium text-fg-label"
+                    className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300"
                   >
-                    {codeMode ? t('login.codeLabel') : t('login.passwordLabel')}
+                    {t('login.passwordLabel')}
                   </label>
-                  {codeMode ? (
-                    <p className="mb-2 text-sm text-fg-hint">
-                      {t('login.codeHint')}
-                    </p>
-                  ) : null}
                   <div ref={passwordRowRef} className="relative">
-                    <Lock
-                      strokeWidth={1.5}
-                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-hint"
-                    />
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                     <input
                       id="login-password"
-                      type={codeMode || showPassword ? 'text' : 'password'}
-                      inputMode={codeMode ? 'numeric' : undefined}
-                      autoComplete={codeMode ? 'one-time-code' : undefined}
-                      maxLength={codeMode ? 6 : undefined}
+                      type={showPassword ? 'text' : 'password'}
                       autoFocus
                       value={password}
                       onChange={(e) => {
@@ -207,77 +171,53 @@ export function LoginScreen({
                         setError(false)
                       }}
                       disabled={submitting}
-                      className={`w-full rounded-[10px] bg-field py-2.5 pl-10 pr-11 text-sm text-fg outline-none transition-colors placeholder:text-fg-hint disabled:opacity-60 ${
+                      className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-11 text-gray-900 outline-none transition focus:ring-2 disabled:opacity-60 dark:bg-gray-800 dark:text-white ${
                         error
-                          ? 'ring-1 ring-inset ring-danger'
-                          : 'focus:ring-1 focus:ring-inset focus:ring-focus'
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-500/30'
+                          : 'border-gray-300 focus:border-indigo-500 focus:ring-indigo-500/30 dark:border-gray-600'
                       }`}
-                      placeholder={
-                        codeMode ? '000000' : t('login.passwordPlaceholder')
-                      }
+                      placeholder={t('login.passwordPlaceholder')}
                     />
-                    {codeMode ? null : (
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((s) => !s)}
-                        tabIndex={-1}
-                        aria-label={
-                          showPassword ? t('password.hide') : t('password.show')
-                        }
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-label transition-colors hover:bg-hover hover:text-fg"
-                      >
-                        {showPassword ? (
-                          <EyeOff strokeWidth={1.5} className="h-4 w-4" />
-                        ) : (
-                          <Eye strokeWidth={1.5} className="h-4 w-4" />
-                        )}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      tabIndex={-1}
+                      aria-label={
+                        showPassword ? t('password.hide') : t('password.show')
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
                   </div>
                   {error ? (
                     <p
                       role="alert"
-                      className="mt-2 flex items-center gap-1.5 text-sm font-medium text-danger"
+                      className="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
                     >
-                      <AlertCircle
-                        strokeWidth={1.5}
-                        className="h-4 w-4 shrink-0"
-                      />
-                      {throttled
-                        ? t('login.tooManyAttempts')
-                        : codeMode
-                          ? t('login.wrongCode')
-                          : t('login.wrongPassword')}
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      {t('login.wrongPassword')}
                     </p>
-                  ) : null}
-                  {codeMode ? (
-                    <button
-                      type="button"
-                      onClick={() => void doLogin(selected)}
-                      disabled={submitting}
-                      className="mt-2 text-sm font-medium text-focus hover:underline disabled:opacity-60"
-                    >
-                      {t('login.newCode')}
-                    </button>
                   ) : null}
                 </div>
 
                 <div className="flex gap-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelected(null)
-                      setPairingId(null)
-                    }}
+                    onClick={() => setSelected(null)}
                     disabled={submitting}
-                    className="h-9 flex-1 rounded-lg bg-field px-4 text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-60"
+                    className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 font-medium text-gray-700 transition-colors hover:bg-gray-100 disabled:opacity-60 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
                   >
                     {t('login.back')}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting || password.length === 0}
-                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -287,7 +227,7 @@ export function LoginScreen({
                 </div>
               </form>
             ) : users.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-5 text-center text-sm text-fg-hint">
+              <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500 dark:border-gray-600 dark:text-gray-400">
                 {t('login.noAccounts')}
               </p>
             ) : (
@@ -295,46 +235,37 @@ export function LoginScreen({
                 {error ? (
                   <p
                     role="alert"
-                    className="mb-3 flex items-center gap-1.5 text-sm font-medium text-danger"
+                    className="mb-3 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
                   >
-                    <AlertCircle
-                      strokeWidth={1.5}
-                      className="h-4 w-4 shrink-0"
-                    />
-                    {throttled ? t('login.tooManyAttempts') : t('login.failed')}
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {t('login.failed')}
                   </p>
                 ) : null}
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {users.map((user) => (
                     <li key={user.id}>
                       <button
                         type="button"
                         onClick={() => handleSelect(user)}
                         disabled={submitting}
-                        className="group flex w-full items-center gap-3 rounded-lg bg-field px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-60"
+                        className="group flex w-full items-center gap-3.5 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-500/60"
                       >
                         <UserAvatar
                           name={user.name}
                           isSuperAdmin={user.isSuperAdmin}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-fg">
+                          <span className="block truncate font-semibold text-gray-900 dark:text-white">
                             {user.name}
                           </span>
-                          <span className="block truncate text-xs text-fg-hint">
+                          <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
                             {roleLabel(user)}
                           </span>
                         </span>
                         {user.hasPassword ? (
-                          <Lock
-                            strokeWidth={1.5}
-                            className="h-4 w-4 shrink-0 text-fg-hint"
-                          />
+                          <Lock className="h-4 w-4 shrink-0 text-gray-400" />
                         ) : null}
-                        <ChevronRight
-                          strokeWidth={1.5}
-                          className="h-4 w-4 shrink-0 text-fg-hint group-hover:text-fg"
-                        />
+                        <ChevronRight className="h-5 w-5 shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-400 dark:text-gray-600" />
                       </button>
                     </li>
                   ))}

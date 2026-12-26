@@ -1,10 +1,6 @@
 import { existsSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
-import { gzippedFile } from './static-files/gzippedFile'
-import { staticFileHeaders } from './static-files/staticFileHeaders'
-import { isLoopbackHostname } from '../middleware/origins'
-
 // Vite dev server port - configurable via VITE_DEV_PORT env var
 // Default: 8086, but can be changed for worktrees to avoid port conflicts
 const VITE_DEV_PORT = process.env['VITE_DEV_PORT'] ?? '8086'
@@ -15,8 +11,6 @@ const MIME_TYPES: Record<string, string> = {
   '.mjs': 'application/javascript',
   '.css': 'text/css',
   '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json',
-  '.wasm': 'application/wasm',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -37,62 +31,45 @@ const MIME_TYPES: Record<string, string> = {
 }
 
 /**
- * Serves static files from the client dist directory, with HTTP caching
- * (staticFileHeaders: hashed assets a year, the rest revalidated, a 304
- * while unchanged) and gzip for devices on the network (gzippedFile; the
- * desktop app on this computer gets the files as they are, nothing to save).
+ * Serves static files from the client dist directory
  * Implements SPA fallback - serves index.html for non-file routes
  */
 export async function serveStaticFile(
-  url: URL,
+  pathname: string,
   distPath: string,
-  requestHeaders: Headers,
 ): Promise<Response | null> {
   // Normalize the pathname
-  const safePath = url.pathname.replace(/\.\./g, '')
+  const safePath = pathname.replace(/\.\./g, '')
 
   // Try exact file match
   const filePath = join(distPath, safePath)
+
   if (existsSync(filePath) && statSync(filePath).isFile()) {
-    return serveFile(filePath, safePath, url, requestHeaders)
+    const ext = extname(filePath).toLowerCase()
+    const mimeType = MIME_TYPES[ext] || 'application/octet-stream'
+    const file = Bun.file(filePath)
+    return new Response(file, {
+      headers: {
+        'Content-Type': mimeType,
+        'Cache-Control':
+          ext === '.html' ? 'no-cache' : 'public, max-age=31536000',
+      },
+    })
   }
 
   // SPA fallback: serve index.html for non-file routes
   const indexPath = join(distPath, 'index.html')
   if (existsSync(indexPath)) {
-    return serveFile(indexPath, '/index.html', url, requestHeaders)
+    const file = Bun.file(indexPath)
+    return new Response(file, {
+      headers: {
+        'Content-Type': 'text/html',
+        'Cache-Control': 'no-cache',
+      },
+    })
   }
 
   return null
-}
-
-async function serveFile(
-  filePath: string,
-  pathname: string,
-  url: URL,
-  requestHeaders: Headers,
-): Promise<Response> {
-  const stats = statSync(filePath)
-  const ext = extname(filePath).toLowerCase()
-  const headers = {
-    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    ...staticFileHeaders(pathname, stats),
-  }
-  const ifNoneMatch = requestHeaders.get('If-None-Match') ?? ''
-  if (ifNoneMatch.split(',').some((tag) => tag.trim() === headers.ETag)) {
-    return new Response(null, { status: 304, headers })
-  }
-  const gzipped =
-    !isLoopbackHostname(url.hostname) &&
-    /\bgzip\b/.test(requestHeaders.get('Accept-Encoding') ?? '')
-      ? await gzippedFile(filePath, ext, stats)
-      : null
-  if (gzipped) {
-    return new Response(gzipped, {
-      headers: { ...headers, 'Content-Encoding': 'gzip' },
-    })
-  }
-  return new Response(Bun.file(filePath), { headers })
 }
 
 /**

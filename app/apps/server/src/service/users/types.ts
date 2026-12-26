@@ -1,9 +1,219 @@
-import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
+/**
+ * All action-specific permissions in the system
+ */
+export type Permission =
+  // Songs
+  | 'songs.view'
+  | 'songs.create'
+  | 'songs.edit'
+  | 'songs.delete'
+  | 'songs.add_to_queue'
+  | 'songs.present_now'
+  // Song versions ("Versiuni ale cântării" — linked variants of the same
+  // hymn, plus auto-suggested matches). Full view+CRUD set: admins can
+  // grant each independently so an operator who can see a song doesn't
+  // automatically see its variants, and vice versa.
+  | 'song_versions.view'
+  | 'song_versions.create'
+  | 'song_versions.edit'
+  | 'song_versions.delete'
+  // Bible
+  | 'bible.view'
+  | 'bible.import'
+  | 'bible.delete'
+  | 'bible.add_to_queue'
+  | 'bible.present_now'
+  // Control Room
+  | 'control_room.view'
+  | 'control_room.control'
+  // Programs/Schedules
+  | 'programs.view'
+  | 'programs.create'
+  | 'programs.edit'
+  | 'programs.delete'
+  | 'programs.import_to_queue'
+  // Queue
+  | 'queue.view'
+  | 'queue.add'
+  | 'queue.remove'
+  | 'queue.reorder'
+  | 'queue.clear'
+  // Settings
+  | 'settings.view'
+  | 'settings.edit'
+  | 'settings.edit_appearance'
+  // Displays
+  | 'displays.view'
+  | 'displays.create'
+  | 'displays.edit'
+  | 'displays.delete'
+  // Users
+  | 'users.view'
+  | 'users.create'
+  | 'users.edit'
+  | 'users.delete'
+  // Song Key Configuration
+  | 'song_key.view'
+  | 'song_key.edit'
+  // Application Logs (view the local log files / clear them)
+  | 'logs.view'
+  | 'logs.clear'
 
-export { ALL_PERMISSIONS } from '@church-hub/permissions'
+/**
+ * All available permissions as an array
+ */
+export const ALL_PERMISSIONS: Permission[] = [
+  // Songs
+  'songs.view',
+  'songs.create',
+  'songs.edit',
+  'songs.delete',
+  'songs.add_to_queue',
+  'songs.present_now',
+  // Song versions — full view+CRUD set, each granted independently
+  'song_versions.view',
+  'song_versions.create',
+  'song_versions.edit',
+  'song_versions.delete',
+  // Bible
+  'bible.view',
+  'bible.import',
+  'bible.delete',
+  'bible.add_to_queue',
+  'bible.present_now',
+  // Control Room
+  'control_room.view',
+  'control_room.control',
+  // Programs
+  'programs.view',
+  'programs.create',
+  'programs.edit',
+  'programs.delete',
+  'programs.import_to_queue',
+  // Queue
+  'queue.view',
+  'queue.add',
+  'queue.remove',
+  'queue.reorder',
+  'queue.clear',
+  // Settings
+  'settings.view',
+  'settings.edit',
+  'settings.edit_appearance',
+  // Displays
+  'displays.view',
+  'displays.create',
+  'displays.edit',
+  'displays.delete',
+  // Users
+  'users.view',
+  'users.create',
+  'users.edit',
+  'users.delete',
+  // Song Key Configuration
+  'song_key.view',
+  'song_key.edit',
+  // Application Logs
+  'logs.view',
+  'logs.clear',
+]
 
-/** A permission the server checks (the shared @church-hub/permissions list). */
-export type Permission = BuiltInPermission
+/**
+ * Permission groups for UI organization
+ */
+export const PERMISSION_GROUPS = {
+  songs: [
+    'songs.view',
+    'songs.create',
+    'songs.edit',
+    'songs.delete',
+    'songs.add_to_queue',
+    'songs.present_now',
+  ] as Permission[],
+  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  programs: [
+    'programs.view',
+    'programs.create',
+    'programs.edit',
+    'programs.delete',
+    'programs.import_to_queue',
+  ] as Permission[],
+  queue: [
+    'queue.view',
+    'queue.add',
+    'queue.remove',
+    'queue.reorder',
+    'queue.clear',
+  ] as Permission[],
+  settings: ['settings.view', 'settings.edit'] as Permission[],
+  displays: [
+    'displays.view',
+    'displays.create',
+    'displays.edit',
+    'displays.delete',
+  ] as Permission[],
+  users: [
+    'users.view',
+    'users.create',
+    'users.edit',
+    'users.delete',
+  ] as Permission[],
+  song_key: ['song_key.view', 'song_key.edit'] as Permission[],
+  logs: ['logs.view', 'logs.clear'] as Permission[],
+} as const
+
+export type PermissionGroup = keyof typeof PERMISSION_GROUPS
+
+/**
+ * Role template names
+ */
+export type RoleTemplate =
+  | 'admin'
+  | 'presenter'
+  | 'viewer'
+  | 'queue_manager'
+  | 'song_key_only'
+
+/**
+ * Role templates with their default permissions
+ */
+export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
+  admin: ALL_PERMISSIONS,
+  presenter: [
+    'control_room.view',
+    'control_room.control',
+    'songs.view',
+    'songs.add_to_queue',
+    'songs.present_now',
+    'queue.view',
+    'queue.add',
+    'queue.remove',
+    'queue.reorder',
+    'programs.view',
+    'programs.import_to_queue',
+    'displays.view',
+  ],
+  viewer: [
+    'control_room.view',
+    'songs.view',
+    'programs.view',
+    'queue.view',
+    'displays.view',
+  ],
+  queue_manager: [
+    'queue.view',
+    'queue.add',
+    'queue.remove',
+    'queue.reorder',
+    'queue.clear',
+    'songs.view',
+    'songs.add_to_queue',
+    'programs.view',
+    'programs.import_to_queue',
+    'control_room.view',
+  ],
+  song_key_only: ['song_key.view', 'song_key.edit', 'songs.view'],
+}
 
 /**
  * Role record from database
@@ -64,12 +274,8 @@ export interface UserWithPermissions {
   isSuperAdmin: boolean
   /** Whether a login password is set (the hash itself is never exposed). */
   hasPassword: boolean
-  /** The Google account the user signs in with on the web app, or null. */
-  email: string | null
   roleId: number | null
   roleName: string | null
-  /** The default account it is (@church-hub/permissions), or null. */
-  defaultAccount: DefaultAccount['key'] | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number
@@ -85,10 +291,6 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
-  /** An account every install starts with (Public, Worship team, Worship team lead). */
-  isDefaultAccount: boolean
-  /** The linked Google email; only for callers who may see users. */
-  email?: string | null
 }
 
 /**
@@ -100,8 +302,6 @@ export interface CreateUserInput {
   permissions?: Permission[]
   /** Optional login password. Omitted/empty = passwordless user. */
   password?: string
-  /** The Google account for the web app's sign-in; omitted/empty = none. */
-  email?: string | null
 }
 
 /**
@@ -119,8 +319,6 @@ export interface UpdateUserInput {
   name?: string
   isActive?: boolean
   roleId?: number | null
-  /** The Google account for the web app's sign-in; null/empty clears it. */
-  email?: string | null
 }
 
 /**

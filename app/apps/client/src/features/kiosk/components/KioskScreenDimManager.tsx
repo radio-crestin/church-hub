@@ -1,10 +1,7 @@
 import { useState } from 'react'
 
 import { ServerConnectionModal } from '~/features/api-url-config/components/ServerConnectionModal'
-import {
-  useSocketStatus,
-  useSocketValue,
-} from '~/features/presentation/socket/socketStore'
+import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
 import { KioskDisconnectionMessage } from './KioskDisconnectionMessage'
 import { KioskScreenDimOverlay } from './KioskScreenDimOverlay'
 import { useKioskScreenDim } from '../hooks/useKioskScreenDim'
@@ -18,8 +15,7 @@ import { useKioskSettings } from '../hooks/useKioskSettings'
  */
 export function KioskScreenDimManager() {
   const { data: kioskSettings } = useKioskSettings()
-  const wsStatus = useSocketStatus()
-  const disconnectCount = useSocketValue((info) => info.disconnectCount)
+  const { status: wsStatus, debugInfo } = useWebSocket()
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false)
 
   const kioskEnabled = kioskSettings?.enabled ?? false
@@ -28,7 +24,7 @@ export function KioskScreenDimManager() {
   const { isOverlayVisible, dismissOverlay } = useKioskScreenDim({
     kioskEnabled,
     wsStatus,
-    disconnectCount,
+    disconnectCount: debugInfo.disconnectCount,
   })
 
   // Show disconnection message while not connected (including during reconnection attempts)

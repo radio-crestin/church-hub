@@ -8,16 +8,8 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
 import { isTauri } from '~/config'
-import { UsageDataPrompt } from '~/features/analytics'
 import { MobileConnectionGuard } from '~/features/api-url-config'
-import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
-import { LoginGate, LoginPairingPrompt } from '~/features/auth'
-import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
-import { CloudChatSync } from '~/features/chat-cloud'
-import { ChatKeySync } from '~/features/chat-keys'
-import { DataNoticeBanner } from '~/features/data-notice'
-import { DemoMusicSound } from '~/features/demo/components/DemoMusicSound'
-import { HistoryNavigationManager } from '~/features/history-navigation'
+import { LoginGate } from '~/features/auth'
 import {
   GlobalAppShortcutManager,
   KeyboardNavigationProvider,
@@ -29,25 +21,19 @@ import {
   KioskScreenDimManager,
   KioskWakeLockManager,
 } from '~/features/kiosk'
-import { isSignalPage } from '~/features/mixing/signal/isSignalPage'
-import { OnboardingGate } from '~/features/onboarding'
-import { SocketFollowsSignIn } from '~/features/presentation/components'
-import { WebSocketProvider } from '~/features/presentation/context'
+import {
+  ScreenShareProvider,
+  WebSocketProvider,
+} from '~/features/presentation/context'
 import {
   useAutoOpenScreens,
   useCloseScreensOnHide,
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
-import { QuickScreenEditHost } from '~/features/presentation/quick-screen-edit'
-import { ScreenShareProvider } from '~/features/presentation/screen-share'
-import { ProgramProposalsHost } from '~/features/program-proposals'
-import { ProposalsHost } from '~/features/proposals'
 import { ServerChangedNotice } from '~/features/server-identity'
-import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageGate'
 import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
-import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
 import { QueryClientProvider } from '~/provider/QueryClientProvider'
@@ -147,13 +133,12 @@ function ScreenLayout() {
     <ThemeProvider>
       <QueryClientProvider>
         <WebSocketProvider>
-          <KioskWakeLockManager />
-          <KioskFullscreenManager />
-          <KioskScreenDimManager />
-          {/* What a screen says itself (its QR code's line) is in the app's language */}
-          <I18nProvider>
+          <ScreenShareProvider>
+            <KioskWakeLockManager />
+            <KioskFullscreenManager />
+            <KioskScreenDimManager />
             <Outlet />
-          </I18nProvider>
+          </ScreenShareProvider>
         </WebSocketProvider>
       </QueryClientProvider>
     </ThemeProvider>
@@ -168,20 +153,16 @@ function MainLayout() {
     <ThemeProvider>
       <QueryClientProvider>
         <WebSocketProvider>
-          <KioskWakeLockManager />
-          <KioskFullscreenManager />
-          <KioskScreenDimManager />
-          <PermissionsProvider>
-            <MobileConnectionGuard>
-              <I18nProvider>
-                <AppearanceFollowsUser />
-                <ToastProvider>
-                  <ServerChangedNotice />
-                  <SocketFollowsSignIn />
-                  <ServerTabAsleepNotice />
-                  <LoginPairingPrompt />
-                  <LoginGate>
-                    <ScreenShareProvider>
+          <ScreenShareProvider>
+            <KioskWakeLockManager />
+            <KioskFullscreenManager />
+            <KioskScreenDimManager />
+            <PermissionsProvider>
+              <MobileConnectionGuard>
+                <I18nProvider>
+                  <ToastProvider>
+                    <ServerChangedNotice />
+                    <LoginGate>
                       <KeyboardNavigationProvider>
                         <MIDISettingsProvider>
                           <ShortcutRecordingProvider>
@@ -196,35 +177,22 @@ function MainLayout() {
                               <AutoOpenPageWindows />
                               <SidebarNavigationListener />
                               <GlobalAppShortcutManager />
-                              <HistoryNavigationManager />
-                              <DemoMusicSound />
-                              <ChatKeySync />
-                              <CloudChatSync />
-                              <OnboardingGate>
-                                <AppLayout>
-                                  <PcOnlyPageGate>
-                                    <Outlet />
-                                  </PcOnlyPageGate>
-                                </AppLayout>
-                                <UsageDataPrompt />
-                                <DataNoticeBanner />
-                                <ProposalsHost />
-                                <ProgramProposalsHost />
-                                <QuickScreenEditHost />
-                              </OnboardingGate>
+                              <AppLayout>
+                                <Outlet />
+                              </AppLayout>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>
                         </MIDISettingsProvider>
                       </KeyboardNavigationProvider>
-                    </ScreenShareProvider>
-                  </LoginGate>
-                  {isDev ? (
-                    <TanStackRouterDevtools position="bottom-right" />
-                  ) : null}
-                </ToastProvider>
-              </I18nProvider>
-            </MobileConnectionGuard>
-          </PermissionsProvider>
+                    </LoginGate>
+                    {isDev ? (
+                      <TanStackRouterDevtools position="bottom-right" />
+                    ) : null}
+                  </ToastProvider>
+                </I18nProvider>
+              </MobileConnectionGuard>
+            </PermissionsProvider>
+          </ScreenShareProvider>
         </WebSocketProvider>
       </QueryClientProvider>
     </ThemeProvider>
@@ -237,18 +205,6 @@ function RootComponent() {
   // A monitor badge is a plate with a number on it, up for three seconds.
   // It reads nothing and talks to nobody, so it gets no providers at all.
   if (location.pathname.startsWith('/monitor-badge/')) {
-    return <Outlet />
-  }
-
-  // The phone test-signal page: whoever holds the phone at the mics opens
-  // its link with no sign-in; it talks only to its own session.
-  if (isSignalPage(location.pathname)) {
-    return <Outlet />
-  }
-
-  // A shared song or screen opened from its link in the phone app: the web
-  // app's page as it is, with no church computer behind it.
-  if (isStandalonePage(location.pathname)) {
     return <Outlet />
   }
 

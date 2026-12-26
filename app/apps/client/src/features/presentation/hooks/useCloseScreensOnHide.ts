@@ -3,10 +3,7 @@ import { useEffect, useRef } from 'react'
 import { usePresentationState } from './usePresentationState'
 import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
-import {
-  closeDisplayWindow,
-  opensDisplayWindows,
-} from '../utils/openDisplayWindow'
+import { closeDisplayWindow, isTauri } from '../utils/openDisplayWindow'
 
 const logger = createLogger('app:screen')
 
@@ -21,7 +18,7 @@ const logger = createLogger('app:screen')
  * useReopenScreensOnPresentation.
  */
 export function useCloseScreensOnHide(): void {
-  const { data: screens } = useScreens({ enabled: opensDisplayWindows() })
+  const { data: screens } = useScreens()
   const { data: presentationState } = usePresentationState()
   const prevHiddenRef = useRef<boolean | undefined>(undefined)
   // A transition seen before the screens list resolved is remembered rather
@@ -30,7 +27,7 @@ export function useCloseScreensOnHide(): void {
   const pendingCloseRef = useRef(false)
 
   useEffect(() => {
-    if (!opensDisplayWindows() || !presentationState) return
+    if (!isTauri() || !presentationState) return
 
     const wasHidden = prevHiddenRef.current
     const isHidden = presentationState.isHidden

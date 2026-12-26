@@ -1,68 +1,55 @@
-import type { drive_v3 } from 'googleapis'
-
 import { adoptRemoteIdentities } from './adoptRemoteIdentities'
 import { applyRemoteChanges } from './applyRemoteChanges'
-import { runCloudSyncCycle } from './cloud/runCloudSyncCycle'
 import { TOMBSTONE_RETENTION_DAYS } from './constants'
 import {
   downloadLibrary,
   findLibraryFile,
   uploadLibrary,
 } from './driveLibraryFile'
-import { getLatestPendingSeq } from './getLatestPendingSeq'
-import { getPendingKeys } from './getPendingKeys'
-import { libraryChanged } from './libraryChanged'
-import { mergeLibraries } from './mergeLibraries'
-import { recordSyncFailure } from './recordSyncFailure'
-import { recordSyncSuccess } from './recordSyncSuccess'
+import { dirtyKey, mergeLibraries } from './mergeLibraries'
 import { serializeLibrary } from './serializeLibrary'
 import { getSyncConfig, upsertSyncConfig } from './syncConfigStore'
 import { getSyncState, updateRemoteFileRef } from './syncStateStore'
 import type { SyncCycleResult } from './types'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
+import { toErrorMessage } from '../../utils/toErrorMessage'
 import { broadcastSyncApplied } from '../../websocket'
 import { getDriveService } from '../backup/getDriveService'
 
 const logger = createLogger('sync')
 
-let running: Promise<SyncCycleResult> | null = null
+let isRunning = false
+
+function getPendingKeys(): Set<string> {
+  const db = getRawDatabase()
+  const rows = db
+    .query<{ entity_type: string; entity_uuid: string }, []>(
+      'SELECT entity_type, entity_uuid FROM sync_pending',
+    )
+    .all()
+  return new Set(rows.map((row) => dirtyKey(row.entity_type, row.entity_uuid)))
+}
 
 /**
- * Runs one sync cycle on the configured transport: the cloud sync service
- * (runCloudSyncCycle) or, as the backup option, the shared Drive library file:
+ * Runs one full sync cycle against the shared Drive library file:
  * download → adopt identities → merge (last-writer-wins) → apply remote
- * changes locally → upload the merged file. A call while a cycle runs waits
- * for it and returns its result; one that `waitsItsTurn` (a sync asked for
- * now) runs its own after it, so what was queued before the call is sent and
- * what the church had is applied when it returns. Failures are recorded on
- * sync_config.lastError for the UI.
+ * changes locally → upload the merged file. Concurrent calls coalesce into a
+ * no-op; failures are recorded on sync_config.lastError for the UI.
  */
-export async function runSyncCycle(
-  options: { waitsItsTurn?: boolean } = {},
-): Promise<SyncCycleResult> {
-  if (running && !options.waitsItsTurn) return running
-  while (running) await running
+export async function runSyncCycle(): Promise<SyncCycleResult> {
+  if (isRunning) return { success: true, skipped: 'no_changes' }
 
   const config = await getSyncConfig()
   if (!config.syncEnabled) return { success: false, skipped: 'disabled' }
-  if (config.transport === 'cloud') return runCloudSyncCycle(options)
 
   const drive = await getDriveService()
-  // Another call may have started a cycle while this one read the config.
-  if (running) return runSyncCycle(options)
   if (!drive) {
     await upsertSyncConfig({ lastError: 'not_connected' })
     return { success: false, skipped: 'not_connected', error: 'not_connected' }
   }
 
-  running = driveSyncCycle(drive).finally(() => {
-    running = null
-  })
-  return running
-}
-
-async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
+  isRunning = true
   const db = getRawDatabase()
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
@@ -79,7 +66,7 @@ async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
       remoteRef.fileId === state.remoteFileId &&
       remoteRef.version === state.remoteFileVersion
     ) {
-      await recordSyncSuccess()
+      await upsertSyncConfig({ lastSyncAt: Date.now(), lastError: null })
       return { success: true, skipped: 'no_changes' }
     }
 
@@ -90,23 +77,17 @@ async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
     if (remote) adoptRemoteIdentities(remote)
 
     // Re-read after adoption: dirty keys may have been remapped to new uuids.
-    const sentUpTo = getLatestPendingSeq()
     const dirtyKeys = getPendingKeys()
-    const local = await serializeLibrary(
-      state.deviceId,
-      state.deviceName,
-      dirtyKeys,
-    )
+    const local = serializeLibrary(state.deviceId, state.deviceName, dirtyKeys)
 
-    const { merged, applyOps } = mergeLibraries(
+    const { merged, applyOps, uploadNeeded } = mergeLibraries(
       local,
       remote,
       dirtyKeys,
       cycleStartSeconds,
     )
-    const uploadNeeded = libraryChanged(merged, remote)
 
-    const { reportedCount, appliedCount } = await applyRemoteChanges(applyOps)
+    const { reportedCount, appliedCount } = applyRemoteChanges(applyOps)
 
     let newRef = remoteRef
     if (uploadNeeded) {
@@ -117,19 +98,25 @@ async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
     }
     updateRemoteFileRef(newRef?.fileId ?? null, newRef?.version ?? null)
 
-    // Everything this cycle read is now in the shared file. An edit queued
-    // after, even in the same second, stays queued for the next cycle.
-    db.query('DELETE FROM sync_pending WHERE seq <= ?').run(sentUpTo)
+    // Everything queued before this cycle is now reflected in the shared file.
+    db.query('DELETE FROM sync_pending WHERE queued_at <= ?').run(
+      cycleStartSeconds,
+    )
     db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
       cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
     )
 
-    await recordSyncSuccess()
+    await upsertSyncConfig({ lastSyncAt: Date.now(), lastError: null })
 
     if (reportedCount > 0) broadcastSyncApplied(reportedCount)
 
     return { success: true, applied: appliedCount, pushed: uploadNeeded }
   } catch (error) {
-    return { success: false, error: await recordSyncFailure(error) }
+    const message = toErrorMessage(error)
+    logger.error(`Sync cycle failed: ${message}`)
+    await upsertSyncConfig({ lastError: message })
+    return { success: false, error: message }
+  } finally {
+    isRunning = false
   }
 }

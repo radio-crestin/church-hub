@@ -1,24 +1,12 @@
-import { isAppWebviewOrigin, isLoopbackHostname } from './origins'
-import type { AuthResult, RequestContext } from './types'
-import { accessLinkUserId } from '../service/access-links'
+import type { AuthResult } from './types'
 import { validateSystemToken } from '../service/app-sessions'
-import { AGENT_PERMISSIONS } from '../service/mixing/agents/agentPermissions'
-import { isAgentToken } from '../service/mixing/agents/isAgentToken'
-import { sessionOfToken } from '../service/mixing/terminals/identity/sessionOfToken'
-import {
-  findScreenLink,
-  SCREEN_LINK_PERMISSIONS,
-} from '../service/screen-links'
-import { deviceSessionUserId } from '../service/sync/cloud/deviceSessions'
 import {
   ALL_PERMISSIONS,
-  getUserById,
   getUserByToken,
   type Permission,
   updateUserLastUsed,
 } from '../service/users'
 import { createLogger } from '../utils/logger'
-import { getRequestPeer, isLoopbackAddress } from '../utils/request-peer'
 
 const logger = createLogger('auth')
 
@@ -35,14 +23,12 @@ const READ_ONLY_LOCALHOST_PERMISSIONS: Permission[] = ALL_PERMISSIONS.filter(
 
 /**
  * Builds the `user_auth` Set-Cookie header value with attributes that
- * actually persist in every engine we target, as strict as each allows:
+ * actually persist in every engine we target:
  *
- * - The Windows desktop webview (WebView2, Chromium, origin
- *   `http://tauri.localhost`) gets `None; Secure`: its UI is cross-site with
- *   this server, Chromium refuses `SameSite=None` without `Secure`, and it
- *   treats plain-http localhost as trustworthy.
- * - Every other Chromium (Chrome, Edge, CI) loads the app from this server
- *   itself, same-site, and gets `Lax`, so other sites' pages never carry it.
+ * - Chromium (Windows WebView2, Chrome, Edge, CI) gets `None; Secure`. On
+ *   Windows the desktop UI (`tauri.localhost`) is cross-site with this server,
+ *   Chromium refuses `SameSite=None` without `Secure`, and it treats plain-http
+ *   localhost as trustworthy.
  * - WebKit (Safari, macOS WKWebView, Linux webkitgtk/Epiphany) gets `Lax`.
  *   Every WebKit REJECTS `Secure` over plain http — no localhost exemption —
  *   and Linux WebKit (libsoup) also rejects `SameSite=None` without `Secure`,
@@ -60,11 +46,18 @@ export function buildUserAuthCookie(
   token: string,
   maxAgeSeconds: number,
 ): string {
-  const host = cookieHost(req)
-  const isLocal = isLocalCookieHost(host)
+  const host = req.headers.get('host')?.split(':')[0] ?? 'localhost'
+  const isLocal = host === 'localhost' || host === '127.0.0.1'
+  const ua = req.headers.get('user-agent') ?? ''
+  // Every Chromium UA advertises both AppleWebKit and Chrome/Chromium;
+  // genuine WebKit (Safari, WKWebView, webkitgtk) advertises only the former.
+  const isNonChromiumWebKit =
+    ua.includes('AppleWebKit') &&
+    !ua.includes('Chrome') &&
+    !ua.includes('Chromium')
 
   const parts = [`user_auth=${token}`, 'HttpOnly']
-  if (isLocal && fromAppWebview(req) && !isNonChromiumWebKit(req)) {
+  if (isLocal && !isNonChromiumWebKit) {
     parts.push('SameSite=None', 'Secure')
   } else {
     parts.push('SameSite=Lax')
@@ -75,48 +68,6 @@ export function buildUserAuthCookie(
     parts.push(`Domain=${host}`)
   }
   return parts.join('; ')
-}
-
-/**
- * The session cookie again, now `Lax`, for a request it authenticated from a
- * Chromium browser on this machine outside the desktop webview: until
- * 2026-11-26 every such browser was given `SameSite=None`, which other
- * sites' pages carry along. Null for every other request.
- */
-export function reissueSessionCookie(req: Request): string | null {
-  const token = parseCookies(req.headers.get('Cookie') ?? '')['user_auth']
-  const hadCrossSiteCookie =
-    isLocalCookieHost(cookieHost(req)) && !isNonChromiumWebKit(req)
-  if (!token || !hadCrossSiteCookie || fromAppWebview(req)) return null
-  return buildUserAuthCookie(req, token, SESSION_COOKIE_MAX_AGE_SECONDS)
-}
-
-/** How long a session cookie lasts. */
-export const SESSION_COOKIE_MAX_AGE_SECONDS = 31536000
-
-function cookieHost(req: Request): string {
-  return req.headers.get('host')?.split(':')[0] ?? 'localhost'
-}
-
-function isLocalCookieHost(host: string): boolean {
-  return host === 'localhost' || host === '127.0.0.1'
-}
-
-function fromAppWebview(req: Request): boolean {
-  return isAppWebviewOrigin(req.headers.get('origin') ?? '')
-}
-
-/**
- * Every Chromium UA advertises both AppleWebKit and Chrome/Chromium; genuine
- * WebKit (Safari, WKWebView, webkitgtk) advertises only the former.
- */
-function isNonChromiumWebKit(req: Request): boolean {
-  const ua = req.headers.get('user-agent') ?? ''
-  return (
-    ua.includes('AppleWebKit') &&
-    !ua.includes('Chrome') &&
-    !ua.includes('Chromium')
-  )
 }
 
 /**
@@ -137,36 +88,67 @@ export function parseCookies(cookieHeader: string): Record<string, string> {
 }
 
 /**
- * Whether the request comes from this machine, judged by its TCP peer address
- * (recorded by the server, see utils/request-peer.ts), never by the Host or
- * Origin header, which any client on the LAN can set to `localhost`.
+ * Check if request is from localhost
+ * Uses Host header as primary check since it's always present for HTTP requests
  *
  * NOTE: localhost no longer grants automatic admin access. Identity always
- * comes from the `user_auth` cookie (or a system bearer token). This only
- * decides whether a *passwordless* login is allowed (the local machine is
- * physically trusted; a remote client needs a password or a pairing code
- * shown on this machine) and the read-only access of local display windows.
+ * comes from the `user_auth` cookie (or a system bearer token). This helper is
+ * only used to decide whether a *passwordless* login is allowed — the local
+ * machine is considered physically trusted, so a passwordless owner can sign
+ * in without friction, while remote clients must always supply a password.
  */
 export function isLocalhost(req: Request): boolean {
-  const peer = getRequestPeer(req)
-  const local = !!peer && isLoopbackAddress(peer) && addressesThisMachine(req)
-  logger.debug(`Peer ${peer ?? 'unknown'} is ${local ? 'local' : 'remote'}`)
-  return local
-}
-
-/**
- * Whether the request was addressed to this machine by a loopback name. A
- * local browser reaches a website's domain rebound to 127.0.0.1 from a
- * loopback peer too, but it still sends that domain as the Host.
- */
-function addressesThisMachine(req: Request): boolean {
-  const host = req.headers.get('host')
-  if (!host) return false
-  try {
-    return isLoopbackHostname(new URL(`http://${host}`).hostname)
-  } catch {
-    return false
+  // Helper to check if a hostname/IP is localhost
+  const isLocalhostValue = (value: string): boolean => {
+    const normalized = value.toLowerCase().trim()
+    return (
+      normalized === 'localhost' ||
+      normalized === '127.0.0.1' ||
+      normalized === '::1' ||
+      normalized === '0.0.0.0' ||
+      normalized.startsWith('127.') ||
+      // Tauri webview uses tauri.localhost as its origin
+      normalized === 'tauri.localhost' ||
+      normalized.endsWith('.localhost')
+    )
   }
+
+  const host = req.headers.get('Host')
+  const origin = req.headers.get('Origin')
+
+  logger.debug(`Auth check — Host: "${host}", Origin: "${origin}"`)
+
+  // Primary check: Host header (always present for HTTP/1.1+ requests)
+  if (host) {
+    const hostname = host.split(':')[0]
+    if (isLocalhostValue(hostname)) {
+      logger.debug(`Localhost detected via Host: ${host}`)
+      return true
+    }
+  }
+
+  // Secondary check: Origin header (for CORS requests from localhost)
+  if (origin) {
+    try {
+      const originUrl = new URL(origin)
+      if (isLocalhostValue(originUrl.hostname)) {
+        logger.debug(`Localhost detected via Origin: ${origin}`)
+        return true
+      }
+    } catch {
+      // Invalid origin URL, continue checking
+    }
+  }
+
+  // If no Host header (unusual), default to allowing
+  if (!host) {
+    logger.debug('No Host header, defaulting to localhost')
+    return true
+  }
+
+  // Host header exists but doesn't match localhost
+  logger.debug(`Remote access from Host: ${host}`)
+  return false
 }
 
 function extractBearerToken(req: Request): string | null {
@@ -174,54 +156,7 @@ function extractBearerToken(req: Request): string | null {
   if (!authHeader) return null
 
   const match = authHeader.match(/^Bearer\s+(.+)$/i)
-  return match?.[1] ?? null
-}
-
-/** What this machine's windows without a session may do: read, never change. */
-export const LOCAL_DISPLAY_CONTEXT: RequestContext = {
-  authType: 'user',
-  permissions: READ_ONLY_LOCALHOST_PERMISSIONS,
-}
-
-/** The `user_auth` token of a request: its cookie, else its header. */
-export function requestUserToken(req: Request): string | undefined {
-  const cookies = parseCookies(req.headers.get('Cookie') || '')
-  return cookies['user_auth'] || req.headers.get('X-User-Auth') || undefined
-}
-
-/**
- * Who a `user_auth` token signs in, or null: a screen link another device
- * opened (T-214), a joined phone's device session (T-174), an access link
- * opened on the church network, else the user's own token. A super admin
- * holds every permission, as app-level access.
- */
-export async function contextForUserToken(
-  userToken: string,
-): Promise<RequestContext | null> {
-  const screenLink = await findScreenLink(userToken)
-  if (screenLink) {
-    return {
-      authType: 'user',
-      permissions: SCREEN_LINK_PERMISSIONS,
-      screenLink,
-    }
-  }
-  const linkedUserId =
-    (await deviceSessionUserId(userToken)) ?? accessLinkUserId(userToken)
-  const user =
-    linkedUserId === null
-      ? await getUserByToken(userToken)
-      : getUserById(linkedUserId)
-  if (!user?.isActive) {
-    logger.info(
-      `Invalid or inactive user token: ${userToken.substring(0, 10)}...`,
-    )
-    return null
-  }
-  logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
-  updateUserLastUsed(user.id)
-  if (user.isSuperAdmin) return { authType: 'app', userId: user.id }
-  return { authType: 'user', userId: user.id, permissions: user.permissions }
+  return match ? match[1] : null
 }
 
 /**
@@ -244,31 +179,6 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
         context: { authType: 'app' },
       }
     }
-    // The Mixing agent token (Settings › Connect an agent): Mixing only, and
-    // only from this computer; agents elsewhere sign in like any client.
-    if (isAgentToken(bearerToken) && isLocalhost(req)) {
-      return {
-        response: null,
-        context: {
-          authType: 'user',
-          permissions: AGENT_PERMISSIONS,
-          agent: true,
-        },
-      }
-    }
-    // A Church Hub session's own token: the same rights, and which session calls.
-    const agentSession = sessionOfToken(bearerToken)
-    if (agentSession && isLocalhost(req)) {
-      return {
-        response: null,
-        context: {
-          authType: 'user',
-          permissions: AGENT_PERMISSIONS,
-          agent: true,
-          agentSession,
-        },
-      }
-    }
     logger.info('Invalid system token provided')
   }
 
@@ -277,9 +187,39 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
   //    can't store the cross-site `Secure` cookie over http://localhost, so the
   //    client sends the same token in an `X-User-Auth` header instead. Accept
   //    either.
-  const userToken = requestUserToken(req)
-  const userContext = userToken ? await contextForUserToken(userToken) : null
-  if (userContext) return { response: null, context: userContext }
+  const cookieHeader = req.headers.get('Cookie') || ''
+  const cookies = parseCookies(cookieHeader)
+  const userToken =
+    cookies['user_auth'] || req.headers.get('X-User-Auth') || undefined
+
+  if (userToken) {
+    const user = await getUserByToken(userToken)
+    if (user && user.isActive) {
+      logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
+      updateUserLastUsed(user.id)
+
+      // Super admin holds every permission — treat as app-level access so
+      // existing `authType:'app'` bypasses and admin-only routes keep working.
+      if (user.isSuperAdmin) {
+        return {
+          response: null,
+          context: { authType: 'app', userId: user.id },
+        }
+      }
+
+      return {
+        response: null,
+        context: {
+          authType: 'user',
+          userId: user.id,
+          permissions: user.permissions,
+        },
+      }
+    }
+    logger.info(
+      `Invalid or inactive user token: ${userToken.substring(0, 10)}...`,
+    )
+  }
 
   // 3. Local display surfaces (projector/screen webviews) have no session
   //    cookie but must be able to READ presentation state to render. Grant a
@@ -287,7 +227,13 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
   //    admin still require the relevant permissions, which this never grants.
   if (isLocalhost(req)) {
     logger.debug('Cookie-less localhost - granting read-only display access')
-    return { response: null, context: LOCAL_DISPLAY_CONTEXT }
+    return {
+      response: null,
+      context: {
+        authType: 'user',
+        permissions: READ_ONLY_LOCALHOST_PERMISSIONS,
+      },
+    }
   }
 
   // 4. No valid auth

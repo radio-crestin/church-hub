@@ -1,17 +1,16 @@
 {
   "menu": {
-    "label": "Open history",
-    "description": "See who edited the song and when."
+    "label": "History",
+    "description": "See who edited this song and when"
   },
   "title": "Song history",
-  "description": "Who edited “{{title}}” and when",
+  "description": "Who changed \"{{title}}\" and when",
   "close": "Close",
-  "empty": "Changes you save will appear here.",
+  "empty": "No changes recorded yet. Every change you save from now on will show up here.",
   "kind": {
     "created": "Created the song",
     "edited": "Edited",
-    "restored": "Restored an earlier version",
-    "chords_default": "Made a chord version the default"
+    "restored": "Restored an earlier version"
   },
   "summary": {
     "created_one": "Started with {{count}} slide",
@@ -27,16 +26,16 @@
   "details": {
     "title": "Title",
     "slide": "Slide {{number}}",
-    "noSlide": "(No text)",
-    "unavailable": "Couldn’t load the details. Try again."
+    "noSlide": "(no slide)",
+    "unavailable": "This entry could not be loaded."
   },
   "restore": {
-    "before": "Restore previous version",
+    "before": "Restore the version before this change",
     "after": "Restore this version",
     "confirmTitle": "Restore this version?",
-    "confirmMessage": "This version will replace the current one. You can restore either version from the song history.",
+    "confirmMessage": "The song goes back to this version. The version you have now is kept in the history, so you can undo this.",
     "confirm": "Restore",
     "success": "Version restored",
-    "error": "Couldn’t restore this version. Try again."
+    "error": "Could not restore this version"
   }
 }

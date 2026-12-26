@@ -28,7 +28,8 @@ export function reorderPlaylistItems(
       }
     }
 
-    for (const [i, itemId] of input.itemIds.entries()) {
+    for (let i = 0; i < input.itemIds.length; i++) {
+      const itemId = input.itemIds[i]
       db.update(musicPlaylistItems)
         .set({ sortOrder: i })
         .where(eq(musicPlaylistItems.id, itemId))

@@ -5,9 +5,9 @@ import type {
   ScreenBackgroundConfig,
   ScreenBackgroundType,
 } from '~/features/presentation/types'
+import { Combobox } from '~/ui/combobox/Combobox'
 import { Input } from '~/ui/input/Input'
 import { Label } from '~/ui/label/Label'
-import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import { useToast } from '~/ui/toast'
 import { BackgroundMediaPicker } from './BackgroundMediaPicker'
@@ -31,7 +31,7 @@ const DEFAULT_BACKGROUND: ScreenBackgroundConfig = {
   opacity: 1,
 }
 
-const LABEL_CLASS = 'text-xs text-fg-label'
+const LABEL_CLASS = 'text-xs text-gray-500 dark:text-gray-400'
 
 interface BackgroundEditorProps {
   /** null = no background of its own (only offered with `allowInherit`) */
@@ -42,6 +42,7 @@ interface BackgroundEditorProps {
    * background (`null`) so the screen's own one applies.
    */
   allowInherit?: boolean
+  portalContainer?: HTMLElement | null
   /** Shown above the controls */
   hint?: ReactNode
 }
@@ -54,6 +55,7 @@ export function BackgroundEditor({
   value,
   onChange,
   allowInherit = false,
+  portalContainer,
   hint,
 }: BackgroundEditorProps) {
   const { t } = useTranslation('presentation')
@@ -111,11 +113,13 @@ export function BackgroundEditor({
 
       <div>
         <Label className={LABEL_CLASS}>{t('screens.background.type')}</Label>
-        <Select
+        <Combobox
           value={selectedType}
           onChange={handleTypeChange}
           options={typeOptions}
+          allowClear={false}
           className="w-full"
+          portalContainer={portalContainer}
           testId="background-type-select"
         />
       </div>
@@ -128,7 +132,7 @@ export function BackgroundEditor({
               type="color"
               value={current.color ?? DEFAULT_COLOR}
               onChange={(e) => update({ color: e.target.value })}
-              className="w-10 h-8 rounded-lg cursor-pointer"
+              className="w-10 h-8 rounded cursor-pointer"
             />
             <Input
               value={current.color ?? DEFAULT_COLOR}

@@ -1,4 +1,7 @@
-import type { TranslationErrorCode } from './translationErrorCode'
+import type {
+  VoiceIsolation,
+  VoiceIsolationStatus,
+} from './voice-isolation/types'
 
 export type OutputMode = 'device' | 'webrtc' | 'both'
 
@@ -24,6 +27,7 @@ export interface LiveTranslationConfig {
   inputDeviceId?: number
   outputDeviceId?: number
   outputMode?: OutputMode
+  voiceIsolation?: VoiceIsolation
 }
 
 export interface TranscriptionEntry {
@@ -54,8 +58,7 @@ export interface LiveTranslationState {
   targets: TargetState[]
   primaryTargetId?: string
   error?: string
-  /** What `error` means, for the page to explain in the operator's language. */
-  errorCode?: TranslationErrorCode
+  voiceIsolation: VoiceIsolationStatus
   startedAt: number | null
 }
 
@@ -68,6 +71,7 @@ export const DEFAULT_TRANSLATION_STATE: LiveTranslationState = {
   outputAudioLevel: 0,
   transcription: [],
   targets: [],
+  voiceIsolation: 'off',
   startedAt: null,
 }
 

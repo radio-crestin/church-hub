@@ -8,10 +8,9 @@ import { sizesStorageKey } from '../service/workspaceStorage'
 import type { WorkspaceColumn, WorkspacePanel } from '../types'
 
 /**
- * Room an open row needs before the column would rather scroll than squeeze it,
- * unless its panel asks for more (`openMinHeight`). Enough for a header plus a
- * couple of list rows, so a panel that is nominally open never shrinks to
- * something an operator cannot read.
+ * Room an open row needs before the column would rather scroll than squeeze it.
+ * Enough for a header plus a couple of list rows, so a panel that is nominally
+ * open never shrinks to something an operator cannot read.
  */
 const OPEN_ROW_MIN_PX = 140
 /**
@@ -21,6 +20,8 @@ const OPEN_ROW_MIN_PX = 140
 const COLLAPSED_ROW_MIN_PX = 48
 /** Height of the `WorkspaceSeparator` gutter drawn between two rows. */
 const SEPARATOR_PX = 8
+/** Cap on the floor an open row is given, for very tall columns. */
+const MAX_OPEN_SHARE_PERCENT = 30
 
 interface WorkspaceColumnViewProps {
   workspaceId: string
@@ -78,19 +79,12 @@ export function WorkspaceColumnView({
 
   // A collapsed row only ever needs its header, so a column of collapsed
   // panels keeps the same floor it always had and never scrolls.
-  const openMinHeight = (panel: WorkspacePanel) =>
-    panel.openMinHeight ?? OPEN_ROW_MIN_PX
   const minGroupHeight = panels.reduce(
     (total, panel, index) =>
       total +
-      (panel.collapsed === true ? COLLAPSED_ROW_MIN_PX : openMinHeight(panel)) +
+      (panel.collapsed === true ? COLLAPSED_ROW_MIN_PX : OPEN_ROW_MIN_PX) +
       (index > 0 ? SEPARATOR_PX : 0),
     0,
-  )
-  // What each row needs while open; read by the layout pass, so a ref.
-  const openMinHeights = useRef<Record<string, number>>({})
-  openMinHeights.current = Object.fromEntries(
-    panels.map((panel) => [panel.id, openMinHeight(panel)]),
   )
 
   // What each row's header measures, as the rows report it: a shut row is
@@ -147,11 +141,9 @@ export function WorkspaceColumnView({
           ),
           shutPanelIds,
           previouslyShut: previouslyShut.current,
-          minOpenShares: Object.fromEntries(
-            Object.entries(openMinHeights.current).map(([panelId, px]) => [
-              panelId,
-              toShare(px),
-            ]),
+          minOpenShare: Math.min(
+            MAX_OPEN_SHARE_PERCENT,
+            toShare(OPEN_ROW_MIN_PX),
           ),
         }),
       )

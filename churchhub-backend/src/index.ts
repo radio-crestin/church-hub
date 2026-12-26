@@ -1,30 +1,14 @@
 import { Hono } from 'hono'
+import { logger } from 'hono/logger'
 import type { Bindings } from './types'
 import {
   createSecurityMiddleware,
   createCorsMiddleware,
 } from './middleware/security'
-import { requestLogger } from './middleware/requestLogger'
-import account from './routes/account'
-import apple from './routes/apple'
 import auth from './routes/auth'
-import backup from './routes/backup'
-import churchProfile from './routes/churchProfile'
-import { runBackupMaintenance } from './backup/runBackupMaintenance'
+import featureRequests from './routes/feature-requests'
 import health from './routes/health'
-import chat from './routes/chat'
-import live from './routes/live'
-import libraries from './routes/libraries'
-import members from './routes/members'
-import memberSession from './routes/memberSession'
-import sharedScreens from './routes/sharedScreens'
-import signIn from './routes/signIn'
-import screenLinks from './routes/screenLinks'
-import songLinks from './routes/songLinks'
 import signal from './routes/signal'
-import sync from './routes/sync'
-import { notFound, onError } from './appHandlers'
-import syncOwner from './routes/syncOwner'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -36,39 +20,22 @@ for (const middleware of createSecurityMiddleware()) {
 // Apply CORS middleware
 app.use('*', createCorsMiddleware())
 
-// Request logging: route patterns only, never raw paths or query strings
-app.use('*', requestLogger())
+// Request logging
+app.use('*', logger())
 
 // Mount routes
 app.route('/', health)
 app.route('/', auth)
+app.route('/', featureRequests)
 app.route('/', signal)
-app.route('/', sync)
-app.route('/', syncOwner)
-app.route('/', signIn)
-app.route('/', apple)
-app.route('/', account)
-app.route('/', libraries)
-app.route('/', songLinks)
-app.route('/', sharedScreens)
-app.route('/', screenLinks)
-app.route('/', live)
-app.route('/', chat)
-app.route('/', churchProfile)
-app.route('/', members)
-app.route('/', memberSession)
-app.route('/', backup)
 
-app.notFound(notFound)
-app.onError(onError)
+// 404 handler
+app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
-/** Cron triggers (wrangler.toml): the backup service's scheduled upkeep. */
-const DAILY_BACKUP_CRON = '43 3 * * *'
-
-export default Object.assign(app, {
-  scheduled(event: ScheduledController, env: Bindings, ctx: ExecutionContext) {
-    ctx.waitUntil(
-      runBackupMaintenance(env, { reconcile: event.cron === DAILY_BACKUP_CRON })
-    )
-  },
+// Error handler
+app.onError((err, c) => {
+  console.error('Unhandled error:', err)
+  return c.json({ error: 'Internal server error' }, 500)
 })
+
+export default app

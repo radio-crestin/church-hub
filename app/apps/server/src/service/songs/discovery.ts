@@ -1,11 +1,6 @@
 import { normalizeForIndex } from './search'
 import { findLibraryVersions } from './song-versions/findLibraryVersions'
-import { fillContentHashes } from './source-link/fillContentHashes'
-import type {
-  DiscoveryCandidateInput,
-  DiscoveryMatchResult,
-  DiscoveryMatchVerdict,
-} from './types'
+import type { DiscoveryCandidateInput, DiscoveryMatchResult } from './types'
 import { getDatabase } from '../../db'
 import { songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
@@ -19,20 +14,14 @@ const SIMILAR_MIN_SCORE = 0.55
 const SIMILAR_LIMIT = 5
 
 /**
- * The cheap exact-match indexes over the whole library, built once per
- * request: source song → id, `content_hash` → id, `source_filename` → id and
- * `normalizeForIndex(title)` → id. First-writer-wins on collisions — any
- * match means the candidate is present.
+ * The two cheap exact-match indexes over the whole library, built once per
+ * request: `source_filename` → id and `normalizeForIndex(title)` → id.
+ * First-writer-wins on collisions — any match means the candidate is present.
  */
 interface LibraryExactIndex {
-  bySourceSong: Map<string, number>
-  byContentHash: Map<string, number>
   byFilename: Map<string, number>
   byNormalizedTitle: Map<string, number>
 }
-
-const sourceSongKey = (sourceId: string, sourceSongId: string) =>
-  `${sourceId}\n${sourceSongId}`
 
 /**
  * Case-insensitive title key. `normalizeForIndex` strips diacritics + punctuation
@@ -48,32 +37,19 @@ function normalizeTitleKey(title: string): string {
 }
 
 function buildLibraryExactIndex(): LibraryExactIndex {
-  fillContentHashes()
   const db = getDatabase()
   const libraryRows = db
     .select({
       id: songs.id,
       title: songs.title,
       sourceFilename: songs.sourceFilename,
-      sourceId: songs.sourceId,
-      sourceSongId: songs.sourceSongId,
-      contentHash: songs.contentHash,
     })
     .from(songs)
     .all()
 
-  const bySourceSong = new Map<string, number>()
-  const byContentHash = new Map<string, number>()
   const byFilename = new Map<string, number>()
   const byNormalizedTitle = new Map<string, number>()
   for (const row of libraryRows) {
-    if (row.sourceId && row.sourceSongId) {
-      const key = sourceSongKey(row.sourceId, row.sourceSongId)
-      if (!bySourceSong.has(key)) bySourceSong.set(key, row.id)
-    }
-    if (row.contentHash && !byContentHash.has(row.contentHash)) {
-      byContentHash.set(row.contentHash, row.id)
-    }
     if (row.sourceFilename && !byFilename.has(row.sourceFilename)) {
       byFilename.set(row.sourceFilename, row.id)
     }
@@ -82,10 +58,10 @@ function buildLibraryExactIndex(): LibraryExactIndex {
       byNormalizedTitle.set(normTitle, row.id)
     }
   }
-  return { bySourceSong, byContentHash, byFilename, byNormalizedTitle }
+  return { byFilename, byNormalizedTitle }
 }
 
-/** Whether the candidate exactly matches a library song by filename or title (no source, no lyrics: the caller has neither). */
+/** Whether the candidate exactly matches a library song by filename or title. */
 function isExactLibraryMatch(
   index: LibraryExactIndex,
   candidate: { title: string; sourceFilename: string | null },
@@ -107,12 +83,10 @@ function isExactLibraryMatch(
  *
  * Combined dedup, in increasing cost order — the cheap exact passes short-
  * circuit so the expensive FTS-backed fuzzy pass only runs for candidates
- * none of them found:
- *   1. the same source and source song id → 'exact-source'
- *   2. the same lyrics fingerprint        → 'exact-lyrics'
- *   3. exact `source_filename` match      → 'exact-filename'
- *   4. exact normalized-title match       → 'exact-title'
- *   5. fuzzy version match against the whole library (findLibraryVersions)
+ * that are new-by-filename AND new-by-title:
+ *   1. exact `source_filename` match  → 'exact-filename'
+ *   2. exact normalized-title match   → 'exact-title'
+ *   3. fuzzy version match against the whole library (findLibraryVersions)
  *      → 'similar' (with matches) else 'new'
  *
  * The library snapshot (filename + normalized-title maps) is built ONCE for
@@ -122,58 +96,13 @@ function isExactLibraryMatch(
 export function matchCandidatesAgainstLibrary(
   candidates: readonly DiscoveryCandidateInput[],
 ): DiscoveryMatchResult[] {
-  return createLibraryMatcher()(candidates)
-}
-
-/**
- * Matches batch after batch against the library as it was at the first:
- * its exact indexes built once (a song source's check matches thousands of
- * songs a batch at a time, so they are never all in memory).
- */
-export function createLibraryMatcher(): (
-  candidates: readonly DiscoveryCandidateInput[],
-) => DiscoveryMatchResult[] {
-  let index: LibraryExactIndex | null = null
-  return (candidates) =>
-    matchAgainst(() => {
-      index ??= buildLibraryExactIndex()
-      return index
-    }, candidates)
-}
-
-function matchAgainst(
-  exactIndex: () => LibraryExactIndex,
-  candidates: readonly DiscoveryCandidateInput[],
-): DiscoveryMatchResult[] {
   if (candidates.length === 0) return []
 
   try {
-    const { bySourceSong, byContentHash, byFilename, byNormalizedTitle } =
-      exactIndex()
-    const exact = (
-      candidate: DiscoveryCandidateInput,
-      verdict: DiscoveryMatchVerdict,
-      id: number,
-    ): DiscoveryMatchResult => ({
-      tempId: candidate.tempId,
-      verdict,
-      exactSongId: id,
-      similar: [],
-    })
+    const { byFilename, byNormalizedTitle } = buildLibraryExactIndex()
 
     return candidates.map((candidate) => {
-      if (candidate.sourceId && candidate.sourceSongId) {
-        const hit = bySourceSong.get(
-          sourceSongKey(candidate.sourceId, candidate.sourceSongId),
-        )
-        if (hit != null) return exact(candidate, 'exact-source', hit)
-      }
-      if (candidate.fingerprint) {
-        const hit = byContentHash.get(candidate.fingerprint)
-        if (hit != null) return exact(candidate, 'exact-lyrics', hit)
-      }
-
-      // Exact filename.
+      // 1) Exact filename.
       if (candidate.sourceFilename) {
         const hit = byFilename.get(candidate.sourceFilename)
         if (hit != null) {
@@ -186,7 +115,7 @@ function matchAgainst(
         }
       }
 
-      // Exact normalized title (case-insensitive, like the importer).
+      // 2) Exact normalized title (case-insensitive, like the importer).
       const normTitle = normalizeTitleKey(candidate.title)
       if (normTitle) {
         const hit = byNormalizedTitle.get(normTitle)
@@ -200,7 +129,7 @@ function matchAgainst(
         }
       }
 
-      // Fuzzy version match — only reached when every exact pass missed.
+      // 3) Fuzzy version match — only reached when both exact passes missed.
       const similar = findLibraryVersions(candidate.title, candidate.lyrics, {
         limit: SIMILAR_LIMIT,
         minScore: SIMILAR_MIN_SCORE,

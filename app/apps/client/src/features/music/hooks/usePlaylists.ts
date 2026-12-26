@@ -1,9 +1,4 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   addToPlaylist,
@@ -11,18 +6,16 @@ import {
   getPlaylistById,
   getPlaylists,
   removeFromPlaylist,
+  reorderPlaylistItems,
   upsertPlaylist,
 } from '../service'
 import type { MusicPlaylist, MusicPlaylistWithItems } from '../types'
 
-export const playlistsQuery = () =>
-  queryOptions<MusicPlaylist[]>({
+export function usePlaylists() {
+  return useQuery<MusicPlaylist[]>({
     queryKey: ['music', 'playlists'],
     queryFn: getPlaylists,
   })
-
-export function usePlaylists() {
-  return useQuery(playlistsQuery())
 }
 
 export function usePlaylist(id: number | null) {
@@ -92,6 +85,25 @@ export function useRemoveFromPlaylist() {
         queryKey: ['music', 'playlist', variables.playlistId],
       })
       queryClient.invalidateQueries({ queryKey: ['music', 'playlists'] })
+    },
+  })
+}
+
+export function useReorderPlaylistItems() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      playlistId,
+      itemIds,
+    }: {
+      playlistId: number
+      itemIds: number[]
+    }) => reorderPlaylistItems(playlistId, itemIds),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['music', 'playlist', variables.playlistId],
+      })
     },
   })
 }

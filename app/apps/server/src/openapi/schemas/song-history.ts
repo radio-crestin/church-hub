@@ -35,10 +35,7 @@ export const songHistorySchemas = {
     properties: {
       id: { type: 'integer' },
       songId: { type: 'integer' },
-      kind: {
-        type: 'string',
-        enum: ['created', 'edited', 'restored', 'chords_default'],
-      },
+      kind: { type: 'string', enum: ['created', 'edited', 'restored'] },
       editedByUserId: { type: 'integer', nullable: true },
       editedByName: {
         type: 'string',

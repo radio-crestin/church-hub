@@ -28,6 +28,6 @@ You are adding a new translation key to the project's i18n locale files.
 
 ## Constraints
 
-- Only `en/` and `ro/` are loaded (on demand, by the `import.meta.glob` in `app/apps/client/src/i18n/config.ts`); the other locale dirs hold only `bibleBooks.json`, so leave them alone.
+- Only `en/` and `ro/` are statically imported in `app/apps/client/src/i18n/config.ts`; the other locale dirs are dormant, so leave them alone.
 - Leave `app/apps/client/src/i18n/config.ts` alone: namespaces are already registered.
-- If the namespace doesn't exist yet, stop and tell the user: a new namespace is a new file pair in `en/` and `ro/` (the config's glob loads it on demand), out of scope for this skill.
+- If the namespace doesn't exist yet, stop and tell the user; adding a namespace requires editing the config and is out of scope for this skill.

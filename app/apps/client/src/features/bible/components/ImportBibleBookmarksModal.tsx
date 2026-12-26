@@ -56,8 +56,27 @@ export function ImportBibleBookmarksModal({
   }, [text, translationId, importMutation, handleClose])
 
   /** Reads a .md or .txt file into the textarea, in the browser and in Tauri alike. */
-  const handlePickFile = useCallback(() => {
-    fileInputRef.current?.click()
+  const handlePickFile = useCallback(async () => {
+    const isTauri =
+      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+
+    if (!isTauri) {
+      fileInputRef.current?.click()
+      return
+    }
+
+    const { open } = await import('@tauri-apps/plugin-dialog')
+    const { readTextFile } = await import('@tauri-apps/plugin-fs')
+
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }],
+    })
+
+    if (typeof selected === 'string') {
+      setText(await readTextFile(selected))
+      setResult(null)
+    }
   }, [])
 
   const handleFileInputChange = useCallback(
@@ -95,11 +114,11 @@ export function ImportBibleBookmarksModal({
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >
-      <div className="bg-panel rounded-lg shadow-xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-fg-label" strokeWidth={1.5} />
-            <h2 className="text-base font-semibold text-fg">
+            <FileText className="w-5 h-5 text-amber-500" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
               {t('bookmarks.import.title')}
             </h2>
           </div>
@@ -107,14 +126,14 @@ export function ImportBibleBookmarksModal({
             type="button"
             onClick={handleClose}
             aria-label={t('bookmarks.import.cancel')}
-            className="p-1 hover:bg-hover rounded transition-colors"
+            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
           >
-            <X className="w-5 h-5 text-fg-hint" strokeWidth={1.5} />
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
         <div className="p-4 space-y-3">
-          <p className="text-sm text-fg-label">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
             {t('bookmarks.import.description')}
           </p>
 
@@ -127,15 +146,15 @@ export function ImportBibleBookmarksModal({
             placeholder={t('bookmarks.import.placeholder')}
             rows={10}
             data-testid="bible-bookmarks-import-textarea"
-            className="w-full px-3 py-2 bg-field border border-transparent rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus resize-none font-mono text-sm"
+            className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 resize-none font-mono text-sm"
           />
 
           <button
             type="button"
             onClick={handlePickFile}
-            className="inline-flex items-center gap-1.5 text-sm text-fg-label hover:text-fg"
+            className="inline-flex items-center gap-1.5 text-sm text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
           >
-            <FolderOpen className="w-4 h-4" strokeWidth={1.5} />
+            <FolderOpen className="w-4 h-4" />
             {t('bookmarks.import.chooseFile')}
           </button>
 
@@ -152,10 +171,10 @@ export function ImportBibleBookmarksModal({
           {result && result.errors.length > 0 && (
             <div
               data-testid="bible-bookmarks-import-errors"
-              className="rounded-lg border border-warning/40 bg-warning-tint p-3"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20"
             >
-              <div className="flex items-center gap-1.5 text-sm font-medium text-warning">
-                <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
+              <div className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4" />
                 {t('bookmarks.import.partial', {
                   imported: result.imported,
                   // A text mismatch still imports the verse, only unstyled
@@ -168,7 +187,7 @@ export function ImportBibleBookmarksModal({
                 {result.errors.map((error) => (
                   <li
                     key={`${error.line}-${error.content}`}
-                    className="text-xs text-fg-body"
+                    className="text-xs text-amber-700 dark:text-amber-400"
                   >
                     <span className="font-mono">
                       {t('bookmarks.import.line', { line: error.line })}
@@ -182,11 +201,11 @@ export function ImportBibleBookmarksModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
           <button
             type="button"
             onClick={handleClose}
-            className="h-9 px-3.5 text-sm font-medium text-fg-body hover:bg-hover rounded-lg transition-colors"
+            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             {t('bookmarks.import.cancel')}
           </button>
@@ -195,7 +214,7 @@ export function ImportBibleBookmarksModal({
             onClick={handleImport}
             disabled={!text.trim() || importMutation.isPending}
             data-testid="bible-bookmarks-import-confirm"
-            className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('bookmarks.import.confirm')}
           </button>

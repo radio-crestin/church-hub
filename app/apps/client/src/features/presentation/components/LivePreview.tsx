@@ -1,24 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { isMobile } from '~/config'
-import { useMediaQuery } from '~/hooks/useMediaQuery'
-import { PreviewNotes } from './PreviewNotes'
-import { TypewriterContext } from './rendering/TypewriterContext'
+import { useLocalizedBookNames } from '~/features/bible/hooks'
 import { ScreenPreview } from './ScreenPreview'
 import { TextStyleContextMenu } from './TextStyleContextMenu'
 import { usePresentationState } from '../hooks'
-import { usePreviewScreen } from '../hooks/usePreviewScreen'
-import { useScreenContent } from '../hooks/useScreenContent'
-import { useScreenSize } from '../hooks/useScreenSize'
+import { usePresentationContent } from '../hooks/usePresentationContent'
+import { useScreen } from '../hooks/useScreen'
+import { useScreens } from '../hooks/useScreens'
 import {
   useAddSlideHighlight,
   useRemoveSlideHighlight,
-  useSetSlideHighlights,
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
 import { useTextSelection } from '../hooks/useTextSelection'
-import type { TemporaryContent, TextStyleRange } from '../types'
+import type { ClockOverride, TemporaryContent, TextStyleRange } from '../types'
 
 // Default highlight color
 const DEFAULT_HIGHLIGHT_COLOR = '#FFFF00'
@@ -38,9 +33,9 @@ const EMPTY_STYLE_RANGES: TextStyleRange[] = []
 // lyrics with it. Positioned against the frame, the height is the frame's
 // final one in every engine. Centred with auto margins, not a transform, so
 // the fixed-position context menu inside stays anchored to the viewport.
-const FRAME_CLASS = 'relative mx-auto w-full max-h-full min-h-0'
+const FRAME_CLASS = 'relative w-full max-h-full min-h-0'
 const BOX_CLASS =
-  'absolute inset-0 m-auto h-full max-w-full rounded-lg overflow-hidden bg-black'
+  'absolute inset-0 m-auto h-full max-w-full rounded-lg overflow-hidden shadow-lg'
 
 interface LivePreviewProps {
   /**
@@ -50,45 +45,34 @@ interface LivePreviewProps {
    */
   previewContent?: TemporaryContent | null
   /**
+   * A clock shown in place of the preview screen's own one, on every content
+   * type. Only the Control Room sets it; everywhere else the preview mirrors
+   * the screen's clock exactly.
+   */
+  clockOverride?: ClockOverride
+  /**
    * Plain black behind the text instead of the background (the song page's
    * "Background" toggle). Only this preview changes, never the screens.
    */
   hideBackground?: boolean
-  /**
-   * Play a video background, or show a still of it. The phone app shows a
-   * still: a second video player on a phone costs battery and memory, and
-   * the projector plays it anyway.
-   */
-  playVideo?: boolean
 }
 
-/**
- * The preview screen's picture as it is on the projector now, only smaller;
- * what it draws differently on purpose is noted on it (PreviewNotes).
- */
 export function LivePreview({
   previewContent = null,
+  clockOverride,
   hideBackground = false,
-  playVideo = !isMobile(),
 }: LivePreviewProps) {
-  const { t } = useTranslation('presentation')
+  // Note: WebSocket connection is established by parent ControlRoom component
+  // Don't call useWebSocket() here as it causes re-renders from debug info state updates
 
   const { data: presentationState } = usePresentationState()
-  const {
-    screen: ownScreen,
-    previewScreen,
-    isLoading: screenLoading,
-    canView: canViewScreens,
-  } = usePreviewScreen()
-  // The operator's own preview types like the screen, unless they asked
-  // their system for less motion.
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const { data: screens } = useScreens()
+  const { getBookName } = useLocalizedBookNames()
 
   // Highlight hooks
   const { data: slideHighlights } = useSlideHighlights()
   const addHighlight = useAddSlideHighlight()
   const removeHighlight = useRemoveSlideHighlight()
-  const setHighlights = useSetSlideHighlights()
 
   // Ref for text selection tracking
   const previewContainerRef = useRef<HTMLDivElement>(null)
@@ -103,25 +87,31 @@ export function LivePreview({
     clickedHighlightId?: string
   }>({ visible: false, x: 0, y: 0 })
 
+  // Pick which screen to mirror in the preview:
+  // 1. the screen explicitly flagged as the preview screen, if any
+  // 2. otherwise fall back to the first primary screen (by sort order)
+  const previewScreen = useMemo(() => {
+    if (!screens) return null
+    const flagged = screens.find((s) => s.isPreviewScreen)
+    if (flagged) return flagged
+    return (
+      screens
+        .filter((s) => s.type === 'primary')
+        .sort((a, b) => a.sortOrder - b.sortOrder)[0] || null
+    )
+  }, [screens])
+
+  // Get full config for the preview screen (use undefined if none exists)
+  const { data: screen } = useScreen(previewScreen?.id ?? undefined)
+
   // Use shared presentation content hook
-  // `screen`: the preview screen with the template the content is drawn with
-  const {
-    screen,
-    contentType,
-    contentData,
-    contentKey,
-    morphLines,
-    isVisible,
-    leaving,
-    nextSlideData,
-    share,
-    showsOwnChords,
-    isDrawing,
-  } = useScreenContent({
-    screen: ownScreen,
-    previewContent,
-    ownChords: true,
-  })
+  const { contentType, contentData, contentKey, isVisible } =
+    usePresentationContent({
+      screen,
+      includeNextSlide: false,
+      getBookName,
+      previewContent,
+    })
 
   // Handle context menu (right-click) on preview
   const handleContextMenu = useCallback(
@@ -174,6 +164,17 @@ export function LivePreview({
     clearSelection()
   }, [getSelectedRange, addHighlight, clearSelection])
 
+  const handleUnderline = useCallback(() => {
+    const selectedRange = getSelectedRange()
+    if (!selectedRange) return
+    addHighlight.mutate({
+      start: selectedRange.start,
+      end: selectedRange.end,
+      underline: true,
+    })
+    clearSelection()
+  }, [getSelectedRange, addHighlight, clearSelection])
+
   const handleRemoveStyle = useCallback(() => {
     if (contextMenu.clickedHighlightId) {
       removeHighlight.mutate(contextMenu.clickedHighlightId)
@@ -191,129 +192,58 @@ export function LivePreview({
     )
   }, [slideHighlights, presentationState?.slideHighlights])
 
-  // The selected words, or the underlined ones clicked, which take the new
-  // colour (none: the text's own).
-  const handleUnderline = useCallback(
-    (underlineColor?: string) => {
-      const selectedRange = getSelectedRange()
-      if (selectedRange) {
-        addHighlight.mutate({
-          start: selectedRange.start,
-          end: selectedRange.end,
-          underline: true,
-          underlineColor,
-        })
-        clearSelection()
-        return
-      }
-      const clicked = styleRanges.find(
-        (range) => range.id === contextMenu.clickedHighlightId,
-      )
-      if (!clicked) return
-      setHighlights.mutate(
-        styleRanges.map((range) =>
-          range === clicked
-            ? { ...range, underline: true, underlineColor }
-            : range,
-        ),
-      )
-    },
-    [
-      getSelectedRange,
-      addHighlight,
-      clearSelection,
-      styleRanges,
-      contextMenu.clickedHighlightId,
-      setHighlights,
-    ],
-  )
-
   // Keep the preview in the projected screen's own proportions (16:9 until the
   // screen's size is known), so elements land where they do on the screen.
-  const screenSize = useScreenSize(screen ?? previewScreen)
-  const aspectRatio = screenSize
-    ? `${screenSize.width} / ${screenSize.height}`
-    : '16 / 9'
-  // Inside a size container (a PreviewStage's screen area, which already
-  // leaves the controls their row), the frame is as large as the area allows
-  // both ways. Outside one, cqh falls back to the viewport and the width stays
-  // 100%.
-  const ratio = screenSize ? screenSize.width / screenSize.height : 16 / 9
-  const frameStyle = {
-    aspectRatio,
-    width: `min(100%, calc(100cqh * ${ratio}))`,
-  }
+  const screenWidth = screen?.width ?? previewScreen?.width
+  const screenHeight = screen?.height ?? previewScreen?.height
+  const aspectRatio =
+    screenWidth && screenHeight ? `${screenWidth} / ${screenHeight}` : '16 / 9'
 
-  // Loading state: a wait of the app's own while the screen is on its way;
-  // a user who may not see the screens is told so, never kept waiting.
+  // Loading state
   if (!screen) {
     return (
-      <div className={FRAME_CLASS} style={frameStyle}>
+      <div className={FRAME_CLASS} style={{ aspectRatio }}>
         <div
-          className={`${BOX_CLASS} flex items-center justify-center`}
+          className={`${BOX_CLASS} bg-gray-800 flex items-center justify-center`}
           style={{ aspectRatio }}
-          data-app-pending={screenLoading || undefined}
         >
-          <div
-            className="text-white/60 text-sm text-center px-4"
-            data-testid="live-preview-message"
-          >
-            {screenLoading || canViewScreens
-              ? t('screens.editor.loading')
-              : t('livePreview.noScreenAccess')}
-          </div>
+          <div className="text-gray-400 text-sm">Loading...</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className={FRAME_CLASS} style={frameStyle}>
-      <div className={BOX_CLASS} style={{ aspectRatio }}>
-        {/* The picker sits beside the mirrored content, not in it, so text
-            selection offsets and content checks see only the screen. */}
-        <div
-          ref={previewContainerRef}
-          data-testid="live-preview"
-          data-app-pending={isDrawing || undefined}
-          className="absolute inset-0"
-          onContextMenu={handleContextMenu}
-        >
-          <TypewriterContext value={!reducedMotion}>
-            <ScreenPreview
-              screen={screen}
-              screenSize={screenSize}
-              contentType={contentType}
-              contentData={contentData}
-              contentKey={contentKey}
-              morphLines={morphLines}
-              isVisible={isVisible}
-              leaving={leaving}
-              nextSlideData={nextSlideData}
-              share={share}
-              styleRanges={styleRanges}
-              hideBackground={hideBackground}
-              playVideo={playVideo}
-              crossfadeBackground
-            />
-          </TypewriterContext>
-          {contextMenu.visible && (
-            <TextStyleContextMenu
-              position={{ x: contextMenu.x, y: contextMenu.y }}
-              onClose={handleCloseContextMenu}
-              onHighlight={handleHighlight}
-              onBold={handleBold}
-              onUnderline={handleUnderline}
-              onRemoveStyle={handleRemoveStyle}
-              showRemove={!!contextMenu.clickedHighlightId}
-              highlightColor={DEFAULT_HIGHLIGHT_COLOR}
-            />
-          )}
-        </div>
-        <PreviewNotes
-          backgroundHidden={hideBackground}
-          ownChords={showsOwnChords}
+    <div className={FRAME_CLASS} style={{ aspectRatio }}>
+      <div
+        ref={previewContainerRef}
+        data-testid="live-preview"
+        className={BOX_CLASS}
+        style={{ aspectRatio }}
+        onContextMenu={handleContextMenu}
+      >
+        <ScreenPreview
+          screen={screen}
+          contentType={contentType}
+          contentData={contentData}
+          contentKey={contentKey}
+          isVisible={isVisible}
+          styleRanges={styleRanges}
+          clockOverride={clockOverride}
+          hideBackground={hideBackground}
         />
+        {contextMenu.visible && (
+          <TextStyleContextMenu
+            position={{ x: contextMenu.x, y: contextMenu.y }}
+            onClose={handleCloseContextMenu}
+            onHighlight={handleHighlight}
+            onBold={handleBold}
+            onUnderline={handleUnderline}
+            onRemoveStyle={handleRemoveStyle}
+            showRemove={!!contextMenu.clickedHighlightId}
+            highlightColor={DEFAULT_HIGHLIGHT_COLOR}
+          />
+        )}
       </div>
     </div>
   )

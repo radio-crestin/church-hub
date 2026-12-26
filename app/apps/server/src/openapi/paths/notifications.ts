@@ -76,7 +76,7 @@ export const notificationsPaths = {
       tags,
       summary: 'List the notifications of the last 60 days',
       description:
-        'Newest first. Only the kinds the user may act on: the song sync’s (songs-synced, songs-pending) with `songs.create`, app-update with `settings.edit`.',
+        'Newest first. The song sync’s notifications only for users with `songs.view`.',
       security,
       responses: {
         '200': {
@@ -97,7 +97,7 @@ export const notificationsPaths = {
       tags,
       summary: 'Remove every notification',
       description:
-        'Those the user sees (the kinds GET lists for them); the others stay.',
+        'Those the user sees: without `songs.view`, the song sync’s stay.',
       security,
       responses: {
         '200': {
@@ -124,7 +124,6 @@ export const notificationsPaths = {
     post: {
       tags,
       summary: 'Mark every notification read',
-      description: 'Those the user sees (the kinds GET lists for them).',
       security,
       responses: { '200': ok, ...errors },
     },
@@ -134,7 +133,7 @@ export const notificationsPaths = {
       tags,
       summary: 'Record a new app version',
       description:
-        'The app finds updates itself (the updater plugin); it records each new version here once, so it is in the history. Needs `settings.edit`.',
+        'The app finds updates itself (the updater plugin); it records each new version here once, so it is in the history.',
       security,
       requestBody: {
         required: true,
@@ -151,7 +150,6 @@ export const notificationsPaths = {
       responses: {
         '200': ok,
         '400': { description: 'Not a version number' },
-        '403': { $ref: '#/components/responses/Forbidden' },
         ...errors,
       },
     },
@@ -161,7 +159,7 @@ export const notificationsPaths = {
       tags,
       summary: 'Mark one notification read',
       description:
-        'When the user clicks it. One already removed, or of a kind the user does not see, is left alone (still 200).',
+        'When the user clicks it. One already removed is left alone (still 200).',
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
@@ -177,7 +175,6 @@ export const notificationsPaths = {
     delete: {
       tags,
       summary: 'Remove a notification',
-      description: 'Only one of a kind the user sees; any other is a 404.',
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'string' } },

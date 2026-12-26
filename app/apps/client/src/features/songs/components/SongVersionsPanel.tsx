@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import {
   Check,
   ChevronDown,
-  Compass,
   Crown,
   Layers,
   Loader2,
@@ -18,7 +17,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { LinkVersionsModal } from './LinkVersionsModal'
-import { SongVersionsSheetHeader } from './SongVersionsSheetHeader'
 import { useLinkSongs } from '../hooks/useLinkSongs'
 import { useSetPrimarySong } from '../hooks/useSetPrimarySong'
 import { useSimilarSongs } from '../hooks/useSimilarSongs'
@@ -27,11 +25,12 @@ import { useUnlinkSong } from '../hooks/useUnlinkSong'
 import { dismissSuggestion, isDismissed } from '../utils/dismissedSuggestions'
 
 /**
- * Row chrome for the currently-opened song — the grey selected fill, so the
- * "you are here" row stands out of the list without shouting. Shared by the
+ * Row chrome for the currently-opened song — an indigo tint + ring so the
+ * "you are here" row pops out of the list without screaming. Shared by the
  * grouped member row and the standalone (suggestions-only) state.
  */
-const currentRowClasses = 'bg-selected'
+const currentRowClasses =
+  'border-indigo-300 bg-indigo-50/70 ring-1 ring-indigo-200/60 dark:border-indigo-500/50 dark:bg-indigo-900/25 dark:ring-indigo-500/20'
 
 /**
  * Title + badges + author/hymn + category/key chips for one version row.
@@ -59,37 +58,39 @@ function VersionRowInfo({
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className="truncate text-sm font-medium text-fg">{title}</span>
+        <span className="truncate text-sm font-medium text-gray-900 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
+          {title}
+        </span>
         {isCurrent ? (
-          <span className="shrink-0 text-xs text-fg-hint">
+          <span className="inline-flex items-center rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white dark:bg-indigo-500">
             {t('versions.currentBadge')}
           </span>
         ) : null}
         {isPrimary ? (
           <span
             title={t('versions.primary')}
-            className="inline-flex shrink-0 items-center gap-1 text-xs text-fg-label"
+            className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
           >
-            <Crown size={12} strokeWidth={2} />
+            <Crown size={10} />
             {t('versions.primary')}
           </span>
         ) : null}
       </div>
       {author || hymnNumber ? (
-        <p className="truncate text-xs text-fg-hint">
+        <p className="truncate text-xs text-gray-500 dark:text-gray-400">
           {[hymnNumber, author].filter(Boolean).join(' · ')}
         </p>
       ) : null}
       {categoryName || keyLine ? (
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
           {categoryName ? (
-            <span className="inline-flex items-center gap-1 text-fg-hint">
+            <span className="inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
               <Tag className="h-3 w-3" />
               {categoryName}
             </span>
           ) : null}
           {keyLine ? (
-            <span className="inline-flex items-center gap-1 font-medium text-key">
+            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
               <Music2 className="h-3 w-3" />
               {keyLine}
             </span>
@@ -169,7 +170,7 @@ function SuggestionsSection({
     return (
       <p
         data-testid="versions-empty-state"
-        className="mt-3 px-1 text-xs italic text-fg-hint"
+        className="mt-3 px-1 text-xs italic text-gray-400 dark:text-gray-500"
       >
         {t('versions.noSuggestions')}
       </p>
@@ -219,9 +220,15 @@ function SuggestionsSection({
   }
 
   return (
-    <div className={topBorder ? 'mt-3 border-t border-line pt-3' : ''}>
-      <div className="mb-1.5 flex items-center gap-1.5 px-2 text-xs font-medium text-fg-label">
-        <Sparkles size={12} strokeWidth={2} />
+    <div
+      className={
+        topBorder
+          ? 'mt-3 border-t border-gray-200 pt-3 dark:border-gray-700'
+          : ''
+      }
+    >
+      <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <Sparkles size={12} />
         {t('versions.suggestionsTitle')}
       </div>
       <ul className="space-y-1">
@@ -231,10 +238,10 @@ function SuggestionsSection({
             <li
               key={s.songId}
               data-testid="version-suggestion-row"
-              className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-all duration-200 ${
+              className={`flex items-center gap-2 rounded-md px-2 py-1.5 transition-all duration-200 ${
                 isAccepting
                   ? 'translate-x-2 opacity-0'
-                  : 'opacity-100 hover:bg-hover'
+                  : 'opacity-100 hover:bg-gray-50 dark:hover:bg-gray-700/40'
               }`}
             >
               <Link
@@ -242,18 +249,18 @@ function SuggestionsSection({
                 params={{ songId: String(s.songId) }}
                 className="min-w-0 flex-1"
               >
-                <p className="truncate text-sm font-medium text-fg">
+                <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
                   {s.title}
                 </p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-hint">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                   {s.categoryName ? (
-                    <span className="inline-flex items-center gap-1 text-fg-hint">
+                    <span className="inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                       <Tag className="h-3 w-3" />
                       {s.categoryName}
                     </span>
                   ) : null}
                   {s.keyLine ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-key">
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
                       <Music2 className="h-3 w-3" />
                       {s.keyLine}
                     </span>
@@ -272,17 +279,17 @@ function SuggestionsSection({
                     onClick={() => handleAccept(s.songId, s.title)}
                     disabled={linkMutation.isPending || isAccepting}
                     title={t('versions.suggestionAccept')}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
+                    className="rounded p-1.5 text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
                   >
-                    <Check size={16} strokeWidth={1.5} />
+                    <Check size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDismiss(s.songId)}
                     title={t('versions.suggestionDismiss')}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
+                    className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                   >
-                    <X size={16} strokeWidth={1.5} />
+                    <X size={14} />
                   </button>
                 </>
               ) : null}
@@ -344,10 +351,6 @@ interface SongVersionsPanelProps {
    * `useUndismissedSuggestionCount` without the panel re-fetching.
    */
   attentionBadge?: string | null
-  /** Opens the other songs on the same theme (a button next to the CTA). */
-  onShowSameTheme?: () => void
-  /** Closes the sheet it sits in (a phone's), whose header it gets (SongVersionsSheetHeader). */
-  onClose?: () => void
 }
 
 /**
@@ -372,10 +375,8 @@ export function SongVersionsPanel({
   isCollapsed = false,
   onToggleCollapse,
   attentionBadge,
-  onShowSameTheme,
-  onClose,
 }: SongVersionsPanelProps) {
-  const { t } = useTranslation(['songs', 'common'])
+  const { t } = useTranslation('songs')
   const { data: group, isLoading } = useSongGroup(songId)
   const setPrimary = useSetPrimarySong()
   const unlink = useUnlinkSong()
@@ -395,101 +396,66 @@ export function SongVersionsPanel({
   }, [group, songId])
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel">
-      {/* Header — on a computer or tablet it mirrors SongBookmarksPanel:
-          chevron (optional) + icon + title + count + attention badge + CTA
-          on the right. A phone's sheet (onClose) has room for neither in one
-          row, so it gets its own. */}
-      {onClose ? (
-        <SongVersionsSheetHeader
-          memberCount={memberCount}
-          attentionBadge={attentionBadge}
-          onAdd={
-            canAdd && !isLoading ? () => setLinkModalOpen(true) : undefined
-          }
-          onShowSameTheme={onShowSameTheme}
-          onClose={onClose}
-        />
-      ) : (
-        <div
-          data-panel-header
-          className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            {onToggleCollapse ? (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                aria-expanded={!isCollapsed}
-                aria-label={
-                  isCollapsed
-                    ? t('versions.expand', 'Expand')
-                    : t('versions.collapse', 'Collapse')
-                }
-                data-testid="versions-collapse-toggle"
-                className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-              >
-                <ChevronDown
-                  size={14}
-                  className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                />
-              </button>
-            ) : null}
-            <Layers
-              className="h-4 w-4 shrink-0 text-fg-label"
-              strokeWidth={1.5}
-            />
-            <span className="truncate text-sm font-medium text-fg">
-              {t('versions.title')}
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      {/* Header — mirrors SongBookmarksPanel: chevron (optional) + icon +
+          title + count + attention badge + CTA on the right. */}
+      <div
+        data-panel-header
+        className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {onToggleCollapse ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={!isCollapsed}
+              aria-label={
+                isCollapsed
+                  ? t('versions.expand', 'Expand')
+                  : t('versions.collapse', 'Collapse')
+              }
+              data-testid="versions-collapse-toggle"
+              className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-500 transition-transform hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              <ChevronDown
+                size={14}
+                className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+              />
+            </button>
+          ) : null}
+          <Layers className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+          <span className="truncate text-sm font-medium text-gray-700 dark:text-gray-300">
+            {t('versions.title')}
+          </span>
+          {memberCount > 0 ? (
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              ({memberCount})
             </span>
-            {memberCount > 0 ? (
-              <span className="text-xs text-fg-hint tabular-nums">
-                ({memberCount})
-              </span>
-            ) : null}
-            {attentionBadge ? (
-              <span className="text-xs font-medium text-fg-label">
-                {attentionBadge}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {onShowSameTheme ? (
-              <button
-                type="button"
-                onClick={onShowSameTheme}
-                title={t('sameTheme.title')}
-                aria-label={t('sameTheme.title')}
-                data-testid="versions-same-theme"
-                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
-              >
-                <Compass size={14} strokeWidth={1.75} />
-                <span className="hidden xl:inline">{t('sameTheme.title')}</span>
-              </button>
-            ) : null}
-            {canAdd && !isLoading ? (
-              <button
-                type="button"
-                onClick={() => setLinkModalOpen(true)}
-                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
-              >
-                <Plus size={14} strokeWidth={1.75} />
-                {t('versions.addButton')}
-              </button>
-            ) : null}
-          </div>
+          ) : null}
+          {attentionBadge ? (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              {attentionBadge}
+            </span>
+          ) : null}
         </div>
-      )}
+        {canAdd && !isLoading ? (
+          <button
+            type="button"
+            onClick={() => setLinkModalOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+          >
+            <Plus size={14} />
+            {t('versions.addButton')}
+          </button>
+        ) : null}
+      </div>
 
       {/* Body — gated by isCollapsed. The three states (loading / no group /
           grouped) share the same chrome so transitions don't flicker. */}
       {isCollapsed ? null : (
         <div className="flex-1 min-h-0 overflow-y-auto p-3">
           {isLoading ? (
-            <div
-              className="flex items-center gap-2 text-sm text-fg-hint"
-              data-app-pending
-            >
+            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
               <Loader2 size={14} className="animate-spin" />
             </div>
           ) : !group ? (
@@ -502,7 +468,7 @@ export function SongVersionsPanel({
             <>
               <div
                 data-testid="version-current-row"
-                className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 ${currentRowClasses}`}
+                className={`relative flex items-center gap-3 rounded-lg border px-3 py-2 ${currentRowClasses}`}
               >
                 <div className="min-w-0 flex-1">
                   <VersionRowInfo
@@ -523,7 +489,7 @@ export function SongVersionsPanel({
             </>
           ) : (
             <>
-              <ul className="space-y-0.5">
+              <ul className="space-y-1.5">
                 {sortedMembers.map((member) => {
                   const isCurrent = member.songId === songId
                   return (
@@ -532,10 +498,10 @@ export function SongVersionsPanel({
                       data-testid={
                         isCurrent ? 'version-current-row' : 'version-member-row'
                       }
-                      className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors ${
+                      className={`relative flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
                         isCurrent
                           ? currentRowClasses
-                          : 'group cursor-pointer hover:bg-hover'
+                          : 'group cursor-pointer border-gray-200 hover:border-indigo-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:border-indigo-500/40 dark:hover:bg-gray-700/40'
                       }`}
                     >
                       {/* Whole-box click target (non-current). Sits beneath the
@@ -552,7 +518,7 @@ export function SongVersionsPanel({
                       ) : null}
                       {/* Title + badges + author/hymn line. For other members
                           the stretched Link above makes the whole row a click
-                          target. */}
+                          target; the title tints via the row's `group` hover. */}
                       <div className="min-w-0 flex-1">
                         <VersionRowInfo
                           title={member.title}
@@ -577,9 +543,9 @@ export function SongVersionsPanel({
                             }
                             disabled={setPrimary.isPending}
                             title={t('versions.setAsPrimary')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
+                            className="rounded p-1.5 text-gray-500 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-50 dark:hover:bg-amber-900/30 dark:hover:text-amber-300"
                           >
-                            <Crown size={16} strokeWidth={1.5} />
+                            <Crown size={14} />
                           </button>
                         ) : null}
                         {canDelete ? (
@@ -592,9 +558,9 @@ export function SongVersionsPanel({
                             }}
                             disabled={unlink.isPending}
                             title={t('versions.unlink')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
+                            className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/30 dark:hover:text-red-300"
                           >
-                            <Unlink size={16} strokeWidth={1.5} />
+                            <Unlink size={14} />
                           </button>
                         ) : null}
                       </div>

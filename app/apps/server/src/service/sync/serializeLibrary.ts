@@ -1,10 +1,9 @@
-import { emptyLibrary, LIBRARY_COLLECTIONS } from './libraryCollections'
-import { rowFilter } from './rowFilter'
-import { serializeSongs } from './serializeSongs'
+import { LIBRARY_SCHEMA_VERSION } from './constants'
 import type {
   LibraryFile,
   LibrarySchedule,
   LibraryScheduleItem,
+  LibrarySong,
   LibraryTombstone,
 } from './types'
 import { getRawDatabase } from '../../db'
@@ -12,31 +11,20 @@ import type { SyncEntityType } from '../../db/schema/sync'
 
 /**
  * Serializes the local database into a LibraryFile snapshot — the local side
- * of the merge: every synced collection (libraryCollections.ts) plus the
- * local tombstones.
+ * of the merge. Only synced aggregates are included (songs with slides,
+ * categories, groups, schedules with items) plus the local tombstones.
  *
  * Aggregates in `dirtyKeys` (`entityType:uuid`, the unsynced local edits) are
  * stamped with `modifiedByDevice = deviceName` so other devices can show where
  * each change was made; clean rows inherit their attribution from the remote
  * file during the merge.
- *
- * `only` (`entityType:uuid` keys) serializes just those rows, picked in SQL:
- * a cloud round merges the rows that changed, never the whole library, which
- * on a phone's in-browser server blocked every request for seconds (T-218).
- * Tombstones are always all serialized. Songs are read a page at a time
- * (serializeSongs), so a first upload of a whole library never holds up
- * the app's requests.
  */
-export async function serializeLibrary(
+export function serializeLibrary(
   deviceId: string,
   deviceName: string,
   dirtyKeys: ReadonlySet<string>,
-  only?: ReadonlySet<string>,
-): Promise<LibraryFile> {
+): LibraryFile {
   const db = getRawDatabase()
-  const pick = rowFilter(only)
-  const included = (type: SyncEntityType, uuid: string) =>
-    !only || only.has(`${type}:${uuid}`)
 
   const categories = db
     .query<
@@ -48,12 +36,11 @@ export async function serializeLibrary(
         created_at: number
         updated_at: number
       },
-      string[]
+      []
     >(
-      `SELECT uuid, name, priority, is_hidden, created_at, updated_at
-         FROM song_categories WHERE uuid != '' AND ${pick.where('uuid')}`,
+      "SELECT uuid, name, priority, is_hidden, created_at, updated_at FROM song_categories WHERE uuid != ''",
     )
-    .all(...pick.params('song_category'))
+    .all()
     .map((row) => ({
       uuid: row.uuid,
       name: row.name,
@@ -72,15 +59,15 @@ export async function serializeLibrary(
         created_at: number
         updated_at: number
       },
-      string[]
+      []
     >(
       `SELECT g.uuid, g.canonical_title, s.uuid AS primary_song_uuid,
               g.created_at, g.updated_at
          FROM song_groups g
          LEFT JOIN songs s ON s.id = g.primary_song_id
-        WHERE g.uuid != '' AND ${pick.where('g.uuid')}`,
+        WHERE g.uuid != ''`,
     )
-    .all(...pick.params('song_group'))
+    .all()
     .map((row) => ({
       uuid: row.uuid,
       canonicalTitle: row.canonical_title,
@@ -89,7 +76,102 @@ export async function serializeLibrary(
       updatedAt: row.updated_at,
     }))
 
-  const songs = await serializeSongs(pick)
+  const songRows = db
+    .query<
+      {
+        id: number
+        uuid: string
+        title: string
+        category_uuid: string | null
+        group_uuid: string | null
+        source_filename: string | null
+        author: string | null
+        copyright: string | null
+        ccli: string | null
+        tempo: string | null
+        time_signature: string | null
+        theme: string | null
+        alt_theme: string | null
+        hymn_number: string | null
+        key_line: string | null
+        presentation_order: string | null
+        presentation_count: number
+        last_presented_at: number | null
+        last_manual_edit: number | null
+        created_at: number
+        updated_at: number
+      },
+      []
+    >(
+      `SELECT s.id, s.uuid, s.title, c.uuid AS category_uuid, g.uuid AS group_uuid,
+              s.source_filename, s.author, s.copyright, s.ccli, s.tempo,
+              s.time_signature, s.theme, s.alt_theme, s.hymn_number, s.key_line,
+              s.presentation_order, s.presentation_count, s.last_presented_at,
+              s.last_manual_edit, s.created_at, s.updated_at
+         FROM songs s
+         LEFT JOIN song_categories c ON c.id = s.category_id
+         LEFT JOIN song_groups g ON g.id = s.song_group_id
+        WHERE s.uuid != ''`,
+    )
+    .all()
+
+  const slideRows = db
+    .query<
+      {
+        song_id: number
+        content: string
+        chords: string | null
+        label: string | null
+        notes: string | null
+        style_overrides: string | null
+        sort_order: number
+      },
+      []
+    >(
+      'SELECT song_id, content, chords, label, notes, style_overrides, sort_order FROM song_slides ORDER BY song_id, sort_order, id',
+    )
+    .all()
+
+  const slidesBySongId = new Map<number, LibrarySong['slides']>()
+  for (const slide of slideRows) {
+    let list = slidesBySongId.get(slide.song_id)
+    if (!list) {
+      list = []
+      slidesBySongId.set(slide.song_id, list)
+    }
+    list.push({
+      content: slide.content,
+      chords: slide.chords,
+      label: slide.label,
+      notes: slide.notes,
+      styleOverrides: slide.style_overrides,
+      sortOrder: slide.sort_order,
+    })
+  }
+
+  const songs: LibrarySong[] = songRows.map((row) => ({
+    uuid: row.uuid,
+    title: row.title,
+    categoryUuid: row.category_uuid,
+    groupUuid: row.group_uuid,
+    sourceFilename: row.source_filename,
+    author: row.author,
+    copyright: row.copyright,
+    ccli: row.ccli,
+    tempo: row.tempo,
+    timeSignature: row.time_signature,
+    theme: row.theme,
+    altTheme: row.alt_theme,
+    hymnNumber: row.hymn_number,
+    keyLine: row.key_line,
+    presentationOrder: row.presentation_order,
+    presentationCount: row.presentation_count,
+    lastPresentedAt: row.last_presented_at,
+    lastManualEdit: row.last_manual_edit,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    slides: slidesBySongId.get(row.id) ?? [],
+  }))
 
   const scheduleRows = db
     .query<
@@ -98,59 +180,39 @@ export async function serializeLibrary(
         uuid: string
         title: string
         description: string | null
-        autoplay_seconds: number | null
-        autoplay_by_text: number
-        loop: number
-        music_volume: number | null
-        start_on_app_start: number
-        start_trigger: string | null
-        stop_trigger: string | null
         created_at: number
         updated_at: number
       },
-      string[]
+      []
     >(
-      `SELECT id, uuid, title, description, autoplay_seconds, autoplay_by_text,
-              loop, music_volume, start_on_app_start, start_trigger,
-              stop_trigger, created_at, updated_at
-         FROM schedules
-        WHERE uuid != '' AND is_queue = 0 AND ${pick.where('uuid')}`,
+      "SELECT id, uuid, title, description, created_at, updated_at FROM schedules WHERE uuid != ''",
     )
-    .all(...pick.params('schedule'))
+    .all()
 
   const itemRows = db
     .query<
       {
         id: number
         schedule_id: number
-        item_type: LibraryScheduleItem['itemType']
+        item_type: 'song' | 'slide' | 'bible_passage'
         song_uuid: string | null
         slide_type: string | null
         slide_content: string | null
         bible_passage_reference: string | null
         bible_passage_translation: string | null
         obs_scene_name: string | null
-        item_config: string | null
-        child_schedule_uuid: string | null
-        advance_seconds: number | null
-        is_sung: number
-        sung_at: number | null
         sort_order: number
       },
-      string[]
+      []
     >(
       `SELECT i.id, i.schedule_id, i.item_type, s.uuid AS song_uuid,
               i.slide_type, i.slide_content, i.bible_passage_reference,
-              i.bible_passage_translation, i.obs_scene_name, i.item_config,
-              c.uuid AS child_schedule_uuid, i.advance_seconds, i.is_sung,
-              i.sung_at, i.sort_order
+              i.bible_passage_translation, i.obs_scene_name, i.sort_order
          FROM schedule_items i
          LEFT JOIN songs s ON s.id = i.song_id
-         LEFT JOIN schedules c ON c.id = i.child_schedule_id
-        WHERE i.schedule_id IN (SELECT id FROM schedules WHERE ${pick.where('uuid')})
         ORDER BY i.schedule_id, i.sort_order, i.id`,
     )
-    .all(...pick.params('schedule'))
+    .all()
 
   const verseRows = db
     .query<
@@ -161,15 +223,11 @@ export async function serializeLibrary(
         text: string
         sort_order: number
       },
-      string[]
+      []
     >(
-      `SELECT schedule_item_id, verse_id, reference, text, sort_order
-         FROM schedule_bible_passage_verses
-        WHERE schedule_item_id IN (SELECT id FROM schedule_items
-          WHERE schedule_id IN (SELECT id FROM schedules WHERE ${pick.where('uuid')}))
-        ORDER BY schedule_item_id, sort_order, id`,
+      'SELECT schedule_item_id, verse_id, reference, text, sort_order FROM schedule_bible_passage_verses ORDER BY schedule_item_id, sort_order, id',
     )
-    .all(...pick.params('schedule'))
+    .all()
 
   const vtRows = db
     .query<
@@ -187,17 +245,11 @@ export async function serializeLibrary(
         end_verse: number
         sort_order: number
       },
-      string[]
+      []
     >(
-      `SELECT schedule_item_id, person_name, translation_id, book_code,
-              book_name, reference, text, start_chapter, start_verse,
-              end_chapter, end_verse, sort_order
-         FROM schedule_versete_tineri_entries
-        WHERE schedule_item_id IN (SELECT id FROM schedule_items
-          WHERE schedule_id IN (SELECT id FROM schedules WHERE ${pick.where('uuid')}))
-        ORDER BY schedule_item_id, sort_order, id`,
+      'SELECT schedule_item_id, person_name, translation_id, book_code, book_name, reference, text, start_chapter, start_verse, end_chapter, end_verse, sort_order FROM schedule_versete_tineri_entries ORDER BY schedule_item_id, sort_order, id',
     )
-    .all(...pick.params('schedule'))
+    .all()
 
   const versesByItemId = new Map<number, LibraryScheduleItem['bibleVerses']>()
   for (const verse of verseRows) {
@@ -251,11 +303,6 @@ export async function serializeLibrary(
       biblePassageReference: item.bible_passage_reference,
       biblePassageTranslation: item.bible_passage_translation,
       obsSceneName: item.obs_scene_name,
-      itemConfig: item.item_config,
-      childScheduleUuid: item.child_schedule_uuid,
-      advanceSeconds: item.advance_seconds,
-      isSung: item.is_sung,
-      sungAt: item.sung_at,
       sortOrder: item.sort_order,
       bibleVerses: versesByItemId.get(item.id) ?? [],
       verseteTineri: vtByItemId.get(item.id) ?? [],
@@ -266,15 +313,6 @@ export async function serializeLibrary(
     uuid: row.uuid,
     title: row.title,
     description: row.description,
-    playback: {
-      autoplaySeconds: row.autoplay_seconds,
-      autoplayByText: row.autoplay_by_text,
-      loop: row.loop,
-      musicVolume: row.music_volume,
-      startOnAppStart: row.start_on_app_start,
-      startTrigger: row.start_trigger,
-      stopTrigger: row.stop_trigger,
-    },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     items: itemsByScheduleId.get(row.id) ?? [],
@@ -293,26 +331,29 @@ export async function serializeLibrary(
     }))
 
   const library: LibraryFile = {
-    ...emptyLibrary(deviceId),
+    schemaVersion: LIBRARY_SCHEMA_VERSION,
+    updatedByDevice: deviceId,
     categories,
     groups,
     songs,
     schedules,
     tombstones,
   }
-  for (const { entityType, key, records } of LIBRARY_COLLECTIONS) {
-    if (!records) continue
-    library[key] = records
-      .serialize()
-      .filter((item) => included(entityType, item.uuid)) as never
-  }
 
-  for (const { entityType, key } of LIBRARY_COLLECTIONS) {
-    for (const item of library[key]) {
+  const stamp = (
+    entityType: string,
+    items: Array<{ uuid: string } & { modifiedByDevice?: string | null }>,
+  ) => {
+    for (const item of items) {
       if (dirtyKeys.has(`${entityType}:${item.uuid}`)) {
         item.modifiedByDevice = deviceName
       }
     }
   }
+  stamp('song_category', library.categories)
+  stamp('song_group', library.groups)
+  stamp('song', library.songs)
+  stamp('schedule', library.schedules)
+
   return library
 }

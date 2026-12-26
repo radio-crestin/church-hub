@@ -1,41 +1,75 @@
-import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
-import { pickFile } from '~/utils/pickFile'
 import type { ChurchProgramData } from '../types'
 import { parseChurchProgram } from '../utils/parseChurchProgram'
-import { parseMarkdownProgram } from '../utils/parseMarkdownProgram'
+
+// Check if we're running in Tauri mode
+const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 export interface LoadScheduleResult {
   success: boolean
   cancelled?: boolean
   data?: ChurchProgramData
+  filePath?: string
   error?: string
 }
 
-/** A saved presentation, or a Markdown list (such as a Marcaje export). */
-const EXTENSIONS = ['churchprogram', 'json', 'md', 'markdown']
+/**
+ * Opens a file dialog in browser and returns the file content
+ */
+function openBrowserFileDialog(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.churchprogram,.json'
 
-interface OpenedFile {
-  content: string
-  name: string
-}
+    input.onchange = async () => {
+      const file = input.files?.[0]
+      if (!file) {
+        resolve(null)
+        return
+      }
 
-/** A Markdown file becomes a presentation of its songs, passages and notes. */
-function parseFile(file: OpenedFile) {
-  const markdown = file.name.match(/^(.*)\.(?:md|markdown)$/i)
-  if (markdown) {
-    return {
-      success: true,
-      data: parseMarkdownProgram(file.content, markdown[1]),
+      try {
+        const text = await file.text()
+        resolve(text)
+      } catch {
+        resolve(null)
+      }
     }
-  }
-  return parseChurchProgram(file.content)
+
+    input.oncancel = () => resolve(null)
+    input.click()
+  })
 }
 
 /**
- * Hook for loading a schedule from a .churchprogram file, or from a Markdown
- * list of songs, Bible passages and notes
+ * Opens a file dialog in Tauri and returns the file content
+ */
+async function openTauriFileDialog(): Promise<{
+  content: string | null
+  path: string | null
+}> {
+  const { open } = await import('@tauri-apps/plugin-dialog')
+  const { readTextFile } = await import('@tauri-apps/plugin-fs')
+
+  const filePath = await open({
+    filters: [
+      { name: 'Church Program', extensions: ['churchprogram', 'json'] },
+    ],
+    multiple: false,
+  })
+
+  if (!filePath || typeof filePath !== 'string') {
+    return { content: null, path: null }
+  }
+
+  const content = await readTextFile(filePath)
+  return { content, path: filePath }
+}
+
+/**
+ * Hook for loading a schedule from a .churchprogram file
  */
 export function useLoadScheduleFromFile() {
   const [isPending, setIsPending] = useState(false)
@@ -44,22 +78,35 @@ export function useLoadScheduleFromFile() {
     setIsPending(true)
 
     try {
-      const picked = await pickFile(EXTENSIONS)
-      if (picked === null) {
+      let content: string | null = null
+      let filePath: string | undefined
+
+      if (isTauri) {
+        const result = await openTauriFileDialog()
+        content = result.content
+        filePath = result.path ?? undefined
+      } else {
+        content = await openBrowserFileDialog()
+      }
+
+      if (content === null) {
         return { success: false, cancelled: true }
       }
-      const file = { content: await picked.text(), name: picked.name }
 
-      const parseResult = parseFile(file)
+      const parseResult = parseChurchProgram(content)
 
       if (!parseResult.success) {
         return {
           success: false,
-          error: parseResult.error ?? i18n.t('schedules:files.invalid'),
+          error: parseResult.error ?? 'Failed to parse file',
         }
       }
 
-      return { success: true, data: parseResult.data }
+      return {
+        success: true,
+        data: parseResult.data,
+        filePath,
+      }
     } catch (error) {
       return {
         success: false,

@@ -1,7 +1,5 @@
-import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
-import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
+import { asc, desc, eq, sql } from 'drizzle-orm'
 
-import { generateUserToken } from './generateUserToken'
 import type {
   CreateUserInput,
   CreateUserResult,
@@ -12,12 +10,25 @@ import type {
   UpdateUserInput,
   UserWithPermissions,
 } from './types'
+import { ALL_PERMISSIONS } from './types'
 import { getDatabase } from '../../db'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 const logger = createLogger('users')
+
+/**
+ * Generates a secure random user token
+ */
+export function generateUserToken(): string {
+  const bytes = new Uint8Array(24)
+  crypto.getRandomValues(bytes)
+  const base64 = btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=/g, '')
+  return `usr_${base64}`
+}
 
 /**
  * Hashes a login password using Argon2id (Bun's built-in, no native dep).
@@ -172,15 +183,6 @@ export function getUserPermissions(userId: number): Permission[] {
   }
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** A sign-in email as kept: trimmed, lower case; null when it is none. */
-export function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const email = value.trim().toLowerCase()
-  return EMAIL.test(email) && email.length <= 320 ? email : null
-}
-
 /**
  * Converts database user record to API format
  */
@@ -191,13 +193,10 @@ function toUserWithPermissions(
   return {
     id: user.id,
     name: user.name,
-    defaultAccount:
-      DEFAULT_ACCOUNTS.find(({ uuid }) => uuid === user.uuid)?.key ?? null,
-    token: openSecret(user.token, secretPlaces.userToken(user.tokenHash)) ?? '',
+    token: user.token,
     isActive: user.isActive,
     isSuperAdmin: user.isSuperAdmin,
     hasPassword: !!user.passwordHash,
-    email: user.email || null,
     roleId: user.roleId,
     roleName: user.roleName,
     lastUsedAt:
@@ -238,12 +237,11 @@ export async function createUser(
       .insert(users)
       .values({
         name: input.name,
-        token: sealSecret(token, secretPlaces.userToken(tokenHash)),
+        token,
         tokenHash,
         isActive: true,
         roleId: input.roleId ?? null,
         passwordHash,
-        email: normalizeEmail(input.email),
       })
       .returning({ id: users.id })
       .get()
@@ -286,14 +284,12 @@ export function getAllUsers(): UserWithPermissions[] {
     const userRecords = db
       .select({
         id: users.id,
-        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
-        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -326,14 +322,12 @@ export function getUserById(id: number): UserWithPermissions | null {
     const user = db
       .select({
         id: users.id,
-        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
-        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -372,14 +366,12 @@ export async function getUserByToken(
     const user = db
       .select({
         id: users.id,
-        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
         isActive: users.isActive,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
-        email: users.email,
         roleId: users.roleId,
         lastUsedAt: users.lastUsedAt,
         createdAt: users.createdAt,
@@ -450,10 +442,6 @@ export function updateUser(
       updateData.roleId = input.roleId
     }
 
-    if (input.email !== undefined) {
-      updateData.email = normalizeEmail(input.email)
-    }
-
     db.update(users).set(updateData).where(eq(users.id, id)).run()
 
     logger.info(`User updated successfully: ${id}`)
@@ -503,7 +491,7 @@ export function deleteUser(id: number): OperationResult {
  */
 export function updateUserPermissionsDb(
   userId: number,
-  permissions: readonly Permission[],
+  permissions: Permission[],
 ): OperationResult {
   try {
     logger.debug(`Updating permissions for user: ${userId}`)
@@ -592,7 +580,7 @@ export async function regenerateUserToken(
     // Update both token and token_hash so QR code can be displayed
     db.update(users)
       .set({
-        token: sealSecret(token, secretPlaces.userToken(tokenHash)),
+        token,
         tokenHash,
         updatedAt: sql`(unixepoch())` as unknown as Date,
       })
@@ -610,28 +598,12 @@ export async function regenerateUserToken(
 /**
  * Updates the last_used_at timestamp for a user
  */
-const LAST_USED_EVERY_SECONDS = 60
-
-/**
- * Stamps a user's last use, at most once a minute: every request a user
- * makes passes here, and a write each was a commit each (milliseconds on a
- * browser's OPFS database), and a change a phone's in-memory first sync
- * saved to storage for (answerDurably).
- */
 export function updateUserLastUsed(id: number): void {
   try {
     const db = getDatabase()
     db.update(users)
       .set({ lastUsedAt: sql`(unixepoch())` as unknown as Date })
-      .where(
-        and(
-          eq(users.id, id),
-          or(
-            isNull(users.lastUsedAt),
-            sql`${users.lastUsedAt} < unixepoch() - ${LAST_USED_EVERY_SECONDS}`,
-          ),
-        ),
-      )
+      .where(eq(users.id, id))
       .run()
   } catch (error) {
     logger.error(`Failed to update last used: ${error}`)
@@ -640,20 +612,17 @@ export function updateUserLastUsed(id: number): void {
 
 /**
  * Returns the minimal user list for the local login screen.
- * Only active users are shown. Never exposes tokens or password hashes;
- * each user's Google email only with `withEmail` (see canSeeUserEmails).
+ * Only active users are shown. Never exposes tokens or password hashes.
  */
-export function getLocalUsers(withEmail = false): LocalUser[] {
+export function getLocalUsers(): LocalUser[] {
   try {
     const db = getDatabase()
     const records = db
       .select({
         id: users.id,
-        uuid: users.uuid,
         name: users.name,
         isSuperAdmin: users.isSuperAdmin,
         passwordHash: users.passwordHash,
-        email: users.email,
       })
       .from(users)
       .where(eq(users.isActive, true))
@@ -665,8 +634,6 @@ export function getLocalUsers(withEmail = false): LocalUser[] {
       name: u.name,
       isSuperAdmin: u.isSuperAdmin,
       hasPassword: !!u.passwordHash,
-      isDefaultAccount: DEFAULT_ACCOUNTS.some(({ uuid }) => uuid === u.uuid),
-      ...(withEmail && { email: u.email }),
     }))
   } catch (error) {
     logger.error(`Failed to get local users: ${error}`)
@@ -692,10 +659,8 @@ export async function verifyLogin(
     const user = db
       .select({
         token: users.token,
-        tokenHash: users.tokenHash,
         isActive: users.isActive,
         passwordHash: users.passwordHash,
-        email: users.email,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -723,12 +688,7 @@ export async function verifyLogin(
       return null
     }
 
-    const token = openSecret(user.token, secretPlaces.userToken(user.tokenHash))
-    if (!token) {
-      logger.error(`Login failed: user ${userId}'s token can't be opened`)
-      return null
-    }
-    return { token }
+    return { token: user.token }
   } catch (error) {
     logger.error(`Failed to verify login: ${error}`)
     return null
@@ -794,4 +754,11 @@ export function hasAllPermissions(
   requiredPermissions: Permission[],
 ): boolean {
   return requiredPermissions.every((p) => permissions.includes(p))
+}
+
+/**
+ * Checks if a user is an admin (has all permissions)
+ */
+export function isAdmin(permissions: Permission[]): boolean {
+  return ALL_PERMISSIONS.every((p) => permissions.includes(p))
 }

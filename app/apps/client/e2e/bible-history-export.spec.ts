@@ -75,83 +75,85 @@ test.describe('Bible history export', () => {
     await request.delete('/api/bible-history').catch(() => {})
   })
 
-  test('the history exports in full or its last session, with verse counts, and offers nothing once cleared', async ({
+  test('the export button offers both scopes with their verse counts', async ({
     page,
   }) => {
-    await test.step('the export button offers both scopes with their verse counts', async () => {
-      await openBibleWithHistory(page)
+    await openBibleWithHistory(page)
 
-      const trigger = page.getByTestId('bible-history-export')
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    const trigger = page.getByTestId('bible-history-export')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
 
-      await trigger.click()
+    await trigger.click()
 
-      const menu = page.getByTestId('bible-history-export-menu')
-      await expect(menu).toBeVisible()
-      // Both verses were just added, so both scopes cover the same two verses.
-      await expect(
-        page.getByTestId('bible-history-export-session'),
-      ).toContainText('2')
-      await expect(page.getByTestId('bible-history-export-all')).toContainText(
-        '2',
-      )
+    const menu = page.getByTestId('bible-history-export-menu')
+    await expect(menu).toBeVisible()
+    // Both verses were just added, so both scopes cover the same two verses.
+    await expect(
+      page.getByTestId('bible-history-export-session'),
+    ).toContainText('2')
+    await expect(page.getByTestId('bible-history-export-all')).toContainText(
+      '2',
+    )
 
-      // Escape puts the menu away again.
-      await page.keyboard.press('Escape')
-      await expect(menu).toBeHidden()
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    })
-    await test.step('exporting the entire history downloads every verse as a schedule', async () => {
-      await seedHistory(page)
-      await openBibleWithHistory(page)
-      await page.getByTestId('bible-history-export').click()
+    // Escape puts the menu away again.
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
 
-      const { filename, content } = await exportAndRead(
-        page,
-        'bible-history-export-all',
-      )
+  test('exporting the entire history downloads every verse as a schedule', async ({
+    page,
+  }) => {
+    await openBibleWithHistory(page)
+    await page.getByTestId('bible-history-export').click()
 
-      expect(filename).toMatch(
-        /^bible-history-\d{4}-\d{2}-\d{2}\.schedule\.txt$/,
-      )
-      // References lose their translation suffix so the schedule parser reads
-      // them, and each verse's text follows as a comment.
-      expect(content).toContain('Ioan 3:16 [V]')
-      expect(content).toContain('Psalmi 23:1 [V]')
-      expect(content).toContain('# Domnul este Pastorul meu')
-      expect(content).not.toContain('Ioan 3:16 - VDCC [V]')
+    const { filename, content } = await exportAndRead(
+      page,
+      'bible-history-export-all',
+    )
 
-      // The menu closes once a scope is picked.
-      await expect(page.getByTestId('bible-history-export-menu')).toBeHidden()
-    })
-    await test.step('exporting the last session downloads its own file', async () => {
-      await seedHistory(page)
-      await openBibleWithHistory(page)
-      await page.getByTestId('bible-history-export').click()
+    expect(filename).toMatch(/^bible-history-\d{4}-\d{2}-\d{2}\.schedule\.txt$/)
+    // References lose their translation suffix so the schedule parser reads
+    // them, and each verse's text follows as a comment.
+    expect(content).toContain('Ioan 3:16 [V]')
+    expect(content).toContain('Psalmi 23:1 [V]')
+    expect(content).toContain('# Domnul este Pastorul meu')
+    expect(content).not.toContain('Ioan 3:16 - VDCC [V]')
 
-      const { filename, content } = await exportAndRead(
-        page,
-        'bible-history-export-session',
-      )
+    // The menu closes once a scope is picked.
+    await expect(page.getByTestId('bible-history-export-menu')).toBeHidden()
+  })
 
-      expect(filename).toMatch(
-        /^bible-history-session-\d{4}-\d{2}-\d{2}\.schedule\.txt$/,
-      )
-      // Everything was added moments ago, so the session holds both verses.
-      expect(content).toContain('Ioan 3:16 [V]')
-      expect(content).toContain('Psalmi 23:1 [V]')
-    })
-    await test.step('the menu offers nothing to export once the history is cleared', async () => {
-      await seedHistory(page)
-      await openBibleWithHistory(page)
+  test('exporting the last session downloads its own file', async ({
+    page,
+  }) => {
+    await openBibleWithHistory(page)
+    await page.getByTestId('bible-history-export').click()
 
-      await page.request.delete('/api/bible-history')
-      await page.reload()
+    const { filename, content } = await exportAndRead(
+      page,
+      'bible-history-export-session',
+    )
 
-      // With an empty history the header drops its actions entirely.
-      await expect(page.getByTestId('bible-history-export')).toBeHidden({
-        timeout: 15000,
-      })
+    expect(filename).toMatch(
+      /^bible-history-session-\d{4}-\d{2}-\d{2}\.schedule\.txt$/,
+    )
+    // Everything was added moments ago, so the session holds both verses.
+    expect(content).toContain('Ioan 3:16 [V]')
+    expect(content).toContain('Psalmi 23:1 [V]')
+  })
+
+  test('the menu offers nothing to export once the history is cleared', async ({
+    page,
+  }) => {
+    await openBibleWithHistory(page)
+
+    await page.request.delete('/api/bible-history')
+    await page.reload()
+
+    // With an empty history the header drops its actions entirely.
+    await expect(page.getByTestId('bible-history-export')).toBeHidden({
+      timeout: 15000,
     })
   })
 })

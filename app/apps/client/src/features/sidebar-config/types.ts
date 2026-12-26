@@ -31,8 +31,7 @@ export type BuiltInMenuItemId =
   | 'music'
   | 'song_key'
   | 'live_translation'
-  | 'chat'
-  | 'mixing'
+  | 'feedback'
   | 'kiosk'
   | 'settings'
 
@@ -85,9 +84,6 @@ export interface SidebarItemSettings {
   customIconBgColor?: string
 }
 
-/** The sidebar sections pages are grouped under. */
-export type SidebarGroupId = 'live' | 'library' | 'tools'
-
 /**
  * Base properties shared by all menu items
  */
@@ -95,10 +91,6 @@ interface BaseMenuItem {
   id: string
   order: number
   isVisible: boolean
-  /** The section the operator put this page in; unset means its default one. */
-  group?: SidebarGroupId
-  /** Its place when choosing the page opened first, where that isn't `order`. */
-  openOrder?: number
   /** Optional settings for shortcuts and navigation behavior */
   settings?: SidebarItemSettings
 }
@@ -159,11 +151,6 @@ export interface BuiltInItemDefinition {
   labelKey: string
   to: string
   permission: Permission
-  /**
-   * Runs on the church PC (its OBS, speakers, audio input): the web app
-   * shows it when connected to the PC, else what it needs (PcOnlyPageGate).
-   */
-  pcOnly?: boolean
 }
 
 /**
@@ -197,6 +184,4 @@ export interface ResolvedMenuItem {
   customIconUrl?: string
   /** Favicon background color (hex or from iconColor setting) */
   faviconBgColor?: string
-  /** The section the operator put this page in; unset means its default one. */
-  group?: SidebarGroupId
 }

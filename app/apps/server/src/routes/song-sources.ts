@@ -2,45 +2,35 @@ import { sanitizeFilename } from '@church-hub/song-formats'
 
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
-import { type S3StorageInput, toS3StorageView } from '../service/s3-storage'
 import {
   buildBundleFiles,
   cancelSongUpdates,
   deleteLinkSource,
   deletePublication,
-  deleteShare,
   getPublication,
   getS3Storage,
-  getShare,
   getSongUpdatesState,
-  type LibraryShareInput,
   listPublications,
-  listShares,
   listSongSources,
-  readCatalog,
-  readChangedForReview,
   readLackingSongs,
   readSourceArchive,
   readSourceChecksum,
   readSourceSongs,
   recountSourceSongs,
-  resolveChangedSongs,
   runSongUpdatesInWorker,
+  type S3StorageInput,
   SONG_BUNDLE_EXTENSION,
-  saveShare,
   setAutoUpdateSongs,
-  startPublishing,
-  startShareSync,
   syncPendingSongs,
+  syncPublication,
   toPublicationView,
+  toS3StorageView,
   upsertLinkSource,
   upsertPublication,
   upsertS3Storage,
   zipBundleFiles,
 } from '../service/song-sources'
 import { getCategoryById } from '../service/songs'
-import { churchPageUrl } from '../service/sync/cloud/church-profile/churchPageUrl'
-import { getCloudIdentity } from '../service/sync/cloud/cloudIdentityStore'
 import type { Permission } from '../service/users'
 import { createLogger } from '../utils/logger'
 
@@ -52,17 +42,13 @@ const SOURCE_SONGS_PATH = /^\/api\/song-sources\/([\w-]+)\/songs$/
 const SOURCE_ARCHIVE_PATH = /^\/api\/song-sources\/([\w-]+)\/archive$/
 const SOURCE_CHECKSUM_PATH = /^\/api\/song-sources\/([\w-]+)\/checksum$/
 const SOURCE_LACKING_PATH = /^\/api\/song-sources\/([\w-]+)\/lacking$/
-const SOURCE_CHANGED_PATH = /^\/api\/song-sources\/([\w-]+)\/changed$/
 const SOURCE_RECOUNT_PATH = /^\/api\/song-sources\/([\w-]+)\/recount$/
 const SOURCE_PATH = /^\/api\/song-sources\/([\w-]+)$/
 const PUBLICATION_SYNC_PATH = /^\/api\/song-sources\/publications\/(\d+)\/sync$/
 const PUBLICATION_PATH = /^\/api\/song-sources\/publications\/(\d+)$/
-const SHARE_SYNC_PATH = /^\/api\/song-sources\/shares\/(\d+)\/sync$/
-const SHARE_PATH = /^\/api\/song-sources\/shares\/(\d+)$/
 
-/** What a client may read of a failure: an Error's message, never a raw thrown value. */
 const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : 'Unexpected error'
+  error instanceof Error ? error.message : String(error)
 
 /** "Pe Drumul Credinței" → "Pe Drumul Credinței.chsongs" (or `.zip`). */
 function bundleFileName(categoryName: string, format: string | null): string {
@@ -81,8 +67,6 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - GET    /api/song-sources/:id/archive         a song file source's .chsongs (songs.create)
  * - GET    /api/song-sources/:id/checksum        what changes when the source's songs do (songs.view)
  * - GET    /api/song-sources/:id/lacking         the songs its last check found the library lacks (songs.create)
- * - GET    /api/song-sources/:id/changed         library songs its last check found changed, both versions (songs.create)
- * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.create)
  * - POST   /api/song-sources/:id/recount         count its waiting songs again, after an import (songs.create)
  * - GET    /api/song-sources/updates             each source's last check for new songs (songs.view)
  * - POST   /api/song-sources/updates/run         check the sources now `{ force?, sourceIds? }` (songs.create)
@@ -96,12 +80,6 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - POST   /api/song-sources/publications        publish a category `{ categoryId }` (settings.edit)
  * - POST   /api/song-sources/publications/:id/sync   upload its changes now (settings.edit)
  * - DELETE /api/song-sources/publications/:id    stop publishing, delete its files (settings.edit)
- * - GET    /api/song-sources/shares              "Share my songs": the shares, and whether cloud sync is on (settings.view)
- * - POST   /api/song-sources/shares              new share `{ name, publisher?, categoryIds: number[]|null, songIds, listed }`, published (settings.edit)
- * - PUT    /api/song-sources/shares/:id          change what a share shares, and publish it (settings.edit)
- * - POST   /api/song-sources/shares/:id/sync     publish it again now (settings.edit)
- * - DELETE /api/song-sources/shares/:id          stop a share: out of the catalog and the bucket (settings.edit)
- * - GET    /api/song-sources/catalog             the shared libraries listed in the public catalog (songs.view)
  */
 export async function handleSongSourceRoutes(
   req: Request,
@@ -131,48 +109,13 @@ export async function handleSongSourceRoutes(
     const storage = getS3Storage()
     return listPublications().map((p) => toPublicationView(p, storage))
   }
-  /** Creates a share (no id) or changes one; it must share something. */
-  const saveShareRoute = async (
-    input: Partial<LibraryShareInput>,
-    id?: number,
-  ): Promise<Response> => {
-    const ids = (value: unknown) =>
-      Array.isArray(value) ? value.filter((v) => Number.isInteger(v)) : []
-    const categoryIds = Array.isArray(input.categoryIds)
-      ? ids(input.categoryIds)
-      : null
-    const songIds = categoryIds ? ids(input.songIds) : []
-    if (categoryIds?.length === 0 && songIds.length === 0) {
-      return respond(400, { error: 'Choose at least one category or song' })
-    }
-    try {
-      const share = await saveShare(
-        {
-          name: String(input.name ?? ''),
-          publisher:
-            typeof input.publisher === 'string' ? input.publisher : undefined,
-          categoryIds,
-          songIds,
-          listed: input.listed === true,
-        },
-        id,
-      )
-      if (!share) return respond(404, { error: 'Share not found' })
-      return respond(id === undefined ? 201 : 200, { data: share })
-    } catch (error) {
-      return respond(errorMessage(error) === 'cloud_sync_off' ? 409 : 502, {
-        error: errorMessage(error),
-      })
-    }
-  }
 
   if (req.method === 'GET' && pathname === '/api/song-sources') {
     return deny('songs.view') ?? respond(200, { data: listSongSources() })
   }
 
-  // Only for who may act on it (run, cancel, sync): songs.create.
   if (req.method === 'GET' && pathname === '/api/song-sources/updates') {
-    return deny('songs.create') ?? respond(200, { data: getSongUpdatesState() })
+    return deny('songs.view') ?? respond(200, { data: getSongUpdatesState() })
   }
 
   if (req.method === 'POST' && pathname === '/api/song-sources/updates/run') {
@@ -220,46 +163,12 @@ export async function handleSongSourceRoutes(
     return respond(200, { data: getSongUpdatesState() })
   }
 
-  const lackingId = pathname.match(SOURCE_LACKING_PATH)?.[1]
-  if (req.method === 'GET' && lackingId) {
+  const lackingMatch = pathname.match(SOURCE_LACKING_PATH)
+  if (req.method === 'GET' && lackingMatch) {
     return (
       deny('songs.create') ??
-      respond(200, { data: readLackingSongs(lackingId) })
+      respond(200, { data: readLackingSongs(lackingMatch[1]) })
     )
-  }
-
-  const changedId = pathname.match(SOURCE_CHANGED_PATH)?.[1]
-  if (req.method === 'GET' && changedId) {
-    const denied = deny('songs.create')
-    if (denied) return denied
-    try {
-      return respond(200, { data: readChangedForReview(changedId) })
-    } catch (error) {
-      return respond(404, { error: errorMessage(error) })
-    }
-  }
-  if (req.method === 'POST' && changedId) {
-    const denied = deny('songs.create')
-    if (denied) return denied
-    const { songIds, action } = await readJson<{
-      songIds: number[]
-      action: 'update' | 'keep'
-    }>()
-    if (!Array.isArray(songIds) || (action !== 'update' && action !== 'keep')) {
-      return respond(400, {
-        error:
-          "songIds (an array) and action ('update' or 'keep') are required",
-      })
-    }
-    if (getSongUpdatesState().running) {
-      return respond(409, { error: 'The song sources are being checked' })
-    }
-    try {
-      resolveChangedSongs(changedId, songIds, action)
-      return respond(200, { data: getSongUpdatesState() })
-    } catch (error) {
-      return respond(404, { error: errorMessage(error) })
-    }
   }
 
   const recountId = pathname.match(SOURCE_RECOUNT_PATH)?.[1]
@@ -299,7 +208,7 @@ export async function handleSongSourceRoutes(
     const file = await zipBundleFiles(bundle)
     return handleCors(
       req,
-      new Response(file.slice(), {
+      new Response(file, {
         headers: {
           'Content-Type': 'application/zip',
           'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(bundleFileName(categoryName, url.searchParams.get('format')))}`,
@@ -329,72 +238,6 @@ export async function handleSongSourceRoutes(
     }
   }
 
-  if (pathname === '/api/song-sources/shares') {
-    if (req.method === 'GET') {
-      const denied = deny('settings.view')
-      if (denied) return denied
-      const identity = await getCloudIdentity()
-      const slug = identity?.churchSlug ?? null
-      return respond(200, {
-        // A share's page under the church's, once the church is named.
-        data: listShares().map((share) => ({
-          ...share,
-          pageUrl: slug ? churchPageUrl(slug, 's', share.sourceId) : null,
-        })),
-        cloudSync: identity !== null,
-      })
-    }
-    if (req.method === 'POST') {
-      const denied = deny('settings.edit')
-      if (denied) return denied
-      return saveShareRoute(await readJson<LibraryShareInput>())
-    }
-  }
-
-  const shareSyncMatch = pathname.match(SHARE_SYNC_PATH)
-  if (req.method === 'POST' && shareSyncMatch) {
-    const denied = deny('settings.edit')
-    if (denied) return denied
-    const id = Number(shareSyncMatch[1])
-    if (!getShare(id)) return respond(404, { error: 'Share not found' })
-    // In the background (a large library takes minutes); a click while it
-    // runs gets the same publish. The share says `syncing` until it ends.
-    startShareSync(id, { force: true })
-    return respond(202, { data: getShare(id) })
-  }
-
-  const shareMatch = pathname.match(SHARE_PATH)
-  if (shareMatch && req.method === 'PUT') {
-    const denied = deny('settings.edit')
-    if (denied) return denied
-    return saveShareRoute(
-      await readJson<LibraryShareInput>(),
-      Number(shareMatch[1]),
-    )
-  }
-  if (shareMatch && req.method === 'DELETE') {
-    const denied = deny('settings.edit')
-    if (denied) return denied
-    try {
-      await deleteShare(Number(shareMatch[1]))
-    } catch (error) {
-      logger.warning(`Stopping the share failed: ${error}`)
-      return respond(502, { error: errorMessage(error) })
-    }
-    return respond(200, { data: null })
-  }
-
-  if (req.method === 'GET' && pathname === '/api/song-sources/catalog') {
-    const denied = deny('songs.view')
-    if (denied) return denied
-    try {
-      return respond(200, { data: await readCatalog() })
-    } catch (error) {
-      logger.warning(`Reading the library catalog failed: ${error}`)
-      return respond(502, { error: errorMessage(error) })
-    }
-  }
-
   if (pathname === '/api/song-sources/publications') {
     if (req.method === 'GET') {
       return deny('settings.view') ?? respond(200, { data: publicationsView() })
@@ -407,10 +250,14 @@ export async function handleSongSourceRoutes(
       if (!getS3Storage()) {
         return respond(400, { error: 'No S3 storage is configured' })
       }
-      // Uploaded in the background (one file per song): the publication
-      // says `syncing` until it ends, then its link or its error.
-      startPublishing(upsertPublication(categoryId))
-      return respond(202, { data: publicationsView() })
+      try {
+        const id = upsertPublication(categoryId)
+        await syncPublication(id)
+      } catch (error) {
+        logger.warning(`Publishing category ${categoryId} failed: ${error}`)
+        return respond(502, { error: errorMessage(error) })
+      }
+      return respond(200, { data: publicationsView() })
     }
   }
 
@@ -422,9 +269,13 @@ export async function handleSongSourceRoutes(
     if (!getPublication(id)) {
       return respond(404, { error: 'Publication not found' })
     }
-    // In the background; a click while it runs gets the same upload.
-    startPublishing(id)
-    return respond(202, { data: publicationsView() })
+    try {
+      await syncPublication(id)
+    } catch (error) {
+      logger.warning(`Syncing publication ${id} failed: ${error}`)
+      return respond(502, { error: errorMessage(error) })
+    }
+    return respond(200, { data: publicationsView() })
   }
 
   const publicationMatch = pathname.match(PUBLICATION_PATH)
@@ -440,27 +291,27 @@ export async function handleSongSourceRoutes(
     return respond(200, { data: publicationsView() })
   }
 
-  const songsId = pathname.match(SOURCE_SONGS_PATH)?.[1]
-  if (req.method === 'GET' && songsId) {
+  const songsMatch = pathname.match(SOURCE_SONGS_PATH)
+  if (req.method === 'GET' && songsMatch) {
     const denied = deny('songs.create')
     if (denied) return denied
     try {
-      return respond(200, { data: await readSourceSongs(songsId) })
+      return respond(200, { data: await readSourceSongs(songsMatch[1]) })
     } catch (error) {
-      logger.warning(`Reading source ${songsId} failed: ${error}`)
+      logger.warning(`Reading source ${songsMatch[1]} failed: ${error}`)
       return respond(502, { error: errorMessage(error) })
     }
   }
 
-  const archiveId = pathname.match(SOURCE_ARCHIVE_PATH)?.[1]
-  if (req.method === 'GET' && archiveId) {
+  const archiveMatch = pathname.match(SOURCE_ARCHIVE_PATH)
+  if (req.method === 'GET' && archiveMatch) {
     const denied = deny('songs.create')
     if (denied) return denied
     try {
-      const archive = await readSourceArchive(archiveId)
+      const archive = await readSourceArchive(archiveMatch[1])
       return handleCors(
         req,
-        new Response(archive.slice(), {
+        new Response(archive, {
           headers: {
             'Content-Type': 'application/zip',
             'Content-Length': String(archive.byteLength),
@@ -468,30 +319,30 @@ export async function handleSongSourceRoutes(
         }),
       )
     } catch (error) {
-      logger.warning(`Reading source ${archiveId} failed: ${error}`)
+      logger.warning(`Reading source ${archiveMatch[1]} failed: ${error}`)
       return respond(502, { error: errorMessage(error) })
     }
   }
 
-  const checksumId = pathname.match(SOURCE_CHECKSUM_PATH)?.[1]
-  if (req.method === 'GET' && checksumId) {
+  const checksumMatch = pathname.match(SOURCE_CHECKSUM_PATH)
+  if (req.method === 'GET' && checksumMatch) {
     const denied = deny('songs.view')
     if (denied) return denied
     try {
       return respond(200, {
-        data: { checksum: await readSourceChecksum(checksumId) },
+        data: { checksum: await readSourceChecksum(checksumMatch[1]) },
       })
     } catch (error) {
-      logger.warning(`Checksum of ${checksumId} failed: ${error}`)
+      logger.warning(`Checksum of ${checksumMatch[1]} failed: ${error}`)
       return respond(502, { error: errorMessage(error) })
     }
   }
 
-  const sourceId = pathname.match(SOURCE_PATH)?.[1]
-  if (req.method === 'DELETE' && sourceId) {
+  const sourceMatch = pathname.match(SOURCE_PATH)
+  if (req.method === 'DELETE' && sourceMatch) {
     const denied = deny('songs.create')
     if (denied) return denied
-    deleteLinkSource(sourceId)
+    deleteLinkSource(sourceMatch[1])
     return respond(200, { data: listSongSources() })
   }
 

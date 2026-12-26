@@ -2,10 +2,8 @@ import { FolderPlus, Loader2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
-import { isTauri } from '~/utils/isTauri'
-import { pickPath } from '~/utils/pickPath'
+import { isTauri } from '../../../utils/isTauri'
 import { useAddFolder } from '../hooks'
 
 export function AddFolderButton() {
@@ -20,12 +18,15 @@ export function AddFolderButton() {
 
     setIsSelecting(true)
     try {
-      const selectedFolder = await pickPath({
-        kind: 'folder',
+      const { open } = await import('@tauri-apps/plugin-dialog')
+
+      const selectedFolder = await open({
+        directory: true,
+        multiple: false,
         title: t('folders.addDescription'),
       })
 
-      if (selectedFolder) {
+      if (typeof selectedFolder === 'string') {
         await addFolder.mutateAsync({ path: selectedFolder })
       }
     } finally {
@@ -34,9 +35,6 @@ export function AddFolderButton() {
   }, [addFolder, t])
 
   const isLoading = isSelecting || addFolder.isPending
-  // The folders it reads on this computer are the settings'.
-  const mayChooseFolders = usePermissions().hasPermission('settings.edit')
-  if (!mayChooseFolders) return null
 
   return (
     <Button

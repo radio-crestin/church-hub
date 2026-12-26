@@ -10,8 +10,7 @@ import type {
   TemporaryContent,
 } from '~/features/presentation'
 import { ScreenPreview, usePresentationContent } from '~/features/presentation'
-import { useIsNearView } from '~/hooks/useIsNearView'
-import type { LocalSlide } from '../../types'
+import type { LocalSlide } from '../SongSlideList'
 
 interface SlideThumbnailProps {
   screen: ScreenWithConfigs
@@ -31,8 +30,6 @@ interface SlideThumbnailProps {
   onDelete: () => void
   /** Project this slide to the screen, without changing the edited slide. */
   onProject?: () => void
-  /** What opens the slide's right-click menu. */
-  menuTriggerProps?: React.ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 /**
@@ -55,7 +52,6 @@ export function SlideThumbnail({
   onClone,
   onDelete,
   onProject,
-  menuTriggerProps,
 }: SlideThumbnailProps) {
   const { t } = useTranslation('songs')
   const slide = slides[index]
@@ -69,165 +65,6 @@ export function SlideThumbnail({
     isDragging,
   } = useSortable({ id: slide.id })
 
-  // The mini preview renders once the thumbnail comes near the filmstrip's
-  // view: drawing every slide of a long song up front held up the stage.
-  const [previewRef, isNearView] = useIsNearView<HTMLButtonElement>()
-
-  const label = slide.label?.trim()
-
-  return (
-    <div
-      ref={setNodeRef}
-      data-slide-index={index}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.5 : 1,
-      }}
-      className="group flex items-stretch gap-2"
-    >
-      {/* Drag handle + slide number */}
-      <div className="flex flex-col items-center gap-1 pt-1 shrink-0">
-        <span
-          className={`text-xs font-medium tabular-nums ${
-            isPresented ? 'text-live' : isActive ? 'text-fg' : 'text-fg-hint'
-          }`}
-        >
-          {index + 1}
-        </span>
-        <button
-          type="button"
-          className="p-0.5 text-fg-hint hover:text-fg-label cursor-grab touch-none"
-          aria-label={t('stageEditor.dragToReorder')}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical size={14} strokeWidth={1.75} />
-        </button>
-      </div>
-
-      {/* Mini preview */}
-      <button
-        {...menuTriggerProps}
-        ref={previewRef}
-        type="button"
-        data-testid="stage-thumbnail"
-        onClick={onSelect}
-        onDoubleClick={(event) => {
-          // A double-click on its own buttons (copy, delete) is theirs.
-          const target = event.target as Element
-          if (target.closest('[role="button"]')) return
-          onProject?.()
-        }}
-        className={`relative flex-1 aspect-video rounded-lg overflow-hidden border transition-colors ${
-          isActive
-            ? 'border-fg-label ring-1 ring-fg-label'
-            : 'border-line hover:border-line-strong'
-        }`}
-        aria-current={isActive}
-      >
-        {isNearView ? (
-          <ThumbnailPreview
-            screen={screen}
-            songId={songId}
-            title={title}
-            keyLine={keyLine}
-            background={background}
-            hideBackground={hideBackground}
-            slides={slides}
-            index={index}
-          />
-        ) : (
-          <span className="absolute inset-0 bg-black" />
-        )}
-        {label && (
-          <span className="absolute top-1 left-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-black/60 text-white">
-            {label}
-          </span>
-        )}
-        {/* What the screens show: the live outline (DESIGN.md), drawn over
-            the selection's grey border so the two stay distinct when they
-            are the same slide. */}
-        {isPresented && (
-          <span
-            data-testid="stage-thumbnail-live"
-            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-inset ring-live"
-          />
-        )}
-
-        {/* Project this slide to the screen — independent of the edited slide */}
-        {onProject && (
-          <span
-            role="button"
-            tabIndex={-1}
-            data-testid="thumb-project"
-            onClick={(e) => {
-              e.stopPropagation()
-              onProject()
-            }}
-            className="absolute bottom-1 left-1 p-1 rounded-md text-white bg-black/60 hover:bg-black/80 transition-colors"
-            title={t('stageEditor.projectSlide')}
-          >
-            <MonitorPlay size={12} />
-          </span>
-        )}
-
-        {/* Hover controls */}
-        <span className="absolute bottom-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <span
-            role="button"
-            tabIndex={-1}
-            data-testid="thumb-clone"
-            onClick={(e) => {
-              e.stopPropagation()
-              onClone()
-            }}
-            className="p-1 rounded-md bg-black/60 text-white hover:bg-black/80 transition-colors"
-            title={t('stageEditor.cloneSlide')}
-          >
-            <Copy size={12} />
-          </span>
-          <span
-            role="button"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
-            className="p-1 rounded-md bg-black/60 text-white hover:bg-danger-fill transition-colors"
-            title={t('stageEditor.deleteSlide')}
-          >
-            <Trash2 size={12} />
-          </span>
-        </span>
-      </button>
-    </div>
-  )
-}
-
-type ThumbnailPreviewProps = Pick<
-  SlideThumbnailProps,
-  | 'screen'
-  | 'songId'
-  | 'title'
-  | 'keyLine'
-  | 'background'
-  | 'hideBackground'
-  | 'slides'
-  | 'index'
->
-
-/** The slide drawn as the screen would show it. */
-function ThumbnailPreview({
-  screen,
-  songId,
-  title,
-  keyLine,
-  background,
-  hideBackground = false,
-  slides,
-  index,
-}: ThumbnailPreviewProps) {
   const previewContent = useMemo<TemporaryContent>(
     () => ({
       type: 'song',
@@ -249,19 +86,123 @@ function ThumbnailPreview({
     [songId, title, keyLine, slides, index, background],
   )
 
-  const { contentType, contentData, contentKey, isVisible, nextSlideData } =
-    usePresentationContent({ screen, previewContent })
+  const { contentType, contentData, contentKey, isVisible } =
+    usePresentationContent({ screen, includeNextSlide: false, previewContent })
+
+  const label = slide.label?.trim()
 
   return (
-    <ScreenPreview
-      screen={screen}
-      contentType={contentType}
-      contentData={contentData}
-      contentKey={contentKey}
-      isVisible={isVisible}
-      nextSlideData={nextSlideData}
-      playVideo={false}
-      hideBackground={hideBackground}
-    />
+    <div
+      ref={setNodeRef}
+      data-slide-index={index}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+      }}
+      className="group flex items-stretch gap-2"
+    >
+      {/* Drag handle + slide number */}
+      <div className="flex flex-col items-center gap-1 pt-1 shrink-0">
+        <span
+          className={`text-xs font-semibold tabular-nums ${
+            isActive
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-gray-400 dark:text-gray-500'
+          }`}
+        >
+          {index + 1}
+        </span>
+        <button
+          type="button"
+          className="p-0.5 text-gray-300 hover:text-gray-500 dark:text-gray-600 dark:hover:text-gray-400 cursor-grab touch-none"
+          aria-label={t('stageEditor.dragToReorder')}
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical size={14} />
+        </button>
+      </div>
+
+      {/* Mini preview */}
+      <button
+        type="button"
+        data-testid="stage-thumbnail"
+        onClick={onSelect}
+        className={`relative flex-1 aspect-video rounded-md overflow-hidden border-2 transition-all ${
+          isActive
+            ? 'border-indigo-500 ring-2 ring-indigo-500/30'
+            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+        }`}
+        aria-current={isActive}
+      >
+        <ScreenPreview
+          screen={screen}
+          contentType={contentType}
+          contentData={contentData}
+          contentKey={contentKey}
+          isVisible={isVisible}
+          playVideo={false}
+          hideBackground={hideBackground}
+        />
+        {label && (
+          <span className="absolute top-1 left-1 px-1.5 py-0.5 text-[10px] font-medium rounded bg-black/60 text-white">
+            {label}
+          </span>
+        )}
+        {isPresented && (
+          <span
+            data-testid="stage-thumbnail-live"
+            className="absolute top-1 right-1 w-2 h-2 rounded-full bg-green-500 ring-2 ring-white/70"
+          />
+        )}
+
+        {/* Project this slide to the screen — independent of the edited slide */}
+        {onProject && (
+          <span
+            role="button"
+            tabIndex={-1}
+            data-testid="thumb-project"
+            onClick={(e) => {
+              e.stopPropagation()
+              onProject()
+            }}
+            className="absolute bottom-1 left-1 p-1 rounded text-white bg-green-600 hover:bg-green-700 transition-colors"
+            title={t('stageEditor.projectSlide')}
+          >
+            <MonitorPlay size={12} />
+          </span>
+        )}
+
+        {/* Hover controls */}
+        <span className="absolute bottom-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <span
+            role="button"
+            tabIndex={-1}
+            data-testid="thumb-clone"
+            onClick={(e) => {
+              e.stopPropagation()
+              onClone()
+            }}
+            className="p-1 rounded bg-blue-600 text-white hover:bg-blue-700"
+            title={t('stageEditor.cloneSlide')}
+          >
+            <Copy size={12} />
+          </span>
+          <span
+            role="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete()
+            }}
+            className="p-1 rounded bg-red-600 text-white hover:bg-red-700"
+            title={t('stageEditor.deleteSlide')}
+          >
+            <Trash2 size={12} />
+          </span>
+        </span>
+      </button>
+    </div>
   )
 }

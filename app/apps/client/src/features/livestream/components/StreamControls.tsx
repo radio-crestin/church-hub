@@ -6,12 +6,7 @@ import { isMIDIShortcut, useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '../../../ui/modal'
 import { Tooltip } from '../../../ui/tooltip'
-import {
-  useOBSConnection,
-  useStreaming,
-  useStreamSourceConfig,
-  useYouTubeAuth,
-} from '../hooks'
+import { useOBSConnection, useStreaming, useYouTubeAuth } from '../hooks'
 
 export function StreamControls() {
   const { t } = useTranslation('livestream')
@@ -36,13 +31,7 @@ export function StreamControls() {
     return keyboardShortcut
   }, [shortcuts])
 
-  // Through Church Hub (OBS → Church Hub, Camera) the web stream needs
-  // neither YouTube nor a connected OBS.
-  const { config } = useStreamSourceConfig()
-  const hasConnection =
-    isAuthenticated ||
-    isConnected ||
-    (!!config && config.source !== 'obs-direct')
+  const hasConnection = isAuthenticated || isConnected
   const canStart = hasConnection && !isLive
 
   const isStartingStream =
@@ -63,28 +52,27 @@ export function StreamControls() {
     stop()
   }
 
-  // Once the start reports its steps, the button offers to cancel it.
-  const isButtonDisabled = !hasConnection || (isStarting && !isStartingStream)
+  const isButtonDisabled = !hasConnection || isStarting
 
   const startButton = (
     <button
       onClick={handleButtonClick}
       disabled={isButtonDisabled}
-      className={`inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition-colors ${
+      className={`inline-flex items-center justify-center font-medium rounded-lg px-3 sm:px-4 py-3 text-sm sm:text-base text-white transition-colors ${
         hasConnection
-          ? 'bg-primary hover:bg-primary/90 disabled:cursor-not-allowed'
-          : 'bg-primary opacity-50 cursor-not-allowed'
+          ? 'bg-[#FF0000] hover:bg-[#CC0000] disabled:cursor-not-allowed'
+          : 'bg-red-900 cursor-not-allowed'
       }`}
     >
       <span className="flex items-center gap-2">
-        <Radio size={16} strokeWidth={1.5} />
+        <Radio className="w-4 h-4" />
         {isStarting || isStartingStream
           ? t('stream.starting')
           : t('stream.startStream')}
         {startLiveShortcut && !isStarting && !isStartingStream && (
           <KeyboardShortcutBadge
             shortcut={startLiveShortcut}
-            className="text-white/80"
+            className="bg-red-800/50 text-red-100"
           />
         )}
       </span>
@@ -106,18 +94,21 @@ export function StreamControls() {
           <button
             onClick={() => stop()}
             disabled={isStopping}
-            className="inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white bg-danger-fill hover:bg-danger-fill/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center justify-center font-medium rounded-lg px-3 sm:px-4 py-3 text-sm sm:text-base text-white bg-[#FF0000] hover:bg-[#CC0000] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <span className="flex items-center gap-2">
-              <Square size={14} strokeWidth={1.75} className="fill-current" />
+              <Square className="w-4 h-4 fill-current" />
               {isStopping ? t('stream.stopping') : t('stream.stopStream')}
               {stopLiveShortcut && !isStopping && (
                 <KeyboardShortcutBadge
                   shortcut={stopLiveShortcut}
-                  className="text-white/80"
+                  className="bg-red-800/50 text-red-100"
                 />
               )}
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+              <span className="relative flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-white" />
+              </span>
             </span>
           </button>
         )}
@@ -132,7 +123,6 @@ export function StreamControls() {
         onConfirm={handleCancelConfirm}
         onCancel={() => setShowCancelConfirm(false)}
         variant="danger"
-        testId="cancel-start-dialog"
       />
     </>
   )

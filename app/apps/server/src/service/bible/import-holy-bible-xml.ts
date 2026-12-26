@@ -1,5 +1,3 @@
-import { toCommaBelow } from '@church-hub/song-formats'
-
 import type {
   ParsedBible,
   ParsedBook,
@@ -7,10 +5,8 @@ import type {
   ParsedVerse,
 } from './types'
 import { BOOK_ORDER } from './types'
-import romanianBooks from '../../../../client/src/i18n/locales/ro/bibleBooks.json'
 
-// It parses in the browser too: the web app's and the phone demo's server (features/browser-server).
-const DEBUG = typeof process !== 'undefined' && process.env.DEBUG === 'true'
+const DEBUG = process.env.DEBUG === 'true'
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
   if (level === 'debug' && !DEBUG) return
@@ -94,11 +90,6 @@ const BOOK_NUMBER_TO_CODE: Record<number, string> = {
   65: 'JUD',
   66: 'REV',
 }
-
-/** The app's Romanian book names (the bundled Romanian Bible's too). */
-const ROMANIAN_BOOK_NAMES: Record<string, string> = Object.fromEntries(
-  Object.entries(romanianBooks).map(([code, { name }]) => [code, name]),
-)
 
 /**
  * Default book names (English) for when not provided in XML
@@ -193,16 +184,7 @@ function cleanVerseText(text: string): string {
 }
 
 /**
- * A Romanian Bible: filed as Romanian and written with ă (a Turkish one,
- * whose ş is right, can be filed as Romanian too).
- */
-const isRomanianBible = (language: string | undefined, xmlContent: string) =>
-  language === 'ro' && xmlContent.includes('ă')
-
-/**
- * Parses Holy-Bible-XML-Format XML content. Its files name no books: they
- * get the app's names in the Bible's `language` when it is Romanian (else
- * English), and a Romanian Bible's cedilla ş ţ become ș ț.
+ * Parses Holy-Bible-XML-Format XML content
  *
  * Format structure:
  * <bible translation="Name" status="Copyright info">
@@ -215,14 +197,8 @@ const isRomanianBible = (language: string | undefined, xmlContent: string) =>
  *   </testament>
  * </bible>
  */
-export function parseHolyBibleXml(
-  xmlContent: string,
-  language?: string,
-): ParsedBible {
+export function parseHolyBibleXml(xmlContent: string): ParsedBible {
   const books: ParsedBook[] = []
-  const romanian = isRomanianBible(language, xmlContent)
-  const xml = romanian ? toCommaBelow(xmlContent) : xmlContent
-  const bookNames = romanian ? ROMANIAN_BOOK_NAMES : DEFAULT_BOOK_NAMES
 
   log('info', 'Parsing Holy-Bible-XML-Format...')
 
@@ -233,10 +209,10 @@ export function parseHolyBibleXml(
   let bookMatch: RegExpExecArray | null
   let bookCount = 0
 
-  while ((bookMatch = bookRegex.exec(xml)) !== null) {
-    const bookNumber = Number.parseInt(bookMatch[1]!, 10)
+  while ((bookMatch = bookRegex.exec(xmlContent)) !== null) {
+    const bookNumber = Number.parseInt(bookMatch[1], 10)
     const bookNameFromXml = bookMatch[2] || null
-    const bookContent = bookMatch[3]!
+    const bookContent = bookMatch[3]
 
     const bookCode = BOOK_NUMBER_TO_CODE[bookNumber]
     if (!bookCode) {
@@ -244,9 +220,9 @@ export function parseHolyBibleXml(
       continue
     }
 
-    const bookOrder = BOOK_ORDER[bookCode] ?? bookNumber
+    const bookOrder = BOOK_ORDER[bookCode]
     const bookName =
-      bookNameFromXml || bookNames[bookCode] || `Book ${bookNumber}`
+      bookNameFromXml || DEFAULT_BOOK_NAMES[bookCode] || `Book ${bookNumber}`
 
     log('debug', `Processing book ${bookNumber}: ${bookName} (${bookCode})`)
 
@@ -282,8 +258,8 @@ function parseChapters(bookContent: string): ParsedChapter[] {
   let chapterMatch: RegExpExecArray | null
 
   while ((chapterMatch = chapterRegex.exec(bookContent)) !== null) {
-    const chapterNumber = Number.parseInt(chapterMatch[1]!, 10)
-    const chapterContent = chapterMatch[2]!
+    const chapterNumber = Number.parseInt(chapterMatch[1], 10)
+    const chapterContent = chapterMatch[2]
 
     const verses = parseVerses(chapterContent)
 
@@ -313,8 +289,8 @@ function parseVerses(chapterContent: string): ParsedVerse[] {
   let verseMatch: RegExpExecArray | null
 
   while ((verseMatch = verseRegex.exec(chapterContent)) !== null) {
-    const verseNumber = Number.parseInt(verseMatch[1]!, 10)
-    const verseText = verseMatch[2]!
+    const verseNumber = Number.parseInt(verseMatch[1], 10)
+    const verseText = verseMatch[2]
 
     const cleanedText = cleanVerseText(verseText)
 

@@ -5,7 +5,6 @@ import {
   listenForPageKeyClaims,
   useKeyboardNavigationHandler,
 } from '~/features/keyboard-shortcuts'
-import { isTypingTarget } from '~/utils/isTypingTarget'
 
 interface UseSongSlideSelectionKeyboardOptions {
   slidesCount: number
@@ -56,9 +55,7 @@ export function useSongSlideSelectionKeyboard({
           onPresentSlide()
           return true
 
-        // Esc in a field belongs to the field: it never leaves the page.
         case 'Escape':
-          if (isTypingTarget(event.target as Element | null)) return false
           event.preventDefault()
           onGoBack()
           return true

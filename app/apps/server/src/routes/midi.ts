@@ -1,10 +1,4 @@
-import { MIDI_PERMISSIONS } from './midi-permissions'
 import {
-  type CheckPermission,
-  checkRoutePermission,
-} from '../middleware/route-permissions'
-import {
-  checkDevicesNow,
   connectInput,
   connectOutput,
   disconnectInput,
@@ -28,16 +22,8 @@ export async function handleMIDIRoutes(
   req: Request,
   url: URL,
   handleCors: HandleCors,
-  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/midi/')) return null
-  const refused = checkRoutePermission(
-    req,
-    url.pathname,
-    MIDI_PERMISSIONS,
-    checkPermission,
-  )
-  if (refused) return refused
 
   // A page loading during start-up must see the devices and reconnect the
   // saved ones, not find MIDI missing while CoreMIDI warms up (macOS).
@@ -46,7 +32,6 @@ export async function handleMIDIRoutes(
   // GET /api/midi/devices - List available MIDI devices
   if (req.method === 'GET' && url.pathname === '/api/midi/devices') {
     try {
-      checkDevicesNow()
       const devices = getAllDevices()
       midiLogger.debug(
         `Found ${devices.inputs.length} inputs, ${devices.outputs.length} outputs`,

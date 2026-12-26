@@ -7,25 +7,13 @@ import { PRIVATE_ADDRESS_ERROR, vettedLookup } from './vettedLookup'
 
 /** No byte for this long: the connection is dead. */
 const IDLE_TIMEOUT_MS = 60_000
-
-/** How long a download may take and how big it may be, and what it is meant to be. */
-export interface LinkLimits {
-  /** The whole request, however it stalls (DNS, TLS, a body that stopped coming). */
-  deadlineMs: number
-  maxBytes: number
-  /** What the link should be, for the error when it is too large: "a song source". */
-  what: string
-}
-
 /**
- * A song bundle is a few MB, anything far bigger is not one; and a check
- * must never hang on one source.
+ * The whole request, however it stalls (DNS, TLS, a body that stopped
+ * coming): a check must never hang on one source.
  */
-export const SONG_SOURCE_LIMITS: LinkLimits = {
-  deadlineMs: 5 * 60_000,
-  maxBytes: 200 * 1024 * 1024,
-  what: 'a song source',
-}
+const DEADLINE_MS = 5 * 60_000
+/** A song bundle is a few MB; anything far bigger is not one. */
+const MAX_BYTES = 200 * 1024 * 1024
 
 export interface LinkResponse {
   status: number
@@ -38,10 +26,7 @@ export interface LinkResponse {
  * address vetted by vettedLookup; an IP-literal host (which skips DNS) is
  * checked here.
  */
-export function requestOnce(
-  url: URL,
-  limits: LinkLimits = SONG_SOURCE_LIMITS,
-): Promise<LinkResponse> {
+export function requestOnce(url: URL): Promise<LinkResponse> {
   const host = url.hostname.replace(/^\[|\]$/g, '')
   if (isIP(host) && isBlockedAddress(host)) {
     return Promise.reject(new Error(PRIVATE_ADDRESS_ERROR))
@@ -61,8 +46,8 @@ export function requestOnce(
       let size = 0
       res.on('data', (chunk: Buffer) => {
         size += chunk.length
-        if (size > limits.maxBytes) {
-          fail(`The link is too large to be ${limits.what}`)
+        if (size > MAX_BYTES) {
+          fail('The link is too large to be a song source')
           return
         }
         chunks.push(chunk)
@@ -78,10 +63,7 @@ export function requestOnce(
     })
     req.on('error', reject)
     req.setTimeout(IDLE_TIMEOUT_MS, () => fail(`Timed out: ${url}`))
-    deadline = setTimeout(
-      () => fail(`Took too long: ${url}`),
-      limits.deadlineMs,
-    )
+    deadline = setTimeout(() => fail(`Took too long: ${url}`), DEADLINE_MS)
   })
   return request.finally(() => clearTimeout(deadline))
 }

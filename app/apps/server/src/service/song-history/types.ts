@@ -1,11 +1,6 @@
 import type { ChordMapping, SlideStyleOverride } from '../songs/types'
 
-export type SongHistoryKind =
-  | 'created'
-  | 'edited'
-  | 'restored'
-  // A chord version's chords made the song's default ones.
-  | 'chords_default'
+export type SongHistoryKind = 'created' | 'edited' | 'restored'
 
 /** A slide as kept in history: no ids, so two saves compare by content. */
 export interface SongHistorySlide {

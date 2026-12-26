@@ -10,8 +10,6 @@ interface BackgroundMediaUploadButtonProps {
   /** Restricts the dialog to images or videos; omitted, it takes either */
   kind?: BackgroundMediaKind
   isUploading: boolean
-  /** Share of the upload sent (0–1), when it can be counted */
-  progress?: number | null
   onFileSelected: (file: File) => void
 }
 
@@ -22,7 +20,6 @@ interface BackgroundMediaUploadButtonProps {
 export function BackgroundMediaUploadButton({
   kind,
   isUploading,
-  progress = null,
   onFileSelected,
 }: BackgroundMediaUploadButtonProps) {
   const { t } = useTranslation('presentation')
@@ -49,15 +46,11 @@ export function BackgroundMediaUploadButton({
         {isUploading ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
-          <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />
+          <Upload className="mr-2 h-4 w-4" />
         )}
-        {!isUploading
-          ? t(`screens.background.upload.${kind ?? 'any'}`)
-          : progress === null
-            ? t('screens.background.uploading')
-            : t('screens.background.uploadingPercent', {
-                percent: Math.round(progress * 100),
-              })}
+        {isUploading
+          ? t('screens.background.uploading')
+          : t(`screens.background.upload.${kind ?? 'any'}`)}
       </Button>
       <input
         ref={inputRef}

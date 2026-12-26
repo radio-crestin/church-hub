@@ -1,4 +1,4 @@
-import { fixSongLetters, type SourceSong } from '@church-hub/song-formats'
+import type { SourceSong } from '@church-hub/song-formats'
 
 import type { SongRef } from './types'
 import { getRawDatabase } from '../../../db'
@@ -7,22 +7,18 @@ import {
   batchImportSongs,
   batchUpdateSearchIndex,
   getAllCategories,
-  stampSourceHashes,
   upsertCategory,
 } from '../../songs'
 import type { SongSource } from '../types'
 
-/** The source's song as a library song, with Romanian's letters (fixSongLetters). */
-function toBatchSong(
-  sourceId: string,
-  { id, parsed, sourceFilename }: SourceSong,
-): BatchImportSongInput {
+function toBatchSong({
+  parsed,
+  sourceFilename,
+}: SourceSong): BatchImportSongInput {
   const { metadata } = parsed
-  return fixSongLetters({
+  return {
     title: parsed.title,
     sourceFilename,
-    sourceId,
-    sourceSongId: id,
     author: metadata.author,
     copyright: metadata.copyright,
     ccli: metadata.ccli,
@@ -38,7 +34,7 @@ function toBatchSong(
       sortOrder: index,
       label: slide.label ?? null,
     })),
-  })
+  }
 }
 
 /** The source's category, created the first time a source adds songs. */
@@ -73,12 +69,11 @@ export function importSourceSongs(
 ): SongRef[] {
   if (songs.length === 0) return []
   const result = batchImportSongs(
-    songs.map((song) => toBatchSong(source.id, song)),
+    songs.map(toBatchSong),
     sourceCategoryId(source),
     false,
     false,
   )
-  stampSourceHashes(source.id)
   batchUpdateSearchIndex(result.songIds)
   return titlesOf(result.songIds)
 }

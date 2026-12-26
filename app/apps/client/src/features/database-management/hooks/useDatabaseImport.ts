@@ -1,7 +1,7 @@
+import { open } from '@tauri-apps/plugin-dialog'
 import { useCallback, useState } from 'react'
 
 import { fetcher } from '~/utils/fetcher'
-import { pickPath } from '~/utils/pickPath'
 
 export interface ImportOptions {
   songs: boolean
@@ -32,13 +32,12 @@ export function useDatabaseImport() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
 
   const selectFile = useCallback(async (): Promise<string | null> => {
-    const selected = await pickPath({
-      kind: 'file',
-      filterName: 'SQLite Database',
-      extensions: ['db', 'sqlite'],
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: 'SQLite Database', extensions: ['db', 'sqlite'] }],
     })
 
-    if (selected) {
+    if (typeof selected === 'string') {
       setSelectedPath(selected)
       return selected
     }

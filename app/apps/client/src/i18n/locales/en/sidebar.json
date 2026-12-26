@@ -2,149 +2,39 @@
   "navigation": {
     "home": "Home",
     "dashboard": "Dashboard",
-    "schedules": "Presentations",
+    "schedules": "Schedules",
     "songs": "Songs",
     "gallery": "Gallery",
     "bible": "Bible",
-    "present": "Control room",
-    "livestream": "Livestream",
+    "present": "Control Room",
+    "livestream": "Live Stream",
     "music": "Music",
-    "songKey": "Song keys",
-    "mixing": "Mixing",
-    "liveTranslation": "Live translation",
+    "songKey": "Song Keys",
+    "liveTranslation": "Live Translation",
     "kiosk": "Kiosk",
     "settings": "Settings",
-    "admin": "Admin",
-    "chat": "Messages"
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Collapse",
     "expand": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "openMenu": "Open menu",
-    "openMenuUnread": "Open menu, unread messages",
-    "closeMenu": "Close menu",
-    "resize": "Sidebar width"
-  },
-  "unread": {
-    "count_one": "{{count}} unread message",
-    "count_other": "{{count}} unread messages",
-    "moreThan": "More than {{count}} unread messages"
+    "closeMenu": "Close menu"
   },
   "version": {
-    "updateAvailable": "Update v{{version}} available",
+    "updateAvailable": "v{{version}} available",
     "readyToInstall": "v{{version}} ready to install",
-    "clickToInstall": "The update has finished downloading. Install it now.",
+    "clickToInstall": "Downloaded — install it now",
     "viewUpdate": "See what's new",
     "install": "Install now",
     "download": "Download update",
-    "downloading": "Downloading {{progress}}%…",
+    "downloading": "Downloading… {{progress}}%",
     "installing": "Installing…",
-    "updateDescription": "Download the update. The app will restart when you install it."
+    "updateDescription": "Download it here; installing restarts the app."
   },
   "notifications": {
     "title": "Notifications",
-    "unread": "Unread notifications"
-  },
-  "tabs": {
-    "present": "Control room"
-  },
-  "groups": {
-    "live": "Live",
-    "library": "Resources",
-    "tools": "Tools",
-    "label": "Sidebar group"
-  },
-  "contextMenu": {
-    "openInNewWindow": "Open in new window",
-    "alwaysInNewWindow": "Always open in a new window",
-    "windowBlocked": "Your browser blocked the new window. Allow pop-ups for this site and try again.",
-    "pageSettings": "Open settings · {{section}}",
-    "moveToGroup": "Move to",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "hide": "Hide from sidebar",
-    "customize": "Customize sidebar"
-  },
-  "libraryLoading": {
-    "church": "Syncing church library…",
-    "songs": "Loading songs…",
-    "bible": "Downloading the Bible…"
-  },
-  "backendStatus": {
-    "notSynced": "Changes not synced",
-    "remoteOffline": "Remote access unavailable",
-    "sync": {
-      "title": "Sync service unavailable",
-      "description": "The rest of the app works as usual. Unsynced changes stay on this computer and sync automatically when the service is back.",
-      "lastSync": "Last sync: {{time}}",
-      "never": "never",
-      "pending": "Changes to sync: {{count}}",
-      "nextTry": "Next try at {{time}}",
-      "retry": "Sync now"
-    },
-    "relay": {
-      "title": "Phones outside the church network can’t connect",
-      "description": "Phones and screens on the church Wi-Fi still connect directly. Phones on mobile data will reconnect when the service is back."
-    }
-  },
-  "churchMenu": {
-    "label": "Church and account",
-    "unnamed": "Your church",
-    "guest": {
-      "title": "Choose your church",
-      "noChurch": "No church yet"
-    },
-    "signIn": "Sign in",
-    "signInTitle": "Sign in to see your churches",
-    "signInHint": "Use the account your church added for you.",
-    "signInFailed": "Couldn’t sign in. Try again.",
-    "accountDeleted": "Your account has been deleted. Your churches still have all their data.",
-    "accountDeletedAppleKept": "Your account has been deleted. To revoke Church Hub’s access to your Apple account, remove Church Hub under “Sign in with Apple” in your Apple account settings.",
-    "signedInAs": "Signed-in account",
-    "signOut": "Sign out",
-    "churches": "Your churches",
-    "search": "Search your churches",
-    "searchAll": "Search all churches",
-    "kept": "Saved in this browser",
-    "noMatch": "No churches found.",
-    "noChurch": "You don’t have access to any churches yet.",
-    "failed": "Couldn’t load your churches. Try again.",
-    "join": "Join or add a church",
-    "joinWithLink": "Join with a link",
-    "opening": "Opening…",
-    "signInFor": "Sign in to access {{church}}",
-    "signInForHint": "Only people from {{church}} can view this page. Use the account the church added for you.",
-    "switchTo": "Switch to",
-    "allChurches": "All churches"
-  },
-  "homePage": "Church Hub home page",
-  "installApp": {
-    "button": "Install app",
-    "title": "Install Church Hub",
-    "recommended": "Recommended",
-    "native": {
-      "title": "Desktop app",
-      "body": "Runs the projector from the church computer, even offline."
-    },
-    "web": {
-      "title": "Web app",
-      "body": "Opens like an app, with nothing to download.",
-      "install": "Install",
-      "homeScreen": "Tap Share, then “Add to Home Screen”.",
-      "dock": "Choose File › Add to Dock."
-    }
-  },
-  "mixingViews": {
-    "label": "Mixing views",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Service",
-    "mixer": "Mixer",
-    "console": "Routing & FX",
-    "stream": "Stream",
-    "recordings": "Recordings",
-    "rooms": "Rooms",
-    "settings": "Settings",
-    "agents": "Agents"
+    "unread": "New notifications"
   }
 }

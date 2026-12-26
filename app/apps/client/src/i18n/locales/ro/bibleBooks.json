@@ -4,11 +4,11 @@
     "short": "Gen"
   },
   "EXO": {
-    "name": "Exodul",
+    "name": "Exod",
     "short": "Exo"
   },
   "LEV": {
-    "name": "Leviticul",
+    "name": "Levitic",
     "short": "Lev"
   },
   "NUM": {
@@ -16,7 +16,7 @@
     "short": "Num"
   },
   "DEU": {
-    "name": "Deuteronomul",
+    "name": "Deuteronom",
     "short": "Deu"
   },
   "JOS": {
@@ -24,7 +24,7 @@
     "short": "Ios"
   },
   "JDG": {
-    "name": "Judecători",
+    "name": "Judecatori",
     "short": "Jud"
   },
   "RUT": {
@@ -40,12 +40,12 @@
     "short": "2Sam"
   },
   "1KI": {
-    "name": "1 Împărați",
-    "short": "1Împ"
+    "name": "1 Imparati",
+    "short": "1Imp"
   },
   "2KI": {
-    "name": "2 Împărați",
-    "short": "2Împ"
+    "name": "2 Imparati",
+    "short": "2Imp"
   },
   "1CH": {
     "name": "1 Cronici",
@@ -72,7 +72,7 @@
     "short": "Iov"
   },
   "PSA": {
-    "name": "Psalmii",
+    "name": "Psalmi",
     "short": "Psa"
   },
   "PRO": {
@@ -80,12 +80,12 @@
     "short": "Pro"
   },
   "ECC": {
-    "name": "Eclesiastul",
-    "short": "Ecl"
+    "name": "Ecclesiast",
+    "short": "Ecc"
   },
   "SNG": {
-    "name": "Cântarea cântărilor",
-    "short": "Cânt"
+    "name": "Cantarea Cantarilor",
+    "short": "Can"
   },
   "ISA": {
     "name": "Isaia",
@@ -96,8 +96,8 @@
     "short": "Ier"
   },
   "LAM": {
-    "name": "Plângerile lui Ieremia",
-    "short": "Plâng"
+    "name": "Plangerile lui Ieremia",
+    "short": "Pla"
   },
   "EZK": {
     "name": "Ezechiel",
@@ -140,8 +140,8 @@
     "short": "Hab"
   },
   "ZEP": {
-    "name": "Țefania",
-    "short": "Țef"
+    "name": "Tefania",
+    "short": "Tef"
   },
   "HAG": {
     "name": "Hagai",
@@ -172,7 +172,7 @@
     "short": "Ioa"
   },
   "ACT": {
-    "name": "Faptele apostolilor",
+    "name": "Faptele Apostolilor",
     "short": "Fap"
   },
   "ROM": {
@@ -225,14 +225,14 @@
   },
   "PHM": {
     "name": "Filimon",
-    "short": "Flm"
+    "short": "Fil"
   },
   "HEB": {
     "name": "Evrei",
     "short": "Evr"
   },
   "JAS": {
-    "name": "Iacov",
+    "name": "Iacob",
     "short": "Iac"
   },
   "1PE": {

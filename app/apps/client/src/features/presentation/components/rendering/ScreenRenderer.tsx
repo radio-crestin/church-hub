@@ -1,36 +1,28 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Maximize, Minimize } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
-import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
-import { ScreenContentLayers } from './ScreenContentLayers'
-import { TypewriterContext } from './TypewriterContext'
-import { backgroundTransition } from './utils/backgroundTransition'
-import { WatchScreenControls } from './WatchScreenControls'
-import { canAutoFocus } from '../../../demo'
+import { ScreenBackground } from './ScreenBackground'
+import { ScreenContent } from './ScreenContent'
+import { ScreenShareReceiver } from './ScreenShareReceiver'
+import { getNextVerse } from '../../../bible/service/bible'
 import { useKioskSettings } from '../../../kiosk'
-import { useClearSlide, useNavigateTemporary } from '../../hooks'
-import { useReportScreenSize } from '../../hooks/useReportScreenSize'
+import { useOBSScenes } from '../../../livestream/hooks'
+import { useClearSlide, useNavigateTemporary, useWebSocket } from '../../hooks'
+import { usePresentationContent } from '../../hooks/usePresentationContent'
 import { useScreen } from '../../hooks/useScreen'
-import { useScreenContent } from '../../hooks/useScreenContent'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
-import { ScreenShareView } from '../../screen-share'
-import { useServerAway } from '../../socket/useServerAway'
-import type { ScreenShareContentConfig } from '../../types'
+import type { ScreenShareContentConfig, ScreenWithConfigs } from '../../types'
 import { setWindowFullscreen } from '../../utils/fullscreen'
 import { isTauri } from '../../utils/openDisplayWindow'
+import { resolveScreenBackground } from '../../utils/resolveScreenBackground'
 
 const logger = createLogger('ScreenRenderer')
 
-/**
- * How long the server may be away before the screen hides its content, so
- * a projector never keeps showing a slide nobody can change. A sidecar
- * restarting comes back well within it.
- */
-const HIDE_WHEN_AWAY_MS = 15_000
+// Number of missed pings before hiding content on disconnection
+const DISCONNECT_HIDE_THRESHOLD = 5
 
 interface ScreenRendererProps {
   screenId: number
@@ -43,44 +35,68 @@ interface ScreenRendererProps {
     goNext: () => Promise<void>
     goPrev: () => Promise<void>
   } | null
-  /**
-   * Opened on someone's own device to follow it (OpenScreenMenu): its keys
-   * change nothing, a tap anywhere shows the toolbar, and the toolbar has
-   * full screen and the way back.
-   */
-  watchOnly?: boolean
 }
 
 export function ScreenRenderer({
   screenId,
   liveProgram = null,
-  watchOnly = false,
 }: ScreenRendererProps) {
-  const { t } = useTranslation('presentation')
-  // Hidden once the server stopped answering; re-renders only when it flips
-  const isDisconnectedAndHidden = useServerAway(HIDE_WHEN_AWAY_MS)
+  const { debugInfo: wsDebugInfo, send: wsSend } = useWebSocket()
   const navigate = useNavigate()
 
-  const { data: ownScreen, isLoading, isError } = useScreen(screenId)
+  const { data: screenData, isLoading, isError } = useScreen(screenId)
   const { data: kioskSettings } = useKioskSettings()
   const clearSlide = useClearSlide()
   const navigateTemporary = useNavigateTemporary()
   const { data: slideHighlights } = useSlideHighlights()
+  const { currentScene } = useOBSScenes()
+
+  // Apply scene-specific config overrides when an OBS scene is active
+  const screen: ScreenWithConfigs | undefined = useMemo(() => {
+    if (!screenData) return undefined
+    const sceneName = currentScene?.obsSceneName
+    if (!sceneName || !screenData.sceneOverrides?.[sceneName]) {
+      return screenData
+    }
+
+    const overrides = screenData.sceneOverrides[sceneName]
+    // Shallow clone and apply overrides (scene configs are full replacements)
+    const mergedConfigs = { ...screenData.contentConfigs } as Record<
+      string,
+      unknown
+    >
+    for (const [ct, overrideConfig] of Object.entries(overrides)) {
+      mergedConfigs[ct] = overrideConfig
+    }
+
+    return {
+      ...screenData,
+      contentConfigs:
+        mergedConfigs as unknown as ScreenWithConfigs['contentConfigs'],
+    }
+  }, [screenData, currentScene?.obsSceneName])
+
+  // Memoize getNextVerse callback to prevent infinite re-renders
+  // The dependency array is empty because getNextVerse is a stable import
+  const memoizedGetNextVerse = useCallback(async (verseId: number) => {
+    const result = await getNextVerse(verseId)
+    return result
+  }, [])
 
   // Use shared presentation content hook
   const {
-    screen,
     contentType,
     contentData,
     contentKey,
     isVisible: hookIsVisible,
     isExitAnimating,
-    morphLines,
     nextSlideData,
-    leaving,
-    share,
     presentationState,
-  } = useScreenContent({ screen: ownScreen })
+  } = usePresentationContent({
+    screen,
+    includeNextSlide: screen?.nextSlideConfig?.enabled ?? false,
+    getNextVerse: memoizedGetNextVerse,
+  })
 
   // Determine if current screen is being viewed in kiosk mode context
   const isKioskModeScreen =
@@ -92,8 +108,7 @@ export function ScreenRenderer({
 
   // Fullscreen state and toolbar visibility
   const [isFullscreen, setIsFullscreen] = useState(false)
-  // A watcher sees it at first, so they find the way back.
-  const [showToolbar, setShowToolbar] = useState(watchOnly)
+  const [showToolbar, setShowToolbar] = useState(false)
   const toolbarTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Track if we're in a native display window (fullscreen only allowed there)
@@ -128,10 +143,6 @@ export function ScreenRenderer({
 
     return () => resizeObserver.disconnect()
   }, [screen])
-
-  useReportScreenSize(screenId, containerSize, {
-    enabled: !watchOnly && !isMobile(),
-  })
 
   // Detect if we're in a native display window (only those can go fullscreen)
   useEffect(() => {
@@ -443,45 +454,34 @@ export function ScreenRenderer({
   }, [])
 
   // Show toolbar on touch near the top
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent) => {
-      // Use larger threshold for mobile to account for iOS safe area insets
-      const threshold = isMobile() ? 120 : 60
-      const touch = e.touches[0]
-      if (touch && (watchOnly || touch.clientY < threshold)) {
-        setShowToolbar(true)
-        if (toolbarTimeoutRef.current) {
-          clearTimeout(toolbarTimeoutRef.current)
-        }
-        toolbarTimeoutRef.current = setTimeout(() => {
-          setShowToolbar(false)
-        }, 3000)
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    // Use larger threshold for mobile to account for iOS safe area insets
+    const threshold = isMobile() ? 120 : 60
+    const touch = e.touches[0]
+    if (touch && touch.clientY < threshold) {
+      setShowToolbar(true)
+      if (toolbarTimeoutRef.current) {
+        clearTimeout(toolbarTimeoutRef.current)
       }
-    },
-    [watchOnly],
-  )
+      toolbarTimeoutRef.current = setTimeout(() => {
+        setShowToolbar(false)
+      }, 3000)
+    }
+  }, [])
 
   // Show toolbar on click near the top
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      const threshold = isMobile() ? 120 : 60
-      if (watchOnly || e.clientY < threshold) {
-        setShowToolbar(true)
-        if (toolbarTimeoutRef.current) {
-          clearTimeout(toolbarTimeoutRef.current)
-        }
-        toolbarTimeoutRef.current = setTimeout(() => {
-          setShowToolbar(false)
-        }, 3000)
+  const handleClick = useCallback((e: React.MouseEvent) => {
+    const threshold = isMobile() ? 120 : 60
+    if (e.clientY < threshold) {
+      setShowToolbar(true)
+      if (toolbarTimeoutRef.current) {
+        clearTimeout(toolbarTimeoutRef.current)
       }
-    },
-    [watchOnly],
-  )
-
-  useEffect(() => {
-    if (!watchOnly) return
-    toolbarTimeoutRef.current = setTimeout(() => setShowToolbar(false), 3000)
-  }, [watchOnly])
+      toolbarTimeoutRef.current = setTimeout(() => {
+        setShowToolbar(false)
+      }, 3000)
+    }
+  }, [])
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -537,7 +537,6 @@ export function ScreenRenderer({
     !!presentationState?.currentSongSlideId ||
     !!presentationState?.temporaryContent
   useEffect(() => {
-    if (watchOnly) return
     const handleKeyDown = (e: KeyboardEvent) => {
       switch (e.key) {
         case 'F11':
@@ -592,7 +591,6 @@ export function ScreenRenderer({
     navigateTemporary,
     hasNavigableContent,
     liveProgram,
-    watchOnly,
   ])
 
   // Take the keyboard for the page itself.
@@ -610,12 +608,19 @@ export function ScreenRenderer({
   // never come back to it.
   const attachRoot = useCallback((node: HTMLDivElement | null) => {
     rootRef.current = node
-    if (canAutoFocus()) node?.focus({ preventScroll: true })
+    node?.focus({ preventScroll: true })
   }, [])
   useEffect(() => {
     const takeKeyboard = () => rootRef.current?.focus({ preventScroll: true })
     window.addEventListener('focus', takeKeyboard)
     return () => window.removeEventListener('focus', takeKeyboard)
+  }, [])
+
+  // Clock tick for real-time updates (must be before any early returns)
+  const [, setClockTick] = useState(0)
+  useEffect(() => {
+    const interval = setInterval(() => setClockTick((t) => t + 1), 1000)
+    return () => clearInterval(interval)
   }, [])
 
   // Keep transparent background while loading or on error
@@ -630,6 +635,10 @@ export function ScreenRenderer({
 
   const hasContent = Object.keys(contentData).length > 0
 
+  // Check if we should hide content due to disconnection (5+ missed pings)
+  const isDisconnectedAndHidden =
+    wsDebugInfo.missedPongs >= DISCONNECT_HIDE_THRESHOLD
+
   // Visibility is false when hidden, during exit animation, or disconnected with too many missed pings
   // During exit animation, content is still rendered but animating out
   // After animation completes, contentData becomes empty
@@ -640,14 +649,14 @@ export function ScreenRenderer({
     `Render state: isVisible=${isVisible}, hasContent=${hasContent}, isHidden=${presentationState?.isHidden}, isExitAnimating=${isExitAnimating}, contentType=${contentType}, updatedAt=${presentationState?.updatedAt}`,
   )
 
-  // The song's own background or the screen's one for the content shown,
-  // changing in step with the text. When disconnected and hidden, use empty
-  // state background
-  const background = backgroundTransition(
-    isDisconnectedAndHidden
-      ? { screen, contentType: 'empty', contentData, leaving: null }
-      : { screen, contentType, contentData, leaving },
-  )
+  // The song's own background or the screen's one for the content shown.
+  // When disconnected and hidden, use empty state background
+  const effectiveContentType = isDisconnectedAndHidden ? 'empty' : contentType
+  const bg = resolveScreenBackground({
+    screen,
+    contentType: effectiveContentType,
+    contentData,
+  })
 
   // Get styleRanges from useSlideHighlights hook for real-time WebSocket updates
   const styleRanges = slideHighlights ?? []
@@ -669,7 +678,7 @@ export function ScreenRenderer({
       onClick={handleClick}
     >
       {/* First, so everything after it paints above the background */}
-      <CrossfadeScreenBackground {...background} />
+      <ScreenBackground background={bg} />
 
       {/* Safe area wrapper - adds padding on mobile to avoid status bar.
           Positioned so its whole subtree stacks above the background layer. */}
@@ -700,14 +709,12 @@ export function ScreenRenderer({
         >
           <div className="flex gap-2">
             {/* For kiosk screens (by type or kiosk mode), show exit button */}
-            {watchOnly ? (
-              <WatchScreenControls />
-            ) : screen?.type === 'kiosk' || isKioskModeScreen ? (
+            {screen?.type === 'kiosk' || isKioskModeScreen ? (
               <button
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}
                 className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                title={t('displayControls.exitKiosk')}
+                title="Exit Kiosk"
               >
                 <Minimize size={20} />
               </button>
@@ -718,11 +725,7 @@ export function ScreenRenderer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                  title={
-                    isFullscreen
-                      ? t('displayControls.exitFull')
-                      : t('displayControls.enterFull')
-                  }
+                  title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 >
                   {isFullscreen ? (
                     <Minimize size={20} />
@@ -742,41 +745,34 @@ export function ScreenRenderer({
         >
           {containerSize.width > 0 && containerSize.height > 0 && (
             <>
-              {!share?.shown && (
-                // The typewriter is part of what the congregation sees: the
-                // projection always plays it.
-                <TypewriterContext value>
-                  <ScreenContentLayers
-                    leaving={leaving}
-                    screen={screen}
-                    contentType={contentType}
-                    contentData={contentData}
-                    contentKey={contentKey}
-                    morphLines={morphLines}
-                    containerWidth={containerSize.width}
-                    containerHeight={containerSize.height}
-                    isVisible={isVisible}
-                    nextSlideData={nextSlideData}
-                    styleRanges={styleRanges}
-                    videoSound={screen.type === 'primary'}
-                  />
-                </TypewriterContext>
-              )}
-              {share && (
-                // Loads over the content, hidden, and replaces it with its
-                // first frame (useShareOnScreen)
-                <ScreenShareView
-                  key={share.session}
-                  session={share.session}
-                  hidden={!share.shown}
-                  onFirstFrame={share.onFirstFrame}
-                  nativeWindow={isTauri() && isNativeDisplayWindow}
+              {contentType === 'screen_share' &&
+              presentationState?.temporaryContent?.type === 'screen_share' ? (
+                <ScreenShareReceiver
+                  broadcasterId={
+                    presentationState.temporaryContent.data.broadcasterId
+                  }
+                  audioEnabled={
+                    screen.globalSettings.screenShareAudioEnabled ?? false
+                  }
+                  send={wsSend}
                   videoElement={
                     (
                       screen.contentConfigs
                         .screen_share as ScreenShareContentConfig
                     )?.videoElement
                   }
+                />
+              ) : (
+                <ScreenContent
+                  screen={screen}
+                  contentType={contentType}
+                  contentData={contentData}
+                  contentKey={contentKey}
+                  containerWidth={containerSize.width}
+                  containerHeight={containerSize.height}
+                  isVisible={isVisible}
+                  nextSlideData={nextSlideData}
+                  styleRanges={styleRanges}
                 />
               )}
             </>

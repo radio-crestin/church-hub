@@ -1,4 +1,3 @@
-import type { ScreenLink } from '../service/screen-links'
 import type { Permission } from '../service/users'
 
 /**
@@ -13,12 +12,6 @@ export interface RequestContext {
   authType: AuthType
   userId?: number
   permissions?: Permission[]
-  /** Signed in with a screen link (T-214): the link. */
-  screenLink?: ScreenLink
-  /** An AI agent on this computer, with the Mixing agent token (CH-281) or a session's own. */
-  agent?: true
-  /** The Church Hub session whose own token the agent used (its terminal id). */
-  agentSession?: string
 }
 
 /**

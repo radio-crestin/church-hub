@@ -1,12 +1,6 @@
-export { hasNonWebCustomPage } from './hasNonWebCustomPage'
-export { isSecretSettingKey } from './isSecretSettingKey'
-export { isServerOwnedSettingKey } from './isServerOwnedSettingKey'
-export { isServerSecretKey } from './isServerSecretKey'
-export { SETTING_SECRETS, withoutSettingSecrets } from './settingSecrets'
 export {
   deleteSetting,
   getAllSettings,
-  getPublicSetting,
   getSetting,
   upsertSetting,
 } from './settings'

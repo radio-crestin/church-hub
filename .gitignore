@@ -91,13 +91,6 @@ fabric.properties
 
 # Secrets
 scripts/old-youtube-automation/secrets/
-# Release keys live in ~/.church-hub-signing, never in a checkout
-*.jks
-*.keystore
-*.p8
-*.p12
-*.mobileprovision
-keystore.properties
 app/logs/
 app/apps/server/church-hub.db
 
@@ -125,8 +118,7 @@ context.md
 .omc/
 test-results/
 
-# Review builds an older app/scripts/review-build.ts left in a checkout
-# (worktree-cleanup.ts removes them; new ones go to reviewBuildsRoot)
+# Local review builds of the desktop app (app/scripts/review-build.ts)
 .review-build/
 
 # macOS Finder metadata
@@ -134,9 +126,3 @@ test-results/
 
 # Security task notes stay local, never in the public repo
 .claude/tasks-private/
-
-# Store listing graphics, rendered by app/apps/client/scripts/store-assets.ts
-/store-assets/
-
-# Demo-video plans and builds (attached to tasks, never committed)
-.demo/

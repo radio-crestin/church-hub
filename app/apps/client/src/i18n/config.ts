@@ -1,49 +1,122 @@
-import i18n, { type BackendModule, type ResourceKey } from 'i18next'
+import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
-import { SHELL_NAMESPACES } from './shellNamespaces'
+// Import translation files
+import bibleEN from './locales/en/bible.json'
+import bibleBooksEN from './locales/en/bibleBooks.json'
+import commonEN from './locales/en/common.json'
+import galleryEN from './locales/en/gallery.json'
+import livestreamEN from './locales/en/livestream.json'
+import liveTranslationEN from './locales/en/liveTranslation.json'
+import musicEN from './locales/en/music.json'
+import notificationsEN from './locales/en/notifications.json'
+import presentationEN from './locales/en/presentation.json'
+import queueEN from './locales/en/queue.json'
+import releaseNotesEN from './locales/en/releaseNotes.json'
+import schedulesEN from './locales/en/schedules.json'
+import settingsEN from './locales/en/settings.json'
+import sidebarEN from './locales/en/sidebar.json'
+import songDiscoveryEN from './locales/en/songDiscovery.json'
+import songHistoryEN from './locales/en/songHistory.json'
+import songKeyEN from './locales/en/songKey.json'
+import songsEN from './locales/en/songs.json'
+import usersEN from './locales/en/users.json'
+import bibleRO from './locales/ro/bible.json'
+import bibleBooksRO from './locales/ro/bibleBooks.json'
+import commonRO from './locales/ro/common.json'
+import galleryRO from './locales/ro/gallery.json'
+import livestreamRO from './locales/ro/livestream.json'
+import liveTranslationRO from './locales/ro/liveTranslation.json'
+import musicRO from './locales/ro/music.json'
+import notificationsRO from './locales/ro/notifications.json'
+import presentationRO from './locales/ro/presentation.json'
+import queueRO from './locales/ro/queue.json'
+import releaseNotesRO from './locales/ro/releaseNotes.json'
+import schedulesRO from './locales/ro/schedules.json'
+import settingsRO from './locales/ro/settings.json'
+import sidebarRO from './locales/ro/sidebar.json'
+import songDiscoveryRO from './locales/ro/songDiscovery.json'
+import songHistoryRO from './locales/ro/songHistory.json'
+import songKeyRO from './locales/ro/songKey.json'
+import songsRO from './locales/ro/songs.json'
+import usersRO from './locales/ro/users.json'
 
-/**
- * The app's translations, a file per language and namespace, each loaded
- * when first needed: the app downloads its language only, never the other.
- * The other files there are not the app's namespaces (the start-up texts,
- * the landing page, Bible book names, the backend's own pages and emails:
- * admin, accounts) or unused. The web app's pages
- * (publicApp) are: the phone app opens shared songs and screens with them.
- */
-const translationFiles = import.meta.glob<ResourceKey>(
-  [
-    './locales/{en,ro}/*.json',
-    '!**/{accounts,admin,bibleBooks,landing,queue,startup}.json',
-  ],
-  { import: 'default' },
-)
-
-const translationsOnDemand: BackendModule = {
-  type: 'backend',
-  callbackApi: false,
-  init: () => {},
-  read: (language: string, namespace: string) => {
-    const load = translationFiles[`./locales/${language}/${namespace}.json`]
-    if (!load) throw new Error(`No ${language} translations for ${namespace}`)
-    return load()
+// Define resources type for type safety
+export const resources = {
+  en: {
+    bible: bibleEN,
+    bibleBooks: bibleBooksEN,
+    common: commonEN,
+    gallery: galleryEN,
+    livestream: livestreamEN,
+    music: musicEN,
+    notifications: notificationsEN,
+    presentation: presentationEN,
+    queue: queueEN,
+    releaseNotes: releaseNotesEN,
+    schedules: schedulesEN,
+    sidebar: sidebarEN,
+    settings: settingsEN,
+    songDiscovery: songDiscoveryEN,
+    songHistory: songHistoryEN,
+    songKey: songKeyEN,
+    songs: songsEN,
+    users: usersEN,
+    liveTranslation: liveTranslationEN,
   },
-}
+  ro: {
+    bible: bibleRO,
+    bibleBooks: bibleBooksRO,
+    common: commonRO,
+    gallery: galleryRO,
+    livestream: livestreamRO,
+    music: musicRO,
+    notifications: notificationsRO,
+    presentation: presentationRO,
+    queue: queueRO,
+    releaseNotes: releaseNotesRO,
+    schedules: schedulesRO,
+    sidebar: sidebarRO,
+    settings: settingsRO,
+    songDiscovery: songDiscoveryRO,
+    songHistory: songHistoryRO,
+    songKey: songKeyRO,
+    songs: songsRO,
+    users: usersRO,
+    liveTranslation: liveTranslationRO,
+  },
+} as const
 
-/** Resolves once the shell's texts are loaded: the app mounts after it. */
-export const i18nReady = i18n
-  .use(translationsOnDemand)
+// Initialize i18next
+i18n
   .use(LanguageDetector) // Detect user language
   .use(initReactI18next) // Pass i18n instance to react-i18next
   .init({
-    supportedLngs: ['en', 'ro'],
-    load: 'languageOnly',
-    // Romanian has every key English has (e2e/i18n-keys-exist.api.spec.ts),
-    // so it never downloads English beside it.
-    fallbackLng: { ro: [], default: ['en'] },
-    defaultNS: 'common',
-    ns: SHELL_NAMESPACES,
+    resources,
+    fallbackLng: 'en', // Fallback language
+    defaultNS: 'common', // Default namespace
+    ns: [
+      'bible',
+      'bibleBooks',
+      'common',
+      'gallery',
+      'livestream',
+      'music',
+      'notifications',
+      'presentation',
+      'queue',
+      'releaseNotes',
+      'schedules',
+      'sidebar',
+      'settings',
+      'songDiscovery',
+      'songHistory',
+      'songKey',
+      'songs',
+      'users',
+      'liveTranslation',
+    ], // Available namespaces
 
     // Language detection options
     detection: {
@@ -57,7 +130,7 @@ export const i18nReady = i18n
     },
 
     react: {
-      useSuspense: true, // A page waits for the namespaces it uses
+      useSuspense: true, // Enable Suspense for async loading
     },
   })
 

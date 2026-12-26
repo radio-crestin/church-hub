@@ -1,6 +1,4 @@
-import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
-import { SYNCED_SETTING_KEYS } from '../../service/sync/syncedTables'
 import defaultSettings from '../fixtures/default-settings.json'
 
 const DEBUG = process.env.DEBUG === 'true'
@@ -16,17 +14,9 @@ interface AppSettingFixture {
   value: string
 }
 
-const settingItem = (key: string) => `setting:${key}`
-
-/** The church's settings (synced), as opposed to this device's own. */
-const isChurchSetting = (key: string) =>
-  (SYNCED_SETTING_KEYS as readonly string[]).includes(key)
-
 /**
- * Seeds default app settings from fixture file, keeping the ones a user
- * changed. A church setting (synced) is seeded once per database
- * (seedOnce), so one the church removed stays removed; a device's own
- * setting comes back as its default.
+ * Seeds default app settings from fixture file.
+ * Uses INSERT OR IGNORE to preserve user-modified settings.
  *
  * Settings include:
  * - sidebar_configuration: Sidebar menu layout
@@ -54,7 +44,7 @@ export function seedAppSettings(db: Database): void {
   try {
     let seededCount = 0
 
-    const seedSetting = (setting: AppSettingFixture) => {
+    for (const setting of settings) {
       // Check if setting already exists (preserve user modifications)
       const existing = db
         .query('SELECT id FROM app_settings WHERE key = ?')
@@ -62,7 +52,7 @@ export function seedAppSettings(db: Database): void {
 
       if (existing) {
         log('debug', `Setting already exists: ${setting.key}, skipping`)
-        return
+        continue
       }
 
       db.run(
@@ -74,14 +64,6 @@ export function seedAppSettings(db: Database): void {
 
       log('debug', `Seeded setting: ${setting.key}`)
       seededCount++
-    }
-
-    for (const setting of settings) {
-      if (isChurchSetting(setting.key)) {
-        seedOnce(db, settingItem(setting.key), () => seedSetting(setting))
-      } else {
-        seedSetting(setting)
-      }
     }
 
     log('info', `Seeded ${seededCount} app setting(s) from fixtures`)

@@ -13,7 +13,9 @@ import {
  * still looked. Each test makes its own screens and removes them.
  */
 
+const SCREEN_TYPES = ['primary', 'stage', 'livestream', 'kiosk'] as const
 const TIME_TEXT = /^\d{1,2}:\d{2}(:\d{2})?$/
+const LYRIC = 'E2E clock lyric on every screen'
 const VERSE = 'E2E clock verse on every screen'
 
 type ContentConfigs = Record<string, Record<string, unknown>>
@@ -48,6 +50,21 @@ async function saveContentConfig(
   expect(response.ok()).toBeTruthy()
 }
 
+/** The operators' choice: the clock on everything this screen shows. */
+async function enableClockEverywhere(
+  request: APIRequestContext,
+  screenId: number,
+) {
+  const configs = await readContentConfigs(request, screenId)
+  for (const [contentType, config] of Object.entries(configs)) {
+    if (contentType === 'screen_share') continue
+    await saveContentConfig(request, screenId, contentType, {
+      ...config,
+      clockEnabled: true,
+    })
+  }
+}
+
 function presentVerse(request: APIRequestContext) {
   return request.post('/api/presentation/temporary-bible', {
     data: {
@@ -71,12 +88,97 @@ function visibleClock(page: Page) {
 
 test.describe('Clock on every screen', () => {
   const screenIds: number[] = []
+  const songIds: number[] = []
 
   test.afterEach(async ({ request }) => {
     await request.post('/api/presentation/clear-temporary').catch(() => {})
     for (const id of screenIds.splice(0)) {
       await request.delete(`/api/screens/${id}`).catch(() => {})
     }
+    for (const id of songIds.splice(0)) {
+      await request.delete(`/api/songs/${id}`).catch(() => {})
+    }
+  })
+
+  test('every screen type shows its clock when idle, with a song, a verse and a scene item', async ({
+    context,
+    request,
+  }) => {
+    test.setTimeout(90000)
+    const created = await request.post('/api/songs', {
+      data: {
+        title: `E2E Clock Song ${Date.now()}`,
+        slides: [{ content: LYRIC, sortOrder: 0 }],
+      },
+    })
+    expect(created.status()).toBe(201)
+    songIds.push(((await created.json()).data as { id: number }).id)
+
+    const pages: Record<string, Page> = {}
+    for (const type of SCREEN_TYPES) {
+      const { id } = await createScreen(request, type)
+      screenIds.push(id)
+      await enableClockEverywhere(request, id)
+      pages[type] = await context.newPage()
+      await pages[type].goto(`/screen/${id}`)
+    }
+
+    const expectClockEverywhere = async (state: string) => {
+      for (const type of SCREEN_TYPES) {
+        await expect(
+          visibleClock(pages[type]),
+          `${type} screen shows the clock ${state}`,
+        ).toHaveCount(1, { timeout: 10000 })
+      }
+    }
+
+    await request.post('/api/presentation/clear-temporary')
+    await expectClockEverywhere('when idle')
+
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId: songIds[0] },
+    })
+    await expect(
+      pages.primary.getByText(LYRIC).filter({ visible: true }),
+    ).toHaveCount(1, { timeout: 10000 })
+    await expectClockEverywhere('with a song')
+
+    expect((await presentVerse(request)).ok()).toBeTruthy()
+    await expect(
+      pages.primary.getByText(VERSE).filter({ visible: true }),
+    ).toHaveCount(1, { timeout: 10000 })
+    await expectClockEverywhere('with a Bible verse')
+
+    const scene = await request.post('/api/presentation/temporary-scene', {
+      data: { obsSceneName: 'Solo' },
+    })
+    expect(scene.ok()).toBeTruthy()
+    await expect(
+      pages.primary.getByText(VERSE).filter({ visible: true }),
+    ).toHaveCount(0, { timeout: 10000 })
+    await expectClockEverywhere('during a scene item')
+  })
+
+  test('a new projector shows the clock between items, not over them', async ({
+    page,
+    request,
+  }) => {
+    const { id } = await createScreen(request, 'primary')
+    screenIds.push(id)
+    const configs = await readContentConfigs(request, id)
+    expect(configs.empty.clockEnabled).toBe(true)
+    expect(configs.song.clockEnabled).toBe(false)
+
+    await request.post('/api/presentation/clear-temporary')
+    await page.goto(`/screen/${id}`)
+    await expect(visibleClock(page)).toHaveCount(1, { timeout: 10000 })
+
+    expect((await presentVerse(request)).ok()).toBeTruthy()
+    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
+      1,
+      { timeout: 10000 },
+    )
+    await expect(visibleClock(page)).toHaveCount(0)
   })
 
   test("an older design's clock switch still decides, and the editor reads it", async ({

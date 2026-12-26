@@ -1,4 +1,3 @@
-import type { ChurchProfile } from '~/features/church-profile/service/churchProfile'
 import { fetcher } from '~/utils/fetcher'
 
 export type SyncEntityType =
@@ -6,56 +5,12 @@ export type SyncEntityType =
   | 'song_category'
   | 'song_group'
   | 'schedule'
-  | 'song_tag'
-  | 'song_bookmark'
-  | 'song_bookmark_note'
-  | 'bible_bookmark'
-  | 'bible_bookmark_note'
-  | 'music_playlist'
-  | 'setting'
-  | 'role'
-  | 'user'
-  | 'chord_version'
-  | 'user_chord_choice'
 
-/** `rejected`: a change made here the sync service refused, put back. */
-export type SyncChangeKind =
-  | 'added'
-  | 'updated'
-  | 'removed'
-  | 'conflict'
-  | 'rejected'
-
-/** Another PC holds this church's token (a backup restored there). */
-export interface CloudServerConflict {
-  otherPcName: string | null
-  /** Unix SECONDS the other PC last called the sync service. */
-  otherPcLastSeenAt: number | null
-}
-
-/** This server's church on the cloud sync service. */
-export interface CloudSyncInfo {
-  churchId: string
-  serviceUrl: string
-  seq: number
-  /** The Google account owning the church; null for a guest church. */
-  ownerEmail: string | null
-  serverConflict: CloudServerConflict | null
-  /** Its name, city, country and public page; null until the owner names it. */
-  profile: ChurchProfile | null
-}
+export type SyncChangeKind = 'added' | 'updated' | 'removed' | 'conflict'
 
 export interface SyncStatus {
   enabled: boolean
-  /** The cloud sync service, or Google Drive as the backup option. */
-  transport: 'drive' | 'cloud'
-  cloud: CloudSyncInfo | null
-  /**
-   * The owner signed in on this PC (for an hour). `yours`: this user signed
-   * in for it; another user's session acts for them alone.
-   */
-  ownerSession: { email: string; expiresAt: number; yours: boolean } | null
-  /** The transport can sync: a church on the sync service, or a Google account. */
+  /** A Google account (the backup connection) is available for sync. */
   connected: boolean
   accountEmail: string | null
   pollIntervalMinutes: number
@@ -66,18 +21,7 @@ export interface SyncStatus {
   pendingCount: number
   /** Remote changes applied locally and not yet reviewed. */
   unseenUpdatesCount: number
-  /** The web app churches' pages are on (`<webAppUrl>/<slug>`), and its sign-in. */
-  webAppUrl: string
 }
-
-/** The owner's session on this PC when this user signed in for it, else null. */
-export const yourOwnerSession = (status: Pick<SyncStatus, 'ownerSession'>) =>
-  status.ownerSession?.yours ? status.ownerSession : null
-
-/** The owner signed in on this PC, but as another user: they alone may act. */
-export const ownerSessionElsewhere = (
-  status: Pick<SyncStatus, 'ownerSession'>,
-) => Boolean(status.ownerSession && !status.ownerSession.yours)
 
 export interface SyncConfig {
   syncEnabled: boolean
@@ -88,7 +32,7 @@ export interface SyncConfig {
 
 export interface SyncNowResult {
   success: boolean
-  skipped?: 'disabled' | 'not_connected' | 'no_changes' | 'stopped'
+  skipped?: 'disabled' | 'not_connected' | 'no_changes'
   /** Number of remote changes applied locally. */
   applied?: number
   /** Whether local changes were pushed to Drive. */
@@ -108,8 +52,6 @@ export interface SyncUpdate {
   seen: boolean
   /** Human-readable device name (hostname) the change was made on. */
   sourceDevice: string | null
-  /** For `rejected`: the permission its author lacked. */
-  detail: string | null
 }
 
 export interface SyncPendingEntry {
@@ -180,29 +122,16 @@ export async function getSyncUpdates(unseenOnly = true): Promise<SyncUpdate[]> {
   return res.data.updates
 }
 
-/** Local changes queued for upload: the counts and the newest few. */
-export interface SyncPendingSummary {
-  total: number
-  /** Queued changes per kind; kinds with none are left out. */
-  counts: Partial<Record<SyncEntityType, number>>
-  /** The newest `limit` changes, newest first. */
-  pending: SyncPendingEntry[]
-}
-
-/**
- * How many local changes wait to upload, per kind, and the newest `limit` of
- * them (the server lists at most 100). Deletions are not counted.
- */
-export async function getSyncPending(
-  limit: number,
-): Promise<SyncPendingSummary> {
-  const res = await fetcher<ApiResponse<SyncPendingSummary>>(
-    `/api/sync/pending?limit=${limit}`,
-  )
+/** Local changes queued for upload to Drive (deletions are not listed). */
+export async function getSyncPending(): Promise<SyncPendingEntry[]> {
+  const res =
+    await fetcher<ApiResponse<{ pending: SyncPendingEntry[] }>>(
+      '/api/sync/pending',
+    )
   if (!res.data) {
     throw new Error(res.error || 'Failed to load pending sync changes')
   }
-  return res.data
+  return res.data.pending
 }
 
 /** Marks the given update entries seen; with no ids, marks all of them. */

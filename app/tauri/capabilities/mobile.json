@@ -2,7 +2,6 @@
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
   "description": "Capability for mobile devices (iOS/Android)",
-  "platforms": ["iOS", "android"],
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -15,16 +14,12 @@
     "fs:allow-read",
     "dialog:default",
     "dialog:allow-open",
-    "dialog:allow-save",
-    "fs:allow-write-file",
     {
       "identifier": "http:default",
       "allow": [{ "url": "https://*:*" }, { "url": "http://*:*" }]
     },
     "websocket:default",
     "keep-screen-on:default",
-    "screen-brightness:default",
-    "barcode-scanner:default",
-    "deep-link:default"
+    "screen-brightness:default"
   ]
 }

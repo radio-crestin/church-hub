@@ -1,6 +1,7 @@
 import { fetcher } from '../../../utils/fetcher'
 import type { ContentType } from '../constants/content-types'
 import type {
+  MixerChannelActions,
   OBSConfig,
   OBSScene,
   OBSStatus,
@@ -46,6 +47,7 @@ export async function updateOBSScene(
     isVisible?: boolean
     shortcuts?: string[]
     contentTypes?: ContentType[]
+    mixerChannelActions?: MixerChannelActions
   },
 ): Promise<OBSScene> {
   const response = await fetcher<{ data: OBSScene }>(

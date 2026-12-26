@@ -1,8 +1,8 @@
 import { getVersion } from '@tauri-apps/api/app'
+import { save } from '@tauri-apps/plugin-dialog'
 import { useCallback, useState } from 'react'
 
 import { fetcher } from '~/utils/fetcher'
-import { pickPath } from '~/utils/pickPath'
 
 interface ExportResult {
   success: boolean
@@ -35,11 +35,9 @@ export function useDatabaseExport() {
     const defaultFilename = `church-hub-backup-v${version}-${date}_${time}.db`
 
     // Show save dialog first so user can choose location
-    const savePath = await pickPath({
-      kind: 'save',
-      suggestedName: defaultFilename,
-      filterName: 'SQLite Database',
-      extensions: ['db'],
+    const savePath = await save({
+      defaultPath: defaultFilename,
+      filters: [{ name: 'SQLite Database', extensions: ['db'] }],
     })
 
     if (!savePath) {

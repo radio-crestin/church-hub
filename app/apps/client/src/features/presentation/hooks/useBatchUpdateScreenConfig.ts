@@ -2,15 +2,16 @@ import { useMutation } from '@tanstack/react-query'
 
 import { batchUpdateScreenConfig } from '../service/screens'
 import type {
+  ContentType,
+  ContentTypeConfig,
   NextSlideSectionConfig,
   ScreenGlobalSettings,
-  ScreenWithConfigs,
 } from '../types'
 
 interface BatchUpdateInput {
   screenId: number
   globalSettings: ScreenGlobalSettings
-  contentConfigs: ScreenWithConfigs['contentConfigs']
+  contentConfigs: Record<ContentType, ContentTypeConfig>
   nextSlideConfig?: NextSlideSectionConfig
   width?: number
   height?: number

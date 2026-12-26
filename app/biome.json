@@ -16,7 +16,6 @@
       "!src-tauri/src",
       "!**/src/routeTree.gen.ts",
       "!**/db/fixtures/*.json",
-      "!**/hostfx/catalog/effects.json",
       "!**/playwright-report/**",
       "!**/.omc",
       "!**/test-results",

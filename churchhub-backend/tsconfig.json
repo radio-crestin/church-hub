@@ -14,12 +14,8 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "paths": {
-      "@church-hub/song-formats/*": ["../app/packages/song-formats/src/*"],
-      "@church-hub/locales/*": ["../app/apps/client/src/i18n/locales/*"]
-    }
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "src/node"]
+  "exclude": ["node_modules"]
 }

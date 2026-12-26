@@ -7,8 +7,7 @@ import {
 
 /**
  * Below the `lg` breakpoint a Workspace does not form columns: its panels stack
- * in one column (or, on the song page, sit in tabs under the pinned preview)
- * and the page scrolls. Every panel must take the height its
+ * in one column and the page scrolls. Every panel must take the height its
  * content needs there. Panels are written to fill a desktop column slot
  * (`h-full`, `flex-1 min-h-0`), and a stack sized by the page used to squeeze
  * them into it: the control panel lost its Prev/Next buttons, the slides list
@@ -19,8 +18,10 @@ import {
  * Nothing here presents: the Prev/Next buttons are only hit-tested.
  */
 
-// A tablet: a phone shows the song's slides alone (mobile-song-page.spec.ts).
-const VIEWPORTS = [{ width: 768, height: 1024 }]
+const VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+]
 
 interface Fixture {
   songId?: number
@@ -140,6 +141,16 @@ interface Box {
   height: number
 }
 
+/** Whether two boxes share any area. Edges meeting to within a pixel do not. */
+function overlaps(a: Box, b: Box): boolean {
+  return (
+    a.x < b.x + b.width - 1 &&
+    b.x < a.x + a.width - 1 &&
+    a.y < b.y + b.height - 1 &&
+    b.y < a.y + a.height - 1
+  )
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`Stacked workspace at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport })
@@ -159,17 +170,13 @@ for (const viewport of VIEWPORTS) {
           }
         })
         await page.goto(`/songs/${fixture.songId}`)
-        await expect(page.getByTestId('song-phone-next')).toBeAttached({
+        await expect(page.getByTestId('song-control-next')).toBeAttached({
           timeout: 15000,
         })
 
-        // The preview is pinned above the tabs; previous and next sit at
-        // the bottom of the screen; the side panels are tabs.
-        await expectReachable(page, 'song-phone-prev')
-        await expectReachable(page, 'song-phone-next')
-        await expectUnclippedStack(page, ['control', 'slides'])
-        await page.getByTestId('workspace-tab-versions').click()
-        await expectUnclippedStack(page, ['control', 'versions'])
+        await expectReachable(page, 'song-control-prev')
+        await expectReachable(page, 'song-control-next')
+        await expectUnclippedStack(page, ['control', 'slides', 'versions'])
 
         await page.evaluate(() =>
           window.localStorage.setItem('song-editor-layout', 'powerpoint'),
@@ -178,16 +185,93 @@ for (const viewport of VIEWPORTS) {
         await expect(page.getByTestId('workspace-panel-stage')).toBeAttached({
           timeout: 15000,
         })
-        await expectUnclippedStack(page, ['stage'])
+        await expectUnclippedStack(page, ['stage', 'versions'])
+      } finally {
+        await removeFixture(request, fixture)
+      }
+    })
+
+    test('the PowerPoint stage draws its canvas clear of the controls and slides', async ({
+      page,
+      request,
+    }) => {
+      const fixture: Fixture = {}
+      try {
+        await createFixture(request, fixture)
+
+        await page.addInitScript(() =>
+          window.localStorage.setItem('song-editor-layout', 'powerpoint'),
+        )
+        await page.goto(`/songs/${fixture.songId}`)
+        const thumbnails = page.getByTestId('stage-thumbnail')
+        await expect(thumbnails).toHaveCount(8, { timeout: 15000 })
+
         // The stage draws the slide at 16:9, as wide as the panel allows.
         const canvas = page.getByTestId('slide-canvas-box')
         await expect
-          .poll(async () => (await canvas.boundingBox())?.height ?? 0)
+          .poll(async () => (await canvas.boundingBox())?.height ?? 0, {
+            timeout: 10000,
+          })
           .toBeGreaterThan(0)
         const canvasBox = (await canvas.boundingBox()) as Box
+        const stageBox = (await page
+          .getByTestId('workspace-panel-stage')
+          .boundingBox()) as Box
         expect(canvasBox.width / canvasBox.height).toBeCloseTo(16 / 9, 2)
-        await page.getByTestId('workspace-tab-versions').click()
-        await expectUnclippedStack(page, ['versions'])
+        expect(canvasBox.width).toBeGreaterThan(stageBox.width * 0.9)
+
+        const parts = {
+          canvas,
+          counter: page.getByTestId('slide-counter'),
+          prev: page.getByTestId('stage-prev'),
+          next: page.getByTestId('stage-next'),
+          notes: page.getByTestId('slide-notes-panel'),
+          firstSlide: thumbnails.first(),
+        }
+        const boxes = await Promise.all(
+          Object.entries(parts).map(async ([name, locator]) => ({
+            name,
+            box: (await locator.boundingBox()) as Box,
+          })),
+        )
+        const overlapping = boxes.flatMap((a, index) =>
+          boxes
+            .slice(index + 1)
+            .filter((b) => overlaps(a.box, b.box))
+            .map((b) => `${a.name} over ${b.name}`),
+        )
+        expect(overlapping).toEqual([])
+
+        // Selecting a slide (which never projects) puts it on the canvas.
+        await thumbnails.nth(2).click()
+        await expect(canvas).toContainText('Verse 3')
+      } finally {
+        await removeFixture(request, fixture)
+      }
+    })
+
+    test('the Bible page stacks its panels at their full height', async ({
+      page,
+    }) => {
+      await page.goto('/bible')
+      await expectUnclippedStack(page, ['control', 'navigation'])
+    })
+
+    test('the program page stacks its panels at their full height', async ({
+      page,
+      request,
+    }) => {
+      const fixture: Fixture = {}
+      try {
+        await createFixture(request, fixture)
+        await page.goto(`/schedules/${fixture.scheduleId}`)
+        await expect(page.getByTestId('schedule-preview-next')).toBeAttached({
+          timeout: 15000,
+        })
+
+        await expectReachable(page, 'schedule-preview-prev')
+        await expectReachable(page, 'schedule-preview-next')
+        await expectUnclippedStack(page, ['preview', 'items'])
       } finally {
         await removeFixture(request, fixture)
       }

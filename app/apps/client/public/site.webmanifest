@@ -1,9 +1,6 @@
 {
   "name": "Church Hub",
   "short_name": "Church Hub",
-  "id": "/",
-  "start_url": "/present",
-  "scope": "/",
   "icons": [
     {
       "src": "/logo192.png",
@@ -16,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#0070dd",
-  "background_color": "#111111",
+  "theme_color": "#6366f1",
+  "background_color": "#030712",
   "display": "standalone"
 }

@@ -1,9 +1,7 @@
 import type { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import type { Window } from '@tauri-apps/api/window'
 
-import { getServerPort, isMobile } from '~/config'
-import { demoScreenUrl, isDemoPage } from '~/features/demo'
-import { appPath } from '~/utils/appBasepath'
+import { getServerPort } from '~/config'
 import { isAppFrontmost } from '~/utils/isAppFrontmost'
 import { createLogger } from '~/utils/logger'
 import {
@@ -116,11 +114,6 @@ export function isTauri(): boolean {
   return isTauriCached
 }
 
-/** Projection windows are the desktop app's: the phone app has one window. */
-export function opensDisplayWindows(): boolean {
-  return isTauri() && !isMobile()
-}
-
 /**
  * Gets the frontend base URL for display windows
  * In Tauri mode, window.location.origin returns tauri://localhost
@@ -133,7 +126,7 @@ export function getFrontendUrl(): string {
     return `http://127.0.0.1:${getServerPort()}`
   }
   // In browser mode, use the current origin
-  return window.location.origin + appPath('')
+  return window.location.origin
 }
 
 /**
@@ -350,10 +343,7 @@ export async function openDisplayWindow(
   console.log(
     `[openDisplayWindow] Opening display ${screen.id} in ${openMode} mode, isTauri: ${isTauri()}, fullscreen: ${screen.isFullscreen}, monitor: ${screen.monitorName ?? 'auto'}, alwaysOnTop: ${screen.alwaysOnTop}, focus: ${focus}`,
   )
-  // The landing page's demo shows on its own screen page, on its own server.
-  const displayUrl = isDemoPage()
-    ? demoScreenUrl(screen.id)
-    : `${getFrontendUrl()}/screen/${screen.id}`
+  const displayUrl = `${getFrontendUrl()}/screen/${screen.id}`
   // biome-ignore lint/suspicious/noConsole: Critical debugging for Tauri window creation
   console.log(`[openDisplayWindow] URL: ${displayUrl}`)
 

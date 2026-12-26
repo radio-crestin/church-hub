@@ -36,25 +36,25 @@ export function SongHistoryEntryItem({
       >
         <Chevron
           size={16}
-          className="mt-1 shrink-0 text-fg-hint"
+          className="mt-1 shrink-0 text-gray-400"
           aria-hidden="true"
         />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span
-              className="font-medium text-fg"
+              className="font-medium text-gray-900 dark:text-white"
               data-testid="song-history-author"
             >
               {entry.editedByName}
             </span>
-            <span className="text-xs text-fg-label">
+            <span className="text-xs text-indigo-600 dark:text-indigo-300">
               {t(`kind.${entry.kind}`)}
             </span>
           </span>
-          <span className="block text-xs text-fg-hint">
+          <span className="block text-xs text-gray-500 dark:text-gray-400">
             {formatHistoryDate(entry.createdAt, i18n.language)}
           </span>
-          <span className="block text-sm text-fg-label">
+          <span className="block text-sm text-gray-600 dark:text-gray-300">
             <SongHistoryChangeSummary entry={entry} />
           </span>
         </span>

@@ -20,20 +20,21 @@ export {
   getIconComponent,
   SIDEBAR_CONFIG_QUERY_KEY,
   usePageShortcuts,
-  usePageUnreadCounts,
   useResolvedSidebarItems,
   useSidebarConfig,
-  useSidebarItemChanges,
   useSidebarItemShortcuts,
 } from './hooks'
 // Service
 export {
+  destroyAllCustomPageWebviews,
+  forceCloseAllCustomPageWebviews,
   generateCustomPageId,
   getCustomPagePermission,
   getSidebarConfiguration,
   hideAllCustomPageWebviews,
   hideCurrentWebview,
   saveSidebarConfiguration,
+  updateCurrentWebviewBounds,
 } from './service'
 export type {
   BuiltInItemDefinition,
@@ -44,7 +45,6 @@ export type {
   PageShortcutAction,
   ResolvedMenuItem,
   SidebarConfiguration,
-  SidebarGroupId,
   SidebarMenuItem,
 } from './types'
 // Types

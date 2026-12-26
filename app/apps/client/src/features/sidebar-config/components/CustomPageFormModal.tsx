@@ -9,13 +9,24 @@ import type {
   IconSourceType,
 } from '../types'
 import { fetchFavicon } from '../utils/fetchFavicon'
-import { isWebPageUrl } from '../utils/webPageUrl'
 
 interface CustomPageFormModalProps {
   isOpen: boolean
   editingPage?: CustomPageMenuItem | null
   onSubmit: (input: CustomPageInput) => void
   onClose: () => void
+}
+
+/**
+ * Validates a URL string
+ */
+function isValidUrl(url: string): boolean {
+  try {
+    new URL(url)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -74,7 +85,7 @@ export function CustomPageFormModal({
 
   // Fetch favicon function
   const handleFetchFavicon = useCallback(async (urlToFetch: string) => {
-    if (!urlToFetch.trim() || !isWebPageUrl(urlToFetch)) return
+    if (!urlToFetch.trim() || !isValidUrl(urlToFetch)) return
 
     setIsFetchingFavicon(true)
     try {
@@ -92,7 +103,7 @@ export function CustomPageFormModal({
 
   // Auto-fetch favicon when URL changes (with debounce)
   useEffect(() => {
-    if (!isOpen || !url.trim() || !isWebPageUrl(url)) return
+    if (!isOpen || !url.trim() || !isValidUrl(url)) return
     if (lastFetchedUrlRef.current === url.trim()) return
 
     const timer = setTimeout(() => {
@@ -138,7 +149,7 @@ export function CustomPageFormModal({
 
     if (!url.trim()) {
       newErrors.url = t('sections.sidebar.validation.urlRequired')
-    } else if (!isWebPageUrl(url)) {
+    } else if (!isValidUrl(url)) {
       newErrors.url = t('sections.sidebar.validation.urlInvalid')
     }
 
@@ -168,13 +179,13 @@ export function CustomPageFormModal({
   return (
     <dialog
       ref={dialogRef}
-      className="fixed inset-0 m-auto p-0 rounded-xl border border-line shadow-popover backdrop:bg-black/50 bg-panel max-w-lg w-full"
+      className="fixed inset-0 m-auto p-0 rounded-lg shadow-xl backdrop:bg-black/50 bg-white dark:bg-gray-800 max-w-lg w-full"
       onClose={onClose}
       onMouseDown={handleBackdropMouseDown}
       onClick={handleBackdropClick}
     >
       <form onSubmit={handleSubmit} className="p-6">
-        <h2 className="text-base font-semibold text-fg mb-4">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
           {isEditing
             ? t('sections.sidebar.modals.edit.title')
             : t('sections.sidebar.modals.create.title')}
@@ -185,7 +196,7 @@ export function CustomPageFormModal({
           <div className="space-y-1">
             <label
               htmlFor="custom-page-title"
-              className="text-sm font-medium text-fg"
+              className="text-sm font-medium text-gray-900 dark:text-white"
             >
               {t('sections.sidebar.fields.title')}
             </label>
@@ -197,15 +208,15 @@ export function CustomPageFormModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('sections.sidebar.fields.titlePlaceholder')}
               className={`
-                block w-full h-9 touch:h-11 px-3 bg-field
-                border text-fg text-sm rounded-[10px]
-                focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
-                placeholder:text-fg-hint
-                ${errors.title ? 'border-danger' : 'border-transparent'}
+                block w-full px-3 py-2.5 bg-white dark:bg-gray-700
+                border text-gray-900 dark:text-white text-sm rounded-lg
+                focus:ring-indigo-500 focus:border-indigo-500
+                placeholder:text-gray-500 dark:placeholder:text-gray-400
+                ${errors.title ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}
               `}
             />
             {errors.title && (
-              <p className="text-sm text-danger">{errors.title}</p>
+              <p className="text-sm text-red-500">{errors.title}</p>
             )}
           </div>
 
@@ -213,7 +224,7 @@ export function CustomPageFormModal({
           <div className="space-y-1">
             <label
               htmlFor="custom-page-url"
-              className="text-sm font-medium text-fg"
+              className="text-sm font-medium text-gray-900 dark:text-white"
             >
               {t('sections.sidebar.fields.url')}
             </label>
@@ -224,15 +235,15 @@ export function CustomPageFormModal({
               onChange={(e) => setUrl(e.target.value)}
               placeholder={t('sections.sidebar.fields.urlPlaceholder')}
               className={`
-                block w-full h-9 touch:h-11 px-3 bg-field
-                border text-fg text-sm rounded-[10px]
-                focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
-                placeholder:text-fg-hint
-                ${errors.url ? 'border-danger' : 'border-transparent'}
+                block w-full px-3 py-2.5 bg-white dark:bg-gray-700
+                border text-gray-900 dark:text-white text-sm rounded-lg
+                focus:ring-indigo-500 focus:border-indigo-500
+                placeholder:text-gray-500 dark:placeholder:text-gray-400
+                ${errors.url ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}
               `}
             />
-            {errors.url && <p className="text-sm text-danger">{errors.url}</p>}
-            <p className="text-xs text-fg-hint">
+            {errors.url && <p className="text-sm text-red-500">{errors.url}</p>}
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {t('sections.sidebar.fields.urlHint')}
             </p>
           </div>
@@ -240,10 +251,10 @@ export function CustomPageFormModal({
           {/* Icon Source Selection */}
           <div className="space-y-3">
             <div>
-              <h4 className="text-sm font-medium text-fg">
+              <h4 className="text-sm font-medium text-gray-900 dark:text-white">
                 {t('sections.sidebar.fields.icon')}
               </h4>
-              <p className="text-xs text-fg-hint mt-0.5">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 {t('sections.sidebar.fields.iconSourceDescription')}
               </p>
             </div>
@@ -255,11 +266,11 @@ export function CustomPageFormModal({
                 onClick={() => setIconSource('favicon')}
                 className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-lg border transition-colors ${
                   iconSource === 'favicon'
-                    ? 'bg-selected border-transparent text-fg'
-                    : 'bg-field border-transparent text-fg-body hover:bg-hover'
+                    ? 'bg-indigo-50 dark:bg-indigo-950 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                    : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
                 }`}
               >
-                <Globe size={16} strokeWidth={1.5} />
+                <Globe size={16} />
                 {t('sections.sidebar.fields.useFavicon')}
               </button>
               <button
@@ -267,8 +278,8 @@ export function CustomPageFormModal({
                 onClick={() => setIconSource('icon')}
                 className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm rounded-lg border transition-colors ${
                   iconSource === 'icon'
-                    ? 'bg-selected border-transparent text-fg'
-                    : 'bg-field border-transparent text-fg-body hover:bg-hover'
+                    ? 'bg-indigo-50 dark:bg-indigo-950 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                    : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
                 }`}
               >
                 {t('sections.sidebar.fields.useCustomIcon')}
@@ -281,7 +292,7 @@ export function CustomPageFormModal({
                 <div className="flex items-center gap-3">
                   {/* Favicon Preview */}
                   <div
-                    className="w-12 h-12 rounded-lg border border-line flex items-center justify-center overflow-hidden"
+                    className="w-12 h-12 rounded-lg border border-gray-300 dark:border-gray-600 flex items-center justify-center overflow-hidden"
                     style={{
                       backgroundColor:
                         customIconUrl && faviconColor
@@ -291,22 +302,17 @@ export function CustomPageFormModal({
                   >
                     {isFetchingFavicon ? (
                       <Loader2
-                        strokeWidth={1.5}
-                        size={16}
-                        className="text-fg-hint animate-spin"
+                        size={20}
+                        className="text-gray-400 animate-spin"
                       />
                     ) : customIconUrl ? (
                       <img
                         src={customIconUrl}
-                        alt={t('sections.sidebar.fields.useFavicon')}
+                        alt="Favicon"
                         className="w-7 h-7 object-contain"
                       />
                     ) : (
-                      <Globe
-                        strokeWidth={1.5}
-                        size={16}
-                        className="text-fg-hint"
-                      />
+                      <Globe size={20} className="text-gray-400" />
                     )}
                   </div>
 
@@ -317,18 +323,14 @@ export function CustomPageFormModal({
                     disabled={
                       isFetchingFavicon ||
                       !url.trim() ||
-                      !isWebPageUrl(url.trim())
+                      !isValidUrl(url.trim())
                     }
-                    className="flex items-center gap-2 px-3 py-2 text-sm bg-field hover:bg-hover disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors text-fg-body"
+                    className="flex items-center gap-2 px-3 py-2 text-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors text-gray-700 dark:text-gray-300"
                   >
                     {isFetchingFavicon ? (
-                      <Loader2
-                        strokeWidth={1.5}
-                        size={16}
-                        className="animate-spin"
-                      />
+                      <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <RefreshCw strokeWidth={1.5} size={16} />
+                      <RefreshCw size={16} />
                     )}
                     {customIconUrl
                       ? t('sections.sidebar.fields.refetchFavicon')
@@ -337,7 +339,7 @@ export function CustomPageFormModal({
                 </div>
 
                 {!customIconUrl && !isFetchingFavicon && (
-                  <p className="text-xs text-fg-hint">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {t('sections.sidebar.fields.faviconHint')}
                   </p>
                 )}
@@ -357,16 +359,16 @@ export function CustomPageFormModal({
               type="checkbox"
               checked={useIframeEmbedding}
               onChange={(e) => setUseIframeEmbedding(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-line accent-primary text-primary focus:ring-focus"
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
             />
             <div className="flex flex-col">
               <label
                 htmlFor="use-iframe-embedding"
-                className="text-sm font-medium text-fg cursor-pointer"
+                className="text-sm font-medium text-gray-900 dark:text-white cursor-pointer"
               >
                 {t('sections.sidebar.fields.useIframeEmbedding')}
               </label>
-              <p className="text-xs text-fg-hint">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {t('sections.sidebar.fields.useIframeEmbeddingHint')}
               </p>
             </div>
@@ -378,13 +380,13 @@ export function CustomPageFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             {t('common:buttons.cancel', { defaultValue: 'Cancel' })}
           </button>
           <button
             type="submit"
-            className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors"
           >
             {isEditing
               ? t('sections.sidebar.modals.edit.submit')

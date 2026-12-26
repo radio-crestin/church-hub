@@ -1,13 +1,13 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Select, type SelectOption } from '~/ui/select'
+import { Combobox, type ComboboxOption } from '~/ui/combobox'
 import { useToast } from '~/ui/toast'
 import { Tooltip } from '~/ui/tooltip/Tooltip'
 import { useUpsertSchedule } from '../hooks'
 
 interface SchedulePanelPickerProps {
-  options: SelectOption<number>[]
+  options: ComboboxOption[]
   value: number | null
   onChange: (scheduleId: number | null) => void
   /** Opens the "new program" dialog; absent without permission to create. */
@@ -28,25 +28,28 @@ export function SchedulePanelPicker({
   const { showToast } = useToast()
   const upsertSchedule = useUpsertSchedule()
 
-  async function createNamed(title: string) {
+  async function createNamed(title: string): Promise<ComboboxOption | null> {
     const result = await upsertSchedule.mutateAsync({ title })
     if (!result.success || !result.data) {
       showToast(t('messages.error'), 'error')
       return null
     }
     showToast(t('messages.saved'), 'success')
-    return result.data.id
+    return { value: result.data.id, label: result.data.title }
   }
 
   return (
     <div className="flex items-center gap-2">
-      <Select
+      <Combobox
         options={options}
         value={value}
-        onChange={onChange}
-        onCreate={onNewProgram ? createNamed : undefined}
-        createLabel={t('panel.createNamed')}
+        onChange={(next) =>
+          onChange(typeof next === 'number' ? next : Number(next) || null)
+        }
+        onCreateNew={onNewProgram ? createNamed : undefined}
+        createNewLabel={t('panel.createNamed')}
         placeholder={t('panel.selectSchedule')}
+        allowClear={false}
         className="min-w-0 flex-1"
         testId="schedule-picker"
       />
@@ -57,9 +60,9 @@ export function SchedulePanelPicker({
             onClick={onNewProgram}
             data-testid="schedule-picker-new"
             aria-label={t('panel.newSchedule')}
-            className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+            className="shrink-0 p-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 transition-colors"
           >
-            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            <Plus className="w-4 h-4" />
           </button>
         </Tooltip>
       )}

@@ -1,11 +1,8 @@
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
 
 import { isMobile } from '~/config'
-import {
-  ConnectingActions,
-  rememberPhoneAccount,
-} from '~/features/phone-accounts'
 import { usePermissions } from '~/provider/permissions-provider'
+import { clearApiUrl } from '~/service/api-url'
 import { ApiUrlSetup } from './ApiUrlSetup'
 
 interface MobileConnectionGuardProps {
@@ -22,29 +19,18 @@ interface MobileConnectionGuardProps {
 export function MobileConnectionGuard({
   children,
 }: MobileConnectionGuardProps) {
-  const { isLoading, isConnectionError, isAuthenticated, userName } =
-    usePermissions()
-
-  // The phone's account chooser names it after its user.
-  useEffect(() => {
-    if (isMobile() && userName) rememberPhoneAccount({ userName })
-  }, [userName])
+  const { isLoading, isConnectionError, isAuthenticated } = usePermissions()
 
   // Only apply this guard on mobile
   if (!isMobile()) {
     return <>{children}</>
   }
 
-  // Wait for initial auth check, with the ways out of it
+  // Wait for initial auth check
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-app px-4">
-        <div className="flex w-full max-w-sm flex-col items-center gap-6">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-label" />
-          <div className="w-full">
-            <ConnectingActions />
-          </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
       </div>
     )
   }
@@ -52,8 +38,14 @@ export function MobileConnectionGuard({
   // Show API URL setup when connection fails or user is not authenticated
   if (isConnectionError || !isAuthenticated) {
     return (
-      // The new address is saved: the app starts over on it.
-      <ApiUrlSetup onComplete={() => window.location.reload()} />
+      <ApiUrlSetup
+        onComplete={() => {
+          // Clear the old URL first to ensure fresh start
+          clearApiUrl()
+          // Reload to reinitialize with the new API URL
+          window.location.reload()
+        }}
+      />
     )
   }
 

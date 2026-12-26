@@ -1,4 +1,3 @@
-import { randomUUID } from '~/utils/randomUUID'
 import type { SynonymGroup, SynonymsConfig } from './types'
 import { getSetting, upsertSetting } from '../settings/settings'
 
@@ -44,7 +43,7 @@ export async function addSynonymGroup(
   const config = await getSynonymsConfig()
   const newGroup: SynonymGroup = {
     ...group,
-    id: randomUUID(),
+    id: crypto.randomUUID(),
   }
   config.groups.push(newGroup)
   return await saveSynonymsConfig(config)

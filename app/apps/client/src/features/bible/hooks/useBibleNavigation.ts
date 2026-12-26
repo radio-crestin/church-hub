@@ -16,6 +16,8 @@ export interface BibleNavigationState {
   /** The verse found by search navigation (indigo highlight) */
   searchedIndex: number | null
   searchQuery: string
+  /** Stores the search query when navigating from search results (for going back) */
+  previousSearchQuery: string | null
   level: BibleNavigationLevel
 }
 
@@ -52,6 +54,7 @@ export interface UseBibleNavigationReturn {
   previousVerse: () => void
   /** Clears the presentation */
   clearPresentation: () => void
+  goBack: () => void
   setSearchQuery: (query: string) => void
   clearSearch: () => void
   reset: () => void
@@ -67,73 +70,42 @@ const initialState: BibleNavigationState = {
   presentedIndex: null,
   searchedIndex: null,
   searchQuery: '',
+  previousSearchQuery: null,
   level: 'books',
 }
 
-/** The navigation at a chapter: presenting its verse, or only selecting it. */
-function chapterState(
-  prev: BibleNavigationState,
-  params: NavigateToChapterParams,
-): BibleNavigationState {
-  const isSearchNavigation = params.clearSearch === false
-  const selectOnly = params.selectOnly === true
-  return {
-    ...prev,
-    bookId: params.bookId,
-    bookName: params.bookName,
-    chapter: params.chapter,
-    // selectOnly: clear presentedIndex (select without presenting)
-    // isSearchNavigation: keep presentedIndex only if staying in same chapter
-    // default: set presentedIndex (present)
-    presentedIndex: selectOnly
-      ? null
-      : isSearchNavigation
-        ? prev.bookId === params.bookId && prev.chapter === params.chapter
-          ? prev.presentedIndex
-          : null
-        : (params.verseIndex ?? null),
-    searchedIndex:
-      selectOnly || isSearchNavigation ? (params.verseIndex ?? null) : null,
-    searchQuery: selectOnly ? '' : isSearchNavigation ? prev.searchQuery : '',
-    level: 'verses',
-  }
-}
-
-/**
- * The Bible page's place: books, a book's chapters or a chapter's verses.
- * Opened on a chapter's address, it starts at that chapter, so the page's
- * first frame is the chapter, never the books list.
- */
 export function useBibleNavigation(
   initialTranslationId?: number,
-  openingChapter?: NavigateToChapterParams,
 ): UseBibleNavigationReturn {
-  const [state, setState] = useState<BibleNavigationState>(() => {
-    const opening = { ...initialState, translationId: initialTranslationId }
-    return openingChapter ? chapterState(opening, openingChapter) : opening
+  const [state, setState] = useState<BibleNavigationState>({
+    ...initialState,
+    translationId: initialTranslationId,
   })
 
   // Track the translation ID that was used to initialize/reset the navigation
   const activeTranslationIdRef = useRef<number | undefined>(undefined)
 
-  // Back to the books when the primary translation changes, so the page shows
-  // the selected translation's books. The first translation known (it loads
-  // after the page on a reload) keeps the place the URL opened.
+  // Reset navigation when the primary translation changes
+  // This ensures the navigation always shows content for the selected translation
   useEffect(() => {
-    if (initialTranslationId === undefined) return
-    const previousTranslationId = activeTranslationIdRef.current
-    if (previousTranslationId === initialTranslationId) return
-    activeTranslationIdRef.current = initialTranslationId
-
-    if (previousTranslationId === undefined) {
-      setState((prev) => ({ ...prev, translationId: initialTranslationId }))
+    // Skip if no translation ID yet (query still loading)
+    if (initialTranslationId === undefined) {
       return
     }
-    // The search query stays, so a URL's search isn't cleared
+
+    // Skip if we're already using this translation
+    if (activeTranslationIdRef.current === initialTranslationId) {
+      return
+    }
+
+    // Translation changed (or first time we have a valid ID) - reset to books view
+    // Preserve search query so URL-based search isn't cleared
+    activeTranslationIdRef.current = initialTranslationId
     setState((prev) => ({
       ...initialState,
       translationId: initialTranslationId,
       searchQuery: prev.searchQuery,
+      previousSearchQuery: prev.previousSearchQuery,
     }))
   }, [initialTranslationId])
 
@@ -157,6 +129,8 @@ export function useBibleNavigation(
         searchedIndex: null,
         level: 'chapters',
         searchQuery: clearSearch ? '' : prev.searchQuery,
+        // Save previous search query when coming from search (for going back)
+        previousSearchQuery: !clearSearch ? prev.searchQuery : null,
       }))
     },
     [],
@@ -225,6 +199,45 @@ export function useBibleNavigation(
     }))
   }, [])
 
+  const goBack = useCallback(() => {
+    logger.debug('Go back in Bible navigation')
+    setState((prev) => {
+      // If we came from search, go back to search (restore search query)
+      if (prev.previousSearchQuery) {
+        return {
+          ...prev,
+          searchQuery: prev.previousSearchQuery,
+          previousSearchQuery: null,
+          searchedIndex: null,
+          presentedIndex: null,
+          // Clear navigation to show search results
+          bookId: undefined,
+          bookName: undefined,
+          chapter: undefined,
+          level: 'books',
+        }
+      }
+      if (prev.level === 'verses') {
+        return {
+          ...prev,
+          chapter: undefined,
+          presentedIndex: null,
+          searchedIndex: null,
+          level: 'chapters',
+        }
+      }
+      if (prev.level === 'chapters') {
+        return {
+          ...prev,
+          bookId: undefined,
+          bookName: undefined,
+          level: 'books',
+        }
+      }
+      return prev
+    })
+  }, [])
+
   const setSearchQuery = useCallback((query: string) => {
     setState((prev) => ({
       ...prev,
@@ -259,6 +272,7 @@ export function useBibleNavigation(
       presentedIndex: params.verseIndex,
       searchedIndex: null,
       searchQuery: '',
+      previousSearchQuery: null,
       level: 'verses',
     })
   }, [])
@@ -268,7 +282,31 @@ export function useBibleNavigation(
     logger.info(
       `Navigate to chapter: ${params.bookName} ${params.chapter} (verseIndex=${params.verseIndex}, selectOnly=${params.selectOnly})`,
     )
-    setState((prev) => chapterState(prev, params))
+    const isSearchNavigation = params.clearSearch === false
+    const selectOnly = params.selectOnly === true
+    setState((prev) => ({
+      ...prev,
+      bookId: params.bookId,
+      bookName: params.bookName,
+      chapter: params.chapter,
+      // selectOnly: clear presentedIndex (select without presenting)
+      // isSearchNavigation: keep presentedIndex only if staying in same chapter
+      // default: set presentedIndex (present)
+      presentedIndex: selectOnly
+        ? null
+        : isSearchNavigation
+          ? prev.bookId === params.bookId && prev.chapter === params.chapter
+            ? prev.presentedIndex
+            : null
+          : (params.verseIndex ?? null),
+      searchedIndex:
+        selectOnly || isSearchNavigation ? (params.verseIndex ?? null) : null,
+      searchQuery: selectOnly ? '' : isSearchNavigation ? prev.searchQuery : '',
+      // Save previous search query when coming from search (for going back)
+      previousSearchQuery:
+        selectOnly || isSearchNavigation ? prev.searchQuery : null,
+      level: 'verses',
+    }))
   }, [])
 
   return {
@@ -281,6 +319,7 @@ export function useBibleNavigation(
     nextVerse,
     previousVerse,
     clearPresentation,
+    goBack,
     setSearchQuery,
     clearSearch,
     reset,

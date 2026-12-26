@@ -2,9 +2,6 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
-import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
-import { useListScrollElement } from '../hooks/useListScrollElement'
-
 const ESTIMATED_SONG_HEIGHT = 88
 // How many rows from the end trigger a load — mirrors the old 200px rootMargin
 // preload, but expressed in rows since the virtualizer reasons about indices.
@@ -39,14 +36,10 @@ export function VirtualSongList<T extends { id: number }>({
   onLoadMore,
 }: VirtualSongListProps<T>) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  // On a phone the page scrolls, not this box: virtualize against the page,
-  // or every row counts as on screen and every page loads at once.
-  const scroll = useListScrollElement(scrollContainerRef)
 
   const virtualizer = useVirtualizer({
     count: songs.length,
-    getScrollElement: () => scroll.element,
-    scrollMargin: scroll.offset,
+    getScrollElement: () => scrollContainerRef.current,
     estimateSize: () => ESTIMATED_SONG_HEIGHT,
     overscan: 10,
     getItemKey: (index) => songs[index]?.id ?? index,
@@ -66,10 +59,11 @@ export function VirtualSongList<T extends { id: number }>({
   }, [lastItem, hasNextPage, isFetchingNextPage, onLoadMore, songs.length])
 
   // Keep the keyboard-selected song in view even when its row is unmounted.
-  // `auto` only scrolls when the row is off-screen.
+  // `auto` only scrolls when the row is off-screen, leaving the card's own
+  // smooth scrollIntoView to handle already-visible selection changes.
   useEffect(() => {
     if (selectedIndex < 0) return
-    smoothScrollToIndex(virtualizer, selectedIndex)
+    virtualizer.scrollToIndex(selectedIndex, { align: 'auto' })
   }, [selectedIndex, virtualizer])
 
   return (
@@ -87,9 +81,7 @@ export function VirtualSongList<T extends { id: number }>({
             data-index={item.index}
             ref={virtualizer.measureElement}
             className="absolute left-0 top-0 w-full"
-            style={{
-              transform: `translateY(${item.start - scroll.offset}px)`,
-            }}
+            style={{ transform: `translateY(${item.start}px)` }}
           >
             <div className="pb-3">
               {renderSong(songs[item.index], item.index)}
@@ -100,7 +92,7 @@ export function VirtualSongList<T extends { id: number }>({
 
       {isFetchingNextPage && (
         <div className="py-4 flex justify-center">
-          <Loader2 className="w-6 h-6 text-fg-hint animate-spin" />
+          <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
         </div>
       )}
     </div>

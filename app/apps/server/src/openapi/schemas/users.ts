@@ -1,5 +1,3 @@
-import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
-
 export const userSchemas = {
   CurrentUser: {
     type: 'object',
@@ -8,11 +6,6 @@ export const userSchemas = {
     properties: {
       id: { type: 'integer', description: '0 for system-token sessions' },
       name: { type: 'string' },
-      email: {
-        type: ['string', 'null'],
-        description:
-          "The signed-in user's own linked Google email, or null. Absent for system-token sessions.",
-      },
       isApp: {
         type: 'boolean',
         description: 'True for super-admin / system sessions (full access)',
@@ -35,18 +28,8 @@ export const userSchemas = {
         type: 'boolean',
         description: 'Whether a login password is set (hash never exposed)',
       },
-      email: {
-        type: ['string', 'null'],
-        description: 'The Google account for the web app’s sign-in',
-      },
       roleId: { type: ['integer', 'null'] },
       roleName: { type: ['string', 'null'] },
-      defaultAccount: {
-        type: ['string', 'null'],
-        enum: [...DEFAULT_ACCOUNTS.map(({ key }) => key), null],
-        description:
-          'The default account it is (the same on every install), or null',
-      },
       lastUsedAt: { type: ['integer', 'null'] },
       createdAt: { type: 'integer' },
       updatedAt: { type: 'integer' },

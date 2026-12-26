@@ -9,11 +9,6 @@ export type ExportDestination = 'zip' | 'folder'
 export type SongFileFormat = 'opensong' | 'pptx'
 
 /**
- * Format of one song saved from its page
- */
-export type SaveFormat = SongFileFormat | 'pdf' | 'docx'
-
-/**
  * Options for exporting songs
  */
 export interface ExportOptions {

@@ -49,8 +49,6 @@ export const musicFiles = sqliteTable(
     }).notNull(),
     fileSize: integer('file_size'),
     lastModified: integer('last_modified', { mode: 'timestamp' }),
-    playCount: integer('play_count').notNull().default(0),
-    lastPlayedAt: integer('last_played_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -64,7 +62,6 @@ export const musicFiles = sqliteTable(
     index('idx_music_files_title').on(table.title),
     index('idx_music_files_artist').on(table.artist),
     index('idx_music_files_album').on(table.album),
-    index('idx_music_files_last_played_at').on(table.lastPlayedAt),
   ],
 )
 
@@ -72,15 +69,10 @@ export const musicPlaylists = sqliteTable(
   'music_playlists',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // Sync identity (service/sync/syncedTables.ts), set by the add-sync triggers.
-    uuid: text('uuid').notNull().default(''),
     name: text('name').notNull(),
     description: text('description'),
     itemCount: integer('item_count').notNull().default(0),
     totalDuration: real('total_duration').notNull().default(0),
-    // Synced items whose file isn't on this device, kept (JSON) so an edit
-    // here doesn't drop them for every other device.
-    unresolvedItems: text('unresolved_items'),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),

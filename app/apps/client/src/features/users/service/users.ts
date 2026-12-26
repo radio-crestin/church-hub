@@ -1,11 +1,5 @@
 import { getApiUrl, getServerPort, isMobile, isTauri } from '~/config'
-import { currentPhoneAccount } from '~/features/phone-accounts/service/currentPhoneAccount'
-import { signOutPhoneAccount } from '~/features/phone-accounts/service/signOutPhoneAccount'
-import {
-  clearStoredUserToken,
-  forgetComputer,
-  setStoredUserToken,
-} from '~/service/api-url'
+import { clearStoredUserToken, setStoredUserToken } from '~/service/api-url'
 import { fetcher } from '../../../utils/fetcher'
 
 /**
@@ -181,57 +175,35 @@ export async function getLocalUsers(): Promise<LocalUser[]> {
 
 export interface LoginResult {
   user: CurrentUser | null
+  /** One-time ticket to finalize the session via top-level navigation. */
+  ticket: string
   /** The user auth token (localhost only) — persisted on desktop Tauri. */
   token?: string
 }
 
 /**
- * Thrown by {@link login} when a passwordless account signs in from another
- * device on the LAN: the server now shows a pairing code in the desktop app,
- * which the user must send back with `pairingId`.
- */
-export class PairingRequiredError extends Error {
-  constructor(readonly pairingId: string) {
-    super('pairing_required')
-  }
-}
-
-/** The account got too many wrong passwords or codes: wait a few minutes. */
-export class TooManyAttemptsError extends Error {
-  constructor() {
-    super('too_many_attempts')
-  }
-}
-
-/**
  * Logs in as a local user, establishing the session cookie.
- * Throws when credentials are rejected, or {@link PairingRequiredError} when a
- * pairing code is needed.
+ * Throws when credentials are rejected.
  */
 export async function login(
   userId: number,
   password?: string,
-  pairing?: { pairingId: string; code: string },
 ): Promise<LoginResult> {
   const response = await fetcher<
     Partial<ApiResponse<CurrentUser | null>> & {
+      ticket?: string
       token?: string
       error?: string
-      pairingId?: string
     }
   >('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, password, ...pairing }),
+    body: JSON.stringify({ userId, password }),
   })
-  // The server returns `{ data, token }` on success and `{ error }` on failure
-  // (e.g. 401 for wrong credentials). The shared fetcher does not throw on
-  // non-ok responses, so we surface failures here ourselves.
-  if (response.error === 'pairing_required' && response.pairingId) {
-    throw new PairingRequiredError(response.pairingId)
-  }
-  if (response.error === 'too_many_attempts') throw new TooManyAttemptsError()
-  if (response.error || !response.data) {
+  // The server returns `{ data, ticket, token }` on success and `{ error }` on
+  // failure (e.g. 401 for wrong credentials). The shared fetcher does not
+  // throw on non-ok responses, so we surface failures here ourselves.
+  if (!response.ticket) {
     throw new Error(response.error ?? 'Invalid credentials')
   }
   // On desktop Tauri persist the token so subsequent requests (including the
@@ -241,9 +213,33 @@ export async function login(
     setStoredUserToken(response.token)
   }
   return {
-    user: response.data,
+    user: response.data ?? null,
+    ticket: response.ticket,
     token: response.token,
   }
+}
+
+/**
+ * Builds the URL that finalizes a user switch via a top-level navigation. The
+ * 302 response sets the session cookie reliably (works in the Tauri desktop
+ * webview, where a cross-origin `fetch` Set-Cookie may not overwrite the
+ * existing cookie) and redirects back to the current app origin.
+ */
+export function getLoginRedirectUrl(ticket: string): string {
+  const ret = encodeURIComponent(`${window.location.origin}/`)
+  return `${getApiUrl()}/api/auth/login-redirect/${encodeURIComponent(
+    ticket,
+  )}?return=${ret}`
+}
+
+/**
+ * Builds the URL that clears the session via a top-level navigation, so the
+ * cookie is reliably removed in the desktop webview. Redirects back to the app
+ * (which then shows the account picker because no session is active).
+ */
+export function getLogoutRedirectUrl(): string {
+  const ret = encodeURIComponent(`${window.location.origin}/`)
+  return `${getApiUrl()}/api/auth/logout-redirect?return=${ret}`
 }
 
 /**
@@ -285,15 +281,6 @@ export async function performLogout(): Promise<void> {
   // and the gate shows the account picker.
   if (isDesktopTauri()) {
     clearStoredUserToken()
-  }
-  // The phone app sends its stored token with every request: it forgets
-  // this account alone (features/phone-accounts) and its computer, starting
-  // over on its start screen with the other accounts it keeps.
-  if (isMobile()) {
-    const current = currentPhoneAccount()
-    if (current) signOutPhoneAccount(current)
-    forgetComputer()
-    window.location.reload()
   }
 }
 

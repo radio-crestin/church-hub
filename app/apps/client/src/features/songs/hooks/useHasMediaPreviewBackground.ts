@@ -7,16 +7,14 @@ import { hasMediaPreviewBackground } from '../utils/hasMediaPreviewBackground'
 /**
  * Whether the song page's previews draw an image or a video behind this song's
  * lyrics (see `hasMediaPreviewBackground`). False while the preview screen is
- * still loading, and on a page that shows no preview (`hasPreview: false`),
- * which then asks for no screen.
+ * still loading.
  */
 export function useHasMediaPreviewBackground(
   songBackground: ScreenBackgroundConfig | null,
-  hasPreview: boolean,
 ): boolean {
-  const { screen } = usePreviewScreen({ enabled: hasPreview })
+  const { screen } = usePreviewScreen()
   return useMemo(
-    () => hasPreview && hasMediaPreviewBackground(screen, songBackground),
-    [hasPreview, screen, songBackground],
+    () => hasMediaPreviewBackground(screen, songBackground),
+    [screen, songBackground],
   )
 }

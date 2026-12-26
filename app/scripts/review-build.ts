@@ -1,11 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Builds the desktop app of this checkout for review on this computer and
- * keeps it, with its data, in this user's app-data folder, outside the
- * checkout (reviewBuildsRoot in worktree-common.ts says where and why), ready
- * to open. It is the one thing a reviewer opens (installers for other
- * platforms only on request: pr-build.yml); worktree-cleanup.ts deletes it
- * with the worktree once the task is merged.
+ * keeps it in `.review-build/<task id>/` in the MAIN checkout, ready to open:
+ * a standalone copy that outlives the task's worktree. It is the one thing a
+ * reviewer opens (installers for other platforms only on request:
+ * pr-build.yml); worktree-cleanup.ts deletes it once the task is merged.
  *
  * Fast, and several at once: the Rust shell is compiled once and reused
  * (review-shell.ts); each review build only builds the task's web client and
@@ -14,9 +13,9 @@
  *
  * It never meets the user's real Church Hub; its `review-build.json`
  * (read by tauri/src/review.rs) gives it:
- *   - its own port, 4100 + task number (not 3000/3001, not the task's e2e ports:
+ *   - its own port, 4100 + task number (not 3000/3001, not the e2e port 3100 + n:
  *     the app kills whatever holds its port at start),
- *   - its own data folder, `<out>/data` (database, logs, backups),
+ *   - its own data folder, `.review-build/<task id>/data` (database, logs, backups),
  *   - its own bundle identifier, so a running Church Hub (single instance)
  *     and its window state, settings and web storage stay apart,
  *   - no updater: an update would replace it with the real release.
@@ -28,7 +27,7 @@
  * Cross-platform, laid out as Tauri's installers do, so it finds its
  * resources and sidecar: macOS `church-hub-T-023.app`; Windows a folder with
  * `church-hub.exe` and the resources beside it; Linux a folder with
- * `usr/bin/church-hub` and `usr/lib/<productName>/` (`usr/lib/Church Hub/`).
+ * `usr/bin/church-hub` and `usr/lib/church-hub/`.
  */
 
 import {
@@ -43,26 +42,22 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { ensureShell, SHELL_BINARY, shellEntry } from './review-shell'
 import {
-  desktopProductName,
-  ensureShell,
-  SHELL_BINARY,
-  shellEntry,
-} from './review-shell'
-import {
-  reviewBuildsRoot,
+  mainCheckoutRoot,
   reviewIdentifier,
   reviewPortFor,
   run,
   step,
-  stepAsync,
 } from './worktree-common'
 
 const USAGE =
   'usage: bun app/scripts/review-build.ts <task id, e.g. T-023> [--out <dir>]'
+const REVIEW_DIR = '.review-build'
+const SIDECAR = 'church-hub-sidecar'
 const CLIENT_DIST = 'client-dist'
 
 function parseArgs() {
@@ -72,11 +67,12 @@ function parseArgs() {
   const root = realpathSync(
     run('git', ['rev-parse', '--show-toplevel'], process.cwd()),
   )
+  const reviewRoot = join(mainCheckoutRoot(root), REVIEW_DIR)
   const out =
     outFlag > 0
       ? resolve(process.argv[outFlag + 1])
-      : join(reviewBuildsRoot(), taskId.toUpperCase())
-  return { taskId: taskId.toUpperCase(), port, root, out }
+      : join(reviewRoot, taskId.toUpperCase())
+  return { taskId: taskId.toUpperCase(), port, root, reviewRoot, out }
 }
 
 /** Without the review shell this branch's app would use port 3000 and the real data. */
@@ -91,7 +87,7 @@ function checkShellSupport(app: string) {
 }
 
 /** Where things go inside the review app: Tauri's installed layout per OS. */
-function layoutOf(out: string, name: string, productName: string) {
+function layoutOf(out: string, name: string) {
   if (process.platform === 'darwin') {
     const app = join(out, `${name}.app`)
     const resources = join(app, 'Contents', 'Resources')
@@ -117,7 +113,7 @@ function layoutOf(out: string, name: string, productName: string) {
   return {
     app,
     exeDir,
-    resources: join(app, 'usr', 'lib', productName),
+    resources: join(app, 'usr', 'lib', 'church-hub'),
     settingsDir: exeDir,
     open: join(exeDir, SHELL_BINARY),
   }
@@ -170,34 +166,22 @@ function copyShell(shell: string, layout: Layout) {
   return layout.app
 }
 
-/**
- * Each external binary (tauri.conf.json `externalBin`: the sidecar, FFmpeg,
- * the audio process and its plug-in host),
- * its newest build for this OS, named as Tauri's bundler names it.
- */
-function copyExternalBins(app: string, layout: Layout) {
-  const conf = JSON.parse(
-    readFileSync(join(app, 'tauri', 'tauri.conf.json'), 'utf8'),
-  )
+/** The newest compiled sidecar for this OS, named as Tauri's bundler names it. */
+function copySidecar(app: string, layout: Layout) {
   const bin = join(app, 'tauri', 'bin')
-  const copied = (conf.bundle.externalBin as string[]).map((entry) => {
-    const base = basename(entry)
-    const newest = readdirSync(bin)
-      .filter((file) => file.startsWith(`${base}-`))
-      .sort(
-        (a, b) =>
-          statSync(join(bin, b)).mtimeMs - statSync(join(bin, a)).mtimeMs,
-      )[0]
-    if (!newest) throw new Error(`no ${base}-* in ${bin}`)
-    const name = process.platform === 'win32' ? `${base}.exe` : base
-    copyFileSync(
-      join(bin, newest),
-      join(layout.exeDir, name),
-      constants.COPYFILE_FICLONE,
-    )
-    return newest
-  })
-  return copied.join(', ')
+  const newest = readdirSync(bin)
+    .filter((file) => file.startsWith(`${SIDECAR}-`))
+    .sort(
+      (a, b) => statSync(join(bin, b)).mtimeMs - statSync(join(bin, a)).mtimeMs,
+    )[0]
+  if (!newest) throw new Error(`no ${SIDECAR}-* in ${bin}`)
+  const name = process.platform === 'win32' ? `${SIDECAR}.exe` : SIDECAR
+  copyFileSync(
+    join(bin, newest),
+    join(layout.exeDir, name),
+    constants.COPYFILE_FICLONE,
+  )
+  return newest
 }
 
 /** The task's bundle resources (tauri.conf.json), the web client aside. */
@@ -250,32 +234,51 @@ function renameMacApp(layout: Layout, taskId: string, name: string) {
   return reviewIdentifier(taskId)
 }
 
+function changedFiles(root: string) {
+  const names = run('git', ['diff', '--name-only'], root)
+  return new Set(names.split('\n').filter(Boolean))
+}
+
+/** Undo what the build regenerated (e.g. the embedded migrations), so it leaves no diff. */
+function restoreGenerated(root: string, before: Set<string>) {
+  const generated = [...changedFiles(root)].filter((file) => !before.has(file))
+  if (generated.length > 0) run('git', ['checkout', '--', ...generated], root)
+  return generated.join(', ') || 'nothing'
+}
+
 if (!['darwin', 'win32', 'linux'].includes(process.platform))
   throw new Error(`no review build for ${process.platform}`)
-const { taskId, port, root, out } = parseArgs()
+const { taskId, port, root, reviewRoot, out } = parseArgs()
 const app = join(root, 'app')
 const dataDir = join(out, 'data')
 const name = `church-hub-${taskId}`
-const layout = layoutOf(out, name, desktopProductName(app))
+const layout = layoutOf(out, name)
 const started = performance.now()
 
 step('review shell support', () => checkShellSupport(app))
 mkdirSync(dataDir, { recursive: true })
-step('sidecar', () => buildSidecar(app))
-let shell = ''
-await stepAsync('shell', async () => {
-  const result = await ensureShell(root)
-  shell = result.shell
-  return `${result.built ? 'built' : 'reused'} ${result.key}`
-})
-step('app copied', () => copyShell(shell, layout))
-step('client', () =>
-  buildClient(app, port, join(layout.resources, CLIENT_DIST)),
-)
-step('binaries copied', () => copyExternalBins(app, layout))
-step('resources', () => copyResources(app, layout))
-step('settings', () => writeSettings(layout, taskId, port, dataDir))
-step('identity', () => renameMacApp(layout, taskId, name))
+// Ignored even on a branch whose .gitignore predates review builds.
+writeFileSync(join(out, '.gitignore'), '*\n')
+const dirtyBefore = changedFiles(root)
+try {
+  step('sidecar', () => buildSidecar(app))
+  let shell = ''
+  step('shell', () => {
+    const result = ensureShell(root, join(reviewRoot, '.shells'))
+    shell = result.shell
+    return `${result.built ? 'built' : 'reused'} ${result.key}`
+  })
+  step('app copied', () => copyShell(shell, layout))
+  step('client', () =>
+    buildClient(app, port, join(layout.resources, CLIENT_DIST)),
+  )
+  step('sidecar copied', () => copySidecar(app, layout))
+  step('resources', () => copyResources(app, layout))
+  step('settings', () => writeSettings(layout, taskId, port, dataDir))
+  step('identity', () => renameMacApp(layout, taskId, name))
+} finally {
+  step('restored generated files', () => restoreGenerated(root, dirtyBefore))
+}
 
 const seconds = ((performance.now() - started) / 1000).toFixed(0)
 const link = pathToFileURL(layout.open).href

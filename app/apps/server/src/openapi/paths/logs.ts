@@ -37,9 +37,9 @@ export const logsPaths = {
   '/api/client-errors': {
     post: {
       tags: ['Logs'],
-      summary: 'Ingest client-side errors into the local log',
+      summary: 'Ingest client-side errors into the local log + PostHog',
       description:
-        "Accepts a batch of browser/client errors and writes them to the same on-disk log (`server-YYYY-MM-DD.log`, category `client`) the user can attach to a bug report — the webview can't write to disk itself. Never forwarded to PostHog: a device's errors reach it only from the device itself, once its own user said yes. Public and pre-auth on purpose, since client errors can occur before login. At most 50 errors per request; messages/stacks are truncated.",
+        "Accepts a batch of browser/client errors and writes them to the same on-disk log (`server-YYYY-MM-DD.log`, category `client`) the user can attach to a bug report — the webview can't write to disk itself. Also emits a lightweight `client_error` event to PostHog as redundancy (the browser SDK already sends `$exception`, but it may be blocked/offline and is disabled on /screen/* routes). Public and pre-auth on purpose, since client errors can occur before login. At most 50 errors per request; messages/stacks are truncated.",
       requestBody: {
         required: true,
         content: {

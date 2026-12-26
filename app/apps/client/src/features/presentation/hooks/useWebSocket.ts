@@ -1,7 +1,8 @@
-export { useWebSocket } from '../context/WebSocketContext'
+/**
+ * Re-export from WebSocketContext for backward compatibility.
+ * The WebSocket connection is now managed at the root level by WebSocketProvider.
+ */
 export {
-  useSocketConnected,
-  useSocketDebugInfo,
-  useSocketValue,
+  useWebSocketContext as useWebSocket,
   type WebSocketDebugInfo,
-} from '../socket/socketStore'
+} from '../context/WebSocketContext'

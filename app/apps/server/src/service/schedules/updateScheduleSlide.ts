@@ -124,7 +124,8 @@ export function updateScheduleSlide(
         .run()
 
       // Insert new verses
-      for (const [i, verse] of verses.entries()) {
+      for (let i = 0; i < verses.length; i++) {
+        const verse = verses[i]
         const verseReference = `${verse.bookName} ${verse.chapter}:${verse.verse}`
 
         db.insert(scheduleBiblePassageVerses)
@@ -180,7 +181,9 @@ export function updateScheduleSlide(
 
       // Insert new entries
       const entries = input.verseteTineriEntries
-      for (const [i, entry] of entries.entries()) {
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i]
+
         // Fetch verses for this entry
         const verses = getEntryVerses(entry)
 

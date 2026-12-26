@@ -1,6 +1,5 @@
 import { eq } from 'drizzle-orm'
 
-import { noteCloudTargetChange } from './cloud/cloudTargetChanges'
 import { getDatabase } from '../../db'
 import { syncConfig } from '../../db/schema'
 
@@ -9,32 +8,27 @@ export interface SyncConfig {
   pollIntervalMinutes: number
   lastSyncAt: number | null
   lastError: string | null
-  transport: SyncTransport
 }
-
-/** Cloud: the sync service and its bucket (T-171). Drive: the backup option. */
-export type SyncTransport = 'drive' | 'cloud'
 
 const DEFAULT_CONFIG: SyncConfig = {
   syncEnabled: false,
   pollIntervalMinutes: 5,
   lastSyncAt: null,
   lastError: null,
-  transport: 'drive',
 }
 
 /** Reads the single-row sync configuration, returning defaults when unset. */
 export async function getSyncConfig(): Promise<SyncConfig> {
   const db = getDatabase()
-  const [row] = await db.select().from(syncConfig).limit(1)
-  if (!row) return { ...DEFAULT_CONFIG }
+  const rows = await db.select().from(syncConfig).limit(1)
+  if (rows.length === 0) return { ...DEFAULT_CONFIG }
 
+  const row = rows[0]
   return {
     syncEnabled: row.syncEnabled,
     pollIntervalMinutes: row.pollIntervalMinutes,
     lastSyncAt: row.lastSyncAt ? row.lastSyncAt.getTime() : null,
     lastError: row.lastError,
-    transport: row.transport,
   }
 }
 
@@ -43,7 +37,7 @@ export async function upsertSyncConfig(
   patch: Partial<SyncConfig>,
 ): Promise<SyncConfig> {
   const db = getDatabase()
-  const [current] = await db.select().from(syncConfig).limit(1)
+  const rows = await db.select().from(syncConfig).limit(1)
 
   const lastSyncAt =
     patch.lastSyncAt !== undefined
@@ -52,14 +46,13 @@ export async function upsertSyncConfig(
         : new Date(patch.lastSyncAt)
       : undefined
 
-  if (!current) {
+  if (rows.length === 0) {
     await db.insert(syncConfig).values({
       syncEnabled: patch.syncEnabled ?? DEFAULT_CONFIG.syncEnabled,
       pollIntervalMinutes:
         patch.pollIntervalMinutes ?? DEFAULT_CONFIG.pollIntervalMinutes,
       lastSyncAt: lastSyncAt ?? null,
       lastError: patch.lastError ?? null,
-      transport: patch.transport ?? DEFAULT_CONFIG.transport,
     })
   } else {
     await db
@@ -73,15 +66,10 @@ export async function upsertSyncConfig(
         }),
         ...(lastSyncAt !== undefined && { lastSyncAt }),
         ...(patch.lastError !== undefined && { lastError: patch.lastError }),
-        ...(patch.transport !== undefined && { transport: patch.transport }),
         updatedAt: new Date(),
       })
-      .where(eq(syncConfig.id, current.id))
+      .where(eq(syncConfig.id, rows[0].id))
   }
 
-  // Whether cloud sync runs decides what live sync follows.
-  if (patch.syncEnabled !== undefined || patch.transport !== undefined) {
-    noteCloudTargetChange()
-  }
   return getSyncConfig()
 }

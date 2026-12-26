@@ -346,51 +346,6 @@ pub async fn wait_for_server_ready_async(port: u16, timeout_secs: u64) -> Result
     ))
 }
 
-/// The sidecar's last startup line (apps/server/src/index.ts).
-const SERVER_READY: &str = "[startup] === Server Ready";
-
-/// Mirrors the sidecar's stdout into the Tauri log while it starts: its
-/// startup steps (`[startup] …`, `[boot] …`, `[migrations:info] …`) reach no
-/// file otherwise, so a slow or stuck start leaves a trace. It stops at
-/// [`SERVER_READY`]: from then on stdout is info chatter (OBS reconnects
-/// every few seconds, one line per synced song), while warnings and errors
-/// still reach the log through stderr. One per sidecar process.
-struct StartupLog {
-    done: bool,
-}
-
-impl StartupLog {
-    fn new() -> Self {
-        Self { done: false }
-    }
-
-    /// The line to write to the Tauri log, if any.
-    fn entry(&mut self, line: &str) -> Option<String> {
-        if self.done || !is_worth_logging(line) {
-            return None;
-        }
-        self.done = line.starts_with(SERVER_READY);
-        Some(format!("[sidecar-stdout] {line}"))
-    }
-}
-
-/// Skipped: blank lines, and the sidecar's file logger's own lines (`[2026-…]
-/// [LEVEL] …`, apps/server/src/utils/fileLogger.ts), already in server-*.log.
-/// Debug/verbose lines of its `createLogger` print only when its DEBUG or
-/// VERBOSE env asks for them.
-fn is_worth_logging(line: &str) -> bool {
-    !line.is_empty() && !is_file_logger_line(line)
-}
-
-/// `[2026-12-06T10:00:00.000Z] [INFO] [websocket] …`: starts with `[` and a year.
-fn is_file_logger_line(line: &str) -> bool {
-    let bytes = line.as_bytes();
-    bytes.len() > 6
-        && bytes[0] == b'['
-        && bytes[1..5].iter().all(u8::is_ascii_digit)
-        && bytes[5] == b'-'
-}
-
 pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), String> {
     println!("[sidecar] Starting server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
@@ -412,9 +367,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     sidecar = sidecar.env("NODE_ENV", "production");
     sidecar = sidecar.env("TAURI_MODE", "true");
     sidecar = sidecar.env("PORT", server_port.to_string());
-    // The sidecar exits once this process is gone, however it ends: its stdin
-    // pipe closes (apps/server/src/utils/exitWithParent.ts).
-    sidecar = sidecar.env("CHURCH_HUB_EXIT_WITH_PARENT", "true");
     // A local review build's own data folder (see review.rs).
     if let Some(dir) = crate::review::data_dir() {
         sidecar = sidecar.env("CHURCH_HUB_DATA_DIR", dir);
@@ -422,8 +374,12 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
 
     // Pass PostHog config through to the sidecar so the server reports
     // to the same project as the Tauri shell and client.
-    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", crate::posthog::project_token());
-    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_HOST", crate::posthog::host());
+    let posthog_token = std::env::var("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN")
+        .unwrap_or_else(|_| "phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK".to_string());
+    let posthog_host = std::env::var("VITE_PUBLIC_POSTHOG_HOST")
+        .unwrap_or_else(|_| "https://eu.i.posthog.com".to_string());
+    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN", posthog_token);
+    sidecar = sidecar.env("VITE_PUBLIC_POSTHOG_HOST", posthog_host);
 
     // Pass app version for database versioned backups
     let app_version = app_handle.config().version.clone().unwrap_or_default();
@@ -434,13 +390,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
         let resource_path = resource_dir.to_string_lossy().to_string();
         println!("[sidecar] Client dist path: {}", resource_path);
         sidecar = sidecar.env("CLIENT_DIST_PATH", resource_path);
-    }
-
-    // Where this bundle keeps its resources (MIDI module, backgrounds): Tauri
-    // knows each OS's and installer's layout, e.g. /usr/lib/Church Hub on a
-    // Linux .deb, which the sidecar can't guess.
-    if let Ok(resource_dir) = app_handle.path().resource_dir() {
-        sidecar = sidecar.env("CHURCH_HUB_RESOURCES_DIR", resource_dir.to_string_lossy().to_string());
     }
     println!("[startup] sidecar_env_setup: {:?}", t.elapsed());
 
@@ -454,9 +403,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
         app_state
             .shutting_down
             .store(false, std::sync::atomic::Ordering::SeqCst);
-        app_state
-            .server_exited
-            .store(false, std::sync::atomic::Ordering::SeqCst);
         let mut server_lock = app_state.server.lock();
         *server_lock = Some(child);
         Some(app_state.shutting_down.clone())
@@ -467,16 +413,12 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     let app_handle_clone = app_handle.clone();
 
     tauri::async_runtime::spawn(async move {
-        let mut startup_log = StartupLog::new();
         while let Some(event) = rx.recv().await {
             match event {
                 CommandEvent::Stdout(data) => {
                     if let Ok(text) = String::from_utf8(data) {
                         let line = text.trim();
                         println!("[sidecar] stdout: {line}");
-                        if let Some(entry) = startup_log.entry(line) {
-                            crate::logging::log_line("INFO", &entry);
-                        }
                     }
                 }
                 CommandEvent::Stderr(data) => {
@@ -496,6 +438,7 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                     crate::report::error(
                         "sidecar-process",
                         &format!("Sidecar process error: {err}"),
+                        serde_json::json!({}),
                     );
                 }
                 CommandEvent::Terminated(payload) => {
@@ -505,9 +448,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                     if let Some(app_state) = app_handle_clone.try_state::<AppState>() {
                         let mut server_lock = app_state.server.lock();
                         *server_lock = None;
-                        app_state
-                            .server_exited
-                            .store(true, std::sync::atomic::Ordering::SeqCst);
                     }
 
                     let intentional = shutting_down
@@ -524,10 +464,11 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
                         // depends on it, so this is a hard error.
                         crate::report::error(
                             "sidecar-terminated",
-                            &format!(
-                                "Sidecar process exited unexpectedly (code {:?}, signal {:?})",
-                                payload.code, payload.signal
-                            ),
+                            "Sidecar process exited unexpectedly",
+                            serde_json::json!({
+                                "code": payload.code,
+                                "signal": payload.signal,
+                            }),
                         );
                     }
                 }
@@ -538,48 +479,6 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     Ok(())
 }
 
-/// Kills what the sidecar started (a running stream's FFmpeg) along with it:
-/// the sidecar's hard kill would leave it streaming, holding its port and,
-/// on Windows, its .exe locked against an update. Windows ends the whole
-/// tree, the sidecar included; macOS and Linux end its child processes.
-fn kill_sidecar_children(sidecar_pid: u32) {
-    let pid = sidecar_pid.to_string();
-    #[cfg(windows)]
-    let result = {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        Command::new("taskkill")
-            .args(["/F", "/T", "/PID", &pid])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-    };
-    #[cfg(unix)]
-    let result = Command::new("pkill").args(["-KILL", "-P", &pid]).output();
-    if let Err(err) = result {
-        crate::logging::log_line(
-            "WARN",
-            &format!("[sidecar] could not stop its child processes: {err}"),
-        );
-    }
-}
-
-/// How long a stop waits for the sidecar to shut down by itself: a relay or
-/// camera stream it runs ends properly (FFmpeg closes its files, the YouTube
-/// broadcast ends) within 10 s; nothing else takes long.
-const SIDECAR_EXIT_WAIT: Duration = Duration::from_secs(15);
-
-/// Whether the sidecar exited within `limit`.
-fn wait_for_exit(exited: &std::sync::atomic::AtomicBool, limit: Duration) -> bool {
-    let deadline = Instant::now() + limit;
-    while Instant::now() < deadline {
-        if exited.load(std::sync::atomic::Ordering::SeqCst) {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    exited.load(std::sync::atomic::Ordering::SeqCst)
-}
-
 pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
     println!("[sidecar] Shutting down server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
@@ -588,25 +487,26 @@ pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
         app_state
             .shutting_down
             .store(true, std::sync::atomic::Ordering::SeqCst);
-        // Taken out of the lock: the process-event loop takes it on exit.
-        let server = app_state.server.lock().take();
-        let Some(mut server) = server else {
+        let mut server_lock = app_state.server.lock();
+        if server_lock.is_none() {
             println!("[sidecar] Server is not running. Shutdown not needed.");
             return Ok(());
+        }
+        if let Some(mut server) = server_lock.take() {
+            server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
+            match server.kill() {
+                Ok(_) => {
+                    println!("[sidecar] Server terminated successfully.");
+                    return Ok(());
+                }
+                Err(err) => {
+                    let msg = format!("Failed to terminate sidecar: {err}");
+                    println!("[sidecar] {msg}");
+                    crate::report::error("sidecar-shutdown", &msg, serde_json::json!({}));
+                    return Err(err.to_string());
+                }
+            }
         };
-        server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
-        if wait_for_exit(&app_state.server_exited, SIDECAR_EXIT_WAIT) {
-            println!("[sidecar] Server shut down by itself.");
-            return Ok(());
-        }
-        kill_sidecar_children(server.pid());
-        if let Err(err) = server.kill() {
-            let msg = format!("Failed to terminate sidecar: {err}");
-            println!("[sidecar] {msg}");
-            crate::report::error("sidecar-shutdown", &msg);
-            return Err(err.to_string());
-        }
-        println!("[sidecar] Server terminated successfully.");
     }
     Ok(())
 }
@@ -636,38 +536,4 @@ pub async fn restart_server_async(app_handle: &AppHandle) -> Result<(), String> 
 
     println!("[sidecar] Server restarted successfully.");
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::StartupLog;
-
-    #[test]
-    fn logs_startup_steps_and_migrations() {
-        let mut log = StartupLog::new();
-        for line in [
-            "[startup] migrations: 812.4ms",
-            "[migrations:info] Applying migration: 0042_songs",
-            "[boot] phase=migrating elapsed=40ms",
-        ] {
-            assert_eq!(log.entry(line), Some(format!("[sidecar-stdout] {line}")));
-        }
-    }
-
-    #[test]
-    fn skips_blank_lines_and_file_logger_lines() {
-        let mut log = StartupLog::new();
-        assert_eq!(log.entry(""), None);
-        let file_logger = "[2026-12-06T10:00:00.000Z] [DEBUG] [websocket] client connected";
-        assert_eq!(log.entry(file_logger), None);
-    }
-
-    #[test]
-    fn stops_after_the_server_is_ready() {
-        let mut log = StartupLog::new();
-        let ready = "[startup] === Server Ready (total: 3094.3ms) ===";
-        assert!(log.entry(ready).is_some());
-        assert_eq!(log.entry("[songs:info] Song updated: 488"), None);
-        assert_eq!(log.entry("[INFO] [obs] Creating WebSocket connection..."), None);
-    }
 }

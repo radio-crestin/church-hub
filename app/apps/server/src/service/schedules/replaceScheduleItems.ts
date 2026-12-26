@@ -164,7 +164,9 @@ export function replaceScheduleItems(
     }[] = []
 
     // Insert new items with correct sort order
-    for (const [i, item] of input.items.entries()) {
+    for (let i = 0; i < input.items.length; i++) {
+      const item = input.items[i]
+
       // A Bible passage is no longer an item type of its own: it becomes one
       // "Versete Biblice" slide holding the whole passage, with no person name.
       const vtEntries =
@@ -203,7 +205,9 @@ export function replaceScheduleItems(
 
         // Collect versete tineri entries for batch insert
         const entries = vtEntries
-        for (const [j, entry] of entries.entries()) {
+        for (let j = 0; j < entries.length; j++) {
+          const entry = entries[j]
+
           const entryRef = formatEntryReference(entry)
 
           // Validate that start and end verses exist
@@ -412,7 +416,8 @@ export function replaceScheduleItems(
         const itemId = result.id
 
         // Collect verses for batch insert
-        for (const [j, verse] of verses.entries()) {
+        for (let j = 0; j < verses.length; j++) {
+          const verse = verses[j]
           allVerseInserts.push({
             scheduleItemId: itemId,
             verseId: verse.id,

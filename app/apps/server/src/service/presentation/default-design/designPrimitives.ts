@@ -5,7 +5,7 @@
  * font at the screen's own size).
  */
 
-import type { ScreenLayout } from './screenLayouts'
+import { calmTransitions } from './calmTransitions'
 
 /** Fonts bundled with the client (see bundledFonts.ts there). */
 export const FONTS = {
@@ -83,21 +83,12 @@ export function textStyle(overrides: Record<string, unknown> = {}) {
   }
 }
 
-type SlotName = {
-  [K in keyof ScreenLayout]: ScreenLayout[K] extends TextSlot ? K : never
-}[keyof ScreenLayout]
-
-/**
- * A text element placed in the layout's `slotName` slot, styled by `style` on
- * top of the shared defaults, with the screen's factory transitions.
- */
+/** A text element placed in `slot`, styled by `style` on top of the shared defaults. */
 export function textElement(
-  layout: ScreenLayout,
-  slotName: SlotName,
+  slot: TextSlot,
   style: Record<string, unknown>,
   extra: Record<string, unknown> = {},
 ) {
-  const slot = layout[slotName]
   return {
     ...boxPlacement(slot.box),
     style: textStyle({
@@ -106,7 +97,7 @@ export function textElement(
       verticalAlignment: slot.verticalAlignment ?? 'middle',
       ...style,
     }),
-    ...layout.transitions,
+    ...calmTransitions(),
     ...(slot.hidden ? { hidden: true } : {}),
     ...extra,
   }

@@ -11,8 +11,7 @@ import { expect, type Page, test } from '@playwright/test'
  * break before it — so the run landed shifted and its last characters, one per
  * line the selection spanned, never got the new size.
  *
- * This holds the offsets to the text the projector actually lays out, and
- * the size box on the formatting bar to the whole selection.
+ * These hold the offsets to the text the projector actually lays out.
  */
 
 const LINES = ['Prima linie', 'A doua linie', 'A treia linie']
@@ -20,6 +19,26 @@ const SLIDE_TEXT = LINES.join('\n')
 // "Prima linie\nA doua linie\nA treia linie"
 const LAST_LINE_START = LINES[0].length + 1 + LINES[1].length + 1
 const TEXT_LENGTH = SLIDE_TEXT.length
+
+/** Selects `text` inside the stage editor, exactly as a mouse drag would. */
+async function selectInEditor(page: Page, text: string) {
+  await page.getByTestId('slide-canvas-editable').evaluate((editor, needle) => {
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
+    let node = walker.nextNode()
+    while (node && !node.textContent?.includes(needle)) {
+      node = walker.nextNode()
+    }
+    if (!node?.textContent) throw new Error(`"${needle}" is not in the editor`)
+    const at = node.textContent.indexOf(needle)
+    const range = document.createRange()
+    range.setStart(node, at)
+    range.setEnd(node, at + needle.length)
+    const selection = window.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    document.dispatchEvent(new Event('selectionchange'))
+  }, text)
+}
 
 /** Selects everything in the stage editor, boundaries on the element itself. */
 async function selectAllInEditor(page: Page) {
@@ -81,7 +100,55 @@ test.describe('Font size on a selection', () => {
     return data.slides[0].styleOverrides?.ranges ?? []
   }
 
-  test('a selection spanning two lines keeps its tail; a size typed in the box lands on the whole slide', async ({
+  test('a selection on the last line is styled to its last character', async ({
+    page,
+    request,
+  }) => {
+    await selectInEditor(page, LINES[2])
+    // Shrinking, never growing: A+ is disabled once the text already fills its
+    // box, which depends on the machine's fonts.
+    await page.getByTestId('slide-style-font-decrease').click()
+
+    await expect
+      .poll(async () => await storedRanges(request), { timeout: 10000 })
+      .toEqual([
+        expect.objectContaining({
+          start: LAST_LINE_START,
+          end: TEXT_LENGTH,
+        }),
+      ])
+  })
+
+  test('a selection ending mid-word stops exactly there', async ({
+    page,
+    request,
+  }) => {
+    await selectInEditor(page, 'A tre')
+    await page.getByTestId('slide-style-font-decrease').click()
+
+    await expect
+      .poll(async () => await storedRanges(request), { timeout: 10000 })
+      .toEqual([
+        expect.objectContaining({
+          start: LAST_LINE_START,
+          end: LAST_LINE_START + 'A tre'.length,
+        }),
+      ])
+  })
+
+  test('selecting the whole slide covers every line, breaks included', async ({
+    page,
+    request,
+  }) => {
+    await selectAllInEditor(page)
+    await page.getByTestId('slide-style-font-decrease').click()
+
+    await expect
+      .poll(async () => await storedRanges(request), { timeout: 10000 })
+      .toEqual([expect.objectContaining({ start: 0, end: TEXT_LENGTH })])
+  })
+
+  test('a selection spanning two lines keeps its tail', async ({
     page,
     request,
   }) => {
@@ -123,22 +190,5 @@ test.describe('Font size on a selection', () => {
       .toEqual([
         expect.objectContaining({ start: expectedStart, end: expectedEnd }),
       ])
-
-    // The size box, PowerPoint's way round: on the now mixed slide it says
-    // so, and a typed size flattens the whole selection into one run.
-    const field = page.getByTestId('slide-style-font-size')
-    await selectAllInEditor(page)
-    await expect
-      .poll(async () => await field.inputValue(), { timeout: 5000 })
-      .toMatch(/\+$/)
-    await field.click()
-    await field.fill('24')
-    await field.press('Enter')
-    await expect
-      .poll(async () => await storedRanges(request), { timeout: 10000 })
-      .toEqual([expect.objectContaining({ start: 0, end: TEXT_LENGTH })])
-    await expect
-      .poll(async () => await field.inputValue(), { timeout: 5000 })
-      .toMatch(/^\d+$/)
   })
 })

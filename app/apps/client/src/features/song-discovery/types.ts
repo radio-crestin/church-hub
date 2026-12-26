@@ -1,6 +1,7 @@
 import type { ParsedSong } from '~/features/song-import'
 import type { SongMetadata } from '~/features/songs/components/SongDetailsSection'
-import type { LocalSlide, SongVersionSuggestion } from '~/features/songs/types'
+import type { LocalSlide } from '~/features/songs/components/SongSlideList'
+import type { SongVersionSuggestion } from '~/features/songs/types'
 
 /**
  * One external song parsed from a source provider's catalog, before any
@@ -15,8 +16,6 @@ export interface DiscoveryCandidate {
 
 /** Mirrors the server's `DiscoveryMatchVerdict`. */
 export type DiscoveryMatchVerdict =
-  | 'exact-source'
-  | 'exact-lyrics'
   | 'exact-filename'
   | 'exact-title'
   | 'similar'

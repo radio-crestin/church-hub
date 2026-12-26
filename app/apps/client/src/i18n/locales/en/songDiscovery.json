@@ -1,152 +1,134 @@
 {
   "button": {
     "discover": "Download songs",
-    "syncPending_one": "Sync {{count}} song awaiting approval",
-    "syncPending_other": "Sync {{count}} songs awaiting approval"
+    "syncPending_one": "Sync {{count}} waiting song",
+    "syncPending_other": "Sync {{count}} waiting songs"
   },
-  "selectPrompt": "Choose a song from the list to review and edit before importing.",
-  "allPresent": "You already have every song from this source in your library.",
+  "back": "Back to songs",
+  "selectPrompt": "Select a song on the left to review and edit it before importing.",
+  "allPresent": "Your library already contains every song from this source.",
   "error": {
     "failed": "Couldn't load the catalog. Check your connection and try again."
   },
-  "untitled": "(Untitled)",
-  "editorHint": "Your edits are saved only to the copy you import.",
+  "untitled": "(untitled)",
+  "editorHint": "Edits here apply only to the imported copy. Nothing is saved until you import.",
   "source": {
-    "label": "Sources",
-    "openedFile": "(file)",
-    "lastChecked": "Last checked: {{when}}",
-    "checkAll": "Check sources",
+    "label": "Source",
+    "openedFile": "file",
+    "lastChecked": "Checked {{when}}",
+    "checkAll": "Check all sources",
     "checkingAll": "Checking sources…",
-    "upToDate": "Up to date",
-    "downloadFailed": "Couldn’t download the songs ({{status}}). Try again.",
-    "checkFailed": "Couldn't check the source. {{error}}"
+    "upToDate": "Up to date"
   },
   "verdict": {
     "new": "New",
-    "similar": "Similar song",
-    "exact-source": "Already in library",
-    "exact-lyrics": "Already in library",
+    "similar": "Similar exists",
     "exact-title": "Already in library",
     "exact-filename": "Already in library"
   },
   "similar": {
-    "title": "Similar songs in your library ({{count}})"
+    "title": "Similar in your library ({{count}})"
   },
   "diff": {
     "show": "Compare",
     "hide": "Hide",
-    "loading": "Loading the song from your library…",
+    "loading": "Loading the library song…",
     "identical": "The lyrics are identical.",
-    "inLibrary": "In your library",
-    "inCatalog": "In the source"
+    "inLibrary": "in your library",
+    "inCatalog": "in the catalog"
   },
   "actions": {
-    "select": "Select “{{title}}”"
+    "select": "Select {{title}}"
   },
   "toolbar": {
     "importSelected": "Import selected ({{count}})",
     "importAll_one": "Import {{count}} song",
-    "importAll_other": "Import all {{count}} songs",
-    "applySelected": "Apply selection ({{count}})"
+    "importAll_other": "Import all {{count}} songs"
   },
   "toast": {
-    "imported": "Songs imported: {{count}}",
-    "importFailed": "Couldn't import the songs. {{error}}",
-    "updated_one": "Updated {{count}} song",
-    "updated_other": "Updated {{count}} songs",
-    "kept_one": "Kept your version of {{count}} song",
-    "kept_other": "Kept your version of {{count}} songs",
-    "updateFailed": "Couldn't save your choice. {{error}}"
+    "imported": "Imported {{count}} song(s)",
+    "importFailed": "Import failed: {{error}}"
   },
   "settings": {
     "title": "Song updates",
-    "description": "When you’re online, Church Hub checks your sources after startup and then daily. It adds new songs and updates songs you haven’t edited. Your edits stay intact. Review possible duplicates in “Download songs.”",
-    "enableLabel": "Sync new songs and updates automatically",
+    "description": "A little after the app starts, and then every day, Church Hub checks your song sources when there is internet. New songs, and newer versions of songs you never edited, sync on their own: a song you edited is never replaced. Songs you may already have under another title wait for you in Download songs.",
+    "enableLabel": "Sync new songs and updates without asking",
     "checkNow": "Check now",
-    "enableHint": "When automatic sync is off, you can sync everything from the notification or review each change in “Download songs.”",
-    "pendingCount_one": "{{count}} song to approve",
-    "pendingCount_other": "{{count}} songs to approve"
+    "enableHint": "When off, they wait in the notifications until you sync them.",
+    "pendingCount_one": "{{count}} waiting for approval",
+    "pendingCount_other": "{{count}} waiting for approval"
   },
   "songFile": {
-    "openFailed": "Couldn't open the song file. {{error}}"
+    "openFailed": "Couldn't open the song file: {{error}}"
   },
   "songSources": {
-    "builtIn": "Built-in sources",
+    "title": "Song sources",
+    "description": "Where Song discovery finds new songs. Add sources from links others share, and share your own categories as a file or a link.",
+    "builtIn": "Built in",
     "links": {
-      "title": "Sources added by link",
-      "description": "Paste a shared link to a .chsongs or manifest.json file. You'll find the songs in “Download songs.”",
+      "title": "Sources from links",
+      "description": "Paste a link someone shared with you: a .chsongs file or a manifest.json. Its songs show up in Song discovery.",
       "placeholder": "https://…/manifest.json",
       "add": "Add source",
       "remove": "Remove",
-      "empty": "Paste a link to add a song source here.",
-      "added": "{{name}} added to “Download songs”",
-      "addFailed": "Couldn't add the source. {{error}}"
+      "empty": "No sources from links yet.",
+      "added": "{{name}} added to Song discovery",
+      "addFailed": "Couldn't add the source: {{error}}"
     },
     "export": {
-      "title": "Song export",
-      "description": "Save a category's songs to a file you can email or copy to a USB drive. Church Hub opens .chsongs files, and the .zip files are for other apps.",
+      "title": "Song file",
+      "description": "Save a category's songs: as a .chsongs file anyone with Church Hub can open, as a .zip of OpenSong files for other programs, or as a .zip of PowerPoint files.",
       "category": "Choose a category",
-      "failed": "Couldn't export the songs. {{error}}",
+      "failed": "Export failed: {{error}}",
       "chsongs": "Export .chsongs",
       "zip": "Export OpenSong (.zip)",
       "pptx": "Export PowerPoint (.zip)"
     },
     "storage": {
-      "title": "S3 storage settings",
-      "description": "Connect an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO) to share categories by link. Your secret key stays on this computer.",
-      "save": "Save S3 settings",
-      "saved": "S3 settings saved",
-      "saveFailed": "Couldn't save the S3 settings. {{error}}"
+      "title": "Your S3 storage",
+      "description": "To share categories by link, connect an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). The secret key stays on this computer.",
+      "endpoint": "S3 endpoint",
+      "region": "Region",
+      "bucket": "Bucket",
+      "pathPrefix": "Folder in the bucket",
+      "accessKeyId": "Access key",
+      "secretAccessKey": "Secret key",
+      "publicBaseUrl": "Public URL of the bucket",
+      "secretKept": "Saved; leave empty to keep it",
+      "placeholder": {
+        "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
+        "region": "auto",
+        "bucket": "church-songs",
+        "pathPrefix": "church-hub",
+        "accessKeyId": "",
+        "secretAccessKey": "",
+        "publicBaseUrl": "https://pub-….r2.dev"
+      },
+      "save": "Save storage",
+      "saved": "Storage saved",
+      "saveFailed": "Couldn't save the storage: {{error}}"
     },
     "publish": {
       "title": "Shared categories",
-      "description": "Church Hub syncs each shared category with your bucket every 5 minutes, uploading only the songs that changed. Send the link to anyone who should import the songs.",
-      "needsStorage": "Save your S3 settings first.",
+      "description": "Each shared category stays in sync with the bucket: every 5 minutes, only the songs that changed are uploaded. Send the link to whoever should get the songs.",
+      "needsStorage": "Save your S3 storage first.",
       "category": "Choose a category to share",
       "button": "Share",
       "empty": "No shared categories yet.",
       "songs_one": "{{count}} song",
       "songs_other": "{{count}} songs",
-      "syncedAt": "Last synced: {{time}}",
-      "notSynced": "Not synced yet",
+      "syncedAt": "synced {{time}}",
+      "notSynced": "not synced yet",
       "copyLink": "Copy link",
       "copied": "Link copied",
       "syncNow": "Sync now",
-      "syncing": "Syncing…",
-      "synced": "“{{name}}” synced",
       "stop": "Stop sharing",
-      "failed": "There was a problem sharing this category. {{error}}"
-    },
-    "share": {
-      "title": "Song sharing",
-      "description": "Send other churches a link to your whole song library or to the categories and songs you choose. Your changes sync automatically.",
-      "needsCloudSync": "Turn on cloud sync to share songs.",
-      "name": "Name",
-      "namePlaceholder": "e.g., Our church’s songs",
-      "scope": "What to share",
-      "wholeLibrary": "The whole library",
-      "chosenSongs": "Chosen categories and songs",
-      "listed": "Show in the public catalog",
-      "listedHint": "If you leave this unchecked, only people with the link can find the songs.",
-      "button": "Share",
-      "update": "Save",
-      "inCatalog": "In catalog",
-      "unlisted": "Link only",
-      "stop": "Stop sharing",
-      "edit": "Edit",
-      "failed": "There was a problem sharing the songs. {{error}}",
-      "newShare": "Create a link",
-      "empty": "Nothing shared yet.",
-      "cancel": "Cancel",
-      "copyPage": "Copy page link"
-    },
-    "advanced": {
-      "title": "Sharing with your own S3 storage",
-      "description": "These advanced settings are for churches with their own S3 bucket. Most churches can skip them."
+      "failed": "Sharing failed: {{error}}"
     }
   },
   "page": {
-    "title": "Download songs"
+    "title": "Download the latest songs",
+    "description": "New songs from your song sources that aren't in your library yet."
   },
   "search": {
     "placeholder": "Search songs…"
@@ -163,7 +145,7 @@
   },
   "notification": {
     "syncedTitle": "Songs synced",
-    "pendingTitle": "Songs to approve",
+    "pendingTitle": "Songs waiting for your approval",
     "added_one": "{{count}} new song added",
     "added_other": "{{count}} new songs added",
     "updated_one": "{{count}} song updated",
@@ -178,65 +160,16 @@
     "toUpdateList": "To update ({{count}})",
     "showAll": "Show all {{count}}",
     "showLess": "Show less",
-    "andMore_one": "{{count}} more",
-    "andMore_other": "{{count}} more",
+    "andMore_one": "…and {{count}} more",
+    "andMore_other": "…and {{count}} more",
     "syncNow": "Sync now",
     "review": "Review songs",
     "syncSettings": "Sync settings",
     "syncDone_one": "{{count}} song synced",
     "syncDone_other": "{{count}} songs synced",
-    "syncFailed": "Couldn't sync the songs. {{error}}",
-    "checkingTitle": "Checking song sources…",
-    "checkingDescription": "New songs and updates will appear here. You can keep using the app while Church Hub checks your sources.",
+    "syncFailed": "Could not sync the songs: {{error}}",
+    "checkingTitle": "Checking the song sources…",
+    "checkingDescription": "New songs and updates arrive here when it is done. The app stays fast meanwhile.",
     "cancel": "Cancel"
-  },
-  "changed": {
-    "title": "Updates ({{count}})",
-    "selectAll": "Select all updates",
-    "select": "Select “{{title}}”",
-    "badge": "New version",
-    "subtitle": "{{source}} · Newer version of the song in your library",
-    "update": "Update",
-    "keep": "Keep mine",
-    "editedBadge": "Edited here · new version",
-    "editedSubtitle": "{{source}} · Newer version of a song you edited here",
-    "editedUpdate": "Updating this song will replace your edits with the new version.",
-    "followsSource": "Songs you haven't edited update automatically from their source."
-  },
-  "recoverTitles": {
-    "description": "Older versions of Church Hub used the first line as the title for songs imported from Resurse Creștine. Recover the original titles so you can also find the songs by those names.",
-    "button": "Recover original titles",
-    "running": "Recovering…",
-    "done_one": "Recovered the original title for {{count}} song",
-    "done_other": "Recovered original titles for {{count}} songs",
-    "failed": "Couldn't recover the titles. {{error}}"
-  },
-  "catalog": {
-    "title": "Shared libraries",
-    "loading": "Loading the catalog…",
-    "failed": "Couldn't load the catalog. Close it and open it again to retry.",
-    "empty": "No libraries in the public catalog yet.",
-    "meta_one": "{{publisher}} · {{count}} song",
-    "meta_other": "{{publisher}} · {{count}} songs",
-    "add": "Add",
-    "added": "Added"
-  },
-  "openedFile": {
-    "unavailable": "This song file is no longer available. Open it again."
-  },
-  "serverErrors": {
-    "choose": "Choose at least one category or song.",
-    "missing": "These songs are no longer shared. Refresh the list.",
-    "checking": "Wait for the song check to finish and try again.",
-    "storage": "Set up S3 storage first.",
-    "changed": "The library has changed. Refresh the list and try again.",
-    "link": "Paste the full link to the song source.",
-    "invalid": "Check that the link points to a Church Hub song source.",
-    "newer": "Update Church Hub to use this song source.",
-    "credentials": "Remove the username and password from the link.",
-    "https": "Use a link that starts with https://",
-    "archive": "This song file is incomplete. Download it again.",
-    "cloud": "Connect to Church Hub Cloud first.",
-    "exportRetry": "Check your connection and try again."
   }
 }

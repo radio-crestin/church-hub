@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { useHasPermission } from '~/provider/permissions-provider'
 import type { SyncChangeKind, SyncEntityType } from '../service'
 import { getSyncUpdates } from '../service'
 
@@ -13,12 +12,10 @@ export const syncUpdatesQueryKey = ['sync', 'updates', 'unseen'] as const
  * `sync_applied` WebSocket event arrives or an entry is marked seen.
  */
 export function useSyncUpdates() {
-  const canViewSettings = useHasPermission('settings.view')
   return useQuery({
     queryKey: syncUpdatesQueryKey,
     queryFn: () => getSyncUpdates(true),
     staleTime: 30_000,
-    enabled: canViewSettings,
   })
 }
 

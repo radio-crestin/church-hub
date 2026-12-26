@@ -1,5 +1,4 @@
 import type { SongBundleZip } from '@church-hub/song-formats'
-import i18n from 'i18next'
 import { useSyncExternalStore } from 'react'
 
 import type { SongBundleFile, SongSource } from '../providers/types'
@@ -47,7 +46,7 @@ export function addOpenedSongFile(
 
 export function getOpenedSongFile(sourceId: string): OpenedFile {
   const file = opened.find((f) => f.source.id === sourceId)
-  if (!file) throw new Error(i18n.t('songDiscovery:openedFile.unavailable'))
+  if (!file) throw new Error('The opened song file is no longer available')
   return file
 }
 

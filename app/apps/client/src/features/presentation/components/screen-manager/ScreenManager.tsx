@@ -1,19 +1,33 @@
-import { Loader2, MonitorUp, Plus } from 'lucide-react'
+import {
+  AppWindow,
+  Copy,
+  CopyPlus,
+  DoorClosed,
+  DoorOpen,
+  Edit,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Loader2,
+  Maximize,
+  Minimize,
+  MonitorUp,
+  Pin,
+  PinOff,
+  Plus,
+  Power,
+  PowerOff,
+  Trash2,
+} from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
-import { ScreenLinkModal } from '~/features/screen-links'
-import { ShareDialog } from '~/features/shared-links'
-import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
-import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
+import { Combobox } from '~/ui/combobox/Combobox'
 import { PageHeader } from '~/ui/page'
-import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
-import { ScreenCard } from './ScreenCard'
 import { ScreenExportModal } from './ScreenExportModal'
-import { ScreenTabs } from './ScreenTabs'
+import { ScreenMonitorPicker } from './ScreenMonitorPicker'
 import {
   useBatchUpdateScreenConfig,
   useDeleteScreen,
@@ -22,29 +36,23 @@ import {
   useScreens,
   useUpsertScreen,
 } from '../../hooks'
-import type {
-  ContentType,
-  Screen,
-  ScreenType,
-  ScreenWithConfigs,
-} from '../../types'
+import type { Screen, ScreenType, ScreenWithConfigs } from '../../types'
 import {
   closeDisplayWindow,
   getFrontendUrl,
+  openDisplayWindow,
+  setDisplayAlwaysOnTop,
 } from '../../utils/openDisplayWindow'
-import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
 import { ScreenEditor } from '../screen-editor'
 
-interface ScreenManagerProps {
-  /** The screen whose settings show; the first one when not given. */
-  selectedId?: number
-  onSelect: (screenId: number) => void
+const SCREEN_TYPE_COLORS: Record<ScreenType, string> = {
+  primary: 'bg-blue-600',
+  stage: 'bg-purple-600',
+  livestream: 'bg-green-600',
+  kiosk: 'bg-orange-600',
 }
 
-/**
- * Settings → Screens: a tab per screen, and the chosen screen's settings.
- */
-export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
+export function ScreenManager() {
   const { t } = useTranslation(['settings', 'presentation'])
   const { showToast } = useToast()
 
@@ -72,9 +80,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   )
 
   const { data: screens, isLoading } = useScreens()
-  const previewScreenId = resolvePreviewScreen(screens)?.id
-  const selected =
-    screens?.find((screen) => screen.id === selectedId) ?? screens?.[0]
   const upsertScreen = useUpsertScreen()
   const deleteScreen = useDeleteScreen()
   const duplicateScreen = useDuplicateScreen()
@@ -84,18 +89,11 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   const [newScreenName, setNewScreenName] = useState('')
   const [newScreenType, setNewScreenType] = useState<ScreenType>('primary')
   const [editingScreenId, setEditingScreenId] = useState<number | null>(null)
-  // The slide the editor opens on (a slide picked from the screen's theme)
-  const [editingContentType, setEditingContentType] = useState<
-    ContentType | undefined
-  >()
   const [deleteConfirm, setDeleteConfirm] = useState<Screen | null>(null)
   const [exportScreen, setExportScreen] = useState<Screen | null>(null)
-  const [linkScreen, setLinkScreen] = useState<Screen | null>(null)
-  const [shareScreen, setShareScreen] = useState<Screen | null>(null)
 
   // Fetch full screen config when editing
   const { data: editingScreen } = useScreen(editingScreenId)
-  const { data: editingTemplate } = useSlideTemplate(editingScreen?.templateId)
 
   const handleAddNew = () => {
     setNewScreenName('')
@@ -113,13 +111,16 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       })
       setIsAddModalOpen(false)
       if (screen) {
-        onSelect(screen.id)
         setEditingScreenId(screen.id)
       }
       showToast(t('settings:sections.screens.toast.created'), 'success')
     } catch {
       showToast(t('settings:sections.screens.toast.createError'), 'error')
     }
+  }
+
+  const handleEdit = (screen: Screen) => {
+    setEditingScreenId(screen.id)
   }
 
   const handleSaveScreen = useCallback(
@@ -136,9 +137,8 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
         })
 
         showToast(t('settings:sections.screens.toast.saved'), 'success')
-      } catch (error) {
+      } catch {
         showToast(t('settings:sections.screens.toast.saveError'), 'error')
-        throw error // the editor keeps the changes as unsaved
       }
     },
     [batchUpdateConfig, showToast],
@@ -150,6 +150,47 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
 
   const handleDelete = (screen: Screen) => {
     setDeleteConfirm(screen)
+  }
+
+  // Toggle window open/close (persisted to database via isActive field)
+  const handleToggleWindow = async (screen: Screen) => {
+    const isCurrentlyActive = screen.isActive
+
+    try {
+      if (isCurrentlyActive) {
+        // Close the native window and update database
+        await closeDisplayWindow(screen.id)
+        await upsertScreen.mutateAsync({
+          id: screen.id,
+          name: screen.name,
+          type: screen.type,
+          isActive: false,
+        })
+        showToast(
+          t('settings:sections.screens.toast.windowClosed', {
+            name: screen.name,
+          }),
+          'success',
+        )
+      } else {
+        // Update database first, then open the native window
+        await upsertScreen.mutateAsync({
+          id: screen.id,
+          name: screen.name,
+          type: screen.type,
+          isActive: true,
+        })
+        await openDisplayWindow(screen)
+        showToast(
+          t('settings:sections.screens.toast.windowOpened', {
+            name: screen.name,
+          }),
+          'success',
+        )
+      }
+    } catch {
+      showToast(t('settings:sections.screens.toast.toggleError'), 'error')
+    }
   }
 
   const handleCopyUrl = async (screen: Screen) => {
@@ -167,13 +208,134 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   const handleDuplicate = async (screen: Screen) => {
     try {
       const copy = await duplicateScreen.mutateAsync(screen.id)
-      onSelect(copy.id)
       showToast(
         t('settings:sections.screens.toast.duplicated', { name: copy.name }),
         'success',
       )
     } catch {
       showToast(t('settings:sections.screens.toast.duplicateError'), 'error')
+    }
+  }
+
+  const handleToggleAlwaysOnTop = async (screen: Screen) => {
+    const newValue = !screen.alwaysOnTop
+
+    try {
+      // Update in database
+      await upsertScreen.mutateAsync({
+        id: screen.id,
+        name: screen.name,
+        type: screen.type,
+        alwaysOnTop: newValue,
+      })
+
+      // If window is active, update it immediately
+      if (screen.isActive) {
+        await setDisplayAlwaysOnTop(screen.id, newValue)
+      }
+
+      showToast(
+        newValue
+          ? t('sections.screens.alwaysOnTop.pinned')
+          : t('sections.screens.alwaysOnTop.unpinned'),
+        'success',
+      )
+    } catch {
+      showToast(t('sections.screens.alwaysOnTop.error'), 'error')
+    }
+  }
+
+  // How the projection window opens. Only this setting decides it: leaving
+  // fullscreen from the projection's own toolbar is for the moment, not for
+  // good, so the next open still fills the display.
+  const handleToggleFullscreen = async (screen: Screen) => {
+    const newValue = !screen.isFullscreen
+
+    try {
+      await upsertScreen.mutateAsync({
+        id: screen.id,
+        name: screen.name,
+        type: screen.type,
+        isFullscreen: newValue,
+      })
+
+      showToast(
+        newValue
+          ? t('sections.screens.fullscreen.enabled')
+          : t('sections.screens.fullscreen.disabled'),
+        'success',
+      )
+    } catch {
+      showToast(t('sections.screens.fullscreen.error'), 'error')
+    }
+  }
+
+  const handleToggleCloseOnEscape = async (screen: Screen) => {
+    const newValue = !screen.closeOnEscape
+
+    try {
+      await upsertScreen.mutateAsync({
+        id: screen.id,
+        name: screen.name,
+        type: screen.type,
+        closeOnEscape: newValue,
+      })
+
+      showToast(
+        newValue
+          ? t('sections.screens.closeOnEscape.enabled')
+          : t('sections.screens.closeOnEscape.disabled'),
+        'success',
+      )
+    } catch {
+      showToast(t('sections.screens.closeOnEscape.error'), 'error')
+    }
+  }
+
+  // Toggle whether this screen is mirrored in the in-app preview panel.
+  // The backend enforces a single preview screen, so turning one on turns the
+  // others off automatically.
+  const handleToggleOpenOnStartup = async (screen: Screen) => {
+    const newValue = !screen.openOnStartup
+
+    try {
+      await upsertScreen.mutateAsync({
+        id: screen.id,
+        name: screen.name,
+        type: screen.type,
+        openOnStartup: newValue,
+      })
+
+      showToast(
+        newValue
+          ? t('sections.screens.openOnStartup.enabled')
+          : t('sections.screens.openOnStartup.disabled'),
+        'success',
+      )
+    } catch {
+      showToast(t('sections.screens.openOnStartup.error'), 'error')
+    }
+  }
+
+  const handleTogglePreviewScreen = async (screen: Screen) => {
+    const newValue = !screen.isPreviewScreen
+
+    try {
+      await upsertScreen.mutateAsync({
+        id: screen.id,
+        name: screen.name,
+        type: screen.type,
+        isPreviewScreen: newValue,
+      })
+
+      showToast(
+        newValue
+          ? t('sections.screens.previewScreen.enabled')
+          : t('sections.screens.previewScreen.disabled'),
+        'success',
+      )
+    } catch {
+      showToast(t('sections.screens.previewScreen.error'), 'error')
     }
   }
 
@@ -195,11 +357,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2
-          size={24}
-          strokeWidth={1.5}
-          className="animate-spin text-fg-hint"
-        />
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     )
   }
@@ -207,19 +365,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Full-screen editor mode
   if (editingScreenId && editingScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-app">
+      <div className="fixed inset-0 z-50 bg-gray-50 dark:bg-gray-950">
         <ScreenEditor
           screen={editingScreen}
-          initialContentType={editingContentType}
-          previewOnScreenId={
-            editingTemplate?.bundledKey ? editingScreen.id : undefined
-          }
-          title={
-            editingTemplate
-              ? templateDisplayName(editingTemplate, t)
-              : editingScreen.name
-          }
-          backTo={editingScreen.name}
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />
@@ -228,63 +376,238 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title={t('settings:sections.screens.title')}
+        description={t('settings:sections.screens.description')}
         actions={
-          <Button
-            onClick={handleAddNew}
-            variant="primary"
-            size="sm"
-            className="gap-2"
-          >
-            <Plus size={16} strokeWidth={1.5} />
+          <Button onClick={handleAddNew} variant="primary" className="gap-2">
+            <Plus size={16} />
             {t('settings:sections.screens.addScreen')}
           </Button>
         }
       />
 
       {/* Screens List */}
-      {screens && selected ? (
+      {screens && screens.length > 0 ? (
         <div className="space-y-3">
-          <ScreenTabs
-            screens={screens}
-            selectedId={selected.id}
-            onSelect={onSelect}
-          />
-          <ScreenCard
-            key={selected.id}
-            screen={selected}
-            onEdit={(contentType) => {
-              setEditingContentType(contentType)
-              setEditingScreenId(selected.id)
-            }}
-            onExport={() => setExportScreen(selected)}
-            onCopyUrl={() => handleCopyUrl(selected)}
-            onShowElsewhere={() => setLinkScreen(selected)}
-            // The church PC shares screens: the web app has none to send.
-            onShareLive={isWebApp ? undefined : () => setShareScreen(selected)}
-            onDuplicate={() => handleDuplicate(selected)}
-            onDelete={() => handleDelete(selected)}
-            isDuplicating={duplicateScreen.isPending}
-            isShownInPreviews={selected.id === previewScreenId}
-          />
+          {screens.map((screen) => (
+            <div
+              key={screen.id}
+              data-testid="screen-card"
+              data-screen-id={screen.id}
+              className="flex flex-col gap-3 p-3 md:p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+            >
+              {/* Identity row: status + name/type + per-screen actions */}
+              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                <div className="flex items-center gap-3 md:gap-4 min-w-0">
+                  <div
+                    className={`w-3 h-3 rounded-full flex-shrink-0 ${
+                      screen.isActive ? 'bg-green-500' : 'bg-gray-400'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-gray-900 dark:text-white truncate">
+                      {screen.name}
+                    </h3>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span
+                        className={`px-2 py-0.5 text-xs font-medium rounded-full text-white ${SCREEN_TYPE_COLORS[screen.type]}`}
+                      >
+                        {screen.type}
+                      </span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                        {screen.width}×{screen.height}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setExportScreen(screen)}
+                    title={t('sections.screens.export.title')}
+                  >
+                    <ExternalLink size={16} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleCopyUrl(screen)}
+                    title={t('sections.screens.actions.copyUrl')}
+                  >
+                    <Copy size={16} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    data-testid="screen-duplicate"
+                    onClick={() => handleDuplicate(screen)}
+                    disabled={duplicateScreen.isPending}
+                    title={t('sections.screens.actions.duplicate')}
+                  >
+                    <CopyPlus size={16} />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleEdit(screen)}
+                    title={t('sections.screens.actions.edit')}
+                  >
+                    <Edit size={16} />
+                    <span className="ml-1">
+                      {t('sections.screens.actions.edit')}
+                    </span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDelete(screen)}
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    title={t('sections.screens.actions.delete')}
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Toggle row: behavior controls, indented under the title */}
+              <div className="flex items-center gap-2 flex-wrap md:pl-7 pt-2 border-t border-gray-100 dark:border-gray-700/60">
+                <Button
+                  variant={screen.isActive ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleWindow(screen)}
+                  title={
+                    screen.isActive
+                      ? t('sections.screens.window.closeTooltip')
+                      : t('sections.screens.window.openTooltip')
+                  }
+                >
+                  <AppWindow size={16} />
+                  <span className="ml-1">
+                    {screen.isActive
+                      ? t('sections.screens.window.active')
+                      : t('sections.screens.window.inactive')}
+                  </span>
+                </Button>
+                <Button
+                  variant={screen.alwaysOnTop ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleAlwaysOnTop(screen)}
+                  title={
+                    screen.alwaysOnTop
+                      ? t('sections.screens.alwaysOnTop.unpin')
+                      : t('sections.screens.alwaysOnTop.pin')
+                  }
+                >
+                  {screen.alwaysOnTop ? (
+                    <Pin size={16} />
+                  ) : (
+                    <PinOff size={16} />
+                  )}
+                  <span className="ml-1">
+                    {screen.alwaysOnTop
+                      ? t('sections.screens.alwaysOnTop.enabled')
+                      : t('sections.screens.alwaysOnTop.disabled')}
+                  </span>
+                </Button>
+                <Button
+                  variant={screen.isFullscreen ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleFullscreen(screen)}
+                  title={
+                    screen.isFullscreen
+                      ? t('sections.screens.fullscreen.windowed')
+                      : t('sections.screens.fullscreen.fill')
+                  }
+                >
+                  {screen.isFullscreen ? (
+                    <Maximize size={16} />
+                  ) : (
+                    <Minimize size={16} />
+                  )}
+                  <span className="ml-1">
+                    {screen.isFullscreen
+                      ? t('sections.screens.fullscreen.on')
+                      : t('sections.screens.fullscreen.off')}
+                  </span>
+                </Button>
+                <Button
+                  variant={screen.closeOnEscape ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleCloseOnEscape(screen)}
+                  title={t('sections.screens.closeOnEscape.tooltip')}
+                >
+                  {screen.closeOnEscape ? (
+                    <DoorClosed size={16} />
+                  ) : (
+                    <DoorOpen size={16} />
+                  )}
+                  <span className="ml-1">
+                    {screen.closeOnEscape
+                      ? t('sections.screens.closeOnEscape.on')
+                      : t('sections.screens.closeOnEscape.off')}
+                  </span>
+                </Button>
+                <Button
+                  variant={screen.openOnStartup ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleOpenOnStartup(screen)}
+                  title={t('sections.screens.openOnStartup.tooltip')}
+                  data-testid="screen-open-on-startup"
+                >
+                  {screen.openOnStartup ? (
+                    <Power size={16} />
+                  ) : (
+                    <PowerOff size={16} />
+                  )}
+                  <span className="ml-1">
+                    {screen.openOnStartup
+                      ? t('sections.screens.openOnStartup.on')
+                      : t('sections.screens.openOnStartup.off')}
+                  </span>
+                </Button>
+                <Button
+                  variant={screen.isPreviewScreen ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleTogglePreviewScreen(screen)}
+                  title={
+                    screen.isPreviewScreen
+                      ? t('sections.screens.previewScreen.unset')
+                      : t('sections.screens.previewScreen.set')
+                  }
+                >
+                  {screen.isPreviewScreen ? (
+                    <Eye size={16} />
+                  ) : (
+                    <EyeOff size={16} />
+                  )}
+                  <span className="ml-1">
+                    {screen.isPreviewScreen
+                      ? t('sections.screens.previewScreen.on')
+                      : t('sections.screens.previewScreen.off')}
+                  </span>
+                </Button>
+                <ScreenMonitorPicker screen={screen} />
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="text-center py-12 bg-panel rounded-xl border border-line">
+        <div className="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
           <MonitorUp
-            size={32}
-            strokeWidth={1.25}
-            className="mx-auto text-fg-hint mb-4"
+            size={48}
+            className="mx-auto text-gray-400 dark:text-gray-500 mb-4"
           />
-          <h3 className="text-base font-semibold text-fg mb-2">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
             {t('settings:sections.screens.noScreens')}
           </h3>
-          <p className="text-sm text-fg-hint mb-4">
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
             {t('presentation:screens.noScreensDescription')}
           </p>
           <Button onClick={handleAddNew} variant="primary">
-            <Plus size={16} strokeWidth={1.5} className="mr-2" />
+            <Plus size={20} className="mr-2" />
             {t('presentation:screens.addFirstScreen')}
           </Button>
         </div>
@@ -293,13 +616,13 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       {/* Add Screen Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-panel rounded-xl border border-line shadow-popover w-full max-w-md mx-4 p-6">
-            <h3 className="text-base font-semibold text-fg mb-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               {t('settings:sections.screens.addScreen')}
             </h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-fg-label mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {t('presentation:screens.screenName')}
                 </label>
                 <input
@@ -307,15 +630,15 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
                   value={newScreenName}
                   onChange={(e) => setNewScreenName(e.target.value)}
                   placeholder={t('presentation:screens.screenNamePlaceholder')}
-                  className="w-full h-9 touch:h-11 px-3 text-sm rounded-[10px] bg-field text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   autoFocus
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-fg-label mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {t('presentation:screens.screenType')}
                 </label>
-                <Select
+                <Combobox
                   value={newScreenType}
                   onChange={(value) => setNewScreenType(value as ScreenType)}
                   options={screenTypeOptions}
@@ -333,11 +656,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
                 disabled={!newScreenName.trim() || upsertScreen.isPending}
               >
                 {upsertScreen.isPending && (
-                  <Loader2
-                    size={16}
-                    strokeWidth={1.5}
-                    className="animate-spin mr-2"
-                  />
+                  <Loader2 size={16} className="animate-spin mr-2" />
                 )}
                 {t('presentation:screens.createAndConfigure')}
               </Button>
@@ -349,11 +668,11 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       {/* Delete Confirmation */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-panel rounded-xl border border-line shadow-popover w-full max-w-sm mx-4 p-6">
-            <h3 className="text-base font-semibold text-fg mb-2">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-sm mx-4 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
               {t('presentation:screens.deleteConfirmTitle')}
             </h3>
-            <p className="text-sm text-fg-label mb-4">
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
               {t('presentation:screens.deleteConfirmMessage', {
                 name: deleteConfirm.name,
               })}
@@ -368,11 +687,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
                 disabled={deleteScreen.isPending}
               >
                 {deleteScreen.isPending && (
-                  <Loader2
-                    size={16}
-                    strokeWidth={1.5}
-                    className="animate-spin mr-2"
-                  />
+                  <Loader2 size={16} className="animate-spin mr-2" />
                 )}
                 {t('presentation:actions.delete')}
               </Button>
@@ -387,29 +702,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           isOpen={!!exportScreen}
           onClose={() => setExportScreen(null)}
           screen={exportScreen}
-        />
-      )}
-
-      {linkScreen && (
-        <ScreenLinkModal
-          screenId={linkScreen.id}
-          screenName={linkScreen.name}
-          onClose={() => setLinkScreen(null)}
-          onShareLive={
-            isWebApp
-              ? undefined
-              : () => {
-                  setLinkScreen(null)
-                  setShareScreen(linkScreen)
-                }
-          }
-        />
-      )}
-
-      {shareScreen && (
-        <ShareDialog
-          start={{ kind: 'screen', screenId: shareScreen.id }}
-          onClose={() => setShareScreen(null)}
         />
       )}
     </div>

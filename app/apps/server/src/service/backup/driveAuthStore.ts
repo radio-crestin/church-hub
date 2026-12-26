@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { googleDriveAuth } from '../../db/schema'
-import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 
 /** Token set persisted after a successful Drive authorization. */
 export interface DriveTokens {
@@ -21,21 +20,11 @@ export interface DriveAuthRecord {
   email: string | null
 }
 
-/**
- * Returns the single Drive connection row with its tokens opened, or null
- * when not connected (or its tokens can't be opened: sign in again).
- */
+/** Returns the single Drive connection row, or null when not connected. */
 export async function getDriveAuth(): Promise<DriveAuthRecord | null> {
   const db = getDatabase()
-  const [row] = await db.select().from(googleDriveAuth).limit(1)
-  if (!row) return null
-  const accessToken = openSecret(row.accessToken, secretPlaces.driveAccessToken)
-  const refreshToken = openSecret(
-    row.refreshToken,
-    secretPlaces.driveRefreshToken,
-  )
-  if (accessToken === null || refreshToken === null) return null
-  return { ...row, accessToken, refreshToken }
+  const rows = await db.select().from(googleDriveAuth).limit(1)
+  return rows[0] ?? null
 }
 
 /** Upserts the single Drive connection row after a successful OAuth exchange. */
@@ -44,21 +33,17 @@ export async function storeDriveAuth(tokens: DriveTokens): Promise<void> {
   const existing = await db.select().from(googleDriveAuth).limit(1)
 
   const values = {
-    accessToken: sealSecret(tokens.accessToken, secretPlaces.driveAccessToken),
-    refreshToken: sealSecret(
-      tokens.refreshToken,
-      secretPlaces.driveRefreshToken,
-    ),
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
     expiresAt: new Date(tokens.expiresAt),
     email: tokens.email ?? null,
   }
 
-  const [current] = existing
-  if (current) {
+  if (existing.length > 0) {
     await db
       .update(googleDriveAuth)
       .set({ ...values, updatedAt: new Date() })
-      .where(eq(googleDriveAuth.id, current.id))
+      .where(eq(googleDriveAuth.id, existing[0].id))
   } else {
     await db.insert(googleDriveAuth).values(values)
   }
@@ -73,11 +58,7 @@ export async function updateDriveAccessToken(
   const db = getDatabase()
   await db
     .update(googleDriveAuth)
-    .set({
-      accessToken: sealSecret(accessToken, secretPlaces.driveAccessToken),
-      expiresAt,
-      updatedAt: new Date(),
-    })
+    .set({ accessToken, expiresAt, updatedAt: new Date() })
     .where(eq(googleDriveAuth.id, id))
 }
 

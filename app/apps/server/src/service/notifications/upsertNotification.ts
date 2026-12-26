@@ -1,7 +1,5 @@
-import { kindsClause } from './kindsClause'
-import type { NotificationInput, NotificationKind } from './types'
+import type { NotificationInput } from './types'
 import { getRawDatabase } from '../../db'
-import { broadcastNotificationsChanged } from '../../websocket'
 
 /**
  * Adds a notification, or updates the details of the one with its id; an
@@ -14,37 +12,20 @@ export function upsertNotification({ id, kind, data }: NotificationInput) {
        ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, data = excluded.data`,
     )
     .run(id, kind, JSON.stringify(data), Date.now())
-  broadcastNotificationsChanged()
 }
 
-/** Marks every notification of the kinds the account may see read. */
-export function upsertNotificationsRead(
-  kinds: readonly NotificationKind[],
-): void {
-  if (kinds.length === 0) return
-  const clause = kindsClause(kinds)
+/** Marks every notification read. */
+export function upsertNotificationsRead(): void {
   getRawDatabase()
-    .query(
-      `UPDATE notifications SET read_at = ? WHERE read_at IS NULL AND ${clause.sql}`,
-    )
-    .run(Date.now(), ...clause.values)
-  broadcastNotificationsChanged()
+    .query('UPDATE notifications SET read_at = ? WHERE read_at IS NULL')
+    .run(Date.now())
 }
 
-/**
- * Marks one notification read, when it is of a kind the account may see;
- * one already gone is left alone.
- */
-export function upsertNotificationRead(
-  id: string,
-  kinds: readonly NotificationKind[],
-): void {
-  if (kinds.length === 0) return
-  const clause = kindsClause(kinds)
+/** Marks one notification read; one already gone is left alone. */
+export function upsertNotificationRead(id: string): void {
   getRawDatabase()
     .query(
-      `UPDATE notifications SET read_at = ? WHERE id = ? AND read_at IS NULL AND ${clause.sql}`,
+      'UPDATE notifications SET read_at = ? WHERE id = ? AND read_at IS NULL',
     )
-    .run(Date.now(), id, ...clause.values)
-  broadcastNotificationsChanged()
+    .run(Date.now(), id)
 }

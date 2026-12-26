@@ -2,7 +2,6 @@ import { CalendarDays, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWaitingCounts } from '~/features/program-proposals'
 import { useSyncUpdatesMap } from '~/features/sync'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
@@ -25,7 +24,6 @@ export function ScheduleList({
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { data: schedules, isLoading: schedulesLoading } = useSchedules()
-  const waitingCounts = useWaitingCounts()
   const { data: searchResults, isLoading: searchLoading } =
     useSearchSchedules(searchQuery)
 
@@ -57,12 +55,9 @@ export function ScheduleList({
   }, [isSearching, searchResults, schedules])
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="space-y-4">
       <div className="relative">
-        <Search
-          className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-fg-hint"
-          strokeWidth={1.5}
-        />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
           ref={searchInputRef}
           data-slide-navigation=""
@@ -70,7 +65,7 @@ export function ScheduleList({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('search.placeholder')}
-          className={`w-full pl-10 py-2 bg-field border border-transparent rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus transition-colors ${
+          className={`w-full pl-10 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors ${
             searchQuery ? 'pr-9' : 'pr-4'
           }`}
         />
@@ -85,7 +80,10 @@ export function ScheduleList({
       {isLoading ? (
         <div className="grid gap-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-24 bg-field rounded-lg animate-pulse" />
+            <div
+              key={i}
+              className="h-24 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"
+            />
           ))}
         </div>
       ) : displaySchedules.length === 0 ? (
@@ -99,9 +97,9 @@ export function ScheduleList({
           hint={isSearching ? undefined : t('noSchedulesDescription')}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid gap-3">
           {isSearching && (
-            <p className="text-sm text-fg-hint">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('search.resultsCount', { count: displaySchedules.length })}
             </p>
           )}
@@ -113,7 +111,6 @@ export function ScheduleList({
               onSaveClick={onSaveClick}
               isSaving={savingScheduleId === schedule.id}
               syncChangeKind={syncUpdatesMap.get(schedule.id)}
-              waitingCount={waitingCounts.get(schedule.id) ?? 0}
             />
           ))}
         </div>

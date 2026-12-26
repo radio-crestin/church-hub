@@ -1,9 +1,9 @@
 /**
  * Forward client errors to the server so they land in the on-disk log
  * (`server-YYYY-MM-DD.log`, category `client`) the user attaches to bug reports.
- * The browser can't write to disk itself, so this closes the "client errors
- * never reach the local log" gap. The server keeps them local: PostHog gets
- * a device's errors only from its own SDK, once its user said yes.
+ * The browser can't write to disk itself, and PostHog (which the browser SDK
+ * already feeds) is blocked on /screen/* routes and useless offline — so this
+ * closes the "client errors never reach the local log" gap.
  *
  * Fire-and-forget with light batching + throttling so an error storm can't
  * flood the network or the log. Failures here are swallowed on purpose: trying
@@ -33,7 +33,7 @@ function flush(): void {
   const apiUrl = getApiUrl()
   if (!apiUrl) {
     // No server to forward to (e.g. mobile without a configured URL). Drop the
-    // batch rather than grow unbounded.
+    // batch rather than grow unbounded — PostHog still has these via the SDK.
     queue.length = 0
     return
   }

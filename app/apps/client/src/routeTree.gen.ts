@@ -9,10 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WatchRouteImport } from './routes/watch'
-import { Route as ShareScreenRouteImport } from './routes/share-screen'
 import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as JoinRouteImport } from './routes/join'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SongsIndexRouteImport } from './routes/songs/index'
 import { Route as SongKeyIndexRouteImport } from './routes/song-key/index'
@@ -20,98 +17,41 @@ import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
 import { Route as PresentIndexRouteImport } from './routes/present/index'
 import { Route as MusicIndexRouteImport } from './routes/music/index'
-import { Route as MixingIndexRouteImport } from './routes/mixing/index'
 import { Route as LivestreamIndexRouteImport } from './routes/livestream/index'
 import { Route as LiveTranslationIndexRouteImport } from './routes/live-translation/index'
 import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
-import { Route as ChatIndexRouteImport } from './routes/chat/index'
 import { Route as BibleIndexRouteImport } from './routes/bible/index'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
-import { Route as SongLinkIdRouteImport } from './routes/song/$linkId'
-import { Route as SignalIdRouteImport } from './routes/signal/$id'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings/updates'
-import { Route as SettingsThemesRouteImport } from './routes/settings/themes'
+import { Route as SettingsSongsRouteImport } from './routes/settings/songs'
 import { Route as SettingsSidebarRouteImport } from './routes/settings/sidebar'
 import { Route as SettingsShortcutsRouteImport } from './routes/settings/shortcuts'
-import { Route as SettingsSharedLinksRouteImport } from './routes/settings/shared-links'
 import { Route as SettingsScreensRouteImport } from './routes/settings/screens'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
-import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
-import { Route as SettingsPhonesRouteImport } from './routes/settings/phones'
 import { Route as SettingsMidiRouteImport } from './routes/settings/midi'
 import { Route as SettingsLogsRouteImport } from './routes/settings/logs'
+import { Route as SettingsLivestreamRouteImport } from './routes/settings/livestream'
 import { Route as SettingsKioskRouteImport } from './routes/settings/kiosk'
+import { Route as SettingsDeveloperRouteImport } from './routes/settings/developer'
 import { Route as SettingsConnectionRouteImport } from './routes/settings/connection'
-import { Route as SettingsCloudRouteImport } from './routes/settings/cloud'
+import { Route as SettingsBibleRouteImport } from './routes/settings/bible'
 import { Route as SettingsBackupRouteImport } from './routes/settings/backup'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
 import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as ScreenScreenIdRouteImport } from './routes/screen/$screenId'
 import { Route as SchedulesScheduleIdRouteImport } from './routes/schedules/$scheduleId'
 import { Route as MonitorBadgeNumberRouteImport } from './routes/monitor-badge/$number'
-import { Route as MixingMonitorRouteImport } from './routes/mixing/monitor'
 import { Route as CustomPagePageIdRouteImport } from './routes/custom-page/$pageId'
-import { Route as SettingsWebhooksRouteRouteImport } from './routes/settings/webhooks/route'
-import { Route as SettingsSongsRouteRouteImport } from './routes/settings/songs/route'
-import { Route as SettingsMixingRouteRouteImport } from './routes/settings/mixing/route'
-import { Route as SettingsLivestreamRouteRouteImport } from './routes/settings/livestream/route'
-import { Route as SettingsDeveloperRouteRouteImport } from './routes/settings/developer/route'
-import { Route as SettingsBibleRouteRouteImport } from './routes/settings/bible/route'
 import { Route as SongsSongIdIndexRouteImport } from './routes/songs/$songId/index'
-import { Route as SettingsWebhooksIndexRouteImport } from './routes/settings/webhooks/index'
-import { Route as SettingsSongsIndexRouteImport } from './routes/settings/songs/index'
-import { Route as SettingsMixingIndexRouteImport } from './routes/settings/mixing/index'
-import { Route as SettingsLivestreamIndexRouteImport } from './routes/settings/livestream/index'
-import { Route as SettingsDeveloperIndexRouteImport } from './routes/settings/developer/index'
-import { Route as SettingsBibleIndexRouteImport } from './routes/settings/bible/index'
 import { Route as SongsSongIdEditRouteImport } from './routes/songs/$songId/edit'
-import { Route as SettingsWebhooksWebhookIdRouteImport } from './routes/settings/webhooks/$webhookId'
-import { Route as SettingsSongsYourSongsRouteImport } from './routes/settings/songs/your-songs'
-import { Route as SettingsSongsSongSearchRouteImport } from './routes/settings/songs/song-search'
-import { Route as SettingsSongsShareSongsRouteImport } from './routes/settings/songs/share-songs'
-import { Route as SettingsSongsGetSongsRouteImport } from './routes/settings/songs/get-songs'
-import { Route as SettingsMixingPythonRouteImport } from './routes/settings/mixing/python'
-import { Route as SettingsMixingMemoryRouteImport } from './routes/settings/mixing/memory'
-import { Route as SettingsMixingLayoutRouteImport } from './routes/settings/mixing/layout'
-import { Route as SettingsMixingHearingRouteImport } from './routes/settings/mixing/hearing'
-import { Route as SettingsMixingAgentsRouteImport } from './routes/settings/mixing/agents'
-import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings/livestream/youtube'
-import { Route as SettingsLivestreamSourceRouteImport } from './routes/settings/livestream/source'
-import { Route as SettingsLivestreamObsRouteImport } from './routes/settings/livestream/obs'
-import { Route as SettingsLivestreamHlsRouteImport } from './routes/settings/livestream/hls'
-import { Route as SettingsDeveloperDebuggingRouteImport } from './routes/settings/developer/debugging'
-import { Route as SettingsDeveloperDatabaseRouteImport } from './routes/settings/developer/database'
-import { Route as SettingsDeveloperApiRouteImport } from './routes/settings/developer/api'
-import { Route as SettingsBibleTranslationsRouteImport } from './routes/settings/bible/translations'
-import { Route as SettingsBibleSearchRouteImport } from './routes/settings/bible/search'
-import { Route as SettingsBiblePresentingRouteImport } from './routes/settings/bible/presenting'
 import { Route as AuthYoutubeCallbackRouteImport } from './routes/auth/youtube/callback'
-import { Route as SettingsLivestreamScenesIndexRouteImport } from './routes/settings/livestream/scenes/index'
-import { Route as SettingsLivestreamScenesSceneIdRouteImport } from './routes/settings/livestream/scenes/$sceneId'
-import { Route as SchedulesScheduleIdSlidesItemIdRouteImport } from './routes/schedules/$scheduleId_.slides.$itemId'
 
-const WatchRoute = WatchRouteImport.update({
-  id: '/watch',
-  path: '/watch',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShareScreenRoute = ShareScreenRouteImport.update({
-  id: '/share-screen',
-  path: '/share-screen',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JoinRoute = JoinRouteImport.update({
-  id: '/join',
-  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRouteRoute = SettingsRouteRouteImport.update({
@@ -149,11 +89,6 @@ const MusicIndexRoute = MusicIndexRouteImport.update({
   path: '/music/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MixingIndexRoute = MixingIndexRouteImport.update({
-  id: '/mixing/',
-  path: '/mixing/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LivestreamIndexRoute = LivestreamIndexRouteImport.update({
   id: '/livestream/',
   path: '/livestream/',
@@ -174,19 +109,9 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChatIndexRoute = ChatIndexRouteImport.update({
-  id: '/chat/',
-  path: '/chat/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BibleIndexRoute = BibleIndexRouteImport.update({
   id: '/bible/',
   path: '/bible/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const rootIndexRoute = rootIndexRouteImport.update({
@@ -199,16 +124,6 @@ const SongsDiscoverRoute = SongsDiscoverRouteImport.update({
   path: '/songs/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SongLinkIdRoute = SongLinkIdRouteImport.update({
-  id: '/song/$linkId',
-  path: '/song/$linkId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignalIdRoute = SignalIdRouteImport.update({
-  id: '/signal/$id',
-  path: '/signal/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -219,9 +134,9 @@ const SettingsUpdatesRoute = SettingsUpdatesRouteImport.update({
   path: '/updates',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
-const SettingsThemesRoute = SettingsThemesRouteImport.update({
-  id: '/themes',
-  path: '/themes',
+const SettingsSongsRoute = SettingsSongsRouteImport.update({
+  id: '/songs',
+  path: '/songs',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsSidebarRoute = SettingsSidebarRouteImport.update({
@@ -234,11 +149,6 @@ const SettingsShortcutsRoute = SettingsShortcutsRouteImport.update({
   path: '/shortcuts',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
-const SettingsSharedLinksRoute = SettingsSharedLinksRouteImport.update({
-  id: '/shared-links',
-  path: '/shared-links',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
 const SettingsScreensRoute = SettingsScreensRouteImport.update({
   id: '/screens',
   path: '/screens',
@@ -247,16 +157,6 @@ const SettingsScreensRoute = SettingsScreensRouteImport.update({
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsPhonesRoute = SettingsPhonesRouteImport.update({
-  id: '/phones',
-  path: '/phones',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsMidiRoute = SettingsMidiRouteImport.update({
@@ -269,9 +169,19 @@ const SettingsLogsRoute = SettingsLogsRouteImport.update({
   path: '/logs',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsLivestreamRoute = SettingsLivestreamRouteImport.update({
+  id: '/livestream',
+  path: '/livestream',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SettingsKioskRoute = SettingsKioskRouteImport.update({
   id: '/kiosk',
   path: '/kiosk',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
+const SettingsDeveloperRoute = SettingsDeveloperRouteImport.update({
+  id: '/developer',
+  path: '/developer',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsConnectionRoute = SettingsConnectionRouteImport.update({
@@ -279,9 +189,9 @@ const SettingsConnectionRoute = SettingsConnectionRouteImport.update({
   path: '/connection',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
-const SettingsCloudRoute = SettingsCloudRouteImport.update({
-  id: '/cloud',
-  path: '/cloud',
+const SettingsBibleRoute = SettingsBibleRouteImport.update({
+  id: '/bible',
+  path: '/bible',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsBackupRoute = SettingsBackupRouteImport.update({
@@ -314,263 +224,58 @@ const MonitorBadgeNumberRoute = MonitorBadgeNumberRouteImport.update({
   path: '/monitor-badge/$number',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MixingMonitorRoute = MixingMonitorRouteImport.update({
-  id: '/mixing/monitor',
-  path: '/mixing/monitor',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CustomPagePageIdRoute = CustomPagePageIdRouteImport.update({
   id: '/custom-page/$pageId',
   path: '/custom-page/$pageId',
   getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsWebhooksRouteRoute = SettingsWebhooksRouteRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsSongsRouteRoute = SettingsSongsRouteRouteImport.update({
-  id: '/songs',
-  path: '/songs',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsMixingRouteRoute = SettingsMixingRouteRouteImport.update({
-  id: '/mixing',
-  path: '/mixing',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsLivestreamRouteRoute = SettingsLivestreamRouteRouteImport.update({
-  id: '/livestream',
-  path: '/livestream',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsDeveloperRouteRoute = SettingsDeveloperRouteRouteImport.update({
-  id: '/developer',
-  path: '/developer',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsBibleRouteRoute = SettingsBibleRouteRouteImport.update({
-  id: '/bible',
-  path: '/bible',
-  getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SongsSongIdIndexRoute = SongsSongIdIndexRouteImport.update({
   id: '/songs/$songId/',
   path: '/songs/$songId/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsWebhooksIndexRoute = SettingsWebhooksIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsWebhooksRouteRoute,
-} as any)
-const SettingsSongsIndexRoute = SettingsSongsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsSongsRouteRoute,
-} as any)
-const SettingsMixingIndexRoute = SettingsMixingIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsLivestreamIndexRoute = SettingsLivestreamIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsLivestreamRouteRoute,
-} as any)
-const SettingsDeveloperIndexRoute = SettingsDeveloperIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsDeveloperRouteRoute,
-} as any)
-const SettingsBibleIndexRoute = SettingsBibleIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => SettingsBibleRouteRoute,
-} as any)
 const SongsSongIdEditRoute = SongsSongIdEditRouteImport.update({
   id: '/songs/$songId/edit',
   path: '/songs/$songId/edit',
   getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsWebhooksWebhookIdRoute =
-  SettingsWebhooksWebhookIdRouteImport.update({
-    id: '/$webhookId',
-    path: '/$webhookId',
-    getParentRoute: () => SettingsWebhooksRouteRoute,
-  } as any)
-const SettingsSongsYourSongsRoute = SettingsSongsYourSongsRouteImport.update({
-  id: '/your-songs',
-  path: '/your-songs',
-  getParentRoute: () => SettingsSongsRouteRoute,
-} as any)
-const SettingsSongsSongSearchRoute = SettingsSongsSongSearchRouteImport.update({
-  id: '/song-search',
-  path: '/song-search',
-  getParentRoute: () => SettingsSongsRouteRoute,
-} as any)
-const SettingsSongsShareSongsRoute = SettingsSongsShareSongsRouteImport.update({
-  id: '/share-songs',
-  path: '/share-songs',
-  getParentRoute: () => SettingsSongsRouteRoute,
-} as any)
-const SettingsSongsGetSongsRoute = SettingsSongsGetSongsRouteImport.update({
-  id: '/get-songs',
-  path: '/get-songs',
-  getParentRoute: () => SettingsSongsRouteRoute,
-} as any)
-const SettingsMixingPythonRoute = SettingsMixingPythonRouteImport.update({
-  id: '/python',
-  path: '/python',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsMixingMemoryRoute = SettingsMixingMemoryRouteImport.update({
-  id: '/memory',
-  path: '/memory',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsMixingLayoutRoute = SettingsMixingLayoutRouteImport.update({
-  id: '/layout',
-  path: '/layout',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsMixingHearingRoute = SettingsMixingHearingRouteImport.update({
-  id: '/hearing',
-  path: '/hearing',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsMixingAgentsRoute = SettingsMixingAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => SettingsMixingRouteRoute,
-} as any)
-const SettingsLivestreamYoutubeRoute =
-  SettingsLivestreamYoutubeRouteImport.update({
-    id: '/youtube',
-    path: '/youtube',
-    getParentRoute: () => SettingsLivestreamRouteRoute,
-  } as any)
-const SettingsLivestreamSourceRoute =
-  SettingsLivestreamSourceRouteImport.update({
-    id: '/source',
-    path: '/source',
-    getParentRoute: () => SettingsLivestreamRouteRoute,
-  } as any)
-const SettingsLivestreamObsRoute = SettingsLivestreamObsRouteImport.update({
-  id: '/obs',
-  path: '/obs',
-  getParentRoute: () => SettingsLivestreamRouteRoute,
-} as any)
-const SettingsLivestreamHlsRoute = SettingsLivestreamHlsRouteImport.update({
-  id: '/hls',
-  path: '/hls',
-  getParentRoute: () => SettingsLivestreamRouteRoute,
-} as any)
-const SettingsDeveloperDebuggingRoute =
-  SettingsDeveloperDebuggingRouteImport.update({
-    id: '/debugging',
-    path: '/debugging',
-    getParentRoute: () => SettingsDeveloperRouteRoute,
-  } as any)
-const SettingsDeveloperDatabaseRoute =
-  SettingsDeveloperDatabaseRouteImport.update({
-    id: '/database',
-    path: '/database',
-    getParentRoute: () => SettingsDeveloperRouteRoute,
-  } as any)
-const SettingsDeveloperApiRoute = SettingsDeveloperApiRouteImport.update({
-  id: '/api',
-  path: '/api',
-  getParentRoute: () => SettingsDeveloperRouteRoute,
-} as any)
-const SettingsBibleTranslationsRoute =
-  SettingsBibleTranslationsRouteImport.update({
-    id: '/translations',
-    path: '/translations',
-    getParentRoute: () => SettingsBibleRouteRoute,
-  } as any)
-const SettingsBibleSearchRoute = SettingsBibleSearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => SettingsBibleRouteRoute,
-} as any)
-const SettingsBiblePresentingRoute = SettingsBiblePresentingRouteImport.update({
-  id: '/presenting',
-  path: '/presenting',
-  getParentRoute: () => SettingsBibleRouteRoute,
 } as any)
 const AuthYoutubeCallbackRoute = AuthYoutubeCallbackRouteImport.update({
   id: '/auth/youtube/callback',
   path: '/auth/youtube/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsLivestreamScenesIndexRoute =
-  SettingsLivestreamScenesIndexRouteImport.update({
-    id: '/scenes/',
-    path: '/scenes/',
-    getParentRoute: () => SettingsLivestreamRouteRoute,
-  } as any)
-const SettingsLivestreamScenesSceneIdRoute =
-  SettingsLivestreamScenesSceneIdRouteImport.update({
-    id: '/scenes/$sceneId',
-    path: '/scenes/$sceneId',
-    getParentRoute: () => SettingsLivestreamRouteRoute,
-  } as any)
-const SchedulesScheduleIdSlidesItemIdRoute =
-  SchedulesScheduleIdSlidesItemIdRouteImport.update({
-    id: '/schedules/$scheduleId_/slides/$itemId',
-    path: '/schedules/$scheduleId/slides/$itemId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
-  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
-  '/share-screen': typeof ShareScreenRoute
-  '/watch': typeof WatchRoute
-  '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
-  '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
-  '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
-  '/settings/mixing': typeof SettingsMixingRouteRouteWithChildren
-  '/settings/songs': typeof SettingsSongsRouteRouteWithChildren
-  '/settings/webhooks': typeof SettingsWebhooksRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
-  '/settings/cloud': typeof SettingsCloudRoute
+  '/settings/bible': typeof SettingsBibleRoute
   '/settings/connection': typeof SettingsConnectionRoute
+  '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
+  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
-  '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
-  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
-  '/settings/themes': typeof SettingsThemesRoute
+  '/settings/songs': typeof SettingsSongsRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/signal/$id': typeof SignalIdRoute
-  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
-  '/admin/': typeof AdminIndexRoute
   '/bible/': typeof BibleIndexRoute
-  '/chat/': typeof ChatIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
-  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -578,78 +283,39 @@ export interface FileRoutesByFullPath {
   '/song-key/': typeof SongKeyIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/settings/bible/presenting': typeof SettingsBiblePresentingRoute
-  '/settings/bible/search': typeof SettingsBibleSearchRoute
-  '/settings/bible/translations': typeof SettingsBibleTranslationsRoute
-  '/settings/developer/api': typeof SettingsDeveloperApiRoute
-  '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
-  '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
-  '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
-  '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
-  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
-  '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
-  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
-  '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
-  '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
-  '/settings/mixing/python': typeof SettingsMixingPythonRoute
-  '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
-  '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
-  '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
-  '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
-  '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/settings/bible/': typeof SettingsBibleIndexRoute
-  '/settings/developer/': typeof SettingsDeveloperIndexRoute
-  '/settings/livestream/': typeof SettingsLivestreamIndexRoute
-  '/settings/mixing/': typeof SettingsMixingIndexRoute
-  '/settings/songs/': typeof SettingsSongsIndexRoute
-  '/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/songs/$songId/': typeof SongsSongIdIndexRoute
-  '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
-  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
-  '/share-screen': typeof ShareScreenRoute
-  '/watch': typeof WatchRoute
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
-  '/settings/cloud': typeof SettingsCloudRoute
+  '/settings/bible': typeof SettingsBibleRoute
   '/settings/connection': typeof SettingsConnectionRoute
+  '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
+  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
-  '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
-  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
-  '/settings/themes': typeof SettingsThemesRoute
+  '/settings/songs': typeof SettingsSongsRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/signal/$id': typeof SignalIdRoute
-  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
-  '/admin': typeof AdminIndexRoute
   '/bible': typeof BibleIndexRoute
-  '/chat': typeof ChatIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/gallery': typeof GalleryIndexRoute
   '/live-translation': typeof LiveTranslationIndexRoute
   '/livestream': typeof LivestreamIndexRoute
-  '/mixing': typeof MixingIndexRoute
   '/music': typeof MusicIndexRoute
   '/present': typeof PresentIndexRoute
   '/schedules': typeof SchedulesIndexRoute
@@ -657,86 +323,41 @@ export interface FileRoutesByTo {
   '/song-key': typeof SongKeyIndexRoute
   '/songs': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/settings/bible/presenting': typeof SettingsBiblePresentingRoute
-  '/settings/bible/search': typeof SettingsBibleSearchRoute
-  '/settings/bible/translations': typeof SettingsBibleTranslationsRoute
-  '/settings/developer/api': typeof SettingsDeveloperApiRoute
-  '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
-  '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
-  '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
-  '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
-  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
-  '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
-  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
-  '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
-  '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
-  '/settings/mixing/python': typeof SettingsMixingPythonRoute
-  '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
-  '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
-  '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
-  '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
-  '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/settings/bible': typeof SettingsBibleIndexRoute
-  '/settings/developer': typeof SettingsDeveloperIndexRoute
-  '/settings/livestream': typeof SettingsLivestreamIndexRoute
-  '/settings/mixing': typeof SettingsMixingIndexRoute
-  '/settings/songs': typeof SettingsSongsIndexRoute
-  '/settings/webhooks': typeof SettingsWebhooksIndexRoute
   '/songs/$songId': typeof SongsSongIdIndexRoute
-  '/schedules/$scheduleId/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
-  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/livestream/scenes': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/settings': typeof SettingsRouteRouteWithChildren
-  '/join': typeof JoinRoute
   '/notifications': typeof NotificationsRoute
-  '/share-screen': typeof ShareScreenRoute
-  '/watch': typeof WatchRoute
-  '/settings/bible': typeof SettingsBibleRouteRouteWithChildren
-  '/settings/developer': typeof SettingsDeveloperRouteRouteWithChildren
-  '/settings/livestream': typeof SettingsLivestreamRouteRouteWithChildren
-  '/settings/mixing': typeof SettingsMixingRouteRouteWithChildren
-  '/settings/songs': typeof SettingsSongsRouteRouteWithChildren
-  '/settings/webhooks': typeof SettingsWebhooksRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
-  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
   '/settings/about': typeof SettingsAboutRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/backup': typeof SettingsBackupRoute
-  '/settings/cloud': typeof SettingsCloudRoute
+  '/settings/bible': typeof SettingsBibleRoute
   '/settings/connection': typeof SettingsConnectionRoute
+  '/settings/developer': typeof SettingsDeveloperRoute
   '/settings/kiosk': typeof SettingsKioskRoute
+  '/settings/livestream': typeof SettingsLivestreamRoute
   '/settings/logs': typeof SettingsLogsRoute
   '/settings/midi': typeof SettingsMidiRoute
-  '/settings/phones': typeof SettingsPhonesRoute
-  '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/screens': typeof SettingsScreensRoute
-  '/settings/shared-links': typeof SettingsSharedLinksRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
   '/settings/sidebar': typeof SettingsSidebarRoute
-  '/settings/themes': typeof SettingsThemesRoute
+  '/settings/songs': typeof SettingsSongsRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
-  '/signal/$id': typeof SignalIdRoute
-  '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
-  '/admin/': typeof AdminIndexRoute
   '/bible/': typeof BibleIndexRoute
-  '/chat/': typeof ChatIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/gallery/': typeof GalleryIndexRoute
   '/live-translation/': typeof LiveTranslationIndexRoute
   '/livestream/': typeof LivestreamIndexRoute
-  '/mixing/': typeof MixingIndexRoute
   '/music/': typeof MusicIndexRoute
   '/present/': typeof PresentIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
@@ -744,87 +365,42 @@ export interface FileRoutesById {
   '/song-key/': typeof SongKeyIndexRoute
   '/songs/': typeof SongsIndexRoute
   '/auth/youtube/callback': typeof AuthYoutubeCallbackRoute
-  '/settings/bible/presenting': typeof SettingsBiblePresentingRoute
-  '/settings/bible/search': typeof SettingsBibleSearchRoute
-  '/settings/bible/translations': typeof SettingsBibleTranslationsRoute
-  '/settings/developer/api': typeof SettingsDeveloperApiRoute
-  '/settings/developer/database': typeof SettingsDeveloperDatabaseRoute
-  '/settings/developer/debugging': typeof SettingsDeveloperDebuggingRoute
-  '/settings/livestream/hls': typeof SettingsLivestreamHlsRoute
-  '/settings/livestream/obs': typeof SettingsLivestreamObsRoute
-  '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
-  '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
-  '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
-  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
-  '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
-  '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
-  '/settings/mixing/python': typeof SettingsMixingPythonRoute
-  '/settings/songs/get-songs': typeof SettingsSongsGetSongsRoute
-  '/settings/songs/share-songs': typeof SettingsSongsShareSongsRoute
-  '/settings/songs/song-search': typeof SettingsSongsSongSearchRoute
-  '/settings/songs/your-songs': typeof SettingsSongsYourSongsRoute
-  '/settings/webhooks/$webhookId': typeof SettingsWebhooksWebhookIdRoute
   '/songs/$songId/edit': typeof SongsSongIdEditRoute
-  '/settings/bible/': typeof SettingsBibleIndexRoute
-  '/settings/developer/': typeof SettingsDeveloperIndexRoute
-  '/settings/livestream/': typeof SettingsLivestreamIndexRoute
-  '/settings/mixing/': typeof SettingsMixingIndexRoute
-  '/settings/songs/': typeof SettingsSongsIndexRoute
-  '/settings/webhooks/': typeof SettingsWebhooksIndexRoute
   '/songs/$songId/': typeof SongsSongIdIndexRoute
-  '/schedules/$scheduleId_/slides/$itemId': typeof SchedulesScheduleIdSlidesItemIdRoute
-  '/settings/livestream/scenes/$sceneId': typeof SettingsLivestreamScenesSceneIdRoute
-  '/settings/livestream/scenes/': typeof SettingsLivestreamScenesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/settings'
-    | '/join'
     | '/notifications'
-    | '/share-screen'
-    | '/watch'
-    | '/settings/bible'
-    | '/settings/developer'
-    | '/settings/livestream'
-    | '/settings/mixing'
-    | '/settings/songs'
-    | '/settings/webhooks'
     | '/custom-page/$pageId'
-    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/backup'
-    | '/settings/cloud'
+    | '/settings/bible'
     | '/settings/connection'
+    | '/settings/developer'
     | '/settings/kiosk'
+    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
-    | '/settings/phones'
-    | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
-    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
-    | '/settings/themes'
+    | '/settings/songs'
     | '/settings/updates'
     | '/settings/users'
-    | '/signal/$id'
-    | '/song/$linkId'
     | '/songs/discover'
     | '/'
-    | '/admin/'
     | '/bible/'
-    | '/chat/'
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
-    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -832,78 +408,39 @@ export interface FileRouteTypes {
     | '/song-key/'
     | '/songs/'
     | '/auth/youtube/callback'
-    | '/settings/bible/presenting'
-    | '/settings/bible/search'
-    | '/settings/bible/translations'
-    | '/settings/developer/api'
-    | '/settings/developer/database'
-    | '/settings/developer/debugging'
-    | '/settings/livestream/hls'
-    | '/settings/livestream/obs'
-    | '/settings/livestream/source'
-    | '/settings/livestream/youtube'
-    | '/settings/mixing/agents'
-    | '/settings/mixing/hearing'
-    | '/settings/mixing/layout'
-    | '/settings/mixing/memory'
-    | '/settings/mixing/python'
-    | '/settings/songs/get-songs'
-    | '/settings/songs/share-songs'
-    | '/settings/songs/song-search'
-    | '/settings/songs/your-songs'
-    | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/settings/bible/'
-    | '/settings/developer/'
-    | '/settings/livestream/'
-    | '/settings/mixing/'
-    | '/settings/songs/'
-    | '/settings/webhooks/'
     | '/songs/$songId/'
-    | '/schedules/$scheduleId/slides/$itemId'
-    | '/settings/livestream/scenes/$sceneId'
-    | '/settings/livestream/scenes/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/join'
     | '/notifications'
-    | '/share-screen'
-    | '/watch'
     | '/custom-page/$pageId'
-    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/backup'
-    | '/settings/cloud'
+    | '/settings/bible'
     | '/settings/connection'
+    | '/settings/developer'
     | '/settings/kiosk'
+    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
-    | '/settings/phones'
-    | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
-    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
-    | '/settings/themes'
+    | '/settings/songs'
     | '/settings/updates'
     | '/settings/users'
-    | '/signal/$id'
-    | '/song/$linkId'
     | '/songs/discover'
     | '/'
-    | '/admin'
     | '/bible'
-    | '/chat'
     | '/dashboard'
     | '/gallery'
     | '/live-translation'
     | '/livestream'
-    | '/mixing'
     | '/music'
     | '/present'
     | '/schedules'
@@ -911,85 +448,40 @@ export interface FileRouteTypes {
     | '/song-key'
     | '/songs'
     | '/auth/youtube/callback'
-    | '/settings/bible/presenting'
-    | '/settings/bible/search'
-    | '/settings/bible/translations'
-    | '/settings/developer/api'
-    | '/settings/developer/database'
-    | '/settings/developer/debugging'
-    | '/settings/livestream/hls'
-    | '/settings/livestream/obs'
-    | '/settings/livestream/source'
-    | '/settings/livestream/youtube'
-    | '/settings/mixing/agents'
-    | '/settings/mixing/hearing'
-    | '/settings/mixing/layout'
-    | '/settings/mixing/memory'
-    | '/settings/mixing/python'
-    | '/settings/songs/get-songs'
-    | '/settings/songs/share-songs'
-    | '/settings/songs/song-search'
-    | '/settings/songs/your-songs'
-    | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/settings/bible'
-    | '/settings/developer'
-    | '/settings/livestream'
-    | '/settings/mixing'
-    | '/settings/songs'
-    | '/settings/webhooks'
     | '/songs/$songId'
-    | '/schedules/$scheduleId/slides/$itemId'
-    | '/settings/livestream/scenes/$sceneId'
-    | '/settings/livestream/scenes'
   id:
     | '__root__'
     | '/settings'
-    | '/join'
     | '/notifications'
-    | '/share-screen'
-    | '/watch'
-    | '/settings/bible'
-    | '/settings/developer'
-    | '/settings/livestream'
-    | '/settings/mixing'
-    | '/settings/songs'
-    | '/settings/webhooks'
     | '/custom-page/$pageId'
-    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
     | '/settings/about'
     | '/settings/appearance'
     | '/settings/backup'
-    | '/settings/cloud'
+    | '/settings/bible'
     | '/settings/connection'
+    | '/settings/developer'
     | '/settings/kiosk'
+    | '/settings/livestream'
     | '/settings/logs'
     | '/settings/midi'
-    | '/settings/phones'
-    | '/settings/privacy'
     | '/settings/profile'
     | '/settings/screens'
-    | '/settings/shared-links'
     | '/settings/shortcuts'
     | '/settings/sidebar'
-    | '/settings/themes'
+    | '/settings/songs'
     | '/settings/updates'
     | '/settings/users'
-    | '/signal/$id'
-    | '/song/$linkId'
     | '/songs/discover'
     | '/(root)/'
-    | '/admin/'
     | '/bible/'
-    | '/chat/'
     | '/dashboard/'
     | '/gallery/'
     | '/live-translation/'
     | '/livestream/'
-    | '/mixing/'
     | '/music/'
     | '/present/'
     | '/schedules/'
@@ -997,62 +489,24 @@ export interface FileRouteTypes {
     | '/song-key/'
     | '/songs/'
     | '/auth/youtube/callback'
-    | '/settings/bible/presenting'
-    | '/settings/bible/search'
-    | '/settings/bible/translations'
-    | '/settings/developer/api'
-    | '/settings/developer/database'
-    | '/settings/developer/debugging'
-    | '/settings/livestream/hls'
-    | '/settings/livestream/obs'
-    | '/settings/livestream/source'
-    | '/settings/livestream/youtube'
-    | '/settings/mixing/agents'
-    | '/settings/mixing/hearing'
-    | '/settings/mixing/layout'
-    | '/settings/mixing/memory'
-    | '/settings/mixing/python'
-    | '/settings/songs/get-songs'
-    | '/settings/songs/share-songs'
-    | '/settings/songs/song-search'
-    | '/settings/songs/your-songs'
-    | '/settings/webhooks/$webhookId'
     | '/songs/$songId/edit'
-    | '/settings/bible/'
-    | '/settings/developer/'
-    | '/settings/livestream/'
-    | '/settings/mixing/'
-    | '/settings/songs/'
-    | '/settings/webhooks/'
     | '/songs/$songId/'
-    | '/schedules/$scheduleId_/slides/$itemId'
-    | '/settings/livestream/scenes/$sceneId'
-    | '/settings/livestream/scenes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
-  JoinRoute: typeof JoinRoute
   NotificationsRoute: typeof NotificationsRoute
-  ShareScreenRoute: typeof ShareScreenRoute
-  WatchRoute: typeof WatchRoute
   CustomPagePageIdRoute: typeof CustomPagePageIdRoute
-  MixingMonitorRoute: typeof MixingMonitorRoute
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
-  SignalIdRoute: typeof SignalIdRoute
-  SongLinkIdRoute: typeof SongLinkIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
-  AdminIndexRoute: typeof AdminIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
-  ChatIndexRoute: typeof ChatIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   GalleryIndexRoute: typeof GalleryIndexRoute
   LiveTranslationIndexRoute: typeof LiveTranslationIndexRoute
   LivestreamIndexRoute: typeof LivestreamIndexRoute
-  MixingIndexRoute: typeof MixingIndexRoute
   MusicIndexRoute: typeof MusicIndexRoute
   PresentIndexRoute: typeof PresentIndexRoute
   SchedulesIndexRoute: typeof SchedulesIndexRoute
@@ -1061,37 +515,15 @@ export interface RootRouteChildren {
   AuthYoutubeCallbackRoute: typeof AuthYoutubeCallbackRoute
   SongsSongIdEditRoute: typeof SongsSongIdEditRoute
   SongsSongIdIndexRoute: typeof SongsSongIdIndexRoute
-  SchedulesScheduleIdSlidesItemIdRoute: typeof SchedulesScheduleIdSlidesItemIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/watch': {
-      id: '/watch'
-      path: '/watch'
-      fullPath: '/watch'
-      preLoaderRoute: typeof WatchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/share-screen': {
-      id: '/share-screen'
-      path: '/share-screen'
-      fullPath: '/share-screen'
-      preLoaderRoute: typeof ShareScreenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/notifications': {
       id: '/notifications'
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/join': {
-      id: '/join'
-      path: '/join'
-      fullPath: '/join'
-      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -1143,13 +575,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MusicIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mixing/': {
-      id: '/mixing/'
-      path: '/mixing'
-      fullPath: '/mixing/'
-      preLoaderRoute: typeof MixingIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/livestream/': {
       id: '/livestream/'
       path: '/livestream'
@@ -1178,25 +603,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/chat/': {
-      id: '/chat/'
-      path: '/chat'
-      fullPath: '/chat/'
-      preLoaderRoute: typeof ChatIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/bible/': {
       id: '/bible/'
       path: '/bible'
       fullPath: '/bible/'
       preLoaderRoute: typeof BibleIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/': {
-      id: '/admin/'
-      path: '/admin'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(root)/': {
@@ -1213,20 +624,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SongsDiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/song/$linkId': {
-      id: '/song/$linkId'
-      path: '/song/$linkId'
-      fullPath: '/song/$linkId'
-      preLoaderRoute: typeof SongLinkIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signal/$id': {
-      id: '/signal/$id'
-      path: '/signal/$id'
-      fullPath: '/signal/$id'
-      preLoaderRoute: typeof SignalIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings/users': {
       id: '/settings/users'
       path: '/users'
@@ -1241,11 +638,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUpdatesRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/settings/themes': {
-      id: '/settings/themes'
-      path: '/themes'
-      fullPath: '/settings/themes'
-      preLoaderRoute: typeof SettingsThemesRouteImport
+    '/settings/songs': {
+      id: '/settings/songs'
+      path: '/songs'
+      fullPath: '/settings/songs'
+      preLoaderRoute: typeof SettingsSongsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/sidebar': {
@@ -1262,13 +659,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsShortcutsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/settings/shared-links': {
-      id: '/settings/shared-links'
-      path: '/shared-links'
-      fullPath: '/settings/shared-links'
-      preLoaderRoute: typeof SettingsSharedLinksRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
     '/settings/screens': {
       id: '/settings/screens'
       path: '/screens'
@@ -1281,20 +671,6 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof SettingsProfileRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/privacy': {
-      id: '/settings/privacy'
-      path: '/privacy'
-      fullPath: '/settings/privacy'
-      preLoaderRoute: typeof SettingsPrivacyRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/phones': {
-      id: '/settings/phones'
-      path: '/phones'
-      fullPath: '/settings/phones'
-      preLoaderRoute: typeof SettingsPhonesRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/midi': {
@@ -1311,11 +687,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLogsRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/settings/livestream': {
+      id: '/settings/livestream'
+      path: '/livestream'
+      fullPath: '/settings/livestream'
+      preLoaderRoute: typeof SettingsLivestreamRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/settings/kiosk': {
       id: '/settings/kiosk'
       path: '/kiosk'
       fullPath: '/settings/kiosk'
       preLoaderRoute: typeof SettingsKioskRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
+    '/settings/developer': {
+      id: '/settings/developer'
+      path: '/developer'
+      fullPath: '/settings/developer'
+      preLoaderRoute: typeof SettingsDeveloperRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/connection': {
@@ -1325,11 +715,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsConnectionRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/settings/cloud': {
-      id: '/settings/cloud'
-      path: '/cloud'
-      fullPath: '/settings/cloud'
-      preLoaderRoute: typeof SettingsCloudRouteImport
+    '/settings/bible': {
+      id: '/settings/bible'
+      path: '/bible'
+      fullPath: '/settings/bible'
+      preLoaderRoute: typeof SettingsBibleRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/backup': {
@@ -1374,61 +764,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonitorBadgeNumberRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mixing/monitor': {
-      id: '/mixing/monitor'
-      path: '/mixing/monitor'
-      fullPath: '/mixing/monitor'
-      preLoaderRoute: typeof MixingMonitorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/custom-page/$pageId': {
       id: '/custom-page/$pageId'
       path: '/custom-page/$pageId'
       fullPath: '/custom-page/$pageId'
       preLoaderRoute: typeof CustomPagePageIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/settings/webhooks': {
-      id: '/settings/webhooks'
-      path: '/webhooks'
-      fullPath: '/settings/webhooks'
-      preLoaderRoute: typeof SettingsWebhooksRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/songs': {
-      id: '/settings/songs'
-      path: '/songs'
-      fullPath: '/settings/songs'
-      preLoaderRoute: typeof SettingsSongsRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/mixing': {
-      id: '/settings/mixing'
-      path: '/mixing'
-      fullPath: '/settings/mixing'
-      preLoaderRoute: typeof SettingsMixingRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/livestream': {
-      id: '/settings/livestream'
-      path: '/livestream'
-      fullPath: '/settings/livestream'
-      preLoaderRoute: typeof SettingsLivestreamRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/developer': {
-      id: '/settings/developer'
-      path: '/developer'
-      fullPath: '/settings/developer'
-      preLoaderRoute: typeof SettingsDeveloperRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/bible': {
-      id: '/settings/bible'
-      path: '/bible'
-      fullPath: '/settings/bible'
-      preLoaderRoute: typeof SettingsBibleRouteRouteImport
-      parentRoute: typeof SettingsRouteRoute
     }
     '/songs/$songId/': {
       id: '/songs/$songId/'
@@ -1437,194 +778,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SongsSongIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/webhooks/': {
-      id: '/settings/webhooks/'
-      path: '/'
-      fullPath: '/settings/webhooks/'
-      preLoaderRoute: typeof SettingsWebhooksIndexRouteImport
-      parentRoute: typeof SettingsWebhooksRouteRoute
-    }
-    '/settings/songs/': {
-      id: '/settings/songs/'
-      path: '/'
-      fullPath: '/settings/songs/'
-      preLoaderRoute: typeof SettingsSongsIndexRouteImport
-      parentRoute: typeof SettingsSongsRouteRoute
-    }
-    '/settings/mixing/': {
-      id: '/settings/mixing/'
-      path: '/'
-      fullPath: '/settings/mixing/'
-      preLoaderRoute: typeof SettingsMixingIndexRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/livestream/': {
-      id: '/settings/livestream/'
-      path: '/'
-      fullPath: '/settings/livestream/'
-      preLoaderRoute: typeof SettingsLivestreamIndexRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/developer/': {
-      id: '/settings/developer/'
-      path: '/'
-      fullPath: '/settings/developer/'
-      preLoaderRoute: typeof SettingsDeveloperIndexRouteImport
-      parentRoute: typeof SettingsDeveloperRouteRoute
-    }
-    '/settings/bible/': {
-      id: '/settings/bible/'
-      path: '/'
-      fullPath: '/settings/bible/'
-      preLoaderRoute: typeof SettingsBibleIndexRouteImport
-      parentRoute: typeof SettingsBibleRouteRoute
-    }
     '/songs/$songId/edit': {
       id: '/songs/$songId/edit'
       path: '/songs/$songId/edit'
       fullPath: '/songs/$songId/edit'
       preLoaderRoute: typeof SongsSongIdEditRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/settings/webhooks/$webhookId': {
-      id: '/settings/webhooks/$webhookId'
-      path: '/$webhookId'
-      fullPath: '/settings/webhooks/$webhookId'
-      preLoaderRoute: typeof SettingsWebhooksWebhookIdRouteImport
-      parentRoute: typeof SettingsWebhooksRouteRoute
-    }
-    '/settings/songs/your-songs': {
-      id: '/settings/songs/your-songs'
-      path: '/your-songs'
-      fullPath: '/settings/songs/your-songs'
-      preLoaderRoute: typeof SettingsSongsYourSongsRouteImport
-      parentRoute: typeof SettingsSongsRouteRoute
-    }
-    '/settings/songs/song-search': {
-      id: '/settings/songs/song-search'
-      path: '/song-search'
-      fullPath: '/settings/songs/song-search'
-      preLoaderRoute: typeof SettingsSongsSongSearchRouteImport
-      parentRoute: typeof SettingsSongsRouteRoute
-    }
-    '/settings/songs/share-songs': {
-      id: '/settings/songs/share-songs'
-      path: '/share-songs'
-      fullPath: '/settings/songs/share-songs'
-      preLoaderRoute: typeof SettingsSongsShareSongsRouteImport
-      parentRoute: typeof SettingsSongsRouteRoute
-    }
-    '/settings/songs/get-songs': {
-      id: '/settings/songs/get-songs'
-      path: '/get-songs'
-      fullPath: '/settings/songs/get-songs'
-      preLoaderRoute: typeof SettingsSongsGetSongsRouteImport
-      parentRoute: typeof SettingsSongsRouteRoute
-    }
-    '/settings/mixing/python': {
-      id: '/settings/mixing/python'
-      path: '/python'
-      fullPath: '/settings/mixing/python'
-      preLoaderRoute: typeof SettingsMixingPythonRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/mixing/memory': {
-      id: '/settings/mixing/memory'
-      path: '/memory'
-      fullPath: '/settings/mixing/memory'
-      preLoaderRoute: typeof SettingsMixingMemoryRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/mixing/layout': {
-      id: '/settings/mixing/layout'
-      path: '/layout'
-      fullPath: '/settings/mixing/layout'
-      preLoaderRoute: typeof SettingsMixingLayoutRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/mixing/hearing': {
-      id: '/settings/mixing/hearing'
-      path: '/hearing'
-      fullPath: '/settings/mixing/hearing'
-      preLoaderRoute: typeof SettingsMixingHearingRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/mixing/agents': {
-      id: '/settings/mixing/agents'
-      path: '/agents'
-      fullPath: '/settings/mixing/agents'
-      preLoaderRoute: typeof SettingsMixingAgentsRouteImport
-      parentRoute: typeof SettingsMixingRouteRoute
-    }
-    '/settings/livestream/youtube': {
-      id: '/settings/livestream/youtube'
-      path: '/youtube'
-      fullPath: '/settings/livestream/youtube'
-      preLoaderRoute: typeof SettingsLivestreamYoutubeRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/livestream/source': {
-      id: '/settings/livestream/source'
-      path: '/source'
-      fullPath: '/settings/livestream/source'
-      preLoaderRoute: typeof SettingsLivestreamSourceRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/livestream/obs': {
-      id: '/settings/livestream/obs'
-      path: '/obs'
-      fullPath: '/settings/livestream/obs'
-      preLoaderRoute: typeof SettingsLivestreamObsRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/livestream/hls': {
-      id: '/settings/livestream/hls'
-      path: '/hls'
-      fullPath: '/settings/livestream/hls'
-      preLoaderRoute: typeof SettingsLivestreamHlsRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/developer/debugging': {
-      id: '/settings/developer/debugging'
-      path: '/debugging'
-      fullPath: '/settings/developer/debugging'
-      preLoaderRoute: typeof SettingsDeveloperDebuggingRouteImport
-      parentRoute: typeof SettingsDeveloperRouteRoute
-    }
-    '/settings/developer/database': {
-      id: '/settings/developer/database'
-      path: '/database'
-      fullPath: '/settings/developer/database'
-      preLoaderRoute: typeof SettingsDeveloperDatabaseRouteImport
-      parentRoute: typeof SettingsDeveloperRouteRoute
-    }
-    '/settings/developer/api': {
-      id: '/settings/developer/api'
-      path: '/api'
-      fullPath: '/settings/developer/api'
-      preLoaderRoute: typeof SettingsDeveloperApiRouteImport
-      parentRoute: typeof SettingsDeveloperRouteRoute
-    }
-    '/settings/bible/translations': {
-      id: '/settings/bible/translations'
-      path: '/translations'
-      fullPath: '/settings/bible/translations'
-      preLoaderRoute: typeof SettingsBibleTranslationsRouteImport
-      parentRoute: typeof SettingsBibleRouteRoute
-    }
-    '/settings/bible/search': {
-      id: '/settings/bible/search'
-      path: '/search'
-      fullPath: '/settings/bible/search'
-      preLoaderRoute: typeof SettingsBibleSearchRouteImport
-      parentRoute: typeof SettingsBibleRouteRoute
-    }
-    '/settings/bible/presenting': {
-      id: '/settings/bible/presenting'
-      path: '/presenting'
-      fullPath: '/settings/bible/presenting'
-      preLoaderRoute: typeof SettingsBiblePresentingRouteImport
-      parentRoute: typeof SettingsBibleRouteRoute
     }
     '/auth/youtube/callback': {
       id: '/auth/youtube/callback'
@@ -1633,199 +792,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthYoutubeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/livestream/scenes/': {
-      id: '/settings/livestream/scenes/'
-      path: '/scenes'
-      fullPath: '/settings/livestream/scenes/'
-      preLoaderRoute: typeof SettingsLivestreamScenesIndexRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/settings/livestream/scenes/$sceneId': {
-      id: '/settings/livestream/scenes/$sceneId'
-      path: '/scenes/$sceneId'
-      fullPath: '/settings/livestream/scenes/$sceneId'
-      preLoaderRoute: typeof SettingsLivestreamScenesSceneIdRouteImport
-      parentRoute: typeof SettingsLivestreamRouteRoute
-    }
-    '/schedules/$scheduleId_/slides/$itemId': {
-      id: '/schedules/$scheduleId_/slides/$itemId'
-      path: '/schedules/$scheduleId/slides/$itemId'
-      fullPath: '/schedules/$scheduleId/slides/$itemId'
-      preLoaderRoute: typeof SchedulesScheduleIdSlidesItemIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
-
-interface SettingsBibleRouteRouteChildren {
-  SettingsBiblePresentingRoute: typeof SettingsBiblePresentingRoute
-  SettingsBibleSearchRoute: typeof SettingsBibleSearchRoute
-  SettingsBibleTranslationsRoute: typeof SettingsBibleTranslationsRoute
-  SettingsBibleIndexRoute: typeof SettingsBibleIndexRoute
-}
-
-const SettingsBibleRouteRouteChildren: SettingsBibleRouteRouteChildren = {
-  SettingsBiblePresentingRoute: SettingsBiblePresentingRoute,
-  SettingsBibleSearchRoute: SettingsBibleSearchRoute,
-  SettingsBibleTranslationsRoute: SettingsBibleTranslationsRoute,
-  SettingsBibleIndexRoute: SettingsBibleIndexRoute,
-}
-
-const SettingsBibleRouteRouteWithChildren =
-  SettingsBibleRouteRoute._addFileChildren(SettingsBibleRouteRouteChildren)
-
-interface SettingsDeveloperRouteRouteChildren {
-  SettingsDeveloperApiRoute: typeof SettingsDeveloperApiRoute
-  SettingsDeveloperDatabaseRoute: typeof SettingsDeveloperDatabaseRoute
-  SettingsDeveloperDebuggingRoute: typeof SettingsDeveloperDebuggingRoute
-  SettingsDeveloperIndexRoute: typeof SettingsDeveloperIndexRoute
-}
-
-const SettingsDeveloperRouteRouteChildren: SettingsDeveloperRouteRouteChildren =
-  {
-    SettingsDeveloperApiRoute: SettingsDeveloperApiRoute,
-    SettingsDeveloperDatabaseRoute: SettingsDeveloperDatabaseRoute,
-    SettingsDeveloperDebuggingRoute: SettingsDeveloperDebuggingRoute,
-    SettingsDeveloperIndexRoute: SettingsDeveloperIndexRoute,
-  }
-
-const SettingsDeveloperRouteRouteWithChildren =
-  SettingsDeveloperRouteRoute._addFileChildren(
-    SettingsDeveloperRouteRouteChildren,
-  )
-
-interface SettingsLivestreamRouteRouteChildren {
-  SettingsLivestreamHlsRoute: typeof SettingsLivestreamHlsRoute
-  SettingsLivestreamObsRoute: typeof SettingsLivestreamObsRoute
-  SettingsLivestreamSourceRoute: typeof SettingsLivestreamSourceRoute
-  SettingsLivestreamYoutubeRoute: typeof SettingsLivestreamYoutubeRoute
-  SettingsLivestreamIndexRoute: typeof SettingsLivestreamIndexRoute
-  SettingsLivestreamScenesSceneIdRoute: typeof SettingsLivestreamScenesSceneIdRoute
-  SettingsLivestreamScenesIndexRoute: typeof SettingsLivestreamScenesIndexRoute
-}
-
-const SettingsLivestreamRouteRouteChildren: SettingsLivestreamRouteRouteChildren =
-  {
-    SettingsLivestreamHlsRoute: SettingsLivestreamHlsRoute,
-    SettingsLivestreamObsRoute: SettingsLivestreamObsRoute,
-    SettingsLivestreamSourceRoute: SettingsLivestreamSourceRoute,
-    SettingsLivestreamYoutubeRoute: SettingsLivestreamYoutubeRoute,
-    SettingsLivestreamIndexRoute: SettingsLivestreamIndexRoute,
-    SettingsLivestreamScenesSceneIdRoute: SettingsLivestreamScenesSceneIdRoute,
-    SettingsLivestreamScenesIndexRoute: SettingsLivestreamScenesIndexRoute,
-  }
-
-const SettingsLivestreamRouteRouteWithChildren =
-  SettingsLivestreamRouteRoute._addFileChildren(
-    SettingsLivestreamRouteRouteChildren,
-  )
-
-interface SettingsMixingRouteRouteChildren {
-  SettingsMixingAgentsRoute: typeof SettingsMixingAgentsRoute
-  SettingsMixingHearingRoute: typeof SettingsMixingHearingRoute
-  SettingsMixingLayoutRoute: typeof SettingsMixingLayoutRoute
-  SettingsMixingMemoryRoute: typeof SettingsMixingMemoryRoute
-  SettingsMixingPythonRoute: typeof SettingsMixingPythonRoute
-  SettingsMixingIndexRoute: typeof SettingsMixingIndexRoute
-}
-
-const SettingsMixingRouteRouteChildren: SettingsMixingRouteRouteChildren = {
-  SettingsMixingAgentsRoute: SettingsMixingAgentsRoute,
-  SettingsMixingHearingRoute: SettingsMixingHearingRoute,
-  SettingsMixingLayoutRoute: SettingsMixingLayoutRoute,
-  SettingsMixingMemoryRoute: SettingsMixingMemoryRoute,
-  SettingsMixingPythonRoute: SettingsMixingPythonRoute,
-  SettingsMixingIndexRoute: SettingsMixingIndexRoute,
-}
-
-const SettingsMixingRouteRouteWithChildren =
-  SettingsMixingRouteRoute._addFileChildren(SettingsMixingRouteRouteChildren)
-
-interface SettingsSongsRouteRouteChildren {
-  SettingsSongsGetSongsRoute: typeof SettingsSongsGetSongsRoute
-  SettingsSongsShareSongsRoute: typeof SettingsSongsShareSongsRoute
-  SettingsSongsSongSearchRoute: typeof SettingsSongsSongSearchRoute
-  SettingsSongsYourSongsRoute: typeof SettingsSongsYourSongsRoute
-  SettingsSongsIndexRoute: typeof SettingsSongsIndexRoute
-}
-
-const SettingsSongsRouteRouteChildren: SettingsSongsRouteRouteChildren = {
-  SettingsSongsGetSongsRoute: SettingsSongsGetSongsRoute,
-  SettingsSongsShareSongsRoute: SettingsSongsShareSongsRoute,
-  SettingsSongsSongSearchRoute: SettingsSongsSongSearchRoute,
-  SettingsSongsYourSongsRoute: SettingsSongsYourSongsRoute,
-  SettingsSongsIndexRoute: SettingsSongsIndexRoute,
-}
-
-const SettingsSongsRouteRouteWithChildren =
-  SettingsSongsRouteRoute._addFileChildren(SettingsSongsRouteRouteChildren)
-
-interface SettingsWebhooksRouteRouteChildren {
-  SettingsWebhooksWebhookIdRoute: typeof SettingsWebhooksWebhookIdRoute
-  SettingsWebhooksIndexRoute: typeof SettingsWebhooksIndexRoute
-}
-
-const SettingsWebhooksRouteRouteChildren: SettingsWebhooksRouteRouteChildren = {
-  SettingsWebhooksWebhookIdRoute: SettingsWebhooksWebhookIdRoute,
-  SettingsWebhooksIndexRoute: SettingsWebhooksIndexRoute,
-}
-
-const SettingsWebhooksRouteRouteWithChildren =
-  SettingsWebhooksRouteRoute._addFileChildren(
-    SettingsWebhooksRouteRouteChildren,
-  )
 
 interface SettingsRouteRouteChildren {
-  SettingsBibleRouteRoute: typeof SettingsBibleRouteRouteWithChildren
-  SettingsDeveloperRouteRoute: typeof SettingsDeveloperRouteRouteWithChildren
-  SettingsLivestreamRouteRoute: typeof SettingsLivestreamRouteRouteWithChildren
-  SettingsMixingRouteRoute: typeof SettingsMixingRouteRouteWithChildren
-  SettingsSongsRouteRoute: typeof SettingsSongsRouteRouteWithChildren
-  SettingsWebhooksRouteRoute: typeof SettingsWebhooksRouteRouteWithChildren
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsBackupRoute: typeof SettingsBackupRoute
-  SettingsCloudRoute: typeof SettingsCloudRoute
+  SettingsBibleRoute: typeof SettingsBibleRoute
   SettingsConnectionRoute: typeof SettingsConnectionRoute
+  SettingsDeveloperRoute: typeof SettingsDeveloperRoute
   SettingsKioskRoute: typeof SettingsKioskRoute
+  SettingsLivestreamRoute: typeof SettingsLivestreamRoute
   SettingsLogsRoute: typeof SettingsLogsRoute
   SettingsMidiRoute: typeof SettingsMidiRoute
-  SettingsPhonesRoute: typeof SettingsPhonesRoute
-  SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsScreensRoute: typeof SettingsScreensRoute
-  SettingsSharedLinksRoute: typeof SettingsSharedLinksRoute
   SettingsShortcutsRoute: typeof SettingsShortcutsRoute
   SettingsSidebarRoute: typeof SettingsSidebarRoute
-  SettingsThemesRoute: typeof SettingsThemesRoute
+  SettingsSongsRoute: typeof SettingsSongsRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
-  SettingsBibleRouteRoute: SettingsBibleRouteRouteWithChildren,
-  SettingsDeveloperRouteRoute: SettingsDeveloperRouteRouteWithChildren,
-  SettingsLivestreamRouteRoute: SettingsLivestreamRouteRouteWithChildren,
-  SettingsMixingRouteRoute: SettingsMixingRouteRouteWithChildren,
-  SettingsSongsRouteRoute: SettingsSongsRouteRouteWithChildren,
-  SettingsWebhooksRouteRoute: SettingsWebhooksRouteRouteWithChildren,
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsBackupRoute: SettingsBackupRoute,
-  SettingsCloudRoute: SettingsCloudRoute,
+  SettingsBibleRoute: SettingsBibleRoute,
   SettingsConnectionRoute: SettingsConnectionRoute,
+  SettingsDeveloperRoute: SettingsDeveloperRoute,
   SettingsKioskRoute: SettingsKioskRoute,
+  SettingsLivestreamRoute: SettingsLivestreamRoute,
   SettingsLogsRoute: SettingsLogsRoute,
   SettingsMidiRoute: SettingsMidiRoute,
-  SettingsPhonesRoute: SettingsPhonesRoute,
-  SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsScreensRoute: SettingsScreensRoute,
-  SettingsSharedLinksRoute: SettingsSharedLinksRoute,
   SettingsShortcutsRoute: SettingsShortcutsRoute,
   SettingsSidebarRoute: SettingsSidebarRoute,
-  SettingsThemesRoute: SettingsThemesRoute,
+  SettingsSongsRoute: SettingsSongsRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsersRoute: SettingsUsersRoute,
   SettingsIndexRoute: SettingsIndexRoute,
@@ -1837,27 +843,18 @@ const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRouteWithChildren,
-  JoinRoute: JoinRoute,
   NotificationsRoute: NotificationsRoute,
-  ShareScreenRoute: ShareScreenRoute,
-  WatchRoute: WatchRoute,
   CustomPagePageIdRoute: CustomPagePageIdRoute,
-  MixingMonitorRoute: MixingMonitorRoute,
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
-  SignalIdRoute: SignalIdRoute,
-  SongLinkIdRoute: SongLinkIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
-  AdminIndexRoute: AdminIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
-  ChatIndexRoute: ChatIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   GalleryIndexRoute: GalleryIndexRoute,
   LiveTranslationIndexRoute: LiveTranslationIndexRoute,
   LivestreamIndexRoute: LivestreamIndexRoute,
-  MixingIndexRoute: MixingIndexRoute,
   MusicIndexRoute: MusicIndexRoute,
   PresentIndexRoute: PresentIndexRoute,
   SchedulesIndexRoute: SchedulesIndexRoute,
@@ -1866,7 +863,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthYoutubeCallbackRoute: AuthYoutubeCallbackRoute,
   SongsSongIdEditRoute: SongsSongIdEditRoute,
   SongsSongIdIndexRoute: SongsSongIdIndexRoute,
-  SchedulesScheduleIdSlidesItemIdRoute: SchedulesScheduleIdSlidesItemIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

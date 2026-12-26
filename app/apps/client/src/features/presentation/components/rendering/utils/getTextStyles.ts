@@ -1,6 +1,5 @@
 import type { TextStyle } from '../../../types'
 import { getFontFamilyStack } from '../../../utils/getFontFamilyStack'
-import { underlineStyle } from '../../../utils/underlineStyle'
 
 /**
  * Convert a TextStyle into CSS properties. Shared by the read-only renderer
@@ -13,7 +12,7 @@ export function getTextStyles(style: TextStyle): React.CSSProperties {
     color: style.color,
     fontWeight: style.bold ? 'bold' : 'normal',
     fontStyle: style.italic ? 'italic' : 'normal',
-    ...underlineStyle(style),
+    textDecoration: style.underline ? 'underline' : 'none',
     textAlign: style.alignment ?? 'center',
     lineHeight: style.lineHeight ?? 1.3,
   }

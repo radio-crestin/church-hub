@@ -1,9 +1,7 @@
-import { Loader2, Save } from 'lucide-react'
+import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BackButton, Button } from '~/ui/button'
-import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
 import { useCreateTodayProgram, useUpsertSchedule } from '../hooks'
@@ -19,7 +17,6 @@ export function ScheduleEditor({
   onScheduleCreated,
 }: ScheduleEditorProps) {
   const { t } = useTranslation('schedules')
-  const { t: tSidebar } = useTranslation('sidebar')
   const { showToast } = useToast()
 
   const upsertSchedule = useUpsertSchedule()
@@ -72,39 +69,39 @@ export function ScheduleEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader
-        back={
-          <BackButton
-            destination={tSidebar('navigation.schedules')}
-            onClick={onBack}
-            testId="schedule-back"
-          />
-        }
-        title={t('panel.newSchedule')}
-        actions={
-          <Button
-            size="sm"
-            aria-label={t('actions.save')}
-            onClick={handleSave}
-            disabled={upsertSchedule.isPending || !title.trim()}
-          >
-            {upsertSchedule.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
-            ) : (
-              <Save className="w-4 h-4" strokeWidth={1.5} />
-            )}
-            <span className="hidden sm:inline">{t('actions.save')}</span>
-          </Button>
-        }
-      />
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-2 px-2 py-1.5 lg:px-3 text-sm bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span className="hidden sm:inline">{t('actions.back')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={upsertSchedule.isPending || !title.trim()}
+          className="flex items-center gap-2 px-2 py-1.5 lg:px-3 text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50"
+        >
+          {upsertSchedule.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
+          <span className="hidden sm:inline">{t('actions.save')}</span>
+        </button>
+      </div>
 
       {/* Title & Description */}
-      <div className="space-y-4 p-4 bg-panel rounded-xl border border-line">
+      <div className="space-y-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
         <div className="space-y-1.5">
           <label
             htmlFor="schedule-title"
-            className="block text-sm font-medium text-fg-body"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
           >
             {t('editor.title', 'Title')}
           </label>
@@ -117,7 +114,7 @@ export function ScheduleEditor({
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('editor.titlePlaceholder')}
-              className="flex-1 min-w-0 px-3 py-2 text-base font-semibold bg-field border border-transparent rounded-[10px] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg placeholder:text-fg-hint transition-colors"
+              className="flex-1 min-w-0 px-3 py-2 text-base font-semibold bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-900 dark:text-white placeholder-gray-400 transition-colors"
             />
             <TodayProgramButton
               onClick={handleToday}
@@ -130,7 +127,7 @@ export function ScheduleEditor({
         <div className="space-y-1.5">
           <label
             htmlFor="schedule-description"
-            className="block text-sm font-medium text-fg-body"
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
           >
             {t('editor.description', 'Description')}
           </label>
@@ -141,11 +138,11 @@ export function ScheduleEditor({
             onKeyDown={handleKeyDown}
             placeholder={t('editor.descriptionPlaceholder')}
             rows={3}
-            className="w-full px-3 py-2 bg-field border border-transparent rounded-[10px] resize-none focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus text-fg-label placeholder:text-fg-hint transition-colors"
+            className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-gray-600 dark:text-gray-300 placeholder-gray-400 transition-colors"
           />
         </div>
 
-        <p className="text-xs text-fg-hint touch:hidden max-md:hidden">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           {t('editor.hint', 'Press Ctrl+Enter to save')}
         </p>
       </div>

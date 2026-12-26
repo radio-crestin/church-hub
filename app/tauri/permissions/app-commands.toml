@@ -1,7 +1,6 @@
 # The app's own commands (build.rs APP_COMMANDS), for every window that loads
 # Church Hub: the main window and the display, song and page windows, which
-# load it from the sidecar's http://127.0.0.1:<port> (capabilities/remote.json),
-# monitor badges included.
+# load it from the sidecar's http://127.0.0.1:<port> (capabilities/remote.json).
 [[set]]
 identifier = "app-commands"
 description = "Every command of Church Hub itself."
@@ -24,9 +23,4 @@ permissions = [
   "allow-prepare-update-install",
   "allow-abort-update-install",
   "allow-take-update-outcome",
-  "allow-screen-capture-sources",
-  "allow-screen-capture-start",
-  "allow-screen-capture-stop",
-  "allow-screen-share-surface-show",
-  "allow-screen-share-surface-hide",
 ]

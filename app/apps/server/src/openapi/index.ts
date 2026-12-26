@@ -1,11 +1,10 @@
+import { openApiSpec } from './spec'
+
 /**
- * Returns the OpenAPI specification as JSON with dynamic server URL. The
- * spec is loaded on first request: it documents every mixing tool from its
- * schema, which a sidecar should not hold until someone reads the docs.
+ * Returns the OpenAPI specification as JSON with dynamic server URL
  * @param host - The host from the request (e.g., "192.168.88.12:3000" or "localhost:3000")
  */
-export async function getOpenApiSpec(host?: string): Promise<Response> {
-  const { openApiSpec } = await import('./spec')
+export function getOpenApiSpec(host?: string): Response {
   const spec = { ...openApiSpec }
 
   if (host) {
@@ -64,3 +63,5 @@ export function getScalarDocs(): Response {
     },
   })
 }
+
+export { openApiSpec }

@@ -1,14 +1,14 @@
 {
-  "title": "Noutăți",
-  "description": "Vezi funcțiile noi, erorile corectate și alte modificări din fiecare versiune Church Hub.",
-  "current": "Actuală",
+  "title": "Note de lansare",
+  "description": "Ce este nou în fiecare versiune Church Hub — funcționalități, corectări de erori și alte modificări.",
+  "current": "Curentă",
   "available": "Nouă",
-  "empty": "Nu sunt modificări importante.",
-  "showAll": "Afișează toate versiunile ({{count}})",
-  "showLess": "Afișează mai puține",
+  "empty": "Nicio modificare notabilă.",
+  "showAll": "Afișează toate cele {{count}} versiuni",
+  "showLess": "Afișează mai puțin",
   "categories": {
-    "features": "Funcții",
-    "bugFixes": "Erori corectate",
+    "features": "Funcționalități",
+    "bugFixes": "Corectări de erori",
     "changes": "Modificări"
   }
 }

@@ -1,24 +1,19 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { useSocketConnected } from '~/features/presentation/socket/socketStore'
-import { useHasPermission } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
-import { useLivestreamSocketState } from './useLivestreamSocketState'
+import { useLivestreamWebSocket } from './useLivestreamWebSocket'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
-import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
 import type { BroadcastInfo } from '../types'
-import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 
 const logger = createLogger('app:livestream')
 
-export const activeBroadcastQuery = () =>
-  queryOptions({
+export function useStreaming() {
+  const queryClient = useQueryClient()
+  const { streamStartProgress, clearStreamStartProgress, livestreamStatus } =
+    useLivestreamWebSocket()
+
+  const activeBroadcastQuery = useQuery({
     queryKey: ['livestream', 'broadcast', 'active'],
     queryFn: async () => {
       logger.debug('Fetching active broadcast')
@@ -29,21 +24,7 @@ export const activeBroadcastQuery = () =>
       return broadcast
     },
     staleTime: 10 * 1000,
-  })
-
-export function useStreaming() {
-  const canViewSettings = useHasPermission('settings.view')
-  const queryClient = useQueryClient()
-  const { streamStartProgress, livestreamStatus } = useLivestreamSocketState()
-  const socketConnected = useSocketConnected()
-
-  const broadcastQuery = useQuery({
-    ...activeBroadcastQuery(),
-    // The server pushes the stream it runs (livestream_status): the broadcast
-    // is read again while one is on, or while that push can't arrive.
-    refetchInterval: (query) =>
-      query.state.data || !socketConnected ? 30 * 1000 : false,
-    enabled: canReadStreamSetup(canViewSettings),
+    refetchInterval: 30 * 1000,
   })
 
   const startMutation = useMutation({
@@ -74,7 +55,7 @@ export function useStreaming() {
   const isLive =
     livestreamStatus !== null
       ? livestreamStatus.isLive
-      : broadcastQuery.data?.status === 'live'
+      : activeBroadcastQuery.data?.status === 'live'
 
   // The broadcast info to display. Prefer the websocket livestreamStatus
   // (sent directly by the server with the correct broadcast data) over the
@@ -96,12 +77,12 @@ export function useStreaming() {
         ).toISOString(),
       }
     }
-    return broadcastQuery.data
-  }, [livestreamStatus, broadcastQuery.data])
+    return activeBroadcastQuery.data
+  }, [livestreamStatus, activeBroadcastQuery.data])
 
   return {
     activeBroadcast,
-    isLoadingBroadcast: broadcastQuery.isLoading,
+    isLoadingBroadcast: activeBroadcastQuery.isLoading,
     isLive,
     start: startMutation.mutate,
     startAsync: startMutation.mutateAsync,
@@ -113,8 +94,4 @@ export function useStreaming() {
     streamStartProgress,
     clearStreamStartProgress,
   }
-}
-
-function clearStreamStartProgress() {
-  updateLivestreamSocketState({ streamStartProgress: null })
 }

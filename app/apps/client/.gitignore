@@ -7,10 +7,3 @@ e2e/.test-data/
 
 # Temporary demo-video specs (task demo videos)
 e2e/_*.spec.ts
-
-# CI: the JSON report (spec durations) and the shard's test list (scripts/e2e-shard.ts)
-e2e-report.json
-e2e-junit.xml
-e2e-shard.txt
-# test:affected's list of the tests it runs
-e2e-affected-tests.txt

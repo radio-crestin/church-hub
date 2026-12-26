@@ -1,8 +1,5 @@
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-
-import { isCompiledSidecar } from './isCompiledSidecar'
-import { withoutVerbatimPrefix } from './withoutVerbatimPrefix'
+import { join } from 'node:path'
 
 /**
  * Gets the application data directory
@@ -60,18 +57,11 @@ export function getDatabasePath(): string {
 
 /**
  * Gets the resources directory
- * In production (Tauri mode), returns the path to bundled resources: the one
- * the desktop shell passes (CHURCH_HUB_RESOURCES_DIR, from Tauri's own
- * resource_dir; on Linux installers it is <prefix>/lib/Church Hub, not next
- * to the executable), else the layout of the bundle around the executable
- * (the sidecar started alone, as by the smoke test).
+ * In production (Tauri mode), returns the path to bundled resources
  * In development, returns null (use node_modules instead)
  */
 export function getResourcesDir(): string | null {
   if (process.env.TAURI_MODE === 'true') {
-    if (process.env.CHURCH_HUB_RESOURCES_DIR) {
-      return withoutVerbatimPrefix(process.env.CHURCH_HUB_RESOURCES_DIR)
-    }
     const execPath = process.execPath
     const platform = process.platform
 
@@ -92,22 +82,14 @@ export function getResourcesDir(): string | null {
 }
 
 /**
- * The MIDI native module: the bundle's copy (resources/midi-native) in the
- * app, this machine's @julusian/midi prebuild when run from source. Never
- * found by package name in the compiled sidecar, which would look in the
- * folder it was built in: none there without the bundle's.
+ * Gets the path to the MIDI native module
+ * In production, looks in the bundled resources
+ * In development, returns null (use standard node_modules resolution)
  */
 export function getMidiNativeModulePath(): string | null {
   const resourcesDir = getResourcesDir()
-  if (resourcesDir) return join(resourcesDir, 'midi-native', 'midi.node')
-  if (isCompiledSidecar()) return null
-  const midiPackage = dirname(
-    Bun.resolveSync('@julusian/midi', import.meta.dir),
-  )
-  return join(
-    midiPackage,
-    'prebuilds',
-    `midi-${process.platform}-${process.arch}`,
-    'node-napi-v7.node',
-  )
+  if (resourcesDir) {
+    return join(resourcesDir, 'midi-native', 'midi.node')
+  }
+  return null
 }

@@ -1,14 +1,11 @@
-import { isAdministrator } from '@church-hub/permissions'
 import { createContext, useContext, useEffect, useState } from 'react'
 
-import { rememberSignedInUser } from './signedInUser'
 import { getCurrentUser } from '../features/users/service'
 import type { CurrentUser, Permission } from '../features/users/types'
-import { ALL_PERMISSIONS } from '../features/users/types'
-import { userHasPermission } from '../features/users/utils/userHasPermission'
-
-/** What the app itself (the church's computer) may do: everything. */
-const EVERY_PERMISSION: Permission[] = [...ALL_PERMISSIONS]
+import {
+  ALL_PERMISSIONS,
+  isCustomPagePermission,
+} from '../features/users/types'
 
 interface PermissionsContextType {
   permissions: Permission[]
@@ -22,8 +19,6 @@ interface PermissionsContextType {
   isConnectionError: boolean
   userId: number | null
   userName: string | null
-  /** The signed-in user's own linked Google email, or null. */
-  userEmail: string | null
   refresh: () => Promise<void>
 }
 
@@ -60,11 +55,9 @@ export function PermissionsProvider({
   const loadPermissions = async () => {
     try {
       const user = await getCurrentUser()
-      rememberSignedInUser(user)
       setCurrentUser(user)
       setIsConnectionError(false)
     } catch (error) {
-      rememberSignedInUser(null)
       setCurrentUser(null)
       setIsConnectionError(isNetworkError(error))
     } finally {
@@ -80,10 +73,16 @@ export function PermissionsProvider({
   const isApp = currentUser?.isApp ?? false
 
   // App auth has all permissions
-  const effectivePermissions = isApp ? EVERY_PERMISSION : permissions
+  const effectivePermissions = isApp ? ALL_PERMISSIONS : permissions
 
-  const hasPermission = (permission: Permission | string): boolean =>
-    userHasPermission(currentUser, permission)
+  const hasPermission = (permission: Permission | string): boolean => {
+    if (isApp) return true
+    // For dynamic custom page permissions, check if user has this specific permission
+    if (isCustomPagePermission(permission)) {
+      return effectivePermissions.includes(permission as Permission)
+    }
+    return effectivePermissions.includes(permission as Permission)
+  }
 
   const hasAnyPermission = (perms: (Permission | string)[]): boolean => {
     if (isApp) return true
@@ -95,7 +94,9 @@ export function PermissionsProvider({
     return perms.every((p) => hasPermission(p))
   }
 
-  const isAdmin = isApp || isAdministrator(effectivePermissions)
+  const isAdmin =
+    isApp ||
+    ALL_PERMISSIONS.every((p) => effectivePermissions.includes(p as Permission))
 
   const value: PermissionsContextType = {
     permissions: effectivePermissions,
@@ -109,7 +110,6 @@ export function PermissionsProvider({
     isConnectionError,
     userId: currentUser?.id ?? null,
     userName: currentUser?.name ?? null,
-    userEmail: currentUser?.email ?? null,
     refresh: loadPermissions,
   }
 
@@ -126,23 +126,4 @@ export function usePermissions() {
     throw new Error('usePermissions must be used within a PermissionsProvider')
   }
   return context
-}
-
-/**
- * The permissions where a page has them; undefined on a page outside the
- * provider (a screen window, ScreenLayout), which asks the server as is.
- */
-export function useOptionalPermissions(): PermissionsContextType | undefined {
-  return useContext(PermissionsContext)
-}
-
-/**
- * Whether the signed-in user holds `permission`, so a page asks only for what
- * it may read (a phone's member gets no wall of refusals). Display windows
- * have no permissions provider: they run on the church computer, which may.
- */
-export function useHasPermission(permission: Permission): boolean {
-  const context = useContext(PermissionsContext)
-  if (!context) return true
-  return !context.isLoading && context.hasPermission(permission)
 }

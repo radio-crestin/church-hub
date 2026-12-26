@@ -1,9 +1,7 @@
-import { Mic } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useLanguageName } from '../hooks/useLanguageName'
-import type { TranscriptionEntry } from '../hooks/useLiveTranslation'
+import { LANGUAGES, type TranscriptionEntry } from '../hooks/useLiveTranslation'
 
 interface TranscriptionDisplayProps {
   entries: TranscriptionEntry[]
@@ -12,20 +10,23 @@ interface TranscriptionDisplayProps {
 
 interface Bucket {
   key: string
-  /** The language's name, in the app's language. */
   label: string
+  fullName: string
   variant: 'source' | 'translation'
   text: string
 }
 
 const IDLE_CLEAR_MS = 4000
 
+function fullLangName(code: string): string {
+  return LANGUAGES.find((l) => l.code === code)?.name || code.toUpperCase()
+}
+
 export function TranscriptionDisplay({
   entries,
   sourceLanguage,
 }: TranscriptionDisplayProps) {
   const { t } = useTranslation('liveTranslation')
-  const languageName = useLanguageName()
 
   // Collapse the entries log into the latest text per bucket (source + each
   // target). The rendered card then applies fill-then-clear locally.
@@ -40,7 +41,8 @@ export function TranscriptionDisplay({
 
     const sourceBucket: Bucket = {
       key: 'source',
-      label: languageName(sourceLanguage),
+      label: sourceLanguage.toUpperCase(),
+      fullName: fullLangName(sourceLanguage),
       variant: 'source',
       text: sourceText,
     }
@@ -48,30 +50,29 @@ export function TranscriptionDisplay({
     const seenTargets = new Map<string, Bucket>()
     for (let i = entries.length - 1; i >= 0; i--) {
       const e = entries[i]
-      if (!e || e.type !== 'translation' || !e.targetLanguage) continue
-      const tid = e.targetId || e.targetLanguage
+      if (!e || e.type !== 'translation') continue
+      const tid = e.targetId || e.targetLanguage || 'unknown'
       if (seenTargets.has(tid)) continue
       seenTargets.set(tid, {
         key: tid,
-        label: languageName(e.targetLanguage),
+        label: (e.targetLanguage || tid).toUpperCase(),
+        fullName: fullLangName(e.targetLanguage || tid),
         variant: 'translation',
         text: e.text,
       })
     }
 
     return [sourceBucket, ...Array.from(seenTargets.values())]
-  }, [entries, sourceLanguage, languageName])
+  }, [entries, sourceLanguage])
 
   const hasAny = buckets.some((b) => b.text)
 
   if (!hasAny) {
     return (
-      <div className="flex-1 flex items-center justify-center text-fg-hint">
+      <div className="flex-1 flex items-center justify-center text-gray-400 dark:text-gray-500">
         <div className="text-center">
-          <Mic className="mx-auto mb-3 h-8 w-8" strokeWidth={1.25} />
-          <p className="text-base font-medium text-fg-label">
-            {t('transcription.waitingForSpeech')}
-          </p>
+          <div className="text-4xl mb-3 opacity-50">🎙️</div>
+          <p className="text-lg">{t('transcription.waitingForSpeech')}</p>
           <p className="text-sm mt-1">{t('transcription.startSpeaking')}</p>
         </div>
       </div>
@@ -89,7 +90,12 @@ export function TranscriptionDisplay({
 
 function BucketCard({ bucket }: { bucket: Bucket }) {
   const isSource = bucket.variant === 'source'
-  const labelColor = isSource ? 'text-fg-hint' : 'text-fg-label'
+  const accent = isSource
+    ? 'border-gray-300 dark:border-gray-600'
+    : 'border-blue-400 dark:border-blue-500'
+  const labelColor = isSource
+    ? 'text-gray-500 dark:text-gray-400'
+    : 'text-blue-600 dark:text-blue-400'
 
   // Fill-then-clear: keep the latest "window" of the incoming stream that
   // fits within two visual lines. We measure the rendered text height
@@ -134,20 +140,31 @@ function BucketCard({ bucket }: { bucket: Bucket }) {
   }, [windowText])
 
   return (
-    <div className="rounded-lg border border-line bg-app px-4 py-3">
-      <div className={`mb-1.5 text-xs font-semibold ${labelColor}`}>
-        {bucket.label}
+    <div
+      className={`rounded-xl border-l-4 ${accent} bg-gray-50 dark:bg-gray-900/40 px-4 py-3`}
+    >
+      <div className="flex items-baseline gap-2 mb-1.5">
+        <span
+          className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}
+        >
+          {bucket.label}
+        </span>
+        <span className="text-[10px] text-gray-400 dark:text-gray-500">
+          {bucket.fullName}
+        </span>
       </div>
       <p
         ref={measureRef}
-        className="text-xl md:text-2xl font-semibold leading-snug text-fg break-words overflow-hidden"
+        className="text-xl md:text-2xl font-semibold leading-snug text-gray-900 dark:text-white break-words overflow-hidden"
         style={{
           // exactly 2 lines worth, matching leading-snug (≈ 1.375)
           height: 'calc(2 * 1.375 * 1em)',
         }}
       >
         {windowText || (
-          <span className="text-fg-hint font-normal text-base">—</span>
+          <span className="text-gray-400 dark:text-gray-600 font-normal text-base">
+            —
+          </span>
         )}
       </p>
     </div>

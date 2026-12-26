@@ -14,12 +14,12 @@ import {
   useDeleteBackgroundMedia,
   useUploadBackgroundMedia,
 } from '../hooks'
-import type {
-  BackgroundMedia,
-  BackgroundMediaKind,
-  BackgroundMediaSelection,
+import {
+  type BackgroundMedia,
+  type BackgroundMediaKind,
+  type BackgroundMediaSelection,
+  BackgroundMediaUploadError,
 } from '../service'
-import { uploadErrorValues } from '../utils/uploadErrorValues'
 import { validateBackgroundMediaFile } from '../utils/validateBackgroundMediaFile'
 
 const logger = createLogger('app:background-media')
@@ -47,7 +47,7 @@ export function BackgroundMediaPicker({
   value,
   onChange,
 }: BackgroundMediaPickerProps) {
-  const { t, i18n } = useTranslation('presentation')
+  const { t } = useTranslation('presentation')
   const { showToast } = useToast()
   const { hasPermission } = usePermissions()
   const canView = hasPermission('displays.view')
@@ -85,8 +85,11 @@ export function BackgroundMediaPicker({
       onSuccess: (uploaded) => onChangeRef.current(uploaded),
       onError: (error) => {
         logger.error(`Upload of ${file.name} failed`, error)
-        const { code, values } = uploadErrorValues(error, i18n.language)
-        showToast(t(`screens.background.errors.${code}`, values), 'error')
+        const code =
+          error instanceof BackgroundMediaUploadError
+            ? error.code
+            : 'uploadFailed'
+        showToast(t(`screens.background.errors.${code}`), 'error')
       },
     })
   }
@@ -114,7 +117,7 @@ export function BackgroundMediaPicker({
     return (
       <p
         data-testid="background-media-no-permission"
-        className="text-xs text-fg-hint"
+        className="text-xs text-gray-500 dark:text-gray-400"
       >
         {t('screens.background.noViewPermission')}
       </p>
@@ -126,23 +129,22 @@ export function BackgroundMediaPicker({
       {canEdit && (
         <BackgroundMediaUploadButton
           isUploading={uploadMutation.isPending}
-          progress={uploadMutation.progress}
           onFileSelected={(file) => void handleFileSelected(file)}
         />
       )}
 
       {isLoading ? (
         <div className="flex justify-center py-3">
-          <Loader2 className="h-5 w-5 animate-spin text-fg-hint" />
+          <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
         </div>
       ) : isError ? (
-        <p className="text-xs text-fg">
+        <p className="text-xs text-red-600 dark:text-red-400">
           {t('screens.background.errors.loadFailed')}
         </p>
       ) : items.length === 0 ? (
         <p
           data-testid="background-media-empty"
-          className="rounded-lg border border-dashed border-line-strong px-3 py-4 text-center text-xs text-fg-hint"
+          className="rounded-md border border-dashed border-gray-300 px-3 py-4 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400"
         >
           {t(`screens.background.empty.${kind}`)}
         </p>
@@ -161,7 +163,7 @@ export function BackgroundMediaPicker({
       )}
 
       {canEdit && (
-        <p className="text-xs text-fg-hint">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           {t('screens.background.hint.any')}
         </p>
       )}

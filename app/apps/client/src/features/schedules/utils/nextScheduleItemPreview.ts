@@ -79,19 +79,14 @@ export function getNextScheduleItemPreview(
     }
   }
 
-  if (nextItem.itemType === 'slide' || nextItem.itemType === 'verses') {
-    if (
-      nextItem.slideType === 'versete_tineri' ||
-      nextItem.itemType === 'verses'
-    ) {
+  if (nextItem.itemType === 'slide') {
+    if (nextItem.slideType === 'versete_tineri') {
       const entries = nextItem.verseteTineriEntries
       if (entries.length === 0) return undefined
       return {
         contentType: 'versete_tineri',
         preview: entries
-          .map((e) =>
-            e.personName ? `${e.personName} (${e.reference})` : e.reference,
-          )
+          .map((e) => `${e.personName} (${e.reference})`)
           .join(', '),
         label: typeLabel('addMenu.verseteTineri'),
       }

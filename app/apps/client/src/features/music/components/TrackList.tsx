@@ -1,45 +1,43 @@
 import { useTranslation } from 'react-i18next'
 
-import { TRACK_GRID, TrackRow } from './TrackRow'
-import type { LibraryTrack } from '../types'
+import { TrackCard } from './TrackCard'
+import type { MusicFile } from '../types'
 
 interface TrackListProps {
-  tracks: LibraryTrack[]
-  currentFileId: number | null
-  isPlaying: boolean
-  onPlay: (track: LibraryTrack) => void
-  onAddToQueue: (track: LibraryTrack) => void
-  onPickPlaylist: (track: LibraryTrack) => void
-  onCreatePlaylistWith: (track: LibraryTrack) => void
-  onRemoveFromPlaylist?: (track: LibraryTrack) => void
-  onTogglePlayback: () => void
+  tracks: MusicFile[]
+  onPlay: (track: MusicFile) => void
+  onAddToQueue: (track: MusicFile) => void
+  maxHeight?: string
 }
 
-/** The tracks under their column titles. */
 export function TrackList({
   tracks,
-  currentFileId,
-  ...rowProps
+  onPlay,
+  onAddToQueue,
+  maxHeight = '400px',
 }: TrackListProps) {
   const { t } = useTranslation('music')
 
-  return (
-    <div className="@container">
-      <div
-        className={`${TRACK_GRID} hidden px-3 pb-2 text-xs font-medium text-fg-hint @md:grid`}
-      >
-        <span>{t('tracks.columns.title')}</span>
-        <span className="hidden @3xl:block">{t('tracks.columns.artist')}</span>
-        <span>{t('tracks.columns.plays')}</span>
-        <span>{t('tracks.columns.lastPlayed')}</span>
+  if (tracks.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-8 text-gray-500 dark:text-gray-400">
+        {t('files.empty')}
       </div>
-      <div className="space-y-0.5" data-testid="music-track-list">
+    )
+  }
+
+  return (
+    <div
+      className="w-full overflow-y-auto scrollbar-thin"
+      style={{ maxHeight }}
+    >
+      <div className="space-y-1 pr-1">
         {tracks.map((track) => (
-          <TrackRow
-            key={track.playlistItemId ?? track.id}
+          <TrackCard
+            key={track.id}
             track={track}
-            isCurrent={track.id === currentFileId}
-            {...rowProps}
+            onPlay={onPlay}
+            onAddToQueue={onAddToQueue}
           />
         ))}
       </div>

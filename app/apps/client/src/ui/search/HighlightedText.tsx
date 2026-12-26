@@ -15,12 +15,6 @@ interface HighlightedTextProps {
 export function HighlightedText({ text }: HighlightedTextProps) {
   const parts = useMemo(() => splitMarkedText(text), [text])
   return parts.map((part, index) =>
-    part.marked ? (
-      <mark key={index} className="rounded-sm bg-bookmark/35 px-0.5 text-fg">
-        {part.text}
-      </mark>
-    ) : (
-      part.text
-    ),
+    part.marked ? <mark key={index}>{part.text}</mark> : part.text,
   )
 }

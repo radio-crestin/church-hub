@@ -1,9 +1,6 @@
 import { listPublications } from './listPublications'
-import { runPublicationSync } from './publicationJobs'
+import { syncPublication } from './syncPublication'
 import { createLogger } from '../../../utils/logger'
-import { publishPublicPage } from '../../public-page/publishPublicPage'
-import { listShares } from '../shares/shareStore'
-import { syncShare } from '../shares/shareSyncJobs'
 import { getS3Storage } from '../storage/getS3Storage'
 
 const logger = createLogger('song-sources')
@@ -24,7 +21,7 @@ export async function syncAllPublications(): Promise<void> {
   try {
     for (const publication of listPublications()) {
       // A failure is recorded on the publication and retried next round.
-      await runPublicationSync(publication.id).catch((error) =>
+      await syncPublication(publication.id).catch((error) =>
         logger.warning(
           `Publishing "${publication.categoryName}" failed: ${error}`,
         ),
@@ -35,23 +32,8 @@ export async function syncAllPublications(): Promise<void> {
   }
 }
 
-/** Publishes each of the church's shares again when its songs changed. */
-async function syncShares(): Promise<void> {
-  for (const share of listShares()) {
-    // A failure is recorded on the share (lastError) and retried next round;
-    // a publish already running (a click) is joined, never doubled.
-    await syncShare(share.id).catch((error) =>
-      logger.warning(`Sharing "${share.name}" failed: ${error}`),
-    )
-  }
-}
-
 /** Starts the periodic sync; returns a stop function. */
 export function startPublicationSync(): () => void {
-  const timer = setInterval(() => {
-    void syncAllPublications()
-    // The church's page follows its programs (its songs are a share).
-    void syncShares().then(() => publishPublicPage())
-  }, SYNC_INTERVAL_MS)
+  const timer = setInterval(() => void syncAllPublications(), SYNC_INTERVAL_MS)
   return () => clearInterval(timer)
 }

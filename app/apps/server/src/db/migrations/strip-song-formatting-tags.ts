@@ -65,23 +65,19 @@ function cleanTable(
     .all()
   const changed: Row[] = []
   for (const row of rows) {
-    const names: string[] = []
-    const values: string[] = []
+    const updates: Record<string, string> = {}
     for (const column of columns) {
       const value = row[column]
       if (typeof value !== 'string') continue
       const cleaned = clean(column, value)
       // Never blank a required field: a title made only of tags stays as is.
-      if (cleaned !== value && cleaned !== '') {
-        names.push(column)
-        values.push(cleaned)
-      }
+      if (cleaned !== value && cleaned !== '') updates[column] = cleaned
     }
+    const names = Object.keys(updates)
     if (names.length === 0) continue
-    const id: number = row.id
     db.run(
       `UPDATE ${table} SET ${names.map((n) => `${n} = ?`).join(', ')}, updated_at = unixepoch() WHERE id = ?`,
-      [...values, id],
+      [...names.map((n) => updates[n]), row.id],
     )
     changed.push(row)
   }

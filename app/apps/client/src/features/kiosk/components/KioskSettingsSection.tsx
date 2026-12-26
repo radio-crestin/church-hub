@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useScreens } from '~/features/presentation'
 import { Button } from '~/ui/button'
-import { Select } from '~/ui/select'
+import { Combobox } from '~/ui/combobox'
 import { Switch } from '~/ui/switch/Switch'
 import { useToast } from '~/ui/toast/useToast'
 import { KioskScreenDimOverlay } from './KioskScreenDimOverlay'
@@ -21,7 +21,13 @@ import {
 import type { KioskStartupPage } from '../types'
 import { KIOSK_ROUTE_OPTIONS } from '../types'
 
-export function KioskSettingsSection() {
+interface KioskSettingsSectionProps {
+  portalContainer?: HTMLElement | null
+}
+
+export function KioskSettingsSection({
+  portalContainer,
+}: KioskSettingsSectionProps) {
   const { t } = useTranslation('settings')
   const { showToast } = useToast()
   const [showDebugOverlay, setShowDebugOverlay] = useState(false)
@@ -63,7 +69,9 @@ export function KioskSettingsSection() {
   }
 
   if (isLoading) {
-    return <div className="h-32 bg-field rounded-xl" />
+    return (
+      <div className="animate-pulse h-32 bg-gray-200 dark:bg-gray-700 rounded" />
+    )
   }
 
   // Build startup page options
@@ -86,21 +94,23 @@ export function KioskSettingsSection() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Monitor size={16} strokeWidth={1.5} className="text-fg-label" />
-        <h3 className="text-base font-semibold text-fg">
+        <Monitor size={24} className="text-orange-600" />
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           {t('sections.kiosk.title')}
         </h3>
       </div>
 
-      <p className="text-fg-label text-sm">{t('sections.kiosk.description')}</p>
+      <p className="text-gray-600 dark:text-gray-400 text-sm">
+        {t('sections.kiosk.description')}
+      </p>
 
       {/* Enable/Disable Kiosk Mode */}
-      <div className="flex items-center justify-between p-4 bg-panel border border-line rounded-xl">
+      <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
         <div>
-          <label className="text-sm font-medium text-fg">
+          <label className="text-sm font-medium text-gray-900 dark:text-white">
             {t('sections.kiosk.enable.label')}
           </label>
-          <p className="text-fg-hint text-xs mt-1">
+          <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
             {t('sections.kiosk.enable.description')}
           </p>
         </div>
@@ -114,27 +124,29 @@ export function KioskSettingsSection() {
       {/* Startup Page Selection */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <PlayCircle size={16} strokeWidth={1.5} className="text-fg-label" />
-          <label className="text-sm font-medium text-fg">
+          <PlayCircle className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+          <label className="text-sm font-medium text-gray-900 dark:text-white">
             {t('sections.kiosk.startupPage.label')}
           </label>
         </div>
-        <Select
+        <Combobox
           options={startupOptions}
           value={currentStartupValue}
           onChange={handleStartupPageChange}
           disabled={!settings?.enabled || updateSettings.isPending}
+          allowClear={false}
+          portalContainer={portalContainer}
         />
-        <p className="text-fg-hint text-xs">
+        <p className="text-gray-600 dark:text-gray-400 text-xs">
           {t('sections.kiosk.startupPage.description')}
         </p>
       </div>
 
       {/* Debug: Test Screen Dim Overlay - Always show for testing */}
-      <div className="pt-4 border-t border-line">
+      <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="flex items-center gap-2 mb-3">
-          <Bug size={16} strokeWidth={1.5} className="text-fg-label" />
-          <span className="text-sm font-medium text-fg-label">
+          <Bug className="w-4 h-4 text-yellow-600" />
+          <span className="text-sm font-medium text-yellow-600">
             {t('sections.kiosk.debug.title')}
           </span>
         </div>
@@ -149,14 +161,14 @@ export function KioskSettingsSection() {
             >
               {t('sections.kiosk.debug.testOverlay')}
             </Button>
-            <p className="text-fg-hint text-xs mt-1">
+            <p className="text-gray-500 text-xs mt-1">
               {t('sections.kiosk.debug.tapToDismiss')}
             </p>
           </div>
 
           {/* Brightness Controls */}
           <div className="space-y-2">
-            <p className="text-fg-hint text-xs">
+            <p className="text-gray-500 text-xs">
               {t('sections.kiosk.debug.brightnessControl')}{' '}
               {isBrightnessControlSupported()
                 ? t('sections.kiosk.debug.supported')

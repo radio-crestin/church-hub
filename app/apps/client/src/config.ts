@@ -2,7 +2,6 @@
  * Application configuration
  */
 
-import { isDemoPage } from './features/demo/demoPaths'
 import { getStoredApiUrl } from './service/api-url'
 
 /**
@@ -29,16 +28,6 @@ export function getServerPort(): number {
   if (fromBuild) return fromBuild
   return import.meta.env.DEV ? DEV_SERVER_PORT : INSTALLED_APP_PORT
 }
-
-/**
- * The web app's API (`bun run build:public`): a name that never resolves,
- * so only the tunnel installed for it answers: to the church PC over WebRTC,
- * or to the server running in this browser (features/browser-server).
- */
-export const WEB_APP_API_ORIGIN = 'http://church-pc.invalid'
-
-/** The web app (Cloudflare Pages), not the desktop app or its LAN page. */
-export const isWebApp = import.meta.env.VITE_PUBLIC_APP === '1'
 
 // Check if we're running in Tauri mode
 const isTauriEnv =
@@ -81,24 +70,13 @@ export function isMobile(): boolean {
 }
 
 /**
- * The phone app's first screen is due (features/phone-start): no church
- * computer stored, and not on the demo church.
+ * Checks if the API URL needs to be configured on mobile
+ * Returns true if on mobile and no API URL is stored
  */
 export function needsApiUrlConfiguration(): boolean {
   if (!isMobile()) return false
-  return getStoredApiUrl() === null && !isDemoPage()
+  return getStoredApiUrl() === null
 }
-
-/**
- * The phone app's demo church (`/demo`): its server runs in this webview,
- * its API the web app's, the same in-page server and tunnel.
- */
-export function isPhoneDemo(): boolean {
-  return isMobile() && isDemoPage()
-}
-
-/** The API is a server in this page: the web app's, or the phone's demo. */
-const apiInPage = () => isWebApp || isPhoneDemo()
 
 /**
  * Gets the API host - uses the same hostname the client used to access the app
@@ -112,7 +90,7 @@ function getApiHost(): string {
   // the browser reject every fetch / WebSocket because the document CSP only
   // whitelists `http://localhost:*` — see `tauri.conf.json` connect-src.
   // Force `localhost` so the URL matches CSP. CORS still works because the
-  // server trusts the app webview's origin (and only the app's own origins).
+  // server reflects the request Origin and allows credentials.
   if (isTauriEnv && !isMobile()) {
     return 'localhost'
   }
@@ -135,8 +113,6 @@ function getApiHost(): string {
  * On mobile, uses the stored API URL from localStorage
  */
 export function getApiUrl(): string | null {
-  if (apiInPage()) return WEB_APP_API_ORIGIN
-
   // On mobile, use the stored API URL
   if (isMobile()) {
     const storedUrl = getStoredApiUrl()
@@ -158,8 +134,6 @@ export function getApiUrl(): string | null {
  * On mobile, derives from the stored API URL
  */
 export function getWsUrl(): string | null {
-  if (apiInPage()) return WEB_APP_API_ORIGIN.replace(/^http/, 'ws')
-
   // On mobile, derive WS URL from stored API URL
   if (isMobile()) {
     const storedUrl = getStoredApiUrl()
@@ -182,11 +156,9 @@ export function getWsUrl(): string | null {
  * Checks if the client is accessing from localhost
  * In Tauri desktop mode, always returns true since sidecar runs locally
  * In Tauri mobile mode, returns false since we connect to remote API
- * In the web app, returns false: its server is the church PC or this browser,
- * never a sidecar on this machine
  */
 export function isLocalhost(): boolean {
-  if (typeof window === 'undefined' || isWebApp) return false
+  if (typeof window === 'undefined') return false
 
   // On mobile, we're connecting to a remote API
   if (isMobile()) return false

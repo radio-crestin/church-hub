@@ -1,15 +1,16 @@
 {
   "title": "Notifications",
+  "description": "What happened in the app in the last 60 days",
   "today": "Today",
   "yesterday": "Yesterday",
-  "empty": "No notifications yet.",
-  "emptyHint": "Songs synced from your sources and app updates will appear here.",
-  "remove": "Delete",
+  "empty": "No notifications yet",
+  "emptyHint": "Songs synced from your song sources and new app versions show up here.",
+  "remove": "Remove",
   "close": "Close",
   "seeAll": "See all notifications",
   "markAllRead": "Mark all as read",
-  "clearAll": "Delete all",
-  "clearAllTitle": "Delete all notifications?",
-  "clearAllMessage": "This permanently deletes every notification in the list.",
-  "clearAllConfirm": "Delete all"
+  "clearAll": "Clear all",
+  "clearAllTitle": "Clear all notifications?",
+  "clearAllMessage": "Every notification is removed from the list. This can't be undone.",
+  "clearAllConfirm": "Clear all"
 }

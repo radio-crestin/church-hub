@@ -1,5 +1,3 @@
-import { COLLECTION_BY_TYPE } from './libraryCollections'
-import type { LibraryCollectionKey } from './types'
 import { getRawDatabase } from '../../db'
 import type { SyncEntityType } from '../../db/schema/sync'
 
@@ -13,66 +11,46 @@ export interface PendingChangeEntry {
   queuedAt: number
 }
 
-/** A pending row's local id and display title, by its sync identity. */
-function titleQuery(entityType: SyncEntityType): string {
-  const { table, uuidColumn, key } = COLLECTION_BY_TYPE[entityType]
-  const title = TITLE_COLUMNS[key] ?? 'NULL'
-  return `SELECT id, ${title} AS title FROM ${table} WHERE ${uuidColumn} = ?`
-}
-
-const TITLE_COLUMNS: Partial<Record<LibraryCollectionKey, string>> = {
-  songs: 'title',
-  categories: 'name',
-  groups: 'canonical_title',
-  schedules: 'title',
-  tags: 'name',
-  songBookmarks: '(SELECT title FROM songs WHERE songs.id = song_id)',
-  songBookmarkNotes: 'content',
-  bibleBookmarks: 'reference',
-  bibleBookmarkNotes: 'content',
-  playlists: 'name',
-  settings: 'key',
-  roles: 'name',
-  users: 'name',
-  chordVersions: '(SELECT title FROM songs WHERE songs.id = song_id)',
-  chordChoices: '(SELECT title FROM songs WHERE songs.id = song_id)',
+const TITLE_QUERIES: Record<SyncEntityType, string> = {
+  song: 'SELECT id, title FROM songs WHERE uuid = ?',
+  song_category: 'SELECT id, name AS title FROM song_categories WHERE uuid = ?',
+  song_group:
+    'SELECT id, canonical_title AS title FROM song_groups WHERE uuid = ?',
+  schedule: 'SELECT id, title FROM schedules WHERE uuid = ?',
 }
 
 /**
- * The `limit` newest local changes waiting to be uploaded (the sync_pending
- * dirty set) with display titles — the preview in the "to send from this
- * computer" panel. A first upload queues the whole library, so callers ask
- * for a short page; `countPendingChanges` gives the totals. Deletions are not
- * listed: their tombstones upload on the next cycle and the entity no longer
- * exists to show.
+ * Lists local changes waiting to be uploaded to Drive (the sync_pending dirty
+ * set) with display titles, newest first — the "to send from this computer"
+ * half of the sync changes list. Deletions are not listed: their tombstones
+ * upload on the next cycle and the entity no longer exists to show.
  */
-export function listPendingChanges(limit: number): PendingChangeEntry[] {
+export function listPendingChanges(): PendingChangeEntry[] {
   const db = getRawDatabase()
-  const types = Object.keys(COLLECTION_BY_TYPE) as SyncEntityType[]
 
   const rows = db
     .query<
       { entity_type: SyncEntityType; entity_uuid: string; queued_at: number },
-      [...string[], number]
+      []
     >(
-      `SELECT entity_type, entity_uuid, queued_at FROM sync_pending
-        WHERE entity_type IN (${types.map(() => '?').join(', ')})
-        ORDER BY queued_at DESC, seq DESC LIMIT ?`,
+      'SELECT entity_type, entity_uuid, queued_at FROM sync_pending ORDER BY queued_at DESC',
     )
-    .all(...types, limit)
+    .all()
 
-  return rows.map((row) => {
+  const entries: PendingChangeEntry[] = []
+  for (const row of rows) {
+    const titleQuery = TITLE_QUERIES[row.entity_type]
+    if (!titleQuery) continue
     const entity = db
-      .query<{ id: number; title: string }, [string]>(
-        titleQuery(row.entity_type),
-      )
+      .query<{ id: number; title: string }, [string]>(titleQuery)
       .get(row.entity_uuid)
-    return {
+    entries.push({
       entityType: row.entity_type,
       entityUuid: row.entity_uuid,
       localId: entity?.id ?? null,
       title: entity?.title ?? '',
       queuedAt: row.queued_at,
-    }
-  })
+    })
+  }
+  return entries
 }

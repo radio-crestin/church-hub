@@ -1,5 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
-import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -32,7 +30,7 @@ function CopyIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -49,34 +47,13 @@ function CheckIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   )
-}
-
-/** A refused start: what it says, OBS sending somewhere the source does not. */
-const REFUSED = {
-  'obs-not-on-church-hub': 'stream.refused.notOnChurchHub',
-  'obs-still-on-church-hub': 'stream.refused.stillOnChurchHub',
-} as const
-
-function streamStartError(error: string | undefined, t: TFunction) {
-  switch (error) {
-    case 'Please connect to OBS first':
-    case 'OBS is not connected':
-    case 'Not connected to OBS':
-      return t('errors.obsNotConnected')
-    case 'Failed to start OBS':
-      return t('errors.obsConnectionFailed')
-    case 'Failed to start stream':
-      return t('errors.startStreamFailed')
-    default:
-      return error || t('errors.startStreamFailed')
-  }
 }
 
 function StreamStartProgressUI({
@@ -86,30 +63,22 @@ function StreamStartProgressUI({
   onDismiss,
 }: {
   progress: StreamStartProgress
-  t: TFunction
+  t: (key: string) => string
   onRetry?: () => void
   onDismiss?: () => void
 }) {
   if (progress.step === 'error') {
-    const refused = progress.errorCode && REFUSED[progress.errorCode]
     return (
-      <div
-        className="rounded-xl border border-line bg-panel p-4"
-        data-testid="stream-start-error"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span role="alert" className="text-sm font-medium text-fg">
-            {refused ? t(refused) : streamStartError(progress.error, t)}
+      <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-lg">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-red-600 dark:text-red-400">
+            {progress.error || t('errors.startStreamFailed')}
           </span>
           <div className="flex gap-2 shrink-0">
-            {refused ? (
-              <OpenStreamSourceButton label={t('stream.refused.open')} />
-            ) : (
-              onRetry && (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  {t('errors.retry')}
-                </Button>
-              )
+            {onRetry && (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                {t('errors.retry')}
+              </Button>
             )}
             {onDismiss && (
               <Button variant="ghost" size="sm" onClick={onDismiss}>
@@ -127,46 +96,27 @@ function StreamStartProgressUI({
   }
 
   return (
-    <div className="rounded-xl border border-line bg-panel p-4">
+    <div className="p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-fg-body">
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {t(`stream.progress.${progress.step}`)}
           </span>
-          <span className="text-xs text-fg-hint tabular-nums">
+          <span className="text-sm text-gray-600 dark:text-gray-400">
             {progress.progress}%
           </span>
         </div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-field">
+        <div className="w-full h-2 bg-gray-300 dark:bg-gray-700 rounded-full overflow-hidden">
           <div
-            className="h-full bg-primary transition-[width] duration-300"
+            className="h-full bg-blue-600 dark:bg-blue-400 transition-all duration-300"
             style={{ width: `${progress.progress}%` }}
           />
         </div>
-        {progress.secondsLeft !== undefined && (
-          <p
-            className="text-xs text-fg-hint tabular-nums"
-            data-testid="stream-start-countdown"
-          >
-            {t('stream.progress.startsIn', { seconds: progress.secondsLeft })}
-          </p>
-        )}
+        <p className="text-xs text-gray-600 dark:text-gray-400">
+          {progress.message}
+        </p>
       </div>
     </div>
-  )
-}
-
-/** To the Stream source page, where OBS is set up or given back its own. */
-function OpenStreamSourceButton({ label }: { label: string }) {
-  const navigate = useNavigate()
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => navigate({ to: '/settings/livestream/source' })}
-    >
-      {label}
-    </Button>
   )
 }
 
@@ -208,8 +158,10 @@ export function BroadcastInfo() {
 
   if (isLoadingBroadcast) {
     return (
-      <div className="rounded-xl border border-line bg-panel p-4">
-        <p className="text-sm text-fg-hint">{t('broadcast.loading')}</p>
+      <div className="p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <p className="text-gray-500 dark:text-gray-400">
+          {t('broadcast.loading')}
+        </p>
       </div>
     )
   }
@@ -231,7 +183,7 @@ export function BroadcastInfo() {
     : null
 
   return (
-    <div className="rounded-xl border border-line bg-panel p-4">
+    <div className="p-4 bg-gray-100 dark:bg-gray-800 rounded-lg">
       <div className="flex items-center gap-3">
         <Tooltip
           content={
@@ -241,7 +193,7 @@ export function BroadcastInfo() {
           className="flex-1"
         >
           <div
-            className="relative w-full px-3 py-2 pr-10 text-sm text-fg-body bg-field rounded-lg whitespace-pre-wrap break-words cursor-pointer hover:bg-hover transition-colors"
+            className="relative w-full px-3 py-2 pr-10 text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg whitespace-pre-wrap break-words cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
             onClick={() => copyMessage(activeBroadcast.url)}
             role="button"
             tabIndex={0}
@@ -253,9 +205,9 @@ export function BroadcastInfo() {
             }}
           >
             {displayMessage}
-            <span className="absolute right-2 top-2 p-1.5 text-fg-hint">
+            <span className="absolute right-2 top-2 p-1.5 text-gray-400">
               {copied ? (
-                <CheckIcon className="w-4 h-4 text-ok" />
+                <CheckIcon className="w-4 h-4 text-green-500" />
               ) : (
                 <CopyIcon className="w-4 h-4" />
               )}
@@ -268,9 +220,9 @@ export function BroadcastInfo() {
               variant="ghost"
               size="icon"
               onClick={() => openExternalUrl(activeBroadcast.url)}
-              className="text-fg-label hover:text-fg"
+              className="text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
             >
-              <YouTubeIcon className="w-4 h-4" />
+              <YouTubeIcon className="w-5 h-5" />
             </Button>
           </Tooltip>
           {studioUrl && (
@@ -279,9 +231,9 @@ export function BroadcastInfo() {
                 variant="ghost"
                 size="icon"
                 onClick={() => openExternalUrl(studioUrl)}
-                className="text-fg-label hover:text-fg"
+                className="text-gray-600 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
               >
-                <StudioIcon className="w-4 h-4" />
+                <StudioIcon className="w-5 h-5" />
               </Button>
             </Tooltip>
           )}

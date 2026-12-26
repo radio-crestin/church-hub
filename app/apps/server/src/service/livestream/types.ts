@@ -16,14 +16,9 @@ export interface OBSStreamingStatus {
   updatedAt: number
 }
 
-/**
- * OBS's stream destination (obs-websocket Get/SetStreamServiceSettings):
- * `rtmp_common` (a service such as YouTube) or `rtmp_custom` (`server`,
- * `key`). Its settings may hold a stream key: a secret.
- */
-export interface OBSStreamService {
-  streamServiceType: string
-  streamServiceSettings: Record<string, unknown>
+export interface MixerChannelActions {
+  mute: string[]
+  unmute: string[]
 }
 
 export interface OBSScene {
@@ -34,6 +29,7 @@ export interface OBSScene {
   sortOrder: number
   shortcuts: string[]
   contentTypes: ContentType[]
+  mixerChannelActions: MixerChannelActions
   isCurrent: boolean
   isCustom?: boolean
 }
@@ -73,19 +69,7 @@ export interface YouTubeConfig {
   stopSceneName?: string | null
   selectedBroadcastId?: string
   broadcastMode: 'create' | 'reuse'
-  categoryId?: string
-  tags: string[]
-  madeForKids: boolean
-  latencyPreference: LatencyPreference
-  enableDvr: boolean
-  enableAutoStart: boolean
-  enableAutoStop: boolean
-  thumbnailUrl?: string
-  /** The songs and verses shown go into the description: chapters and full text. */
-  descriptionChapters: boolean
 }
-
-export type LatencyPreference = 'normal' | 'low' | 'ultraLow'
 
 export interface UpcomingBroadcast {
   broadcastId: string
@@ -93,6 +77,18 @@ export interface UpcomingBroadcast {
   scheduledStartTime: Date
   privacyStatus: 'public' | 'unlisted' | 'private'
   url: string
+}
+
+export interface BroadcastTemplate {
+  id: number
+  name: string
+  title: string
+  description: string
+  privacyStatus: 'public' | 'unlisted' | 'private'
+  streamKeyId?: string
+  playlistId?: string
+  category?: string
+  usedAt: Date
 }
 
 export interface PastBroadcast {
@@ -121,4 +117,18 @@ export interface LivestreamStatus {
   title: string | null
   startedAt: number | null
   updatedAt: number
+}
+
+export interface MixerConfig {
+  id?: number
+  host: string
+  port: number
+  isEnabled: boolean
+  channelCount: number
+}
+
+export interface MixerChannel {
+  id?: number
+  channelNumber: number
+  label: string
 }

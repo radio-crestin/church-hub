@@ -1,37 +1,25 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  test,
-} from '@playwright/test'
-import JSZip from 'jszip'
+import { expect, test } from '@playwright/test'
 
-import { dropFile } from './helpers/drop-file'
+const currentDir = path.dirname(fileURLToPath(import.meta.url))
+const FIXTURES_DIR = path.join(currentDir, 'fixtures')
+const PPTX_FILE = path.join(FIXTURES_DIR, 'Cand Isus Hristos m-a mantuit.pptx')
+const PPT_FILE = path.join(FIXTURES_DIR, 'Se cuvine.ppt')
 
 /**
- * Songs dropped on the songs page: a PowerPoint (.pptx, and the old binary
- * .ppt) becomes a song and opens; a .chsongs (or plain ZIP) of OpenSong
- * files opens in Song discovery. OpenSong files have no extension, so a dot
- * in a name is not one: those songs used to be skipped, 168 of them missing
- * from the Resurse Creștine import (WhatsApp #65).
+ * Delete all songs matching a title substring via the API.
  */
-
-const FIXTURES_DIR = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  'fixtures',
-)
-
 async function deleteMatchingSongs(
-  request: APIRequestContext,
+  request: import('@playwright/test').APIRequestContext,
   titleSubstring: string,
 ) {
   const resp = await request.get(
     `/api/songs/search?q=${encodeURIComponent(titleSubstring)}`,
   )
-  for (const song of (await resp.json()).data ?? []) {
+  const json = await resp.json()
+  for (const song of json.data ?? []) {
     if (
       (song.title as string)
         .toLowerCase()
@@ -42,92 +30,128 @@ async function deleteMatchingSongs(
   }
 }
 
-/** Drops a PowerPoint file and returns the song it made, once it opened. */
-async function dropPresentation(page: Page, name: string, mimeType: string) {
-  await page.goto('/songs')
-  const created = page.waitForResponse(
-    (resp) =>
-      resp.url().includes('/api/songs') &&
-      !resp.url().includes('/search') &&
-      resp.request().method() === 'POST' &&
-      resp.ok(),
-    { timeout: 60_000 },
+/**
+ * Simulates a file drop on the document by injecting file bytes into a
+ * synthetic DragEvent. Chromium's DataTransfer constructor supports
+ * `items.add(file)`, so the handler sees `e.dataTransfer.files`.
+ */
+async function simulateFileDrop(
+  page: import('@playwright/test').Page,
+  fileBuffer: Buffer,
+  fileName: string,
+  mimeType: string,
+) {
+  const base64Data = fileBuffer.toString('base64')
+
+  await page.evaluate(
+    ({ base64, name, mime }) => {
+      const binaryString = atob(base64)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
+      }
+
+      const file = new File([bytes], name, { type: mime })
+      const dt = new DataTransfer()
+      dt.items.add(file)
+
+      document.dispatchEvent(
+        new DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: dt,
+        }),
+      )
+    },
+    { base64: base64Data, name: fileName, mime: mimeType },
   )
-  await dropFile(
-    page,
-    fs.readFileSync(path.join(FIXTURES_DIR, name)),
-    name,
-    mimeType,
-  )
-  const { data } = await (await created).json()
-  expect(data.slides.length).toBeGreaterThan(0)
-  await page.waitForURL(/\/songs\/\d+/, { timeout: 15_000 })
-  await page.request.delete(`/api/songs/${data.id}`)
 }
 
-const openSong = (title: string) =>
-  `<?xml version="1.0" encoding="UTF-8"?>
-<song>
-  <title>${title}</title>
-  <lyrics>[V1]
- ${title}, aleluia</lyrics>
-</song>`
-
-test('dropped PowerPoint and OpenSong files are imported', async ({ page }) => {
-  // PPT (1997-2003 binary format) parsing is slow, especially on CI.
-  test.setTimeout(120_000)
-
-  await test.step('a .pptx becomes a song', async () => {
+test.describe('File Drop Import', () => {
+  test('can import a .pptx file via drag and drop', async ({ page }) => {
+    // Clean up any existing song with the same title first
     await deleteMatchingSongs(page.request, 'Isus Hristos')
     await deleteMatchingSongs(page.request, 'mantuit')
-    await dropPresentation(
+
+    await page.goto('/songs')
+    await page.waitForLoadState('networkidle')
+
+    const fileBuffer = fs.readFileSync(PPTX_FILE)
+
+    // Listen for the POST /api/songs response that creates the song
+    const songCreatedPromise = page.waitForResponse(
+      (resp) =>
+        resp.url().includes('/api/songs') &&
+        !resp.url().includes('/search') &&
+        resp.request().method() === 'POST' &&
+        (resp.status() === 200 || resp.status() === 201),
+      { timeout: 15000 },
+    )
+
+    await simulateFileDrop(
       page,
+      fileBuffer,
       'Cand Isus Hristos m-a mantuit.pptx',
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     )
+
+    const response = await songCreatedPromise
+    const json = await response.json()
+
+    expect(json).toHaveProperty('data')
+    expect(json.data).toHaveProperty('id')
+    expect(json.data.slides.length).toBeGreaterThan(0)
+
+    // Should navigate to the song detail page
+    await page.waitForURL(/\/songs\/\d+/, { timeout: 10000 })
+
+    // Clean up the created song
+    await page.request.delete(`/api/songs/${json.data.id}`)
   })
 
-  await test.step('a .ppt becomes a song', async () => {
+  test('can import a .ppt file via drag and drop', async ({ page }) => {
+    // PPT (1997-2003 binary format) parsing is significantly slower than
+    // PPTX — especially on CI runners — so the per-test 30s default is too
+    // tight. waitForResponse below allows 60s, the page navigation needs
+    // another ~15s, plus setup. Allow 120s overall.
+    test.setTimeout(120_000)
+
+    // Clean up any existing song with the same title
     await deleteMatchingSongs(page.request, 'Se cuvine')
-    await dropPresentation(
+
+    await page.goto('/songs')
+    await page.waitForLoadState('networkidle')
+
+    const fileBuffer = fs.readFileSync(PPT_FILE)
+
+    // PPT conversion takes longer
+    const songCreatedPromise = page.waitForResponse(
+      (resp) =>
+        resp.url().includes('/api/songs') &&
+        !resp.url().includes('/search') &&
+        resp.request().method() === 'POST' &&
+        (resp.status() === 200 || resp.status() === 201),
+      { timeout: 60000 },
+    )
+
+    await simulateFileDrop(
       page,
+      fileBuffer,
       'Se cuvine.ppt',
       'application/vnd.ms-powerpoint',
     )
-  })
 
-  await test.step('OpenSong files with dots in their names are read', async () => {
-    const ts = Date.now()
-    const songs = [
-      [`Cand suferi... - ${ts}`, 'Când suferi...', /Când suferi/],
-      [
-        `Domnul e adapostul si sprijinul meu. - ${ts}`,
-        'Domnul e adăpostul și sprijinul meu.',
-        /Domnul e adăpostul și sprijinul meu/,
-      ],
-      [
-        `Cantarea lui Ezechia (Isaia 38.9-20) - ${ts}`,
-        'Cântarea lui Ezechia (Isaia 38.9-20)',
-        /Cântarea lui Ezechia/,
-      ],
-      [`Isus e Domnul - ${ts}`, 'Isus e Domnul', /Isus e Domnul/],
-    ] as const
-    // A plain ZIP of OpenSong files, laid out like resursecrestine.ro's.
-    const zip = new JSZip()
-    for (const [file, title] of songs) {
-      zip.file(`cantece/${file}`, openSong(title))
-    }
-    await page.goto('/songs')
-    await dropFile(
-      page,
-      await zip.generateAsync({ type: 'nodebuffer' }),
-      `opensong-${ts}.chsongs`,
-    )
-    await expect(page).toHaveURL(/\/songs\/discover\?source=file-/)
-    for (const [, , shown] of songs) {
-      await expect(page.getByRole('checkbox', { name: shown })).toBeVisible({
-        timeout: 30_000,
-      })
-    }
+    const response = await songCreatedPromise
+    const json = await response.json()
+
+    expect(json).toHaveProperty('data')
+    expect(json.data).toHaveProperty('id')
+    expect(json.data.slides.length).toBeGreaterThan(0)
+
+    // Should navigate to the song detail page
+    await page.waitForURL(/\/songs\/\d+/, { timeout: 15000 })
+
+    // Clean up the created song
+    await page.request.delete(`/api/songs/${json.data.id}`)
   })
 })

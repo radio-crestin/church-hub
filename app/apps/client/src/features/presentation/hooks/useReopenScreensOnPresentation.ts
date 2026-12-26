@@ -5,7 +5,7 @@ import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
 import type { PresentationState } from '../types'
 import {
-  opensDisplayWindows,
+  isTauri,
   reclaimControlWindowFocus,
   reopenMissingActiveScreens,
 } from '../utils/openDisplayWindow'
@@ -27,12 +27,12 @@ function shouldReopen(state: PresentationState): boolean {
  * this hook, the user had to toggle the screen off/on in settings to recover.
  */
 export function useReopenScreensOnPresentation(): void {
-  const { data: screens } = useScreens({ enabled: opensDisplayWindows() })
+  const { data: screens } = useScreens()
   const { data: presentationState } = usePresentationState()
   const hasInitializedRef = useRef(false)
 
   useEffect(() => {
-    if (!opensDisplayWindows() || !screens || !presentationState) return
+    if (!isTauri() || !screens || !presentationState) return
 
     // Skip the first observation; useAutoOpenScreens handles initial startup.
     if (!hasInitializedRef.current) {

@@ -1,16 +1,11 @@
-import { BookOpen, Loader2, Search, SearchX, Sparkles } from 'lucide-react'
+import { ArrowLeft, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
-import { revealSearchField } from '~/ui/layout/revealSearchField'
-import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
-import { EmptyState } from '~/ui/page'
-import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
-import { isTouchScreen } from '~/utils/isTouchScreen'
 import { BooksList } from './BooksList'
 import { ChaptersGrid } from './ChaptersGrid'
 import { VersesList } from './VersesList'
@@ -26,7 +21,6 @@ import {
   useSmartSearch,
 } from '../hooks'
 import type { UseBibleNavigationReturn } from '../hooks/useBibleNavigation'
-import type { VerseMenuTarget } from '../hooks/useVerseMenuItems'
 import type {
   AIBibleSearchResult,
   BibleSearchResult,
@@ -37,12 +31,12 @@ const SEARCH_DEBOUNCE_MS = 500
 
 interface BibleNavigationPanelProps {
   navigation: UseBibleNavigationReturn
-  /** Picks a verse in the reader; without it the verses are only read. */
-  onSelectVerse?: (verse: BibleVerse, index: number) => void
+  onSelectVerse: (verse: BibleVerse, index: number) => void
   onSelectSearchResult: (result: BibleSearchResult) => void
   onPresentSearched?: () => void
   onNextVerse?: () => void
   onPreviousVerse?: () => void
+  onGoBack?: () => void
   focusTrigger?: number
   // URL navigation callbacks
   onNavigateToBook?: (bookId: number, bookName: string) => void
@@ -53,8 +47,6 @@ interface BibleNavigationPanelProps {
     verse?: number,
   ) => void
   onSearchQueryChange?: (query: string) => void
-  /** The page's rows for a verse's right-click menu, in the reader and in search results. */
-  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
 
 export function BibleNavigationPanel({
@@ -64,17 +56,23 @@ export function BibleNavigationPanel({
   onPresentSearched,
   onNextVerse,
   onPreviousVerse,
+  onGoBack,
   focusTrigger,
   onNavigateToBook,
   onNavigateToChapter,
   onSearchQueryChange,
-  verseMenuItems,
 }: BibleNavigationPanelProps) {
   const { t } = useTranslation('bible')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { getBookName } = useLocalizedBookNames()
-  const { state, selectBook, selectChapter, setSearchQuery, clearSearch } =
-    navigation
+  const {
+    state,
+    selectBook,
+    selectChapter,
+    goBack,
+    setSearchQuery,
+    clearSearch,
+  } = navigation
 
   // Local state for immediate input feedback (decoupled from URL state)
   // Always default to empty string to prevent controlled/uncontrolled input warnings
@@ -218,10 +216,12 @@ export function BibleNavigationPanel({
     isReferenceSearch,
   ])
 
-  // Opening the page focuses the search, where there's a keyboard to type
-  // with: on a touch screen it would pop the on-screen keyboard up.
+  // Use provided onGoBack or fallback to navigation's goBack
+  const handleGoBack = onGoBack ?? goBack
+
+  // Auto-focus search input on mount
   useEffect(() => {
-    if (!isTouchScreen()) searchInputRef.current?.focus({ preventScroll: true })
+    searchInputRef.current?.focus()
   }, [])
 
   // Focus search input when focusTrigger changes (from keyboard shortcut).
@@ -367,13 +367,13 @@ export function BibleNavigationPanel({
       }
       // Present the verse after navigation
       setTimeout(() => {
-        onSelectVerse?.(verse, index)
+        onSelectVerse(verse, index)
       }, 50)
       return
     }
 
     // Same chapter - use normal logic
-    onSelectVerse?.(verse, index)
+    onSelectVerse(verse, index)
   }
 
   // Show text search results only when user manually triggered full text search
@@ -441,11 +441,7 @@ export function BibleNavigationPanel({
   useEffect(() => {
     const isShowingSearchResults = isTextSearchActive && state.level === 'books'
     // Focus when transitioning TO search results view
-    if (
-      isShowingSearchResults &&
-      !wasShowingSearchResultsRef.current &&
-      !isTouchScreen()
-    ) {
+    if (isShowingSearchResults && !wasShowingSearchResultsRef.current) {
       searchInputRef.current?.focus()
     }
     wasShowingSearchResultsRef.current = isShowingSearchResults
@@ -525,18 +521,16 @@ export function BibleNavigationPanel({
   }
 
   return (
-    <div className="flex flex-col lg:h-full bg-panel lg:rounded-xl lg:border lg:border-line">
-      <div className="p-3 space-y-2 border-b border-line">
+    <div className="flex flex-col lg:h-full bg-white dark:bg-gray-800 lg:rounded-lg lg:border lg:border-gray-200 lg:dark:border-gray-700">
+      <div className="p-3 space-y-2 border-b border-gray-200 dark:border-gray-700">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-hint"
-              strokeWidth={1.5}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
             <input
               ref={searchInputRef}
-              data-testid="bible-search"
               data-slide-navigation=""
               type="text"
               value={localQuery}
@@ -558,33 +552,26 @@ export function BibleNavigationPanel({
               onFocus={(e) => {
                 e.target.select()
                 hasSelectedAllRef.current = true
-                revealSearchField(e.target)
               }}
               onBlur={() => {
                 hasSelectedAllRef.current = false
               }}
               placeholder={t('search.placeholder')}
-              className={`w-full h-9 pl-9 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
-                searchBibleShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'
+              className={`w-full pl-9 py-2 text-sm bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 dark:text-white placeholder-gray-400 ${
+                searchBibleShortcut && !localQuery ? 'pr-20' : 'pr-9'
               }`}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (
               <div className="absolute top-1/2 -translate-y-1/2 flex items-center gap-1 right-9">
                 {aiSearchMutation.isPending ? (
                   <>
-                    <Sparkles
-                      className="w-3 h-3 text-fg-hint"
-                      strokeWidth={2}
-                    />
-                    <span className="text-xs text-fg-hint">
+                    <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
+                    <span className="text-xs text-indigo-500">
                       {t('search.aiProcessing')}
                     </span>
                   </>
                 ) : (
-                  <Loader2
-                    className="w-3 h-3 animate-spin text-fg-hint"
-                    strokeWidth={2}
-                  />
+                  <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
                 )}
               </div>
             )}
@@ -604,28 +591,28 @@ export function BibleNavigationPanel({
               type="button"
               onClick={handleAISearch}
               disabled={!localQuery.trim() || aiSearchMutation.isPending}
-              className={`h-9 w-9 shrink-0 rounded-lg transition-colors flex items-center justify-center ${
+              className={`px-2 py-2 rounded-lg border transition-colors flex items-center ${
                 isAISearchActive
-                  ? 'bg-selected text-fg'
-                  : 'text-fg-label hover:bg-hover hover:text-fg'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
               title={t('search.aiSearchTooltip')}
             >
-              <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+              <Sparkles className="w-4 h-4" />
             </button>
           )}
           <button
             type="button"
             onClick={handleTextSearch}
             disabled={!localQuery.trim() || isSearching}
-            className={`h-9 w-9 shrink-0 rounded-lg transition-colors flex items-center justify-center ${
+            className={`px-2 py-2 rounded-lg border transition-colors flex items-center ${
               isTextSearchActive
-                ? 'bg-selected text-fg'
-                : 'text-fg-label hover:bg-hover hover:text-fg'
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
             } disabled:opacity-50 disabled:cursor-not-allowed`}
             title={t('search.fullTextSearchTooltip')}
           >
-            <Search className="w-4 h-4" strokeWidth={1.5} />
+            <Search className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -637,9 +624,9 @@ export function BibleNavigationPanel({
             type="ai"
             isLoading={false}
             onSelectResult={handleSelectSearchResult}
+            onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
-            verseMenuItems={verseMenuItems}
           />
         ) : isTextSearchActive ? (
           <SearchResults
@@ -647,9 +634,9 @@ export function BibleNavigationPanel({
             type={searchResults?.type || 'text'}
             isLoading={isSearching}
             onSelectResult={handleSelectSearchResult}
+            onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
-            verseMenuItems={verseMenuItems}
           />
         ) : state.level === 'books' ? (
           <BooksList
@@ -665,6 +652,7 @@ export function BibleNavigationPanel({
           />
         ) : state.level === 'chapters' ? (
           <ChaptersGrid
+            bookName={state.bookName || ''}
             chapters={chapters}
             isLoading={isLoadingChapters}
             onSelectChapter={(chapter) => {
@@ -674,6 +662,7 @@ export function BibleNavigationPanel({
                 selectChapter(chapter)
               }
             }}
+            onGoBack={handleGoBack}
           />
         ) : (
           <VersesList
@@ -685,14 +674,14 @@ export function BibleNavigationPanel({
             searchedIndex={state.searchedIndex}
             isLoading={isLoadingVerses}
             selectedTranslations={selectedTranslations}
-            onSelectVerse={onSelectVerse ? handleSelectVerse : undefined}
+            onSelectVerse={handleSelectVerse}
+            onGoBack={handleGoBack}
             onLoadPrevious={loadPrevious}
             onLoadNext={loadNext}
             canLoadPrevious={canLoadPrevious}
             canLoadNext={canLoadNext}
             isLoadingPrevious={isLoadingPrevious}
             isLoadingNext={isLoadingNext}
-            verseMenuItems={verseMenuItems}
           />
         )}
       </div>
@@ -705,9 +694,9 @@ interface SearchResultsProps {
   type: 'reference' | 'text' | 'ai'
   isLoading: boolean
   onSelectResult: (result: BibleSearchResult) => void
+  onClearSearch: () => void
   getBookName: (bookCode: string) => string | undefined
   focusedIndex?: number
-  verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
 }
 
 function SearchResults({
@@ -715,24 +704,26 @@ function SearchResults({
   type,
   isLoading,
   onSelectResult,
+  onClearSearch,
   getBookName,
   focusedIndex = -1,
-  verseMenuItems,
 }: SearchResultsProps) {
   const { t } = useTranslation('bible')
   const focusedRef = useRef<HTMLButtonElement>(null)
-  const resultMenu = useContextMenu('verse-context-menu')
 
   // Scroll focused result into view
   useEffect(() => {
     if (focusedIndex >= 0 && focusedRef.current) {
-      smoothScrollIntoView(focusedRef.current, 'nearest')
+      focusedRef.current.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth',
+      })
     }
   }, [focusedIndex])
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 text-fg-hint">
+      <div className="flex items-center justify-center py-8 text-gray-500 dark:text-gray-400">
         {t('search.searching')}
       </div>
     )
@@ -740,17 +731,24 @@ function SearchResults({
 
   if (results.length === 0) {
     return (
-      <div className="flex min-h-full flex-col">
-        <EmptyState icon={SearchX} title={t('search.noResults')} />
+      <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+        {t('search.noResults')}
       </div>
     )
   }
 
   return (
     <div className="flex flex-col h-full">
-      {/* Back, in the page's bar, clears the search, as its × does. */}
-      <div className="flex items-center justify-end mb-3">
-        <span className="text-sm text-fg-hint">
+      <div className="flex items-center justify-between mb-3">
+        <button
+          type="button"
+          onClick={onClearSearch}
+          className="flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+        >
+          <ArrowLeft size={16} />
+          {t('navigation.back')}
+        </button>
+        <span className="text-sm text-gray-500 dark:text-gray-400">
           {t('search.resultsCount', { count: results.length })}
         </span>
       </div>
@@ -780,43 +778,25 @@ function SearchResults({
               key={result.id}
               ref={isFocused ? focusedRef : undefined}
               type="button"
-              data-testid="bible-search-result"
-              {...(verseMenuItems
-                ? resultMenu.triggerProps(() => ({
-                    label: reference,
-                    items: [
-                      {
-                        id: 'open',
-                        label: t('contextMenu.open'),
-                        icon: <BookOpen strokeWidth={1.5} />,
-                        shortcut: 'Enter',
-                        onSelect: () => onSelectResult(searchResult),
-                        testId: 'verse-menu-open',
-                      },
-                      ...verseMenuItems(result),
-                    ],
-                  }))
-                : {})}
               onClick={() => onSelectResult(searchResult)}
               className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-                isFocused ? 'bg-selected' : 'hover:bg-hover'
+                isFocused
+                  ? 'bg-indigo-100 dark:bg-indigo-900/50 ring-2 ring-indigo-500'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
             >
               <div className="flex items-center gap-2 mb-0.5">
-                <span
-                  data-testid="bible-search-result-reference"
-                  className="text-xs font-medium text-fg"
-                >
+                <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
                   {reference}
                 </span>
                 {type === 'ai' && aiResult.aiRelevanceScore !== undefined && (
-                  <span className="flex items-center gap-0.5 text-xs font-medium text-fg">
-                    <Sparkles className="w-3 h-3" strokeWidth={2} />
+                  <span className="flex items-center gap-0.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                    <Sparkles className="w-3 h-3" />
                     {aiResult.aiRelevanceScore}%
                   </span>
                 )}
               </div>
-              <div className="text-sm text-fg-body">
+              <div className="text-sm text-gray-700 dark:text-gray-200 [&_mark]:bg-yellow-300 [&_mark]:dark:bg-yellow-400/60 [&_mark]:rounded-sm [&_mark]:px-0.5">
                 <HighlightedText
                   text={
                     isSearchResult ? searchResult.highlightedText : verse.text
@@ -827,7 +807,6 @@ function SearchResults({
           )
         })}
       </div>
-      {resultMenu.element}
     </div>
   )
 }

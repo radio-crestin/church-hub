@@ -29,13 +29,14 @@ export function ScheduleBiblePassageVerseList({
 
   if (item.biblePassageVerses.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-warning-tint border border-warning/40">
+      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
         <AlertTriangle
           size={16}
-          className="text-warning flex-shrink-0"
-          strokeWidth={1.5}
+          className="text-amber-600 dark:text-amber-400 flex-shrink-0"
         />
-        <span className="text-sm text-warning">{t('warnings.noVerses')}</span>
+        <span className="text-sm text-amber-700 dark:text-amber-300">
+          {t('warnings.noVerses')}
+        </span>
       </div>
     )
   }
@@ -54,16 +55,18 @@ export function ScheduleBiblePassageVerseList({
             type="button"
             data-testid={`schedule-sub-item-${itemStartFlatIndex + index}`}
             onClick={() => onVerseClick(item, index)}
-            className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors ${
+            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
               isPresented
-                ? 'bg-live-tint ring-1 ring-inset ring-live'
-                : 'hover:bg-hover'
+                ? 'bg-green-100 dark:bg-green-900/50 ring-2 ring-inset ring-green-500'
+                : 'hover:bg-gray-100 dark:hover:bg-gray-700 bg-gray-50 dark:bg-gray-900/50'
             }`}
           >
             <div className="flex items-start gap-2">
               <span
                 className={`font-semibold text-sm min-w-[24px] ${
-                  isPresented ? 'text-live' : 'text-fg-hint'
+                  isPresented
+                    ? 'text-green-700 dark:text-green-300'
+                    : 'text-gray-500 dark:text-gray-400'
                 }`}
               >
                 {index + 1}
@@ -71,14 +74,18 @@ export function ScheduleBiblePassageVerseList({
               <div className="flex-1 min-w-0">
                 <span
                   className={`text-xs font-medium ${
-                    isPresented ? 'text-fg' : 'text-fg-label'
+                    isPresented
+                      ? 'text-green-700 dark:text-green-300'
+                      : 'text-indigo-600 dark:text-indigo-400'
                   }`}
                 >
                   {verse.reference}
                 </span>
                 <span
                   className={`text-sm line-clamp-2 block ${
-                    isPresented ? 'text-fg' : 'text-fg-body'
+                    isPresented
+                      ? 'text-green-900 dark:text-green-100'
+                      : 'text-gray-600 dark:text-gray-400'
                   }`}
                 >
                   {verse.text}

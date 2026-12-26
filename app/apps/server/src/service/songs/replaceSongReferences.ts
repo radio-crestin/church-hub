@@ -4,7 +4,6 @@ import { getDatabase, getRawDatabase } from '../../db'
 import { scheduleItems } from '../../db/schema/schedules'
 import { songs } from '../../db/schema/songs'
 import { toErrorMessage } from '../../utils/toErrorMessage'
-import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -38,17 +37,15 @@ export function completeSongReplacement(
       const db = getDatabase()
 
       // Update schedule items
-      const scheduleItemsUpdated = db
+      const scheduleResult = db
         .update(scheduleItems)
         .set({ songId: newSongId })
         .where(eq(scheduleItems.songId, oldSongId))
-        .returning({ id: scheduleItems.id })
-        .all().length
+        .run()
+
+      const scheduleItemsUpdated = scheduleResult.changes
 
       log('info', `Updated ${scheduleItemsUpdated} schedule items`)
-
-      // A band's song linked to it keeps its title, key and tempo, sound-only.
-      detachLibrarySongs(eq(songs.id, oldSongId))
 
       // Delete the old song (slides will cascade delete)
       db.delete(songs).where(eq(songs.id, oldSongId)).run()

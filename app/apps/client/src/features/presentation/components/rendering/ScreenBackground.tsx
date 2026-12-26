@@ -1,5 +1,4 @@
-import { MediaUnavailable } from '~/features/background-media/components/MediaUnavailable'
-import { useMediaUrl } from '~/features/background-media/hooks/useMediaUrl'
+import { resolveMediaUrl } from '~/features/background-media/utils/resolveMediaUrl'
 import { ScreenBackgroundStill } from './ScreenBackgroundStill'
 import { ScreenBackgroundVideo } from './ScreenBackgroundVideo'
 import type { ScreenBackgroundConfig } from '../../types'
@@ -16,8 +15,6 @@ interface ScreenBackgroundProps {
    * one capture shared by every thumbnail instead of a player each
    */
   playVideo?: boolean
-  /** A background being covered by the next one is no longer the screen's */
-  testId?: string
 }
 
 /**
@@ -30,20 +27,19 @@ interface ScreenBackgroundProps {
 export function ScreenBackground({
   background,
   playVideo = true,
-  testId = 'screen-background',
 }: ScreenBackgroundProps) {
   const type = background?.type ?? 'color'
   const opacity = background?.opacity ?? 1
-  const { src, unavailable } = useMediaUrl(
-    type === 'image' ? background?.imageUrl : background?.videoUrl,
-  )
 
   if (type === 'transparent') return null
 
   if (type === 'image' || type === 'video') {
+    const url = type === 'image' ? background?.imageUrl : background?.videoUrl
+    const src = url ? resolveMediaUrl(url) : null
+
     return (
       <div
-        data-testid={testId}
+        data-testid="screen-background"
         data-background-type={type}
         className={LAYER_CLASS}
         style={{ backgroundColor: background?.color ?? DEFAULT_COLOR }}
@@ -67,7 +63,6 @@ export function ScreenBackground({
           ) : (
             <ScreenBackgroundStill src={src} opacity={opacity} />
           ))}
-        {unavailable && <MediaUnavailable kind={type} compact />}
       </div>
     )
   }
@@ -75,7 +70,7 @@ export function ScreenBackground({
   // 'color', a missing config, or an unknown type: a solid colour (black)
   return (
     <div
-      data-testid={testId}
+      data-testid="screen-background"
       data-background-type="color"
       className={LAYER_CLASS}
       style={{

@@ -1,4 +1,3 @@
-import { normalizeColor } from './normalizeColor'
 import { normalizeHighlightColor } from './normalizeHighlightColor'
 import {
   DEFAULT_HIGHLIGHT_COLOR,
@@ -26,8 +25,6 @@ type Token =
       paired?: boolean
       isOpening?: boolean
     }
-
-type Marker = Extract<Token, { kind: 'marker' }>
 
 const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/
 
@@ -67,11 +64,11 @@ function tokenize(markdown: string): Token[] {
 
   let i = 0
   while (i < markdown.length) {
-    const char = markdown.charAt(i)
+    const char = markdown[i]
     const rest = markdown.slice(i)
 
     if (char === '\\' && i + 1 < markdown.length) {
-      const next = markdown.charAt(i + 1)
+      const next = markdown[i + 1]
       if (ASCII_PUNCTUATION.test(next) || next === '\n') {
         pushText(next)
         i += 2
@@ -96,15 +93,19 @@ function tokenize(markdown: string): Token[] {
     }
 
     const tag = char === '<' ? rest.match(TAG) : null
-    const attribute = tag ? TAG_ATTRIBUTE[(tag[2] ?? '').toLowerCase()] : null
-    if (tag && attribute) {
+    if (tag) {
+      const name = tag[2].toLowerCase()
+      const attribute = TAG_ATTRIBUTE[name]
       const isClosing = tag[1] === '/'
       tokens.push({
         kind: 'marker',
         attribute,
         role: isClosing ? 'close' : 'open',
         family: `<${attribute}>`,
-        color: isClosing ? undefined : readColor(attribute, tag[3] ?? ''),
+        color:
+          attribute === 'highlight' && !isClosing
+            ? readMarkColor(tag[3] ?? '')
+            : undefined,
         raw: tag[0],
       })
       i += tag[0].length
@@ -123,7 +124,7 @@ function toggle(
   raw: string,
   before: string | undefined,
   after: string | undefined,
-): Marker {
+): Token {
   return {
     kind: 'marker',
     attribute,
@@ -144,23 +145,9 @@ function readMarkColor(attributes: string): string {
   return color ? normalizeHighlightColor(color) : DEFAULT_HIGHLIGHT_COLOR
 }
 
-/** Reads `style="text-decoration-color: …"`; without it, the text's colour. */
-function readLineColor(attributes: string): string | undefined {
-  const color = attributes.match(/text-decoration-color\s*:\s*([^;"']+)/i)?.[1]
-  return (color && normalizeColor(color)) || undefined
-}
-
-function readColor(
-  attribute: Attribute,
-  attributes: string,
-): string | undefined {
-  if (attribute === 'highlight') return readMarkColor(attributes)
-  if (attribute === 'underline') return readLineColor(attributes)
-}
-
 /** Matches each opening marker with the next closing one of its family. */
 function pairMarkers(tokens: Token[]): void {
-  const open = new Map<string, Marker[]>()
+  const open = new Map<string, Token[]>()
 
   for (const token of tokens) {
     if (token.kind !== 'marker') continue
@@ -194,7 +181,6 @@ function collectStyledText(tokens: Token[]): StyledText {
     highlight: 0,
   }
   const colors: string[] = []
-  const lineColors: Array<string | undefined> = []
   const segments: Array<{ start: number; end: number } & StyleSnapshot> = []
 
   for (const token of tokens) {
@@ -208,7 +194,6 @@ function collectStyledText(tokens: Token[]): StyledText {
         bold: depth.bold > 0,
         italic: depth.italic > 0,
         underline: depth.underline > 0,
-        underlineColor: lineColors[lineColors.length - 1],
         highlight: colors[colors.length - 1] ?? '',
       })
       continue
@@ -219,11 +204,9 @@ function collectStyledText(tokens: Token[]): StyledText {
       if (token.attribute === 'highlight') {
         colors.push(token.color ?? DEFAULT_HIGHLIGHT_COLOR)
       }
-      if (token.attribute === 'underline') lineColors.push(token.color)
     } else {
       depth[token.attribute]--
       if (token.attribute === 'highlight') colors.pop()
-      if (token.attribute === 'underline') lineColors.pop()
     }
   }
 
@@ -234,7 +217,6 @@ interface StyleSnapshot {
   bold: boolean
   italic: boolean
   underline: boolean
-  underlineColor?: string
   highlight: string
 }
 
@@ -257,10 +239,7 @@ function toRanges(
       const sameRun =
         open &&
         open.end === segment.start &&
-        (attribute === 'highlight' ? open.highlight === value : true) &&
-        (attribute === 'underline'
-          ? open.underlineColor === segment.underlineColor
-          : true)
+        (attribute === 'highlight' ? open.highlight === value : true)
 
       if (value && sameRun && open) {
         open.end = segment.end
@@ -274,9 +253,6 @@ function toRanges(
             ...(attribute === 'highlight'
               ? { highlight: value as string }
               : { [attribute]: true }),
-            ...(attribute === 'underline' && segment.underlineColor
-              ? { underlineColor: segment.underlineColor }
-              : {}),
           }
         : null
     }

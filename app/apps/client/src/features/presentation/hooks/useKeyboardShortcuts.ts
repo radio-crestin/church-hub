@@ -10,7 +10,6 @@ import {
   usePresentationState,
   useShowSlide,
 } from './index'
-import { useCanPresent } from './useCanPresent'
 
 interface UseKeyboardShortcutsOptions {
   /**
@@ -26,8 +25,7 @@ interface UseKeyboardShortcutsOptions {
 
 /**
  * Global keyboard shortcuts for presentation navigation
- * Registered at PRESENTATION priority (lowest) so page-specific handlers take precedence.
- * None for who may not present: their keys change nothing on the screens.
+ * Registered at PRESENTATION priority (lowest) so page-specific handlers take precedence
  */
 export function useKeyboardShortcuts({
   liveProgram = null,
@@ -36,15 +34,10 @@ export function useKeyboardShortcuts({
   const navigateTemporary = useNavigateTemporary()
   const clearSlide = useClearSlide()
   const showSlide = useShowSlide()
-  const canPresent = useCanPresent()
 
   // Determine if we have content to navigate (song slides or temporary content)
   const hasNavigableContent =
     !!state?.currentSongSlideId || !!state?.temporaryContent
-  // Hidden content stays where it was hidden, as the Previous / Next buttons
-  // do: the arrows would move it on unseen, and Show would then put up a
-  // later slide than the one the operator hid.
-  const canNavigate = hasNavigableContent && !state?.isHidden
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent): boolean => {
@@ -56,7 +49,7 @@ export function useKeyboardShortcuts({
           event.preventDefault()
           if (liveProgram) {
             void liveProgram.goNext()
-          } else if (canNavigate) {
+          } else if (hasNavigableContent) {
             navigateTemporary.mutate({ direction: 'next' })
           }
           return true
@@ -67,7 +60,7 @@ export function useKeyboardShortcuts({
           event.preventDefault()
           if (liveProgram) {
             void liveProgram.goPrev()
-          } else if (canNavigate) {
+          } else if (hasNavigableContent) {
             navigateTemporary.mutate({ direction: 'prev' })
           }
           return true
@@ -114,7 +107,6 @@ export function useKeyboardShortcuts({
     [
       liveProgram,
       hasNavigableContent,
-      canNavigate,
       navigateTemporary,
       clearSlide,
       showSlide,
@@ -126,6 +118,6 @@ export function useKeyboardShortcuts({
     'presentation-navigation',
     KEYBOARD_PRIORITY.PRESENTATION,
     handleKeyDown,
-    canPresent,
+    true,
   )
 }

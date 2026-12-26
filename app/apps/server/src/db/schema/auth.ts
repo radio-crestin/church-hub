@@ -11,8 +11,6 @@ export const roles = sqliteTable(
   'roles',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // Sync identity (service/sync/syncedTables.ts), set by the add-sync triggers.
-    uuid: text('uuid').notNull().default(''),
     name: text('name').notNull().unique(),
     isSystem: integer('is_system', { mode: 'boolean' })
       .notNull()
@@ -49,8 +47,6 @@ export const users = sqliteTable(
   'users',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // Sync identity (service/sync/syncedTables.ts), set by the add-sync triggers.
-    uuid: text('uuid').notNull().default(''),
     name: text('name').notNull(),
     token: text('token').notNull(),
     tokenHash: text('token_hash').notNull().unique(),
@@ -61,9 +57,6 @@ export const users = sqliteTable(
       .default(false),
     // Argon2id hash of the optional login password (null = no password set).
     passwordHash: text('password_hash'),
-    // The Google account the user signs in with on the web app (lower case;
-    // null = no web sign-in). Synced: the sync service matches it.
-    email: text('email'),
     roleId: integer('role_id').references(() => roles.id, {
       onDelete: 'set null',
     }),

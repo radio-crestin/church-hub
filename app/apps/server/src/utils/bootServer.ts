@@ -1,8 +1,5 @@
-import { bootLoadingPage } from './bootLoadingPage'
 import { type BootHealth, getBootHealth, onBootHealthChange } from './bootState'
-import { parentToWatch } from './exitWithParent'
 import { logToFile } from './fileLogger'
-import { getListenHost } from './listenHost'
 
 /** The boot state as the boot server answers it; it adds `elapsedMs` itself. */
 type PublishedHealth = Omit<BootHealth, 'elapsedMs'> & {
@@ -14,32 +11,15 @@ type BootServerMessage =
   | { type: 'stop' }
 
 /**
- * The boot server's answer to one request: `/ping` and `/health` answer, a
- * browser opening a page gets the loading page, the rest get a 503 with the
- * boot state. Self-contained (no outer names): it runs inside the worker as
- * source text.
+ * The boot server's answer to one request: `/ping` and `/health` answer, the
+ * rest get a 503 with the boot state. Self-contained (no outer names): it runs
+ * inside the worker as source text.
  */
 function bootServerResponse(
   req: Request,
   published: PublishedHealth,
-  loadingPage: string,
 ): Response {
-  // CORS for the app's own origins only, as the real server does
-  // (middleware/origins), restated here because this runs as source text:
-  // the desktop webview polls /health cross-origin while the server boots.
-  const origin = req.headers.get('origin')
-  const host = req.headers.get('host')
-  const trusted =
-    origin !== null &&
-    (/^(tauri:\/\/localhost|https?:\/\/tauri\.localhost)$/i.test(origin) ||
-      /^https?:\/\/(localhost|127(\.\d{1,3}){3}|\[::1\])(:\d+)?$/i.test(
-        origin,
-      ) ||
-      origin === `http://${host}` ||
-      origin === `https://${host}`)
-  const cors: Record<string, string> = trusted
-    ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
-    : {}
+  const cors = { 'Access-Control-Allow-Origin': '*' }
   const json = { 'Content-Type': 'application/json', ...cors }
   const { startedAtEpochMs, ...rest } = published
   const health = { ...rest, elapsedMs: Date.now() - startedAtEpochMs }
@@ -60,21 +40,7 @@ function bootServerResponse(
   if (pathname === '/ping' || pathname === '/api/ping') {
     return new Response(JSON.stringify({ data: 'pong' }), { headers: json })
   }
-  const opensPage =
-    req.method === 'GET' &&
-    !pathname.startsWith('/api/') &&
-    (req.headers.get('accept') ?? '').includes('text/html')
-  if (opensPage) {
-    return new Response(loadingPage, {
-      status: 503,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Retry-After': '1',
-      },
-    })
-  }
-  return new Response(JSON.stringify(health), {
+  return new Response(JSON.stringify({ error: 'Server starting', ...health }), {
     status: 503,
     headers: { ...json, 'Retry-After': '1' },
   })
@@ -83,40 +49,18 @@ function bootServerResponse(
 /**
  * The worker's body. Self-contained like `bootServerResponse`, which it gets
  * as an argument: both are passed to the worker as source text.
- *
- * With a `parentPid` (the desktop shell), it also ends the whole process once
- * the shell is gone: the main thread, busy with synchronous boot work, cannot
- * notice until boot ends, and the port stays held meanwhile (T-149). A hard
- * exit mid-boot is safe: SQLite's journal rolls it back like a crash.
  */
 function bootServerWorkerMain(
   port: number,
-  hostname: string,
   initial: PublishedHealth,
-  loadingPage: string,
   respond: typeof bootServerResponse,
-  parentPid: number,
 ): void {
-  if (parentPid) {
-    setInterval(() => {
-      let gone = process.ppid !== parentPid // POSIX: reparented
-      try {
-        process.kill(parentPid, 0)
-      } catch {
-        gone = true
-      }
-      if (!gone) return
-      // biome-ignore lint/suspicious/noConsole: Shutdown reason for the logs
-      console.log('[shutdown] The desktop shell is gone during boot: exiting')
-      process.kill(process.pid, 'SIGKILL')
-    }, 500)
-  }
   let health = initial
   const server = Bun.serve({
     port,
-    hostname,
+    hostname: '0.0.0.0',
     reusePort: true,
-    fetch: (req) => respond(req, health, loadingPage),
+    fetch: (req) => respond(req, health),
   })
   self.onmessage = async (event: MessageEvent<BootServerMessage>) => {
     if (event.data.type === 'health') health = event.data.health
@@ -171,9 +115,9 @@ function waitForWorker(worker: Worker, type: string): Promise<void> {
  * dev and the compiled sidecar load it the same way on every OS.
  */
 async function startBootServerWorker(port: number): Promise<BootServer> {
-  const source = `(${bootServerWorkerMain.toString()})(${port}, ${JSON.stringify(getListenHost())}, ${JSON.stringify(
+  const source = `(${bootServerWorkerMain.toString()})(${port}, ${JSON.stringify(
     publishedHealth(),
-  )}, ${JSON.stringify(bootLoadingPage())}, ${bootServerResponse.toString()}, ${parentToWatch()})`
+  )}, ${bootServerResponse.toString()})`
   const url = URL.createObjectURL(
     new Blob([source], { type: 'application/javascript' }),
   )
@@ -214,14 +158,13 @@ const INLINE_BIND_RETRY_MS = 300
  * Retries the bind: a worker that timed out may still be letting the port go.
  */
 async function startBootServerInline(port: number): Promise<BootServer> {
-  const loadingPage = bootLoadingPage()
   for (let attempt = 1; ; attempt++) {
     try {
       const server = Bun.serve({
         port,
-        hostname: getListenHost(),
+        hostname: '0.0.0.0',
         reusePort: true,
-        fetch: (req) => bootServerResponse(req, publishedHealth(), loadingPage),
+        fetch: (req) => bootServerResponse(req, publishedHealth()),
       })
       return { stop: () => server.stop(true) }
     } catch (error) {

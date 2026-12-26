@@ -1,17 +1,11 @@
 export {
-  forgetComputer,
+  clearApiUrl,
+  clearStoredUserToken,
   getStoredApiUrl,
-  getStoredComputer,
+  getStoredUserToken,
   isValidApiUrl,
   parseAuthUrl,
-  type StoredComputer,
   setApiUrl,
-  storeComputer,
+  setStoredUserToken,
   testApiConnection,
 } from './api-url'
-export {
-  clearStoredUserToken,
-  getStoredUserToken,
-  setStoredUserToken,
-} from './userToken'
-export { withoutToken } from './withoutToken'

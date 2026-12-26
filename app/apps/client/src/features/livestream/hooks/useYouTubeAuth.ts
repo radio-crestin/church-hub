@@ -1,28 +1,18 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ensureBackendAnswers } from '~/features/backend-status'
 import { useToast } from '~/ui/toast'
 import {
   getYouTubeAuthStatus,
   logoutYouTube,
-  startYouTubeSignIn,
   storeYouTubeTokens,
 } from '../service'
 import { isTauri, openAuthUrl } from '../utils'
 
-export const youTubeAuthQuery = () =>
-  queryOptions({
-    queryKey: ['livestream', 'youtube', 'auth'],
-    queryFn: getYouTubeAuthStatus,
-    staleTime: 5 * 60 * 1000,
-  })
+const YOUTUBE_OAUTH_SERVER =
+  (import.meta.env.VITE_YOUTUBE_OAUTH_SERVER as string) ||
+  'https://churchub-backend.radiocrestin.ro'
 
 export function useYouTubeAuth() {
   const queryClient = useQueryClient()
@@ -32,7 +22,11 @@ export function useYouTubeAuth() {
   const [authError, setAuthError] = useState<string | null>(null)
   const previousRequiresReauth = useRef<boolean | undefined>(undefined)
 
-  const query = useQuery(youTubeAuthQuery())
+  const query = useQuery({
+    queryKey: ['livestream', 'youtube', 'auth'],
+    queryFn: getYouTubeAuthStatus,
+    staleTime: 5 * 60 * 1000,
+  })
 
   // Show toast when requiresReauth becomes true
   useEffect(() => {
@@ -56,9 +50,7 @@ export function useYouTubeAuth() {
     },
     onError: (error) => {
       setAuthError(
-        error instanceof Error
-          ? error.message
-          : t('youtubeConnection.saveFailed'),
+        error instanceof Error ? error.message : 'Failed to store tokens',
       )
       setIsAuthenticating(false)
     },
@@ -81,18 +73,43 @@ export function useYouTubeAuth() {
   }, [query.data?.isAuthenticated, isAuthenticating])
 
   const openLoginPopup = useCallback(async () => {
+    // biome-ignore lint/suspicious/noConsole: Debug logging
+    console.log('[useYouTubeAuth] openLoginPopup called')
+    // biome-ignore lint/suspicious/noConsole: Debug logging
+    console.log('[useYouTubeAuth] YOUTUBE_OAUTH_SERVER:', YOUTUBE_OAUTH_SERVER)
+    // biome-ignore lint/suspicious/noConsole: Debug logging
+    console.log('[useYouTubeAuth] isTauri:', isTauri())
+
+    if (!YOUTUBE_OAUTH_SERVER) {
+      // biome-ignore lint/suspicious/noConsole: Debug logging
+      console.error('[useYouTubeAuth] OAuth server not configured!')
+      setAuthError('YouTube OAuth server not configured')
+      return
+    }
+
     setIsAuthenticating(true)
     setAuthError(null)
 
     try {
-      await ensureBackendAnswers('auth')
-      const mode = isTauri() ? 'redirect' : 'postMessage'
-      const { state, authUrl } = await startYouTubeSignIn(mode)
+      // Always use localhost:3000 for OAuth callbacks (server handles the app)
+      const callbackOrigin = 'http://localhost:3000'
 
-      // In Tauri, the backend redirects back to the app's callback page with
-      // the state; the WebSocket tells us when the tokens are stored.
-      if (mode === 'redirect') {
-        await openAuthUrl(authUrl, { popupName: 'youtube-auth' })
+      // Build auth server URL
+      const authUrl = new URL('/auth/youtube', YOUTUBE_OAUTH_SERVER)
+      authUrl.searchParams.set('origin', callbackOrigin)
+
+      // In Tauri, use redirect mode with a return URL
+      if (isTauri()) {
+        authUrl.searchParams.set('mode', 'redirect')
+        authUrl.searchParams.set(
+          'returnUrl',
+          `${callbackOrigin}/auth/youtube/callback`,
+        )
+
+        // biome-ignore lint/suspicious/noConsole: Debug logging
+        console.log('[useYouTubeAuth] Opening auth URL:', authUrl.toString())
+        await openAuthUrl(authUrl.toString(), { popupName: 'youtube-auth' })
+        // In Tauri, we don't wait for the popup - the WebSocket will notify us
         // Keep authenticating state until WebSocket updates or timeout
         setTimeout(() => {
           if (!storeMutation.isPending) {
@@ -102,12 +119,16 @@ export function useYouTubeAuth() {
         return
       }
 
-      // Browser popup flow: the backend posts the tokens to this window
-      const oauthServerOrigin = new URL(authUrl).origin
-      const popup = await openAuthUrl(authUrl, { popupName: 'youtube-auth' })
+      // Browser popup flow - use postMessage mode (default)
+      authUrl.searchParams.set('mode', 'postMessage')
+
+      const popup = await openAuthUrl(authUrl.toString(), {
+        popupName: 'youtube-auth',
+      })
 
       const handleMessage = async (event: MessageEvent) => {
         // Validate origin is from our OAuth server
+        const oauthServerOrigin = new URL(YOUTUBE_OAUTH_SERVER).origin
         if (event.origin !== oauthServerOrigin) return
 
         if (event.data?.type === 'youtube-auth-success') {
@@ -121,25 +142,21 @@ export function useYouTubeAuth() {
 
           try {
             // Send tokens to server for storage
-            // Tokens from the OAuth server's own window (origin checked above)
             await storeMutation.mutateAsync({
-              state,
               accessToken: tokens.accessToken,
               refreshToken: tokens.refreshToken,
               expiresAt: tokens.expiresAt,
             })
           } catch (err) {
             setAuthError(
-              err instanceof Error
-                ? err.message
-                : t('youtubeConnection.saveFailed'),
+              err instanceof Error ? err.message : 'Failed to store tokens',
             )
             setIsAuthenticating(false)
           }
 
           popup?.close()
         } else if (event.data?.type === 'youtube-auth-error') {
-          setAuthError(event.data.error || t('errors.youtubeAuthFailed'))
+          setAuthError(event.data.error || 'Authentication failed')
           setIsAuthenticating(false)
           popup?.close()
         }
@@ -160,12 +177,10 @@ export function useYouTubeAuth() {
         }
       }, 500)
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : t('errors.youtubeAuthFailed'),
-      )
+      setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       setIsAuthenticating(false)
     }
-  }, [storeMutation, t])
+  }, [storeMutation])
 
   return {
     ...query,

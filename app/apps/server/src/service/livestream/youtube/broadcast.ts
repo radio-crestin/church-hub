@@ -1,9 +1,18 @@
 import { eq } from 'drizzle-orm'
 
 import { getYouTubeService, youtubeApiFetch } from './client'
+import { getYouTubeConfig } from './config'
 import { getDatabase } from '../../../db'
 import { broadcastHistory } from '../../../db/schema'
 import type { BroadcastInfo, PastBroadcast, UpcomingBroadcast } from '../types'
+
+const DEBUG = process.env.DEBUG === 'true'
+
+function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
+  if (level === 'debug' && !DEBUG) return
+  // biome-ignore lint/suspicious/noConsole: logging utility
+  console.log(`[${level.toUpperCase()}] [youtube-broadcast] ${message}`)
+}
 
 // YouTube API response types for direct fetch calls
 interface YouTubeBroadcastItem {
@@ -18,9 +27,7 @@ interface YouTubeBroadcastItem {
   status?: {
     lifeCycleStatus?: string
     privacyStatus?: string
-  }
-  contentDetails?: {
-    boundStreamId?: string
+    streamStatus?: string
   }
 }
 
@@ -37,6 +44,171 @@ interface YouTubeStreamItem {
 
 interface YouTubeStreamListResponse {
   items?: YouTubeStreamItem[]
+}
+
+export async function createBroadcast(): Promise<BroadcastInfo> {
+  const youtube = await getYouTubeService()
+  const config = await getYouTubeConfig()
+  const now = new Date()
+
+  log(
+    'info',
+    `Creating broadcast with config: streamKeyId=${config.streamKeyId || 'NOT SET'}, title=${config.titleTemplate}`,
+  )
+
+  let broadcastId: string
+
+  if (youtube) {
+    const broadcastResponse = await youtube.liveBroadcasts.insert({
+      part: ['snippet', 'status', 'contentDetails'],
+      requestBody: {
+        snippet: {
+          title: config.titleTemplate,
+          description: config.description,
+          scheduledStartTime: now.toISOString(),
+        },
+        status: {
+          privacyStatus: config.privacyStatus,
+          selfDeclaredMadeForKids: false,
+        },
+        contentDetails: {
+          enableAutoStart: true,
+          enableAutoStop: true,
+          latencyPreference: 'normal',
+        },
+      },
+    })
+
+    broadcastId = broadcastResponse.data.id!
+
+    if (config.streamKeyId) {
+      log(
+        'info',
+        `Binding broadcast ${broadcastId} to stream key ${config.streamKeyId}`,
+      )
+      await youtube.liveBroadcasts.bind({
+        id: broadcastId,
+        part: ['id', 'contentDetails'],
+        streamId: config.streamKeyId,
+      })
+      log('info', 'Stream key binding successful')
+    } else {
+      log(
+        'warning',
+        'No streamKeyId configured - broadcast will not have a stream key!',
+      )
+    }
+
+    if (config.playlistId) {
+      try {
+        await youtube.playlistItems.insert({
+          part: ['snippet'],
+          requestBody: {
+            snippet: {
+              playlistId: config.playlistId,
+              resourceId: {
+                kind: 'youtube#video',
+                videoId: broadcastId,
+              },
+            },
+          },
+        })
+      } catch {
+        // Failed to add to playlist, continue silently
+      }
+    }
+  } else {
+    // Fallback to direct API fetch
+    const broadcastResponse = await youtubeApiFetch<{ id: string }>(
+      'liveBroadcasts',
+      { part: 'snippet,status,contentDetails' },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          snippet: {
+            title: config.titleTemplate,
+            description: config.description,
+            scheduledStartTime: now.toISOString(),
+          },
+          status: {
+            privacyStatus: config.privacyStatus,
+            selfDeclaredMadeForKids: false,
+          },
+          contentDetails: {
+            enableAutoStart: true,
+            enableAutoStop: true,
+            latencyPreference: 'normal',
+          },
+        }),
+      },
+    )
+
+    broadcastId = broadcastResponse.id
+
+    if (config.streamKeyId) {
+      log(
+        'info',
+        `Binding broadcast ${broadcastId} to stream key ${config.streamKeyId} (fallback API)`,
+      )
+      await youtubeApiFetch(
+        'liveBroadcasts/bind',
+        {
+          id: broadcastId,
+          part: 'id,contentDetails',
+          streamId: config.streamKeyId,
+        },
+        { method: 'POST' },
+      )
+      log('info', 'Stream key binding successful (fallback API)')
+    } else {
+      log(
+        'warning',
+        'No streamKeyId configured - broadcast will not have a stream key! (fallback API)',
+      )
+    }
+
+    if (config.playlistId) {
+      try {
+        await youtubeApiFetch(
+          'playlistItems',
+          { part: 'snippet' },
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              snippet: {
+                playlistId: config.playlistId,
+                resourceId: {
+                  kind: 'youtube#video',
+                  videoId: broadcastId,
+                },
+              },
+            }),
+          },
+        )
+      } catch {
+        // Failed to add to playlist, continue silently
+      }
+    }
+  }
+
+  const url = `https://youtu.be/${broadcastId}`
+
+  const db = getDatabase()
+  await db.insert(broadcastHistory).values({
+    broadcastId,
+    title: config.titleTemplate,
+    scheduledStartTime: now,
+    url,
+    status: 'scheduled',
+  })
+
+  return {
+    broadcastId,
+    title: config.titleTemplate,
+    url,
+    status: 'scheduled',
+    scheduledStartTime: now,
+  }
 }
 
 // Cache for active broadcast to avoid repeated API calls
@@ -377,7 +549,7 @@ export async function getPastBroadcasts(): Promise<PastBroadcast[]> {
           broadcast.snippet?.actualStartTime ||
           Date.now(),
       ),
-      boundStreamId: broadcast.contentDetails?.boundStreamId ?? undefined,
+      boundStreamId: broadcast.contentDetails?.boundStreamId,
     }))
   }
 
@@ -410,6 +582,7 @@ export async function getPastBroadcasts(): Promise<PastBroadcast[]> {
 
 export async function getBroadcastStatus(broadcastId: string): Promise<{
   lifeCycleStatus: string
+  streamStatus: string | null
 }> {
   const youtube = await getYouTubeService()
 
@@ -426,6 +599,7 @@ export async function getBroadcastStatus(broadcastId: string): Promise<{
 
     return {
       lifeCycleStatus: broadcast.status?.lifeCycleStatus || 'unknown',
+      streamStatus: broadcast.status?.streamStatus || null,
     }
   }
 
@@ -445,6 +619,7 @@ export async function getBroadcastStatus(broadcastId: string): Promise<{
 
   return {
     lifeCycleStatus: broadcast.status?.lifeCycleStatus || 'unknown',
+    streamStatus: broadcast.status?.streamStatus || null,
   }
 }
 

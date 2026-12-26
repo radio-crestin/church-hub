@@ -1,5 +1,4 @@
 import { clearLastVisitedState } from '~/features/navigation'
-import { appPath, appRouteOf } from '~/utils/appBasepath'
 import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('app:server-identity')
@@ -44,14 +43,11 @@ export function trackServerDatabase(response: Response): boolean {
 /** Display windows (`/screen/2`) have no list: they reload where they are. */
 const SECTIONS_WITHOUT_LIST = new Set(['screen', 'monitor-badge'])
 
-/**
- * `/songs/123/edit` → `/songs`: the list of the section the window is in,
- * under the church's address when the app has one (`/<slug>/songs`).
- */
+/** `/songs/123/edit` → `/songs`: the list of the section the window is in. */
 export function sectionListPath(pathname: string): string {
-  const section = appRouteOf(pathname).split('/').filter(Boolean)[0]
-  if (!section) return appPath('/')
-  return SECTIONS_WITHOUT_LIST.has(section) ? pathname : appPath(`/${section}`)
+  const section = pathname.split('/').filter(Boolean)[0]
+  if (!section) return '/'
+  return SECTIONS_WITHOUT_LIST.has(section) ? pathname : `/${section}`
 }
 
 function markServerChanged() {

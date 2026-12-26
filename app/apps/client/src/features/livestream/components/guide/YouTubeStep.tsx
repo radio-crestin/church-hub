@@ -1,15 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { GuideSettingsLink } from './GuideSettingsLink'
 import { GuideStep } from './GuideStep'
 import { useYouTubeAuth, useYouTubeConfig } from '../../hooks'
 
-interface YouTubeStepProps {
-  number: number
-  onNavigate: () => void
-}
-
-export function YouTubeStep({ number, onNavigate }: YouTubeStepProps) {
+export function YouTubeStep({ number }: { number: number }) {
   const { t } = useTranslation('livestream')
   const { isAuthenticated } = useYouTubeAuth()
   const { config } = useYouTubeConfig()
@@ -30,11 +24,6 @@ export function YouTubeStep({ number, onNavigate }: YouTubeStepProps) {
           })}
         </p>
       )}
-      <GuideSettingsLink
-        to="/settings/livestream/youtube"
-        label={t('guide.youtube.openSettings')}
-        onNavigate={onNavigate}
-      />
     </GuideStep>
   )
 }

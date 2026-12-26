@@ -1,4 +1,3 @@
-import i18n from 'i18next'
 import {
   createContext,
   useCallback,
@@ -9,9 +8,8 @@ import {
   useState,
 } from 'react'
 
-import { buildWsUrl } from '~/service/api-url/buildWsUrl'
+import { getApiUrl, getWsUrl } from '~/config'
 import { createLogger } from '~/utils/logger'
-import { serverFetch } from '~/utils/serverFetch'
 import {
   DEFAULT_MIDI_CONFIG,
   type MIDIConfig,
@@ -109,7 +107,7 @@ export function MIDIProvider({
   // Fetch available devices from server
   const fetchDevices = useCallback(async () => {
     try {
-      const response = await serverFetch(`/api/midi/devices`)
+      const response = await fetch(`${getApiUrl()}/api/midi/devices`)
       const result = await response.json()
 
       if (result.data) {
@@ -147,8 +145,7 @@ export function MIDIProvider({
       return
     }
 
-    const wsUrl = buildWsUrl()
-    if (!wsUrl) return
+    const wsUrl = `${getWsUrl()}/ws`
 
     try {
       const ws = new WebSocket(wsUrl)
@@ -159,7 +156,7 @@ export function MIDIProvider({
         setPermissionError(null)
 
         // Sync MIDI status on WebSocket connect to handle reconnection during MIDI reconnection cycle
-        serverFetch(`/api/midi/status`)
+        fetch(`${getApiUrl()}/api/midi/status`)
           .then((res) => res.json())
           .then((result) => {
             if (result.data) {
@@ -266,7 +263,7 @@ export function MIDIProvider({
 
       ws.onerror = (error) => {
         logger.error('WebSocket error', { error })
-        setPermissionError(i18n.t('settings:midiErrors.connection'))
+        setPermissionError('WebSocket connection error')
       }
 
       ws.onclose = () => {
@@ -282,7 +279,7 @@ export function MIDIProvider({
       }
     } catch (error) {
       logger.error('Failed to connect WebSocket', { error })
-      setPermissionError(i18n.t('settings:midiErrors.connection'))
+      setPermissionError('Failed to connect to MIDI service')
     }
   }, [config.enabled, fetchDevices])
 
@@ -301,7 +298,7 @@ export function MIDIProvider({
 
       if (inputName !== null || outputName !== null) {
         try {
-          const response = await serverFetch(`/api/midi/connect`, {
+          const response = await fetch(`${getApiUrl()}/api/midi/connect`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -324,7 +321,7 @@ export function MIDIProvider({
           ? error.message
           : 'Unknown error requesting MIDI access'
       logger.error('MIDI access request failed', { error: message })
-      setPermissionError(i18n.t('settings:midiErrors.access'))
+      setPermissionError(message)
       return false
     }
   }, [
@@ -338,7 +335,7 @@ export function MIDIProvider({
   const connectToDevices = useCallback(
     async (inputName: string | null, outputName: string | null) => {
       try {
-        const response = await serverFetch(`/api/midi/connect`, {
+        const response = await fetch(`${getApiUrl()}/api/midi/connect`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -405,8 +402,8 @@ export function MIDIProvider({
         }
 
         // Disconnect devices on server
-        serverFetch(`/api/midi/disconnect`, { method: 'POST' }).catch((error) =>
-          logger.error('Failed to disconnect', { error }),
+        fetch(`${getApiUrl()}/api/midi/disconnect`, { method: 'POST' }).catch(
+          (error) => logger.error('Failed to disconnect', { error }),
         )
       }
     },

@@ -1,13 +1,9 @@
 import { eq, sql } from 'drizzle-orm'
 
+import { expandSongSlidesWithChoruses } from './expand-song-slides'
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
-import { presentedSongSlides } from './presentedSongSlides'
-import { secondaryVerseFields } from './secondaryVerseFields'
-import { getShareQr } from './shareQr'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
-import { stepTopicVerse } from './stepTopicVerse'
 import type {
-  PresentationBackground,
   PresentationState,
   PresentTemporaryAnnouncementInput,
   PresentTemporaryBibleInput,
@@ -17,25 +13,14 @@ import type {
   PresentTemporarySongInput,
   PresentTemporaryVerseteTineriInput,
   TemporaryBibleContent,
-  TemporaryBiblePassageContent,
   TemporaryContent,
-  TemporarySongContent,
-  TemporaryVerseteTineriContent,
   UpdatePresentationStateInput,
 } from './types'
-import { withPresentationTemplate } from './withPresentationTemplate'
-import { withTopicTemplates } from './withTopicTemplates'
 import { getDatabase, getRawDatabase } from '../../db'
-import {
-  presentationState,
-  songCategories,
-  songSlides,
-  songs,
-} from '../../db/schema'
+import { presentationState, songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { getChordChoice } from '../chord-versions/getChordChoice'
 import { parseSongBackground } from '../songs/parseSongBackground'
-import { resolveSongTitleParts } from '../songs/resolveSongTitleParts'
+import { parseStyleOverrides } from '../songs/song-slides'
 
 const logger = createLogger('presentation-state')
 
@@ -57,68 +42,6 @@ export function setOnSongPresentedCallback(
   callback: ((songId: number) => void) | null,
 ): void {
   onSongPresentedCallback = callback
-}
-
-// Callback to notify when a presentation's step goes up (its music starts)
-let onScheduleStepPresentedCallback:
-  | ((scheduleId: number, stepIndex: number) => void)
-  | null = null
-
-/**
- * Sets a callback called when a step of a presentation (its `scheduleId` and
- * `scheduleItemIndex`) goes up, from its runner or from any page.
- */
-export function setOnScheduleStepPresentedCallback(
-  callback: ((scheduleId: number, stepIndex: number) => void) | null,
-): void {
-  onScheduleStepPresentedCallback = callback
-}
-
-// Finds the background video behind a presentation's step
-let scheduleBackgroundResolver:
-  | ((scheduleId: number, stepIndex: number) => PresentationBackground | null)
-  | null = null
-
-/** Sets how the background video behind a presentation's step is found. */
-export function setScheduleBackgroundResolver(
-  resolver:
-    | ((scheduleId: number, stepIndex: number) => PresentationBackground | null)
-    | null,
-): void {
-  scheduleBackgroundResolver = resolver
-}
-
-/**
- * The content with its presentation's background video: the one it had for
- * the same step, else found anew; none outside a presentation.
- */
-function withPresentationBackground(
-  content: TemporaryContent | null,
-  before: TemporaryContent | null,
-): TemporaryContent | null {
-  if (!content) return content
-  const step = scheduleStepOf(content)
-  if (!step) return { ...content, presentationBackground: null }
-  const sameStep = scheduleStepOf(before)
-  const presentationBackground =
-    before?.presentationBackground !== undefined &&
-    sameStep?.scheduleId === step.scheduleId &&
-    sameStep.scheduleItemIndex === step.scheduleItemIndex
-      ? before.presentationBackground
-      : (scheduleBackgroundResolver?.(
-          step.scheduleId,
-          step.scheduleItemIndex,
-        ) ?? null)
-  return { ...content, presentationBackground }
-}
-
-/** The presentation step a temporary content is, if it is one. */
-function scheduleStepOf(content: TemporaryContent | null) {
-  const data = content?.data
-  if (!data || !('scheduleId' in data)) return null
-  const { scheduleId, scheduleItemIndex } = data
-  if (scheduleId == null || scheduleItemIndex == null) return null
-  return { scheduleId, scheduleItemIndex }
 }
 
 /**
@@ -223,21 +146,6 @@ function toPresentationState(
     slideHighlights: parseSlideHighlights(record.slideHighlights),
     // updatedAt is already stored as milliseconds (number)
     updatedAt: record.updatedAt,
-    shareQr: getShareQr(),
-  }
-}
-
-/** The state before anything was ever presented. */
-function emptyPresentationState(): PresentationState {
-  return {
-    currentSongSlideId: null,
-    lastSongSlideId: null,
-    isPresenting: false,
-    isHidden: false,
-    temporaryContent: null,
-    slideHighlights: [],
-    updatedAt: Date.now(),
-    shareQr: getShareQr(),
   }
 }
 
@@ -255,12 +163,31 @@ export function getPresentationState(): PresentationState {
       .where(eq(presentationState.id, 1))
       .get()
 
-    if (!record) return emptyPresentationState()
+    if (!record) {
+      // Return default state if not found
+      return {
+        currentSongSlideId: null,
+        lastSongSlideId: null,
+        isPresenting: false,
+        isHidden: false,
+        temporaryContent: null,
+        slideHighlights: [],
+        updatedAt: Date.now(),
+      }
+    }
 
     return toPresentationState(record)
   } catch (error) {
     logger.error(`Failed to get presentation state: ${error}`)
-    return emptyPresentationState()
+    return {
+      currentSongSlideId: null,
+      lastSongSlideId: null,
+      isPresenting: false,
+      isHidden: false,
+      temporaryContent: null,
+      slideHighlights: [],
+      updatedAt: Date.now(),
+    }
   }
 }
 
@@ -295,12 +222,7 @@ export function updatePresentationState(
     // Handle temporary content
     const temporaryContent: TemporaryContent | null =
       input.temporaryContent !== undefined
-        ? withPresentationBackground(
-            withTopicTemplates(
-              withPresentationTemplate(input.temporaryContent),
-            ),
-            current.temporaryContent,
-          )
+        ? input.temporaryContent
         : current.temporaryContent
 
     const temporaryContentJson = temporaryContent
@@ -329,16 +251,6 @@ export function updatePresentationState(
         },
       })
       .run()
-
-    const step = scheduleStepOf(temporaryContent)
-    const before = scheduleStepOf(current.temporaryContent)
-    if (
-      step &&
-      (step.scheduleId !== before?.scheduleId ||
-        step.scheduleItemIndex !== before?.scheduleItemIndex)
-    ) {
-      onScheduleStepPresentedCallback?.(step.scheduleId, step.scheduleItemIndex)
-    }
 
     // Track presentation count for song slides
     // Only count when:
@@ -460,9 +372,6 @@ export function presentTemporaryBible(
         secondaryBookName: input.secondaryBookName,
         secondaryTranslationAbbreviation:
           input.secondaryTranslationAbbreviation,
-        // A topic's verse: drawn with its template (withTopicTemplates); the
-        // verses stepped to from it keep it (they spread this data).
-        topic: input.topic,
       },
     }
 
@@ -476,26 +385,6 @@ export function presentTemporaryBible(
     logger.error(`Failed to present temporary Bible verse: ${error}`)
     return getPresentationState()
   }
-}
-
-/**
- * The title shown in the projector's corner and the songbook and number a
- * screen may show before it, read fresh so an edit reaches them.
- */
-function readSongTitleParts(songId: number) {
-  const song = getDatabase()
-    .select({
-      title: songs.title,
-      hymnNumber: songs.hymnNumber,
-      sourceFilename: songs.sourceFilename,
-      categoryName: songCategories.name,
-    })
-    .from(songs)
-    .leftJoin(songCategories, eq(songCategories.id, songs.categoryId))
-    .where(eq(songs.id, songId))
-    .get()
-  const parts = song ? resolveSongTitleParts(song) : undefined
-  return { displayTitle: parts?.title, titleNumber: parts?.number }
 }
 
 /**
@@ -530,14 +419,28 @@ export function presentTemporarySong(
       return getPresentationState()
     }
 
-    const chordVersionId = input.presenterUserId
-      ? getChordChoice(input.presenterUserId, input.songId)
-      : null
-    const expandedSlides = presentedSongSlides(input.songId, chordVersionId)
-    if (expandedSlides.length === 0) {
+    // Fetch song slides with labels and chords for dynamic chorus insertion
+    const slides = db
+      .select({
+        id: songSlides.id,
+        content: songSlides.content,
+        chords: songSlides.chords,
+        sortOrder: songSlides.sortOrder,
+        label: songSlides.label,
+        styleOverrides: songSlides.styleOverrides,
+      })
+      .from(songSlides)
+      .where(eq(songSlides.songId, input.songId))
+      .orderBy(songSlides.sortOrder)
+      .all()
+
+    if (slides.length === 0) {
       logger.warning(`Song has no slides: ${input.songId}`)
       return getPresentationState()
     }
+
+    // Expand slides with dynamic chorus insertion (V1 C1 V2 C1 V3 C2...)
+    const expandedSlides = expandSongSlidesWithChoruses(slides)
 
     // Determine starting slide index (clamp to valid range)
     const startIndex =
@@ -550,16 +453,38 @@ export function presentTemporarySong(
       data: {
         songId: song.id,
         title: song.title,
-        ...readSongTitleParts(song.id),
         keyLine: song.keyLine,
         background: parseSongBackground(song.background),
-        slides: expandedSlides,
+        slides: expandedSlides.map((s, idx) => {
+          let chords = null
+          // Find the original slide to get chords (expanded slides reference original IDs)
+          const originalSlide = slides.find((os) => os.id === s.id)
+          if (originalSlide?.chords) {
+            try {
+              chords =
+                typeof originalSlide.chords === 'string'
+                  ? JSON.parse(originalSlide.chords)
+                  : originalSlide.chords
+            } catch {
+              /* ignore parse errors */
+            }
+          }
+          return {
+            id: s.id,
+            content: s.content,
+            chords,
+            sortOrder: idx, // Use expanded index as sortOrder
+            // A chorus repeated between verses carries the same styling to
+            // each of its repeats, which is what the operator edited.
+            styleOverrides: parseStyleOverrides(
+              originalSlide?.styleOverrides ?? null,
+            ),
+          }
+        }),
         currentSlideIndex: startIndex,
         nextItemPreview: input.nextItemPreview,
         scheduleId: input.scheduleId,
         scheduleItemIndex: input.scheduleItemIndex,
-        presenterUserId: input.presenterUserId,
-        chordVersionId,
       },
     }
 
@@ -662,35 +587,10 @@ export function navigateTemporary(
 }
 
 /**
- * Navigates within temporary Bible content: a verse presented from a topic
- * through the topic's passages (hidden past the last, as a song is), any
- * other through its chapter.
+ * Navigates within temporary Bible content
  */
 function navigateTemporaryBible(
-  data: TemporaryBibleContent,
-  direction: 'next' | 'prev',
-): PresentationState {
-  const step = data.topic ? stepTopicVerse(data, data.topic, direction) : null
-  if (step === 'end') {
-    logger.info('Reached end of Bible topic, hiding temporary presentation')
-    return updatePresentationState({ temporaryContent: null, isHidden: true })
-  }
-  if (step === 'start') return getPresentationState()
-  if (step) {
-    return updatePresentationState({
-      temporaryContent: { type: 'bible', data: step },
-    })
-  }
-  // No topic's verse (or no longer one of its topic's): it leaves the topic.
-  return navigateChapterVerse({ ...data, topic: undefined }, direction)
-}
-
-/**
- * Navigates to the next or previous verse of the chapter, on into the
- * neighbouring chapter or book at its ends
- */
-function navigateChapterVerse(
-  data: TemporaryBibleContent,
+  data: TemporaryContent extends { type: 'bible'; data: infer D } ? D : never,
   direction: 'next' | 'prev',
 ): PresentationState {
   const rawDb = getRawDatabase()
@@ -717,8 +617,8 @@ function navigateChapterVerse(
       : data.currentVerseIndex - 1
 
   // If within current chapter
-  const newVerse = chapterVerses[newIndex]
-  if (newVerse) {
+  if (newIndex >= 0 && newIndex < chapterVerses.length) {
+    const newVerse = chapterVerses[newIndex]
     const reference = `${data.bookName} ${data.chapter}:${newVerse.verse} - ${data.translationAbbreviation}`
 
     const temporaryContent: TemporaryContent = {
@@ -729,11 +629,6 @@ function navigateChapterVerse(
         reference,
         text: newVerse.text,
         currentVerseIndex: newIndex,
-        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
-          bookCode: data.bookCode,
-          chapter: data.chapter,
-          verse: newVerse.verse,
-        }),
       },
     }
 
@@ -903,11 +798,9 @@ function navigateToChapterFirstVerse(
         bookName,
         chapter,
         currentVerseIndex: 0,
-        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
-          bookCode,
-          chapter,
-          verse: verse.verse,
-        }),
+        secondaryText: undefined,
+        secondaryBookName: undefined,
+        secondaryTranslationAbbreviation: undefined,
       },
     },
   })
@@ -934,11 +827,11 @@ function navigateToChapterLastVerse(
     text: string
   }[]
 
-  const lastVerse = verses.at(-1)
-  if (!lastVerse) {
+  if (verses.length === 0) {
     return getPresentationState()
   }
 
+  const lastVerse = verses[verses.length - 1]
   const reference = `${bookName} ${chapter}:${lastVerse.verse} - ${data.translationAbbreviation}`
   return updatePresentationState({
     temporaryContent: {
@@ -953,11 +846,9 @@ function navigateToChapterLastVerse(
         bookName,
         chapter,
         currentVerseIndex: verses.length - 1,
-        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
-          bookCode,
-          chapter,
-          verse: lastVerse.verse,
-        }),
+        secondaryText: undefined,
+        secondaryBookName: undefined,
+        secondaryTranslationAbbreviation: undefined,
       },
     },
   })
@@ -967,7 +858,7 @@ function navigateToChapterLastVerse(
  * Navigates within temporary song content
  */
 function navigateTemporarySong(
-  data: TemporarySongContent,
+  data: TemporaryContent extends { type: 'song'; data: infer D } ? D : never,
   direction: 'next' | 'prev',
 ): PresentationState {
   const newIndex =
@@ -1009,7 +900,9 @@ function navigateTemporarySong(
  * Navigates within temporary Bible passage content
  */
 function navigateTemporaryBiblePassage(
-  data: TemporaryBiblePassageContent,
+  data: TemporaryContent extends { type: 'bible_passage'; data: infer D }
+    ? D
+    : never,
   direction: 'next' | 'prev',
 ): PresentationState {
   const newIndex =
@@ -1048,32 +941,21 @@ function navigateTemporaryBiblePassage(
 }
 
 /**
- * Moves a looping Versete Biblice slideshow on to its next verse. Called by
- * its timer (verse-loop.ts), so it skips navigateTemporary's check against a
- * client's request timestamp.
- */
-export function advanceVerseLoop(): PresentationState {
-  const current = getPresentationState()
-  if (current.temporaryContent?.type !== 'versete_tineri') return current
-  return navigateTemporaryVerseteTineri(current.temporaryContent.data, 'next')
-}
-
-/**
  * Navigates within temporary versete tineri content
  */
 function navigateTemporaryVerseteTineri(
-  data: TemporaryVerseteTineriContent,
+  data: TemporaryContent extends { type: 'versete_tineri'; data: infer D }
+    ? D
+    : never,
   direction: 'next' | 'prev',
 ): PresentationState {
-  const step = direction === 'next' ? 1 : -1
-  const count = data.entries.length
-  // A loop wraps around at both ends instead of stopping.
-  const newIndex = data.loop
-    ? (data.currentEntryIndex + step + count) % count
-    : data.currentEntryIndex + step
+  const newIndex =
+    direction === 'next'
+      ? data.currentEntryIndex + 1
+      : data.currentEntryIndex - 1
 
   // If at end of entries, hide presentation
-  if (newIndex >= count) {
+  if (newIndex >= data.entries.length) {
     logger.info('Reached end of versete tineri, hiding temporary presentation')
     return updatePresentationState({
       temporaryContent: null,
@@ -1250,14 +1132,9 @@ export function presentTemporaryVerseteTineri(
       data: {
         entries: input.entries,
         currentEntryIndex: startIndex,
-        loop: input.loop,
-        autoAdvance: input.autoAdvance,
-        slideshow: input.slideshow,
         nextItemPreview: input.nextItemPreview,
         scheduleId: input.scheduleId,
         scheduleItemIndex: input.scheduleItemIndex,
-        // A topic's verse loop is drawn with the template chosen for it.
-        templateId: input.templateId,
       },
     }
 
@@ -1316,12 +1193,15 @@ export function presentTemporaryScreenShare(
   input: PresentTemporaryScreenShareInput,
 ): PresentationState {
   try {
-    logger.debug('Presenting temporary screen share')
+    logger.debug(
+      `Presenting temporary screen share from: ${input.broadcasterId}`,
+    )
 
     const temporaryContent: TemporaryContent = {
       type: 'screen_share',
       data: {
-        startedAt: Date.now(),
+        broadcasterId: input.broadcasterId,
+        audioEnabled: input.audioEnabled,
         scheduleId: input.scheduleId,
         scheduleItemIndex: input.scheduleItemIndex,
       },
@@ -1369,27 +1249,36 @@ export function refreshPresentedSongSlides(
     // Fetch the song's keyLine and background override — both are rendered
     // on the projection, so an edit to either must reach the live snapshot.
     const song = db
-      .select({
-        title: songs.title,
-        keyLine: songs.keyLine,
-        background: songs.background,
-      })
+      .select({ keyLine: songs.keyLine, background: songs.background })
       .from(songs)
       .where(eq(songs.id, songId))
       .get()
 
-    // Chords and per-slide styling are part of what the projection renders,
-    // so they come along: an edited song keeps them while it is live.
-    // The presenter's chord version, as they last picked it.
-    const { presenterUserId } = currentState.temporaryContent.data
-    const chordVersionId = presenterUserId
-      ? getChordChoice(presenterUserId, songId)
-      : null
-    const expandedSlides = presentedSongSlides(songId, chordVersionId)
-    if (expandedSlides.length === 0) {
+    // Fetch fresh slides from database. Chords and per-slide styling are part
+    // of what the projection renders, so they have to come along — rebuilding
+    // the snapshot without them would strip an edited song of its chords and
+    // of any per-slide formatting while it is live.
+    const slides = db
+      .select({
+        id: songSlides.id,
+        content: songSlides.content,
+        chords: songSlides.chords,
+        sortOrder: songSlides.sortOrder,
+        label: songSlides.label,
+        styleOverrides: songSlides.styleOverrides,
+      })
+      .from(songSlides)
+      .where(eq(songSlides.songId, songId))
+      .orderBy(songSlides.sortOrder)
+      .all()
+
+    if (slides.length === 0) {
       logger.warning(`Song has no slides: ${songId}`)
       return null
     }
+
+    // Expand slides with dynamic chorus insertion
+    const expandedSlides = expandSongSlidesWithChoruses(slides)
 
     // Keep the current slide index, but clamp to valid range
     const currentSlideIndex = Math.min(
@@ -1401,11 +1290,29 @@ export function refreshPresentedSongSlides(
       type: 'song',
       data: {
         ...currentState.temporaryContent.data,
-        slides: expandedSlides,
-        chordVersionId,
+        slides: expandedSlides.map((s, idx) => {
+          // Expanded slides reference the original rows, so the per-slide
+          // extras are looked up by id (a repeated chorus keeps its own).
+          const originalSlide = slides.find((os) => os.id === s.id)
+          let chords = null
+          if (originalSlide?.chords) {
+            try {
+              chords = JSON.parse(originalSlide.chords)
+            } catch {
+              /* ignore parse errors */
+            }
+          }
+          return {
+            id: s.id,
+            content: s.content,
+            chords,
+            sortOrder: idx,
+            styleOverrides: parseStyleOverrides(
+              originalSlide?.styleOverrides ?? null,
+            ),
+          }
+        }),
         currentSlideIndex,
-        title: song?.title ?? currentState.temporaryContent.data.title,
-        ...readSongTitleParts(songId),
         keyLine: song?.keyLine ?? null,
         background: parseSongBackground(song?.background),
       },

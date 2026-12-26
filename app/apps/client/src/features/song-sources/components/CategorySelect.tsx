@@ -1,5 +1,4 @@
 import { useCategories } from '~/features/songs/hooks'
-import { Select } from '~/ui/select'
 
 interface CategorySelectProps {
   id: string
@@ -8,7 +7,7 @@ interface CategorySelectProps {
   placeholder: string
 }
 
-/** The song categories, for picking one to share. */
+/** A native select of the song categories, for picking one to share. */
 export function CategorySelect({
   id,
   value,
@@ -18,17 +17,18 @@ export function CategorySelect({
   const { data: categories = [] } = useCategories()
 
   return (
-    <Select
+    <select
       id={id}
-      className="w-full min-w-0 sm:w-64"
-      value={value}
-      placeholder={placeholder}
-      onChange={onChange}
-      onClear={() => onChange(null)}
-      options={categories.map((category) => ({
-        value: category.id,
-        label: category.name,
-      }))}
-    />
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white sm:w-64"
+    >
+      <option value="">{placeholder}</option>
+      {categories.map((category) => (
+        <option key={category.id} value={category.id}>
+          {category.name}
+        </option>
+      ))}
+    </select>
   )
 }

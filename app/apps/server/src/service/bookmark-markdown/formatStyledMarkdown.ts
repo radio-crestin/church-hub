@@ -1,5 +1,4 @@
 import { escapeMarkdown } from './escapeMarkdown'
-import { normalizeColor } from './normalizeColor'
 import { normalizeHighlightColor } from './normalizeHighlightColor'
 import { DEFAULT_HIGHLIGHT_COLOR, type MarkdownStyleRange } from './types'
 
@@ -12,8 +11,7 @@ interface SegmentStyle {
   highlight: string
   bold: boolean
   italic: boolean
-  /** The line's colour, `true` for the text's own, `false` for no line */
-  underline: string | boolean
+  underline: boolean
 }
 
 const UNSTYLED: SegmentStyle = {
@@ -27,8 +25,7 @@ const UNSTYLED: SegmentStyle = {
  * Writes plain text and its style ranges as standard Markdown (CommonMark
  * plus its inline HTML): `**bold**`, `*italic*`, `<u>underline</u>`,
  * `<mark>highlight</mark>` (with `style="background-color: …"` for a colour
- * other than the default, and `<u style="text-decoration-color: …">` for a
- * line that isn't in the text's colour).
+ * other than the default).
  *
  * Ranges may overlap; the text is cut wherever a range starts or ends and the
  * markers are always properly nested, so every reader sees the same words
@@ -53,14 +50,12 @@ export function formatStyledMarkdown(
   const segments: string[] = []
   const boundaries: Boundary[] = []
   let current = UNSTYLED
-  let start = 0
 
-  for (const end of cuts.slice(1)) {
-    const next = styleOver(usable, start, end)
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const next = styleOver(usable, cuts[i], cuts[i + 1])
     boundaries.push(switchMarkers(current, next))
-    segments.push(text.slice(start, end))
+    segments.push(text.slice(cuts[i], cuts[i + 1]))
     current = next
-    start = end
   }
   boundaries.push(switchMarkers(current, UNSTYLED))
 
@@ -87,16 +82,14 @@ function joinKeepingEmphasisOffSpaces(
 
   boundaries.forEach((boundary, i) => {
     if (!/\*/.test(boundary.close + boundary.open)) return
-    const before = texts[i - 1]
-    if (before !== undefined) {
-      const tail = before.match(/\s*$/)?.[0] ?? ''
-      texts[i - 1] = before.slice(0, before.length - tail.length)
+    if (i > 0) {
+      const tail = texts[i - 1].match(/\s*$/)?.[0] ?? ''
+      texts[i - 1] = texts[i - 1].slice(0, texts[i - 1].length - tail.length)
       spaces[i] += tail
     }
-    const after = texts[i]
-    if (after !== undefined) {
-      const head = after.match(/^\s*/)?.[0] ?? ''
-      texts[i] = after.slice(head.length)
+    if (i < texts.length) {
+      const head = texts[i].match(/^\s*/)?.[0] ?? ''
+      texts[i] = texts[i].slice(head.length)
       spaces[i] += head
     }
   })
@@ -104,8 +97,7 @@ function joinKeepingEmphasisOffSpaces(
   return boundaries
     .map((boundary, i) => {
       const marked = boundary.close + spaces[i] + boundary.open
-      const segment = texts[i]
-      return segment === undefined ? marked : marked + escapeMarkdown(segment)
+      return i < texts.length ? marked + escapeMarkdown(texts[i]) : marked
     })
     .join('')
 }
@@ -117,8 +109,8 @@ function shrinkToVisible(
 ): MarkdownStyleRange | null {
   let start = Math.max(0, Math.min(range.start, text.length))
   let end = Math.max(start, Math.min(range.end, text.length))
-  while (start < end && /\s/.test(text.charAt(start))) start++
-  while (end > start && /\s/.test(text.charAt(end - 1))) end--
+  while (start < end && /\s/.test(text[start])) start++
+  while (end > start && /\s/.test(text[end - 1])) end--
   const styled =
     range.bold || range.italic || range.underline || range.highlight
   return start < end && styled ? { ...range, start, end } : null
@@ -137,8 +129,7 @@ function styleOver(
       style.highlight = normalizeHighlightColor(range.highlight)
     if (range.bold) style.bold = true
     if (range.italic) style.italic = true
-    if (range.underline)
-      style.underline = normalizeColor(range.underlineColor ?? '') ?? true
+    if (range.underline) style.underline = true
   }
   return style
 }
@@ -152,13 +143,12 @@ function switchMarkers(from: SegmentStyle, to: SegmentStyle): Boundary {
   if (firstChanged === -1) return { close: '', open: '' }
 
   let close = ''
-  const changed = LAYERS.slice(firstChanged)
-  for (const layer of [...changed].reverse()) {
-    if (from[layer]) close += closeMarker(layer)
+  for (let i = LAYERS.length - 1; i >= firstChanged; i--) {
+    if (from[LAYERS[i]]) close += closeMarker(LAYERS[i])
   }
   let open = ''
-  for (const layer of changed) {
-    if (to[layer]) open += openMarker(layer, to)
+  for (let i = firstChanged; i < LAYERS.length; i++) {
+    if (to[LAYERS[i]]) open += openMarker(LAYERS[i], to)
   }
   return { close, open }
 }
@@ -174,9 +164,7 @@ function openMarker(layer: Layer, style: SegmentStyle): string {
     case 'italic':
       return '*'
     case 'underline':
-      return style.underline === true
-        ? '<u>'
-        : `<u style="text-decoration-color: ${style.underline}">`
+      return '<u>'
   }
 }
 

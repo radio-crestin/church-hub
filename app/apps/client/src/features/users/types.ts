@@ -1,11 +1,60 @@
-import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
-
-export {
-  ALL_PERMISSIONS,
-  type BuiltInPermission,
-  ROLE_TEMPLATES,
-  type RoleTemplate,
-} from '@church-hub/permissions'
+/**
+ * Built-in permissions in the system
+ */
+export type BuiltInPermission =
+  // Songs
+  | 'songs.view'
+  | 'songs.create'
+  | 'songs.edit'
+  | 'songs.delete'
+  | 'songs.add_to_queue'
+  | 'songs.present_now'
+  // Song versions ("Versiuni ale cântării" — linked variants + auto-suggestions)
+  | 'song_versions.view'
+  | 'song_versions.create'
+  | 'song_versions.edit'
+  | 'song_versions.delete'
+  // Bible
+  | 'bible.view'
+  | 'bible.import'
+  | 'bible.delete'
+  | 'bible.add_to_queue'
+  | 'bible.present_now'
+  // Control Room
+  | 'control_room.view'
+  | 'control_room.control'
+  // Programs/Schedules
+  | 'programs.view'
+  | 'programs.create'
+  | 'programs.edit'
+  | 'programs.delete'
+  | 'programs.import_to_queue'
+  // Queue
+  | 'queue.view'
+  | 'queue.add'
+  | 'queue.remove'
+  | 'queue.reorder'
+  | 'queue.clear'
+  // Settings
+  | 'settings.view'
+  | 'settings.edit'
+  | 'settings.edit_appearance'
+  // Displays
+  | 'displays.view'
+  | 'displays.create'
+  | 'displays.edit'
+  | 'displays.delete'
+  // Users
+  | 'users.view'
+  | 'users.create'
+  | 'users.edit'
+  | 'users.delete'
+  // Song Key Configuration
+  | 'song_key.view'
+  | 'song_key.edit'
+  // Application Logs (view the local log files / clear them)
+  | 'logs.view'
+  | 'logs.clear'
 
 /**
  * Dynamic permission for custom pages
@@ -28,6 +77,65 @@ export function isCustomPagePermission(
 }
 
 /**
+ * All built-in permissions as an array (used for admin check)
+ */
+export const ALL_PERMISSIONS: BuiltInPermission[] = [
+  // Songs
+  'songs.view',
+  'songs.create',
+  'songs.edit',
+  'songs.delete',
+  'songs.add_to_queue',
+  'songs.present_now',
+  // Song versions
+  'song_versions.view',
+  'song_versions.create',
+  'song_versions.edit',
+  'song_versions.delete',
+  // Bible
+  'bible.view',
+  'bible.import',
+  'bible.delete',
+  'bible.add_to_queue',
+  'bible.present_now',
+  // Control Room
+  'control_room.view',
+  'control_room.control',
+  // Programs
+  'programs.view',
+  'programs.create',
+  'programs.edit',
+  'programs.delete',
+  'programs.import_to_queue',
+  // Queue
+  'queue.view',
+  'queue.add',
+  'queue.remove',
+  'queue.reorder',
+  'queue.clear',
+  // Settings
+  'settings.view',
+  'settings.edit',
+  'settings.edit_appearance',
+  // Displays
+  'displays.view',
+  'displays.create',
+  'displays.edit',
+  'displays.delete',
+  // Users
+  'users.view',
+  'users.create',
+  'users.edit',
+  'users.delete',
+  // Song Key Configuration
+  'song_key.view',
+  'song_key.edit',
+  // Application Logs
+  'logs.view',
+  'logs.clear',
+]
+
+/**
  * Permission groups for UI organization
  */
 export const PERMISSION_GROUPS = {
@@ -38,65 +146,115 @@ export const PERMISSION_GROUPS = {
     'songs.delete',
     'songs.add_to_queue',
     'songs.present_now',
-  ],
+  ] as Permission[],
   song_versions: [
     'song_versions.view',
     'song_versions.create',
     'song_versions.edit',
     'song_versions.delete',
-  ],
+  ] as Permission[],
   bible: [
     'bible.view',
     'bible.import',
     'bible.delete',
     'bible.add_to_queue',
     'bible.present_now',
-  ],
-  control_room: [
-    'control_room.view',
-    'control_room.control',
-    'control_room.propose',
-  ],
+  ] as Permission[],
+  control_room: ['control_room.view', 'control_room.control'] as Permission[],
   programs: [
     'programs.view',
     'programs.create',
     'programs.edit',
     'programs.delete',
     'programs.import_to_queue',
-    'programs.propose',
-    'programs.approve',
-  ],
+  ] as Permission[],
   queue: [
     'queue.view',
     'queue.add',
     'queue.remove',
     'queue.reorder',
     'queue.clear',
-  ],
-  settings: ['settings.view', 'settings.edit', 'settings.edit_appearance'],
+  ] as Permission[],
+  settings: [
+    'settings.view',
+    'settings.edit',
+    'settings.edit_appearance',
+  ] as Permission[],
   displays: [
     'displays.view',
     'displays.create',
     'displays.edit',
     'displays.delete',
-  ],
-  users: ['users.view', 'users.create', 'users.edit', 'users.delete'],
-  song_key: ['song_key.view', 'song_key.edit'],
-  logs: ['logs.view', 'logs.clear'],
-  chat: ['chat.use', 'chat.manage'],
-  mixing: [
-    'mixing.view',
-    'mixing.control',
-    'mixing.setup',
-    'mixing.terminals_watch',
-    'mixing.terminals_run',
-  ],
-  music: ['music.use'],
-  livestream: ['livestream.use'],
-  live_translation: ['live_translation.use'],
-} satisfies Record<string, BuiltInPermission[]>
+  ] as Permission[],
+  users: [
+    'users.view',
+    'users.create',
+    'users.edit',
+    'users.delete',
+  ] as Permission[],
+  song_key: ['song_key.view', 'song_key.edit'] as Permission[],
+  logs: ['logs.view', 'logs.clear'] as Permission[],
+} as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
+
+/**
+ * Role template names
+ */
+export type RoleTemplate =
+  | 'admin'
+  | 'presenter'
+  | 'viewer'
+  | 'queue_manager'
+  | 'song_key_only'
+
+/**
+ * Role templates with their default permissions
+ */
+export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
+  admin: ALL_PERMISSIONS,
+  presenter: [
+    'control_room.view',
+    'control_room.control',
+    'songs.view',
+    'song_versions.view',
+    'songs.add_to_queue',
+    'songs.present_now',
+    'bible.view',
+    'bible.add_to_queue',
+    'bible.present_now',
+    'queue.view',
+    'queue.add',
+    'queue.remove',
+    'queue.reorder',
+    'programs.view',
+    'programs.import_to_queue',
+    'displays.view',
+  ],
+  viewer: [
+    'control_room.view',
+    'songs.view',
+    'song_versions.view',
+    'bible.view',
+    'programs.view',
+    'queue.view',
+    'displays.view',
+  ],
+  queue_manager: [
+    'queue.view',
+    'queue.add',
+    'queue.remove',
+    'queue.reorder',
+    'queue.clear',
+    'songs.view',
+    'song_versions.view',
+    'songs.add_to_queue',
+    'programs.view',
+    'programs.import_to_queue',
+    'control_room.view',
+  ],
+  song_key_only: ['song_key.view', 'song_key.edit'],
+}
 
 /**
  * Role with permissions (API response format)
@@ -110,17 +268,12 @@ export interface RoleWithPermissions {
   updatedAt: number
 }
 
-/** The accounts every desktop app starts with, for phones and links. */
-export type DefaultAccountKey = DefaultAccount['key']
-
 /**
  * User with permissions (API response format)
  */
 export interface UserWithPermissions {
   id: number
   name: string
-  /** The Google account the user signs in with on the web app, or null. */
-  email: string | null
   token: string
   isActive: boolean
   isSuperAdmin: boolean
@@ -128,8 +281,6 @@ export interface UserWithPermissions {
   hasPassword: boolean
   roleId: number | null
   roleName: string | null
-  /** The default account it is, the same on every install, or null. */
-  defaultAccount: DefaultAccountKey | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number
@@ -144,10 +295,6 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
-  /** An account every install starts with (Public, Worship Team). */
-  isDefaultAccount: boolean
-  /** The linked Google email; sent only to callers who may see users. */
-  email?: string | null
 }
 
 /**
@@ -159,8 +306,6 @@ export interface CreateUserInput {
   permissions?: Permission[]
   /** Optional login password (omit/empty for a passwordless user). */
   password?: string
-  /** The Google account for the web app's sign-in. */
-  email?: string | null
 }
 
 /**
@@ -178,8 +323,6 @@ export interface UpdateUserInput {
   name?: string
   isActive?: boolean
   roleId?: number | null
-  /** The Google account for the web app's sign-in; null/empty clears it. */
-  email?: string | null
 }
 
 /**
@@ -188,8 +331,6 @@ export interface UpdateUserInput {
 export interface CurrentUser {
   id: number
   name: string
-  /** The user's own linked Google email (absent for the system token). */
-  email?: string | null
   permissions: Permission[]
   isApp: boolean
 }

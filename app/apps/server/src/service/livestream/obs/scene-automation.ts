@@ -6,7 +6,6 @@ import { switchScene } from './scenes'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes, sceneAutomationState } from '../../../db/schema'
-import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
 import type { OBSScene, SceneAutomationState } from '../types'
 
 const DEBUG = process.env.DEBUG === 'true'
@@ -107,6 +106,7 @@ export function getSceneForContentType(
         sortOrder: scene.sortOrder,
         shortcuts: JSON.parse(scene.shortcuts) as string[],
         contentTypes,
+        mixerChannelActions: JSON.parse(scene.mixerChannelActions || '{}'),
         isCurrent: scene.obsSceneName === currentScene,
       }
     }
@@ -158,13 +158,6 @@ export async function handleContentTypeChange(
   // Skip if automation is disabled
   if (!state.isEnabled) {
     log('debug', 'Scene automation is disabled, skipping')
-    return
-  }
-
-  // A camera sync test holds OBS: a switch now would spoil its recording and
-  // remember its own scene as the one to go back to.
-  if (isSyncTestRunning()) {
-    log('info', `Camera sync test running: ${contentType} switches no scene`)
     return
   }
 

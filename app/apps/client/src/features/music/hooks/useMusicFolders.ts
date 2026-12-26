@@ -1,9 +1,4 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   addFolder,
@@ -14,14 +9,11 @@ import {
 } from '../service'
 import type { MusicFolder, SyncResult } from '../types'
 
-export const musicFoldersQuery = () =>
-  queryOptions<MusicFolder[]>({
+export function useMusicFolders() {
+  return useQuery<MusicFolder[]>({
     queryKey: ['music', 'folders'],
     queryFn: getFolders,
   })
-
-export function useMusicFolders() {
-  return useQuery(musicFoldersQuery())
 }
 
 export function useAddFolder() {

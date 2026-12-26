@@ -1,4 +1,3 @@
-import type { DeckSlide } from '~/features/slides-deck/types'
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
 
 /**
@@ -17,11 +16,6 @@ export interface PresentationState {
   temporaryContent: TemporaryContent | null
   slideHighlights: TextStyleRange[]
   updatedAt: number
-  /**
-   * Screens showing a live link's QR code instead of their content, with the
-   * link, by screen id.
-   */
-  shareQr?: Record<string, string>
 }
 
 /**
@@ -51,8 +45,6 @@ export interface TextStyleRange {
   bold?: boolean
   italic?: boolean
   underline?: boolean
-  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
-  underlineColor?: string
   /** Multiplier applied to this run's font size (per-slide styling). */
   fontScale?: number
 }
@@ -66,25 +58,11 @@ export interface AddHighlightInput {
   highlight?: string
   bold?: boolean
   underline?: boolean
-  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
-  underlineColor?: string
 }
 
 // ============================================================================
 // TEMPORARY CONTENT TYPES (for instant display)
 // ============================================================================
-
-/** The Bible topic passage a verse was presented from (T-902). */
-export interface TopicVerseSource {
-  topicId: number
-  /** The passage's reference, by book code */
-  passage: {
-    book: string
-    chapter: number
-    startVerse: number
-    endVerse: number
-  }
-}
 
 /**
  * Temporary Bible content for instant display
@@ -105,13 +83,6 @@ export interface TemporaryBibleContent {
   secondaryText?: string
   secondaryBookName?: string
   secondaryTranslationAbbreviation?: string
-  /**
-   * The template screens that follow presentations draw it with: for a topic
-   * verse, its passage's or its topic's, set by the server.
-   */
-  templateId?: number | null
-  /** The topic passage it was presented from; the verses stepped to keep it. */
-  topic?: TopicVerseSource
 }
 
 /**
@@ -149,10 +120,6 @@ export interface NextItemPreview {
 export interface TemporarySongContent {
   songId: number
   title: string
-  /** The title without its leading number: "La masa Ta noi azi venim" */
-  displayTitle?: string
-  /** The songbook's initials and the song's number: "PDC 19" */
-  titleNumber?: string
   keyLine?: string | null // Musical key (e.g., "C Major", "Am")
   slides: TemporarySongSlide[]
   currentSlideIndex: number // 0-based index
@@ -164,13 +131,7 @@ export interface TemporarySongContent {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (when at last slide)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
-  /** Who presented it: the screens show their chord version pick. */
-  presenterUserId?: number
-  /** The chord version on screen; null/absent = the song's default chords. */
-  chordVersionId?: number | null
 }
 
 /**
@@ -181,8 +142,6 @@ export interface TemporaryAnnouncementContent {
   nextItemPreview?: NextItemPreview // Preview of next schedule item
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -218,8 +177,6 @@ export interface TemporaryBiblePassageContent {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (when at last verse)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -238,8 +195,6 @@ export interface VerseteTineriEntry {
   endVerse: number
   text: string
   sortOrder: number
-  /** Its own slide template (a topic passage's); unset: the slide's. */
-  templateId?: number | null
 }
 
 /**
@@ -248,17 +203,9 @@ export interface VerseteTineriEntry {
 export interface TemporaryVerseteTineriContent {
   entries: VerseteTineriEntry[]
   currentEntryIndex: number // 0-based index in entries array
-  /** Advances by itself after each verse's reading time, and wraps around. */
-  loop?: boolean
-  /** Advances by itself like `loop`, but stops on the last verse. */
-  autoAdvance?: boolean
-  /** The list that started this slideshow: `bookmarks` or `topic:<id>` */
-  slideshow?: string
   nextItemPreview?: NextItemPreview // Preview of next schedule item (when at last entry)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -270,29 +217,24 @@ export interface TemporarySceneContent {
   nextItemPreview?: NextItemPreview // Preview of next schedule item
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
 /**
- * Temporary screen share content: the frames come as an MJPEG stream from
- * /api/screen-share/stream.mjpg (or the GPU in a desktop projector window)
+ * Temporary screen share content for WebRTC streaming
  */
 export interface TemporaryScreenShareContent {
-  /** When the share started: a new share opens a new stream */
-  startedAt: number
+  broadcasterId: string
+  audioEnabled: boolean
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
 /**
  * Union type for temporary content
  */
-export type TemporaryContent = (
+export type TemporaryContent =
   | { type: 'bible'; data: TemporaryBibleContent }
   | { type: 'song'; data: TemporarySongContent }
   | { type: 'announcement'; data: TemporaryAnnouncementContent }
@@ -300,65 +242,6 @@ export type TemporaryContent = (
   | { type: 'versete_tineri'; data: TemporaryVerseteTineriContent }
   | { type: 'scene'; data: TemporarySceneContent }
   | { type: 'screen_share'; data: TemporaryScreenShareContent }
-  | { type: 'video'; data: TemporaryVideoContent }
-  | { type: 'image'; data: TemporaryImageContent }
-  | { type: 'deck_slide'; data: TemporaryDeckSlideContent }
-) & {
-  /**
-   * The looping video a presentation shows behind its steps after a video
-   * item set as their background (main and kiosk screens); absent otherwise.
-   */
-  presentationBackground?: PresentationBackground | null
-}
-
-/** A presentation's background video (`/api/media/backgrounds/<id>`). */
-export interface PresentationBackground {
-  url: string
-}
-
-/**
- * A presentation's video item, played full screen on the displays
- */
-export interface TemporaryVideoContent {
-  /** The gallery video's id and URL (`/api/media/backgrounds/<id>`) */
-  mediaId: string
-  url: string
-  /** Plays again from the start when it ends, until the step changes. */
-  loop?: boolean
-  /** When it was put up (epoch ms): a screen opened later starts it there. */
-  startedAt?: number
-  nextItemPreview?: NextItemPreview
-  scheduleId?: number
-  scheduleItemIndex?: number // Index in flatItems for navigation
-}
-
-/** A gallery image, shown full screen on the displays (fit, on black). */
-export interface TemporaryImageContent {
-  /** The gallery image's id and URL (`/api/media/backgrounds/<id>`) */
-  mediaId: string
-  url: string
-}
-
-/**
- * One slide of a presentation's Slides item, with its click groups up to
- * `buildIndex` played (the server's TemporaryDeckSlideContent).
- */
-export interface TemporaryDeckSlideContent {
-  itemId: number
-  /** The deck's design size. */
-  width: number
-  height: number
-  slide: DeckSlide
-  slideIndex: number
-  slideCount: number
-  /** 0: the slide as it comes in; each Down plays one more click group. */
-  buildIndex: number
-  nextItemPreview?: NextItemPreview
-  scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
-  scheduleItemIndex?: number // Index in flatItems for navigation
-}
 
 /**
  * Input for presenting a temporary Bible verse
@@ -378,8 +261,6 @@ export interface PresentTemporaryBibleInput {
   secondaryText?: string
   secondaryBookName?: string
   secondaryTranslationAbbreviation?: string
-  /** The topic passage it is presented from: drawn with its template. */
-  topic?: TopicVerseSource
 }
 
 /**
@@ -391,8 +272,6 @@ export interface PresentTemporarySongInput {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (for schedule presentations)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -411,8 +290,6 @@ export interface PresentTemporaryAnnouncementInput {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (for schedule presentations)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -439,8 +316,6 @@ export interface PresentTemporaryBiblePassageInput {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (for schedule presentations)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -450,14 +325,9 @@ export interface PresentTemporaryBiblePassageInput {
 export interface PresentTemporaryVerseteTineriInput {
   entries: VerseteTineriEntry[]
   currentEntryIndex?: number // Optional: start from specific entry (0-based)
-  loop?: boolean // Advance by itself and wrap around
-  autoAdvance?: boolean // Advance by itself, stop on the last verse
-  slideshow?: string // The list that started it (bookmarks, topic:<id>)
   nextItemPreview?: NextItemPreview // Preview of next schedule item (for schedule presentations)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -469,8 +339,6 @@ export interface PresentTemporarySceneInput {
   nextItemPreview?: NextItemPreview // Preview of next schedule item (for schedule presentations)
   // Schedule context (for deep-linking back to schedule)
   scheduleId?: number
-  /** The slide template screens that follow presentations draw it with. */
-  templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
 }
 
@@ -496,8 +364,6 @@ export type ContentType =
   | 'versete_tineri'
   | 'screen_share'
   | 'empty'
-  /** A Slides item's slide: drawn with its own design, no layout of a template. */
-  | 'deck_slide'
 
 /**
  * Position unit - pixels or percentage
@@ -568,8 +434,6 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   underline: boolean
-  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
-  underlineColor?: string
   alignment: 'left' | 'center' | 'right' | 'justify'
   verticalAlignment: 'top' | 'middle' | 'bottom'
   lineHeight: number
@@ -591,8 +455,6 @@ export type AnimationType =
   | 'slide-down'
   | 'zoom'
   | 'blur'
-  /** Enter only: the words are typed in; its duration is the longest it may take. */
-  | 'typewriter'
 
 /**
  * Easing types
@@ -603,7 +465,6 @@ export type EasingType =
   | 'ease-in'
   | 'ease-out'
   | 'ease-in-out'
-  | `cubic-bezier(${number}, ${number}, ${number}, ${number})`
 
 /**
  * Animation configuration
@@ -644,8 +505,6 @@ export interface TextElementConfig {
   slideTransitionIn?: AnimationConfig // Animation for new content entering during slide change
   slideTransitionOut?: AnimationConfig // Animation for old content leaving during slide change
   hidden?: boolean
-  /** Pinned in place: the editor won't move or resize it */
-  locked?: boolean
 }
 
 /**
@@ -659,14 +518,18 @@ export interface ClockElementConfig {
   format: '12h' | '24h'
   showSeconds: boolean
   hidden?: boolean
-  /** Pinned in place: the editor won't move or resize it */
-  locked?: boolean
 }
 
-/** The size a screen is drawn at, in its page's pixels (useScreenSize). */
-export interface ScreenSize {
-  width: number
-  height: number
+/**
+ * A clock an operator-side preview shows in place of the screen's own one,
+ * whatever the screen's clock settings say. It is never stored and never
+ * reaches a projection: the Control Room uses it to keep a large clock in view
+ * even where the operators have hidden the clock on the screen itself.
+ */
+export interface ClockOverride {
+  fontFamily: string
+  /** In screen pixels, so it scales with the preview like every other element */
+  fontSize: number
 }
 
 /**
@@ -682,8 +545,6 @@ export interface ReferenceTextConfig {
   slideTransitionIn?: AnimationConfig // Animation for new content entering during slide change
   slideTransitionOut?: AnimationConfig // Animation for old content leaving during slide change
   hidden?: boolean
-  /** Pinned in place: the editor won't move or resize it */
-  locked?: boolean
   /**
    * Custom label text. Used by the "Amin" element so the operator can replace
    * the default "Amin!" with their own text. Empty/undefined keeps the default
@@ -705,50 +566,21 @@ export interface PersonLabelConfig {
   slideTransitionIn?: AnimationConfig // Animation for new content entering during slide change
   slideTransitionOut?: AnimationConfig // Animation for old content leaving during slide change
   hidden?: boolean
-  /** Pinned in place: the editor won't move or resize it */
-  locked?: boolean
 }
 
 /**
  * Content type configuration - different for each content type
  * Clock is enabled per-content-type but uses shared global config for position/style
  */
-/** The song-title element: a text element that may show the songbook and number. */
-export interface SongTitleConfig extends ReferenceTextConfig {
-  /** The songbook's initials and the song's number before the title ("PDC 19 · …"); off by default. */
-  showNumber?: boolean
-}
-
 export interface SongContentConfig {
   background: ScreenBackgroundConfig
   mainText: TextElementConfig
   songKey?: ReferenceTextConfig // Song key ("gama") element, shown on the first slide
   amen?: ReferenceTextConfig // "Amin" element, shown on the last slide
-  /** The song's title in a corner, on every slide (first and last too). */
-  songTitle?: SongTitleConfig
   clockEnabled?: boolean // Per-slide-type enable, uses global clockConfig for position/style
   displayKeyLine?: boolean // Whether to display the song key line on the first slide (default: true)
-  /**
-   * Chord size as a share of the lyrics size (0.4–1, default 0.6). Whether a
-   * screen shows chords at all is its own switch, Screen.showChords.
-   */
-  chordScale?: number
-  /** How the chords are drawn; what it leaves unset follows the lyrics. */
-  chordStyle?: ChordStyle
-}
-
-/**
- * A screen's chord look. Unset, the chords take the lyrics' font and shadow,
- * bold, in the key gold that reads on the slide.
- */
-export interface ChordStyle {
-  fontFamily?: string
-  color?: string
-  bold?: boolean
-  italic?: boolean
-  shadow?: boolean
-  /** Room between a chord and its word, as a share of the lyrics size (0–0.5) */
-  spacing?: number
+  displayChords?: boolean // Whether to display chord annotations above lyrics (default: false)
+  chordFontSize?: number // Font size for chord annotations in px (default: 32)
 }
 
 /**
@@ -855,8 +687,6 @@ export interface ContentConfigMap {
   versete_tineri: VerseteTineriContentConfig
   empty: EmptyContentConfig
   screen_share: ScreenShareContentConfig
-  /** A deck slide brings its own design: templates have no layout for it. */
-  deck_slide?: undefined
 }
 
 /**
@@ -873,8 +703,6 @@ export interface NextSlideSectionConfig {
   animationIn?: AnimationConfig
   animationOut?: AnimationConfig
   hidden?: boolean
-  /** Pinned in place: the editor won't move or resize it */
-  locked?: boolean
 }
 
 /**
@@ -883,6 +711,7 @@ export interface NextSlideSectionConfig {
 export interface ScreenGlobalSettings {
   defaultBackground: ScreenBackgroundConfig
   clockConfig?: ClockElementConfig // Shared clock config (position, style, format) - enable is per-content-type
+  screenShareAudioEnabled?: boolean // Whether to play audio when receiving screen share (default: false)
 }
 
 /**
@@ -905,20 +734,11 @@ export interface Screen {
   isPreviewScreen: boolean
   /** Open this screen's window automatically when the app launches. */
   openOnStartup: boolean
-  /** Draw a song's chords above its lyrics on this screen. */
-  showChords: boolean
   /**
    * Name of the monitor this screen projects onto, as the OS reports it, or
    * null to open wherever the window lands.
    */
   monitorName: string | null
-  /** The slide template this screen draws with. */
-  templateId: number
-  /** A running presentation restyles this screen with its own template. */
-  followsPresentation: boolean
-  /** While one of these OBS scenes is live, the screen draws with its template. */
-  sceneTemplates: Record<string, number>
-  /** The design canvas, the clock and fallback background: its template's. */
   width: number
   height: number
   globalSettings: ScreenGlobalSettings
@@ -944,9 +764,10 @@ export interface ScreenContentConfigEntity {
  */
 export interface ScreenWithConfigs extends Screen {
   contentConfigs: {
-    [K in keyof ContentConfigMap]: ContentConfigMap[K]
+    [K in ContentType]: ContentConfigMap[K]
   }
-  nextSlideConfig: NextSlideSectionConfig
+  nextSlideConfig?: NextSlideSectionConfig
+  sceneOverrides?: Record<string, Record<string, Record<string, unknown>>>
 }
 
 /**
@@ -963,14 +784,8 @@ export interface UpsertScreenInput {
   closeOnEscape?: boolean
   isPreviewScreen?: boolean
   openOnStartup?: boolean
-  /** Chords above the lyrics of songs on this screen. */
-  showChords?: boolean
   /** Monitor to project onto, or null to open wherever the window lands. */
   monitorName?: string | null
-  /** Draw with this template. */
-  templateId?: number
-  followsPresentation?: boolean
-  /** Written to the screen's own template (copied first when bundled). */
   width?: number
   height?: number
   globalSettings?: ScreenGlobalSettings

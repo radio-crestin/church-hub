@@ -1,7 +1,6 @@
 import { parseManifest } from './bundle/parseManifest'
 import { fetchLink } from './links/fetchLink'
 import { findSongSource } from './listSongSources'
-import { readPublishedChecksum } from './readPublishedChecksum'
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes).trim()
 
@@ -23,7 +22,7 @@ export async function readSourceChecksum(sourceId: string): Promise<string> {
   const source = findSongSource(sourceId)
   switch (source.format) {
     case 'song-bundle-file':
-      return readPublishedChecksum(source.url)
+      return decode(await fetchLink(`${source.url}.sha256`)).split(/\s/)[0]
     case 'song-bundle-folder':
       return parseManifest(decode(await fetchLink(source.url))).checksum ?? ''
     case 'cantaricrestine-api':

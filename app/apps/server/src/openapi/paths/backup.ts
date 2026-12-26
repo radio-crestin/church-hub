@@ -62,16 +62,8 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Google Drive OAuth callback (from the OAuth worker)',
       description:
-        'The redirect target the ChurchHub OAuth worker returns to after Google authorization. Persists the tokens, only for a connect flow this server started (its `state`), and returns a small HTML page. Not called directly by clients.',
+        'The redirect target the ChurchHub OAuth worker returns to after Google authorization. Persists the tokens and returns a small HTML page. Not called directly by clients.',
       parameters: [
-        {
-          name: 'state',
-          in: 'query',
-          required: true,
-          schema: { type: 'string' },
-          description:
-            'The connect flow, as issued in the returnUrl of /api/backup/google/connect; single use, valid 10 minutes',
-        },
         { name: 'accessToken', in: 'query', schema: { type: 'string' } },
         { name: 'refreshToken', in: 'query', schema: { type: 'string' } },
         {
@@ -232,7 +224,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Create a backup now',
       description:
-        'Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and uploads it to Google Drive, without saved sign-ins and keys, the chat or the proposals, then prunes backups beyond the configured `maxBackups`. Fails with `insufficient_drive_space` when the Drive quota cannot fit the backup, and with `backup_check_failed` when the copy fails its check (nothing is uploaded). Only accessible from localhost.',
+        'Checkpoints the database and uploads a fresh backup to Google Drive, then prunes backups beyond the configured `maxBackups`. Fails with `insufficient_drive_space` when the Drive quota cannot fit the backup. Only accessible from localhost.',
       responses: {
         '200': {
           description: 'Backup uploaded',
@@ -355,18 +347,6 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
                           bibleTranslations: { type: 'integer' },
                           users: { type: 'integer' },
                           screens: { type: 'integer' },
-                          mixingSnapshots: {
-                            type: 'integer',
-                            description: "The sound console's snapshots",
-                          },
-                          mixingBackups: {
-                            type: 'integer',
-                            description: "The sound console's backups",
-                          },
-                          mixingChanges: {
-                            type: 'integer',
-                            description: 'Changes in the Mixing change log',
-                          },
                         },
                       },
                       songs: {
@@ -596,7 +576,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Write a backup to the local folder',
       description:
-        "Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting; with audio in backups chosen (Mixing › Recordings), copies the recordings' audio after. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.",
+        'Checkpoints the database and copies it into the configured local folder, then prunes older local backups down to the retention setting. Works without a Google account. Only accessible from localhost.',
       responses: {
         '200': {
           description: 'Local backup written',
@@ -611,11 +591,6 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
                       success: { type: 'boolean' },
                       fileName: { type: 'string' },
                       path: { type: 'string' },
-                      audioError: {
-                        type: 'string',
-                        description:
-                          "The database was backed up, but copying the recordings' audio failed: why",
-                      },
                     },
                   },
                 },

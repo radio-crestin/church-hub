@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
-import { Select } from '~/ui/select'
+import { Combobox } from '~/ui/combobox/Combobox'
 import { useMonitors, useUpsertScreen } from '../../hooks'
 import type { Screen } from '../../types'
 import { identifyMonitors } from '../../utils/identifyMonitors'
@@ -15,7 +15,7 @@ import {
   openDisplayWindow,
 } from '../../utils/openDisplayWindow'
 
-/** The "Automatic" choice (no monitor chosen): every option needs a value. */
+/** Value standing for "no monitor chosen"; the Combobox cannot hold null. */
 const AUTO = '__auto__'
 
 interface ScreenMonitorPickerProps {
@@ -93,48 +93,41 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
         screen.monitorName)
 
   return (
-    <div className="py-2 space-y-2">
-      <div>
-        <p className="text-sm font-medium text-fg">
-          {t('presentation:screens.monitor.label')}
-        </p>
-        <p className="mt-0.5 text-xs text-fg-hint">
-          {t('presentation:screens.monitor.description')}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          options={
-            options.some((option) => option.value === value)
-              ? options
-              : [
-                  ...options,
-                  {
-                    value,
-                    label: t('presentation:screens.monitor.disconnected', {
-                      name: screen.monitorName,
-                    }),
-                  },
-                ]
-          }
-          value={value}
-          onChange={handleChange}
-          testId="screen-monitor-picker"
-          disabled={upsertScreen.isPending}
-          className="flex-1 min-w-48"
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => identifyMonitors()}
-          title={t('presentation:screens.monitor.identifyTooltip')}
-        >
-          <ScanSearch size={16} strokeWidth={1.5} />
-          <span className="ml-1">
-            {t('presentation:screens.monitor.identify')}
-          </span>
-        </Button>
-      </div>
+    <div className="flex items-center gap-2">
+      <span className="text-sm text-gray-500 dark:text-gray-400">
+        {t('presentation:screens.monitor.label')}
+      </span>
+      <Combobox
+        options={
+          options.some((option) => option.value === value)
+            ? options
+            : [
+                ...options,
+                {
+                  value,
+                  label: t('presentation:screens.monitor.disconnected', {
+                    name: screen.monitorName,
+                  }),
+                },
+              ]
+        }
+        value={value}
+        onChange={handleChange}
+        allowClear={false}
+        disabled={upsertScreen.isPending}
+        className="w-56"
+      />
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => identifyMonitors()}
+        title={t('presentation:screens.monitor.identifyTooltip')}
+      >
+        <ScanSearch size={16} />
+        <span className="ml-1">
+          {t('presentation:screens.monitor.identify')}
+        </span>
+      </Button>
     </div>
   )
 }

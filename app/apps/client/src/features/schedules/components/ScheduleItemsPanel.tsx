@@ -27,32 +27,20 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePresentationState } from '~/features/presentation'
-import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
-import type { SlideDeck } from '~/features/slides-deck/types'
-import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
-import { ScheduleItemAdvance } from './ScheduleItemAdvance'
 import { ScheduleItemContextMenu } from './ScheduleItemContextMenu'
-import { ScheduleItemMidi } from './ScheduleItemMidi'
 import { ScheduleItemSubItems } from './ScheduleItemSubItems'
 import { ScheduleItemTypeIcon } from './ScheduleItemTypeIcon'
 import { ScheduleKeyLineChip } from './ScheduleKeyLineChip'
 import { ScheduleQuickInsertBar } from './ScheduleQuickInsertBar'
 import { ScheduleSungToggle } from './ScheduleSungToggle'
 import { useScheduleItemExpansion } from '../hooks/useScheduleItemExpansion'
-import { useMediaItemText } from '../media-items/hooks/useMediaItemText'
-import { isBackgroundVideo } from '../media-items/isBackgroundVideo'
 import type { ScheduleItem } from '../types'
-import { itemStepSeconds } from '../utils/itemStepSeconds'
 import {
   derivePresentedScheduleInfo,
   type PresentedScheduleInfo,
 } from '../utils/presentedScheduleInfo'
-import {
-  buildItemStartFlatIndex,
-  countScheduleItemSteps,
-} from '../utils/scheduleFlatItems'
+import { buildItemStartFlatIndex } from '../utils/scheduleFlatItems'
 import { scheduleItemShortTitle } from '../utils/scheduleItemShortTitle'
-import type { AutoplayTiming } from '../utils/stepSeconds'
 
 interface ScheduleItemsPanelProps {
   scheduleId: number
@@ -63,8 +51,6 @@ interface ScheduleItemsPanelProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
-  onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
   onReorder?: (oldIndex: number, newIndex: number) => void
   onEditSong?: (songId: number) => void
   onNavigateToSong?: (songId: number) => void
@@ -76,35 +62,8 @@ interface ScheduleItemsPanelProps {
   onToggleSung?: (item: ScheduleItem) => void
   /** Inserts right after an entry, from the bar between entries; absent hides the bar. */
   onQuickInsert?: (afterItemId: number) => void
-  /** The item picked as where the next Down/Up starts, outlined in the list. */
-  selectedItemId?: number | null
-  /** A click on an item's header picks it as where Down/Up go next. */
-  onSelectItem?: (item: ScheduleItem) => void
-  /**
-   * While autoplay is on: each item shows how long its slides stay up, and
-   * can be given its own time. Absent hides it.
-   */
-  itemAdvance?: ItemAdvance
-  /** Gives an item its own slide template (null: the presentation's). */
-  onItemTemplateChange?: (item: ScheduleItem, templateId: number | null) => void
-  /**
-   * The presentation whose song items show their MIDI music and can be given
-   * one (editors only). Absent hides it.
-   */
-  midiScheduleId?: number
   expandAllTrigger?: number
   collapseAllTrigger?: number
-  /** Follow and present only, as in the control room: no dragging, no edit menu. */
-  readOnly?: boolean
-  /** The edits are proposals (Worship team): the menu says so. */
-  proposing?: boolean
-  /** Items already gone by on the screens read quieter (the control room). */
-  quietPast?: boolean
-}
-
-interface ItemAdvance {
-  timing: AutoplayTiming
-  onChange: (item: ScheduleItem, advanceSeconds: number | null) => void
 }
 
 interface ContextMenuState {
@@ -121,8 +80,6 @@ export function ScheduleItemsPanel({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
-  onDeckStepClick,
   onReorder,
   onEditSong,
   onNavigateToSong,
@@ -132,16 +89,8 @@ export function ScheduleItemsPanel({
   onEditKeyLine,
   onToggleSung,
   onQuickInsert,
-  selectedItemId = null,
-  onSelectItem,
-  itemAdvance,
-  onItemTemplateChange,
-  midiScheduleId,
   expandAllTrigger,
   collapseAllTrigger,
-  readOnly = false,
-  proposing = false,
-  quietPast = false,
 }: ScheduleItemsPanelProps) {
   const { t } = useTranslation('schedules')
   const { data: presentationState } = usePresentationState()
@@ -213,11 +162,10 @@ export function ScheduleItemsPanel({
         return
       }
 
-      // Regular click - toggle expand, and start Down/Up from this item
+      // Regular click - toggle expand
       toggleExpanded(item.id)
-      onSelectItem?.(item)
     },
-    [toggleExpanded, onNavigateToSong, onSelectItem],
+    [toggleExpanded, onNavigateToSong],
   )
 
   // Handle auxclick (middle click)
@@ -275,14 +223,14 @@ export function ScheduleItemsPanel({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-fg" />
+        <Loader2 className="w-6 h-6 animate-spin text-indigo-600 dark:text-indigo-400" />
       </div>
     )
   }
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-fg-hint">
+      <div className="flex flex-col items-center justify-center py-12 text-gray-500 dark:text-gray-400">
         <p className="text-sm">{t('editor.noItems')}</p>
         <p className="text-xs mt-1">{t('editor.addFirstItem')}</p>
       </div>
@@ -302,21 +250,13 @@ export function ScheduleItemsPanel({
         >
           <div
             ref={containerRef}
-            className="flex-1 min-h-0 space-y-2 p-1 overflow-hidden lg:overflow-y-auto"
+            className="flex-1 min-h-0 space-y-2 overflow-hidden lg:overflow-y-auto p-1"
           >
             {items.map((item, index) => (
               <Fragment key={item.id}>
                 <SortableItemWrapper
                   item={item}
                   isExpanded={isExpanded(item.id)}
-                  isSelected={item.id === selectedItemId}
-                  isPast={
-                    quietPast &&
-                    !!presentedInfo &&
-                    (itemStartFlatIndex[item.id] ?? 0) +
-                      countScheduleItemSteps(item) <=
-                      presentedInfo.scheduleItemIndex
-                  }
                   presentedInfo={presentedInfo}
                   itemStartFlatIndex={itemStartFlatIndex[item.id] ?? 0}
                   highlightedRef={highlightedRef}
@@ -329,14 +269,8 @@ export function ScheduleItemsPanel({
                   onEntryClick={onEntryClick}
                   onAnnouncementClick={onAnnouncementClick}
                   onSceneClick={onSceneClick}
-                  onVideoClick={onVideoClick}
-                  onDeckStepClick={onDeckStepClick}
                   onToggleSung={onToggleSung}
                   onEditKeyLine={onEditKeyLine}
-                  itemAdvance={itemAdvance}
-                  onItemTemplateChange={onItemTemplateChange}
-                  midiScheduleId={midiScheduleId}
-                  readOnly={readOnly}
                   t={t}
                 />
                 {onQuickInsert && index < items.length - 1 ? (
@@ -357,13 +291,7 @@ export function ScheduleItemsPanel({
           item={contextMenu.item}
           position={contextMenu.position}
           onClose={handleCloseContextMenu}
-          // A song's edit is its own editor's: none without onEditSong.
-          onEdit={
-            !onEditItem || (contextMenu.item.itemType === 'song' && !onEditSong)
-              ? undefined
-              : handleEditFromContextMenu
-          }
-          proposing={proposing}
+          onEdit={handleEditFromContextMenu}
           onDelete={handleDeleteFromContextMenu}
           onChangeSong={onChangeSong}
           onEditKeyLine={onEditKeyLine}
@@ -377,9 +305,6 @@ export function ScheduleItemsPanel({
 interface SortableItemWrapperProps {
   item: ScheduleItem
   isExpanded: boolean
-  isSelected: boolean
-  /** Already gone by on the screens: it reads quieter. */
-  isPast?: boolean
   presentedInfo: PresentedScheduleInfo | null
   itemStartFlatIndex: number
   highlightedRef: React.RefObject<HTMLButtonElement | null>
@@ -392,22 +317,14 @@ interface SortableItemWrapperProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
-  onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
   onToggleSung?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
-  itemAdvance?: ItemAdvance
-  onItemTemplateChange?: (item: ScheduleItem, templateId: number | null) => void
-  midiScheduleId?: number
-  readOnly: boolean
   t: TFunction
 }
 
 function SortableItemWrapper({
   item,
   isExpanded,
-  isSelected,
-  isPast = false,
   presentedInfo,
   itemStartFlatIndex,
   highlightedRef,
@@ -420,14 +337,8 @@ function SortableItemWrapper({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
-  onDeckStepClick,
   onToggleSung,
   onEditKeyLine,
-  itemAdvance,
-  onItemTemplateChange,
-  midiScheduleId,
-  readOnly,
   t,
 }: SortableItemWrapperProps) {
   const {
@@ -444,15 +355,8 @@ function SortableItemWrapper({
     transition,
   }
 
-  const mediaText = useMediaItemText(item)
   // Check if item has missing content
   const hasMissingContent =
-    (item.itemType === 'verses' && item.verseteTineriEntries.length === 0) ||
-    (item.itemType === 'video' && !item.video) ||
-    (item.itemType === 'slides' &&
-      (item.itemConfig as SlideDeck | null)?.slides.length === 0) ||
-    (item.itemType === 'music' && !item.music?.trackCount) ||
-    (item.itemType === 'schedule' && !item.childSchedule?.items.length) ||
     (item.itemType === 'song' && item.slides.length === 0) ||
     (item.itemType === 'bible_passage' &&
       item.biblePassageVerses.length === 0) ||
@@ -464,37 +368,34 @@ function SortableItemWrapper({
     <div
       ref={setNodeRef}
       data-testid="schedule-item"
-      data-selected={isSelected || undefined}
-      data-past={isPast || undefined}
       style={style}
-      className={`rounded-lg border overflow-hidden ${
-        isDragging ? 'opacity-50' : isPast ? 'opacity-60 hover:opacity-100' : ''
+      className={`rounded-lg border bg-white dark:bg-gray-800 overflow-hidden ${
+        isDragging ? 'opacity-50 shadow-lg' : ''
       } ${
-        hasMissingContent ? 'border-warning' : 'border-line'
-      } ${isSelected ? 'bg-selected' : 'bg-panel'}`}
+        hasMissingContent
+          ? 'border-amber-400 dark:border-amber-500'
+          : 'border-gray-200 dark:border-gray-700'
+      }`}
     >
       {/* Item Header */}
       <div
-        className="w-full flex flex-wrap items-center gap-x-2 gap-y-1 p-3 hover:bg-hover transition-colors cursor-pointer"
+        className="w-full flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
         onClick={(e) => onHeaderClick(e, item)}
         onAuxClick={(e) => onAuxClick(e, item)}
-        onDoubleClick={readOnly ? undefined : () => onDoubleClick(item)}
-        onContextMenu={readOnly ? undefined : (e) => onContextMenu(e, item)}
+        onDoubleClick={() => onDoubleClick(item)}
+        onContextMenu={(e) => onContextMenu(e, item)}
       >
         {/* Drag Handle */}
-        {!readOnly && (
-          <div
-            className="flex-shrink-0 cursor-grab active:cursor-grabbing touch-none"
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical
-              size={16}
-              className="text-fg-hint"
-              strokeWidth={1.5}
-            />
-          </div>
-        )}
+        <div
+          className="flex-shrink-0 cursor-grab active:cursor-grabbing touch-none"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical
+            size={16}
+            className="text-gray-400 dark:text-gray-500"
+          />
+        </div>
 
         {/* Done-marker — every kind of item can be ticked off a program. */}
         {onToggleSung ? (
@@ -509,28 +410,26 @@ function SortableItemWrapper({
         {/* Expand/Collapse Icon */}
         <div className="flex-shrink-0">
           {isExpanded ? (
-            <ChevronDown size={16} className="text-fg-hint" strokeWidth={1.5} />
+            <ChevronDown
+              size={16}
+              className="text-gray-400 dark:text-gray-500"
+            />
           ) : (
             <ChevronRight
               size={16}
-              className="text-fg-hint"
-              strokeWidth={1.5}
+              className="text-gray-400 dark:text-gray-500"
             />
           )}
         </div>
 
         <ScheduleItemTypeIcon item={item} />
 
-        {/* Item Title & Info — never narrower than this: on a narrow row the
-            item's controls wrap under it instead of squeezing it away. */}
-        <div className="flex-1 min-w-40 text-left">
-          <div className="font-medium text-sm sm:truncate text-fg">
+        {/* Item Title & Info */}
+        <div className="flex-1 min-w-0 text-left">
+          <div className="font-medium text-sm truncate text-gray-900 dark:text-white">
             {item.itemType === 'song' && (
               <span className="flex min-w-0 items-center gap-2">
-                {/* A phone has no room for one line: the title takes two. */}
-                <span className="line-clamp-2 break-words sm:truncate">
-                  {item.song?.title}
-                </span>
+                <span className="truncate">{item.song?.title}</span>
                 <ScheduleKeyLineChip
                   keyLine={item.keyLine}
                   onEdit={onEditKeyLine ? () => onEditKeyLine(item) : undefined}
@@ -538,13 +437,9 @@ function SortableItemWrapper({
                 />
               </span>
             )}
-            {mediaText?.title}
-            {/* Collapsed, an announcement reads as its text, so two of them
-                never look the same; open, its slide shows the text below. */}
             {item.itemType === 'slide' &&
               item.slideType === 'announcement' &&
-              ((!isExpanded && stripHtmlTags(item.slideContent ?? '').trim()) ||
-                t('presenter.announcement'))}
+              t('presenter.announcement')}
             {item.itemType === 'slide' &&
               item.slideType === 'versete_tineri' &&
               (!isExpanded && item.verseteTineriEntries.length > 0
@@ -567,9 +462,8 @@ function SortableItemWrapper({
                 {item.biblePassageVerses.length === 0 && (
                   <AlertTriangle
                     size={12}
-                    className="text-warning flex-shrink-0"
+                    className="text-amber-500 flex-shrink-0"
                     aria-label={t('warnings.invalidReference')}
-                    strokeWidth={2}
                   />
                 )}
               </span>
@@ -578,8 +472,7 @@ function SortableItemWrapper({
           {/* Song rows deliberately carry no second line: the title, its gama
               and the slides underneath are the whole story while running a
               program. */}
-          <div className="text-xs text-fg-hint">
-            {mediaText?.detail}
+          <div className="text-xs text-gray-500 dark:text-gray-400">
             {item.itemType === 'bible_passage' && (
               <>
                 {t('presenter.versesCount', {
@@ -611,72 +504,34 @@ function SortableItemWrapper({
           </div>
         </div>
 
-        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-          {/* Warning indicator for missing content */}
-          {hasMissingContent && (
-            <div
-              className="flex-shrink-0 p-2"
-              title={t('warnings.missingContent')}
-            >
-              <AlertTriangle
-                size={16}
-                className="text-warning"
-                strokeWidth={1.5}
-              />
-            </div>
-          )}
-
-          {midiScheduleId !== undefined && item.itemType === 'song' && (
-            <ScheduleItemMidi scheduleId={midiScheduleId} item={item} />
-          )}
-
-          {/* Music shows nothing, so it has no time on screen; a MIDI item's
-            slides follow its music, not a time per slide. */}
-          {itemAdvance &&
-            item.itemType !== 'music' &&
-            !isBackgroundVideo(item) &&
-            !item.midi && (
-              <ScheduleItemAdvance
-                advanceSeconds={item.advanceSeconds}
-                defaultSeconds={itemStepSeconds(
-                  { ...item, advanceSeconds: null },
-                  itemAdvance.timing,
-                )}
-                onChange={(seconds) => itemAdvance.onChange(item, seconds)}
-              />
-            )}
-
-          {onItemTemplateChange && (
-            <TemplatePicker
-              variant="chip"
-              value={item.templateId}
-              noneLabel={t('presentation:templates.presentation.itemNone')}
-              onChange={(templateId) => onItemTemplateChange(item, templateId)}
-              testId={`schedule-item-template-${item.id}`}
+        {/* Warning indicator for missing content */}
+        {hasMissingContent && (
+          <div
+            className="flex-shrink-0 p-2 rounded-lg bg-amber-100 dark:bg-amber-900/30"
+            title={t('warnings.missingContent')}
+          >
+            <AlertTriangle
+              size={16}
+              className="text-amber-600 dark:text-amber-400"
             />
-          )}
+          </div>
+        )}
 
-          {/* Options Menu Button */}
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onContextMenu(e, item)
-              }}
-              className="flex-shrink-0 p-2 rounded-lg hover:bg-hover transition-colors"
-              title={t('common:options')}
-              aria-label={t('common:options')}
-              data-testid="schedule-item-options"
-            >
-              <MoreVertical
-                size={16}
-                className="text-fg-hint hover:text-fg"
-                strokeWidth={1.5}
-              />
-            </button>
-          )}
-        </div>
+        {/* Options Menu Button */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onContextMenu(e, item)
+          }}
+          className="flex-shrink-0 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          title={t('common.options')}
+        >
+          <MoreVertical
+            size={16}
+            className="text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+          />
+        </button>
       </div>
 
       {/* Expanded Content — the item's presentable steps */}
@@ -692,8 +547,6 @@ function SortableItemWrapper({
             onEntryClick={onEntryClick}
             onAnnouncementClick={onAnnouncementClick}
             onSceneClick={onSceneClick}
-            onVideoClick={onVideoClick}
-            onDeckStepClick={onDeckStepClick}
           />
         </div>
       )}

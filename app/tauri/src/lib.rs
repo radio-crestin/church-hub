@@ -9,27 +9,11 @@ pub mod review;
 #[cfg(desktop)]
 pub mod audio;
 #[cfg(desktop)]
-mod main_window;
-#[cfg(desktop)]
-pub mod page_area;
-#[cfg(desktop)]
-pub mod page_title;
-#[cfg(desktop)]
-pub mod screen_capture;
-#[cfg(desktop)]
-mod file_dialogs;
-#[cfg(desktop)]
 pub mod server;
 #[cfg(desktop)]
 pub mod updater;
 #[cfg(desktop)]
-mod updater_plugin;
-#[cfg(desktop)]
 pub mod webview;
-#[cfg(desktop)]
-mod notifications;
-#[cfg(target_os = "macos")]
-mod webcrypto_key;
 
 use commands::{clear_pending_import, get_pending_import, get_server_config};
 #[cfg(desktop)]
@@ -52,7 +36,6 @@ use std::path::PathBuf;
 #[cfg(desktop)]
 use std::sync::Arc;
 use std::time::Instant;
-#[cfg(desktop)]
 use tauri::Emitter;
 use tauri::RunEvent;
 #[cfg(desktop)]
@@ -60,9 +43,10 @@ use tauri::Manager;
 #[cfg(desktop)]
 use tauri::WindowEvent;
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+
 /// Files the app opens when the OS hands them over: a PowerPoint to import,
 /// an OpenSong song, a program, or a Church Hub song file (.chsongs).
-#[cfg(desktop)]
 fn is_opened_file(path: &std::path::Path) -> bool {
     path.extension().is_some_and(|ext| {
         ["pptx", "opensong", "churchprogram", "chsongs"]
@@ -70,87 +54,36 @@ fn is_opened_file(path: &std::path::Path) -> bool {
             .any(|known| ext.eq_ignore_ascii_case(known))
     })
 }
-/// Whether the window-state plugin remembers and restores a window.
-///
-/// Projection windows place themselves: each screen records the monitor it
-/// belongs on and whether it runs fullscreen, and the window is built at that
-/// geometry before it is ever shown. Letting the plugin restore them as well
-/// put them back wherever they happened to be last, which on a multi-monitor
-/// desk lands the projection on the wrong display and shows the window moving
-/// there. Sidebar page windows (`page-*`) are placed by the client, which
-/// remembers their bounds and falls back to 80% of the work area, centred, when
-/// those bounds are off every monitor; the plugin restoring them too overrode
-/// that. Monitor badges are up for three seconds and have nothing worth
-/// remembering.
-#[cfg(desktop)]
-fn window_state_restores(label: &str) -> bool {
-    !["display-", "page-", "monitor-badge-"]
-        .iter()
-        .any(|prefix| label.starts_with(prefix))
-}
-
-/// What the window-state plugin remembers about a window.
-#[cfg(desktop)]
-fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
-    use tauri_plugin_window_state::StateFlags;
-    StateFlags::POSITION
-        | StateFlags::SIZE
-        | StateFlags::MAXIMIZED
-        | StateFlags::FULLSCREEN
-        | StateFlags::DECORATIONS
-        | StateFlags::VISIBLE
-}
-
-/// "Open Church Hub when the computer starts": a LaunchAgent on macOS, the
-/// Run registry key on Windows, an XDG autostart entry on Linux. The entry
-/// keeps the name church-hub (the product name up to v0.1.109; the plugin
-/// defaults to the current one), so an install that switched it on before
-/// the rename still reads it as on and can switch it off.
-#[cfg(desktop)]
-fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    let builder = tauri_plugin_autostart::Builder::new().app_name("church-hub");
-    #[cfg(target_os = "macos")]
-    let builder = builder.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
-    builder.build()
-}
-
-/// The LaunchAgent names the app's path, which a new install can change: a
-/// DMG puts "Church Hub.app" beside a church-hub.app from before the rename,
-/// which then goes to the Trash. While autostart is on, point it at the copy
-/// that runs. Never from a dev or review build, which share the entry's name.
-#[cfg(all(target_os = "macos", not(debug_assertions)))]
-fn refresh_autostart_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    use tauri_plugin_autostart::ManagerExt;
-    if crate::review::data_dir().is_some() {
-        return;
-    }
-    let autolaunch = app.autolaunch();
-    let refreshed = match autolaunch.is_enabled() {
-        Ok(true) => autolaunch.enable(),
-        other => other.map(|_| ()),
-    };
-    if let Err(err) = refreshed {
-        let message = format!("[autostart] could not refresh its path: {err}");
-        logging::log_line("WARN", &message);
-    }
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // File logging — initialize before anything else so we capture startup
     // events. Best-effort: a logging failure must never block the app.
     logging::init();
     logging::log_line("info", "=== Tauri Starting ===");
 
-    let mut context = tauri::generate_context!();
-    review::apply(&mut context);
-
-    // PostHog, while the user shares anonymous usage data (posthog/mod.rs).
-    posthog::start(&context.package_info().version.to_string());
+    // PostHog observability — token + host fall back to defaults so the app
+    // still reports without an .env file present.
+    let posthog_token = std::env::var("VITE_PUBLIC_POSTHOG_PROJECT_TOKEN")
+        .unwrap_or_else(|_| "phc_x4iC8SNTkLtxooGYmbz6v3nFjYE2v6wXaNgZVHNaxatK".to_string());
+    let posthog_host = std::env::var("VITE_PUBLIC_POSTHOG_HOST")
+        .unwrap_or_else(|_| "https://eu.i.posthog.com".to_string());
+    let distinct_id = format!(
+        "tauri-{}-{}",
+        std::env::consts::OS,
+        std::env::var("USER")
+            .or_else(|_| std::env::var("USERNAME"))
+            .unwrap_or_else(|_| "unknown".to_string())
+    );
+    posthog::init(posthog_token, posthog_host, distinct_id);
 
     // Boot heartbeat — filter `app_started` + `component:"tauri"` in the
     // PostHog dashboard to confirm the Rust shell's capture path works.
-    posthog::capture_event("app_started", serde_json::json!({}));
+    posthog::capture_event(
+        "app_started",
+        serde_json::json!({
+            "platform": std::env::consts::OS,
+            "arch": std::env::consts::ARCH,
+        }),
+    );
 
     // Panic hook: log to stderr (preserves existing console output) and ship
     // a blocking PostHog event so it flushes before the process aborts.
@@ -172,7 +105,7 @@ pub fn run() {
         eprintln!("[PANIC] {} at {}", msg, location);
         logging::log_line("fatal", &format!("PANIC {} at {}", msg, location));
 
-        posthog::capture_panic_blocking(&format!("{msg} at {location}"));
+        posthog::capture_panic_blocking(&msg, &location);
 
         default_panic(info);
     }));
@@ -213,13 +146,6 @@ pub fn run() {
         .plugin(tauri_plugin_os::init());
     println!("[startup] plugins_core: {:?}", t.elapsed());
 
-    // The phone apps scan the computer's pairing QR code (Settings > Phones),
-    // and open the hub's links in the app (src/features/app-links).
-    #[cfg(mobile)]
-    let builder = builder
-        .plugin(tauri_plugin_barcode_scanner::init())
-        .plugin(tauri_plugin_deep_link::init());
-
     // Start the embedded audio player (rodio) with internal HTTP API
     #[cfg(desktop)]
     {
@@ -238,24 +164,15 @@ pub fn run() {
         b
     };
 
-    // In-app updates (an Intel build under Rosetta asks for Apple Silicon's).
+    // In-app updates: endpoint, public key and Windows install mode come
+    // from `plugins.updater` in tauri.conf.json.
     #[cfg(desktop)]
     let builder = {
         let t = Instant::now();
-        let b = builder.plugin(updater_plugin::updater_plugin());
+        let b = builder.plugin(tauri_plugin_updater::Builder::new().build());
         println!("[startup] plugin_updater: {:?}", t.elapsed());
         b
     };
-
-    // "Open Church Hub when the computer starts", switched from Settings.
-    #[cfg(desktop)]
-    let builder = builder.plugin(autostart_plugin());
-
-    // New messages as the system's notifications, on Windows and Linux; only
-    // the main window may send them (capabilities/notifications-plugin.json).
-    // macOS sends its own (src/notifications/).
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
-    let builder = builder.plugin(tauri_plugin_notification::init());
 
     // Window state plugin is desktop-only
     #[cfg(desktop)]
@@ -263,11 +180,25 @@ pub fn run() {
         let t = Instant::now();
         let b = builder.plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(window_state_flags())
-                .with_filter(window_state_restores)
-                // Restored by main_window::open_main_window, which sizes the
-                // window before it first shows.
-                .skip_initial_state(main_window::MAIN_WINDOW_LABEL)
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED
+                        | tauri_plugin_window_state::StateFlags::FULLSCREEN
+                        | tauri_plugin_window_state::StateFlags::DECORATIONS
+                        | tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                // Projection windows place themselves: each screen records the
+                // monitor it belongs on and whether it runs fullscreen, and the
+                // window is built at that geometry before it is ever shown.
+                // Letting the plugin restore them as well put them back wherever
+                // they happened to be last, which on a multi-monitor desk lands
+                // the projection on the wrong display and shows the window
+                // moving there. Monitor badges are up for three seconds and
+                // have nothing worth remembering.
+                .with_filter(|label| {
+                    !label.starts_with("display-") && !label.starts_with("monitor-badge-")
+                })
                 .build(),
         );
         println!("[startup] plugin_window_state: {:?}", t.elapsed());
@@ -293,9 +224,8 @@ pub fn run() {
                         println!("[single-instance] Failed to emit file-opened: {e}");
                     }
 
-                    // Focus the main window (a plain window lookup: with an
-                    // in-app page open it holds two webviews)
-                    if let Some(window) = app.get_window("main") {
+                    // Focus the main window
+                    if let Some(window) = app.get_webview_window("main") {
                         // Unminimize if minimized
                         let _ = window.unminimize();
                         // Bring to front and focus
@@ -370,16 +300,6 @@ pub fn run() {
         println!("[startup] tauri_builder: {:?}", builder_start.elapsed());
         let setup_start = Instant::now();
 
-        let t = Instant::now();
-        if let Err(err) = main_window::open_main_window(app.handle(), window_state_flags()) {
-            println!("[window] Failed to open the main window: {err}");
-            report::error("main-window-open", &err.to_string());
-        }
-        println!("[startup] main_window_open: {:?}", t.elapsed());
-
-        #[cfg(all(target_os = "macos", not(debug_assertions)))]
-        refresh_autostart_path(app.handle());
-
         // In dev the server runs on the port from `build.devUrl` (3001, so it
         // never takes the installed app's 3000; worktree configs override it,
         // e.g. 3002) — hardcoding a port here would make `get_server_config`
@@ -402,11 +322,8 @@ pub fn run() {
             server: Arc::new(Mutex::new(None)),
             server_port,
             shutting_down: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-            server_exited: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         };
         app.manage(app_state);
-        #[cfg(desktop)]
-        file_dialogs::allow_from_app_server(app, server_port)?;
 
         // Did the previous run's update land? Answered from the marker it
         // left, before anything else can ask.
@@ -417,8 +334,6 @@ pub fn run() {
             zoom_levels: Mutex::new(std::collections::HashMap::new()),
         };
         app.manage(zoom_state);
-        #[cfg(desktop)]
-        app.manage(screen_capture::ScreenCapture::<tauri::Wry>::default());
         println!("[startup] setup_app_state: {:?}", t.elapsed());
 
         // Handle file association - check CLI args for PPTX file
@@ -450,6 +365,7 @@ pub fn run() {
                 report::error(
                     "port-cleanup",
                     &format!("port {} auto-cleanup failed: {}", server_port, e),
+                    serde_json::json!({ "port": server_port }),
                 );
                 use tauri_plugin_dialog::DialogExt;
                 app.dialog()
@@ -471,6 +387,7 @@ pub fn run() {
                 report::error(
                     "sidecar-spawn",
                     &format!("sidecar spawn failed: {}", err),
+                    serde_json::json!({ "port": server_port }),
                 );
             }
             println!("[startup] sidecar_spawn: {:?}", t.elapsed());
@@ -488,6 +405,7 @@ pub fn run() {
                         report::error(
                             "server-ready-timeout",
                             &format!("server not ready: {}", err),
+                            serde_json::json!({ "port": server_port }),
                         );
                     }
                 }
@@ -497,6 +415,40 @@ pub fn run() {
 
         #[cfg(debug_assertions)]
         println!("[dev] Skipping sidecar - using dev server from beforeDevCommand");
+
+        // Ensure the main window is visible on a connected monitor
+        // (window-state plugin may restore a position from a disconnected monitor)
+        let t = Instant::now();
+        if let Some(main_window) = app.webview_windows().get("main") {
+            if let (Ok(pos), Ok(size)) = (main_window.outer_position(), main_window.outer_size()) {
+                let wx = pos.x;
+                let wy = pos.y;
+                let ww = size.width as i32;
+                let wh = size.height as i32;
+
+                let visible_on_any = main_window.available_monitors().map(|monitors| {
+                    monitors.iter().any(|monitor| {
+                        let mp = monitor.position();
+                        let ms = monitor.size();
+                        let mx = mp.x;
+                        let my = mp.y;
+                        let mw = ms.width as i32;
+                        let mh = ms.height as i32;
+
+                        // Window overlaps monitor by at least 100px in each axis
+                        let overlap_x = (wx + ww).min(mx + mw) - wx.max(mx);
+                        let overlap_y = (wy + wh).min(my + mh) - wy.max(my);
+                        overlap_x >= 100 && overlap_y >= 50
+                    })
+                }).unwrap_or(false);
+
+                if !visible_on_any {
+                    println!("[window] Main window at ({wx}, {wy}) is off-screen, centering");
+                    let _ = main_window.center();
+                }
+            }
+        }
+        println!("[startup] window_bounds_check: {:?}", t.elapsed());
 
         // Inject keyboard shortcut handler into main webview
         let t = Instant::now();
@@ -617,19 +569,7 @@ pub fn run() {
         restart_server,
         updater::prepare_update_install,
         updater::abort_update_install,
-        updater::take_update_outcome,
-        screen_capture::commands::screen_capture_sources,
-        screen_capture::commands::screen_capture_start,
-        screen_capture::commands::screen_capture_stop,
-        screen_capture::commands::screen_share_surface_show,
-        screen_capture::commands::screen_share_surface_hide,
-        file_dialogs::save_file::save_file_with_dialog,
-        file_dialogs::save_folder::save_files_to_folder_with_dialog,
-        file_dialogs::pick_path::pick_path_with_dialog,
-        notifications::permission::notification_permission,
-        notifications::permission::request_notification_permission,
-        #[cfg(target_os = "macos")]
-        notifications::show::show_notification
+        updater::take_update_outcome
     ]);
 
     // Mobile: only basic commands (no webview management)
@@ -643,8 +583,8 @@ pub fn run() {
     println!("[startup] builder_chain_setup: {:?}", builder_start.elapsed());
     let build_start = Instant::now();
 
-    #[cfg(desktop)]
-    main_window::start_main_window_hidden(&mut context);
+    let mut context = tauri::generate_context!();
+    review::apply(&mut context);
     let app = builder
         .build(context)
         .expect("error while running tauri application");
@@ -683,18 +623,4 @@ pub fn run() {
             _ => {}
         }
     });
-}
-
-#[cfg(all(test, desktop))]
-mod tests {
-    use super::window_state_restores;
-
-    #[test]
-    fn window_state_restores_only_windows_nothing_else_places() {
-        assert!(window_state_restores("main"));
-        assert!(window_state_restores("song-42"));
-        assert!(!window_state_restores("display-1"));
-        assert!(!window_state_restores("page-custom_1767730144882_yd2xnu2"));
-        assert!(!window_state_restores("monitor-badge-0"));
-    }
 }

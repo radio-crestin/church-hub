@@ -23,8 +23,6 @@ import { visibleCategoryCondition } from './visibleCategoryCondition'
 import { getDatabase, getRawDatabase } from '../../db'
 import { songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { emitMixingEvent } from '../mixing/mixingEvents'
-import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 import { generateExpandedPresentationOrder } from '../presentation/expand-song-slides'
 
 const logger = createLogger('songs')
@@ -84,7 +82,6 @@ function insertSlidesBulkAll(
 function toSong(record: typeof songs.$inferSelect): Song {
   return {
     id: record.id,
-    uuid: record.uuid,
     title: record.title,
     categoryId: record.categoryId,
     songGroupId: record.songGroupId,
@@ -249,7 +246,6 @@ export function getSongsPaginated(
       )
       .all(...params, limit, offset) as Array<{
       id: number
-      uuid: string
       title: string
       category_id: number | null
       song_group_id: number | null
@@ -279,7 +275,6 @@ export function getSongsPaginated(
 
     const songsList: Song[] = records.map((record) => ({
       id: record.id,
-      uuid: record.uuid,
       title: record.title,
       categoryId: record.category_id,
       songGroupId: record.song_group_id,
@@ -639,8 +634,6 @@ export function deleteSong(id: number): OperationResult {
     // `ON DELETE SET NULL`, so after the delete we can't ask "which group
     // did this song belong to?" any more.
     const affectedGroupIds = getGroupIdsForSongs([id])
-    // A band's song linked to it keeps its title, key and tempo, sound-only.
-    detachLibrarySongs(eq(songs.id, id))
 
     // Slides are deleted automatically via CASCADE
     db.delete(songs).where(eq(songs.id, id)).run()
@@ -649,8 +642,6 @@ export function deleteSong(id: number): OperationResult {
     // operator's "Other versions" panel would surface a "group of me alone"
     // (count 1, no other songs to compare against).
     cleanupGroupsAfterSongDelete(affectedGroupIds)
-    // A song override in Mixing stays, orphaned: an open Mixing page re-reads.
-    emitMixingEvent({ type: 'mixes' })
 
     logger.info(`Song deleted: ${id}`)
     return { success: true }
@@ -677,20 +668,14 @@ export function deleteSongsByIds(
 
     // Snapshot membership BEFORE the delete; see `deleteSong` for why.
     const affectedGroupIds = getGroupIdsForSongs(ids)
-    detachLibrarySongs(inArray(songs.id, ids))
 
     // Slides are deleted automatically via CASCADE
-    const deletedCount = db
-      .delete(songs)
-      .where(inArray(songs.id, ids))
-      .returning({ id: songs.id })
-      .all().length
+    const result = db.delete(songs).where(inArray(songs.id, ids)).run()
 
     cleanupGroupsAfterSongDelete(affectedGroupIds)
-    if (deletedCount > 0) emitMixingEvent({ type: 'mixes' })
 
-    logger.info(`Songs deleted: ${deletedCount}`)
-    return { success: true, deletedCount }
+    logger.info(`Songs deleted: ${result.changes}`)
+    return { success: true, deletedCount: result.changes }
   } catch (error) {
     logger.error(`Failed to delete songs: ${error}`)
     return { success: false, error: String(error), deletedCount: 0 }
@@ -719,9 +704,9 @@ export function compareSongContent(
     (a, b) => a.sortOrder - b.sortOrder,
   )
 
-  for (const [i, existingSlide] of sortedExisting.entries()) {
-    const existingContent = existingSlide.content.trim()
-    const importedContent = sortedImported[i]?.content.trim()
+  for (let i = 0; i < sortedExisting.length; i++) {
+    const existingContent = sortedExisting[i].content.trim()
+    const importedContent = sortedImported[i].content.trim()
     if (existingContent !== importedContent) {
       return false
     }
@@ -757,10 +742,7 @@ export function batchImportSongs(
 
   try {
     // Use transaction for atomic batch insert
-    // IMMEDIATE: the song updates' worker writes too; a deferred
-    // transaction that read first fails at once ("database is locked")
-    // when another connection wrote meanwhile, instead of waiting its turn.
-    rawDb.exec('BEGIN IMMEDIATE')
+    rawDb.exec('BEGIN TRANSACTION')
 
     // Title uniqueness is no longer enforced at the DB level. Preload existing
     // titles (lower-cased) so we can decide insert / update / skip per row.
@@ -795,9 +777,9 @@ export function batchImportSongs(
         title, alternate_titles, category_id, source_filename,
         author, copyright, ccli, tempo, time_signature,
         theme, alt_theme, hymn_number, key_line, presentation_order,
-        source_id, source_song_id, created_at, updated_at
+        created_at, updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       RETURNING id
     `)
 
@@ -829,7 +811,9 @@ export function batchImportSongs(
 
     // Phase 1: Insert/Update all songs and collect IDs
     const phase1Start = performance.now()
-    for (const [i, input] of songsInput.entries()) {
+    for (let i = 0; i < songsInput.length; i++) {
+      const input = songsInput[i]
+
       try {
         const categoryId = input.categoryId ?? defaultCategoryId ?? null
         // Preserve title verbatim — do not strip numbers or punctuation.
@@ -898,8 +882,6 @@ export function batchImportSongs(
           input.hymnNumber ?? null,
           input.keyLine ?? null,
           input.presentationOrder ?? null,
-          input.sourceId ?? null,
-          input.sourceSongId ?? null,
           now,
           now,
         ) as { id: number } | null

@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { randomUUID } from '~/utils/randomUUID'
-import { useCanSeeScreen } from './useCanSeeScreen'
 import {
   addSlideHighlight,
   clearSlideHighlights,
@@ -9,28 +7,22 @@ import {
   removeSlideHighlight,
   setSlideHighlights,
 } from '../service/highlights'
-import { useSocketConnected } from '../socket/socketStore'
 import type { AddHighlightInput, TextStyleRange } from '../types'
 
 export const slideHighlightsQueryKey = ['presentation', 'highlights']
 
-/** How often the highlights are read while the socket is down. */
-const POLL_MS = 10_000
-
 /**
- * The current slide's highlights. The socket pushes each change
- * (slide_highlights_updated), and they are read again once after it was
- * down (refreshAfterSocketGap), so they are polled only while it is down.
+ * Hook to fetch current slide highlights
  */
 export function useSlideHighlights() {
-  const canSeeScreen = useCanSeeScreen()
-  const socketConnected = useSocketConnected()
   return useQuery({
     queryKey: slideHighlightsQueryKey,
     queryFn: getSlideHighlights,
-    refetchInterval: socketConnected ? false : POLL_MS,
-    staleTime: socketConnected ? Infinity : 5000,
-    enabled: canSeeScreen,
+    // WebSocket handles real-time updates, use longer polling as fallback
+    refetchInterval: 10000,
+    refetchOnWindowFocus: true,
+    // Consider data fresh for 5 seconds to reduce unnecessary refetches
+    staleTime: 5000,
   })
 }
 
@@ -44,7 +36,7 @@ export function useAddSlideHighlight() {
     mutationFn: (input: AddHighlightInput) => {
       // Generate UUID on client side using native crypto API
       const highlight: TextStyleRange = {
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         ...input,
       }
       return addSlideHighlight(highlight)

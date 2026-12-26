@@ -59,7 +59,7 @@ test('the bar between entries inserts a song and verses right there', async ({
     await bars.hover()
     await insert.hover()
     await expect(
-      page.getByText(/(Add an item after|Adaugă un element după)/),
+      page.getByText(/(Insert an item after|Inserează un element după)/),
     ).toBeVisible()
 
     // A song, picked from the add menu the button opens.
@@ -87,7 +87,10 @@ test('the bar between entries inserts a song and verses right there', async ({
     const verses = page.getByTestId('insert-slide-modal')
     await expect(verses).toBeVisible()
     await verses
-      .getByPlaceholder(/^(Nume|Name)/)
+      .getByRole('button', { name: /Adaug[aă] Intrare|Add Entry/ })
+      .click()
+    await verses
+      .getByPlaceholder(/Nume persoan[aă]|Person name/)
       .first()
       .fill('Timeea')
     await verses

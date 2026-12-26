@@ -1,25 +1,27 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Select, type SelectOption } from '~/ui/select'
+import { Combobox, type ComboboxOption } from '~/ui/combobox'
 import { useCategories, useUpsertCategory } from '../hooks'
 
 interface CategoryPickerProps {
   value: number | null
   onChange: (value: number | null) => void
   disabled?: boolean
+  portalContainer?: HTMLElement | null
 }
 
 export function CategoryPicker({
   value,
   onChange,
   disabled,
+  portalContainer,
 }: CategoryPickerProps) {
   const { t } = useTranslation('songs')
   const { data: categories } = useCategories()
   const upsertCategory = useUpsertCategory()
 
-  const options: SelectOption<number>[] = useMemo(
+  const options: ComboboxOption[] = useMemo(
     () =>
       categories?.map((cat) => ({
         value: cat.id,
@@ -28,21 +30,29 @@ export function CategoryPicker({
     [categories],
   )
 
-  const createCategory = async (name: string) => {
+  const handleCreateNew = async (
+    name: string,
+  ): Promise<ComboboxOption | null> => {
     const result = await upsertCategory.mutateAsync({ name })
-    return result.success ? result.category?.id : null
+    if (result.success && result.category) {
+      return {
+        value: result.category.id,
+        label: result.category.name,
+      }
+    }
+    return null
   }
 
   return (
-    <Select
+    <Combobox
       options={options}
       value={value}
-      onChange={onChange}
-      onClear={() => onChange(null)}
-      onCreate={createCategory}
+      onChange={(val) => onChange(val as number | null)}
+      onCreateNew={handleCreateNew}
       placeholder={t('editor.categoryPlaceholder')}
-      createLabel={t('category.create')}
+      createNewLabel={t('category.create')}
       disabled={disabled}
+      portalContainer={portalContainer}
       testId="category-picker"
     />
   )

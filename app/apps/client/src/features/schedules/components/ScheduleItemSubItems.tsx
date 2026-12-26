@@ -1,17 +1,8 @@
-import { DeckSlideRows } from '~/features/slides-deck/components/DeckSlideRows'
-import { useOpenDeckEditor } from '~/features/slides-deck/hooks/useOpenDeckEditor'
-import type { SlideDeck } from '~/features/slides-deck/types'
-import { NestedScheduleItems } from './NestedScheduleItems'
 import { ScheduleAnnouncementSlideRow } from './ScheduleAnnouncementSlideRow'
 import { ScheduleBiblePassageVerseList } from './ScheduleBiblePassageVerseList'
 import { ScheduleSceneSlideRow } from './ScheduleSceneSlideRow'
 import { ScheduleSongSlideList } from './ScheduleSongSlideList'
 import { ScheduleVerseteTineriEntryList } from './ScheduleVerseteTineriEntryList'
-import { isBackgroundVideo } from '../media-items/isBackgroundVideo'
-import { isRandomItem } from '../media-items/isRandomItem'
-import { MusicPlayRow } from '../media-items/MusicPlayRow'
-import { RepickButton } from '../media-items/RepickButton'
-import { VideoStepRow } from '../media-items/VideoStepRow'
 import type { ScheduleItem } from '../types'
 import type { PresentedScheduleInfo } from '../utils/presentedScheduleInfo'
 
@@ -27,9 +18,6 @@ interface ScheduleItemSubItemsProps {
   onEntryClick: (item: ScheduleItem, entryIndex: number) => void
   onAnnouncementClick: (item: ScheduleItem) => void
   onSceneClick?: (item: ScheduleItem) => void
-  onVideoClick?: (item: ScheduleItem) => void
-  /** A Slides item's step (a slide's first, from its row). */
-  onDeckStepClick?: (item: ScheduleItem, stepIndex: number) => void
 }
 
 /**
@@ -37,17 +25,7 @@ interface ScheduleItemSubItemsProps {
  * One place decides which sub-list a kind gets, so the program page and the
  * Programe panel can never drift apart.
  */
-export function ScheduleItemSubItems(props: ScheduleItemSubItemsProps) {
-  if (!isRandomItem(props.item)) return <ItemSteps {...props} />
-  return (
-    <>
-      <RepickButton scheduleId={props.item.scheduleId} />
-      <ItemSteps {...props} />
-    </>
-  )
-}
-
-function ItemSteps({
+export function ScheduleItemSubItems({
   item,
   presentedInfo,
   itemStartFlatIndex,
@@ -57,10 +35,7 @@ function ItemSteps({
   onEntryClick,
   onAnnouncementClick,
   onSceneClick,
-  onVideoClick,
-  onDeckStepClick,
 }: ScheduleItemSubItemsProps) {
-  const openDeckEditor = useOpenDeckEditor()
   if (item.itemType === 'song') {
     return (
       <ScheduleSongSlideList
@@ -85,10 +60,7 @@ function ItemSteps({
     )
   }
 
-  if (
-    (item.itemType === 'slide' && item.slideType === 'versete_tineri') ||
-    item.itemType === 'verses'
-  ) {
+  if (item.itemType === 'slide' && item.slideType === 'versete_tineri') {
     return (
       <ScheduleVerseteTineriEntryList
         item={item}
@@ -120,55 +92,6 @@ function ItemSteps({
         itemStartFlatIndex={itemStartFlatIndex}
         highlightedRef={highlightedRef}
         onAnnouncementClick={onAnnouncementClick}
-      />
-    )
-  }
-
-  if (item.itemType === 'video' && !isBackgroundVideo(item)) {
-    return (
-      <VideoStepRow
-        item={item}
-        presentedInfo={presentedInfo}
-        itemStartFlatIndex={itemStartFlatIndex}
-        highlightedRef={highlightedRef}
-        onVideoClick={onVideoClick}
-      />
-    )
-  }
-
-  if (item.itemType === 'slides') {
-    return (
-      <DeckSlideRows
-        deck={item.itemConfig as SlideDeck}
-        itemStartFlatIndex={itemStartFlatIndex}
-        presentedFlatIndex={
-          presentedInfo?.type === 'deck_slide'
-            ? presentedInfo.scheduleItemIndex
-            : null
-        }
-        highlightedRef={highlightedRef}
-        onStepClick={(stepIndex) => onDeckStepClick?.(item, stepIndex)}
-        onEdit={(slide) => openDeckEditor(item.scheduleId, item.id, slide)}
-      />
-    )
-  }
-
-  if (item.itemType === 'music') return <MusicPlayRow item={item} />
-
-  if (item.itemType === 'schedule') {
-    return (
-      <NestedScheduleItems
-        item={item}
-        presentedInfo={presentedInfo}
-        itemStartFlatIndex={itemStartFlatIndex}
-        highlightedRef={highlightedRef}
-        onSlideClick={onSlideClick}
-        onVerseClick={onVerseClick}
-        onEntryClick={onEntryClick}
-        onAnnouncementClick={onAnnouncementClick}
-        onSceneClick={onSceneClick}
-        onVideoClick={onVideoClick}
-        onDeckStepClick={onDeckStepClick}
       />
     )
   }

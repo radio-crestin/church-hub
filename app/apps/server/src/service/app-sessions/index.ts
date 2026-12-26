@@ -3,13 +3,10 @@ import { eq } from 'drizzle-orm'
 import { getDatabase } from '../../db'
 import { appSessions } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { openSecret, sealSecret, secretPlaces } from '../secret-store'
 import { hashToken } from '../users/users'
 
 const SYSTEM_TOKEN_NAME = 'System API Token'
 const logger = createLogger('app-sessions')
-const sealToken = (token: string) =>
-  sealSecret(token, secretPlaces.systemToken(SYSTEM_TOKEN_NAME))
 
 export function generateSystemToken(): string {
   const bytes = new Uint8Array(24)
@@ -43,7 +40,7 @@ export async function getOrCreateSystemToken(): Promise<{
 
   db.insert(appSessions)
     .values({
-      sessionToken: sealToken(token),
+      sessionToken: token,
       sessionTokenHash: tokenHash,
       name: SYSTEM_TOKEN_NAME,
     })
@@ -66,15 +63,12 @@ export function getSystemToken(): {
     .where(eq(appSessions.name, SYSTEM_TOKEN_NAME))
     .get()
 
-  const token =
-    session &&
-    openSecret(session.sessionToken, secretPlaces.systemToken(session.name))
-  if (!session || !token) {
+  if (!session) {
     return null
   }
 
   return {
-    token,
+    token: session.sessionToken,
     lastUsedAt: session.lastUsedAt,
     createdAt: session.createdAt,
   }
@@ -95,7 +89,7 @@ export async function regenerateSystemToken(): Promise<string> {
   if (existing) {
     db.update(appSessions)
       .set({
-        sessionToken: sealToken(token),
+        sessionToken: token,
         sessionTokenHash: tokenHash,
         lastUsedAt: null,
       })
@@ -105,7 +99,7 @@ export async function regenerateSystemToken(): Promise<string> {
   } else {
     db.insert(appSessions)
       .values({
-        sessionToken: sealToken(token),
+        sessionToken: token,
         sessionTokenHash: tokenHash,
         name: SYSTEM_TOKEN_NAME,
       })

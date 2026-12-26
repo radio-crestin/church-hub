@@ -194,7 +194,7 @@ jobs:
               '',
               '<details><summary>Opening the unsigned installers</summary>',
               '',
-              '- **macOS**: open the .dmg and drag Church Hub into Applications (a church-hub app already there can go to the Trash: the data stays). If macOS says it is damaged or can\'t be opened, run `xattr -c "/Applications/Church Hub.app"` in Terminal once.',
+              '- **macOS**: open the .dmg and drag church-hub into Applications. If macOS says it is damaged or can\'t be opened, run `xattr -c /Applications/church-hub.app` in Terminal once.',
               '- **Windows**: if SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway**.',
               '- **Linux**: `chmod +x church-hub-linux-x64-*.AppImage`, then run it.',
               '',

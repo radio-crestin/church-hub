@@ -1,4 +1,3 @@
-import i18n from 'i18next'
 /**
  * Parse text input into structured schedule items
  */
@@ -64,7 +63,7 @@ export function parseScheduleText(text: string): ParseScheduleTextResult {
     if (!match) {
       errors.push({
         line: lineNumber,
-        message: i18n.t('schedules:textErrors.format'),
+        message: 'Invalid format. Use [S], [C], [SC], [A], [V], or [VT] suffix',
       })
       continue
     }
@@ -75,7 +74,7 @@ export function parseScheduleText(text: string): ParseScheduleTextResult {
     if (!type) {
       errors.push({
         line: lineNumber,
-        message: i18n.t('schedules:textErrors.unknown'),
+        message: 'Unknown suffix',
       })
       continue
     }
@@ -84,7 +83,7 @@ export function parseScheduleText(text: string): ParseScheduleTextResult {
     if (!trimmedContent) {
       errors.push({
         line: lineNumber,
-        message: i18n.t('schedules:textErrors.empty'),
+        message: 'Content cannot be empty',
       })
       continue
     }
@@ -96,10 +95,7 @@ export function parseScheduleText(text: string): ParseScheduleTextResult {
 
     const song = parseSongContent(trimmedContent)
     if (!song.title) {
-      errors.push({
-        line: lineNumber,
-        message: i18n.t('schedules:textErrors.empty'),
-      })
+      errors.push({ line: lineNumber, message: 'Content cannot be empty' })
       continue
     }
     items.push({

@@ -1,5 +1,4 @@
 import type { Box, TextSlot } from './designPrimitives'
-import { factoryTransitions } from './factoryTransitions'
 import type { ScreenType } from '../types'
 
 /**
@@ -17,8 +16,6 @@ export interface ScreenLayout {
   lastSlideLyrics: TextSlot
   songKey: TextSlot
   amen: TextSlot
-  /** The song's title in a corner, so the room remembers it (off by default). */
-  songTitle: TextSlot
   reference: TextSlot
   scripture: TextSlot
   announcement: TextSlot
@@ -26,39 +23,29 @@ export interface ScreenLayout {
   youthReference: TextSlot
   youthScripture: TextSlot
   clock: TextSlot
-  /** Clock shown with content: songs, verses, announcements. */
+  /** Clock shown with content (stage: the time is for the people on stage). */
   clockWithContent: boolean
   /** Clock shown when nothing is presented. */
   clockWhenIdle: boolean
-  /** How the text shows, hides and changes slides (factoryTransitions). */
-  transitions: ReturnType<typeof factoryTransitions>
 }
 
 function box(top: number, right: number, bottom: number, left: number): Box {
   return { top, right, bottom, left }
 }
 
-/**
- * Main projection, 16:9: lyrics and scripture both left-aligned on the same
- * margin, easy on the eyes, scripture under a gold reference.
- */
+/** Main projection, 16:9: centred lyrics, scripture under a gold reference. */
 const primary: ScreenLayout = {
-  transitions: factoryTransitions('primary'),
   transparent: false,
   shadow: true,
-  lyrics: { box: box(11, 6, 13, 6), maxFontSize: 110, alignment: 'left' },
+  lyrics: { box: box(11, 6, 13, 6), maxFontSize: 110, alignment: 'center' },
   lastSlideLyrics: {
     box: box(11, 6, 13, 6),
     maxFontSize: 110,
-    alignment: 'left',
+    alignment: 'center',
   },
   songKey: { box: box(3, 50, 90, 6), maxFontSize: 52, alignment: 'left' },
-  // Bottom-left, below the lyrics and clear of the Amin on the right.
-  songTitle: { box: box(91.5, 56, 2.5, 3), maxFontSize: 38, alignment: 'left' },
-  // Bottom-right, on the lyrics' right margin (the clock sits top-right).
-  amen: { box: box(88, 6, 3, 6), maxFontSize: 52, alignment: 'right' },
-  // Stops left of the clock, which sits top-right with the verse too.
-  reference: { box: box(6, 26, 85, 6), maxFontSize: 64, alignment: 'left' },
+  amen: { box: box(88, 6, 3, 6), maxFontSize: 52, alignment: 'center' },
+  reference: { box: box(6, 6, 85, 6), maxFontSize: 64, alignment: 'left' },
   scripture: {
     box: box(17, 6, 8, 6),
     maxFontSize: 110,
@@ -83,17 +70,9 @@ const primary: ScreenLayout = {
     verticalAlignment: 'top',
   },
   clock: { box: box(3, 3, 89, 75), maxFontSize: 56, alignment: 'right' },
-  clockWithContent: true,
+  clockWithContent: false,
   // The projector has always shown the time between items (T-138).
   clockWhenIdle: true,
-}
-
-/** The stage "Amin": bottom-right of the lyrics, above the next-slide strip. */
-export const STAGE_AMEN: TextSlot = {
-  box: box(68, 4, 23, 50),
-  maxFontSize: 52,
-  alignment: 'right',
-  verticalAlignment: 'bottom',
 }
 
 /**
@@ -102,7 +81,6 @@ export const STAGE_AMEN: TextSlot = {
  * "next slide" strip when it is switched on.
  */
 const stage: ScreenLayout = {
-  transitions: factoryTransitions('stage'),
   transparent: false,
   shadow: false,
   lyrics: {
@@ -111,22 +89,14 @@ const stage: ScreenLayout = {
     alignment: 'left',
     verticalAlignment: 'top',
   },
-  // Kept clear of the "Amin" under it.
   lastSlideLyrics: {
-    box: box(13, 4, 33, 4),
+    box: box(13, 4, 24, 4),
     maxFontSize: 120,
     alignment: 'left',
     verticalAlignment: 'top',
   },
   songKey: { box: box(3, 40, 89, 4), maxFontSize: 52, alignment: 'left' },
-  // Top, between the gama and the clock: the next-slide strip owns the bottom.
-  songTitle: {
-    box: box(3, 32, 89, 30),
-    maxFontSize: 40,
-    alignment: 'center',
-  },
-  // Bottom-right, as on every screen, just above the next-slide strip.
-  amen: STAGE_AMEN,
+  amen: { box: box(3, 40, 89, 4), maxFontSize: 52, alignment: 'left' },
   reference: { box: box(3, 30, 89, 4), maxFontSize: 56, alignment: 'left' },
   scripture: {
     box: box(13, 4, 24, 4),
@@ -162,16 +132,14 @@ const stage: ScreenLayout = {
  * key is for the musicians in the room.
  */
 const livestream: ScreenLayout = {
-  transitions: factoryTransitions('livestream'),
   transparent: true,
   shadow: true,
-  lyrics: { box: box(8, 5, 8, 5), maxFontSize: 64, alignment: 'left' },
+  lyrics: { box: box(8, 5, 8, 5), maxFontSize: 64, alignment: 'center' },
   lastSlideLyrics: {
     box: box(8, 5, 8, 5),
     maxFontSize: 64,
-    alignment: 'left',
+    alignment: 'center',
   },
-  songTitle: { box: box(87, 55, 5, 5), maxFontSize: 28, alignment: 'left' },
   songKey: {
     box: box(4, 50, 84, 5),
     maxFontSize: 28,
@@ -181,7 +149,7 @@ const livestream: ScreenLayout = {
   amen: {
     box: box(84, 5, 4, 5),
     maxFontSize: 30,
-    alignment: 'right',
+    alignment: 'center',
     hidden: true,
   },
   reference: { box: box(7, 5, 78, 5), maxFontSize: 34, alignment: 'left' },
@@ -209,25 +177,18 @@ const livestream: ScreenLayout = {
   clockWhenIdle: false,
 }
 
-/**
- * Kiosk / lobby portrait display (1080×1920): large text, the clock in the
- * top-right corner, clear of the gama on the left and of the texts below it.
- */
+/** Kiosk / lobby portrait display (1080×1920): large text, clock when idle. */
 const kiosk: ScreenLayout = {
-  transitions: factoryTransitions('kiosk'),
   transparent: false,
   shadow: true,
-  lyrics: { box: box(10, 7, 10, 7), maxFontSize: 96, alignment: 'left' },
+  lyrics: { box: box(10, 7, 10, 7), maxFontSize: 96, alignment: 'center' },
   lastSlideLyrics: {
     box: box(10, 7, 10, 7),
     maxFontSize: 96,
-    alignment: 'left',
+    alignment: 'center',
   },
   songKey: { box: box(4, 40, 91, 7), maxFontSize: 60, alignment: 'left' },
-  // Bottom edge, under the Amin.
-  songTitle: { box: box(96, 7, 1, 7), maxFontSize: 36, alignment: 'center' },
-  // Bottom-right, on the lyrics' right margin.
-  amen: { box: box(91, 7, 4, 7), maxFontSize: 60, alignment: 'right' },
+  amen: { box: box(91, 7, 4, 7), maxFontSize: 60, alignment: 'center' },
   reference: { box: box(8, 7, 86, 7), maxFontSize: 64, alignment: 'left' },
   scripture: {
     box: box(16, 7, 8, 7),
@@ -252,8 +213,8 @@ const kiosk: ScreenLayout = {
     alignment: 'left',
     verticalAlignment: 'top',
   },
-  clock: { box: box(1.5, 7, 94.5, 62), maxFontSize: 56, alignment: 'right' },
-  clockWithContent: true,
+  clock: { box: box(42, 8, 46, 8), maxFontSize: 220, alignment: 'center' },
+  clockWithContent: false,
   clockWhenIdle: true,
 }
 

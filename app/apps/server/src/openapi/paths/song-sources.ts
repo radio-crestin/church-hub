@@ -52,16 +52,7 @@ const songUpdates = {
           imported: { type: 'integer' },
           updated: { type: 'integer' },
           checkedAt: { type: 'integer' },
-          error: {
-            type: 'string',
-            description:
-              'Why the source could not be checked, when it could not',
-          },
-          httpStatus: {
-            type: 'string',
-            description:
-              'The HTTP status its download got, when that was why, e.g. "403 Forbidden"',
-          },
+          error: { type: 'string' },
         },
       },
     },
@@ -74,211 +65,7 @@ const idParameter = (type: 'string' | 'integer') => ({
   schema: { type },
 })
 
-const share = {
-  type: 'object',
-  properties: {
-    id: { type: 'integer' },
-    sourceId: {
-      type: 'string',
-      description: '<churchId>-<random>: the library folder',
-    },
-    name: { type: 'string' },
-    publisher: { type: 'string' },
-    categoryIds: {
-      type: 'array',
-      nullable: true,
-      items: { type: 'integer' },
-      description: 'null: the whole library',
-    },
-    songIds: {
-      type: 'array',
-      items: { type: 'integer' },
-      description: 'Songs picked one by one, besides the categories',
-    },
-    songs: {
-      type: 'array',
-      description: 'The picked songs still in the library, with their titles',
-      items: {
-        type: 'object',
-        properties: { id: { type: 'integer' }, title: { type: 'string' } },
-      },
-    },
-    listed: { type: 'boolean' },
-    manifestUrl: {
-      type: 'string',
-      nullable: true,
-      description: 'The link others add as a song source',
-    },
-    pageUrl: {
-      type: 'string',
-      nullable: true,
-      description:
-        'In GET /api/song-sources/shares: its page on the web app, under the church’s (`<web app>/<slug>/s/<sourceId>`); null until the church is named',
-    },
-    publishedChecksum: { type: 'string', nullable: true },
-    publishedShards: { type: 'array', items: { type: 'string' } },
-    songCount: { type: 'integer' },
-    lastSyncedAt: { type: 'integer', nullable: true },
-    lastError: { type: 'string', nullable: true },
-    syncing: {
-      type: 'boolean',
-      description:
-        'Being published right now, in the background (one publish at a time per share); lastSyncedAt or lastError tell how it ended',
-    },
-  },
-}
-
-/** POST /shares and PUT /shares/{id}: what the share holds. */
-const shareBody = {
-  required: true,
-  content: {
-    'application/json': {
-      schema: {
-        type: 'object',
-        required: ['name', 'categoryIds', 'listed'],
-        properties: {
-          name: { type: 'string' },
-          publisher: { type: 'string' },
-          categoryIds: {
-            type: 'array',
-            nullable: true,
-            items: { type: 'integer' },
-            description: 'null: the whole library',
-          },
-          songIds: { type: 'array', items: { type: 'integer' } },
-          listed: { type: 'boolean' },
-        },
-      },
-    },
-  },
-}
-
 export const songSourcesPaths = {
-  '/api/song-sources/shares': {
-    get: {
-      tags,
-      summary: '"Share my songs": the shares',
-      description:
-        'The church’s shares, each a group of songs with its own link (empty while it shares nothing), and whether cloud sync is on, which sharing needs. Requires `settings.view`.',
-      security,
-      responses: {
-        '200': {
-          description: 'The shares',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  data: { type: 'array', items: share },
-                  cloudSync: { type: 'boolean' },
-                },
-              },
-            },
-          },
-        },
-        ...errors,
-      },
-    },
-    post: {
-      tags,
-      summary: 'Share a group of songs',
-      description:
-        'Publishes the whole library (categoryIds null) or chosen categories and songs as a shared library through the sync service, in a new folder with its own link: hash-named gzipped shards of about 500 songs plus a manifest under libraries/<sourceId>/, unlisted by default or listed in the public catalog. Kept in sync every 5 minutes. Answers once the share is saved; it is published in the background (`syncing` until it ends, then its link or `lastError`). Requires `settings.edit`.',
-      security,
-      requestBody: shareBody,
-      responses: {
-        '201': {
-          description: 'The new share, being published (`syncing`)',
-          content: dataOf(share),
-        },
-        '400': { description: 'No category or song chosen' },
-        '409': { description: 'Cloud sync is off (cloud_sync_off)' },
-        ...errors,
-      },
-    },
-  },
-  '/api/song-sources/shares/{id}': {
-    put: {
-      tags,
-      summary: 'Change what a share shares',
-      description:
-        'Saves its name, contents and listing, then publishes it again at the same link, in the background (`syncing` until it ends). Requires `settings.edit`.',
-      security,
-      parameters: [idParameter('integer')],
-      requestBody: shareBody,
-      responses: {
-        '200': {
-          description: 'The share, being published (`syncing`)',
-          content: dataOf(share),
-        },
-        '400': { description: 'No category or song chosen' },
-        '404': { description: 'Share not found' },
-        '409': { description: 'Cloud sync is off (cloud_sync_off)' },
-        ...errors,
-      },
-    },
-    delete: {
-      tags,
-      summary: 'Stop a share',
-      description:
-        'Waits for a publish still running, then the service deletes its library from the catalog and the bucket, so its link stops working. Requires `settings.edit`.',
-      security,
-      parameters: [idParameter('integer')],
-      responses: {
-        '200': { description: 'Stopped' },
-        '502': { description: 'The sync service failed' },
-        ...errors,
-      },
-    },
-  },
-  '/api/song-sources/shares/{id}/sync': {
-    post: {
-      tags,
-      summary: 'Publish a share again now',
-      description:
-        'Starts publishing it in the background and answers at once: only the shards the bucket lacks, then the manifest. One publish at a time per share: a request while one runs starts nothing and answers with the running one. Read the outcome from the share (`syncing`, then `lastSyncedAt` or `lastError`). Requires `settings.edit`.',
-      security,
-      parameters: [idParameter('integer')],
-      responses: {
-        '202': {
-          description: 'Publishing (`syncing` true)',
-          content: dataOf(share),
-        },
-        '404': { description: 'Share not found' },
-        ...errors,
-      },
-    },
-  },
-  '/api/song-sources/catalog': {
-    get: {
-      tags,
-      summary: 'The shared libraries in the public catalog',
-      description:
-        'The libraries churches listed (libraries/catalog.json), each with the manifest URL to add as a song source. Requires `songs.view`.',
-      security,
-      responses: {
-        '200': {
-          description: 'Listed libraries',
-          content: dataOf({
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                sourceId: { type: 'string' },
-                name: { type: 'string' },
-                publisher: { type: 'string' },
-                songCount: { type: 'integer' },
-                updatedAt: { type: 'string' },
-                manifestUrl: { type: 'string' },
-              },
-            },
-          }),
-        },
-        '502': { description: 'The catalog could not be read' },
-        ...errors,
-      },
-    },
-  },
   '/api/song-sources': {
     get: {
       tags,
@@ -361,7 +148,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Download a song file source’s archive',
       description:
-        'For `song-bundle-file` sources: the `.chsongs` file, downloaded by the server (links are checked to reach public addresses only). A built-in source’s file (from Church Hub’s `song-sources` GitHub release) is refused with 502 when it is damaged (a ZIP entry’s CRC-32 differs) or its manifest’s checksum differs from the `.sha256` published next to it. Requires `songs.create`.',
+        'For `song-bundle-file` sources: the `.chsongs` file, downloaded by the server (links are checked to reach public addresses only). Requires `songs.create`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -426,77 +213,6 @@ export const songSourcesPaths = {
       },
     },
   },
-  '/api/song-sources/{id}/changed': {
-    get: {
-      tags,
-      summary: 'Get the library songs a source changed, for review',
-      description:
-        'From the last check, while syncing without approval is off: each library song (never one edited by hand) with its current title and slides beside the source’s newer version. Requires `songs.create`.',
-      security,
-      parameters: [idParameter('string')],
-      responses: {
-        '200': {
-          description: 'The changed songs',
-          content: dataOf({
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                songId: { type: 'integer' },
-                library: {
-                  type: 'object',
-                  properties: {
-                    title: { type: 'string' },
-                    slides: { type: 'array', items: { type: 'string' } },
-                  },
-                },
-                song: {
-                  type: 'object',
-                  description:
-                    'The source’s version: id, sourceFilename, parsed',
-                },
-              },
-            },
-          }),
-        },
-        '404': { description: 'No such source' },
-        ...errors,
-      },
-    },
-    post: {
-      tags,
-      summary: 'Update or keep some of the library songs a source changed',
-      description:
-        '`update` gives them the source’s lyrics (a song edited by hand is never replaced); `keep` keeps the library’s, and that version of the source’s is not offered again. Either way they stop waiting for approval. Requires `songs.create`.',
-      security,
-      parameters: [idParameter('string')],
-      requestBody: {
-        required: true,
-        content: {
-          'application/json': {
-            schema: {
-              type: 'object',
-              required: ['songIds', 'action'],
-              properties: {
-                songIds: { type: 'array', items: { type: 'integer' } },
-                action: { type: 'string', enum: ['update', 'keep'] },
-              },
-            },
-          },
-        },
-      },
-      responses: {
-        '200': {
-          description: 'The song updates',
-          content: dataOf(songUpdates),
-        },
-        '400': { description: 'songIds or action missing' },
-        '404': { description: 'No such source' },
-        '409': { description: 'The song sources are being checked' },
-        ...errors,
-      },
-    },
-  },
   '/api/song-sources/{id}/recount': {
     post: {
       tags,
@@ -520,7 +236,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get each source’s last check for new songs',
       description:
-        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
+        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.view`.',
       security,
       responses: {
         '200': {
@@ -674,7 +390,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Save the S3 storage',
       description:
-        'An empty secret keeps the stored one, but only for the same endpoint: with a new endpoint the secret must be sent again (400 otherwise). Requires `settings.edit`.',
+        'An empty secret keeps the stored one. Requires `settings.edit`.',
       security,
       requestBody: {
         required: true,
@@ -689,10 +405,7 @@ export const songSourcesPaths = {
           description: 'The saved storage',
           content: dataOf({ $ref: '#/components/schemas/S3Storage' }),
         },
-        '400': {
-          description:
-            'A field is missing or not a URL, or the endpoint changed with no secret sent',
-        },
+        '400': { description: 'A field is missing or not a URL' },
         ...errors,
       },
     },
@@ -715,7 +428,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Publish a category to the S3 storage',
       description:
-        'Uploads one object per song plus manifest.json, in the background (`syncing` until it ends), and keeps them in sync (every 5 minutes, only what changed). Requires `settings.edit`.',
+        'Uploads one object per song plus manifest.json, and keeps them in sync (every 5 minutes, only what changed). Requires `settings.edit`.',
       security,
       requestBody: {
         required: true,
@@ -730,12 +443,12 @@ export const songSourcesPaths = {
         },
       },
       responses: {
-        '202': {
-          description:
-            'Published categories, the new one uploading (`syncing`)',
+        '200': {
+          description: 'Published categories',
           content: dataOf(arrayOf('SongSourcePublication')),
         },
         '400': { description: 'No storage configured' },
+        '502': { description: 'The upload failed' },
         ...errors,
       },
     },
@@ -744,16 +457,16 @@ export const songSourcesPaths = {
     post: {
       tags,
       summary: 'Upload a published category’s changes now',
-      description:
-        'Starts the upload in the background and answers at once; a request while one runs starts nothing. Read the outcome from the publication (`syncing`, then `lastSyncedAt` or `lastError`). Requires `settings.edit`.',
+      description: 'Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {
-        '202': {
-          description: 'Published categories, this one uploading (`syncing`)',
+        '200': {
+          description: 'Published categories',
           content: dataOf(arrayOf('SongSourcePublication')),
         },
         '404': { description: 'Publication not found' },
+        '502': { description: 'The upload failed' },
         ...errors,
       },
     },
@@ -763,7 +476,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Stop publishing a category',
       description:
-        'Waits for an upload still running, then deletes the files this app uploaded (manifest first, so the link stops working). Requires `settings.edit`.',
+        'Deletes the files this app uploaded (manifest first, so the link stops working). Requires `settings.edit`.',
       security,
       parameters: [idParameter('integer')],
       responses: {

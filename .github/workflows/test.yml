@@ -36,15 +36,11 @@ env:
 
 jobs:
   e2e:
-    # The suite outgrew one job's 90 minutes on hosted runners (2 workers
-    # each), so every OS runs it in four shards, split by each spec file's
-    # measured time (scripts/e2e-shard.ts).
-    name: E2E (${{ matrix.os }}, ${{ matrix.shard }}/4)
+    name: E2E (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -52,8 +48,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The changelog spec lists every version tag and the commits between them.
-          fetch-depth: 0
 
       - name: Install Linux audio + MIDI deps and a virtual display
         if: runner.os == 'Linux'
@@ -122,42 +116,25 @@ jobs:
         working-directory: app
         run: bun run --filter client build
 
-      - name: Pick this shard's spec files
-        working-directory: app/apps/client
-        run: bun scripts/e2e-shard.ts ${{ matrix.shard }}/4 e2e-shard.txt --grep-invert "@obs"
-        env:
-          CI: true
-
       - name: Run E2E tests (Linux, virtual display)
         if: runner.os == 'Linux'
         working-directory: app/apps/client
-        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
+        run: xvfb-run --auto-servernum -- npx playwright test --grep-invert "@obs"
         env:
           CI: true
 
       - name: Run E2E tests
         if: runner.os != 'Linux'
         working-directory: app/apps/client
-        run: npx playwright test --grep-invert "@obs" --test-list e2e-shard.txt
+        run: npx playwright test --grep-invert "@obs"
         env:
           CI: true
-
-      # Each spec file's time, for refreshing the shards' split
-      # (scripts/e2e-durations.ts), from every run that got to the end.
-      - name: Upload spec durations
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: success() || failure()
-        with:
-          name: e2e-durations-${{ matrix.os }}-${{ matrix.shard }}
-          path: app/apps/client/e2e-report.json
-          retention-days: 30
-          if-no-files-found: ignore
 
       - name: Upload Playwright report and traces
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
         with:
-          name: playwright-${{ matrix.os }}-${{ matrix.shard }}
+          name: playwright-${{ matrix.os }}
           path: |
             app/apps/client/playwright-report/
             app/apps/client/test-results/
@@ -219,10 +196,10 @@ jobs:
         run: bun run smoke:sidecar
 
   # The few unit tests kept on purpose: data-safety and security logic no
-  # e2e spec can reach (sync merge needs Google Drive; the backend's limits
-  # and escaping run on its own service, not in the e2e server).
+  # e2e spec can reach (sync merge needs Google Drive; the feature-request
+  # worker's limits and escaping run on Cloudflare, not in the e2e server).
   kept-unit-tests:
-    name: Kept unit tests (sync merge, backend)
+    name: Kept unit tests (sync merge, request worker)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -240,17 +217,11 @@ jobs:
         with:
           bun-version-file: app/package.json
 
-      # The sync merge test imports the server's database code, so it needs
-      # the app's packages.
-      - name: Install dependencies
-        working-directory: app
-        run: bun install --frozen-lockfile
-
       - name: Sync merge
         working-directory: app/apps/server
         run: bun run test
 
-      - name: Backend
+      - name: Request-a-feature worker
         working-directory: churchhub-backend
         run: |
           npm ci --ignore-scripts --no-audit --no-fund

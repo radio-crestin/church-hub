@@ -32,16 +32,13 @@ test('Compare shows a library song lyrics as text', async ({
   // Song titles drop digits, so the unique part is written in letters.
   const alphaId = String(ts).replace(/\d/g, (d) => 'abcdefghij'[Number(d)])
   const lyrics = [
-    // Unique per run: the same lyrics as another run's leftover song would
-    // make them the same song.
-    `izvorul vietii ${alphaId} curge limpede peste inima mea`,
+    'izvorul vietii curge limpede peste inima mea',
     'cant de bucurie negraita in fiecare dimineata',
     'lumina harului coboara peste cei smeriti',
     'si pasii mei se odihnesc in pacea Ta',
     'Tu esti stanca mea si adapostul meu',
     'in Tine ma incred cand vine furtuna',
   ]
-  const libraryOnly = 'si cant cu bucurie pana la sfarsit'
 
   const seeded = await request.post('/api/songs', {
     data: {
@@ -49,9 +46,7 @@ test('Compare shows a library song lyrics as text', async ({
       sourceFilename: `library-text-${ts}.xml`,
       slides: [
         {
-          // One line more than the source's: a version of it, not the same
-          // lyrics (which would make it the same song, T-176).
-          content: `${[...lyrics, libraryOnly].map((line) => `<p>${line}</p>`).join('')}${MARKUP}`,
+          content: `${lyrics.map((line) => `<p>${line}</p>`).join('')}${MARKUP}`,
           sortOrder: 0,
         },
       ],
@@ -83,14 +78,12 @@ test('Compare shows a library song lyrics as text', async ({
   try {
     await page.goto(`/songs/discover?source=${sourceId}`)
     await page.getByText(candidateTitle).click({ timeout: 30_000 })
-    // Other runs' songs can be similar too: compare with this run's.
-    await page
-      .locator('li', { hasText: `Discovery Library Text ${alphaId}` })
-      .getByRole('button', { name: /^(Compare|Compară)$/ })
-      .click()
+    await page.getByRole('button', { name: /^(Compare|Compară)$/ }).click()
 
-    // The library song's lines were read as text: its own line shows as one.
-    await expect(page.getByText(libraryOnly, { exact: true })).toBeVisible()
+    // The library song's lines were read as text: the same as the candidate's.
+    await expect(
+      page.getByText(/The lyrics are identical|Versurile sunt identice/),
+    ).toBeVisible()
 
     await expect(page.locator('[data-e2e-markup]')).toHaveCount(0)
     expect(await page.evaluate(() => (window as any).__e2eMarkupRan)).toBe(

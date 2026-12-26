@@ -2,10 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
-import {
-  openAllActiveScreens,
-  opensDisplayWindows,
-} from '../utils/openDisplayWindow'
+import { isTauri, openAllActiveScreens } from '../utils/openDisplayWindow'
 
 const logger = createLogger('app:screen')
 
@@ -14,19 +11,12 @@ const logger = createLogger('app:screen')
  * Only runs once when screens are first loaded
  */
 export function useAutoOpenScreens(): void {
-  const { data: screens, isSuccess } = useScreens({
-    enabled: opensDisplayWindows(),
-  })
+  const { data: screens, isSuccess } = useScreens()
   const hasOpenedRef = useRef(false)
 
   useEffect(() => {
-    // Only run once, only in the desktop app, and only after screens are loaded
-    if (
-      hasOpenedRef.current ||
-      !isSuccess ||
-      !screens ||
-      !opensDisplayWindows()
-    ) {
+    // Only run once, only in Tauri, and only after screens are loaded
+    if (hasOpenedRef.current || !isSuccess || !screens || !isTauri()) {
       return
     }
 

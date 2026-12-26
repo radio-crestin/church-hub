@@ -2,25 +2,20 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import type { MiddlewareHandler } from 'hono'
 import type { Bindings } from '../types'
-import { refuseFraming } from './refuseFraming'
-import { shareMediaAcrossOrigins } from './shareMediaAcrossOrigins'
 
 /**
- * Creates security middleware array for the Hono app: its pages shown in
- * no frame (X-Frame-Options and CSP frame-ancestors), nothing sniffed.
+ * Creates security middleware array for the Hono app.
  */
 export function createSecurityMiddleware(): MiddlewareHandler<{
   Bindings: Bindings
 }>[] {
   return [
-    shareMediaAcrossOrigins(),
     secureHeaders({
       xFrameOptions: 'DENY',
       xContentTypeOptions: 'nosniff',
       referrerPolicy: 'strict-origin-when-cross-origin',
       strictTransportSecurity: 'max-age=31536000; includeSubDomains',
     }),
-    refuseFraming(),
   ]
 }
 
@@ -40,10 +35,8 @@ export function createCorsMiddleware(): MiddlewareHandler<{
       }
       return null
     },
-    // PUT, DELETE and Authorization: the cloud sync routes, called by phones
-    // from the public page (T-168) with a device token.
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
     credentials: true,
     maxAge: 86400,
   })

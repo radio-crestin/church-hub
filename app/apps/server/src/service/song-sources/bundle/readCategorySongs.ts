@@ -39,35 +39,23 @@ interface SlideRow {
   label: string | null
 }
 
-/** Which songs: a category's (null: the songs with none), or chosen ones. */
-export type CategorySongsFilter =
-  | { categoryId: number | null }
-  | { songIds: number[] }
-
-/** Songs with their slides in order, two queries in all. */
-export function readCategorySongs(filter: CategorySongsFilter): CategorySong[] {
+/** Every song of a category with its slides in order, two queries in all. */
+export function readCategorySongs(categoryId: number): CategorySong[] {
   const db = getRawDatabase()
-  const [condition, value] =
-    'categoryId' in filter
-      ? (['category_id IS ?', filter.categoryId] as const)
-      : ([
-          'id IN (SELECT value FROM json_each(?))',
-          JSON.stringify(filter.songIds),
-        ] as const)
   const songRows = db
-    .query<SongRow, [number | string | null]>(
+    .query<SongRow, [number]>(
       `SELECT id, uuid, title, source_filename, author, copyright, ccli, tempo,
               time_signature, theme, alt_theme, hymn_number, key_line
-         FROM songs WHERE ${condition} ORDER BY title, id`,
+         FROM songs WHERE category_id = ? ORDER BY title, id`,
     )
-    .all(value)
+    .all(categoryId)
   const slideRows = db
-    .query<SlideRow, [number | string | null]>(
+    .query<SlideRow, [number]>(
       `SELECT sl.song_id, sl.content, sl.label
          FROM song_slides sl JOIN songs s ON s.id = sl.song_id
-        WHERE s.${condition} ORDER BY sl.song_id, sl.sort_order, sl.id`,
+        WHERE s.category_id = ? ORDER BY sl.song_id, sl.sort_order, sl.id`,
     )
-    .all(value)
+    .all(categoryId)
 
   const slidesBySong = new Map<number, CategorySong['slides']>()
   for (const row of slideRows) {

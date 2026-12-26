@@ -7,6 +7,8 @@
     "isActive": true,
     "openMode": "browser",
     "isFullscreen": false,
+    "width": 1920,
+    "height": 1080,
     "sortOrder": 0
   },
   {
@@ -17,18 +19,8 @@
     "isActive": false,
     "openMode": "browser",
     "isFullscreen": false,
-    "sortOrder": 0
-  },
-  {
-    "name": "Chords",
-    "type": "stage",
-    "closeOnEscape": false,
-    "isPreviewScreen": false,
-    "isActive": false,
-    "openMode": "browser",
-    "isFullscreen": false,
-    "openOnStartup": false,
-    "showChords": true,
+    "width": 1920,
+    "height": 1080,
     "sortOrder": 0
   },
   {
@@ -39,6 +31,8 @@
     "isActive": false,
     "openMode": "browser",
     "isFullscreen": false,
+    "width": 1080,
+    "height": 420,
     "sortOrder": 0
   },
   {
@@ -49,6 +43,8 @@
     "isActive": false,
     "openMode": "browser",
     "isFullscreen": true,
+    "width": 1080,
+    "height": 1920,
     "sortOrder": 0
   }
 ]

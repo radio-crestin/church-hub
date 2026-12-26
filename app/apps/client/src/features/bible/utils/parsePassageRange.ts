@@ -1,4 +1,3 @@
-import { findBookByName } from './findBookByName'
 import { formatVerseSegments } from './formatVerseSegments'
 import { mergeVerseSegments } from './mergeVerseSegments'
 import { parseVerseList, type VerseSegment } from './parseVerseList'
@@ -132,7 +131,7 @@ export function parsePassageRange(
   }
 
   // Find matching book
-  const matchedBook = findBookByName(parts.bookQuery, books)
+  const matchedBook = findMatchingBook(parts.bookQuery, books)
   if (!matchedBook) {
     return {
       status: 'book_not_found',
@@ -242,4 +241,45 @@ function formatReference(
     return `${bookName} ${startChapter}:${startVerse}-${endVerse}`
   }
   return `${bookName} ${startChapter}:${startVerse} - ${endChapter}:${endVerse}`
+}
+
+function findMatchingBook(
+  query: string,
+  books: BibleBook[],
+): BibleBook | undefined {
+  const normalizedQuery = normalizeText(query)
+
+  // First try exact match
+  const exactMatch = books.find(
+    (book) => normalizeText(book.bookName) === normalizedQuery,
+  )
+  if (exactMatch) {
+    return exactMatch
+  }
+
+  // Then try prefix match (e.g., "ioan" matches "Ioan")
+  const prefixMatch = books.find((book) =>
+    normalizeText(book.bookName).startsWith(normalizedQuery),
+  )
+  if (prefixMatch) {
+    return prefixMatch
+  }
+
+  // Try matching book code (e.g., "gen" for Genesis)
+  const codeMatch = books.find(
+    (book) => normalizeText(book.bookCode) === normalizedQuery,
+  )
+  if (codeMatch) {
+    return codeMatch
+  }
+
+  return undefined
+}
+
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+    .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric
 }

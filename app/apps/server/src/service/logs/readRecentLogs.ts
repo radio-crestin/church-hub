@@ -2,12 +2,16 @@ import { existsSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { flushLogs } from '../../utils/fileLogger'
 import { getLogsDir } from '../../utils/paths'
 
 /**
- * Reads the tail of the last `daysBack` days of server and Tauri log
- * files, at most `maxBytes` per file (GET /api/logs).
+ * Reads the tail of the last `daysBack` days of log files. Used by the
+ * feedback flow so we can ship recent server + Tauri logs to PostHog
+ * under a report ID without bloating GitHub issues.
+ *
+ * Per-file cap of `maxBytes` (default 32 KiB) × 7 days × 2 streams =
+ * ~448 KiB worst case, comfortably under PostHog's 1 MiB
+ * event-property limit.
  */
 const DEFAULT_MAX_BYTES = 32 * 1024
 const DEFAULT_DAYS_BACK = 7
@@ -65,7 +69,6 @@ export async function readRecentLogs(
   maxBytes = DEFAULT_MAX_BYTES,
   daysBack = DEFAULT_DAYS_BACK,
 ): Promise<RecentLogs> {
-  flushLogs()
   const dir = getLogsDir()
   const [serverTail, tauriTail] = await Promise.all([
     readMultiDayTail(dir, 'server', daysBack, maxBytes),

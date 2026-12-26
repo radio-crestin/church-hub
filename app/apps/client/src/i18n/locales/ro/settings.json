@@ -1,42 +1,27 @@
 {
   "title": "Setări",
   "nav": {
+    "back": "Înapoi",
     "groups": {
       "general": "General",
       "account": "Cont",
       "content": "Conținut",
       "presentation": "Prezentare",
-      "controls": "Comenzi",
-      "advanced": "Avansat",
-      "sound": "Sunet"
+      "controls": "Controale",
+      "advanced": "Avansat"
     },
     "items": {
       "profile": "Profil",
       "users": "Utilizatori",
       "songs": "Cântări",
       "bible": "Biblia",
-      "livestream": "Transmisiune live",
-      "sidebar": "Bara laterală",
+      "livestream": "Live Stream",
+      "sidebar": "Bara Laterală",
       "developer": "Dezvoltatori",
       "backup": "Copie de rezervă",
-      "updates": "Actualizări",
+      "updates": "Actualizari",
       "logs": "Jurnale",
-      "shortcuts": "Scurtături",
-      "privacy": "Confidențialitate",
-      "webhooks": "Webhook-uri",
-      "mixing": "Mixer"
-    },
-    "searchWords": {
-      "mixing": "mixaj"
-    },
-    "subpages": {
-      "label": "Setări pentru {{page}}",
-      "show": "Arată paginile din {{page}}",
-      "hide": "Ascunde paginile din {{page}}"
-    },
-    "search": {
-      "placeholder": "Caută în setări…",
-      "noResults": "Nicio setare nu se potrivește cu „{{query}}”."
+      "shortcuts": "Scurtături"
     }
   },
   "sections": {
@@ -44,551 +29,495 @@
       "title": "Aspect"
     },
     "bible": {
-      "title": "Traduceri ale Bibliei",
-      "description": "Alege până la 3 traduceri de afișat. Trage-le ca să le schimbi ordinea.",
-      "addTranslation": "Adaugă traducere",
-      "primary": "Principală",
-      "secondary": "Secundară",
-      "tertiary": "A treia",
+      "title": "Traduceri Biblice",
+      "description": "Selectează până la 3 traduceri pentru afișare. Trage pentru a reordona.",
+      "addTranslation": "Adaugă Traducere",
+      "primary": "Principal",
+      "secondary": "Secundar",
+      "tertiary": "Terțiar",
       "noTranslations": "Nicio traducere selectată",
-      "noTranslationsDescription": "Adaugă o traducere a Bibliei ca să începi.",
-      "maxReached": "Cel mult 3 traduceri",
+      "noTranslationsDescription": "Adaugă o traducere biblică pentru a începe",
+      "maxReached": "Maximum 3 traduceri",
       "translationsSelected": "traduceri selectate",
       "modals": {
         "add": {
-          "title": "Adaugă traducere",
-          "selectLabel": "Alege o traducere",
+          "title": "Adaugă Traducere",
+          "selectLabel": "Selectează o traducere",
           "submit": "Adaugă"
         },
         "delete": {
-          "title": "Șterge traducerea",
-          "message": "Ștergi „{{name}}”? Toate versetele ei vor fi șterse definitiv.",
+          "title": "Șterge Traducere",
+          "message": "Ești sigur că vrei să ștergi \"{{name}}\"? Toate versetele vor fi șterse permanent.",
           "confirm": "Șterge"
         }
       },
       "toast": {
         "saved": "Traduceri salvate",
-        "removed": "Traducere scoasă",
+        "removed": "Traducere eliminată",
         "added": "Traducere adăugată",
         "deleted": "Traducere ștearsă",
-        "error": "Nu s-a putut salva modificarea. Încearcă din nou."
-      },
-      "primaryVersion": "Traducerea principală",
-      "selectPrimary": "Alege traducerea principală…",
-      "primaryDescription": "Aceasta este traducerea principală a Bibliei în aplicație.",
-      "secondaryVersion": "A doua traducere",
-      "selectSecondary": "Niciuna",
-      "secondaryDescription": "Apare pe ecran alături de traducerea principală."
+        "error": "A apărut o eroare"
+      }
     },
     "application": {
-      "title": "Setările aplicației",
-      "description": "Aici poți schimba setările Church Hub."
+      "title": "Setări aplicație",
+      "description": "Configurează preferințele tale pentru Church Hub"
     },
     "language": {
       "title": "Limbă",
-      "description": "Alege limba aplicației.",
+      "description": "Selectează limba preferată",
       "options": {
-        "system": "Ca în sistem",
+        "system": "Implicit din sistem",
         "english": "Engleză",
         "romanian": "Română"
       }
     },
     "theme": {
       "title": "Temă",
-      "description": "Alege tema de culori a aplicației.",
+      "description": "Alege tema de culoare preferată",
       "options": {
-        "system": "Ca în sistem",
-        "light": "Luminoasă",
-        "dark": "Întunecată"
+        "system": "Implicit din sistem",
+        "light": "Luminos",
+        "dark": "Întunecat"
       }
     },
     "aiSearch": {
-      "title": "Căutare AI în cântări",
-      "description": "Cu AI, poți căuta cântări după temă sau după sensul cuvintelor.",
+      "title": "Căutare AI Cântece",
+      "description": "Configurează căutarea semantică cu AI pentru cântece. Folosește AI pentru a înțelege intenția căutării și a găsi cântece relevante după temă.",
       "enable": {
-        "label": "Activează căutarea AI",
-        "description": "Adaugă un buton AI în bara de căutare a cântărilor."
+        "label": "Activează Căutarea AI",
+        "description": "Adaugă un buton de căutare AI în bara de căutare cântece"
       },
       "analyzeResults": {
-        "label": "Ordonează rezultatele cu AI",
-        "description": "Rezultatele care se potrivesc cel mai bine apar primele. Căutarea cu AI poate dura mai mult."
+        "label": "Analizează Rezultatele cu AI",
+        "description": "Folosește AI pentru a evalua și ordona rezultatele după relevanță (mai lent dar mai precis)"
       },
       "provider": {
         "label": "Furnizor AI",
-        "description": "Alege furnizorul AI."
+        "description": "Selectează furnizorul serviciului AI"
       },
       "model": {
         "label": "Model",
-        "description": "Acest model generează termenii de căutare."
+        "description": "Modelul AI folosit pentru generarea termenilor de căutare"
       },
       "apiKey": {
         "label": "Cheie API",
-        "description": "Introdu cheia API a furnizorului ales.",
+        "description": "Cheia API pentru furnizorul selectat",
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Adresă de server personalizată",
-        "description": "Folosește această adresă pentru serverul tău sau pentru alt serviciu compatibil cu OpenAI.",
+        "label": "URL Personalizat",
+        "description": "Pentru endpoint-uri self-hosted sau compatibile OpenAI",
         "placeholder": "https://api.example.com/v1"
       },
-      "save": "Salvează",
-      "saving": "Se salvează…",
-      "status": {
-        "on": "Căutare AI pornită",
-        "off": "Căutare AI oprită"
-      }
+      "save": "Salvează Setările",
+      "saving": "Se salvează..."
     },
     "bibleAiSearch": {
-      "title": "Căutare AI în Biblie",
-      "description": "Cu AI, poți căuta versete biblice după temă sau după sensul cuvintelor.",
+      "title": "Căutare AI Biblie",
+      "description": "Configurează căutarea semantică cu AI pentru versete biblice. Folosește AI pentru a înțelege intenția căutării și a găsi versete relevante după temă.",
       "enable": {
-        "label": "Activează căutarea AI",
-        "description": "Adaugă un buton AI în bara de căutare din Biblie."
+        "label": "Activează Căutarea AI",
+        "description": "Adaugă un buton de căutare AI în bara de căutare Biblie"
       },
       "analyzeResults": {
-        "label": "Ordonează rezultatele cu AI",
-        "description": "Rezultatele care se potrivesc cel mai bine apar primele. Căutarea cu AI poate dura mai mult."
+        "label": "Analizează Rezultatele cu AI",
+        "description": "Folosește AI pentru a evalua și ordona rezultatele după relevanță (mai lent dar mai precis)"
       },
       "provider": {
         "label": "Furnizor AI",
-        "description": "Alege furnizorul AI."
+        "description": "Selectează furnizorul serviciului AI"
       },
       "model": {
         "label": "Model",
-        "description": "Acest model generează termenii de căutare."
+        "description": "Modelul AI folosit pentru generarea termenilor de căutare"
       },
       "apiKey": {
         "label": "Cheie API",
-        "description": "Introdu cheia API a furnizorului ales.",
+        "description": "Cheia API pentru furnizorul selectat",
         "placeholder": "sk-..."
       },
       "baseUrl": {
-        "label": "Adresă de server personalizată",
-        "description": "Folosește această adresă pentru serverul tău sau pentru alt serviciu compatibil cu OpenAI.",
+        "label": "URL Personalizat",
+        "description": "Pentru endpoint-uri self-hosted sau compatibile OpenAI",
         "placeholder": "https://api.example.com/v1"
       },
-      "save": "Salvează",
-      "saving": "Se salvează…"
+      "save": "Salvează Setările",
+      "saving": "Se salvează..."
     },
     "midi": {
-      "title": "Controler MIDI",
-      "description": "Folosește butoanele MIDI pentru scurtături. LED-urile arată ce comenzi sunt active."
+      "title": "Controller MIDI",
+      "description": "Folosește controllere MIDI hardware pentru scurtături cu feedback LED"
     },
     "sidebarItem": {
-      "title": "Setări pentru {{itemName}}",
+      "title": "Setări {{itemName}}",
       "shortcuts": {
-        "switchTitle": "Deschide pagina",
-        "switchDescription": "Scurtătura deschide această pagină.",
-        "focusSearchTitle": "Mergi la căutare",
-        "focusSearchDescription": "Deschide pagina și pune cursorul în câmpul de căutare.",
-        "sameShortcutHint": "Cu aceeași scurtătură poți deschide pagina și trece direct la căutare.",
-        "duplicateError": "Scurtătură deja folosită",
-        "conflictGlobal": "Folosită deja pentru „{{action}}” în toată aplicația",
-        "conflictScene": "Folosită deja pentru scena „{{scene}}”",
-        "conflictSidebar": "Folosită deja pentru „{{item}}”",
+        "title": "Scurtături de Tastatură",
+        "description": "Configurează scurtături pentru a naviga la această pagină",
+        "switchTitle": "Comută la Pagină",
+        "switchDescription": "Scurtătură pentru a naviga la această pagină",
+        "focusSearchTitle": "Focusează Căutarea",
+        "focusSearchDescription": "Scurtătură pentru a naviga la pagină și a focusa câmpul de căutare",
+        "sameShortcutHint": "Poți folosi aceeași scurtătură pentru a comuta la pagină și a focusa căutarea.",
+        "duplicateError": "Scurtătura există deja",
+        "conflictGlobal": "Folosită deja de acțiunea globală \"{{action}}\"",
+        "conflictScene": "Folosită deja de scena \"{{scene}}\"",
+        "conflictSidebar": "Folosită deja de \"{{item}}\"",
         "page": {
           "title": "Doar pe această pagină",
-          "description": "Aceste scurtături funcționează doar pe această pagină. Poți folosi aceleași taste pe alte pagini. Butoanele MIDI funcționează în toată aplicația.",
+          "description": "Aceste taste funcționează doar cât timp pagina e deschisă, așa că aceeași tastă poate face altceva pe altă pagină. Doar tastatură — butoanele MIDI sunt globale.",
           "default": {
             "showSlide": {
               "title": "Afișează elementul selectat",
-              "description": "Afișează pe ecran elementul selectat."
+              "description": "Pune elementul selectat pe ecran"
             },
             "nextSlide": {
-              "title": "Următor",
-              "description": "Treci la următorul element de pe ecran."
+              "title": "Următorul",
+              "description": "Trece la următorul element de pe ecran"
             },
             "prevSlide": {
-              "title": "Anterior",
-              "description": "Treci la elementul anterior de pe ecran."
+              "title": "Anteriorul",
+              "description": "Trece la elementul anterior de pe ecran"
             }
           },
           "songs": {
             "showSlide": {
               "title": "Afișează slide-ul selectat",
-              "description": "Afișează pe ecran slide-ul ales din cântarea deschisă."
+              "description": "Pune pe ecran slide-ul selectat din cântarea deschisă"
             },
             "nextSlide": {
               "title": "Slide-ul următor",
-              "description": "Treci la slide-ul următor al cântării de pe ecran."
+              "description": "Trece la slide-ul următor al cântării de pe ecran"
             },
             "prevSlide": {
               "title": "Slide-ul anterior",
-              "description": "Treci la slide-ul anterior al cântării de pe ecran."
+              "description": "Trece la slide-ul anterior al cântării de pe ecran"
             }
           },
           "bible": {
             "showSlide": {
               "title": "Afișează versetul selectat",
-              "description": "Afișează pe ecran versetul ales."
+              "description": "Pune versetul selectat pe ecran"
             },
             "nextSlide": {
               "title": "Versetul următor",
-              "description": "Treci la versetul următor de pe ecran."
+              "description": "Trece la versetul următor de pe ecran"
             },
             "prevSlide": {
               "title": "Versetul anterior",
-              "description": "Treci la versetul anterior de pe ecran."
+              "description": "Trece la versetul anterior de pe ecran"
             }
           }
         }
       },
       "visibility": {
-        "label": "Vizibil în bara laterală",
-        "description": "Afișează acest element în bara laterală."
+        "label": "Vizibil în Bara Laterală",
+        "description": "Afișează acest element în navigarea din bara laterală"
       },
       "customPage": {
-        "title": "Setările paginii",
-        "dangerZone": "Ștergerea paginii",
-        "deleteDescription": "Șterge definitiv această pagină personalizată."
+        "title": "Setări Pagină",
+        "dangerZone": "Zonă Periculoasă",
+        "deleteDescription": "Șterge permanent această pagină personalizată"
       },
       "nativeWindow": {
-        "title": "Fereastră separată",
-        "enableLabel": "Permite fereastră separată",
-        "enableDescription": "Apasă pe rotița mouse-ului ca să deschizi pagina într-o fereastră separată.",
-        "autoOpenLabel": "Deschide la pornire",
-        "autoOpenDescription": "Deschide pagina într-o fereastră separată la pornirea aplicației.",
-        "forceLabel": "Deschide mereu separat",
-        "forceDescription": "Orice clic deschide pagina într-o fereastră separată de cea principală."
+        "title": "Fereastră Nativă",
+        "enableLabel": "Activează Fereastra Nativă",
+        "enableDescription": "Permite deschiderea acestei pagini într-o fereastră separată (click mijloc)",
+        "autoOpenLabel": "Deschide Automat la Pornire",
+        "autoOpenDescription": "Deschide automat această pagină într-o fereastră nativă când pornește aplicația",
+        "forceLabel": "Deschide Mereu în Fereastră Nativă",
+        "forceDescription": "Deschide întotdeauna această pagină într-o fereastră nativă în loc de fereastra principală (orice click)"
       },
       "iconColor": {
-        "title": "Culoarea pictogramei",
-        "description": "Alege culoarea pictogramei din bara laterală.",
+        "title": "Culoarea Iconiței",
+        "description": "Alege o culoare pentru iconița din bara laterală",
         "default": "Implicit",
         "custom": "Culoare personalizată"
       }
     },
     "shortcuts": {
-      "title": "Scurtături de tastatură",
-      "description": "Alege scurtături care funcționează oriunde în Church Hub.",
+      "title": "Scurtături de Tastatură",
+      "description": "Configurează scurtături globale de tastatură pentru acțiuni rapide. Aceste scurtături funcționează de oriunde în aplicație.",
       "groups": {
-        "presentation": "Comenzi pentru slide-uri",
-        "presentationDescription": "Controlează slide-urile de oriunde din aplicație.",
-        "livestream": "Transmisiune live",
-        "livestreamDescription": "Pornește și oprește transmisiunea live cu o tastă sau un buton MIDI.",
-        "otherPages": "Alte pagini",
-        "otherPagesDescription": "Folosește o tastă sau un buton MIDI ca să deschizi altă pagină din bara laterală sau să mergi direct la căutarea ei.",
-        "pagesDescription": "Alege scurtături ca să deschizi o pagină, să mergi direct la căutare sau să folosești comenzi pe pagina deschisă."
+        "presentation": "Prezentare",
+        "presentationDescription": "Controlează slide-urile din orice ecran al aplicației.",
+        "livestream": "Live Stream",
+        "livestreamDescription": "Pornește și oprește transmisiunea cu o tastă sau buton MIDI.",
+        "pages": "Pagini",
+        "pagesDescription": "Comută la o pagină, focusează căutarea și taste care funcționează doar cât timp pagina e deschisă."
       },
       "scope": {
         "app": "Doar în Church Hub",
-        "system": "În orice aplicație",
-        "appHint": "Funcționează cât timp fereastra Church Hub e activă. Apasă ca să funcționeze în orice aplicație.",
-        "systemHint": "Funcționează în orice aplicație, iar tasta e rezervată pentru Church Hub. Apasă ca să o folosești doar în Church Hub.",
+        "system": "În orice program",
+        "appHint": "Funcționează doar când fereastra Church Hub este activă. Dă clic ca să funcționeze în orice program.",
+        "systemHint": "Funcționează în orice program, iar alte programe nu pot folosi această tastă. Dă clic ca să funcționeze doar în Church Hub.",
         "toggle": "Unde funcționează {{shortcut}}"
       },
       "actions": {
         "startLive": {
-          "label": "Pornește transmisiunea",
-          "description": "Pornește transmisiunea live pe YouTube când e pregătită."
+          "label": "Pornește Transmisiunea",
+          "description": "Pornește transmisiunea YouTube (doar când este pregătită)"
         },
         "stopLive": {
-          "label": "Oprește transmisiunea",
-          "description": "Oprește transmisiunea live de pe YouTube."
+          "label": "Oprește Transmisiunea",
+          "description": "Oprește transmisiunea YouTube curentă"
         },
         "showSlide": {
-          "label": "Afișează slide-ul",
-          "description": "Afișează din nou slide-ul curent dacă era ascuns."
+          "label": "Afișează Slide",
+          "description": "Afișează slide-ul curent (arată prezentarea)"
         },
         "nextSlide": {
-          "label": "Slide-ul următor",
-          "description": "Treci la slide-ul următor din prezentare."
+          "label": "Slide Următor",
+          "description": "Navighează la slide-ul următor din prezentare"
         },
         "prevSlide": {
-          "label": "Slide-ul anterior",
-          "description": "Treci la slide-ul anterior din prezentare."
+          "label": "Slide Anterior",
+          "description": "Navighează la slide-ul anterior din prezentare"
         }
       },
-      "addShortcut": "Adaugă scurtătură",
-      "noShortcuts": "Adaugă o scurtătură pentru această acțiune.",
+      "addShortcut": "Adaugă Scurtătură",
+      "noShortcuts": "Nicio scurtătură configurată",
       "enabled": "Activat",
       "disabled": "Dezactivat",
-      "clickToRecord": "Setează scurtătura",
-      "recording": "Se așteaptă o comandă…",
-      "recordShortcut": "Apasă tastele…",
-      "recordShortcutOrMidi": "Apasă o tastă sau un buton MIDI…",
-      "removeShortcut": "Scoate",
+      "clickToRecord": "Click pentru înregistrare",
+      "recording": "Înregistrare...",
+      "recordShortcut": "Apasă tastele...",
+      "recordShortcutOrMidi": "Apasă tastă sau buton MIDI...",
+      "removeShortcut": "Șterge",
       "conflicts": {
-        "global": "Folosită deja pentru „{{action}}”",
-        "scene": "Folosită deja pentru scena „{{scene}}”",
-        "sidebar": "Folosită deja pentru „{{item}}”"
+        "global": "Folosită deja de \"{{action}}\"",
+        "scene": "Folosită deja de scena \"{{scene}}\"",
+        "sidebar": "Folosită deja de \"{{item}}\""
       },
       "midi": {
-        "title": "Controler MIDI",
-        "description": "Folosește butoanele MIDI pentru scurtături. LED-urile arată ce comenzi sunt active.",
-        "notSupported": "Acest browser nu poate folosi controlere MIDI. Deschide Church Hub într-un browser compatibil cu Web MIDI.",
-        "inputDevice": "Dispozitiv de intrare",
-        "outputDevice": "Dispozitiv de ieșire (LED-uri)",
-        "selectDevice": "Alege dispozitivul…",
-        "noInputDevices": "Nu s-a găsit niciun dispozitiv MIDI de intrare",
-        "noOutputDevices": "Nu s-a găsit niciun dispozitiv MIDI de ieșire",
-        "refresh": "Caută din nou",
-        "requestPermission": "Permite accesul MIDI",
-        "permissionError": "Nu s-au putut accesa dispozitivele MIDI. {{error}}",
+        "title": "Controller MIDI",
+        "description": "Folosește controllere MIDI hardware pentru scurtături cu feedback LED",
+        "notSupported": "API-ul Web MIDI nu este suportat în acest browser. Funcțiile controller MIDI nu sunt disponibile.",
+        "inputDevice": "Dispozitiv Intrare",
+        "outputDevice": "Dispozitiv Ieșire (LED-uri)",
+        "selectDevice": "Selectează dispozitiv...",
+        "noInputDevices": "Niciun dispozitiv MIDI de intrare detectat",
+        "noOutputDevices": "Niciun dispozitiv MIDI de ieșire detectat",
+        "refresh": "Reîmprospătează dispozitive",
+        "requestPermission": "Acordă Acces MIDI",
+        "permissionError": "Acces MIDI refuzat: {{error}}",
         "fullyConnected": "Intrare și ieșire conectate",
-        "inputOnly": "Intrare conectată (fără semnalizare LED)",
-        "outputOnly": "Ieșire conectată (butoanele nu trimit comenzi)",
-        "reconnecting": "Se reconectează la {{device}}…",
+        "inputOnly": "Intrare conectată (fără feedback LED)",
+        "outputOnly": "Ieșire conectată (fără declanșatoare)",
+        "reconnecting": "Se reconectează la {{device}}...",
         "device": "dispozitiv"
       }
     },
     "users": {
-      "title": "Utilizatori",
-      "description": "Alege cine are acces la Church Hub.",
+      "title": "Utilizatori autorizați",
+      "description": "Administrează utilizatorii care pot accesa Church Hub",
       "addUser": "Adaugă utilizator",
       "searchPlaceholder": "Caută utilizatori…",
-      "noResults": "Niciun utilizator nu se potrivește cu ce ai căutat.",
-      "noUsers": "Nu ai adăugat încă niciun utilizator.",
-      "noUsersDescription": "Adaugă un utilizator ca să îi dai acces la Church Hub de pe alt dispozitiv.",
-      "userName": "Numele utilizatorului",
-      "userNamePlaceholder": "De exemplu, tableta lui Ion",
+      "noResults": "Niciun utilizator nu corespunde căutării",
+      "noUsers": "Niciun utilizator configurat",
+      "noUsersDescription": "Adaugă un utilizator pentru a permite acces extern la Church Hub",
+      "userName": "Nume utilizator",
+      "userNamePlaceholder": "ex., Tableta lui Ion",
       "permissions": "Permisiuni",
-      "permissionCount_one": "{{count}} permisiune",
-      "permissionCount_few": "{{count}} permisiuni",
-      "permissionCount_other": "{{count}} de permisiuni",
-      "permissionsSelectedCount_one": "{{count}} permisiune selectată",
-      "permissionsSelectedCount_few": "{{count}} permisiuni selectate",
-      "permissionsSelectedCount_other": "{{count}} de permisiuni selectate",
+      "permissionsSelected": "Permisiuni selectate",
       "status": "Stare",
       "active": "Activ",
       "inactive": "Inactiv",
       "lastUsed": "Ultima utilizare",
       "never": "Niciodată",
       "createdAt": "Creat la",
-      "roleTemplate": "Rol",
-      "roleTemplateHint": "Alege un rol, apoi schimbă permisiunile de mai jos.",
+      "roleTemplate": "Șablon rol",
+      "roleTemplateHint": "Pornește de la un preset, apoi ajustează permisiunile mai jos.",
       "roles": {
         "admin": "Administrator",
         "presenter": "Prezentator",
-        "viewer": "Doar vizualizare",
-        "queue_manager": "Responsabil cu lista de redare",
-        "song_key_only": "Doar gamele cântărilor",
-        "public": "Public",
-        "worship_team": "Echipa de laudă",
-        "worship_team_lead": "Liderul echipei de laudă"
+        "viewer": "Vizualizator",
+        "queue_manager": "Manager coadă",
+        "song_key_only": "Doar Gama Cântări"
       },
       "groups": {
         "songs": "Cântări",
-        "song_versions": "Versiunile cântărilor",
-        "bible": "Biblia",
-        "control_room": "Proiecție",
-        "programs": "Prezentări",
-        "queue": "Listă de redare",
+        "song_versions": "Versiuni ale cântării",
+        "bible": "Biblie",
+        "control_room": "Cameră de control",
+        "programs": "Programe",
+        "queue": "Coadă",
         "settings": "Setări",
-        "displays": "Ecrane",
-        "users": "Administrarea utilizatorilor",
-        "song_key": "Gamele cântărilor",
-        "logs": "Jurnale",
-        "chat": "Mesaje",
-        "mixing": "Mixer",
-        "music": "Muzică",
-        "livestream": "Transmisiune live",
-        "live_translation": "Traducere live"
+        "displays": "Afișaje",
+        "users": "Administrare utilizatori",
+        "song_key": "Gama cântări",
+        "logs": "Jurnale"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
         "songs.create": "Creare cântări",
         "songs.edit": "Editare cântări",
         "songs.delete": "Ștergere cântări",
-        "songs.add_to_queue": "Adăugare cântări în lista de redare",
-        "songs.present_now": "Afișare imediată a cântărilor",
-        "song_versions.view": "Vizualizare versiuni ale cântărilor",
-        "song_versions.create": "Adăugarea unei versiuni a cântării",
-        "song_versions.edit": "Alegerea versiunii principale a cântării",
-        "song_versions.delete": "Scoaterea unei cântări din grupul de versiuni",
+        "songs.add_to_queue": "Adăugare cântări în coadă",
+        "songs.present_now": "Prezentare cântări imediat",
+        "song_versions.view": "Vizualizare versiuni ale cântării",
+        "song_versions.create": "Adăugare versiune la cântare",
+        "song_versions.edit": "Setare versiune principală",
+        "song_versions.delete": "Ștergere versiune din grup",
         "bible.view": "Vizualizare Biblie",
-        "bible.import": "Importare traduceri ale Bibliei",
-        "bible.delete": "Ștergere traduceri ale Bibliei",
-        "bible.add_to_queue": "Adăugare versete biblice în lista de redare",
-        "bible.present_now": "Afișare imediată a versetelor biblice",
-        "control_room.view": "Acces la pagina Proiecție",
-        "control_room.control": "Controlul conținutului de pe ecran",
-        "control_room.propose": "Propunerea de cântări și versete la Proiecție",
-        "programs.view": "Vizualizare prezentări",
-        "programs.create": "Creare prezentări",
-        "programs.edit": "Editare prezentări",
-        "programs.delete": "Ștergere prezentări",
-        "programs.import_to_queue": "Adăugare de prezentări în lista de redare",
-        "programs.propose": "Propunere de modificări la prezentări",
-        "programs.approve": "Aprobarea modificărilor propuse",
-        "queue.view": "Vizualizare listă de redare",
-        "queue.add": "Adăugare în lista de redare",
-        "queue.remove": "Scoatere din lista de redare",
-        "queue.reorder": "Schimbarea ordinii în lista de redare",
-        "queue.clear": "Golirea listei de redare",
+        "bible.import": "Import traduceri Biblie",
+        "bible.delete": "Ștergere traduceri Biblie",
+        "bible.add_to_queue": "Adăugare versete în coadă",
+        "bible.present_now": "Prezentare versete imediat",
+        "control_room.view": "Vizualizare cameră de control",
+        "control_room.control": "Control prezentare",
+        "programs.view": "Vizualizare programe",
+        "programs.create": "Creare programe",
+        "programs.edit": "Editare programe",
+        "programs.delete": "Ștergere programe",
+        "programs.import_to_queue": "Import programe în coadă",
+        "queue.view": "Vizualizare coadă",
+        "queue.add": "Adăugare în coadă",
+        "queue.remove": "Eliminare din coadă",
+        "queue.reorder": "Reordonare coadă",
+        "queue.clear": "Golire coadă",
         "settings.view": "Vizualizare setări",
         "settings.edit": "Editare setări",
         "settings.edit_appearance": "Editare aspect (temă și limbă)",
-        "displays.view": "Vizualizare ecrane",
-        "displays.create": "Creare ecrane",
-        "displays.edit": "Editare ecrane",
-        "displays.delete": "Ștergere ecrane",
+        "displays.view": "Vizualizare afișaje",
+        "displays.create": "Creare afișaje",
+        "displays.edit": "Editare afișaje",
+        "displays.delete": "Ștergere afișaje",
         "users.view": "Vizualizare utilizatori",
         "users.create": "Creare utilizatori",
         "users.edit": "Editare utilizatori",
         "users.delete": "Ștergere utilizatori",
-        "song_key.view": "Vizualizarea gamelor cântărilor",
-        "song_key.edit": "Editarea gamelor cântărilor",
-        "logs.view": "Vizualizarea jurnalelor aplicației",
-        "logs.clear": "Ștergerea jurnalelor aplicației",
-        "chat.use": "Citirea și trimiterea mesajelor",
-        "chat.manage": "Administrarea mesajelor",
-        "mixing.view": "Vizualizarea mixerului",
-        "mixing.control": "Modificarea sunetului din mixer",
-        "mixing.setup": "Alegerea și conectarea mixerului",
-        "mixing.terminals_watch": "Urmărirea terminalelor agenților",
-        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)",
-        "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",
-        "livestream.use": "Controlul transmisiunii live: pornire, oprire, scene",
-        "live_translation.use": "Pornirea și oprirea traducerii live"
+        "song_key.view": "Vizualizare gama cântări",
+        "song_key.edit": "Editare gama cântări",
+        "logs.view": "Vizualizare jurnale aplicație",
+        "logs.clear": "Ștergere jurnale aplicație"
       },
       "actions": {
         "edit": "Editează",
         "delete": "Șterge",
-        "regenerateToken": "Schimbă codul de acces",
-        "showQRCode": "Afișează codul QR",
+        "regenerateToken": "Regenerează token",
+        "showQRCode": "Afișează cod QR",
         "deactivate": "Dezactivează",
         "activate": "Activează",
-        "copyUrl": "Copiază linkul"
+        "copyUrl": "Copiază URL"
       },
       "modals": {
         "cancel": "Anulează",
         "create": {
-          "title": "Adaugă utilizator",
+          "title": "Adaugă utilizator nou",
           "submit": "Creează utilizator"
         },
         "edit": {
           "title": "Editează utilizator",
-          "submit": "Salvează"
+          "submit": "Salvează modificările"
         },
         "delete": {
           "title": "Șterge utilizator",
-          "message": "Ștergi „{{name}}”? Ștergerea nu poate fi anulată.",
+          "message": "Ești sigur că vrei să ștergi \"{{name}}\"? Această acțiune nu poate fi anulată.",
           "confirm": "Șterge"
         },
         "qrCode": {
           "title": "Scanează codul QR",
           "userName": "Utilizator",
-          "description": "Scanează codul QR cu dispozitivul căruia vrei să îi dai acces.",
-          "networkInterface": "Conexiune de rețea",
-          "private": "Oricine are acest link intră în cont ca acest utilizator. Dacă ajunge la cine nu trebuie, alege „Schimbă codul de acces” din meniul utilizatorului.",
-          "manualUrl": "Sau deschide acest link",
+          "description": "Scanează acest cod QR cu dispozitivul pe care vrei să îl autorizezi",
+          "networkInterface": "Interfață de rețea",
+          "warning": "Acest token va fi afișat o singură dată. Salvează-l dacă este necesar.",
+          "manualUrl": "Sau vizitează manual acest URL:",
           "done": "Gata"
         },
         "regenerate": {
-          "title": "Schimbă codul de acces",
-          "message": "Codul de acces pentru „{{name}}” nu va mai funcționa. Utilizatorul va trebui să se conecteze din nou.",
-          "confirm": "Schimbă codul"
-        },
-        "deactivate": {
-          "title": "Dezactivează utilizatorul",
-          "message": "„{{name}}” nu se va mai putea conecta.",
-          "confirm": "Dezactivează"
-        },
-        "administrator": {
-          "title": "Acces de administrator pentru „{{name}}”?",
-          "message": "„{{name}}” va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Dă-l doar cuiva în care ai deplină încredere.",
-          "confirm": "Dă acces de administrator"
-        },
-        "administratorInvite": {
-          "title": "Inviți cu acces de administrator?",
-          "message": "„{{name}}” este administrator. Cine se conectează cu acest link sau cod QR va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Trimite-l doar cuiva în care ai deplină încredere.",
-          "confirm": "Arată linkul"
-        },
-        "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
-        "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
-        "devicesSignedOut_other": "Toate cele {{count}} de dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi."
+          "title": "Regenerează token",
+          "message": "Aceasta va invalida tokenul curent pentru \"{{name}}\". Utilizatorul va trebui re-autentificat.",
+          "confirm": "Regenerează"
+        }
       },
       "toast": {
-        "created": "Utilizator creat",
-        "updated": "Utilizator actualizat",
-        "deleted": "Utilizator șters",
-        "tokenRegenerated": "Cod de acces schimbat",
-        "urlCopied": "Link copiat",
-        "error": "Nu s-a putut finaliza acțiunea. Încearcă din nou."
-      },
-      "email": "Email de conectare (opțional)",
-      "emailPlaceholder": "nume@exemplu.ro",
-      "emailHint": "Introdu adresa de email a contului Google sau Apple. Utilizatorul se poate conecta de pe pagina bisericii sau din aplicația web, cu permisiunile alese aici, chiar dacă acest calculator e oprit. Dacă își ascunde adresa de email la conectarea cu Apple, cere-i adresa care apare în meniul bisericii după conectare."
+        "created": "Utilizator creat cu succes",
+        "updated": "Utilizator actualizat cu succes",
+        "deleted": "Utilizator șters cu succes",
+        "tokenRegenerated": "Token regenerat cu succes",
+        "urlCopied": "URL copiat în clipboard",
+        "error": "A apărut o eroare"
+      }
     },
     "categories": {
-      "title": "Categorii de cântări",
-      "description": "Cântările din categoriile de la începutul listei apar primele în rezultatele căutării.",
-      "addCategory": "Adaugă categorie",
-      "noCategories": "Nu ai adăugat încă nicio categorie.",
-      "noCategoriesDescription": "Adaugă o categorie ca să-ți organizezi cântările.",
-      "categoryName": "Numele categoriei",
-      "categoryNamePlaceholder": "De ex., închinare, imnuri, Crăciun",
+      "title": "Categorii Cântări",
+      "description": "Administrează categoriile de cântări și prioritatea lor în căutare. Poziție mai sus = prioritate mai mare în rezultatele căutării.",
+      "addCategory": "Adaugă Categorie",
+      "noCategories": "Nicio categorie configurată",
+      "noCategoriesDescription": "Adaugă o categorie pentru a organiza cântările tale",
+      "categoryName": "Nume Categorie",
+      "categoryNamePlaceholder": "ex., Închinare, Imnuri, Crăciun",
       "priority": "Prioritate",
       "value": "Prioritate",
       "songCount_one": "{{count}} cântare",
       "songCount_few": "{{count}} cântări",
-      "songCount_other": "{{count}} de cântări",
+      "songCount_other": "{{count}} cântări",
       "actions": {
         "edit": "Editează",
         "delete": "Șterge",
         "hide": "Ascunde",
-        "show": "Afișează"
+        "show": "Arată"
       },
       "hiddenBadge": "Ascunsă",
       "modals": {
         "create": {
-          "title": "Adaugă categorie",
-          "submit": "Creează categoria"
+          "title": "Adaugă Categorie Nouă",
+          "submit": "Creează Categorie"
         },
         "edit": {
-          "title": "Editează categoria",
-          "submit": "Salvează"
+          "title": "Editează Categorie",
+          "submit": "Salvează Modificările"
         },
         "delete": {
-          "title": "Șterge categoria",
-          "message": "Ștergi „{{name}}”? Cântările din ea vor rămâne fără categorie.",
+          "title": "Șterge Categorie",
+          "message": "Ești sigur că vrei să ștergi \"{{name}}\"? Cântările din această categorie vor deveni necategorizate.",
           "confirm": "Șterge"
         }
       },
       "toast": {
-        "created": "Categorie creată",
-        "updated": "Categorie actualizată",
-        "deleted": "Categorie ștearsă",
-        "reordered": "Ordinea categoriilor a fost salvată",
+        "created": "Categorie creată cu succes",
+        "updated": "Categorie actualizată cu succes",
+        "deleted": "Categorie ștearsă cu succes",
+        "reordered": "Ordinea categoriilor actualizată",
         "hidden": "Categorie ascunsă",
-        "shown": "Categorie afișată din nou",
-        "error": "Nu s-au putut actualiza categoriile. Încearcă din nou."
+        "shown": "Categorie afișată",
+        "error": "A apărut o eroare"
       },
       "uncategorized": {
         "title": "Fără categorie",
         "count": "{{count}} cântare fără categorie",
         "count_few": "{{count}} cântări fără categorie",
         "count_other": "{{count}} de cântări fără categorie",
-        "deleteSong": "Șterge cântarea",
-        "deleteAll": "Șterge tot",
+        "deleteSong": "Șterge cântare",
+        "deleteAll": "Șterge Tot",
         "modals": {
           "delete": {
-            "title": "Șterge cântarea",
-            "message": "Ștergi „{{name}}”? Ștergerea nu poate fi anulată.",
+            "title": "Șterge Cântare",
+            "message": "Ești sigur că vrei să ștergi \"{{name}}\"? Această acțiune nu poate fi anulată.",
             "confirm": "Șterge"
           },
           "deleteAll": {
-            "title": "Șterge toate cântările fără categorie",
-            "message": "Ștergi toate cântările fără categorie ({{count}})? Ștergerea nu poate fi anulată.",
-            "confirm": "Șterge cântările ({{count}})",
-            "deleting": "Se șterg…"
+            "title": "Șterge Toate Cântările Fără Categorie",
+            "message": "Ești sigur că vrei să ștergi toate cele {{count}} cântări fără categorie? Această acțiune nu poate fi anulată.",
+            "confirm": "Șterge {{count}} cântări",
+            "deleting": "Se șterg..."
           }
         },
         "toast": {
-          "deleted": "Cântare ștearsă",
-          "deletedAll": "Cântări șterse: {{count}}"
+          "deleted": "Cântare ștearsă cu succes",
+          "deletedAll": "{{count}} cântări șterse cu succes"
         }
       }
     },
     "tags": {
-      "title": "Etichete pentru cântări",
-      "description": "Etichetele arată cine cântă, de exemplu tinerii, frații, surorile sau copiii. O cântare poate avea o categorie și mai multe etichete.",
+      "title": "Etichete cântări",
+      "description": "Etichete suplimentare alături de categorii — o cântare poate avea mai multe etichete (ex: tineret, bărbați, surori, copii).",
       "addTag": "Adaugă etichetă",
-      "noTags": "Nu ai adăugat încă nicio etichetă.",
-      "noTagsDescription": "Adaugă o etichetă pentru un grup, de exemplu tineri sau surori.",
-      "tagName": "Numele etichetei",
-      "tagNamePlaceholder": "De exemplu, tineri, frați, surori, copii",
+      "noTags": "Nicio etichetă configurată",
+      "noTagsDescription": "Adaugă o etichetă pentru a marca cântările după audiență (tineret, surori etc.)",
+      "tagName": "Nume etichetă",
+      "tagNamePlaceholder": "ex: Tineret, Bărbați, Surori, Copii",
       "songCount_one": "{{count}} cântare",
       "songCount_few": "{{count}} cântări",
       "songCount_other": "{{count}} de cântări",
@@ -598,403 +527,344 @@
       },
       "modals": {
         "create": {
-          "title": "Adaugă etichetă",
-          "submit": "Creează eticheta"
+          "title": "Adaugă etichetă nouă",
+          "submit": "Creează etichetă"
         },
         "edit": {
           "title": "Editează eticheta",
-          "submit": "Salvează"
+          "submit": "Salvează modificările"
         },
         "delete": {
           "title": "Șterge eticheta",
-          "message": "Ștergi „{{name}}”? Cântările rămân în bibliotecă fără această etichetă.",
+          "message": "Sigur vrei să ștergi „{{name}}\"? Cântările vor pierde asocierea cu această etichetă, dar nu vor fi șterse.",
           "confirm": "Șterge"
         }
       },
       "toast": {
-        "created": "Etichetă creată",
-        "updated": "Etichetă actualizată",
-        "deleted": "Etichetă ștearsă",
-        "error": "Nu s-au putut actualiza etichetele. Încearcă din nou."
+        "created": "Etichetă creată cu succes",
+        "updated": "Etichetă actualizată cu succes",
+        "deleted": "Etichetă ștearsă cu succes",
+        "error": "A apărut o eroare"
       }
     },
     "synonyms": {
-      "title": "Sinonime pentru căutare",
-      "description": "Adaugă sinonime ca să găsești și rezultate cu cuvinte asemănătoare.",
-      "addSynonym": "Adaugă sinonim",
-      "noSynonyms": "Nu ai adăugat încă niciun sinonim.",
-      "noSynonymsDescription": "Adaugă sinonime ca să găsești cântări cu alte variante de scriere.",
-      "primaryTerm": "Termen principal",
-      "primaryTermPlaceholder": "De ex., Cristos",
-      "synonymTerms": "Sinonime",
-      "synonymTermsPlaceholder": "De ex., Hristos, Christ",
-      "synonymTermsHint": "Separă sinonimele prin virgulă.",
+      "title": "Sinonime Căutare",
+      "description": "Definește sinonime pentru cuvinte pentru a îmbunătăți rezultatele căutării. Când cauți un cuvânt, vor apărea și rezultatele cu sinonimele acestuia.",
+      "addSynonym": "Adaugă Sinonim",
+      "noSynonyms": "Niciun sinonim configurat",
+      "noSynonymsDescription": "Adaugă sinonime pentru a găsi cântări cu ortografii alternative",
+      "primaryTerm": "Termen Principal",
+      "primaryTermPlaceholder": "ex., cristos",
+      "synonymTerms": "Termeni Sinonimi",
+      "synonymTermsPlaceholder": "ex., hristos, christ",
+      "synonymTermsHint": "Separă sinonimele multiple cu virgulă",
       "actions": {
         "edit": "Editează",
         "delete": "Șterge"
       },
       "modals": {
         "create": {
-          "title": "Adaugă sinonim",
-          "submit": "Creează sinonimul"
+          "title": "Adaugă Sinonim Nou",
+          "submit": "Creează Sinonim"
         },
         "edit": {
-          "title": "Editează sinonimul",
-          "submit": "Salvează"
+          "title": "Editează Sinonim",
+          "submit": "Salvează Modificările"
         },
         "delete": {
-          "title": "Șterge sinonimul",
-          "message": "Ștergi grupul de sinonime pentru „{{primary}}”?",
+          "title": "Șterge Sinonim",
+          "message": "Ești sigur că vrei să ștergi grupul de sinonime pentru \"{{primary}}\"?",
           "confirm": "Șterge"
         }
       },
       "toast": {
-        "created": "Sinonim creat",
-        "updated": "Sinonim actualizat",
-        "deleted": "Sinonim șters",
-        "error": "Nu s-au putut actualiza sinonimele. Încearcă din nou."
+        "created": "Sinonim creat cu succes",
+        "updated": "Sinonim actualizat cu succes",
+        "deleted": "Sinonim șters cu succes",
+        "error": "A apărut o eroare"
       }
     },
     "importExport": {
-      "title": "Import și export de cântări",
-      "description": "Importă cântări din fișiere sau exportă biblioteca de cântări.",
+      "title": "Import & Export Cântări",
+      "description": "Importă cântări din fișiere sau exportă biblioteca de cântări",
       "import": {
-        "title": "Importă cântări",
-        "description": "Importă cântări din fișiere OpenSong XML, fișiere PowerPoint sau arhive ZIP.",
-        "button": "Alege fișiere",
+        "title": "Import Cântări",
+        "description": "Importă cântări din fișiere OpenSong XML, PPTX sau ZIP",
+        "button": "Selectează Fișiere",
         "supportedFormats": "Formate acceptate: OpenSong XML, PPTX, PPT, ZIP",
-        "noSongsTitle": "Nu s-a găsit nicio cântare",
-        "noSongsMessage": "Nu s-au găsit cântări în aceste fișiere. Alege alte fișiere și încearcă din nou."
+        "noSongsTitle": "Nicio Cântare Găsită",
+        "noSongsMessage": "Nu s-au găsit cântări valide în fișierele selectate."
       },
       "export": {
-        "title": "Exportă cântări",
-        "description": "Exportă cântările în fișiere OpenSong sau PowerPoint.",
-        "button": "Exportă cântările",
+        "title": "Export Cântări",
+        "description": "Exportă cântările în format OpenSong sau PowerPoint",
+        "button": "Exportă Cântări",
         "allSongs": "Toate cântările",
         "byCategory": "După categorie",
-        "fileFormatLabel": "Formatul fișierului",
+        "fileFormatLabel": "Format Fișier",
         "fileFormats": {
           "opensong": "OpenSong",
-          "opensongDescription": "Format XML pentru OpenSong.",
+          "opensongDescription": "Format XML pentru OpenSong",
           "pptx": "PowerPoint",
-          "pptxDescription": "Fișier PowerPoint (.pptx)."
+          "pptxDescription": "Prezentare PPTX cu slide-uri"
         },
-        "destinationLabel": "Salvează în",
+        "destinationLabel": "Destinație Export",
         "destinations": {
           "folder": "Folder",
-          "folderDescription": "Salvează fișierele direct într-un folder ca să le exporți mai repede.",
+          "folderDescription": "Mai rapid, export direct",
           "folderUnavailable": "Doar în aplicația desktop",
           "zip": "Arhivă ZIP",
-          "zipDescription": "Un singur fișier comprimat."
+          "zipDescription": "Un singur fișier comprimat"
         },
-        "exporting": "Se exportă…",
-        "fetching": "Se exportă cântările…",
-        "generating": "Se creează fișierele…",
-        "zipping": "Se creează arhiva ZIP…",
-        "writing": "Se scriu fișierele…",
-        "saving": "Se salvează fișierul…",
-        "processingProgress": "Se procesează {{current}} din {{total}}…"
+        "exporting": "Se exportă...",
+        "fetching": "Se exportă cântările...",
+        "generating": "Se generează fișierele...",
+        "zipping": "Se creează arhiva ZIP...",
+        "writing": "Se scriu fișierele...",
+        "saving": "Se salvează fișierul...",
+        "processingProgress": "Se procesează {{current}} din {{total}}"
+      },
+      "resurseCrestine": {
+        "title": "Import din Resurse Crestine",
+        "description": "Descarcă și importă cântări de pe site-ul Resurse Crestine",
+        "button": "Importă din Resurse Crestine",
+        "importing": "Se importă...",
+        "note": "Cântările vor fi importate în categoria 'Resurse Crestine' cu primul vers ca titlu"
+      },
+      "recoverTitles": {
+        "description": "Cântările importate până acum sunt salvate cu primul vers ca titlu, iar numele sub care le știe sursa s-a pierdut. Recuperează-l ca să poată fi găsite din nou după acel nume.",
+        "button": "Recuperează titlurile originale",
+        "running": "Se recuperează…",
+        "done": "{{count}} cântare(cântări) și-au recuperat titlul original"
       },
       "toast": {
-        "importSuccess": "Cântări importate: {{count}}",
-        "importFailed": "Nu s-au putut importa cântările ({{error}}).",
-        "exportSuccess": "Cântări exportate: {{count}}",
-        "exportFailed": "Nu s-au putut exporta cântările ({{error}})."
+        "importSuccess": "S-au importat cu succes {{count}} cântări",
+        "importFailed": "Importul a eșuat: {{error}}",
+        "exportSuccess": "S-au exportat cu succes {{count}} cântări",
+        "exportFailed": "Exportul a eșuat: {{error}}"
       }
     },
     "apiDocs": {
-      "title": "Documentație API",
-      "description": "Consultă documentația API REST pentru dezvoltatori.",
-      "link": "Deschide documentația API"
+      "title": "Documentatie API",
+      "description": "Acceseaza documentatia API REST pentru dezvoltatori",
+      "link": "Deschide Documentatia API"
     },
     "systemToken": {
-      "title": "Token API de sistem",
-      "description": "Acest token oferă altor aplicații acces complet la API. Folosește-l doar în aplicații de încredere. Secțiunea e vizibilă doar pe localhost.",
+      "title": "Token API de Sistem",
+      "description": "Foloseste acest token pentru a accesa API-ul cu privilegii de superutilizator din aplicatii externe. Aceasta sectiune este vizibila doar pe localhost.",
       "token": "Token",
-      "showToken": "Afișează tokenul",
-      "loading": "Se încarcă…",
-      "show": "Afișează tokenul",
-      "hide": "Ascunde tokenul",
-      "copy": "Copiază tokenul",
-      "regenerate": "Regenerează tokenul",
-      "regenerating": "Se regenerează…",
-      "regenerateWarning": "Tokenul actual nu va mai funcționa după ce generezi unul nou.",
+      "showToken": "Afiseaza Token",
+      "loading": "Se incarca...",
+      "show": "Afiseaza token",
+      "hide": "Ascunde token",
+      "copy": "Copiaza in clipboard",
+      "regenerate": "Regenereaza Token",
+      "regenerating": "Se regenereaza...",
+      "regenerateWarning": "Regenerarea va invalida tokenul curent",
       "createdAt": "Creat",
       "lastUsed": "Ultima utilizare",
-      "never": "Niciodată",
+      "never": "Niciodata",
       "toast": {
-        "copied": "Token copiat",
-        "regenerated": "Token de sistem regenerat",
-        "fetchError": "Nu s-a putut încărca tokenul de sistem. Încearcă din nou.",
-        "regenerateError": "Nu s-a putut regenera tokenul de sistem. Încearcă din nou."
+        "copied": "Token copiat in clipboard",
+        "regenerated": "Token de sistem regenerat cu succes",
+        "fetchError": "Nu s-a putut obtine tokenul de sistem",
+        "regenerateError": "Nu s-a putut regenera tokenul de sistem"
       }
     },
     "sidebar": {
-      "title": "Bara laterală",
-      "description": "Alege ce pagini apar în bara laterală și în ce ordine. Poți adăuga și pagini proprii.",
+      "title": "Configurare Bară Laterală",
+      "description": "Personalizează elementele meniului din bara laterală, ordinea lor și adaugă pagini personalizate",
       "builtIn": "Predefinit",
-      "custom": "Pagină personalizată",
-      "addCustomPage": "Adaugă pagină personalizată",
+      "custom": "Pagină Personalizată",
+      "addCustomPage": "Adaugă Pagină Personalizată",
       "visible": "Vizibil",
       "hidden": "Ascuns",
-      "pageNotFound": "Pagina nu a fost găsită.",
+      "pageNotFound": "Pagina nu a fost găsită",
+      "openInNewTab": "Deschide în tab nou",
+      "openInWindow": "Deschide în fereastră",
       "openInBrowser": "Deschide în browser",
-      "loadingPage": "Se încarcă pagina…",
-      "loadError": "Pagina nu se poate afișa aici.",
-      "loadErrorDescription": "Unele site-uri blochează afișarea aici din motive de securitate. Deschide pagina într-o filă nouă.",
-      "nativeWindowTitle": "Pagina externă s-a deschis într-o fereastră separată",
-      "nativeWindowDescription": "Pagina s-a deschis separat ca să poți folosi toate funcțiile ei. Apasă butonul de mai sus ca s-o redeschizi.",
+      "loadingPage": "Se încarcă pagina...",
+      "loadError": "Această pagină nu poate fi încorporată",
+      "loadErrorDescription": "Unele site-uri web blochează încorporarea din motive de securitate. Deschide într-un tab nou.",
+      "nativeWindowTitle": "Pagina externă deschisă în fereastră nativă",
+      "nativeWindowDescription": "Această pagină a fost deschisă într-o fereastră separată pentru a asigura funcționalitatea completă. Apasă butonul de mai sus pentru a o redeschide dacă este necesar.",
       "fields": {
         "title": "Titlu",
-        "titlePlaceholder": "De ex., calendarul bisericii",
-        "url": "Adresă web",
+        "titlePlaceholder": "ex., Calendar Biserică",
+        "url": "URL",
         "urlPlaceholder": "https://exemplu.com/calendar",
-        "urlHint": "Pagina se deschide în Church Hub.",
+        "urlHint": "URL-ul va fi încorporat într-un iframe",
         "icon": "Pictogramă",
-        "selectIcon": "Alege o pictogramă pentru bara laterală",
-        "iconSourceDescription": "Folosește pictograma site-ului sau alege alta.",
-        "useFavicon": "Pictograma site-ului",
+        "selectIcon": "Selectează o pictogramă pentru bara laterală",
+        "iconSourceDescription": "Alege să folosești favicon-ul site-ului sau o pictogramă personalizată",
+        "useFavicon": "Favicon",
         "useCustomIcon": "Personalizată",
-        "fetchFavicon": "Preia pictograma",
-        "refetchFavicon": "Actualizează pictograma",
-        "faviconHint": "Scrie adresa web mai sus ca să preiei automat pictograma site-ului.",
-        "useIframeEmbedding": "Încorporează pagina",
-        "useIframeEmbeddingHint": "Afișează pagina în fila curentă. Folosește opțiunea pentru site-uri care permit încorporarea, cum e YouTube."
+        "fetchFavicon": "Preia Favicon",
+        "refetchFavicon": "Reîncarcă",
+        "faviconHint": "Introdu un URL mai sus pentru a prelua automat favicon-ul site-ului",
+        "useIframeEmbedding": "Folosește încorporare iframe",
+        "useIframeEmbeddingHint": "Încorporează folosind un iframe în loc de webview nativ. Recomandat pentru site-uri ca YouTube care suportă încorporarea iframe."
       },
       "validation": {
-        "titleRequired": "Scrie un titlu.",
-        "urlRequired": "Scrie o adresă web.",
-        "urlInvalid": "Introdu o adresă web care începe cu https:// sau http://."
+        "titleRequired": "Titlul este obligatoriu",
+        "urlRequired": "URL-ul este obligatoriu",
+        "urlInvalid": "Te rog introdu un URL valid"
       },
       "modals": {
         "create": {
-          "title": "Adaugă pagină personalizată",
-          "submit": "Adaugă pagina"
+          "title": "Adaugă Pagină Personalizată",
+          "submit": "Adaugă Pagina"
         },
         "edit": {
-          "title": "Editează pagina personalizată",
-          "submit": "Salvează"
+          "title": "Editează Pagină Personalizată",
+          "submit": "Salvează Modificările"
         },
         "delete": {
-          "title": "Șterge pagina personalizată",
-          "message": "Ștergi „{{name}}”?",
+          "title": "Șterge Pagină Personalizată",
+          "message": "Ești sigur că vrei să ștergi \"{{name}}\"?",
           "confirm": "Șterge"
         }
       },
       "toast": {
-        "saved": "Setările barei laterale au fost salvate",
+        "saved": "Configurare bară laterală salvată",
         "customPageCreated": "Pagină personalizată adăugată",
         "customPageUpdated": "Pagină personalizată actualizată",
         "customPageDeleted": "Pagină personalizată ștearsă",
-        "error": "Bara laterală nu a putut fi actualizată. Încearcă din nou."
-      },
-      "newTab": {
-        "title": "{{site}} se deschide într-o filă separată",
-        "hint": "{{site}} se poate afișa doar într-o filă proprie. Deschide site-ul acolo ca să rămâi conectat.",
-        "open": "Deschide {{site}}",
-        "openInTab": "Deschide într-o filă nouă"
-      },
-      "notWebPage": "Pagina nu s-a putut deschide. Folosește o adresă web (https://…)."
-    },
-    "phones": {
-      "title": "Telefoane",
-      "description": "Conectează-te pe telefon scanând un cod de pe acest calculator.",
-      "steps": {
-        "wifi": "Conectează telefonul la aceeași rețea Wi-Fi ca acest calculator.",
-        "account": "Alege contul pe care îl vei folosi pe telefon.",
-        "scan": "Scanează codul cu camera telefonului sau cu „Scanează codul QR” din aplicația Church Hub."
-      },
-      "remote": {
-        "label": "Acces de oriunde",
-        "description": "După ce scanezi codul, poți conecta telefonul prin internet și din afara rețelei Wi-Fi a bisericii. Pe telefoanele deja conectate, scanează din nou codul.",
-        "turnsOnWithLink": "„Acces de oriunde” e oprit. Crearea linkului îl pornește, ca dispozitivul să se poată conecta la acest calculator de oriunde."
-      },
-      "account": "Cont",
-      "noAccounts": "Încă nu ai niciun cont pe care să-l poți folosi pe telefon.",
-      "createAccount": "Adaugă unul la Utilizatori"
+        "error": "A apărut o eroare"
+      }
     },
     "apiUrl": {
-      "title": "Conexiune la server",
-      "label": "Adresa serverului",
-      "hint": "Lipește linkul de conectare din Church Hub de pe calculatorul bisericii.",
-      "settingsDescription": "Alege serverul la care se conectează aplicația mobilă.",
-      "testConnection": "Testează conexiunea",
-      "testing": "Se testează…",
-      "retry": "Încearcă din nou",
-      "save": "Salvează și continuă",
-      "saved": "Adresa serverului a fost salvată",
-      "connectionSuccess": "Conexiune stabilită",
-      "joinedByInvite": "Conectat printr-o invitație la {{church}}",
-      "joinedByInviteUnnamed": "Conectat printr-o invitație",
-      "scan": "Scanează codul QR",
-      "authTokenDetected": "Cod de acces detectat",
+      "title": "Conexiune Server",
+      "label": "URL Server",
+      "hint": "Introdu URL-ul de autentificare din Church Hub (ex., http://192.168.1.100:3000/api/auth/user/usr_TOKEN)",
+      "settingsDescription": "Configurează serverul la care se conectează aplicația mobilă",
+      "testConnection": "Testează Conexiunea",
+      "testing": "Se testează...",
+      "retry": "Reîncearcă",
+      "save": "Salvează și Continuă",
+      "saved": "URL-ul serverului salvat cu succes",
+      "connectionSuccess": "Conexiune reușită",
+      "authTokenDetected": "Token de autentificare detectat",
       "reconnect": "Reconectează",
       "setup": {
-        "title": "Conectare la server",
-        "description": "Scanează codul QR sau lipește linkul de conectare din Church Hub.",
-        "back": "Înapoi"
+        "title": "Conectare la Server",
+        "description": "Scanează codul QR sau lipește URL-ul de autentificare din Church Hub"
       },
       "modal": {
-        "title": "Reconectare la server",
-        "description": "Schimbă adresa serverului ca să te reconectezi."
+        "title": "Reconectare la Server",
+        "description": "Actualizează URL-ul serverului pentru a restabili conexiunea"
       },
       "errors": {
-        "emptyUrl": "Introdu adresa serverului.",
-        "invalidUrl": "Verifică adresa sau lipește linkul complet de conectare din Church Hub.",
-        "connectionFailed": "Nu s-a putut stabili conexiunea la server. Verifică adresa și încearcă din nou.",
-        "notChurchHub": "Adresa nu este a unui calculator cu Church Hub. Verifică adresa sau scanează codul de pe calculatorul bisericii.",
-        "testFirst": "Testează conexiunea înainte să salvezi.",
-        "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
-        "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
-      },
-      "start": {
-        "title": "Church Hub pe telefon",
-        "description": "Conectează-te ca să vezi cântările, prezentările și slide-urile de pe calculatorul bisericii.",
-        "connect": {
-          "title": "Conectează-te la calculatorul bisericii",
-          "hint": "Scanează codul QR din Church Hub de pe calculator."
-        },
-        "install": {
-          "note": "Nu ai încă Church Hub pe calculatorul bisericii? Instalează-l mai întâi acolo, ca să-l poți folosi din telefon. E gratuit, pentru macOS, Windows și Linux:"
-        },
-        "withoutComputer": "Nu ești lângă calculatorul bisericii?",
-        "demo": {
-          "title": "Încearcă demonstrația",
-          "hint": "Încearcă Church Hub cu date de exemplu. Modificările nu se salvează.",
-          "offline": "Conectează telefonul la internet ca să încerci demonstrația."
-        }
-      },
-      "phoneMode": {
-        "demo": {
-          "title": "Biserică de exemplu",
-          "leave": "Închide demonstrația",
-          "notice": "Demonstrație. Modificările nu se salvează.",
-          "description": "Folosești o biserică de exemplu. Modificările nu se salvează."
-        }
-      },
-      "camera": {
-        "hint": "Îndreaptă camera spre codul QR din Church Hub de pe calculatorul bisericii, din Setări › Telefoane.",
-        "typeAddress": "Scrie adresa"
-      },
-      "accounts": {
-        "title": "Alege un cont",
-        "description": "Deschide un cont cu care te-ai conectat pe acest telefon sau adaugă altul.",
-        "add": "Adaugă alt cont",
-        "signOut": "Ieși din contul {{name}}",
-        "viaCode": "Cod QR",
-        "viaInvite": "Invitație",
-        "connecting": "Se conectează",
-        "change": "Schimbă contul",
-        "cancel": "Anulează",
-        "signOutAsk": "Ieși din contul {{name}}?",
-        "signOutConfirm": "Ieși",
-        "keep": "Păstrează"
+        "emptyUrl": "Te rugăm să introduci un URL de server",
+        "invalidUrl": "Te rugăm să introduci un URL valid (ex., http://192.168.1.100:3000/api/auth/user/usr_TOKEN)",
+        "connectionFailed": "Nu s-a putut conecta la server. Verifică URL-ul și încearcă din nou.",
+        "testFirst": "Te rugăm să testezi conexiunea înainte de a salva"
       }
     },
     "kiosk": {
-      "title": "Mod kiosk",
-      "description": "Pornește aplicația pe tot ecranul, cu pagina sau ecranul pe care îl alegi.",
+      "title": "Mod Kiosk",
+      "description": "Configurează modul kiosk pentru a porni aplicația pe o pagină sau ecran specific în modul fullscreen.",
       "enable": {
-        "label": "Activează modul kiosk",
-        "description": "La pornire, aplicația afișează pagina sau ecranul ales mai jos."
+        "label": "Activează Modul Kiosk",
+        "description": "Când este activat, aplicația va porni pe pagina de start configurată"
       },
       "startupPage": {
-        "label": "Pagina de pornire",
-        "description": "Alege pagina sau ecranul afișat la pornirea aplicației."
+        "label": "Pagina de Start",
+        "description": "Selectează pagina sau ecranul de afișat când pornește aplicația"
       },
       "routes": {
-        "present": "Proiecție",
+        "present": "Cameră de Control",
         "songs": "Cântări",
-        "bible": "Biblia",
-        "schedules": "Prezentări",
-        "livestream": "Transmisiune live",
+        "bible": "Biblie",
+        "schedules": "Programe",
+        "livestream": "Transmisiune Live",
         "settings": "Setări"
       },
       "screenPrefix": "Ecran",
-      "noKioskScreens": "Adaugă un ecran de tip „Kiosk” la Ecrane ca să îl poți folosi la pornire.",
+      "noKioskScreens": "Niciun ecran kiosk configurat. Creează un ecran de tip 'Kiosk' în secțiunea Ecrane de mai sus pentru a-l folosi ca afișaj de pornire.",
       "debug": {
-        "title": "Instrumente de depanare",
-        "testOverlay": "Testează întunecarea",
-        "tapToDismiss": "Atinge oriunde pe ecranul întunecat ca să-l închizi.",
-        "brightnessControl": "Reglarea luminozității (doar iOS)",
-        "supported": "Disponibil",
-        "notSupported": "Indisponibil",
-        "dimScreen": "Întunecă ecranul",
-        "restoreBrightness": "Restabilește luminozitatea"
+        "title": "Instrumente de Depanare",
+        "testOverlay": "Testează Suprapunerea de Estompare",
+        "tapToDismiss": "Atinge oriunde pe suprapunere pentru a o închide",
+        "brightnessControl": "Control Luminozitate (doar iOS):",
+        "supported": "Suportat",
+        "notSupported": "Nesuportat",
+        "dimScreen": "Întunecă Ecranul",
+        "restoreBrightness": "Restaurează Luminozitatea"
       },
       "toast": {
-        "saved": "Setări kiosk salvate",
-        "error": "Nu s-au putut salva setările kiosk. Încearcă din nou."
+        "saved": "Setările kiosk au fost salvate",
+        "error": "Nu s-au putut salva setările kiosk"
       }
     },
     "database": {
-      "title": "Administrarea bazei de date",
-      "description": "Vezi unde e salvată baza de date și gestionează copiile de rezervă.",
-      "path": "Calea bazei de date",
+      "title": "Administrare Bază de Date",
+      "description": "Administrează locația și backup-ul bazei de date SQLite",
+      "path": "Calea Bazei de Date",
       "copyPath": "Copiază calea",
-      "openFolder": "Deschide folderul",
+      "openFolder": "Deschide în Explorator",
       "size": "Dimensiune",
       "export": {
-        "title": "Exportă baza de date",
-        "description": "Fă o copie de rezervă a bazei de date.",
-        "button": "Exportă baza de date",
-        "exporting": "Se exportă…"
+        "title": "Exportă Baza de Date",
+        "description": "Creează o copie de siguranță a bazei de date",
+        "button": "Exportă Baza de Date",
+        "exporting": "Se exportă..."
       },
       "import": {
-        "title": "Importă baza de date",
-        "description": "Restaurează baza de date dintr-o copie de rezervă.",
-        "button": "Importă baza de date",
-        "importing": "Se importă…",
+        "title": "Importă Baza de Date",
+        "description": "Restaurează dintr-o copie de siguranță",
+        "button": "Importă Baza de Date",
+        "importing": "Se importă...",
         "confirm": {
-          "title": "Importă baza de date",
-          "message": "După ce se face o copie de rezervă, fișierul ales va înlocui baza de date. Repornește aplicația după import.",
-          "warning": "Acțiunea nu poate fi anulată.",
+          "title": "Importă Baza de Date",
+          "message": "Aceasta va înlocui baza de date curentă cu fișierul selectat. O copie de siguranță a bazei de date curente va fi creată. Aplicația va trebui repornită după import.",
+          "warning": "Această acțiune nu poate fi anulată.",
           "confirm": "Importă",
           "cancel": "Anulează"
         },
         "categories": {
-          "title": "Alege datele de importat",
-          "copyAndMigrate": "Importă tot (recomandat)",
-          "copyAndMigrateDescription": "Copiază toată baza de date și îi actualizează structura. Alege opțiunea pentru baze de date din versiuni mai vechi.",
-          "orSelectiveImport": "Sau alege doar anumite date",
+          "title": "Selectează datele de importat:",
+          "copyAndMigrate": "Copiere & Migrare (Recomandat)",
+          "copyAndMigrateDescription": "Copiază întreaga bază de date și rulează migrațiile pentru a actualiza schema. Ideal pentru importul din versiuni mai vechi.",
+          "orSelectiveImport": "Sau selectează date specifice",
           "songs": "Cântări",
-          "songsDescription": "Categorii de cântări, cântări și slide-uri.",
-          "bible": "Biblia",
-          "bibleDescription": "Traduceri ale Bibliei și versete.",
-          "schedules": "Prezentări",
-          "schedulesDescription": "Prezentări și elementele lor.",
-          "configurations": "Setări",
-          "configurationsDescription": "Ecrane, setările aplicației și preferințele."
+          "songsDescription": "Categorii de cântări, cântări și versuri",
+          "bible": "Biblie",
+          "bibleDescription": "Traduceri biblice și versete",
+          "schedules": "Programe",
+          "schedulesDescription": "Programe și elemente de program",
+          "configurations": "Configurări",
+          "configurationsDescription": "Ecrane, setări și preferințe"
         }
       },
       "restart": {
-        "title": "Bază de date importată",
-        "message": "Repornește serverul ca să folosești datele importate.",
-        "confirm": "Repornește acum",
-        "restarting": "Se repornește…"
+        "title": "Import Reușit",
+        "message": "Baza de date a fost importată cu succes. Apasă butonul de mai jos pentru a reporni serverul și a aplica modificările.",
+        "confirm": "Repornește Acum",
+        "restarting": "Se repornește..."
       },
       "toast": {
-        "pathCopied": "Calea bazei de date a fost copiată",
-        "exportSuccess": "Baza de date a fost exportată în {{path}}",
-        "exportFailed": "Nu s-a putut exporta baza de date ({{error}}). Verifică folderul de destinație și încearcă din nou.",
-        "openFolderFailed": "Nu s-a putut deschide folderul. Verifică dacă calea este corectă.",
-        "importSuccess": "Baza de date a fost importată. Se reîncarcă…",
-        "importFailed": "Nu s-a putut importa baza de date ({{error}}). Verifică fișierul și încearcă din nou.",
-        "restartFailed": "Nu s-a putut reporni serverul ({{error}}). Repornește Church Hub."
+        "pathCopied": "Calea bazei de date copiată în clipboard",
+        "exportSuccess": "Baza de date exportată cu succes în {{path}}",
+        "exportFailed": "Exportul a eșuat: {{error}}",
+        "openFolderFailed": "Nu s-a putut deschide exploratorul de fișiere",
+        "importSuccess": "Baza de date importată cu succes. Se reîncarcă...",
+        "importFailed": "Importul a eșuat: {{error}}",
+        "restartFailed": "Repornirea serverului a eșuat: {{error}}"
       }
     },
     "backup": {
-      "title": "Google Drive",
-      "description": "Păstrează copii de rezervă în Google Drive și restaurează-le pe orice calculator. Pentru Google Drive te conectezi separat de Church Hub Cloud.",
-      "localhostOnly": "Poți gestiona copiile de rezervă doar pe calculatorul bisericii pe care rulează Church Hub.",
+      "title": "Copie de rezervă Google Drive",
+      "description": "Fă o copie de rezervă a bazei de date în Google Drive și restaureaz-o pe orice calculator conectat cu același cont Google.",
+      "localhostOnly": "Copiile de rezervă pot fi gestionate doar de pe calculatorul pe care rulează Church Hub.",
       "connect": {
         "title": "Conectează Google Drive",
-        "description": "Conectează-te cu Google ca să faci o copie de rezervă a datelor într-un folder privat din Google Drive.",
+        "description": "Conectează-te cu Google pentru a salva datele într-un folder privat din Drive.",
         "button": "Conectează Google Drive"
       },
       "expired": {
         "title": "Reconectează Google Drive",
-        "description": "Sesiunea Google a expirat. Reconectează contul ca să reiei salvarea copiilor de rezervă.",
+        "description": "Sesiunea Google a expirat și backupurile sunt pe pauză. Reconectează pentru a relua backupul.",
         "button": "Reconectează"
       },
       "status": {
@@ -1002,128 +872,121 @@
         "disconnect": "Deconectează"
       },
       "reconnect": {
-        "message": "Reconectează contul Google și permite accesul la Google Drive ca să poți face copii de rezervă.",
+        "message": "Contul tău Google trebuie să acorde acces la Drive înainte ca backupul să funcționeze. Te rugăm să reconectezi.",
         "button": "Reconectează"
       },
       "now": {
-        "title": "Copie de rezervă manuală",
-        "lastBackup": "Ultima copie de rezervă",
-        "button": "Fă o copie",
-        "backingUp": "Se face copia…"
+        "title": "Fă backup acum",
+        "lastBackup": "Ultimul backup",
+        "button": "Fă backup acum",
+        "backingUp": "Se salvează…"
       },
       "auto": {
-        "title": "Copii de rezervă automate",
-        "description": "Se fac copii de rezervă la intervale regulate, în fundal.",
-        "interval": "Frecvență",
-        "everyHours": "La fiecare {{hours}} h"
+        "title": "Backup automat",
+        "description": "Salvează periodic în fundal.",
+        "interval": "Frecvența backupului",
+        "everyHours": "La fiecare {{hours}} ore"
       },
       "list": {
-        "title": "Copii de rezervă disponibile",
-        "loading": "Se încarcă copiile…",
-        "empty": "Încă nu ai nicio copie de rezervă.",
+        "title": "Backupuri disponibile",
+        "loading": "Se încarcă backupurile…",
+        "empty": "Încă nu există backupuri.",
         "restore": "Restaurează",
         "delete": "Șterge",
-        "refresh": "Actualizează",
+        "refresh": "Reîmprospătează",
         "inspect": "Vezi conținutul"
       },
       "restoreModal": {
-        "title": "Restaurezi copia de rezervă?",
-        "message": "Se va restaura copia de rezervă din {{date}}.",
-        "warning": "Se vor înlocui datele actuale din Church Hub de pe acest calculator. Aplicația păstrează separat o copie de rezervă a bazei de date actuale.",
+        "title": "Restaurezi backupul?",
+        "message": "Restaurezi backupul din {{date}}?",
+        "warning": "Aceasta va înlocui toate datele curente de pe acest calculator. Se păstrează o copie de siguranță a bazei de date curente.",
         "cancel": "Anulează",
         "confirm": "Restaurează",
         "restoring": "Se restaurează…"
       },
       "toast": {
-        "backupSuccess": "Copie de rezervă încărcată în Google Drive",
-        "backupFailed": "Nu s-a putut face copia de rezervă ({{error}}).",
-        "restoreSuccess": "Copia de rezervă a fost restaurată. Se reîncarcă…",
-        "restoreFailed": "Nu s-a putut restaura copia de rezervă ({{error}}).",
-        "reconnectNeeded": "Reconectează Google Drive și permite accesul pentru copiile de rezervă.",
-        "configFailed": "Nu s-au putut salva setările pentru copiile de rezervă. Încearcă din nou.",
-        "linkCopied": "Linkul de conectare a fost copiat. Lipește-l într-o fereastră privată.",
-        "linkCopyFailed": "Linkul nu a putut fi copiat. Încearcă din nou.",
-        "linkShown": "Copiază linkul de conectare și deschide-l într-o fereastră privată.",
-        "deleteSuccess": "Copie de rezervă ștearsă",
-        "deleteFailed": "Nu s-a putut șterge copia de rezervă ({{error}}).",
-        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou.",
-        "checkFailed": "Copia de rezervă nu a trecut verificarea, așa că nu a fost păstrată. Încearcă din nou. Dacă tot nu merge, baza de date de pe acest calculator ar putea fi deteriorată."
+        "backupSuccess": "Backup încărcat în Google Drive",
+        "backupFailed": "Backup eșuat: {{error}}",
+        "restoreSuccess": "Backup restaurat. Se reîncarcă…",
+        "restoreFailed": "Restaurare eșuată: {{error}}",
+        "reconnectNeeded": "Te rugăm să reconectezi Google Drive pentru a acorda acces la backup.",
+        "configFailed": "Actualizarea setărilor de backup a eșuat",
+        "linkCopied": "Link de conectare copiat — lipește-l într-o fereastră privată",
+        "linkCopyFailed": "Linkul nu a putut fi copiat",
+        "linkShown": "Link de conectare gata — copiază-l și deschide-l într-o fereastră privată",
+        "deleteSuccess": "Backup șters",
+        "deleteFailed": "Ștergere eșuată: {{error}}",
+        "insufficientSpace": "Backup eșuat: spațiu liber insuficient în Google Drive"
       },
       "copyLink": "Copiază linkul",
-      "copyLinkHint": "Copiază linkul de conectare ca să-l deschizi într-o fereastră privată, de exemplu ca să folosești alt cont Google.",
+      "copyLinkHint": "Copiază linkul de conectare pentru a-l deschide într-o fereastră privată/incognito (de ex. pentru alt cont Google).",
       "deleteModal": {
-        "title": "Ștergi copia de rezervă?",
-        "message": "Copia de rezervă din {{date}} va fi ștearsă definitiv.",
+        "title": "Ștergi backupul?",
+        "message": "Ștergi definitiv backupul din {{date}}? Această acțiune nu poate fi anulată.",
         "cancel": "Anulează",
         "confirm": "Șterge"
       },
       "storage": {
-        "summary": "Spațiu folosit: {{used}} din {{total}} · Disponibil: {{free}}",
-        "warningTitle": "Spațiu insuficient în Google Drive",
-        "warningMessage": "Spațiu disponibil în Google Drive: {{free}}. Următoarea copie de rezervă necesită aproximativ {{needed}}. Eliberează spațiu ca să poți face în continuare copii de rezervă."
+        "summary": "{{used}} din {{total}} folosiți · {{free}} liber",
+        "warningTitle": "Spațiu insuficient în Google Drive pentru backup",
+        "warningMessage": "Drive-ul tău mai are doar {{free}} liber, dar următorul backup are nevoie de aproximativ {{needed}}. Eliberează spațiu în Google Drive, altfel backupurile vor eșua."
       },
       "local": {
-        "title": "Copie de rezervă locală",
-        "sectionTitle": "Pe acest calculator",
-        "description": "Păstrează copii de rezervă pe acest calculator sau pe un disc extern, fără cont Google. Copiile automate se salvează mai întâi aici.",
-        "folderLabel": "Folder pentru copii de rezervă",
+        "title": "Copie locala",
+        "description": "Pastreaza o copie pe acest calculator sau pe un disc extern. Functioneaza fara cont Google, iar copiile automate se scriu mai intai aici.",
+        "folderLabel": "Folderul copiilor",
         "noFolder": "Niciun folder ales",
         "chooseFolder": "Alege folder",
-        "clearFolder": "Scoate",
-        "pathPlaceholder": "Calea completă, de ex., /Users/eu/CopiiChurchHub",
-        "folderHint": "Copiile locale au aceleași nume ca în Google Drive. Se păstrează același număr de copii.",
-        "button": "Fă o copie locală",
-        "backingUp": "Se face copia…",
-        "lastBackup": "Ultima copie de rezervă locală",
-        "listTitle": "Copii de rezervă locale",
-        "empty": "Nu ai încă nicio copie de rezervă locală.",
-        "pathSaved": "Folderul pentru copii de rezervă a fost salvat",
-        "pathCleared": "Copiile de rezervă locale au fost oprite",
+        "clearFolder": "Sterge",
+        "pathPlaceholder": "Cale absoluta, ex. /Users/eu/CopiiChurchHub",
+        "folderHint": "Copiile sunt denumite ca cele din Drive si sunt pastrate dupa aceeasi setare de retentie.",
+        "button": "Fa copie locala",
+        "backingUp": "Se creeaza copia...",
+        "lastBackup": "Ultima copie locala",
+        "listTitle": "Copii locale",
+        "empty": "Nicio copie locala inca",
+        "pathSaved": "Folderul copiilor a fost salvat",
+        "pathCleared": "Copiile locale au fost dezactivate",
         "toast": {
-          "success": "Copie de rezervă locală creată",
-          "failed": "Nu s-a putut face copia de rezervă locală. Verifică folderul și încearcă din nou.",
-          "deleteSuccess": "Copie de rezervă locală ștearsă",
-          "deleteFailed": "Nu s-a putut șterge copia de rezervă locală. Încearcă din nou.",
-          "restoreSuccess": "Copia de rezervă a fost restaurată. Se reîncarcă…",
-          "restoreFailed": "Nu s-a putut restaura copia de rezervă. Încearcă din nou.",
-          "restoreNeedsRestart": "Copia de rezervă a fost restaurată, dar baza de date nu s-a putut redeschide. Repornește aplicația."
+          "success": "Copie locala creata",
+          "failed": "Copia locala a esuat",
+          "deleteSuccess": "Copie locala stearsa",
+          "deleteFailed": "Copia locala nu a putut fi stearsa",
+          "restoreSuccess": "Copia a fost restaurată. Se reîncarcă...",
+          "restoreFailed": "Copia nu a putut fi restaurată",
+          "restoreNeedsRestart": "Copia a fost restaurată, dar baza de date nu a putut fi redeschisă. Te rugăm să repornești aplicația."
         },
         "restoreFrom": {
           "button": "Restaurează dintr-un folder",
-          "choose": "Alege folderul care conține copia de rezervă",
-          "label": "Restaurează din folder",
-          "browsing": "Se afișează copiile de rezervă din {{path}}",
-          "stopBrowsing": "Înapoi la folderul cu copii de rezervă",
-          "restore": "Restaurează copia"
-        },
-        "clearModal": {
-          "title": "Oprești salvarea copiilor în acest folder?",
-          "message": "Nu se vor mai salva copii de rezervă locale în acest folder. Cele deja salvate rămân acolo.",
-          "confirm": "Scoate folderul"
+          "choose": "Alege folderul care conține copia",
+          "label": "Restaurează din folderul",
+          "browsing": "Se afișează copiile din {{path}}",
+          "stopBrowsing": "Înapoi la folderul copiilor",
+          "restore": "Restaurează această copie"
         },
         "restoreModal": {
-          "title": "Restaurezi această copie de rezervă?",
-          "message": "Copia de rezervă din {{date}} va înlocui baza de date.",
-          "warning": "Vei pierde modificările făcute de atunci. Church Hub păstrează separat o copie a bazei de date actuale în caz că restaurarea nu reușește.",
+          "title": "Restaurezi această copie?",
+          "message": "Baza de date va fi înlocuită cu copia făcută pe {{date}}.",
+          "warning": "Tot ce a fost adăugat de atunci se pierde. O copie a bazei de date curente este păstrată alături, în caz că restaurarea eșuează.",
           "cancel": "Anulează",
           "confirm": "Restaurează",
-          "restoring": "Se restaurează…"
+          "restoring": "Se restaurează..."
         }
       },
       "retention": {
-        "title": "Număr de copii păstrate",
-        "description": "Numărul maxim de copii păstrate în Google Drive este {{total}}. Când atingi limita, fiecare copie nouă o înlocuiește pe cea mai veche."
+        "title": "Backupuri păstrate",
+        "description": "Păstrează cele mai recente {{total}} backupuri în Drive; când unul nou depășește limita, cel mai vechi este șters automat."
       },
       "inspectModal": {
-        "title": "Conținutul copiei de rezervă",
+        "title": "Conținutul backupului",
         "close": "Închide",
-        "loading": "Se descarcă și se citește copia…",
-        "failed": "Nu s-a putut citi copia de rezervă. Încearcă din nou.",
+        "loading": "Se descarcă și se citește backupul…",
+        "failed": "Conținutul backupului nu a putut fi citit.",
         "songs": "Cântări ({{total}})",
-        "schedules": "Prezentări ({{total}})",
-        "scheduleSongs_one": "{{count}} cântare",
-        "scheduleSongs_few": "{{count}} cântări",
-        "scheduleSongs_other": "{{count}} de cântări",
+        "schedules": "Programe ({{total}})",
+        "scheduleSongs_one": "{{count}} cantare",
+        "scheduleSongs_few": "{{count}} cantari",
+        "scheduleSongs_other": "{{count}} de cantari",
         "playlists": "Playlisturi ({{total}})",
         "more": "…și încă {{total}}",
         "playlistItems_one": "{{count}} element",
@@ -1131,303 +994,36 @@
         "playlistItems_other": "{{count}} de elemente",
         "counts": {
           "songs": "Cântări",
-          "songSlides": "Slide-uri ale cântărilor",
+          "songSlides": "Slide-uri de cântări",
           "songCategories": "Categorii de cântări",
-          "songBookmarks": "Marcaje pentru cântări",
-          "schedules": "Prezentări",
-          "scheduleItems": "Elemente din prezentări",
+          "songBookmarks": "Cântări marcate",
+          "schedules": "Programe",
+          "scheduleItems": "Elemente de program",
           "musicPlaylists": "Playlisturi",
           "musicFiles": "Fișiere audio",
-          "bibleTranslations": "Traduceri ale Bibliei",
+          "bibleTranslations": "Traduceri biblice",
           "users": "Utilizatori",
-          "screens": "Ecrane",
-          "mixingSnapshots": "Instantanee mixer",
-          "mixingBackups": "Copii de siguranță mixer",
-          "mixingChanges": "Modificări mixer"
+          "screens": "Ecrane"
         }
-      },
-      "cloud": {
-        "on": "Copiile de rezervă în cloud sunt pornite",
-        "off": {
-          "title": "Copiile de rezervă în cloud sunt oprite",
-          "description": "Activează copiile de rezervă și conectează-te cu Google ca să salvezi gratuit datele bisericii. Church Hub criptează copia pe acest calculator înainte de a o încărca.",
-          "turnOn": "Activează copiile",
-          "cancel": "Anulează",
-          "waiting": "Finalizează conectarea în browser, apoi revino aici.",
-          "failed": "Nu s-a putut începe conectarea. Verifică conexiunea la internet și încearcă din nou.",
-          "timedOut": "Conectarea nu a fost finalizată. Încearcă din nou."
-        },
-        "usage": "Spațiu folosit: {{used}} din {{total}}",
-        "deleteAccount": {
-          "button": "Șterge copiile mele",
-          "title": "Ștergi toate copiile de rezervă din cloud?",
-          "message": "Toate copiile de rezervă ale acestui cont vor fi șterse definitiv din Church Hub Cloud. Calculatorul nu va mai face copii în cloud, dar sincronizarea continuă. Restricțiile de încărcare și spațiul suplimentar se păstrează timp de 90 de zile. Copiile locale și cele din Google Drive rămân intacte.",
-          "confirm": "Șterge tot"
-        },
-        "now": {
-          "title": "Copie de rezervă manuală",
-          "last": "Ultima copie de rezervă: {{date}}",
-          "never": "Nicio copie de rezervă de pe acest calculator",
-          "button": "Fă o copie",
-          "running": "Se face copia…",
-          "encrypted": "Datele bisericii sunt criptate pe acest calculator înainte de a fi trimise. Textele biblice și cântările din biblioteci se păstrează în copii comune, necriptate."
-        },
-        "auto": {
-          "title": "Copii de rezervă automate",
-          "description": "Copiile de rezervă se salvează la intervale regulate în Church Hub Cloud, cât timp aplicația e deschisă.",
-          "interval": "Cât de des",
-          "everyHours": "La fiecare {{hours}} h",
-          "short": {
-            "hours": "{{count}}h",
-            "days": "{{count}}z"
-          }
-        },
-        "list": {
-          "title": "Copii de rezervă în cloud",
-          "loading": "Se încarcă copiile…",
-          "empty": "Fă o copie de rezervă în Church Hub Cloud ca să apară aici.",
-          "restore": "Restaurează",
-          "delete": "Șterge copia"
-        },
-        "restoreModal": {
-          "title": "Restaurezi această copie de rezervă?",
-          "message": "Copia de rezervă din {{date}} va înlocui toate datele actuale. Aplicația salvează mai întâi o copie a datelor pe acest calculator, apoi se reîncarcă la finalul restaurării.",
-          "confirm": "Restaurează"
-        },
-        "deleteModal": {
-          "title": "Ștergi această copie de rezervă?",
-          "message": "Copia de rezervă din {{date}} va fi ștearsă definitiv din Church Hub Cloud.",
-          "confirm": "Șterge"
-        },
-        "toast": {
-          "backedUp": "Copie de rezervă salvată în Church Hub Cloud",
-          "restored": "Copia de rezervă a fost restaurată. Se reîncarcă…",
-          "deleted": "Copie de rezervă ștearsă",
-          "deletedAll": "Copiile de rezervă din cloud au fost șterse"
-        },
-        "errors": {
-          "cloud_sign_in_required": "Sesiunea ta Church Hub Cloud a expirat. Conectează-te din nou.",
-          "quota_exceeded": "Spațiul gratuit e plin. Șterge o copie de rezervă mai veche sau așteaptă să expire una după 30 de zile.",
-          "too_large": "Baza de date e prea mare pentru o copie gratuită în cloud. Salvează o copie de rezervă locală.",
-          "daily_limit": "Ai atins limita de copii pentru astăzi. Încearcă din nou mâine.",
-          "rate_limited": "Ai făcut prea multe solicitări. Așteaptă un minut și încearcă din nou.",
-          "busy": "Se salvează sau se restaurează deja o copie de rezervă. Așteaptă să se termine și încearcă din nou.",
-          "upload_in_progress": "Încă se încarcă o copie de rezervă. Încearcă din nou peste câteva minute.",
-          "backup_unreadable": "Copia de rezervă nu se poate deschide. A fost modificată sau aparține altui cont.",
-          "not_found": "Această copie de rezervă nu mai există. Alege alta.",
-          "service_unreachable": "Nu s-a putut stabili conexiunea cu Church Hub Cloud. Verifică dacă ești conectat la internet.",
-          "not_configured": "Church Hub Cloud nu e disponibil acum. Încearcă din nou mai târziu.",
-          "generic": "A apărut o problemă cu Church Hub Cloud. Încearcă din nou.",
-          "quota_exceeded_details": "Pentru această copie ai nevoie de {{needed}}. Spațiu disponibil: {{free}} din {{total}}. Șterge o copie mai veche sau așteaptă să expire una după 30 de zile.",
-          "suspended": "Copiile de rezervă în cloud sunt puse pe pauză pentru acest cont. Cere ajutor echipei Church Hub.",
-          "not_available": "Church Hub Cloud nu este disponibil încă în această versiune. Va fi disponibil după o actualizare."
-        },
-        "retention": "Fiecare copie de rezervă se păstrează timp de {{days}} de zile. Dacă spațiul gratuit se umple, așteaptă să expire o copie veche sau șterge una înainte să faci alta.",
-        "unavailable": {
-          "title": "Încă indisponibil",
-          "description": "Această versiune a aplicației Church Hub nu poate folosi încă Church Hub Cloud. Funcția va fi disponibilă după o actualizare."
-        }
-      },
-      "cloudLink": {
-        "title": "Copii de rezervă în cloud",
-        "description": "Gestionează copiile de rezervă și sincronizarea din Church Hub Cloud."
-      }
-    },
-    "churchHubCloud": {
-      "title": "Church Hub Cloud",
-      "description": "Sincronizează datele și fă copii de rezervă în cloud cu o singură conectare.",
-      "account": {
-        "signedInAs": "Contul conectat",
-        "signOut": "Deconectează-te",
-        "signOutTitle": "Te deconectezi de la Church Hub Cloud?",
-        "signOutMessage": "Calculatorul nu se va mai sincroniza și nu va mai face copii de rezervă în cloud. Biserica și copiile rămân în cloud și le poți recupera dacă te conectezi din nou cu același cont.",
-        "signedOut": "Te-ai deconectat de la Church Hub Cloud",
-        "signOutFailed": "Deconectarea nu a reușit. Verifică conexiunea la internet și încearcă din nou."
-      },
-      "picker": {
-        "label": "Unde păstrezi datele bisericii",
-        "local": {
-          "title": "Doar pe acest calculator",
-          "caption": "Nu ai nevoie de cont Church Hub. Poți salva copiile de rezervă într-un fișier sau poți conecta Google Drive."
-        },
-        "cloud": {
-          "local": "Sincronizare pe toate dispozitivele și copii de rezervă automate",
-          "complete": "Sincronizare și copii de rezervă în cloud",
-          "guest": "Biserică fără proprietar: conectează-te ca să o preiei și să ai copii de rezervă",
-          "syncOnly": "Sincronizare pornită, copii de rezervă în cloud oprite",
-          "backupOnly": "Copii de rezervă în cloud pornite, sincronizare oprită"
-        }
-      },
-      "benefits": {
-        "title": "Funcțiile Church Hub Cloud",
-        "devices": "Aceleași cântări și prezentări pe toate calculatoarele și telefoanele.",
-        "backups": "Copii de rezervă automate și gratuite, cu {{size}} GB de spațiu. Fiecare copie se păstrează timp de {{days}} de zile.",
-        "alwaysOn": "Găsești cântările pe telefon sau pe pagina bisericii chiar și când calculatorul bisericii e oprit.",
-        "newComputer": "Pe un calculator nou, conectează-te cu același cont ca să recuperezi datele bisericii."
-      },
-      "guest": {
-        "title": "Nu vrei să te conectezi?"
-      },
-      "localOnly": {
-        "title": "Ții datele doar pe acest calculator?",
-        "message": "Cântările, prezentările și setările rămân pe acest calculator. Sincronizarea și copiile de rezervă în cloud se opresc. Biserica și copiile ei rămân în cloud și te poți conecta oricând din nou cu același cont.",
-        "guestMessage": "Cântările, prezentările și setările rămân pe acest calculator, iar sincronizarea se oprește. Biserica nu poate fi recuperată din cloud pentru că nu are proprietar."
-      },
-      "syncTitle": "Sincronizarea în cloud",
-      "backupsTitle": "Copii de rezervă în cloud",
-      "deleteAccount": {
-        "title": "Șterge contul",
-        "description": "Șterge contul tău Church Hub, {{email}}. Bisericile tale își păstrează toate datele.",
-        "button": "Șterge contul",
-        "cancel": "Anulează",
-        "confirmTitle": "Ștergi contul?",
-        "confirmMessage": "Te vom deconecta de pe toate dispozitivele. Bisericile deschise cu acest cont vor dispărea din lista acestui browser. Pentru confirmare, conectează-te din nou cu același cont.",
-        "confirmOwner_one": "Deții {{count}} biserică. Aceasta își păstrează toate datele și rămâne fără proprietar.",
-        "confirmOwner_few": "Deții {{count}} biserici. Acestea își păstrează toate datele și rămân fără proprietar.",
-        "confirmOwner_other": "Deții {{count}} de biserici. Acestea își păstrează toate datele și rămân fără proprietar."
-      }
-    },
-    "cloudDetails": {
-      "title": "Detalii",
-      "account": "Cont",
-      "notSignedIn": "Neconectat",
-      "church": "Biserica",
-      "page": "Pagina bisericii",
-      "place": "Localitatea",
-      "roleLabel": "Rol",
-      "role": {
-        "owner": "Proprietarul bisericii",
-        "user": "Utilizator",
-        "userNamed": "Utilizator: {{name}}",
-        "admin": "Acces de administrator Church Hub",
-        "adminUntil": "Acces de administrator Church Hub până la {{date}}",
-        "computer": "Calculatorul bisericii"
-      },
-      "lastSync": "Ultima sincronizare",
-      "never": "Niciodată",
-      "pending": "De sincronizat",
-      "pendingCount_one": "{{count}} modificare",
-      "pendingCount_few": "{{count}} modificări",
-      "pendingCount_other": "{{count}} de modificări",
-      "upToDate": "Totul e sincronizat",
-      "lastError": "Ultima eroare",
-      "manageOnWeb": "Gestionează pe web",
-      "otherChurches": {
-        "title": "Celelalte biserici ale tale",
-        "description": "Poți deschide aceste biserici pe web cu contul tău.",
-        "owner": "Ești proprietar",
-        "open": "Deschide pe web"
-      }
-    },
-    "secretStore": {
-      "title": "Parole și chei salvate",
-      "description": "Parolele, cheile API și datele de conectare salvate pe acest calculator sunt criptate.",
-      "keptIn": {
-        "credentialManager": "Cheia care le deblochează rămâne în Windows Credential Manager. Nu se salvează niciodată în baza de date sau în copiile de rezervă ale acesteia.",
-        "secretService": "Cheia care le deblochează rămâne în seiful de parole al sistemului. Nu se salvează niciodată în baza de date sau în copiile de rezervă ale acesteia.",
-        "file": "Cheia care le deblochează rămâne într-un fișier pe care doar tu îl poți citi, în folderul de date Church Hub. Copiile de rezervă nu includ acest fișier."
-      },
-      "locked": "Church Hub nu a putut debloca parolele și cheile salvate. Deblochează seiful de parole al sistemului, apoi repornește Church Hub.",
-      "otherComputer": "Când restaurezi o copie de rezervă pe alt calculator, conectează-te și introdu din nou cheile pe acel calculator.",
-      "notInCloud": "Copiile de rezervă din cloud și din Google Drive nu includ cheile API, parolele OBS, adresele webhook-urilor sau datele de conectare la YouTube și Google Drive. Configurează-le din nou după restaurare. Pentru a le include, salvează o copie de rezervă locală.",
-      "reset": {
-        "title": "Church Hub a șters datele de conectare și cheile salvate pentru că nu le-a putut debloca pe acest calculator. Configurează-le din nou.",
-        "features": {
-          "youtube": "YouTube: conectează-te din nou",
-          "googleDrive": "Copii de rezervă în Google Drive: conectează-te din nou",
-          "cloudSync": "Sincronizare în cloud: roagă proprietarul bisericii să se reconecteze",
-          "listenerLink": "Traducere live: distribuie noul link pentru ascultători",
-          "remoteAccess": "Telefoane: scanează din nou codul de conectare",
-          "cloudBackup": "Copii de rezervă în Church Hub Cloud: conectează-te din nou",
-          "obs": "OBS: introdu din nou parola",
-          "songSources": "Surse de cântări: introdu din nou cheia secretă S3",
-          "aiSearch": "Căutare AI: introdu din nou cheia API",
-          "liveTranslation": "Traducere live: introdu din nou cheile API",
-          "users": "Utilizatori: conectează-te din nou pe fiecare telefon cu un cod nou",
-          "livestreamHls": "HLS și S3: reintrodu cheia secretă S3, apoi repornește încărcarea",
-          "webhooks": "Webhook-uri: reintrodu adresele și cheile de semnare, apoi reactivează webhook-urile",
-          "streamSource": "Sursa transmisiunii: configurează din nou OBS cu cheia nouă (OBS → Church Hub)"
-        },
-        "dismiss": "Gata"
-      }
-    },
-    "cloudSync": {
-      "off": {
-        "title": "Sincronizarea în cloud este oprită",
-        "description": "Pornește sincronizarea ca să ai aceleași cântări și prezentări pe toate calculatoarele și telefoanele, dar și pe web.",
-        "guest": "Continuă ca invitat",
-        "ownerHint": "Dacă intri ca invitat, biserica nu are proprietar sau copii de rezervă în cloud. Te poți conecta mai târziu ca să devii proprietar.",
-        "failed": "Sincronizarea în cloud nu a pornit. Verifică dacă ești conectat la internet și încearcă din nou."
-      },
-      "recover": {
-        "title": "Ai configurat biserica pe alt calculator?",
-        "description": "Conectează-te cu contul proprietarului ca să recuperezi biserica pe acest calculator."
-      },
-      "on": {
-        "title": "Sincronizarea în cloud este pornită",
-        "owner": "Proprietar: {{email}}",
-        "guest": "Biserică fără proprietar",
-        "claimHint": "Conectează-te ca să devii proprietarul bisericii. Biserica rămâne aici și o poți recupera pe alt calculator.",
-        "manageHint": "Conectează-te ca proprietar ca să vezi bisericile tale, să transferi proprietatea sau să retragi accesul tuturor dispozitivelor.",
-        "turnOff": "Oprește sincronizarea în cloud",
-        "turnOffTitle": "Oprești sincronizarea în cloud?",
-        "turnOffConfirm": "Acest calculator nu se va mai sincroniza. Biserica rămâne în cloud, iar proprietarul o poate recupera mai târziu."
-      },
-      "owner": {
-        "signedInAs": "Conectat cu {{email}}",
-        "yourChurches": "Bisericile tale",
-        "thisPc": "Acest calculator",
-        "offered": "Acceptă transferul ca să devii proprietarul bisericii.",
-        "churchDetails_one": "{{count}} dispozitiv · actualizare {{updated}}",
-        "churchDetails_few": "{{count}} dispozitive · actualizare {{updated}}",
-        "churchDetails_other": "{{count}} de dispozitive · actualizare {{updated}}",
-        "noChurches": "Acest cont nu deține încă nicio biserică.",
-        "listFailed": "Bisericile tale nu s-au putut încărca. Încearcă din nou.",
-        "recover": "Folosește pe acest calculator",
-        "accept": "Acceptă",
-        "transferTitle": "Transferă proprietatea",
-        "transferHint": "Rămâi proprietar până când destinatarul se conectează cu acel cont și acceptă transferul.",
-        "transferPlaceholder": "Adresa de email a noului proprietar",
-        "transfer": "Transferă",
-        "transferSent": "Cererea de transfer a fost trimisă la {{email}}. Proprietarul se schimbă când destinatarul acceptă transferul.",
-        "revokeTitle": "Retrage accesul tuturor dispozitivelor",
-        "revokeHint": "Folosește această opțiune dacă pierzi un telefon sau dacă altcineva obține o copie de rezervă. Va trebui să reconectezi celelalte dispozitive.",
-        "revokeAll": "Retrage accesul",
-        "revokeConfirm": "Biserica primește o nouă adresă privată. Acest calculator continuă să se sincronizeze. Celelalte calculatoare și telefoane pierd accesul până când le reconectezi.",
-        "revokedAll": "Accesul a fost retras pentru toate dispozitivele. Conectează din nou telefoanele.",
-        "actionFailed": "Nu s-a putut finaliza acțiunea. Conectează-te din nou și mai încearcă o dată.",
-        "otherUser": "Alt utilizator de pe acest calculator e conectat ca proprietar al bisericii. Ca să administrezi biserica, conectează-te cu contul proprietarului."
-      },
-      "conflict": {
-        "title": "Biserica este și pe alt calculator",
-        "body": "Biserica este folosită și pe {{name}} (ultima activitate {{lastSeen}}), de obicei după restaurarea unei copii de rezervă. Alege calculatorul care o păstrează.",
-        "keepHere": "Păstreaz-o aici",
-        "keepOther": "Păstreaz-o pe {{name}}",
-        "unknownPc": "Alt calculator",
-        "unknownTime": "recent"
-      },
-      "signIn": {
-        "waiting": "Finalizează conectarea în browser…",
-        "failed": "Conectarea nu a pornit. Verifică dacă ești conectat la internet și încearcă din nou."
       }
     },
     "sync": {
-      "title": "Sincronizarea bibliotecii prin Google Drive",
-      "description": "Ține biblioteca de cântări și prezentările la zi pe toate dispozitivele tale, prin contul Google Drive.",
+      "title": "Sincronizare bibliotecă",
+      "description": "Menține biblioteca de cântări și programele actualizate pe toate dispozitivele tale prin contul Google Drive.",
       "loading": "Se încarcă starea sincronizării…",
       "toggle": {
-        "title": "Sincronizarea bibliotecii în timp real",
-        "description": "Modificările se sincronizează automat între dispozitivele tale.",
-        "notConnectedHint": "Conectează Google Drive mai sus ca să activezi sincronizarea."
+        "title": "Sincronizare în timp real",
+        "description": "Aplică automat modificările făcute pe celelalte dispozitive și trimite-le pe ale tale.",
+        "notConnectedHint": "Conectează Google Drive mai sus pentru a activa sincronizarea."
       },
       "interval": {
         "label": "Verifică modificările",
-        "everyMinutes": "Verifică o dată la {{minutes}} min"
+        "everyMinutes": "La fiecare {{minutes}} minute"
       },
       "status": {
         "lastSync": "Ultima sincronizare",
         "never": "Niciodată",
-        "pendingCount": "Modificări de sincronizat: {{count}}",
+        "pendingCount": "Modificări în așteptare: {{count}}",
         "lastError": "Ultima eroare de sincronizare"
       },
       "now": {
@@ -1435,442 +1031,213 @@
         "syncing": "Se sincronizează…"
       },
       "toast": {
-        "syncApplied": "Sincronizare încheiată. Modificări aplicate: {{count}}.",
-        "syncComplete": "Sincronizare încheiată",
-        "syncUpToDate": "Totul e deja la zi",
-        "syncDisabled": "Sincronizarea e oprită",
-        "syncNotConnected": "Conectează Google Drive ca să sincronizezi.",
-        "syncFailed": "Sincronizarea nu a reușit ({{error}}). Încearcă din nou.",
-        "configFailed": "Nu s-au putut salva setările de sincronizare. Încearcă din nou."
+        "syncApplied": "Sincronizare finalizată — {{count}} modificări aplicate.",
+        "syncComplete": "Sincronizare finalizată.",
+        "syncUpToDate": "Totul este deja actualizat.",
+        "syncDisabled": "Sincronizarea este dezactivată.",
+        "syncNotConnected": "Conectează Google Drive pentru a sincroniza.",
+        "syncFailed": "Sincronizarea a eșuat: {{error}}",
+        "configFailed": "Nu s-au putut salva setările de sincronizare"
       },
       "changes": {
         "toSend": "De trimis de pe acest calculator",
         "received": "Primite de pe alte dispozitive",
         "empty": "Totul este sincronizat.",
-        "pendingKind": {
-          "song_one": "{{count, number}} cântare",
-          "song_few": "{{count, number}} cântări",
-          "song_other": "{{count, number}} de cântări",
-          "song_category_one": "{{count, number}} categorie",
-          "song_category_few": "{{count, number}} categorii",
-          "song_category_other": "{{count, number}} de categorii",
-          "song_group_one": "{{count, number}} grup",
-          "song_group_few": "{{count, number}} grupuri",
-          "song_group_other": "{{count, number}} de grupuri",
-          "schedule_one": "{{count, number}} prezentare",
-          "schedule_few": "{{count, number}} prezentări",
-          "schedule_other": "{{count, number}} de prezentări",
-          "song_tag_one": "{{count, number}} etichetă",
-          "song_tag_few": "{{count, number}} etichete",
-          "song_tag_other": "{{count, number}} de etichete",
-          "song_bookmark_one": "{{count, number}} marcaj pentru cântări",
-          "song_bookmark_few": "{{count, number}} marcaje pentru cântări",
-          "song_bookmark_other": "{{count, number}} de marcaje pentru cântări",
-          "song_bookmark_note_one": "{{count, number}} notă între marcaje pentru cântări",
-          "song_bookmark_note_few": "{{count, number}} note între marcaje pentru cântări",
-          "song_bookmark_note_other": "{{count, number}} de note între marcaje pentru cântări",
-          "bible_bookmark_one": "{{count, number}} marcaj biblic",
-          "bible_bookmark_few": "{{count, number}} marcaje biblice",
-          "bible_bookmark_other": "{{count, number}} de marcaje biblice",
-          "bible_bookmark_note_one": "{{count, number}} notă între marcaje biblice",
-          "bible_bookmark_note_few": "{{count, number}} note între marcaje biblice",
-          "bible_bookmark_note_other": "{{count, number}} de note între marcaje biblice",
-          "music_playlist_one": "{{count, number}} playlist",
-          "music_playlist_few": "{{count, number}} playlisturi",
-          "music_playlist_other": "{{count, number}} de playlisturi",
-          "setting_one": "{{count, number}} setare",
-          "setting_few": "{{count, number}} setări",
-          "setting_other": "{{count, number}} de setări",
-          "role_one": "{{count, number}} rol",
-          "role_few": "{{count, number}} roluri",
-          "role_other": "{{count, number}} de roluri",
-          "user_one": "{{count, number}} utilizator",
-          "user_few": "{{count, number}} utilizatori",
-          "user_other": "{{count, number}} de utilizatori",
-          "chord_version_one": "{{count, number}} variantă de acorduri",
-          "chord_version_few": "{{count, number}} variante de acorduri",
-          "chord_version_other": "{{count, number}} de variante de acorduri",
-          "user_chord_choice_one": "{{count, number}} alegere de acorduri",
-          "user_chord_choice_few": "{{count, number}} alegeri de acorduri",
-          "user_chord_choice_other": "{{count, number}} de alegeri de acorduri"
-        },
-        "pendingListed": "Ultimele {{listed, number}} din {{total, number}}",
-        "showMore": "Arată mai multe",
-        "receivedEmpty": "Modificările de pe celelalte dispozitive vor apărea aici după sincronizare.",
+        "receivedEmpty": "Nicio modificare primită încă.",
         "onDevice": "pe {{device}}",
-        "markAllSeen": "Marchează-le pe toate ca văzute",
+        "markAllSeen": "Marchează tot ca văzut",
         "kind": {
           "added": "Adăugat",
           "updated": "Modificat",
           "removed": "Șters",
-          "conflict": "Conflict",
-          "rejected": "Nepermis"
+          "conflict": "Conflict"
         },
         "entity": {
           "song": "Cântare",
           "song_category": "Categorie",
           "song_group": "Grup",
-          "schedule": "Prezentare",
-          "song_tag": "Etichetă",
-          "song_bookmark": "Marcaj pentru cântări",
-          "song_bookmark_note": "Notă între marcaje pentru cântări",
-          "bible_bookmark": "Marcaj biblic",
-          "bible_bookmark_note": "Notă între marcaje biblice",
-          "music_playlist": "Playlist",
-          "setting": "Setare",
-          "role": "Rol",
-          "user": "Utilizator",
-          "chord_version": "Variantă de acorduri",
-          "user_chord_choice": "Alegere de acorduri"
-        },
-        "settingName": {
-          "search_synonyms": "Sinonime pentru căutare",
-          "sidebar_configuration": "Paginile din bara laterală",
-          "bible_reading_speed": "Viteza de citire",
-          "screen_links": "Linkuri pentru ecrane live"
-        },
-        "needs": "Necesită {{permission}}",
-        "needsSpecial": {
-          "super_admin": "un superadministrator",
-          "active_user": "un cont activ"
+          "schedule": "Program"
         }
       }
     },
     "debug": {
-      "title": "Mod depanare",
-      "description": "Afișează panoul de depanare WebSocket cu starea conexiunii și numărul de mesaje."
+      "title": "Mod Depanare",
+      "description": "Afișează panoul de depanare WebSocket cu starea conexiunii și numărul de mesaje"
     },
     "screens": {
       "title": "Ecrane",
-      "addScreen": "Adaugă ecran",
-      "noScreens": "Adaugă un ecran ca să afișezi slide-uri aici.",
-      "status": {
-        "open": "fereastră deschisă",
-        "closed": "fereastră închisă"
-      },
-      "groups": {
-        "look": "Aspect",
-        "idle": "Când nu se afișează nimic",
-        "where": "Unde se deschide ecranul",
-        "more": "Mai multe opțiuni",
-        "slides": "Slide-uri"
-      },
-      "idle": {
-        "clock": {
-          "label": "Ceas pe slide-ul gol",
-          "description": "Arată ora când nu se afișează nimic, de exemplu înainte de slujbă."
-        }
-      },
+      "description": "Configurează ecranele pentru diferite scopuri de afișare. Fiecare tip de ecran are propriile opțiuni de configurare.",
+      "addScreen": "Adaugă Ecran",
+      "noScreens": "Niciun ecran configurat",
       "window": {
-        "open": "Deschide fereastra",
-        "close": "Închide fereastra"
-      },
-      "openOnStartup": {
-        "label": "Deschide la pornire",
-        "description": "Activează setarea ca proiectorul să fie gata înainte de slujbă. Dacă o lași oprită, fereastra se deschide la primul slide.",
-        "enabled": "Ecranul se va deschide la pornirea aplicației",
-        "disabled": "Ecranul rămâne închis până la prima afișare",
-        "error": "Nu s-a putut salva setarea de pornire. Încearcă din nou."
-      },
-      "closeOnEscape": {
-        "label": "Închide fereastra când nu se afișează nimic",
-        "description": "Când apeși Esc sau alegi „Ascunde”, fereastra se închide. Proiectorul afișează desktopul până la următorul slide. Lasă opțiunea dezactivată ca să rămână vizibile ceasul și fundalul.",
-        "enabled": "Fereastra se închide când nu se afișează nimic",
-        "disabled": "Fereastra rămâne deschisă",
-        "error": "Nu s-a putut salva setarea de închidere. Încearcă din nou."
-      },
-      "showChords": {
-        "label": "Afișează acordurile",
-        "description": "Acordurile deasupra versurilor cântărilor",
-        "enabled": "Acordurile apar acum pe acest ecran",
-        "disabled": "Acordurile nu mai apar pe acest ecran",
-        "error": "Nu s-a putut salva setarea acordurilor. Încearcă din nou."
-      },
-      "previewScreen": {
-        "label": "Folosește în previzualizări",
-        "description": "Previzualizările din Proiecție, Biblia, Cântări și Prezentări arată acest ecran. Dacă nu alegi alt ecran, se folosește ecranul principal.",
-        "enabled": "Previzualizările arată acum acest ecran",
-        "error": "Nu s-a putut schimba ecranul pentru previzualizări. Încearcă din nou."
-      },
-      "fullscreen": {
-        "label": "Ocupă tot monitorul",
-        "description": "Oprește setarea ca să poți muta și redimensiona fereastra.",
-        "enabled": "Ecranul ocupă tot monitorul",
-        "disabled": "Ecranul se deschide într-o fereastră",
-        "error": "Nu s-a putut salva setarea pentru afișarea pe tot monitorul. Încearcă din nou."
+        "active": "Afișează într-o fereastră nativă",
+        "inactive": "Afișează într-o fereastră nativă",
+        "openTooltip": "Deschide o fereastră nativă pe acest ecran pentru a afișa conținutul",
+        "closeTooltip": "Închide fereastra nativă a acestui ecran"
       },
       "alwaysOnTop": {
-        "label": "Deasupra celorlalte ferestre",
-        "description": "Alte aplicații de pe acel monitor nu pot acoperi slide-urile.",
-        "enabled": "Fereastra rămâne deasupra",
-        "disabled": "Alte ferestre o pot acoperi",
-        "error": "Nu s-a putut salva setarea pentru afișarea deasupra celorlalte ferestre. Încearcă din nou."
+        "pin": "Ține această fereastră deasupra celorlalte",
+        "unpin": "Permite altor ferestre să o acopere",
+        "enabled": "Mereu deasupra",
+        "disabled": "Stivuire normală",
+        "pinned": "Fereastra setată mereu deasupra",
+        "unpinned": "Fereastra nu mai este mereu deasupra",
+        "error": "Nu s-a putut actualiza setarea"
+      },
+      "fullscreen": {
+        "fill": "Deschide acest ecran pe tot displayul",
+        "windowed": "Deschide acest ecran ca fereastră, nu pe tot displayul",
+        "on": "Se deschide pe tot ecranul",
+        "off": "Se deschide în fereastră",
+        "enabled": "Ecranul se va deschide pe tot ecranul",
+        "disabled": "Ecranul se va deschide ca fereastră",
+        "error": "Nu s-a putut actualiza setarea"
+      },
+      "closeOnEscape": {
+        "tooltip": "Controlează dacă fereastra nativă a acestui ecran se închide când nu este afișat ceva (după Escape / hide). Conținutul se șterge mereu și apare ceasul — această opțiune controlează doar fereastra în sine. Implicit: fereastra rămâne deschisă.",
+        "on": "Închide fereastra când nu este afișat ceva",
+        "off": "Păstrează fereastra deschisă tot timpul",
+        "enabled": "Fereastra se va închide când nu este afișat ceva",
+        "disabled": "Fereastra va rămâne deschisă tot timpul",
+        "error": "Nu s-a putut actualiza setarea"
+      },
+      "openOnStartup": {
+        "tooltip": "Daca fereastra acestui ecran se deschide singura la pornirea aplicatiei",
+        "on": "Se deschide la pornire",
+        "off": "Se deschide doar la nevoie",
+        "enabled": "Ecranul se va deschide la pornirea aplicatiei",
+        "disabled": "Ecranul ramane inchis la pornire si se deschide la prima afisare",
+        "error": "Setarea de pornire nu a putut fi salvata"
+      },
+      "previewScreen": {
+        "set": "Oglindește acest ecran în previzualizarea din aplicație",
+        "unset": "Nu mai oglindi acest ecran în previzualizarea din aplicație",
+        "on": "Ecran de previzualizare",
+        "off": "Folosește ca și previzualizare",
+        "enabled": "Acest ecran este acum afișat în previzualizare",
+        "disabled": "Acest ecran nu mai este afișat în previzualizare",
+        "error": "Nu s-a putut actualiza setarea ecranului de previzualizare"
       },
       "actions": {
-        "openInNewTab": "Deschide în filă nouă",
-        "copyUrl": "Copiază linkul",
-        "duplicate": "Duplică ecranul și setările",
-        "edit": "Editează tema",
-        "delete": "Șterge ecranul",
-        "editTooltip": "Schimbă tema ecranului pentru fiecare tip de slide (culori, text, fundal și ceas).",
-        "menu": "Alte acțiuni pentru ecran"
+        "openInNewTab": "Deschide în tab nou",
+        "copyUrl": "Copiază URL în clipboard",
+        "duplicate": "Duplică ecranul cu toate setările",
+        "edit": "Editează",
+        "delete": "Șterge ecran"
       },
       "toast": {
-        "created": "Ecran creat",
-        "saved": "Ecran salvat",
-        "deleted": "Ecran șters",
-        "duplicated": "Ecran duplicat: „{{name}}”",
-        "windowOpened": "Fereastra „{{name}}” s-a deschis",
-        "windowClosed": "Fereastra „{{name}}” s-a închis",
-        "urlCopied": "Link copiat",
-        "toggleError": "Fereastra nu a putut fi deschisă sau închisă. Încearcă din nou.",
-        "copyError": "Nu s-a putut copia linkul. Încearcă din nou.",
-        "deleteError": "Nu s-a putut șterge ecranul. Încearcă din nou.",
-        "duplicateError": "Nu s-a putut duplica ecranul. Încearcă din nou.",
-        "saveError": "Nu s-a putut salva ecranul. Încearcă din nou.",
-        "createError": "Nu s-a putut crea ecranul. Încearcă din nou."
+        "created": "Ecran creat cu succes",
+        "saved": "Ecran salvat cu succes",
+        "deleted": "Ecran șters cu succes",
+        "duplicated": "Ecran duplicat: \"{{name}}\"",
+        "windowOpened": "Fereastra \"{{name}}\" deschisă",
+        "windowClosed": "Fereastra \"{{name}}\" închisă",
+        "urlCopied": "URL copiat în clipboard",
+        "toggleError": "Nu s-a putut comuta fereastra",
+        "copyError": "Nu s-a putut copia URL-ul",
+        "deleteError": "Nu s-a putut șterge ecranul",
+        "duplicateError": "Nu s-a putut duplica ecranul",
+        "saveError": "Nu s-a putut salva ecranul",
+        "createError": "Nu s-a putut crea ecranul"
       },
       "export": {
-        "title": "Exportă ecranul",
-        "description": "Alege cum vrei să deschizi ecranul.",
+        "title": "Exportă Ecran",
+        "description": "Alege cum să accesezi acest ecran",
         "options": {
           "url": {
-            "title": "Deschide în browser",
-            "description": "Deschide ecranul în browserul implicit."
+            "title": "Deschide în Browser",
+            "description": "Deschide ecranul în browserul implicit"
           },
           "staticFile": {
-            "title": "Creează fișier HTML",
-            "description": "Creează un fișier HTML local pentru OBS Browser Source.",
+            "title": "Generează Fișier Static",
+            "description": "Creează un fișier HTML local pentru OBS Browser Source",
             "recommended": "Recomandat pentru OBS"
           }
         },
-        "note": "Fișierele HTML se încarcă mai repede în OBS și nu au nevoie de un browser separat.",
+        "note": "Fișierele statice funcționează mai bine cu OBS - încărcare mai rapidă, fără browser necesar.",
         "serverUrl": {
-          "label": "Conexiune la server",
-          "localhost": "Acest calculator",
-          "networkInterface": "Conexiune de rețea",
-          "custom": "Adresă personalizată",
-          "result": "Adresa serverului"
+          "label": "Conexiune Server",
+          "localhost": "Localhost",
+          "networkInterface": "Interfață de Rețea",
+          "custom": "URL Personalizat",
+          "result": "URL Server"
         },
-        "generating": "Se creează fișierul…",
-        "success": "Fișier salvat",
+        "generating": "Se generează fișierul...",
+        "success": "Fișier salvat cu succes!",
         "filePath": "Salvat în: {{path}}",
-        "openFolder": "Deschide folderul",
-        "retry": "Încearcă din nou",
+        "openFolder": "Deschide Folder",
+        "retry": "Reîncearcă",
         "cancel": "Anulează",
         "export": "Exportă",
         "errors": {
-          "generateFailed": "Nu s-a putut crea fișierul HTML. Încearcă din nou.",
-          "saveFailed": "Nu s-a putut salva fișierul. Încearcă din nou.",
+          "generateFailed": "Nu s-a putut genera fișierul HTML",
+          "saveFailed": "Nu s-a putut salva fișierul",
           "cancelled": "Export anulat"
         }
-      },
-      "slides": {
-        "description": "Vezi cum arată fiecare tip de slide pe acest ecran. Apasă pe un slide ca să îl editezi."
-      },
-      "link": {
-        "title": "Afișează „{{name}}” pe alt dispozitiv",
-        "description": "Deschide linkul pe un televizor, laptop sau o tabletă ca să afișezi ecranul acolo.",
-        "making": "Se creează linkul…",
-        "error": "Linkul nu a putut fi creat. Verifică dacă ești conectat la internet și încearcă din nou.",
-        "qrAlt": "Cod QR pentru linkul ecranului",
-        "urlLabel": "Linkul ecranului",
-        "copy": "Copiază",
-        "copied": "Link copiat",
-        "until": "Funcționează până la {{time}}.",
-        "revoke": "Dezactivează linkul",
-        "revoked": "Linkul a fost dezactivat. Dispozitivul nu mai afișează ecranul.",
-        "revokeError": "Nu s-a putut dezactiva linkul. Încearcă din nou.",
-        "action": "Afișează pe alt dispozitiv",
-        "phoneNote": "Cât timp calculatorul bisericii e oprit, telefonul trimite imaginea ecranului pe celălalt dispozitiv. Lasă Church Hub deschis pe telefon.",
-        "advanced": "Avansat",
-        "internet": "Prin internet",
-        "internetHint": "Dispozitivul se conectează prin serverele Church Hub, din orice rețea.",
-        "network": "Doar în rețeaua aceasta",
-        "networkHint": "Recomandat. Dispozitivul se conectează direct la acest calculator, prin aceeași rețea Wi-Fi sau rețea locală.",
-        "address": "Adresa acestui calculator",
-        "internetOff": "Activează „Acces de oriunde” din Setări › Telefoane ca să distribui ecranul prin internet."
-      },
-      "share": {
-        "action": "Distribuie ecranul live",
-        "screen": "Ecran",
-        "screenOption": "{{name}} · {{type}}",
-        "expiry": "Durata linkului",
-        "expiryChoice": {
-          "3": "3 ore",
-          "24": "1 zi",
-          "168": "7 zile",
-          "never": "Până îl ștergi"
-        },
-        "followHidden": "Cei care urmăresc văd un ecran negru când ascunzi conținutul",
-        "create": "Creează linkul",
-        "createError": "Linkul nu a putut fi creat. Încearcă din nou.",
-        "linkLabel": "Link pentru vizionare live",
-        "qrAlt": "Cod QR pentru vizionare live",
-        "showQr": "Afișează codul QR pe „{{name}}”",
-        "showQrHint": "Codul QR ia locul slide-urilor pe acel ecran până îl ascunzi.",
-        "qrError": "Codul QR nu a putut fi afișat. Încearcă din nou.",
-        "copy": "Copiază",
-        "open": "Deschide",
-        "copied": "Copiat",
-        "expires": "Expiră: {{time}}",
-        "noExpiry": "Nu expiră",
-        "insteadHint": "Distribuie ecranul live pentru întreaga adunare.",
-        "delete": "Șterge",
-        "deleted": "Link șters. Cei care îl urmăreau nu mai văd ecranul.",
-        "deleteError": "Linkul nu a putut fi șters. Încearcă din nou.",
-        "watching_zero": "Nu urmărește nimeni",
-        "watching_one": "Urmărește 1 persoană",
-        "watching_few": "Urmăresc {{count}} persoane",
-        "watching_other": "Urmăresc {{count}} de persoane"
       }
     },
-    "sharing": {
-      "action": "Invită",
-      "title": "Invită",
-      "popOut": "Deschide într-o fereastră",
-      "back": "Înapoi",
-      "allLinks": "Vezi toate linkurile",
-      "another": "Creează alt link",
-      "done": "Gata",
-      "kinds": {
-        "screen": {
-          "title": "Invită la ecranul live",
-          "description": "Oricine are linkul poate urmări ecranul live pe telefon sau laptop, fără să poată schimba nimic."
-        },
-        "access": {
-          "title": "Invită în aplicație",
-          "description": "Cine deschide linkul se conectează ca utilizatorul pe care îl alegi, cu permisiunile lui."
-        }
-      },
-      "steps": {
-        "kind": {
-          "title": "Invită",
-          "description": "La ce vrei să inviți?"
-        },
-        "screen": {
-          "title": "Alege ecranul",
-          "description": "Oricine are linkul poate urmări ecranul live, fără să poată schimba nimic."
-        },
-        "access": {
-          "title": "Alege utilizatorul",
-          "description": "Cine deschide linkul se conectează ca acest utilizator, cu permisiunile lui."
-        },
-        "screen-link": {
-          "title": "Linkul pentru „{{name}}”",
-          "description": "Trimite linkul sau arată codul QR."
-        },
-        "access-link": {
-          "title": "Acces ca {{name}}",
-          "description": "Trimite linkul doar persoanei care îl va folosi."
-        }
-      },
-      "access": {
-        "user": "Utilizator",
-        "name": "Numele linkului (opțional)",
-        "namePlaceholder": "Telefonul lui Andrei",
-        "advanced": "Setări avansate",
-        "networkOnly": "Doar în rețeaua bisericii",
-        "networkOnlyHint": "Linkul funcționează doar în rețeaua bisericii, fără Church Hub Cloud.",
-        "notConnected": "Conectează acest calculator la Church Hub Cloud ca să creezi un link care funcționează de oriunde.",
-        "create": "Creează linkul",
-        "createError": "Linkul nu a putut fi creat. Încearcă din nou.",
-        "linkLabel": "Link de acces",
-        "qrAlt": "Cod QR pentru linkul de acces",
-        "linkHint": "Cine deschide linkul se conectează ca {{name}} până când ștergi linkul.",
-        "reach": {
-          "cloud": "Funcționează de oriunde.",
-          "network": "Funcționează doar în rețeaua bisericii."
-        },
-        "kind": {
-          "cloud": "De oriunde",
-          "network": "Rețeaua bisericii"
-        },
-        "createdOn": "Creat la {{date}}",
-        "lastUsed": "Ultima utilizare: {{date}}",
-        "deleted": "Link șters. Nu mai dă acces la aplicație.",
-        "deleteError": "Linkul nu a putut fi șters. Încearcă din nou.",
-        "notAllowed": "Alege alt utilizator. Poți acorda doar permisiuni pe care le ai și tu.",
-        "userGone": "Acest utilizator nu mai există sau a fost dezactivat. Alege alt utilizator.",
-        "notUsedYet": "Încă nefolosit",
-        "permissions_one": "{{count}} permisiune",
-        "permissions_few": "{{count}} permisiuni",
-        "permissions_other": "{{count}} de permisiuni"
-      },
-      "page": {
-        "title": "Linkuri distribuite",
-        "newLink": "Creează linkul",
-        "screens": "Linkuri pentru ecrane live",
-        "screensDescription": "Copiază un link ca să-l distribui din nou. Dacă îl ștergi, cei care îl folosesc nu mai văd ecranul din acel moment.",
-        "access": "Linkuri de acces",
-        "accessDescription": "Oricine are linkul se poate conecta în numele utilizatorului ales. Șterge linkul ca să retragi imediat accesul.",
-        "noScreenLinks": "Creează un link ca să distribui un ecran live.",
-        "noAccessLinks": "Creează un link ca să dai acces la aplicație."
-      },
-      "allLinksCount": "Vezi toate linkurile ({{count}})"
-    },
     "developer": {
-      "title": "Instrumente pentru dezvoltatori",
-      "description": "Setări avansate pentru dezvoltatori și depanare."
+      "title": "Instrumente pentru Dezvoltatori",
+      "description": "Setări avansate pentru dezvoltatori și depanare"
     },
     "factoryReset": {
-      "title": "Restabilirea setărilor implicite",
-      "description": "Revino la setările implicite ale aplicației.",
+      "title": "Resetare la Setări Fabrică",
+      "description": "Resetează configurația aplicației la setările implicite",
       "card": {
-        "title": "Revenire la setările implicite",
-        "description": "Șterge ecranele și setările, apoi le readuce la valorile implicite. Cântările și traducerile Bibliei se păstrează."
+        "title": "Resetare la Setări Implicite",
+        "description": "Șterge ecranele și setările, apoi restaurează valorile implicite. Cântările și traducerile biblice sunt păstrate."
       },
       "button": {
-        "reset": "Resetează setările",
-        "resetting": "Se resetează…"
+        "reset": "Resetare Fabrică",
+        "resetting": "Se resetează..."
       },
       "confirm": {
-        "title": "Resetezi setările aplicației?",
-        "message": "Toate ecranele și setările aplicației revin la valorile implicite. Cântările, categoriile și traducerile Bibliei se păstrează.",
-        "warning": "Resetarea nu poate fi anulată.",
+        "title": "Resetare la Setări Fabrică",
+        "message": "Aceasta va reseta toate ecranele și setările aplicației la valorile implicite. Cântările, categoriile și traducerile biblice vor fi păstrate.",
+        "warning": "Această acțiune nu poate fi anulată.",
         "cancel": "Anulează",
-        "confirm": "Resetează setările"
+        "confirm": "Resetează la Setări Implicite"
       },
       "toast": {
-        "success": "Setările implicite au fost restabilite",
-        "failed": "Nu s-au putut reseta setările ({{error}})."
+        "success": "Resetare completă. Setările au fost restaurate la valorile implicite.",
+        "failed": "Resetarea a eșuat: {{error}}"
       }
     },
     "searchIndex": {
-      "title": "Index de căutare",
-      "description": "Refă indexul de căutare dacă lipsesc cântări din rezultate.",
+      "title": "Index de Căutare",
+      "description": "Reconstruiește indexul de căutare dacă cântările nu apar în rezultate",
       "card": {
-        "title": "Refă indexul de căutare",
-        "description": "Reface indexul de căutare pentru toate cântările. Folosește opțiunea dacă nu găsești cântările pe care le cauți."
+        "title": "Reconstruiește Indexul",
+        "description": "Reconstruiește indexul FTS pentru toate cântările. Folosiți dacă rezultatele căutării par incorecte."
       },
       "button": {
-        "rebuild": "Refă indexul",
-        "rebuilding": "Se reface indexul…"
+        "rebuild": "Reconstruiește",
+        "rebuilding": "Se reconstruiește..."
       },
       "toast": {
-        "success": "Index de căutare refăcut ({{duration}} ms)",
-        "failed": "Nu s-a putut reface indexul de căutare ({{error}})."
+        "success": "Indexul de căutare a fost reconstruit ({{duration}}ms)",
+        "failed": "Reconstruirea indexului a eșuat: {{error}}"
       }
     },
     "logs": {
-      "title": "Jurnalele aplicației",
-      "description": "Vezi sau șterge jurnalele de pe acest dispozitiv. Te pot ajuta să găsești cauza unei probleme.",
+      "title": "Jurnale Aplicație",
+      "description": "Vizualizează fișierele de jurnal locale ale aplicației și șterge-le. Util pentru diagnosticarea problemelor și erorilor.",
       "card": {
-        "title": "Jurnalele aplicației",
-        "description": "Deschide folderul cu jurnalele aplicației. Atașează fișierele cele mai recente când raportezi o problemă."
+        "title": "Jurnale Aplicație",
+        "description": "Deschide folderul cu jurnalele aplicației. Atașează ultimele fișiere când raportezi o problemă."
       },
       "button": {
-        "open": "Deschide folderul cu jurnale",
-        "opening": "Se deschide…"
+        "open": "Deschide Folderul cu Jurnale",
+        "opening": "Se deschide..."
       },
       "viewer": {
         "empty": "Nu există jurnale de afișat.",
-        "noMatches": "Niciun jurnal nu se potrivește cu filtrele.",
+        "noMatches": "Niciun jurnal nu corespunde filtrelor.",
         "search": "Caută în jurnale…",
-        "refresh": "Actualizează",
-        "refreshing": "Se actualizează…",
-        "serverHeading": "Jurnalele serverului",
-        "tauriHeading": "Jurnalele aplicației desktop",
+        "refresh": "Reîmprospătează",
+        "refreshing": "Se reîmprospătează...",
+        "serverHeading": "Jurnale server",
+        "tauriHeading": "Jurnale aplicație (Tauri)",
         "levels": {
           "error": "Erori",
           "warning": "Avertismente",
@@ -1881,236 +1248,74 @@
       "clear": {
         "card": {
           "title": "Șterge jurnalele",
-          "description": "Golește definitiv toate fișierele de jurnal de pe acest dispozitiv."
+          "description": "Golește definitiv toate fișierele de jurnal locale de pe acest dispozitiv."
         },
         "button": {
           "clear": "Șterge jurnalele",
-          "clearing": "Se golesc…"
+          "clearing": "Se șterge..."
         },
         "confirm": {
           "title": "Ștergi toate jurnalele?",
-          "message": "Toate fișierele de jurnal de pe acest dispozitiv vor fi golite.",
-          "warning": "Ștergerea nu poate fi anulată.",
+          "message": "Aceasta golește fiecare fișier de jurnal local de pe acest dispozitiv.",
+          "warning": "Această acțiune nu poate fi anulată.",
           "cancel": "Anulează",
           "confirm": "Șterge jurnalele"
         }
       },
       "toast": {
         "opened": "Folderul cu jurnale a fost deschis",
-        "failed": "Nu s-a putut deschide folderul cu jurnale ({{error}}).",
+        "failed": "Nu s-a putut deschide folderul cu jurnale: {{error}}",
         "cleared": "Jurnalele au fost șterse",
-        "clearFailed": "Nu s-au putut șterge jurnalele ({{error}}).",
-        "loadFailed": "Nu s-au putut încărca jurnalele ({{error}})."
+        "clearFailed": "Nu s-au putut șterge jurnalele: {{error}}",
+        "loadFailed": "Nu s-au putut încărca jurnalele: {{error}}"
       }
     },
     "updates": {
       "title": "Actualizări",
-      "description": "Cum găsește, verifică și instalează aplicația actualizările.",
+      "description": "Cum găsește, verifică și instalează aplicația versiunile noi.",
       "whatsNew": "Ce e nou în v{{version}}",
       "status": {
         "title": "Versiune",
         "check": "Verifică acum",
-        "checking": "Se verifică…",
+        "checking": "Se verifică...",
         "upToDate": "Ai ultima versiune (v{{version}})",
         "available": "Versiunea {{version}} este disponibilă"
       },
       "available": {
         "download": "Descarcă",
         "retry": "Încearcă din nou",
-        "downloading": "Se descarcă…",
+        "downloading": "Se descarcă...",
         "readyToInstall": "Gata de instalare",
         "install": "Instalează și repornește",
-        "installing": "Se instalează…",
-        "unavailable": "Church Hub nu a putut alege programul de instalare pentru acest calculator. Descarcă-l de pe GitHub.",
-        "openRelease": "Deschide pe GitHub",
+        "installing": "Se instalează...",
+        "unavailable": "Nu s-a putut determina ce installer se potrivește acestei mașini, deci nu există ce descărca automat.",
+        "openRelease": "Deschide release-ul pe GitHub",
         "errors": {
-          "network": "Nu s-a putut descărca programul de instalare de pe GitHub. Verifică dacă ai internet și dacă rețeaua permite accesul la GitHub, apoi încearcă din nou.",
-          "http": "Programul de instalare nu s-a putut descărca de pe GitHub. Așteaptă puțin și încearcă din nou.",
-          "unknown": "Actualizarea nu s-a putut descărca. Încearcă din nou.",
-          "signature": "Church Hub nu a putut verifica semnătura actualizării și a oprit instalarea. Încearcă din nou. Dacă problema se repetă, descarcă versiunea de pe GitHub.",
-          "install": "Actualizarea nu s-a putut instala. Folosești în continuare versiunea curentă. Încearcă din nou sau instalează versiunea de pe GitHub. Versiunile de dezvoltare nu se pot actualiza singure."
+          "network": "Nu s-a putut ajunge la GitHub pentru a descărca programul de instalare. Verifică dacă acest calculator este conectat la internet (și că niciun proxy sau firewall nu blochează), apoi încearcă din nou.",
+          "http": "GitHub nu a livrat programul de instalare. Așteaptă puțin și încearcă din nou.",
+          "unknown": "Descărcarea a eșuat.",
+          "signature": "Fișierul descărcat nu a trecut verificarea semnăturii, așa că nu a fost instalat. Încearcă din nou; dacă se repetă, ia release-ul de pe GitHub.",
+          "install": "Actualizarea nu a putut fi instalată și versiunea curentă rulează în continuare. Încearcă din nou sau instalează release-ul de pe GitHub. O instanță de dezvoltare nu se poate înlocui pe sine."
         }
       },
-      "howItWorks": "Church Hub se închide, instalează actualizarea și se redeschide automat. Cântările, prezentările și setările se păstrează. Pe Windows poate apărea pentru scurt timp o fereastră de progres. Nu trebuie să apeși nimic.",
+      "howItWorks": "Instalarea închide Church Hub, îl înlocuiește cu noua versiune și îl redeschide singură. Cântările, programele și setările rămân. Pe Windows poate apărea scurt o fereastră de progres; nu trebuie apăsat nimic.",
       "outcome": {
         "updated": "Actualizat la v{{version}}",
-        "failed": "Actualizarea la v{{version}} nu s-a încheiat. Folosești în continuare v{{current}}. Vezi jurnalele pentru detalii."
+        "failed": "Actualizarea la v{{version}} nu s-a finalizat — rulează în continuare v{{current}}. Detalii în loguri."
       }
-    },
-    "startup": {
-      "title": "Pornire",
-      "description": "Ce se întâmplă când pornește calculatorul.",
-      "openOnLogin": "Deschide Church Hub la pornirea calculatorului",
-      "openOnLoginDescription": "Dacă ai ales o prezentare care să pornească odată cu Church Hub, va porni și ea automat.",
-      "error": "Setarea de pornire nu a putut fi schimbată. Încearcă din nou."
     },
     "about": {
       "title": "Despre",
-      "description": "Versiunea aplicației și actualizările.",
-      "currentVersion": "Versiunea curentă",
+      "description": "Versiunea aplicației și informații despre actualizări",
+      "currentVersion": "Versiunea Curentă",
       "checkForUpdates": "Verifică actualizări",
-      "updateAvailable": "Actualizare disponibilă",
-      "updateDescription": "Descarcă și instalează actualizarea pentru cele mai noi funcții și remedieri.",
-      "openUpdates": "Deschide Actualizări",
-      "upToDate": "Ai cea mai recentă versiune.",
-      "viewReleaseNotes": "Vezi noutățile pe GitHub",
-      "devInstance": "Versiune de dezvoltare",
-      "devInstanceDescription": "Verificarea actualizărilor e oprită în această versiune de dezvoltare."
-    },
-    "credits": {
-      "title": "Mulțumiri",
-      "description": "Conținut preluat din alte surse.",
-      "bibleTopics": {
-        "title": "Versete biblice pe teme",
-        "attribution": "Temele și versetele provin din <site>Biblia pe teme de la OpenBible.info</site>, sub licența <licence>CC BY 4.0</licence>. Noi am tradus titlurile temelor în română. Textul versetelor vine din traducerile Bibliei pe care le-ai instalat."
-      },
-      "sampleHymns": {
-        "title": "Imnuri de probă",
-        "attribution": "Înregistrările din folderul Sample Hymns al bibliotecii de muzică, cu care începe orice bibliotecă nouă:",
-        "source": "Sursa"
-      },
-      "ffmpeg": {
-        "title": "FFmpeg",
-        "attribution": "Church Hub folosește <site>FFmpeg</site> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
-      },
-      "audioProcess": {
-        "title": "Procesul audio și ASIO",
-        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
-      },
-      "opus": {
-        "title": "Opus",
-        "attribution": "Church Hub trimite sunetul de la mixer pe telefoane și calculatoare (Monitor în căști) cu codecul audio <site>Opus</site>: libopus, sub licența BSD cu 3 clauze, al cărei text este mai jos. Telefoanele și browserele îl decodează cu <decoder>opus-decoder</decoder> de Ethan Halsall, sub licența MIT.",
-        "license": "Textul licenței",
-        "arrayref": "Encoderul Opus din procesul audio folosește <site>arrayref</site> de David Roundy, sub licența BSD cu 2 clauze, al cărei text este mai jos.",
-        "arrayrefLicense": "Textul licenței arrayref"
-      }
-    },
-    "cloudDevices": {
-      "title": "Alătură-te cu un link",
-      "description": "Deschide linkul pe telefon sau în browser, de oriunde. Dispozitivul rămâne conectat la această biserică.",
-      "notConnected": "Conectează mai întâi calculatorul la Church Hub Cloud. Acolo se păstrează cântările bisericii, ca să le poți vedea pe dispozitivele conectate chiar și când calculatorul e oprit.",
-      "connect": "Conectează-te la Church Hub Cloud",
-      "connecting": "Se conectează…",
-      "connectFailed": "Nu s-a putut stabili conexiunea cu Church Hub Cloud ({{error}}).",
-      "account": "Cont",
-      "name": "Numele dispozitivului",
-      "namePlaceholder": "De ex., telefonul lui Andrei",
-      "create": "Creează linkul",
-      "creating": "Se creează…",
-      "createFailed": "Linkul nu a putut fi creat ({{error}}).",
-      "linkHint": "Scanează codul QR sau trimite linkul persoanei care are nevoie de acces. Linkul apare o singură dată. Distribuie-l doar acelei persoane.",
-      "another": "Adaugă alt dispozitiv",
-      "devices": "Dispozitive",
-      "none": "Încă nu s-a conectat niciun dispozitiv printr-un link.",
-      "addedOn": "adăugat pe {{date}}",
-      "revoke": "Retrage accesul",
-      "revoked": "Acces retras",
-      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului. Încearcă din nou.",
-      "revokeConfirm": {
-        "title": "Retragi accesul acestui dispozitiv?",
-        "message": "{{name}} nu va mai putea citi sau modifica datele bisericii. Celelalte dispozitive vor funcționa în continuare."
-      },
-      "churchComputer": "Calculatorul bisericii",
-      "lastSeen": "ultima activitate {{when}}",
-      "adminUntil": "administrator Church Hub până la {{date}}",
-      "thisDevice": "Acest dispozitiv"
-    },
-    "themes": {
-      "title": "Teme"
-    },
-    "churchProfile": {
-      "name": "Numele bisericii",
-      "namePlaceholder": "Biserica Emanuel",
-      "city": "Localitatea",
-      "country": "Țara",
-      "address": "Adresa paginii",
-      "addressHint": "Folosește litere mici și cifre, cu cratime între cuvinte. Adresa veche duce în continuare aici.",
-      "promptTitle": "Numele bisericii",
-      "editTitle": "Profilul și pagina bisericii",
-      "description": "Scrie numele bisericii, localitatea și țara ca să creezi pagina web a bisericii. Tu alegi ce publici.",
-      "save": "Salvează",
-      "signInToSave": "Conectează-te ca să salvezi",
-      "edit": "Editează",
-      "signInToEdit": "Conectează-te ca să editezi",
-      "cancel": "Anulează",
-      "copy": "Copiază linkul",
-      "open": "Deschide",
-      "copied": "Link copiat",
-      "taken": "Altă biserică are deja această adresă.",
-      "useSuggestion": "Folosește {{slug}}",
-      "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou."
-    },
-    "publicAccess": {
-      "title": "Pagina bisericii",
-      "description": "Ce poate vedea oricine pe pagina web a bisericii, fără cont.",
-      "choose": "Alege ce publici",
-      "songs": "Cântări",
-      "songsOn": "Oricine poate citi cântările",
-      "allSongs": "Toate cântările",
-      "chosenCategories": "Doar aceste categorii",
-      "programs": "Prezentări",
-      "programsHint": "Pe pagina bisericii apar titlurile, cântările și lecturile biblice din prezentările bifate.",
-      "noPrograms": "Încă nu ai nicio prezentare.",
-      "save": "Salvează și publică",
-      "failed": "Nu s-a putut salva. Verifică conexiunea și încearcă din nou.",
-      "publishFailed": "Pagina bisericii nu s-a putut actualiza. Se va încerca din nou peste câteva minute.",
-      "nameFirst": "Scrie numele bisericii în Setări › Church Hub Cloud ca să îi creezi o pagină.",
-      "cloudFirst": "Pornește sincronizarea în cloud din Setări › Church Hub Cloud ca să creezi pagina bisericii.",
-      "summary": {
-        "nothing": "Nu ai publicat încă nimic.",
-        "allSongs": "Toate cântările",
-        "categories_one": "Cântările din {{count}} categorie",
-        "categories_few": "Cântările din {{count}} categorii",
-        "categories_other": "Cântările din {{count}} de categorii",
-        "programs_one": "{{count}} prezentare",
-        "programs_few": "{{count}} prezentări",
-        "programs_other": "{{count}} de prezentări"
-      }
-    },
-    "webhooks": {
-      "signature": "Verificarea semnăturii"
-    }
-  },
-  "developerPages": {
-    "overview": {
-      "debugging": "Modul de depanare și folderul cu jurnale",
-      "api": "Documentația API și tokenul de sistem",
-      "database": "Index de căutare, import, export și resetarea setărilor"
-    },
-    "debugging": {
-      "title": "Depanare"
-    },
-    "api": {
-      "title": "API"
-    },
-    "database": {
-      "title": "Baza de date"
-    }
-  },
-  "aiProvider": {
-    "custom": "Alt furnizor compatibil cu OpenAI",
-    "saveFailed": "Nu s-au putut salva setările de căutare AI. Încearcă din nou."
-  },
-  "updateCheck": {
-    "failed": "Nu s-a putut verifica dacă există actualizări. Verifică conexiunea și încearcă din nou."
-  },
-  "midiErrors": {
-    "connection": "Verifică legătura cu calculatorul bisericii și încearcă din nou.",
-    "unsupported": "Acest browser nu acceptă MIDI. Încearcă aplicația desktop.",
-    "access": "Permite accesul la dispozitivele MIDI în browser și încearcă din nou."
-  },
-  "lanAccess": {
-    "why": "Ca telefoanele și ecranele din rețeaua Wi-Fi a bisericii să poată deschide acest link, calculatorul va cere voie ca Church Hub să găsească dispozitive în rețeaua locală.",
-    "allow": "Permite în rețeaua bisericii",
-    "blocked": {
-      "title": "Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator",
-      "macos": "Church Hub nu are voie în rețeaua locală. Activează-l în Configurări sistem › Confidențialitate și securitate › Rețea locală, apoi revino aici.",
-      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, apoi revino aici. Dacă mesajul rămâne, bifează și Public. Dacă Church Hub nu apare în listă, caută „Bun”, numele lui din versiunile mai vechi.",
-      "anywhere": "Până atunci, folosește linkul care merge de oriunde."
-    },
-    "unknown": {
-      "macos": "Church Hub nu știe încă dacă acest Mac lasă telefoanele să se conecteze. Dacă te întreabă, alege Permite. Dacă un telefon nu poate deschide linkul, activează Church Hub în Configurări sistem › Confidențialitate și securitate › Rețea locală.",
-      "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, iar dacă tot nu merge, și Public."
+      "updateAvailable": "Actualizare Disponibilă",
+      "updateDescription": "O nouă versiune este disponibilă. Descarcă și instalează pentru a obține cele mai noi funcționalități și corecții.",
+      "openUpdates": "Deschide pagina de actualizări",
+      "upToDate": "Rulezi cea mai recentă versiune.",
+      "viewReleaseNotes": "Vezi notele versiunii pe GitHub",
+      "devInstance": "Instanță de dezvoltare",
+      "devInstanceDescription": "Rulezi o versiune de dezvoltare — verificarea actualizărilor este dezactivată."
     }
   }
 }

@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -20,8 +14,6 @@ interface I18nContextType {
   preference: LanguagePreference
   setLanguagePreference: (preference: LanguagePreference) => Promise<void>
   isLoading: boolean
-  /** Reads the saved preference again (another user signed in). */
-  reload: () => Promise<void>
 }
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined)
@@ -32,20 +24,31 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguage] = useState<Language>('en')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Loads the saved preference: on mount, and again for each new user
-  // (AppearanceFollowsUser), whose language may be the church's or their own.
-  const reload = useCallback(async () => {
-    const effectivePreference = (await getLanguagePreference()) ?? 'system'
-    const effectiveLanguage = resolveLanguage(effectivePreference)
-    setPreference(effectivePreference)
-    setLanguage(effectiveLanguage)
-    await i18n.changeLanguage(effectiveLanguage)
-    setIsLoading(false)
-  }, [i18n])
-
+  // Load language preference on mount
   useEffect(() => {
-    void reload()
-  }, [reload])
+    async function loadLanguagePreference() {
+      try {
+        const savedPreference = await getLanguagePreference()
+        const effectivePreference = savedPreference || 'system'
+        const effectiveLanguage = resolveLanguage(effectivePreference)
+
+        setPreference(effectivePreference)
+        setLanguage(effectiveLanguage)
+
+        // Update i18next language
+        await i18n.changeLanguage(effectiveLanguage)
+      } catch (_error) {
+        // Fallback to system language
+        const systemLang = resolveLanguage('system')
+        setLanguage(systemLang)
+        await i18n.changeLanguage(systemLang)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadLanguagePreference()
+  }, [i18n])
 
   const setLanguagePreference = async (newPreference: LanguagePreference) => {
     try {
@@ -72,7 +75,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <I18nContext.Provider
-      value={{ language, preference, setLanguagePreference, isLoading, reload }}
+      value={{ language, preference, setLanguagePreference, isLoading }}
     >
       {children}
     </I18nContext.Provider>

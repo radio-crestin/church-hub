@@ -71,7 +71,8 @@ export function expandSongSlidesWithChoruses(
   let currentChorus: SlideWithLabel | null = null
   const originalIndexMap = new Map(slides.map((s, i) => [s.id, i]))
 
-  for (const [i, slide] of slides.entries()) {
+  for (let i = 0; i < slides.length; i++) {
+    const slide = slides[i]
     const isVerse = slide.label?.startsWith('V')
     const isChorus = slide.label?.startsWith('C')
 
@@ -112,7 +113,10 @@ export function getOriginalSlideIndex(
   expandedSlides: ExpandedSlide[],
   expandedIndex: number,
 ): number {
-  return expandedSlides[expandedIndex]?.originalIndex ?? 0
+  if (expandedIndex < 0 || expandedIndex >= expandedSlides.length) {
+    return 0
+  }
+  return expandedSlides[expandedIndex].originalIndex
 }
 
 /**
@@ -157,7 +161,8 @@ export function generateExpandedPresentationOrder(
   const orderParts: string[] = []
   let currentChorusLabel: string | null = null
 
-  for (const [i, slide] of slides.entries()) {
+  for (let i = 0; i < slides.length; i++) {
+    const slide = slides[i]
     const isVerse = slide.label?.startsWith('V')
     const isChorus = slide.label?.startsWith('C')
 

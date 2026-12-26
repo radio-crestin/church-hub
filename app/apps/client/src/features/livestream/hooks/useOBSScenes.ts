@@ -1,12 +1,5 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useSocketConnected } from '~/features/presentation/socket/socketStore'
-import { useHasPermission } from '~/provider/permissions-provider'
 import type { ContentType } from '../constants/content-types'
 import {
   createOBSScene,
@@ -18,25 +11,15 @@ import {
   updateOBSScene,
 } from '../service'
 import type { OBSScene } from '../types'
-import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 
-export const obsScenesQuery = (visibleOnly: boolean) =>
-  queryOptions({
+export function useOBSScenes(visibleOnly = false) {
+  const queryClient = useQueryClient()
+
+  const query = useQuery({
     queryKey: ['livestream', 'obs', 'scenes', visibleOnly],
     queryFn: () => getOBSScenes(visibleOnly),
     staleTime: 10 * 1000,
-  })
-
-export function useOBSScenes(visibleOnly = false) {
-  const canViewSettings = useHasPermission('settings.view')
-  const queryClient = useQueryClient()
-  const socketConnected = useSocketConnected()
-
-  const query = useQuery({
-    ...obsScenesQuery(visibleOnly),
-    // Pushed while the socket is open (obs_current_scene, obs_scenes_changed)
-    refetchInterval: socketConnected ? false : 30 * 1000,
-    enabled: canReadStreamSetup(canViewSettings),
+    refetchInterval: 30 * 1000,
   })
 
   const updateMutation = useMutation({

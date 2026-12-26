@@ -2,15 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
 interface GuideSettingsLinkProps {
-  to:
-    | '/settings/livestream/scenes'
-    | '/settings/midi'
-    | '/settings/screens'
-    | '/settings/livestream/youtube'
-    | '/settings/livestream/obs'
-    | '/mixing'
-  /** Mixing's tab, for `/mixing`. */
-  search?: { view: 'settings' }
+  to: '/settings/livestream' | '/settings/midi' | '/settings/screens'
   label: string
   onNavigate: () => void
 }
@@ -18,19 +10,17 @@ interface GuideSettingsLinkProps {
 /** Opens the settings page a guide step talks about, closing the guide. */
 export function GuideSettingsLink({
   to,
-  search,
   label,
   onNavigate,
 }: GuideSettingsLinkProps) {
   return (
     <Link
       to={to}
-      search={search}
       onClick={onNavigate}
-      className="inline-flex items-center gap-1 font-medium text-focus hover:underline"
+      className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400"
     >
       {label}
-      <ArrowRight size={14} strokeWidth={1.75} aria-hidden />
+      <ArrowRight className="h-4 w-4" aria-hidden />
     </Link>
   )
 }

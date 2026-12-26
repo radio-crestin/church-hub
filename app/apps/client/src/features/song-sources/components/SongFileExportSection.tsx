@@ -43,10 +43,7 @@ export function SongFileExportSection() {
       await saveFile({
         content: await exportCategoryFile(category.id, kind),
         defaultFilename: `${category.name}.${kind}`,
-        filterName:
-          kind === 'chsongs'
-            ? t('songs:exportFiles.bundle')
-            : t('schedules:files.zip'),
+        filterName: kind === 'chsongs' ? 'Church Hub Songs' : 'ZIP Archive',
         extensions: [kind],
         mimeType: 'application/zip',
       })

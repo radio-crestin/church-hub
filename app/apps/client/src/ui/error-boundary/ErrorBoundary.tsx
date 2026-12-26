@@ -1,6 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-import { startupText } from '~/features/startup/startupText'
 import { captureError } from '~/utils/error-handler'
 
 /**
@@ -14,6 +13,28 @@ import { captureError } from '~/utils/error-handler'
  * was in a provider above it. componentDidCatch routes the error through
  * captureError → PostHog + console + the on-disk server log.
  */
+
+const lang: 'en' | 'ro' = (() => {
+  try {
+    return localStorage.getItem('church-hub-language') === 'ro' ? 'ro' : 'en'
+  } catch {
+    return 'en'
+  }
+})()
+
+const STRINGS = {
+  title: {
+    en: 'Something went wrong',
+    ro: 'Ceva nu a funcționat',
+  },
+  description: {
+    en: 'The app hit an unexpected error. It has been reported automatically.',
+    ro: 'Aplicația a întâmpinat o eroare neașteptată. A fost raportată automat.',
+  },
+  reload: { en: 'Reload', ro: 'Reîncarcă' },
+} as const
+
+const t = (key: keyof typeof STRINGS): string => STRINGS[key][lang]
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -67,7 +88,7 @@ export class ErrorBoundary extends Component<
         }}
       >
         <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 600 }}>
-          {startupText('crashTitle')}
+          {t('title')}
         </h1>
         <p
           style={{
@@ -78,7 +99,7 @@ export class ErrorBoundary extends Component<
             lineHeight: 1.5,
           }}
         >
-          {startupText('crashDescription')}
+          {t('description')}
         </p>
         {this.state.message ? (
           <p
@@ -109,7 +130,7 @@ export class ErrorBoundary extends Component<
             fontFamily: 'inherit',
           }}
         >
-          {startupText('crashReload')}
+          {t('reload')}
         </button>
       </div>
     )

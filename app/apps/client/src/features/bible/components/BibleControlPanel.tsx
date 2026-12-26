@@ -1,5 +1,11 @@
-import { useNavigate } from '@tanstack/react-router'
-import { Eraser, Eye, EyeOff, Loader2, Settings, Zap } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  EyeOff,
+  Loader2,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,20 +13,15 @@ import { useAppShortcuts } from '~/features/keyboard-shortcuts'
 import {
   ContentTypeButton,
   LivePreview,
-  useCanPresent,
   usePresentationState,
   useShowSlide,
+  useWebSocket,
 } from '~/features/presentation'
-import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
-import { PreviewStage } from '~/features/presentation/components/PreviewStage'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
 } from '~/features/presentation/hooks/useSlideHighlights'
-import { hasScreenContent } from '~/features/presentation/utils/hasScreenContent'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
-import { ActionMenu } from '~/ui/menu'
-import { useAutoPresentOnSelect } from '../hooks/useAutoPresentOnSelect'
 
 interface BibleControlPanelProps {
   onPrevVerse: () => void
@@ -38,8 +39,8 @@ export function BibleControlPanel({
   isHiding = false,
 }: BibleControlPanelProps) {
   const { t } = useTranslation('bible')
-  const navigate = useNavigate()
-  const autoPresent = useAutoPresentOnSelect()
+
+  useWebSocket()
 
   const { data: state } = usePresentationState()
   const showSlideCommand = useShowSlide()
@@ -56,26 +57,27 @@ export function BibleControlPanel({
   // Highlight management
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
-  // Who only follows the screens (Worship team) sees them without controls.
-  const canPresent = useCanPresent()
-  const hasHighlights = canPresent && highlights && highlights.length > 0
+  const hasHighlights = highlights && highlights.length > 0
 
   const isHidden = state?.isHidden ?? true
-  // Hiding keeps the verse, so Show brings it back.
-  const hasContent = hasScreenContent(state)
+  const hasContent = !!state?.currentSongSlideId || !!state?.lastSongSlideId
 
-  const handleShow = () => showSlideCommand.mutateAsync()
+  const handleShow = async () => {
+    if (state?.lastSongSlideId) {
+      await showSlideCommand.mutateAsync()
+    }
+  }
 
   const handleHide = async () => {
     await onHide()
   }
 
   return (
-    <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
+    <div className="flex flex-col lg:h-full bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
       {/* Header — the title chip is the only elastic part: it shrinks and
           ellipsises so the LIVE badge and the hide button never get pushed out
           of the panel, however long the song title or passage reference is. */}
-      <div className="flex items-center justify-between gap-2 p-2 lg:p-3 border-b border-line overflow-hidden">
+      <div className="flex items-center justify-between gap-2 p-2 lg:p-3 border-b border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
@@ -85,38 +87,48 @@ export function BibleControlPanel({
               type="button"
               onClick={() => clearHighlights.mutate()}
               disabled={clearHighlights.isPending}
-              className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-fg-label rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors shrink-0"
+              className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-gray-600 dark:text-gray-400 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors shrink-0"
               title={t('controls.clearHighlights')}
             >
               {clearHighlights.isPending ? (
-                <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Eraser size={16} strokeWidth={1.5} />
+                <Eraser size={16} />
               )}
             </button>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2 py-1">
+          <div
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-md ${
+              !isHidden
+                ? 'bg-red-100 dark:bg-red-900/30'
+                : 'bg-gray-100 dark:bg-gray-700'
+            }`}
+          >
             <span
               className={`w-2 h-2 rounded-full ${
-                !isHidden ? 'bg-live' : 'bg-line-strong'
+                !isHidden
+                  ? 'bg-red-500 animate-pulse'
+                  : 'bg-gray-400 dark:bg-gray-500'
               }`}
             />
             <span
               className={`text-xs font-semibold ${
-                !isHidden ? 'text-live' : 'text-fg-hint'
+                !isHidden
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-gray-400 dark:text-gray-500'
               }`}
             >
-              {t('common:indicators.live')}
+              LIVE
             </span>
           </div>
-          {!canPresent ? null : !isHidden ? (
+          {!isHidden ? (
             <button
               type="button"
               onClick={handleHide}
               disabled={isHiding}
-              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
               title={`${t('controls.hide')} (Esc)`}
             >
               {isHiding ? (
@@ -125,16 +137,19 @@ export function BibleControlPanel({
                 <EyeOff size={18} />
               )}
               <span className="hidden sm:inline">{t('controls.hide')}</span>
-              <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
+              <KeyboardShortcutBadge
+                shortcut="Escape"
+                variant="muted"
+                className="hidden sm:inline-block"
+              />
             </button>
           ) : (
             <button
               type="button"
               onClick={handleShow}
               disabled={!hasContent || showSlideCommand.isPending}
-              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={t('controls.showHint')}
-              aria-label={t('controls.show')}
+              className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+              title={t('controls.show')}
             >
               {showSlideCommand.isPending ? (
                 <Loader2 size={18} className="animate-spin" />
@@ -146,53 +161,43 @@ export function BibleControlPanel({
                 <KeyboardShortcutBadge
                   shortcut={showSlideShortcut}
                   variant="muted"
+                  className="hidden sm:inline-block"
                 />
               )}
             </button>
           )}
-          {canPresent && (
-            <ActionMenu
-              label={t('controls.settings')}
-              testId="bible-preview-settings"
-              size="compact"
-              align="end"
-              items={[
-                {
-                  id: 'auto-present',
-                  label: t('settings.autoPresent.label'),
-                  description: t('settings.autoPresent.description'),
-                  icon: <Zap size={16} strokeWidth={1.5} />,
-                  active: autoPresent.enabled,
-                  onSelect: () => autoPresent.setEnabled(!autoPresent.enabled),
-                  testId: 'bible-preview-auto-present',
-                },
-                {
-                  id: 'bible-settings',
-                  label: t('controls.bibleSettings'),
-                  icon: <Settings size={16} strokeWidth={1.5} />,
-                  onSelect: () => navigate({ to: '/settings/bible' }),
-                },
-              ]}
-            />
-          )}
         </div>
       </div>
 
-      <PreviewStage
-        className="p-2 lg:p-3"
-        controls={
-          <PreviewNavControls
-            onPrev={onPrevVerse}
-            onNext={onNextVerse}
-            canPrev={canNavigate}
-            canNext={canNavigate}
-            prevTitle={t('controls.prevVerse')}
-            nextTitle={t('controls.nextVerse')}
-          />
-        }
-      >
-        <LivePreview />
-      </PreviewStage>
+      <div className="p-2 lg:p-3 lg:flex-1 lg:min-h-0 flex flex-col">
+        <div className="w-full flex-shrink-0">
+          <LivePreview />
+        </div>
+
+        <div className="flex items-center justify-center gap-3 pt-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={onPrevVerse}
+            disabled={!canNavigate}
+            className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors"
+            title={t('controls.prevVerse')}
+          >
+            <ChevronLeft size={20} />
+            <span className="text-base">{t('controls.prev')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onNextVerse}
+            disabled={!canNavigate}
+            className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors"
+            title={t('controls.nextVerse')}
+          >
+            <span className="text-base">{t('controls.next')}</span>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

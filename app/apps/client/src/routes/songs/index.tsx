@@ -1,62 +1,41 @@
-import {
-  createFileRoute,
-  useNavigate,
-  useRouter,
-  useSearch,
-} from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import { Eye, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isPhoneDemo, isWebApp } from '~/config'
 import { useFocusSearchEvent } from '~/features/keyboard-shortcuts/utils'
 import { getSongsLastVisited } from '~/features/navigation'
-import {
-  OpenOnScreenButton,
-  usePresentationState,
-} from '~/features/presentation'
-import {
-  PROPOSALS_PANEL_ID,
-  useProposalsWorkspacePanel,
-} from '~/features/proposals'
+import { usePresentationState } from '~/features/presentation'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
   getSchedulePassageTarget,
   SchedulePanel,
   useAddItemToSchedule,
-  useAddToProgramMenuItem,
   useSelectedScheduleId,
 } from '~/features/schedules'
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
-import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
-import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
-import {
-  SIDE_PANEL_MAX_WIDTH,
-  useEditLayoutAction,
-  Workspace,
-} from '~/features/workspace'
+import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { PermissionGate, useHasPermission } from '~/ui/PermissionGate'
+import { PermissionGate } from '~/ui/PermissionGate'
 import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
- * The songs page opens as the list beside the Marcaje / Propuneri / Programe
- * stack. From
+ * The songs page opens as the list beside the Marcaje / Programe stack. From
  * there the operator can drag either panel anywhere — under the list, into its
  * own column, or above the other.
  */
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
+    { id: 'col-2', panelIds: ['bookmarks', 'schedules'] },
   ],
 }
 
@@ -71,7 +50,6 @@ interface SongsSearchParams {
 
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
-  loader: () => warmSongsPage(),
   validateSearch: (search: Record<string, unknown>): SongsSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     fromSong: search.fromSong === true || search.fromSong === 'true',
@@ -98,12 +76,10 @@ export const Route = createFileRoute('/songs/')({
 })
 
 function SongsPage() {
-  const canAddToProgram = useHasPermission('programs.edit')
   const { t } = useTranslation('songs')
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
   const navigate = useNavigate()
-  const router = useRouter()
   const {
     q: searchQuery = '',
     fromSong,
@@ -196,23 +172,44 @@ function SongsPage() {
   const { data: presentationState } = usePresentationState()
   const hasNavigatedOnOpen = useRef(false)
 
-  // Opened without a song to come back to, the list highlights the song last
-  // visited — a highlight, never a navigation. It's passed through as
-  // `selectedSongId`, which SongList only turns into a scroll/selection once it
-  // finds that id in the *currently rendered* list (see initialSelectedSongId
-  // in SongList.tsx); a song that isn't loaded or no longer exists is ignored.
-  // What is on the screen never moves the list: the header's "open what's on
-  // screen" button goes there. Already on its way elsewhere (a file dropped
-  // while the page opened heads for Song discovery), it stays out of the way:
-  // its replace would cancel that navigation.
+  // Auto-navigate to presented song or last visited song on initial page open
   useEffect(() => {
     if (hasNavigatedOnOpen.current) return
-    hasNavigatedOnOpen.current = true
-    if (fromSong) return
-    if (router.latestLocation.pathname.replace(/\/$/, '') !== '/songs') return
 
+    // Skip auto-navigation when coming back from a song
+    // Set flag to prevent re-evaluation when search query changes
+    if (fromSong) {
+      hasNavigatedOnOpen.current = true
+      return
+    }
+
+    // Wait for presentation state to load before making navigation decisions
+    if (presentationState === undefined) return
+
+    // Priority 1: Navigate to currently presented song
+    if (presentationState?.temporaryContent?.type === 'song') {
+      const presentedSongId = presentationState.temporaryContent.data.songId
+      hasNavigatedOnOpen.current = true
+      navigate({
+        to: '/songs/$songId',
+        params: { songId: String(presentedSongId) },
+        search: {
+          q: searchQuery || undefined,
+        },
+      })
+      return
+    }
+
+    // Priority 2: highlight the last visited song — never navigate to it.
+    // The remembered song is a highlight, not a navigation trigger: it's
+    // passed through as `selectedSongId`, which SongList only turns into a
+    // scroll/selection once it finds that id in the *currently rendered*
+    // list (see initialSelectedSongId in SongList.tsx). If the song isn't
+    // loaded (or no longer exists), it's silently ignored instead of
+    // forcing the page to open a song the operator didn't ask for.
     const lastVisited = getSongsLastVisited()
     if (lastVisited?.songId) {
+      hasNavigatedOnOpen.current = true
       navigate({
         to: '/songs',
         search: {
@@ -222,7 +219,7 @@ function SongsPage() {
         replace: true,
       })
     }
-  }, [navigate, router, searchQuery, fromSong])
+  }, [presentationState, navigate, searchQuery, fromSong])
 
   const handleSongClick = (songId: number) => {
     navigate({
@@ -298,23 +295,6 @@ function SongsPage() {
     [selectedScheduleId, addItemToScheduleMutation, showToast, tSchedules],
   )
 
-  /** A song's right-click menu gets the presentations to add it to. */
-  const addToProgramItem = useAddToProgramMenuItem()
-  const songMenuItems = useCallback(
-    (song: { id: number; title: string }) => {
-      const item = addToProgramItem({
-        input: { songId: song.id },
-        addedMessage: tSchedules('panel.songAdded', { title: song.title }),
-        onChooseMore: () => {
-          setBookmarkSongIds([song.id])
-          setShowAddToScheduleModal(true)
-        },
-      })
-      return item ? [item] : []
-    },
-    [addToProgramItem, tSchedules],
-  )
-
   const handleOpenSchedule = useCallback(
     (scheduleId: number) => {
       navigate({
@@ -357,12 +337,25 @@ function SongsPage() {
     [navigate, searchQuery],
   )
 
-  const songOnScreen = getSongOnScreen(presentationState)
-  const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
+  const presentedSong =
+    presentationState?.temporaryContent?.type === 'song'
+      ? presentationState.temporaryContent.data
+      : null
+  const presentedSongId = presentedSong?.songId ?? null
 
-  // Marcaje, Propuneri and Programe sit beside the list on a computer; on a
-  // phone each is a tab next to it, in that order, always open (the tab is
-  // the toggle).
+  const handleFocusPresentedSong = useCallback(() => {
+    if (presentedSongId) {
+      navigate({
+        to: '/songs/$songId',
+        params: { songId: String(presentedSongId) },
+        search: { q: searchQuery || undefined },
+      })
+    }
+  }, [presentedSongId, navigate, searchQuery])
+
+  // Marcaje and Programe are desktop-only: the list needs the whole width on a
+  // phone. Songs reach them from the buttons on each row, which work at every
+  // width.
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'list',
@@ -380,17 +373,14 @@ function SongsPage() {
           urlPath={urlPath ?? undefined}
           onAISearchSaved={handleAISearchSaved}
           showRowActions
-          onAddSongToSchedule={
-            canAddToProgram ? handleAddSongToSchedule : undefined
-          }
-          songMenuItems={songMenuItems}
+          onAddSongToSchedule={handleAddSongToSchedule}
         />
       ),
     },
     {
       id: 'bookmarks',
-      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
+      available: isLargeScreen,
       collapsed: !bookmarksOpen,
       render: () => (
         <SongBookmarksPanel
@@ -398,18 +388,15 @@ function SongsPage() {
           onSongPresented={handleScheduleSongClick}
           onAddAllToSchedule={handleAddAllToSchedule}
           acceptsSongDrop
-          isCollapsed={isLargeScreen && !bookmarksOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setBookmarksOpen(!bookmarksOpen) : undefined
-          }
+          isCollapsed={!bookmarksOpen}
+          onToggleCollapse={() => setBookmarksOpen(!bookmarksOpen)}
         />
       ),
     },
-    proposalsPanel,
     {
       id: 'schedules',
-      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
+      available: isLargeScreen,
       collapsed: !schedulesOpen,
       render: () => (
         <SchedulePanel
@@ -423,10 +410,8 @@ function SongsPage() {
               ? () => handleAddAllToSchedule(bookmarks.map((b) => b.songId))
               : undefined
           }
-          isCollapsed={isLargeScreen && !schedulesOpen}
-          onToggleCollapse={
-            isLargeScreen ? () => setSchedulesOpen(!schedulesOpen) : undefined
-          }
+          isCollapsed={!schedulesOpen}
+          onToggleCollapse={() => setSchedulesOpen(!schedulesOpen)}
         />
       ),
     },
@@ -441,23 +426,25 @@ function SongsPage() {
           title={t('title')}
           actions={
             <>
-              {songOnScreen && (
-                <OpenOnScreenButton
-                  itemLabel={songOnScreen.title}
-                  onOpen={() => handleScheduleSongClick(songOnScreen.songId)}
-                  testId="songs-open-on-screen"
-                />
+              {presentedSongId && (
+                <button
+                  type="button"
+                  onClick={handleFocusPresentedSong}
+                  className="flex items-center gap-2 px-3 py-2 lg:px-3 text-sm bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/40 text-green-700 dark:text-green-300 border border-green-300 dark:border-green-700 rounded-lg transition-colors"
+                  title={t('bookmarks.focusPresentedSong')}
+                >
+                  <Eye className="w-4 h-4" />
+                  <span className="hidden sm:inline truncate max-w-[200px]">
+                    {presentedSong?.title}
+                  </span>
+                </button>
               )}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
-                Songs waiting for approval add a small button that syncs them.
-                The sources are the church PC's: the web app has none, nor
-                the phone's demo church. */}
-              {!isWebApp && !isPhoneDemo() && (
-                <PermissionGate permission="songs.create">
-                  <DiscoverButton />
-                </PermissionGate>
-              )}
+                Songs waiting for approval add a small button that syncs them. */}
+              <PermissionGate permission="songs.create">
+                <DiscoverButton />
+              </PermissionGate>
               {/* Creating songs requires songs.create — hide the button entirely
                 for users without it (the /songs/new route is guarded too). */}
               <PermissionGate permission="songs.create">
@@ -469,9 +456,9 @@ function SongsPage() {
                       params: { songId: 'new' },
                     })
                   }
-                  className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 lg:px-3 text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors"
                 >
-                  <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">
                     {t('actions.create')}
                   </span>
@@ -493,7 +480,6 @@ function SongsPage() {
           defaultLayout={SONGS_WORKSPACE_LAYOUT}
           defaultColumnSizes={['70%', '30%']}
           stacked={!isLargeScreen}
-          stackedAsTabs
           className="flex-1 min-h-0"
         />
 

@@ -1,54 +1,100 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { Book, BookOpen, Music } from 'lucide-react'
 
 import type { TemporaryContent } from '../types'
-import { contentLink } from '../utils/contentLink'
 
 interface ContentTypeButtonProps {
   temporaryContent: TemporaryContent
-  /** Only the icon, its name spoken and shown as a tooltip (a phone's bar). */
-  iconOnly?: boolean
-  testId?: string
 }
 
 // `min-w-0` lets the button shrink inside a flex parent so the inner span's
 // `truncate` actually applies an ellipsis instead of pushing the layout
 // wider. Used in the song detail header where a long title used to crowd
 // out the LIVE indicator next to it.
-const WITH_NAME =
-  'flex min-w-0 shrink items-center gap-2 h-8 rounded-lg px-3 text-sm font-medium bg-field text-fg hover:bg-hover transition-colors'
+const baseClassName =
+  'flex min-w-0 shrink items-center gap-2 rounded-md px-3 py-1.5 text-sm text-white transition-colors'
 
-// On the filled background of the controls beside it (a phone's bar).
-const ICON_ONLY =
-  'flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-field text-fg-label hover:bg-hover active:bg-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-
-/** What is live, by its kind's icon and name; a tap opens where it came from. */
 export function ContentTypeButton({
   temporaryContent,
-  iconOnly = false,
-  testId,
 }: ContentTypeButtonProps) {
   const navigate = useNavigate()
-  const { t } = useTranslation('gallery')
-  const link = contentLink(temporaryContent, (kind) => t(`kinds.${kind}`))
-  if (!link) return null
-  const { Icon, label, target } = link
 
-  return (
-    <button
-      type="button"
-      onClick={() => navigate(target)}
-      title={label}
-      aria-label={iconOnly ? label : undefined}
-      data-testid={testId}
-      className={iconOnly ? ICON_ONLY : WITH_NAME}
-    >
-      <Icon
-        size={iconOnly ? 20 : 16}
-        strokeWidth={1.5}
-        className="shrink-0 text-fg-label"
-      />
-      {!iconOnly && <span className="truncate min-w-0">{label}</span>}
-    </button>
-  )
+  // Navigate to content source directly based on type
+  switch (temporaryContent.type) {
+    case 'song': {
+      const { songId, title } = temporaryContent.data
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            navigate({
+              to: '/songs/$songId',
+              params: { songId: String(songId) },
+            })
+          }
+          title={title}
+          className={`${baseClassName} bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600`}
+        >
+          <Music size={16} className="shrink-0" />
+          <span className="truncate min-w-0">{title}</span>
+        </button>
+      )
+    }
+
+    case 'bible': {
+      const { bookId, bookName, chapter, currentVerseIndex } =
+        temporaryContent.data
+      const verse = currentVerseIndex + 1
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            navigate({
+              to: '/bible',
+              search: { book: bookId, bookName, chapter, verse },
+            })
+          }
+          title={temporaryContent.data.reference}
+          className={`${baseClassName} bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600`}
+        >
+          <Book size={16} className="shrink-0" />
+          <span className="truncate min-w-0">
+            {temporaryContent.data.reference}
+          </span>
+        </button>
+      )
+    }
+
+    case 'bible_passage': {
+      const { bookId, bookName, startChapter, verses, currentVerseIndex } =
+        temporaryContent.data
+      const currentVerse = verses[currentVerseIndex]
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            navigate({
+              to: '/bible',
+              search: {
+                ...(bookId && { book: bookId }),
+                bookName,
+                chapter: startChapter,
+                verse: currentVerse?.verse ?? 1,
+              },
+            })
+          }
+          title={`${bookName} ${startChapter}:${currentVerse?.verse ?? 1}`}
+          className={`${baseClassName} bg-teal-600 hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-600`}
+        >
+          <BookOpen size={16} className="shrink-0" />
+          <span className="truncate min-w-0">
+            {bookName} {startChapter}:{currentVerse?.verse ?? 1}
+          </span>
+        </button>
+      )
+    }
+
+    default:
+      return null
+  }
 }

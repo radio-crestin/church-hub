@@ -23,6 +23,4 @@ export interface PublicationView {
   songCount: number
   lastSyncedAt: number | null
   lastError: string | null
-  /** Being uploaded right now (in the background); the outcome lands above. */
-  syncing: boolean
 }
