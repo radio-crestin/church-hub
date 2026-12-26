@@ -113,6 +113,14 @@ export const mixingMonitorPaths = {
           schema: { type: 'string', example: 'bus-2' },
           description: 'main, solo or bus-N',
         },
+        {
+          name: 'token',
+          in: 'query',
+          required: false,
+          schema: { type: 'string' },
+          description:
+            "The user's token, for a client that can send neither the `user_auth` cookie nor a header with a WebSocket, as on `/ws`",
+        },
       ],
       responses: {
         '101': { description: 'Switching to the WebSocket' },
