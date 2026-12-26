@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
+
 /**
  * The operators read the time from the Control Room, also where the church
  * hid the clock on the projected screen: it has a large one of its own, in
@@ -42,3 +44,39 @@ for (const { hidden, inPreview } of [
       .toBe(inPreview)
   })
 }
+
+test("in the app's own window size, the clock pushes no live control out of view", async ({
+  page,
+  request,
+}) => {
+  // As tauri.conf.json opens it, in the longer of the two languages.
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await setAppLanguage(page, 'ro')
+  const song = await request.post('/api/songs', {
+    data: {
+      title: `E2E ceas ${Date.now()}`,
+      slides: [1, 2].map((verse) => ({
+        content: `<p>Strofa ${verse}</p>`,
+        sortOrder: verse,
+      })),
+    },
+  })
+  const songId = (await song.json()).data.id as number
+  try {
+    const shown = await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    expect(shown.ok(), await shown.text()).toBeTruthy()
+    await page.goto('/present')
+
+    await expect(page.getByTestId('control-room-clock')).toBeVisible()
+    for (const name of [/^Ascunde/, /^Anterior/, /^Următor/]) {
+      await expect(
+        page.getByTestId('control-room-panel').getByRole('button', { name }),
+      ).toBeInViewport({ ratio: 1 })
+    }
+  } finally {
+    await request.post('/api/presentation/clear')
+    await request.delete(`/api/songs/${songId}`)
+  }
+})

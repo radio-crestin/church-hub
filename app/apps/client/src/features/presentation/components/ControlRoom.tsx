@@ -134,7 +134,7 @@ export function ControlRoom({
         {/* Preview Section */}
         <div
           data-testid="control-room-panel"
-          className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0"
+          className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
         >
           <div className="flex items-center justify-between mb-3 shrink-0 gap-4">
             {/* LEFT: Content Button */}
@@ -142,8 +142,8 @@ export function ControlRoom({
               {renderContentButton()}
             </div>
 
-            {/* RIGHT: LIVE + Controls */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* RIGHT: LIVE + Controls: on two lines rather than out of view */}
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <ControlRoomClock />
               {/* LIVE Indicator */}
               <div
