@@ -15,6 +15,6 @@ export function requireSetupPermission(
 ): void {
   if (permissions.includes('mixing.setup') || !writesSetup(params)) return
   throw new MixingPermissionError(
-    "Changing the console's setup (routing, +48V, its own settings and preferences) needs the mixing.setup permission",
+    "Changing the console's setup (routing, +48V, its own settings and preferences), or adding, changing or removing a mixer, needs the mixing.setup permission",
   )
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { broadcastWriter } from './broadcastWriter'
+import { mixerArg } from './mixerArg'
 import { atArg, paramsArg } from './schemas'
 import { writeResult } from './writeResult'
 import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
@@ -14,6 +15,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 import { builtInEffect } from '../../hostfx/effects/builtInEffect'
 import { presetValues } from '../../hostfx/effects/presetValues'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 export const broadcastInsertAddTool = defineTool({
   name: 'broadcast_insert_add',
@@ -23,6 +25,7 @@ export const broadcastInsertAddTool = defineTool({
     '(ducking music under speech). The running mix builds the new chain aside and swaps it in, with no gap. On air, only ' +
     'a person changes a chain.',
   input: z.object({
+    mixer: mixerArg,
     at: atArg,
     effect: z
       .string()
@@ -44,7 +47,8 @@ export const broadcastInsertAddTool = defineTool({
   }),
   permission: 'mixing.control',
   run: async (input, caller) => {
-    const { config } = readBroadcast()
+    const mixerId = virtualMixerId(input.mixer)
+    const { config } = readBroadcast(mixerId)
     const node = nodeOf(config, input.at)
     const chain = partOf(config, node).inserts
     if (chain.length >= MAX_INSERTS) {
@@ -82,7 +86,7 @@ export const broadcastInsertAddTool = defineTool({
       ...broadcastWriter(caller, `Added ${effect.name}`),
       changes: [
         {
-          target: broadcastTarget(node),
+          target: broadcastTarget(mixerId, node),
           param: 'inserts',
           value: JSON.stringify(next),
         },
@@ -91,7 +95,7 @@ export const broadcastInsertAddTool = defineTool({
     return {
       ...writeResult(result),
       added: added.id,
-      chain: partOf(readBroadcast().config, node).inserts,
+      chain: partOf(readBroadcast(mixerId).config, node).inserts,
     }
   },
 })

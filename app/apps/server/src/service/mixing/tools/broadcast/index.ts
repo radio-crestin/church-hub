@@ -1,5 +1,7 @@
 import { broadcastApplyTool } from './broadcastApply'
 import { broadcastBusSetTool } from './broadcastBusSet'
+import { broadcastChannelAddTool } from './broadcastChannelAdd'
+import { broadcastChannelRemoveTool } from './broadcastChannelRemove'
 import { broadcastChannelSetTool } from './broadcastChannelSet'
 import { broadcastDiagnoseTool } from './broadcastDiagnose'
 import { broadcastEffectsTool } from './broadcastEffects'
@@ -35,6 +37,8 @@ export const broadcastTools = [
   broadcastStatusTool,
   broadcastGetTool,
   broadcastApplyTool,
+  broadcastChannelAddTool,
+  broadcastChannelRemoveTool,
   broadcastChannelSetTool,
   broadcastBusSetTool,
   broadcastEffectsTool,

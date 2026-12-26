@@ -8,7 +8,9 @@ import { getVirtualConfig } from '../virtual/virtualConfigs'
 export function checkConfigurationOwner(ref: MixerRef, configId: number): void {
   const mixer = findMixer(ref)
   if (mixer.kind === 'virtual') {
-    getVirtualConfig(configId)
+    if (getVirtualConfig(configId).mixerId !== mixer.id) {
+      throw new MixingInputError(`This configuration is not ${mixer.name}'s`)
+    }
     return
   }
   const scene = getScene(configId)

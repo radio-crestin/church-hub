@@ -257,12 +257,14 @@ export const mixingRingouts = sqliteTable(
 )
 
 /**
- * The virtual mixer's saved configurations (CH-324): its settings by
+ * The virtual mixers' saved configurations (CH-324): their settings by
  * section, as JSON. Local to this computer (not synced). Created by the
  * add-mixing-virtual-configs migration.
  */
 export const mixingVirtualConfigs = sqliteTable('mixing_virtual_configs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  // The virtual mixer it is of; `virtual` is the ready-made one (added by add-virtual-config-mixer).
+  mixerId: text('mixer_id').notNull().default('virtual'),
   name: text('name').notNull(),
   // JSON { [section]: settings }: `hostFx` (each slot's chain), `broadcast` (CH-299).
   settings: text('settings').notNull(),

@@ -38,9 +38,10 @@ export async function applyConfiguration(
   writer: MixWriter,
 ): Promise<ConfigurationSwitch> {
   const mixer = resolveMixer(ref)
+  checkConfigurationOwner(mixer, configId)
   if (mixer.kind === 'virtual') {
     const saved = getVirtualConfig(configId)
-    const sections = diffVirtualSettings(saved.settings)
+    const sections = diffVirtualSettings(mixer.id, saved.settings)
     // One change group, "Switched to <name>": one undo in Changes puts it all back.
     const log = {
       writer: { ...writer, reason: `${CONFIGURATION_REASON}${saved.name}` },
@@ -48,7 +49,7 @@ export async function applyConfiguration(
     }
     const applied = options.dryRun
       ? 0
-      : await applyVirtualSettings(saved.settings, log)
+      : await applyVirtualSettings(mixer.id, saved.settings, log)
     if (!options.dryRun) upsertActiveConfiguration(mixer.id, configId)
     return {
       mixer,
@@ -64,7 +65,6 @@ export async function applyConfiguration(
       held: [],
     }
   }
-  checkConfigurationOwner(mixer, configId)
   const scene = getScene(configId)
   const result = await restoreScene(
     configId,

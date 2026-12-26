@@ -4,7 +4,7 @@ import { z } from 'zod'
 export const mixerRefArg = z
   .object({
     kind: z.enum(['console', 'virtual']),
-    id: z.string().describe("The console's id, or `virtual`"),
+    id: z.string().describe("The console's or virtual mixer's id"),
   })
   .optional()
   .describe(

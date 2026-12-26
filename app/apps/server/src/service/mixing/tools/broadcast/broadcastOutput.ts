@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { broadcastWriter } from './broadcastWriter'
+import { mixerArg } from './mixerArg'
 import { outputShape } from './schemas'
 import { writeResult } from './writeResult'
 import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
@@ -9,6 +10,7 @@ import { broadcastStatus } from '../../broadcast/engine/broadcastStatus'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { defineTool } from '../../mcp/defineTool'
 import { requirePermission } from '../../mcp/requirePermission'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 export const broadcastOutputTool = defineTool({
   name: 'broadcast_output',
@@ -20,6 +22,7 @@ export const broadcastOutputTool = defineTool({
     "the backup leg is made of: it takes the mix's place, at the same time, when the mix is late. " +
     'Changing it needs the mixing.setup permission; on air, only a person changes it.',
   input: z.object({
+    mixer: mixerArg,
     target: outputShape.shape.target.optional(),
     port: outputShape.shape.port.optional(),
     bitrateKbps: outputShape.shape.bitrateKbps.optional(),
@@ -27,22 +30,23 @@ export const broadcastOutputTool = defineTool({
   }),
   permission: 'mixing.view',
   run: async (input, caller) => {
+    const mixerId = virtualMixerId(input.mixer)
     const given = Object.fromEntries(
       Object.entries(input).filter(([, v]) => v !== undefined),
     )
     if (Object.keys(given).length === 0) {
       return {
-        output: readBroadcast().config.output,
-        status: (await broadcastStatus()).output,
+        output: readBroadcast(mixerId).config.output,
+        status: (await broadcastStatus(mixerId)).output,
       }
     }
     requirePermission(caller, 'mixing.setup', 'Changing the broadcast output')
-    const output = { ...readBroadcast().config.output, ...given }
+    const output = { ...readBroadcast(mixerId).config.output, ...given }
     const result = await applyBroadcastTracked({
       ...broadcastWriter(caller, null),
       changes: [
         {
-          target: broadcastTarget(),
+          target: broadcastTarget(mixerId),
           param: 'output',
           value: JSON.stringify(output),
         },
@@ -50,8 +54,8 @@ export const broadcastOutputTool = defineTool({
     })
     return {
       ...writeResult(result),
-      output: readBroadcast().config.output,
-      status: (await broadcastStatus()).output,
+      output: readBroadcast(mixerId).config.output,
+      status: (await broadcastStatus(mixerId)).output,
     }
   },
 })

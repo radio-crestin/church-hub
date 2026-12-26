@@ -10,6 +10,7 @@ import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import type { OutputTarget } from '../../../broadcast/types'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { mixingLogger } from '../../../logger'
+import { playingMixerId } from '../../../mixers/virtual/playingMixerId'
 import { text } from '../../../planText/planText'
 import { hearMix } from '../hearMix'
 import type { ObsSoundRoute } from '../types'
@@ -25,7 +26,7 @@ function mixWriter(writer: BroadcastWriter) {
       ...writer,
       groupId,
       switchesObs: true,
-      changes: [{ target: broadcastTarget(), param, value }],
+      changes: [{ target: broadcastTarget(playingMixerId()), param, value }],
     })
   return {
     enable: async (enabled: boolean) => {

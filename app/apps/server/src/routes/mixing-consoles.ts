@@ -3,6 +3,7 @@ import {
   type ConsoleKind,
   MixingInputError,
 } from '../service/mixing'
+import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
 import {
   addConsole,
   connectMixer,
@@ -55,15 +56,15 @@ export async function answerMixingConsoles(
   req: Request,
   url: URL,
   body: () => Promise<unknown>,
+  userId: number | null,
 ): Promise<Response | null> {
+  const writer = { source: 'operator' as const, reason: null, userId }
   if (url.pathname === '/api/mixing/consoles') {
     if (req.method === 'GET') return Response.json({ data: listConsoles() })
     if (req.method === 'POST') {
       const input = await body()
-      const saved = addConsole({
-        ...parseConsoleAddress(input),
-        name: nameOf(input),
-      })
+      const added = { ...parseConsoleAddress(input), name: nameOf(input) }
+      const saved = await trackConsoles(writer, () => addConsole(added))
       return Response.json({ data: saved }, { status: 201 })
     }
     return null
@@ -78,15 +79,16 @@ export async function answerMixingConsoles(
   if (req.method === 'PUT') {
     const input = await body()
     const soloLoop = (input as { soloLoop?: unknown } | null)?.soloLoop
-    const saved = await updateConsole(id, {
+    const edit = {
       ...parseConsoleAddress(input),
       name: nameOf(input),
       ...(soloLoop !== undefined && { soloLoop }),
-    })
+    }
+    const saved = await trackConsoles(writer, () => updateConsole(id, edit))
     return Response.json({ data: saved })
   }
   if (req.method === 'DELETE') {
-    await removeConsole(id)
+    await trackConsoles(writer, () => removeConsole(id))
     return Response.json({ data: { removed: true } })
   }
   return null

@@ -1,35 +1,24 @@
 import { z } from 'zod'
 
-import { sendConsoleStates } from '../../broadcast/follow/consoleFollow'
-import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
-import { VIRTUAL_MIXER_ID } from '../../mixers/types'
-import { deleteVirtualDevice } from '../../mixers/virtual/device/deleteVirtualDevice'
-import { readVirtualDevice } from '../../mixers/virtual/device/readVirtualDevice'
+import { trackConsoles } from '../../mixers/changes/trackConsoles'
+import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
+import { removeVirtualMixer } from '../../mixers/virtual/removeVirtualMixer'
+import { mixerWriter } from '../mixers/mixerWriter'
 import { removeConsole } from '../removeConsole'
 
 export const deviceRemoveTool = defineTool({
   name: 'device_remove',
   description:
-    'Remove a saved console (device_list). The chosen console is disconnected first. "virtual" takes the broadcast mix off the list: it follows whichever console is chosen again, in its room (its memory is kept).',
+    'Remove a saved console or a virtual mixer (device_list). The chosen console is disconnected first; a virtual mixer that plays is switched off first (on air, only a person does that), and goes with its channels and configurations. Remove one only when the user asked for it. Logged in Changes: its undo brings it back whole, under the same id.',
   input: z.object({
-    deviceId: z
-      .string()
-      .describe('The console to remove (device_list), or "virtual"'),
+    deviceId: z.string().describe('The mixer to remove (device_list)'),
   }),
   permission: 'mixing.setup',
-  run: async ({ deviceId }) => {
-    if (deviceId === VIRTUAL_MIXER_ID) {
-      if (!readVirtualDevice()) {
-        throw new MixingInputError(
-          'The broadcast mix is not in the device list',
-        )
-      }
-      deleteVirtualDevice()
-      await sendConsoleStates({ force: false })
-      return { removed: deviceId }
-    }
-    await removeConsole(deviceId)
+  run: async ({ deviceId }, caller) => {
+    const writer = mixerWriter(caller)
+    if (isVirtualMixer(deviceId)) await removeVirtualMixer(deviceId, writer)
+    else await trackConsoles(writer, () => removeConsole(deviceId))
     return { removed: deviceId }
   },
 })

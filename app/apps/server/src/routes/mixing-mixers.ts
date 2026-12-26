@@ -7,14 +7,15 @@ import {
 } from '../service/mixing/mixers/configurations/editConfiguration'
 import { saveConfiguration } from '../service/mixing/mixers/configurations/saveConfiguration'
 import { listMixers } from '../service/mixing/mixers/listMixers'
-import { type MixerRef, VIRTUAL_MIXER_ID } from '../service/mixing/mixers/types'
+import type { MixerRef } from '../service/mixing/mixers/types'
+import { isVirtualMixer } from '../service/mixing/mixers/virtual/isVirtualMixer'
 
-/** `/api/mixing/mixers/<mixer>/configurations[/<id>[/save|/apply]]`: the mixer by its id, `virtual` for the virtual mixer. */
+/** `/api/mixing/mixers/<mixer>/configurations[/<id>[/save|/apply]]`: the mixer by its id. */
 const CONFIGS =
   /^\/api\/mixing\/mixers\/([\w-]+)\/configurations(?:\/(\d+)(?:\/(save|apply))?)?$/
 
 const mixerRef = (id: string): MixerRef => ({
-  kind: id === VIRTUAL_MIXER_ID ? 'virtual' : 'console',
+  kind: isVirtualMixer(id) ? 'virtual' : 'console',
   id,
 })
 
@@ -24,7 +25,7 @@ function requiredName(body: Record<string, unknown>): string {
   return name
 }
 
-/** /api/mixing/mixers: the consoles and the virtual mixer, and their saved configurations (the mixer picker). */
+/** /api/mixing/mixers: the consoles and the virtual mixers, and their saved configurations (the mixer picker). */
 export async function answerMixingMixers(
   req: Request,
   url: URL,

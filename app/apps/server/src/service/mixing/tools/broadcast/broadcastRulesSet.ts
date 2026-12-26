@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { broadcastWriter } from './broadcastWriter'
+import { mixerArg } from './mixerArg'
 import { detectShape, rulesShape } from './schemas'
 import { writeResult } from './writeResult'
 import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
@@ -8,6 +9,7 @@ import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
 import type { BroadcastValue } from '../../broadcast/changes/types'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 export const broadcastRulesSetTool = defineTool({
   name: 'broadcast_rules_set',
@@ -16,14 +18,16 @@ export const broadcastRulesSetTool = defineTool({
     "profile; and detection: on or off, which channels are the preacher's, the team's and the room's, and its " +
     'thresholds. Given parts replace the saved ones; the rest stay.',
   input: z.object({
+    mixer: mixerArg,
     scenes: rulesShape.shape.scenes.optional(),
     modes: rulesShape.shape.modes.optional(),
     detect: detectShape.partial().optional(),
   }),
   permission: 'mixing.control',
-  run: async ({ scenes, modes, detect }, caller) => {
-    const { config } = readBroadcast()
-    const target = broadcastTarget()
+  run: async ({ mixer, scenes, modes, detect }, caller) => {
+    const mixerId = virtualMixerId(mixer)
+    const { config } = readBroadcast(mixerId)
+    const target = broadcastTarget(mixerId)
     const changes: BroadcastValue[] = []
     if (scenes || modes) {
       const rules = {
@@ -43,7 +47,7 @@ export const broadcastRulesSetTool = defineTool({
       ...broadcastWriter(caller, null),
       changes,
     })
-    const now = readBroadcast().config
+    const now = readBroadcast(mixerId).config
     return { ...writeResult(result), rules: now.rules, detect: now.detect }
   },
 })

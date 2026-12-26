@@ -37,8 +37,8 @@ export async function saveConfiguration(
     configuration = upsertVirtualConfig({
       ...('configId' in input
         ? { id: input.configId }
-        : { name: checkedName(input.name) }),
-      settings: captureVirtualSettings(),
+        : { mixerId: mixer.id, name: checkedName(input.name) }),
+      settings: captureVirtualSettings(mixer.id),
     })
   } else {
     const scene = await readConsoleScene()

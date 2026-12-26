@@ -3,8 +3,10 @@ import { z } from 'zod'
 import { consoleAddressOf } from './consoleAddressOf'
 import { deviceTypeArg, portArg } from './schemas'
 import { defineTool } from '../../mcp/defineTool'
+import { trackConsoles } from '../../mixers/changes/trackConsoles'
 import { connectMixer } from '../connectMixer'
 import { getActiveConsole } from '../getActiveConsole'
+import { mixerWriter } from '../mixers/mixerWriter'
 
 export const oscConnectDeviceTool = defineTool({
   name: 'osc_connect_device',
@@ -29,12 +31,12 @@ export const oscConnectDeviceTool = defineTool({
       .describe('A name for a console saved now: "Main hall X32"'),
   }),
   permission: 'mixing.setup',
-  run: async ({ deviceId, name, ...address }) => {
-    await connectMixer(
+  run: async ({ deviceId, name, ...address }, caller) => {
+    const wanted =
       deviceId !== undefined
         ? { id: deviceId }
-        : { ...(await consoleAddressOf(address)), name },
-    )
+        : { ...(await consoleAddressOf(address)), name }
+    await trackConsoles(mixerWriter(caller), () => connectMixer(wanted))
     return getActiveConsole()
   },
 })

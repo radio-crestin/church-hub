@@ -2,6 +2,7 @@ import { convertMix } from './convert/convertMix'
 import { planCard } from './planCard'
 import type { AiMixingSetup } from './types'
 import { voiceIsolatorStatus } from '../../hostfx/voiceIsolator/voiceIsolatorStatus'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { type PlanText, text } from '../../planText/planText'
 import { broadcastTarget } from '../changes/broadcastTarget'
 import { readBroadcastValue } from '../changes/readBroadcastValue'
@@ -43,7 +44,7 @@ export async function broughtOverChanges(
   const { config, left } = convertMix(setup.mix, now.config.output)
   await checkedSetup(() => callBroadcast('validate', { config }))
   const card = setup.card && (await planCard(setup.card, now.card, consoleId))
-  const target = broadcastTarget()
+  const target = broadcastTarget(playingMixerId())
   const wanted: BroadcastValue[] = []
   if (card?.device) {
     wanted.push({

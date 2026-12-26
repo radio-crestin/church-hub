@@ -4,12 +4,14 @@ import type { MemorySource } from './types'
 import { virtualMemorySource } from './virtualMemorySource'
 import { MixingInputError } from '../console/mixingErrors'
 import { findSavedConsole } from '../consoles/findSavedConsole'
-import { VIRTUAL_MIXER_ID } from '../mixers/types'
+import { readVirtualMixers } from '../mixers/virtual/store/readVirtualMixers'
 import { getActiveConsole } from '../tools/getActiveConsole'
 
-/** A console's memory (by its saved id; the chosen console by default), or the broadcast mix's (`virtual`); its summary follows the saved and live data. */
+/** A console's memory (by its saved id; the chosen console by default), or a virtual mixer's (its id); its summary follows the saved and live data. */
 export function deviceMemorySource(deviceId?: string): MemorySource {
-  if (deviceId === VIRTUAL_MIXER_ID) return virtualMemorySource()
+  if (readVirtualMixers().mixers.some((mixer) => mixer.id === deviceId)) {
+    return virtualMemorySource(deviceId as string)
+  }
   const id = deviceId ?? getActiveConsole().console?.id
   if (!id) {
     throw new MixingInputError(

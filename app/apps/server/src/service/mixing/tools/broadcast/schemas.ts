@@ -124,7 +124,17 @@ export const broadcastConfigSchema = z.object({
   channels: z.array(
     z.object({
       name: z.string().min(1),
-      source: z.number().int().min(1).describe('The USB input, 1-based'),
+      device: z
+        .object({ id: z.string().min(1), name: z.string() })
+        .optional()
+        .describe(
+          "The computer's sound input it comes from (mixer_inputs); absent: the console's USB",
+        ),
+      source: z
+        .number()
+        .int()
+        .min(1)
+        .describe("Which of the card's inputs, 1-based"),
       follow: followArg.default('console'),
       strip: stripShape.prefault({}),
       inserts: z.array(insertShape).default([]),

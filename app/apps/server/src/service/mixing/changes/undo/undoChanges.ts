@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { effectTypesFirst } from './effectTypesFirst'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
@@ -7,6 +9,8 @@ import { readMixValues } from '../../console/readMixValues'
 import { isHostFxValue } from '../../hostfx/changes/isHostFxValue'
 import { undoHostFxChanges } from '../../hostfx/changes/undoHostFxChanges'
 import { activeMixer } from '../../mixers/activeMixer'
+import { isMixerValue } from '../../mixers/changes/isMixerValue'
+import { undoMixerChanges } from '../../mixers/changes/undoMixerChanges'
 import type { MixParamValue, MixValue } from '../../types'
 import { applyTracked } from '../applyTracked'
 import { mixValueKey } from '../mixValueKey'
@@ -36,8 +40,9 @@ const restoring = (change: MixChange) =>
 /**
  * Writes back what the mixer had before these changes (oldest first): the
  * console's as one undo group, the virtual mixer's Host FX as another
- * (undoHostFxChanges) and its broadcast mix as another
- * (undoBroadcastChanges); refused, per change, when the parameter moved since
+ * (undoHostFxChanges), and the virtual mixers' sound with the mixers added,
+ * set up or removed as another (undoBroadcastChanges, undoMixerChanges);
+ * refused, per change, when the parameter moved since
  * it was made, unless forced.
  */
 export async function undoChanges(
@@ -46,16 +51,25 @@ export async function undoChanges(
 ): Promise<UndoResult> {
   const hostFx = changes.filter((c) => isHostFxValue(c.change))
   const broadcast = changes.filter((c) => isBroadcastValue(c.change))
-  if (hostFx.length === 0 && broadcast.length === 0) {
+  const mixers = changes.filter((c) => isMixerValue(c.change))
+  if (hostFx.length + broadcast.length + mixers.length === 0) {
     return undoConsoleChanges(changes, options)
   }
   const onConsole = changes.filter(
-    (c) => !isHostFxValue(c.change) && !isBroadcastValue(c.change),
+    (c) =>
+      !isHostFxValue(c.change) &&
+      !isBroadcastValue(c.change) &&
+      !isMixerValue(c.change),
   )
+  // A removed mixer comes back before its sound is switched on again, in one group: one undo takes both back.
+  const groupId = randomUUID()
   const results = [
+    mixers.length ? await undoMixerChanges(mixers, options, groupId) : null,
     onConsole.length ? await undoConsoleChanges(onConsole, options) : null,
     hostFx.length ? await undoHostFxChanges(hostFx, options) : null,
-    broadcast.length ? await undoBroadcastChanges(broadcast, options) : null,
+    broadcast.length
+      ? await undoBroadcastChanges(broadcast, options, groupId)
+      : null,
   ].filter((result): result is UndoResult => result !== null)
   return {
     undone: results.flatMap((result) => result.undone),

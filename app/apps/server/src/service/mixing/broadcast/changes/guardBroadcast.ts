@@ -1,4 +1,6 @@
+import { type MixStates, mixStateOf } from './mixStates'
 import { onAirNow } from './onAirNow'
+import { targetMixerId } from './targetMixerId'
 import type { BroadcastApply, BroadcastValue } from './types'
 import {
   aiSetTooSoon,
@@ -8,13 +10,16 @@ import { MAX_LEVEL_STEP_DB, OFF_DB } from '../../changes/guard/safetyLimits'
 import { mixValueKey } from '../../changes/mixValueKey'
 import type { SkipReason } from '../../changes/types'
 import { MixingConflictError } from '../../console/mixingErrors'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import type { MixParamValue } from '../../types'
 import type { BroadcastSaved } from '../types'
 
 /** Changes that rebuild the mix, take it off air or switch its output: only a person makes them on air. */
 function structural(change: BroadcastValue, saved: BroadcastSaved): boolean {
   const { param, value } = change
-  if (['config', 'inserts', 'output', 'bufferFrames'].includes(param)) {
+  if (
+    ['config', 'channels', 'inserts', 'output', 'bufferFrames'].includes(param)
+  ) {
     return true
   }
   if (param.startsWith('card/')) return true
@@ -52,7 +57,7 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 }
 
 /**
- * The assistant's and automation's changes while the broadcast mix is on air, held to the console's rules: the
+ * The assistant's and automation's changes to the mix that plays, while it is on air, held to the console's rules: the
  * master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
  * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"). Off air, for
  * a person or an undo, and in a switch of OBS's sound, nothing is skipped.
@@ -60,13 +65,17 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 export function guardBroadcast(
   input: BroadcastApply,
   befores: (MixParamValue | null)[],
-  saved: BroadcastSaved,
+  states: MixStates,
 ): (SkipReason | null)[] {
   const guarded = input.source === 'ai' || input.source === 'automation'
-  if (!guarded || input.switchesObs || !onAirNow(saved)) {
+  if (!guarded || input.switchesObs || !onAirNow()) {
     return input.changes.map(() => null)
   }
-  const refused = input.changes.find((change) => structural(change, saved))
+  const playing = playingMixerId()
+  const heard = (change: BroadcastValue) => targetMixerId(change) === playing
+  const refused = input.changes.find(
+    (change) => heard(change) && structural(change, mixStateOf(states, change)),
+  )
   if (refused) {
     throw new MixingConflictError(
       `On air: the operator applies this (${refused.target.label}, ${refused.param})`,
@@ -78,7 +87,10 @@ export function guardBroadcast(
   return input.changes.map((change, i) => {
     const key = keys[i] as string
     const before = befores[i] ?? null
-    if (isProtected(change, before, saved)) return 'protected'
+    if (!heard(change)) return null
+    if (isProtected(change, before, mixStateOf(states, change))) {
+      return 'protected'
+    }
     if (tooFar(change, before)) return 'step_too_large'
     if (aiTooSoon || (paced && tooManyWrites(key))) return 'rate_limited'
     return null

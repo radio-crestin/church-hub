@@ -33,6 +33,7 @@ import {
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
+import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
 import {
   connectMixer,
   disconnectMixer,
@@ -122,17 +123,21 @@ async function answer(
       const address = parseConsoleAddress(body)
       const name = (body as { name?: unknown }).name
       return Response.json({
-        data: await connectMixer({
-          ...address,
-          name: typeof name === 'string' ? name : undefined,
-        }),
+        data: await trackConsoles(
+          { source: 'operator', reason: null, userId },
+          () =>
+            connectMixer({
+              ...address,
+              name: typeof name === 'string' ? name : undefined,
+            }),
+        ),
       })
     }
     case 'POST /api/mixing/disconnect':
       return Response.json({ data: await disconnectMixer() })
     default:
       return (
-        (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        (await answerMixingConsoles(req, url, () => readJson(req), userId)) ??
         (await answerMixingConsoleSnapshots(
           req,
           url,
