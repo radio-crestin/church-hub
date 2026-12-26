@@ -116,6 +116,7 @@ export async function runLanes({
       Promise.all(open.values()),
       new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS)),
     ])
+    if (queue.length === 0) continue
     const room = roomNow()
     const next = nextLaneCount(lanes, room, { floor, most })
     if (next !== lanes)

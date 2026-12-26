@@ -21,7 +21,9 @@ export function mergeParts(listed: ReadonlyMap<string, number>): boolean {
     [cli, 'merge-reports', '--reporter=dot,junit,json', `${PARTS_DIR}blobs`],
     {
       cwd: CLIENT_DIR,
-      stdio: 'inherit',
+      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: 'utf8',
+      maxBuffer: 1024 ** 3,
       timeout: 10 * 60_000,
       env: {
         ...process.env,
@@ -29,6 +31,10 @@ export function mergeParts(listed: ReadonlyMap<string, number>): boolean {
         PLAYWRIGHT_JSON_OUTPUT_NAME: report,
       },
     },
+  )
+  // The test servers' own output is in the parts' logs, and buries the failures here.
+  process.stdout.write(
+    (merge.stdout ?? '').replace(/^[^\n]*\[WebServer\][^\n]*\n/gm, ''),
   )
   if (merge.status !== 0) {
     process.stdout.write('[test] FAILED: the parts could not be merged\n')
