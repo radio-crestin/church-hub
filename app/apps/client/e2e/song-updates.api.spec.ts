@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
+import { shownSlide } from './helpers/presented-song'
 import {
   addLinkSource,
   checkSource,
@@ -87,6 +88,7 @@ test.describe('Song updates', () => {
     // A check cut off by a failure would otherwise go on after the cleanup and
     // import the source's songs into a category nobody removes.
     await stopSongUpdates(request)
+    await request.post('/api/presentation/clear-temporary')
     await deleteCategoriesNamed(request, [categoryName, `${categoryName} B`])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)
@@ -210,10 +212,19 @@ test.describe('Song updates', () => {
         ],
         'three',
       )
+      // On the screens as the source changes it.
+      const [shown] = await songsTitled(request, kept.title)
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: shown.id, slideIndex: 0 },
+      })
+      expect(await shownSlide(request)).toContain('zori de lumina')
       const result = (await checkSource(request, sourceId)) as {
         updated?: number
       }
       expect(result.updated).toBe(1)
+      await expect
+        .poll(() => shownSlide(request))
+        .toContain('zori noi de lumina')
 
       const lyricsOf = async (title: string) => {
         const [hit] = await songsTitled(request, title)
