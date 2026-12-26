@@ -49,7 +49,8 @@ export function CountdownBar({ countdown }: { countdown: ShownCountdown }) {
           <p className="truncate">{describeAtZero(config, t)}</p>
         </div>
       )}
-      <div className="ml-auto flex items-center gap-1.5">
+      {/* On two lines rather than out of view, in a narrow window */}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
         {!ended && (
           <>
             <Button

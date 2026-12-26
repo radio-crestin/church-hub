@@ -12,13 +12,15 @@ interface Size {
 /**
  * What a slide's text boxes keep to while a countdown is shown over them: the
  * part it leaves free. As they are when there is none, or on its own slide.
- * It stands where the `window` puts it (CountdownOverlay), and the boxes are
- * the `screen`'s own, which may have another shape.
+ * It stands where the `window` puts it (CountdownOverlay), clear of the
+ * `clock` there, and the boxes are the `screen`'s own, which may have another
+ * shape.
  */
 export function countdownRoom(
   countdown: ShownCountdown | undefined,
   window: Size,
   screen: Size,
+  clock: Box | undefined,
 ): (box: Box, align?: string) => Box {
   if (countdown?.config.display !== 'over' || !window.width || !window.height)
     return (box) => box
@@ -26,6 +28,7 @@ export function countdownRoom(
     countdown.config,
     window,
     hasHours(secondsLeft(countdown)),
+    clock,
   )
   const [across, down] = [
     screen.width / window.width,
