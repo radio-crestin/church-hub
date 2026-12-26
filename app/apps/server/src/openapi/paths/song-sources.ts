@@ -548,7 +548,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Update or keep some of the library songs a source changed',
       description:
-        '`update` gives them the source’s lyrics (a song edited by hand is never replaced); `keep` keeps the library’s, and that version of the source’s is not offered again. Either way they stop waiting for approval. Requires `songs.create`.',
+        '`update` gives them the source’s lyrics (a song edited by hand is never replaced); `keep` keeps the library’s, and that version of the source’s is not offered again. Either way they stop waiting for approval. Requires `songs.edit`.',
       security,
       parameters: [idParameter('string')],
       requestBody: {

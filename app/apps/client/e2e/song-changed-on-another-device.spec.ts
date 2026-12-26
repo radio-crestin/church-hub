@@ -98,6 +98,59 @@ test('a song imported again elsewhere changes on the screens and on the page tha
   }
 })
 
+test('who may add songs but not edit them never changes one, on the screens or in the library', async ({
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const title = `E2E Not Theirs ${Date.now()}`
+  const id = await saveElsewhere(request, { title }, ['Unu', 'Doi'])
+  const created = await request.post('/api/users', {
+    data: {
+      name: `E2E Adds Songs ${Date.now()}`,
+      permissions: ['songs.view', 'songs.create'],
+      password: 'adds-songs',
+    },
+  })
+  const userId = (await created.json()).data.user.id as number
+  const adder = await playwright.request.newContext({ baseURL })
+  const imports = async (name: string, overwriteDuplicates: boolean) => {
+    const songs = [{ title: name, slides: slidesOf(['Altele']) }]
+    const response = await adder.post('/api/songs/batch', {
+      data: { songs, overwriteDuplicates },
+    })
+    return response.status()
+  }
+  try {
+    const login = await adder.post('/api/auth/login', {
+      data: { userId, password: 'adds-songs' },
+    })
+    expect(login.ok()).toBe(true)
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId: id, slideIndex: 1 },
+    })
+
+    expect(await imports(title, true)).toBe(403)
+    // A song it adds never takes the place of one there.
+    expect(await imports(title, false)).toBe(201)
+    const chosen = await adder.post('/api/song-sources/any/changed', {
+      data: { songIds: [id], action: 'update' },
+    })
+    expect(chosen.status()).toBe(403)
+
+    expect(await shownSlide(request)).toBe('<p>Doi</p>')
+    const saved = (await (await request.get(`/api/songs/${id}`)).json()).data
+    expect(
+      saved.slides.map(({ content }: { content: string }) => content),
+    ).toEqual(['<p>Unu</p>', '<p>Doi</p>'])
+  } finally {
+    await adder.dispose()
+    await request.post('/api/presentation/clear-temporary')
+    await request.delete(`/api/users/${userId}`)
+    await request.delete(`/api/songs/${id}`)
+  }
+})
+
 test('a verse added elsewhere never moves the screens to other words', async ({
   request,
 }) => {

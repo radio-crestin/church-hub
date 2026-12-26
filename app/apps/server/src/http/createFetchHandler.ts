@@ -5154,7 +5154,9 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const result = await importSongs(req)
+        const result = await importSongs(req, {
+          mayOverwrite: checkPermission('songs.edit') === null,
+        })
         return handleCors(req, Response.json({ data: result }, { status: 201 }))
       } catch (error) {
         return handleCors(req, heavyJobFailureResponse(error))

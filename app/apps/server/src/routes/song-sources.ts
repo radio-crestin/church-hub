@@ -97,7 +97,7 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - GET    /api/song-sources/:id/lacking         the songs its last check found the library lacks (songs.create)
  * - POST   /api/song-sources/:id/lacking         some of them in full, with their lyrics `{ ids }` (songs.create)
  * - GET    /api/song-sources/:id/changed         library songs its last check found changed, both versions (songs.create)
- * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.create)
+ * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.edit)
  * - POST   /api/song-sources/:id/recount         count its waiting songs again, after an import (songs.create)
  * - GET    /api/song-sources/updates             each source's last check for new songs (songs.view)
  * - POST   /api/song-sources/updates/run         check the sources now `{ force?, sourceIds? }` (songs.create)
@@ -283,7 +283,7 @@ export async function handleSongSourceRoutes(
     }
   }
   if (req.method === 'POST' && changedId) {
-    const denied = deny('songs.create')
+    const denied = deny('songs.edit')
     if (denied) return denied
     const { songIds, action } = await readJson<{
       songIds: number[]
