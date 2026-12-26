@@ -7,9 +7,9 @@ import {
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
+import { followObsScene } from '../../automations/mixer/startMixerAutomations'
 import { followBroadcastScene } from '../../mixing/broadcast/follow/sceneFollow'
 import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
-import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import { noteInputsOpened } from '../../mixing/obs/hold/inputOpened'

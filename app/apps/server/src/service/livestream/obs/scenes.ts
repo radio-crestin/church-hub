@@ -5,7 +5,6 @@ import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
 import { saveInBackground } from '../../../db/writeTurns'
 import { broadcastOBSScenesChanged } from '../../../websocket'
-import { emitMixingEvent } from '../../mixing/mixingEvents'
 import type { ContentType, OBSScene } from '../types'
 
 function parseShortcuts(shortcuts: string): string[] {
@@ -254,15 +253,14 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
 }
 
 /**
- * Removes a scene. Its sound override in Mixing stays (orphaned) until
- * someone who may edit mixing removes it; an open Mixing page hears it
- * (`mixing_changed`, `what: mixes`).
+ * Removes a scene. An automation made for it stays and says its scene is
+ * gone, until someone changes or removes it.
  */
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
   await saveInBackground(() => db.delete(obsScenes).where(eq(obsScenes.id, id)))
   broadcastOBSScenesChanged()
-  emitMixingEvent({ type: 'mixes' })
+  automationsChanged()
 }
 
 export interface SceneShortcut {

@@ -1890,13 +1890,33 @@ export function broadcastChatKeysChanged() {
   }
 }
 
+/** An automation was made, changed, switched or paused, or one did something: the Automations page reads them again. */
+export type AutomationsChangedMessage = {
+  type: 'automations_changed'
+  payload: { updatedAt: number }
+}
+
+export function broadcastAutomationsChanged() {
+  const message = JSON.stringify({
+    type: 'automations_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies AutomationsChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
 /**
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
  * `notes`, `analysis`, `map`, `proposals`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
- * the Host FX slots (`hostfx`), the rooms (`rooms`), or the default mix, an
- * override, the following switch or the active layers (`mixes`). The console's data stays
+ * the Host FX slots (`hostfx`) or the rooms (`rooms`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
  * from there, only what it shows.
  */
