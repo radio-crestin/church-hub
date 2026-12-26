@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import { createLogger } from '~/utils/logger'
@@ -20,11 +20,13 @@ export function useAfterUpdate() {
   const queryClient = useQueryClient()
   const { data } = useAfterUpdateQuery()
 
-  const { mutate } = useMutation({
-    mutationFn: async (notices: AfterUpdateNotice[]) => {
-      for (const notice of notices) await closeAfterUpdateNotice(notice)
-    },
-    onMutate: async (notices) => {
+  const close = useCallback(
+    async (...notices: AfterUpdateNotice[]) => {
+      // Sent in the press itself, before anything is awaited: the app may go
+      // with it.
+      const sent = Promise.all(notices.map(closeAfterUpdateNotice)).catch(
+        (error) => logger.error('Notice not closed', error),
+      )
       // A read under way would bring the notice back for a moment.
       await queryClient.cancelQueries({ queryKey: AFTER_UPDATE_KEY })
       queryClient.setQueryData<AfterUpdateState>(AFTER_UPDATE_KEY, (state) =>
@@ -38,14 +40,10 @@ export function useAfterUpdate() {
             }
           : state,
       )
+      await sent
+      await queryClient.invalidateQueries({ queryKey: AFTER_UPDATE_KEY })
     },
-    onError: (error) => logger.error('Notice not closed', error),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: AFTER_UPDATE_KEY }),
-  })
-  const close = useCallback(
-    (...notices: AfterUpdateNotice[]) => mutate(notices),
-    [mutate],
+    [queryClient],
   )
 
   const update = data?.update ?? null

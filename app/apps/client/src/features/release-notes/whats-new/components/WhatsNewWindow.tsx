@@ -2,6 +2,7 @@ import { ExternalLink, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useNoticeDialog } from '~/hooks/useNoticeDialog'
 import { Button } from '~/ui/button'
 import { WhatsNewVideo } from './WhatsNewVideo'
 import type { WhatsNew } from '../hooks/useWhatsNew'
@@ -24,24 +25,19 @@ export function WhatsNewWindow({
 }: WhatsNewWindowProps) {
   const { t } = useTranslation('releaseNotes')
   const titleId = useId()
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { dialogProps, close } = useNoticeDialog(onClose)
   const doneRef = useRef<HTMLButtonElement>(null)
   // A press that starts and ends on the backdrop closes it.
   const pressedOutside = useRef(false)
 
-  useEffect(() => {
-    dialogRef.current?.showModal()
-    // Else its first button, the ✕, has the focus.
-    doneRef.current?.focus()
-  }, [])
+  // Else its first button, the ✕, has the focus.
+  useEffect(() => doneRef.current?.focus(), [])
 
-  const close = () => dialogRef.current?.close()
   const hasVideo = videoSeconds !== null
 
   return (
     <dialog
-      ref={dialogRef}
-      onClose={onClose}
+      {...dialogProps}
       onMouseDown={(event) => {
         pressedOutside.current = event.target === event.currentTarget
       }}

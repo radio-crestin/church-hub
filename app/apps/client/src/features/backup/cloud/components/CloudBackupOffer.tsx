@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useNoticeDialog } from '~/hooks/useNoticeDialog'
 import { Button } from '~/ui/button'
 import { ProviderHeroButtons } from '~/ui/sign-in'
 import { CloudBackupErrorText } from './CloudBackupErrorText'
@@ -15,17 +16,12 @@ import { useCloudBackupSignIn } from '../hooks/useCloudBackupSignIn'
 export function CloudBackupOffer({ onNotNow }: { onNotNow: () => void }) {
   const { t } = useTranslation('settings')
   const titleId = useId()
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { dialogProps, close } = useNoticeDialog(onNotNow)
   const { signIn, waiting, problem } = useCloudBackupSignIn({ automatic: true })
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
 
   return (
     <dialog
-      ref={dialogRef}
-      onClose={onNotNow}
+      {...dialogProps}
       aria-labelledby={titleId}
       data-testid="cloud-backup-offer"
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-panel p-5 text-fg shadow-popover backdrop:bg-black/50 md:p-6"
@@ -56,7 +52,7 @@ export function CloudBackupOffer({ onNotNow }: { onNotNow: () => void }) {
         <Button
           variant="ghost"
           className="w-full"
-          onClick={() => dialogRef.current?.close()}
+          onClick={close}
           data-testid="cloud-backup-offer-not-now"
         >
           {t('sections.backup.cloud.offer.notNow')}

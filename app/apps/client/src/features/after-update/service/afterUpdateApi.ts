@@ -28,12 +28,13 @@ export async function getAfterUpdate(): Promise<AfterUpdateState> {
   return body.data
 }
 
+/** Reaches the server even when the page goes as it is sent. */
 export async function closeAfterUpdateNotice(
   notice: AfterUpdateNotice,
 ): Promise<void> {
   const body = await fetcher<{ error?: string }>(
     `${AFTER_UPDATE_URL}/${notice}`,
-    { method: 'DELETE' },
+    { method: 'DELETE', keepalive: true },
   )
   if (body.error) throw new Error(body.error)
 }
