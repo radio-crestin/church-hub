@@ -304,3 +304,32 @@ test('a slide changed while another database takes its place is saved in it', as
     answer({ meanwhile, after: stored() })`)
   expect(seen).toEqual({ meanwhile: { 1: 'One' }, after: { 1: 'Two' } })
 })
+
+test('the server never begins the journal again: a heavy job does, after its own write', async () => {
+  const begunBy = await runOnServerCode(`
+    const { readFileSync } = await import('node:fs')
+    /** Another one each time SQLite begins its journal: who does waits for the disk. */
+    const journal = () => readFileSync(process.env.DATABASE_PATH + '-wal').subarray(16, 24).toString('hex')
+    const save = () => db.run('UPDATE songs SET title = title WHERE id = (SELECT min(id) FROM songs)')
+    const verses = Array.from({ length: 20_000 }, (_, i) => '<verse number="' + (i + 1) + '">' + 'Slava Domnului '.repeat(20) + '</verse>')
+    const xmlContent = '<bible translation="E2E"><testament name="Old"><book number="1"><chapter number="1">' + verses.join('') + '</chapter></book></testament></bible>'
+    const input = { name: 'E2E', abbreviation: 'E2E', language: 'ro', xmlContent }
+    const jobs = {
+      'a large write': () => heavy.runHeavyJob('bible-import', { input }),
+      'the journal copied': () => heavy.runHeavyJob('database-checkpoint', null),
+    }
+    const begunBy = {}
+    for (const [name, run] of Object.entries(jobs)) {
+      save()
+      const before = journal()
+      await run()
+      const after = journal()
+      save()
+      begunBy[name] = { job: after !== before, server: journal() !== after }
+    }
+    answer(begunBy)`)
+  expect(begunBy).toEqual({
+    'a large write': { job: true, server: false },
+    'the journal copied': { job: true, server: false },
+  })
+})
