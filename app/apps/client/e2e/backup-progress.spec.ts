@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type BrowserContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -205,6 +206,100 @@ test('a scheduled backup shows its progress and, gone well, is only listed', asy
   await expect(news()).toHaveCount(0)
   await expect(page.getByTestId('sidebar-notifications-dot')).toHaveCount(0)
   await configure({ autoBackupEnabled: false })
+})
+
+/** Stop, Previous and Next get their own taps, from their top to their foot. */
+async function expectTapsReachLiveBar(bar: string) {
+  for (const button of ['hide', 'prev', 'next']) {
+    const target = page.getByTestId(`${bar}-${button}`)
+    await expect(target).toBeInViewport()
+    const hits = await target.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [0.1, 0.5, 0.9].map((part) =>
+        el.contains(
+          document.elementFromPoint(x + width / 2, y + height * part),
+        ),
+      )
+    })
+    expect(hits, `${bar}-${button}`).toEqual([true, true, true])
+  }
+}
+
+/** On each phone page, with a song on the screens and then with nothing. */
+async function expectClearOfPhoneBars(
+  card: Locator,
+  songId: number,
+  open: (path: string) => Promise<unknown>,
+) {
+  for (const phone of [
+    { width: 390, height: 844 },
+    { width: 360, height: 740 },
+  ]) {
+    await page.setViewportSize(phone)
+    await api.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 1 },
+    })
+    for (const [path, bar] of [
+      ['/songs', 'mobile-live-strip'],
+      [`/songs/${songId}`, 'song-phone'],
+      ['/bible', 'bible-phone'],
+      ['/present', 'control-room-phone'],
+    ]) {
+      await open(path)
+      await expect(card).toBeInViewport(SLOW)
+      await expectTapsReachLiveBar(bar)
+    }
+    // Nothing on the screens: the card comes down to just above the tabs.
+    await api.post('/api/presentation/clear')
+    await expect(page.getByTestId('control-room-phone-hide')).toHaveCount(0)
+    const [above, tabs] = [
+      await card.boundingBox(),
+      await page.getByTestId('mobile-tab-bar').boundingBox(),
+    ]
+    const gap = (tabs?.y ?? 0) - ((above?.y ?? 0) + (above?.height ?? 0))
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThan(20)
+  }
+}
+
+test('on a phone neither the progress nor the notice after it is over the live bar or the tabs', async () => {
+  await api.delete('/api/notifications')
+  const created = await api.post('/api/songs', {
+    data: {
+      title: 'E2E Backup beside the live bar',
+      slides: [1, 2, 3].map((n) => ({
+        content: `<p>Strofa ${n}</p>`,
+        sortOrder: n,
+      })),
+    },
+  })
+  const songId = (await created.json()).data.id as number
+  const computer = { width: 1280, height: 720 }
+  await page.setViewportSize(computer)
+
+  const release = drive.hold()
+  const backup = api.post('/api/backup/now', SLOW)
+  await expect(popUp()).toBeVisible(SLOW)
+  // A computer has it in the window's corner.
+  const corner = await popUp().boundingBox()
+  expect(Math.round((corner?.y ?? 0) + (corner?.height ?? 0))).toBe(640)
+  expect(Math.round((corner?.x ?? 0) + (corner?.width ?? 0))).toBe(1264)
+
+  await expectClearOfPhoneBars(popUp(), songId, (path) => page.goto(path))
+  release()
+  expect((await backup).status()).toBe(200)
+  await expect(news()).toContainText(words.done.backup.drive, SLOW)
+  await expectClearOfPhoneBars(news(), songId, async (path) => {
+    // As if it had only just ended, and this window had not shown it yet.
+    withDatabase(server.databasePath, (db) =>
+      db.prepare('UPDATE notifications SET created_at = ?').run(Date.now()),
+    )
+    await page.evaluate(() => localStorage.removeItem('notifications-seen'))
+    await page.goto(path)
+  })
+
+  await page.setViewportSize(computer)
+  await api.delete('/api/notifications')
 })
 
 test('a restore shows its progress in every window, which reloads once it is done', async () => {
