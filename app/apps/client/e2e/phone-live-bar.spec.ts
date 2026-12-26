@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
+import { setQueue } from './helpers/queue'
 
 /**
  * A phone's live bar (CH-318, CH-393): the screen (the way to the control
@@ -387,7 +388,17 @@ test.describe('The live bar on a phone', () => {
         const stop = live.getByRole('button', { name: 'Ascunde' })
         await stop.click()
         await expect(stop).toHaveCount(0)
-        expect(await place(), path).toEqual(before)
+        // Longer than the Bible list waits between two centerings (150 ms).
+        const tops = await picked.evaluate(async (el) => {
+          const seen = new Set<number>()
+          const start = performance.now()
+          while (performance.now() - start < 600) {
+            seen.add(el.getBoundingClientRect().top)
+            await new Promise(requestAnimationFrame)
+          }
+          return [...seen]
+        })
+        expect(tops, path).toEqual([before.top])
       }
     } finally {
       await request.delete(`/api/schedules/${programId}`)
@@ -441,6 +452,68 @@ test.describe('The live bar on a phone', () => {
       await expect(next).toBeEnabled()
       await expect(prev).toBeEnabled()
       await expect(showOrHide).toHaveCount(1)
+    }
+  })
+  test('a filled queue with nothing on the screens: on a PC Next is there and starts it, on a phone the bar stays gone and a tap on its slide starts it', async ({
+    page,
+    request,
+  }) => {
+    const liveSlide = async () => {
+      const { data } = await (
+        await request.get('/api/presentation/state')
+      ).json()
+      return data.isHidden
+        ? null
+        : data.temporaryContent?.data?.currentSlideIndex
+    }
+    await request.post('/api/presentation/clear-temporary')
+    await setQueue(request, [songId])
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/present')
+      const next = page.getByTestId('control-room-next')
+      const prev = page.getByTestId('control-room-prev')
+      const show = page.getByRole('button', { name: /^Afișează/ })
+      await expect(next).toBeEnabled()
+      await expect(prev).toBeDisabled()
+      await expect(show).toHaveCount(0)
+      await next.click()
+      await expect.poll(liveSlide).toBe(0)
+      await expect(prev).toBeEnabled()
+
+      // Hidden while the queue runs: Next goes on from there, still no Show.
+      await page.keyboard.press('Escape')
+      await expect.poll(liveSlide).toBe(null)
+      await expect(show).toHaveCount(0)
+      await next.click()
+      await expect.poll(liveSlide).toBe(1)
+
+      // Emptied: nothing to start, so no Next.
+      await request.post('/api/presentation/clear-temporary')
+      await expect(next).toBeEnabled()
+      await page.getByTestId('queue-clear').click()
+      await page
+        .getByTestId('queue-clear-confirm')
+        .getByRole('button', { name: 'Golește' })
+        .click()
+      await expect(page.getByTestId('queue-empty')).toBeVisible()
+      await expect(next).toHaveCount(0)
+      await expect(prev).toHaveCount(0)
+
+      await setQueue(request, [songId])
+      await page.setViewportSize(PHONES[0])
+      await page.reload()
+      const slide = page.getByTestId('schedule-sub-item-0')
+      const bar = page.getByTestId('control-room-phone-controls')
+      await page.getByTestId('schedule-item').first().click()
+      await expect(slide).toBeVisible()
+      await expect(bar).toHaveCount(0)
+      await slide.click()
+      await expect.poll(liveSlide).toBe(0)
+      await expect(bar).toBeVisible()
+      await expect(page.getByTestId('control-room-phone-next')).toBeEnabled()
+    } finally {
+      await setQueue(request, [])
     }
   })
 })
