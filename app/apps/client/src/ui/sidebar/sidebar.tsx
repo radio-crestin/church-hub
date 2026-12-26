@@ -10,7 +10,6 @@ import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
-import { SidebarSettingsButton } from './sidebar-settings-button'
 import { useKeepScroll } from './use-keep-scroll'
 import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
@@ -124,9 +123,6 @@ export function Sidebar({
   useScrollbarInPadding(listRef)
   useKeepScroll(listRef, roomRef, mixingViews.open)
 
-  // Check if user has permission to view settings
-  const canViewSettings = hasPermission('settings.view')
-
   // Kiosk is shown when kiosk mode is enabled and user has settings permission
   const showKiosk =
     kioskSettings?.enabled === true && hasPermission('settings.view')
@@ -144,25 +140,6 @@ export function Sidebar({
       />
       <AgentWaitingNotice />
     </>
-  )
-
-  // Settings, a gear beside the bell.
-  const settingsButton = canViewSettings && (
-    <SidebarSettingsButton
-      menuTriggerProps={pageMenu.triggerProps(() =>
-        getPageMenu(
-          {
-            pageId: 'settings',
-            label: t('sidebar:navigation.settings'),
-            to: '/settings',
-            nativeWindowSettings: getItemNativeWindowSettings('settings'),
-          },
-          [],
-        ),
-      )}
-      nativeWindowSettings={getItemNativeWindowSettings('settings')}
-      onClick={(e) => handleSidebarItemClick('/settings', e)}
-    />
   )
 
   // Close mobile menu on route change
@@ -242,12 +219,7 @@ export function Sidebar({
           isCollapsed={isCollapsed}
           action={
             <>
-              <div
-                className={`flex shrink-0 ${isCollapsed ? 'md:flex-col' : ''}`}
-              >
-                {bell}
-                {settingsButton}
-              </div>
+              {bell}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}

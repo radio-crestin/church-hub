@@ -22,7 +22,7 @@ const logger = createLogger('app:page-warmup')
  */
 export function useWarmPagesWhenIdle() {
   const router = useRouter()
-  const { isLoading: permissionsLoading, hasPermission } = usePermissions()
+  const { isLoading: permissionsLoading } = usePermissions()
   const menuItems = useSidebarMenuItems()
   const libraryLoading = useLibraryLoadingKnown()
   const warmed = useRef(false)
@@ -41,11 +41,8 @@ export function useWarmPagesWhenIdle() {
       .filter((item) => !item.isCustom)
       .map((item) => item.to)
     // Settings opens on the section open last (its index page sends it on).
-    if (hasPermission('settings.view')) {
-      pages.push(
-        '/settings',
-        getLastSettingsSection() ?? '/settings/appearance',
-      )
+    if (pages.includes('/settings')) {
+      pages.push(getLastSettingsSection() ?? '/settings/appearance')
     }
     // The layout lives as long as the app: nothing to stop on unmount.
     void (async () => {
@@ -57,5 +54,5 @@ export function useWarmPagesWhenIdle() {
           .catch((error: unknown) => logger.warn(`Warming ${to} failed`, error))
       }
     })()
-  }, [ready, menuItems, hasPermission, router])
+  }, [ready, menuItems, router])
 }

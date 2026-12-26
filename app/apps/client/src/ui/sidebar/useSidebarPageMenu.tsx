@@ -18,7 +18,7 @@ import {
 import type { SidebarGroupId } from '~/features/sidebar-config/types'
 import {
   groupOf,
-  isGroupable,
+  isArrangeable,
   SIDEBAR_GROUPS,
 } from '~/features/sidebar-config/utils/sidebarGroups'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -85,14 +85,21 @@ export function useSidebarPageMenu() {
   )
 
   return useCallback(
-    (page: SidebarMenuPage, siblings: { id: string }[]): ContextMenuContent => {
+    (
+      page: SidebarMenuPage,
+      groupPages: { id: string }[],
+    ): ContextMenuContent => {
+      // Up and down step over Settings, which stays below Mixing.
+      const siblings = groupPages.filter(({ id }) => isArrangeable(id))
       const position = siblings.findIndex((s) => s.id === page.pageId)
       const above = siblings[position - 1]
       const below = siblings[position + 1]
       const currentGroup = groupOf({ id: page.pageId, group: page.group })
       const pageSettings = PAGE_SETTINGS[page.pageId]
 
-      const arrangeable = !!config?.items.some((i) => i.id === page.pageId)
+      const arrangeable =
+        isArrangeable(page.pageId) &&
+        !!config?.items.some((i) => i.id === page.pageId)
       const items = windowItems(page, arrangeable)
       if (!canEdit || !arrangeable) return { label: page.label, items }
 
@@ -108,22 +115,20 @@ export function useSidebarPageMenu() {
           testId: 'sidebar-menu-page-settings',
         })
       }
-      if (isGroupable(page.pageId)) {
-        items.push({
-          id: 'move-to-group',
-          label: t('sidebar:contextMenu.moveToGroup'),
-          icon: <FolderInput strokeWidth={1.5} />,
-          separatorBefore: items.length > 0,
-          submenu: SIDEBAR_GROUPS.map((group) => ({
-            id: `group-${group}`,
-            label: t(`sidebar:groups.${group}`),
-            checked: group === currentGroup,
-            onSelect: () => changeGroup(page.pageId, group),
-            testId: `sidebar-menu-group-${group}`,
-          })),
-          testId: 'sidebar-menu-move-to-group',
-        })
-      }
+      items.push({
+        id: 'move-to-group',
+        label: t('sidebar:contextMenu.moveToGroup'),
+        icon: <FolderInput strokeWidth={1.5} />,
+        separatorBefore: items.length > 0,
+        submenu: SIDEBAR_GROUPS.map((group) => ({
+          id: `group-${group}`,
+          label: t(`sidebar:groups.${group}`),
+          checked: group === currentGroup,
+          onSelect: () => changeGroup(page.pageId, group),
+          testId: `sidebar-menu-group-${group}`,
+        })),
+        testId: 'sidebar-menu-move-to-group',
+      })
       items.push(
         {
           id: 'move-up',
@@ -131,7 +136,6 @@ export function useSidebarPageMenu() {
           icon: <ArrowUp strokeWidth={1.5} />,
           disabled: !above,
           onSelect: () => above && moveNextTo(page.pageId, above.id, 'before'),
-          separatorBefore: !isGroupable(page.pageId) && items.length > 0,
           testId: 'sidebar-menu-move-up',
         },
         {
