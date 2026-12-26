@@ -5,7 +5,7 @@ import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
 import {
   isRoutingFxPart,
   type RoutingFxPart,
-} from '~/features/mixing/routing-fx/components/routingFxSections'
+} from '~/features/mixing/routing-fx/components/routingFxParts'
 import type {
   MixingView,
   SetupSection,
