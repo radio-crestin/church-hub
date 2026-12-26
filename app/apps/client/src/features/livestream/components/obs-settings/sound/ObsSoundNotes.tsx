@@ -14,7 +14,7 @@ interface ObsSoundNotesProps {
 
 /** What to know before changing OBS's sound: what waits, what stops it, what OBS plays by itself. */
 export function ObsSoundNotes({
-  sound: { source, obsConnected, live, waiting, problem, own },
+  sound: { source, playsOwn, obsConnected, live, waiting, problem, own },
   canSetup,
   busy,
   onKeep,
@@ -54,9 +54,11 @@ export function ObsSoundNotes({
           )}
         </div>
       )}
-      {ownSound && source !== 'church-hub' && (
+      {(playsOwn || (ownSound && source !== 'church-hub')) && (
         <p data-testid="obs-sound-own">
-          {t('obsSettings.sound.own', { names: ownSound })}
+          {playsOwn
+            ? t('obsSettings.sound.playsOwn')
+            : t('obsSettings.sound.own', { names: ownSound })}
         </p>
       )}
       {problem && (

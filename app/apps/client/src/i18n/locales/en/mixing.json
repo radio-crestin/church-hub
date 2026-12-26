@@ -2464,6 +2464,17 @@
         "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
         "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
+      },
+      "cannot": {
+        "notFound": "AI Mixing's setup isn't on this computer, or it is under another user account.",
+        "noChannels": "AI Mixing has no channels set up, so there is nothing to copy.",
+        "unreadable": "AI Mixing's setup can't be read: its file is damaged or from another version.",
+        "noConsole": "No mixer is chosen. Choose yours in Settings › Devices, then try again.",
+        "practice": "The practice mixer is chosen. Choose your own mixer, then try again.",
+        "notConnected": "The mixer isn't connected. Connect it, then try again.",
+        "live": "A service is live. Copy it after the service ends.",
+        "inUse": "The virtual mixer's sound goes to OBS or the stream already. Turn its output off first, then copy.",
+        "notEmpty": "The virtual mixer has channels already, so nothing was copied over them."
       }
     },
     "aiMixingRecordings": {
@@ -2487,10 +2498,9 @@
       "switching": "The sound is being switched already. Wait a moment.",
       "measuring": "The cameras are being measured. Change the sound once that ends.",
       "notConnected": "OBS isn't connected. Connect it, then try again.",
-      "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
+      "emptyMix": "Church Hub's virtual mixer has no channels yet, so OBS would play silence.",
       "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
-      "notHeard": "Church Hub's mix didn't reach OBS, so OBS keeps the sound it had. If AI Mixing is open, it may be holding the sound card. Close it, then try again.",
-      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first.",
+      "notHeard": "The sound of Church Hub's virtual mixer didn't reach OBS, so OBS keeps the sound it had. If another sound program is open, it may be keeping the sound card busy. Close it, then try again.",
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
@@ -3224,10 +3234,12 @@
       "usbLost": "The console's USB audio dropped out.",
       "released": "Someone took this mix off USB.",
       "lost": "The console lost this routing (a scene load?). Route it again.",
-      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub."
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
+      "mixOff": "The virtual mixer isn't running."
     },
     "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
-    "routeAlready": "This mix is on USB already. Release it first."
+    "routeAlready": "This mix is on USB already. Release it first.",
+    "virtualMixer": "Church Hub's virtual mixer"
   },
   "rooms": {
     "list": {
@@ -4184,6 +4196,16 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automatic"
+    },
+    "aiMixing": {
+      "offer": {
+        "title": "Copy your setup from AI Mixing",
+        "hint": "Its channels, effects and sound card settings come here. OBS and the stream keep the sound they have now, and you can undo it.",
+        "action": "Copy the setup"
+      },
+      "copied": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
+      "left": "What wasn't copied or works differently",
+      "next": "Hear it and choose the sound in OBS"
     }
   },
   "shown": {
