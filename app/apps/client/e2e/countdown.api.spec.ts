@@ -333,3 +333,84 @@ test('something else shown for a moment does not start the minutes again', async
   await request.post(`/api/schedules/${id}/steps/1/present`)
   expect((await shownContent(request)).content?.countdown?.endsAt).toBe(endsAt)
 })
+
+test('a zero missed while something else was shown never comes later', async ({
+  request,
+}) => {
+  await turnCountdown(request, true)
+  const id = await createPresentation(request)
+  await addCountdown(request, id, { display: 'over', atZero: 'clear' })
+  await addSlide(request, id, 'One')
+  await addSlide(request, id, 'Two')
+  const second = () => request.post(`/api/schedules/${id}/steps/1/present`)
+  const staysOnTwo = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    expect(await shownText(request)).toBe('<p>Two</p>')
+    expect((await shownContent(request)).content?.countdown?.ended).toBeTruthy()
+  }
+
+  // It emptied the screens; the slides after it are the operator's again.
+  await run(request, id)
+  await leaveSeconds(request, 0.5)
+  await expect
+    .poll(async () => (await shownContent(request)).content)
+    .toBeNull()
+  await second()
+  await staysOnTwo()
+
+  // The operator was elsewhere as it came.
+  await run(request, id)
+  await leaveSeconds(request, 0.5)
+  await request.post('/api/presentation/temporary-announcement', {
+    data: { content: '<p>Please move a car</p>' },
+  })
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  await second()
+  await staysOnTwo()
+})
+
+test('its item edited: another time counts again after its end, and off the screens it comes back as set now', async ({
+  request,
+}) => {
+  await turnCountdown(request, true)
+  const id = await createPresentation(request)
+  const item = await addCountdown(request, id, {
+    display: 'over',
+    atZero: 'continue',
+  })
+  await addSlide(request, id, 'One')
+  await addSlide(request, id, 'Two')
+  const edit = async (change: Record<string, unknown>) => {
+    const res = await request.put(
+      `/api/schedules/${id}/items/${item.id}/config`,
+      {
+        data: {
+          itemConfig: countdownConfig({
+            display: 'over',
+            atZero: 'continue',
+            ...change,
+          }),
+        },
+      },
+    )
+    expect(res.ok(), await res.text()).toBeTruthy()
+  }
+  const countdown = async () => (await shownContent(request)).content?.countdown
+
+  await run(request, id)
+  await leaveSeconds(request, 0.5)
+  await expect.poll(async () => (await countdown())?.ended).toBe('zero')
+  // The service is late: other words alone don't bring it back, a time does.
+  await edit({ title: 'Soon' })
+  expect((await countdown())?.ended).toBe('zero')
+  await edit({ minutes: 5 })
+  expect((await countdown())?.ended).toBeNull()
+
+  await request.post('/api/presentation/temporary-announcement', {
+    data: { content: '<p>Please move a car</p>' },
+  })
+  await edit({ minutes: 5, title: 'Nearly there' })
+  await request.post(`/api/schedules/${id}/steps/1/present`)
+  expect((await countdown())?.config.title).toBe('Nearly there')
+  expect((await countdown())?.ended).toBeNull()
+})

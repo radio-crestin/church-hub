@@ -59,7 +59,7 @@ test('a presentation starts by itself on its days, and right away on a computer 
   await turnCountdown(api, true)
 
   const late = await startingFrom(api, 'Countdown over', clock(-10))
-  await api.post(`/api/schedules/${late}/items`, {
+  const added = await api.post(`/api/schedules/${late}/items`, {
     data: {
       media: {
         itemType: 'countdown',
@@ -67,6 +67,7 @@ test('a presentation starts by itself on its days, and right away on a computer 
       },
     },
   })
+  const countdownId = (await added.json()).data.id as number
   const second = await startingFrom(api, 'Already past', clock(-10))
   const first = await startingFrom(api, 'Next minute', clock(1))
 
@@ -88,17 +89,45 @@ test('a presentation starts by itself on its days, and right away on a computer 
     await expect.poll(() => running(api), { timeout: 75_000 }).toBe(first)
   })
 
-  await test.step('turned on later, it starts right away; not over the first, nor past its countdown', async () => {
+  const restart = async () => {
     await api.dispose()
     await server.stop()
     await server.start()
     api = await server.adminRequest()
+  }
+
+  await test.step('stopped with a slide up (a crash), nothing starts by itself', async () => {
+    await restart()
+    await expect
+      .poll(() => server.log)
+      .toContain(`Presentation ${first} not started: the app stopped in use`)
+    expect(server.log).not.toContain('started by its day and time')
+    expect(await running(api)).toBeUndefined()
+  })
+
+  await test.step('turned on later, it starts right away; not over the first, nor past its countdown', async () => {
+    await restart()
     await expect.poll(() => running(api)).toBe(second)
     await expect
       .poll(() => server.log)
       .toContain(`Presentation ${first} not started: the screens are in use`)
     expect(server.log).not.toContain(`Presentation ${late} `)
     expect(await running(api)).toBe(second)
+  })
+
+  await test.step('its countdown moved to a later time does not start it either', async () => {
+    const moved = await api.put(
+      `/api/schedules/${late}/items/${countdownId}/config`,
+      {
+        data: {
+          itemConfig: countdownConfig({ until: 'time', time: clock(30) }),
+        },
+      },
+    )
+    expect(moved.ok()).toBe(true)
+    // Longer than between two looks at what is due.
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    expect(server.log).not.toContain(`Presentation ${late} `)
   })
 
   await test.step('turned off, nothing starts by itself', async () => {
@@ -112,10 +141,7 @@ test('a presentation starts by itself on its days, and right away on a computer 
         startOnAppStart: true,
       },
     )
-    await api.dispose()
-    await server.stop()
-    await server.start()
-    api = await server.adminRequest()
+    await restart()
     await expect.poll(() => running(api)).toBe(late)
     expect(server.log).not.toContain('by its day and time')
   })

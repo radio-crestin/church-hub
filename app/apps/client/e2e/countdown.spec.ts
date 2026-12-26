@@ -131,16 +131,22 @@ test('every screen shows the same time, whatever its own clock says, and after i
   const right = await browser.newPage({ storageState })
   const wrong = await browser.newPage({ storageState })
   try {
-    // This device's clock is seven minutes ahead of the church computer's.
+    // This device's clock is twelve minutes ahead of the church computer's:
+    // by its own, the ten minutes are over.
     await wrong.addInitScript((ahead) => {
       const now = Date.now
       Date.now = () => now() + ahead
-    }, 7 * MINUTE)
+    }, 12 * MINUTE)
     let drop = () => {}
     let isDown = false
     await wrong.routeWebSocket(/\/ws(\?|$)/, async (socket) => {
       if (isDown) return socket.close()
-      socket.connectToServer()
+      const server = socket.connectToServer()
+      // It learns the right time only after it first drew the countdown.
+      server.onMessage((message) => {
+        const isPong = String(message).includes('"pong"')
+        setTimeout(() => socket.send(message), isPong ? 1500 : 0)
+      })
       drop = () => void socket.close()
     })
     await show(request)
@@ -383,6 +389,30 @@ test('a presentation is set to start by itself on some days, from a time', async
   await page.getByTestId('automation-start-from').fill('1845')
   await expect.poll(startOnDays).toEqual({ days: [3, 6], from: '18:45' })
   await expect(page.getByText('Starts Wed, Sat from 18:45')).toBeVisible()
+
+  await test.step('a day picked while another is being saved, or right before leaving, is kept', async () => {
+    let saves = 0
+    await page.route('**/api/schedules', async (route) => {
+      if (route.request().method() === 'POST') {
+        saves++
+        await new Promise((resolve) => setTimeout(resolve, 800))
+      }
+      await route.continue()
+    })
+    await page.getByTestId('automation-day-1').click()
+    await expect.poll(() => saves).toBe(1)
+    await page.getByTestId('automation-day-2').click()
+    await expect
+      .poll(async () => (await startOnDays()).days.toSorted())
+      .toEqual([1, 2, 3, 6])
+    await page.getByTestId('automation-day-4').click()
+    await page.getByRole('link', { name: 'Songs' }).first().click()
+    await expect
+      .poll(async () => (await startOnDays()).days.toSorted())
+      .toEqual([1, 2, 3, 4, 6])
+    await page.unroute('**/api/schedules')
+    await page.goto(`/schedules/${id}`)
+  })
   await start.click()
   await expect.poll(startOnDays).toBeNull()
 })

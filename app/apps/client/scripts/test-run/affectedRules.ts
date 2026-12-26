@@ -199,7 +199,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/(client\/src\/features\/countdown|server\/src\/(service\/(countdown|schedule-automation)|routes\/countdown))/,
-    specs: /^(countdown|start-on-days|presentation-automation)\./,
+    specs:
+      /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
     addsToNames: true,
   },
   // The presentation page's specs are named after programs, not schedules.
