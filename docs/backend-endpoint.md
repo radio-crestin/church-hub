@@ -86,6 +86,14 @@ Why: the old Worker keeps its rooms in Cloudflare KV and can't hold a request, s
   - the KV reads in Cloudflare's dashboard stop rising.
 - **Undo it**: in Cloudflare's dashboard, Workers & Pages > `churchhub-legacy-relay` > Settings > Domains & Routes, delete the route; the old Worker gets its calls back, with the same wait for rooms as above. Then `bunx wrangler delete -c wrangler.legacy-relay.toml`. Not once computers run a version that opens its rooms on the new relay only (from v0.1.120): phones paired on the old address reach those through it alone.
 
+What a church with v0.1.102 notices (v0.1.102's own relay code tried against the forwarder and the hub, with a test tone as the sound), the same when it is put live and when it is undone:
+- app open, no live translation running: nothing. It makes no relay call until a translation starts, and listener pages already open join as usual;
+- a translation running: whoever listens keeps hearing it, computer to phone. New listeners wait until it is stopped and started; pages already open then reconnect by themselves.
+
+Limits to know when a church says listeners can't join:
+- The hub takes 300 counted calls a minute from one internet address, which the old Worker didn't limit. Someone joining on the church's own Wi-Fi costs two (their offer, the computer's answer), so about 150 can join in one minute; the others get in as their page tries again.
+- v0.1.102 opens its room once, when the translation starts, and a room lasts an hour (`ROOM_TTL`), on the old Worker as on the hub. After that hour nobody new can join until the translation is stopped and started; whoever listens keeps hearing it.
+
 ## Phones and listeners across versions
 A computer opens its rooms on one relay, its own backend's (`getSignalingBaseUrl`), which its pairing code and listener link name. Released versions up to v0.1.118 also open them on the old address. Both addresses lead to the same rooms, so phones paired and listener links shared on the old one keep reaching every version.
 
