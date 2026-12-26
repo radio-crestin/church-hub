@@ -22,7 +22,7 @@ export function readPresentationRow(): PresentationRow | null {
   return row
 }
 
-/** Changes what the screens show, now, and saves it a moment later. */
+/** Changes what the screens show, now, and has it saved (storeRow). */
 export function changePresentationRow(change: Partial<PresentationRow>): void {
   row = { ...(readPresentationRow() ?? NOTHING_PRESENTED), ...change }
   savePresentationRow()

@@ -21,10 +21,10 @@ const waiting = new Map<string, WaitingWrite>()
 let timer: ReturnType<typeof setTimeout> | null = null
 
 /**
- * Saves something nobody waits for (the slide on the projector, a count, a
- * last use) a moment later, or right after the piece a heavy job writes then
- * (writeTurns). Unlike any other write of the server's, it never waits for
- * the database: should another connection write all the same, it tries again.
+ * Saves something nobody waits for (a count, a last use) a moment later, or
+ * right after the piece a heavy job writes then (writeTurns). Unlike any other
+ * write of the server's, it never waits for the database: should another
+ * connection write all the same, it tries again.
  * A second write with the same `key` takes the first one's place. It counts
  * as made by whoever asked for it (actingUser). Pages that show what it saves
  * read it again only at `onSaved`: before, they would read the old one.
@@ -39,10 +39,18 @@ export function writeSoon(
   timer ??= setTimeout(saveInOurTurn, SAVE_AFTER_MS)
 }
 
+/**
+ * Saves what waits just before the request under way is answered: a crash
+ * after the answer finds the slide on the screens. While a heavy job writes,
+ * the answer goes first, and the save right after that piece.
+ */
+export function saveBeforeAnswer(): void {
+  // Not now: what else the request changes is one save with it.
+  queueMicrotask(saveInOurTurn)
+}
+
 /** Saves what still waits, now: the database is about to close. */
 export function saveWaitingWrites(): void {
-  if (timer) clearTimeout(timer)
-  timer = null
   if (waiting.size > 0) tell(saveAll())
 }
 
@@ -63,8 +71,9 @@ function saveInOurTurn(): void {
 }
 
 function saveWaiting(): void {
+  if (timer) clearTimeout(timer)
   timer = null
-  // Saved meanwhile (saveWaitingWrites).
+  // Saved meanwhile (saveBeforeAnswer, saveWaitingWrites).
   if (waiting.size === 0) return
   let saved: WaitingWrite[] = []
   try {
