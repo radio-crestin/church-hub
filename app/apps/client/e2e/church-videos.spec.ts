@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import {
@@ -135,11 +135,25 @@ async function savePublicAddress(publicBaseUrl: string): Promise<void> {
   expect(saved.ok(), await saved.text()).toBe(true)
 }
 
-/** The bucket's public address, and the same bucket by another name of this computer. */
-const publicAddresses = () => {
-  const right = `${rig.s3.endpoint}/${BUCKET}`
-  return { right, other: right.replace('127.0.0.1', 'localhost') }
-}
+/** The church's CDN: another address of its bucket, which answers what the bucket does. */
+const cdn = createServer((req, res) => {
+  const { host: _host, ...headers } = req.headers
+  const asked = request(
+    `${rig.s3.endpoint}/${BUCKET}${req.url}`,
+    { method: req.method, headers },
+    (answer) => {
+      res.writeHead(answer.statusCode ?? 502, answer.headers)
+      answer.pipe(res)
+    },
+  )
+  asked.on('error', () => res.destroy())
+  req.pipe(asked)
+})
+
+const publicAddresses = () => ({
+  right: `${rig.s3.endpoint}/${BUCKET}`,
+  other: `http://127.0.0.1:${(cdn.address() as AddressInfo).port}`,
+})
 
 /** Past livestreams, as the church PC published them, a day apart; their ids, newest first. */
 async function publishOlder(count: number): Promise<string[]> {
@@ -191,6 +205,7 @@ function refusals(page: Page): string[] {
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(400_000)
   await hubS3.start()
+  await new Promise<void>((done) => cdn.listen(0, '127.0.0.1', done))
   await service.start(hubS3.endpoint, { ALLOWED_ORIGINS: publicApp.url })
   await publicApp.start()
   await rig.start({
@@ -213,6 +228,7 @@ test.afterAll(async () => {
   await publicApp.stop()
   await service.dispose()
   await hubS3.stop()
+  cdn.close()
 })
 
 test('a church without storage asks for some, and sees that it did', async () => {
@@ -535,7 +551,9 @@ test('a corrected public address of the bucket reaches the video’s page, once 
     posterUrl: before.posterUrl.replace(right, corrected),
   })
   const watch = await openPage(browser)
-  const playlist = watch.waitForResponse(/localhost.*\/index\.m3u8$/)
+  const playlist = watch.waitForResponse(
+    before.hlsUrl.replace(right, corrected),
+  )
   await watch.goto(watchUrl)
   expect((await playlist).status()).toBe(200)
   await play(watch)
