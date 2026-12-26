@@ -10,6 +10,7 @@ import {
   keepDefault,
 } from './defaultConfiguration'
 import { findConfiguration } from './findConfiguration'
+import { inConfigurationTurn } from './inConfigurationTurn'
 import { restoreScene } from '../../scenes/restoreScene'
 import type { RestoreResult } from '../../scenes/types'
 import type { MixWriter } from '../../tools/types'
@@ -94,8 +95,9 @@ async function switchConsole(
  * change group, "Switched to <name>", through `writer`'s safety rules, so one
  * undo puts it all back; the setup (routing, +48V) stays as it is, as a
  * restore leaves it. A mixer leaving its default configuration has that one
- * kept first, as it is now. The mixer is on the new one from then: its
- * "edited" count starts over.
+ * kept first, as it is now, and is on the new one before anything is
+ * written: a switch that stops midway, tried again, never keeps the half of
+ * it as the default. Once done, the "edited" count starts over.
  * AI Mixing: mixer_configuration_apply.
  */
 export async function applyConfiguration(
@@ -105,8 +107,18 @@ export async function applyConfiguration(
   writer: MixWriter,
 ): Promise<ConfigurationSwitch> {
   const mixer = resolveMixer(ref)
+  return inConfigurationTurn(mixer, () =>
+    applyInTurn(mixer, configId, options.dryRun === true, writer),
+  )
+}
+
+async function applyInTurn(
+  mixer: MixerTag,
+  configId: number,
+  dryRun: boolean,
+  writer: MixWriter,
+): Promise<ConfigurationSwitch> {
   const configuration = findConfiguration(mixer, configId)
-  const dryRun = options.dryRun === true
   const switchTo = mixer.kind === 'virtual' ? switchVirtual : switchConsole
   if (isOnDefault(mixer)) {
     if (configuration.isDefault) {
@@ -117,7 +129,10 @@ export async function applyConfiguration(
         sections: [],
       }
     }
-    if (!dryRun) await keepDefault(mixer)
+    if (!dryRun) {
+      await keepDefault(mixer)
+      upsertActiveConfiguration(mixer.id, configId)
+    }
   }
   const result = await switchTo(mixer, configuration, dryRun, writer)
   if (!dryRun && !result.failed) upsertActiveConfiguration(mixer.id, configId)
