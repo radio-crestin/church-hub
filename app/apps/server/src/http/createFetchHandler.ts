@@ -7744,7 +7744,7 @@ export function createFetchHandler(): (
       url,
       handleCors,
       checkPermission,
-      _context?.userId ?? null,
+      _context,
     )
     if (mixingResponse) return mixingResponse
 

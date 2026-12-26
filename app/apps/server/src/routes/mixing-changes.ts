@@ -20,6 +20,7 @@ import {
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
+import type { ToolCaller } from '../service/mixing/mcp/types'
 import { setCardRate } from '../service/mixing/obs/hold/cardClock'
 import { look } from '../service/mixing/obs/hold/watchSounds'
 import { CALM_MS } from '../service/mixing/obs/sound/applyWaiting'
@@ -107,13 +108,14 @@ async function applyAsTest(req: Request, userId: number | null) {
 export async function answerMixingChanges(
   req: Request,
   url: URL,
-  userId: number | null,
+  { userId, agent }: ToolCaller,
   checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   const options = async () => ({
     force: (await readBody(req)).force === true,
     userId,
+    agent,
   })
   // An undo writes back what the changes replaced: it needs what writing them needs.
   const refuseUndo = (changes: MixChange[]) =>

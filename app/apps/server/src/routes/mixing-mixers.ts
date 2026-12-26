@@ -1,5 +1,7 @@
 import { optionalName, readBody } from './mixing-request'
 import { MixingInputError } from '../service/mixing'
+import type { ToolCaller } from '../service/mixing/mcp/types'
+import { writerOf } from '../service/mixing/mcp/writerOf'
 import { applyConfiguration } from '../service/mixing/mixers/configurations/applyConfiguration'
 import {
   deleteConfiguration,
@@ -29,7 +31,7 @@ function requiredName(body: Record<string, unknown>): string {
 export async function answerMixingMixers(
   req: Request,
   url: URL,
-  userId: number | null,
+  caller: ToolCaller,
 ): Promise<Response | null> {
   if (url.pathname === '/api/mixing/mixers') {
     return req.method === 'GET' ? Response.json({ data: listMixers() }) : null
@@ -69,7 +71,7 @@ export async function answerMixingMixers(
         mixer,
         configId,
         { dryRun: body.dryRun === true },
-        { source: 'operator', reason: null, userId },
+        writerOf(caller, null),
       )
       return Response.json({ data: result })
     }

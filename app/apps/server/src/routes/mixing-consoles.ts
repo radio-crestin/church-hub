@@ -3,6 +3,7 @@ import {
   type ConsoleKind,
   MixingInputError,
 } from '../service/mixing'
+import type { ToolCaller } from '../service/mixing/mcp/types'
 import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
 import {
   addConsole,
@@ -11,6 +12,7 @@ import {
   removeConsole,
   updateConsole,
 } from '../service/mixing/tools'
+import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
 
 const KINDS: ConsoleKind[] = ['x32', 'xair', 'practice']
 const PRACTICE_HOST = /^practice(-\d+)?$/
@@ -56,9 +58,9 @@ export async function answerMixingConsoles(
   req: Request,
   url: URL,
   body: () => Promise<unknown>,
-  userId: number | null,
+  caller: ToolCaller,
 ): Promise<Response | null> {
-  const writer = { source: 'operator' as const, reason: null, userId }
+  const writer = mixerWriter(caller)
   if (url.pathname === '/api/mixing/consoles') {
     if (req.method === 'GET') return Response.json({ data: listConsoles() })
     if (req.method === 'POST') {
