@@ -1,8 +1,9 @@
 import { endMonitorStream } from './endMonitorStream'
 import { monitorChannels } from './monitorChannels'
+import { monitorEndOf } from './monitorEndOf'
 import { MonitorRefusal } from './monitorRefusal'
 import { monitorStreams } from './monitorStreams'
-import type { MonitorEnd, MonitorSink, MonitorStreamStart } from './types'
+import type { MonitorSink, MonitorStreamStart } from './types'
 import { watchMonitorEvents } from './watchMonitorEvents'
 import { watchMonitorLost } from './watchMonitorLost'
 import { audioRequest } from '../../audio/audioSidecarClient'
@@ -51,6 +52,12 @@ export async function joinMonitorStream(
       if (!(error instanceof MixingInputError)) throw error
       throw new MonitorRefusal('noAudioDevice', error.message)
     })
+    if (Math.max(...channels) > card.device.inputs) {
+      throw new MonitorRefusal(
+        'channelNotOnCard',
+        `${card.device.name} has ${card.device.inputs} inputs; the mix is on USB ${channels.join(', ')}.`,
+      )
+    }
     const started = await audioRequest<Started>('monitor.start', {
       deviceId: card.device.id,
       channels,
@@ -75,13 +82,7 @@ export async function joinMonitorStream(
     mixingLogger.info('Monitor stream started', { mixKey, channels })
     emitMixingEvent({ type: 'monitor' })
   } catch (error) {
-    const end: MonitorEnd =
-      error instanceof MonitorRefusal
-        ? error.end
-        : {
-            code: 'audioProcess',
-            message: error instanceof Error ? error.message : String(error),
-          }
+    const end = monitorEndOf(error)
     mixingLogger.warn('Monitor stream refused', { mixKey, ...end })
     if (monitorStreams.get(mixKey) === stream) endMonitorStream(mixKey, end)
   }

@@ -35,6 +35,10 @@ export type MonitorEndCode =
   | 'noMix'
   | 'notOnUsb'
   | 'noAudioDevice'
+  /** The mix is on a USB channel past those the computer's card has (Windows' own driver has 8). */
+  | 'channelNotOnCard'
+  /** The sound card is there and won't open: another program may hold it. */
+  | 'cardNotOpened'
   | 'audioProcess'
   | 'usbLost'
   | 'released'
