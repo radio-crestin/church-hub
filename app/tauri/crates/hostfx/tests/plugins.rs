@@ -275,10 +275,17 @@ fn run_blocks(proxy: &mut dyn Plugin, blocks: usize) -> (f32, Duration) {
     (last, longest)
 }
 
-/// Plays until the slot gives this level. On a busy machine a block can miss its deadline and play dry (0.5), so
-/// no single block of a fixed count can be trusted to be a processed one.
-fn wait_to_hear(proxy: &mut dyn Plugin, what: &str, level: f32) {
-    wait_until(what, || (run_blocks(proxy, 1).0 - level).abs() < 0.01);
+/// Plays blocks of 0.5 until one comes back at this level to its last sample. On a busy machine a block can miss
+/// its deadline and play dry, so no single block of a fixed count can be trusted to be a processed one.
+fn wait_to_hear(proxy: &mut dyn Plugin, what: &str, (frames, channels): (usize, usize), level: f32) {
+    let params = Params::new(&[]);
+    wait_until(what, || {
+        let mut data = vec![0.5f32; frames * channels];
+        let mut audio = AudioBlock::new(&mut data, frames, frames, channels);
+        proxy.start(&audio);
+        proxy.process(&mut audio, &params);
+        (data[frames - 1] - level).abs() < 0.01
+    });
 }
 
 #[test]
@@ -292,7 +299,7 @@ fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
     wait_until("it's prepared", || instance.shared().ready());
 
     instance.set_params(vec![ParamSet { param: "Gain".into(), value: Some(-6.0206), text: None }]).unwrap();
-    wait_to_hear(&mut proxy, "-6 dB applied", 0.25);
+    wait_to_hear(&mut proxy, "-6 dB applied", (64, 2), 0.25);
     // Let the state with this gain reach the instance, so the restart brings it back.
     wait_until("the state is taken", || {
         instance.refresh_state();
@@ -311,7 +318,7 @@ fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
         matches!(instance.status(), Status::Running { .. })
     });
     wait_until("it's prepared again", || instance.shared().ready());
-    wait_to_hear(&mut proxy, "back, with the gain it had before the crash", 0.25);
+    wait_to_hear(&mut proxy, "back, with the gain it had before the crash", (64, 2), 0.25);
 }
 
 #[test]
@@ -359,16 +366,7 @@ fn a_vst3_plugin_takes_text_factory_presets_and_reports_its_latency() {
     let mut proxy = instance.proxy(SlotKind::Insert);
     proxy.prepare(48_000.0, 64, 1);
     wait_until("it's prepared", || instance.shared().ready());
-    let params = Params::new(&[]);
-    let mut data = vec![0.5f32; 64];
-    for _ in 0..20 {
-        data.fill(0.5);
-        let mut audio = AudioBlock::new(&mut data, 64, 64, 1);
-        proxy.start(&audio);
-        proxy.process(&mut audio, &params);
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    assert!((data[63] - 0.25).abs() < 0.01, "-6 dB on a mono slot: {}", data[63]);
+    wait_to_hear(&mut proxy, "-6 dB on a mono slot", (64, 1), 0.25);
 
     let programs = instance.programs().unwrap();
     assert_eq!(programs, vec!["Default", "Quiet", "Loud"]);
@@ -415,16 +413,7 @@ fn a_rate_or_block_change_while_it_loads_reaches_the_plugin() {
     wait_until("it runs", || matches!(instance.status(), Status::Running { .. }));
     instance.set_params(vec![ParamSet { param: "Gain".into(), value: None, text: Some("-6 dB".into()) }]).unwrap();
     wait_until("it's prepared for 256", || instance.shared().ready());
-    let params = Params::new(&[]);
-    let mut data = vec![0.5f32; 256];
-    for _ in 0..20 {
-        data.fill(0.5);
-        let mut audio = AudioBlock::new(&mut data, 256, 256, 1);
-        proxy.start(&audio);
-        proxy.process(&mut audio, &params);
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    assert!((data[255] - 0.25).abs() < 0.01, "the whole 256-frame block went through the plug-in: {}", data[255]);
+    wait_to_hear(&mut proxy, "the whole 256-frame block goes through the plug-in", (256, 1), 0.25);
     assert!(matches!(instance.status(), Status::Running { .. }), "its host is alive: {:?}", instance.status());
 }
 
