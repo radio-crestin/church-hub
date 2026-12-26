@@ -1,15 +1,18 @@
 /**
  * A release's full tests: every check and test the project has, in one
- * command. First what opens no browser, all at once (lint, the types of each
- * app and of the backend, the tests of the Rust crates and of the desktop shell), each one's output printed
- * whole as it ends; then app's own test:full (the kept unit tests and the
- * whole e2e suite), run even when a check failed, so one run tells everything.
+ * command, all at once: what opens no browser (lint, the types of each app
+ * and of the backend, the tests of the Rust crates and of the desktop shell),
+ * each one's output printed whole as it ends, and app's own test:full (the
+ * kept unit tests and the whole e2e suite). None waits for another or stops
+ * at another's failure, so one run tells everything. The checks give way to
+ * the suite, whose specs wait for a browser.
  *
  * It installs the dependencies first (nothing to do when they are there):
  * Superfactory runs a release's tests in a fresh copy that has none.
  *
  * Usage: bun app/scripts/full-tests.ts (the root package.json's test:full)
  */
+import { constants, setPriority } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -47,6 +50,10 @@ const CHECKS: { cwd: string; command: string[]; env?: object }[] = [
   },
 ]
 
+const suite = Bun.spawn(['bun', 'run', 'test:full'], {
+  cwd: `${REPO_ROOT}app`,
+  stdio: ['inherit', 'inherit', 'inherit'],
+})
 const results = await Promise.all(
   CHECKS.map(async ({ cwd, command, env }) => {
     const child = Bun.spawn(command, {
@@ -55,6 +62,7 @@ const results = await Promise.all(
       stdout: 'pipe',
       stderr: 'pipe',
     })
+    setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL)
     const [out, err, code] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),
@@ -67,9 +75,5 @@ const results = await Promise.all(
   }),
 )
 
-const suite = Bun.spawn(['bun', 'run', 'test:full'], {
-  cwd: `${REPO_ROOT}app`,
-  stdio: ['inherit', 'inherit', 'inherit'],
-})
 const suitePassed = (await suite.exited) === 0
 process.exit(suitePassed && results.every(Boolean) ? 0 : 1)
