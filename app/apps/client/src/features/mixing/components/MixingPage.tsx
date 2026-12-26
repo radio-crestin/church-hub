@@ -39,6 +39,7 @@ import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
+import { ShownAgentProvider } from '../hooks/useShownAgent'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
@@ -127,9 +128,11 @@ export function MixingPage(props: MixingPageProps) {
       <InfoLineProvider>
         <MixSelectionProvider>
           <MixComparisonProvider>
-            <MixingPanesProvider view={props.view} isWide={isWide}>
-              <MixingWorkspace {...props} isWide={isWide} />
-            </MixingPanesProvider>
+            <ShownAgentProvider>
+              <MixingPanesProvider view={props.view} isWide={isWide}>
+                <MixingWorkspace {...props} isWide={isWide} />
+              </MixingPanesProvider>
+            </ShownAgentProvider>
           </MixComparisonProvider>
         </MixSelectionProvider>
       </InfoLineProvider>
@@ -308,9 +311,14 @@ function MixingWorkspace({
         defaultSize: DETAIL_HEIGHT,
       },
     ),
-    pane('changes', t('panes.changes'), <ChangesPane />, {
-      actions: <ChangesActions />,
-    }),
+    pane(
+      'changes',
+      t('panes.changes'),
+      <ChangesPane byAgents={view === 'agents'} />,
+      {
+        actions: <ChangesActions />,
+      },
+    ),
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
   return (

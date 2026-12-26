@@ -199,6 +199,26 @@ async function answer(text, content) {
     done()
     return
   }
+  // `tool <name> <json>`: any of Church Hub's tools, as asked.
+  const asked = /\btool (\w+) (\{.*\})/.exec(text)
+  if (asked) {
+    const [, name, json] = asked
+    const input = JSON.parse(json)
+    toolUse('tool-9', `mcp__church-hub__${name}`, input)
+    const res = await callTool(name, input)
+    toolResult('tool-9', await res.text(), !res.ok)
+    say(`${name} answered ${res.status}.`)
+    done()
+    return
+  }
+  if (/\blook\b/.test(text)) {
+    toolUse('tool-8', 'mcp__church-hub__osc_get_state', {})
+    const res = await callTool('osc_get_state', {})
+    toolResult('tool-8', await res.text(), !res.ok)
+    say('I looked at the mixer and changed nothing.')
+    done()
+    return
+  }
   if (/\bplaybook\b/.test(text)) {
     const steps = [
       [

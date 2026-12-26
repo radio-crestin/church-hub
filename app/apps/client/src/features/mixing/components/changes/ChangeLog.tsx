@@ -8,7 +8,12 @@ import { SnapshotRow } from './SnapshotRow'
 import { useMixChanges } from '../../hooks/useMixChanges'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixSelection } from '../../hooks/useMixSelection'
-import type { MixChange, MixLocator, MixScene, StripTarget } from '../../types'
+import type {
+  ChangeLogFilter,
+  MixLocator,
+  MixScene,
+  StripTarget,
+} from '../../types'
 import { groupChanges } from '../../utils/groupChanges'
 import {
   type ChangesItem,
@@ -21,8 +26,8 @@ const NO_SNAPSHOTS: MixScene[] = []
 const NO_MARKERS: MixLocator[] = []
 
 interface ChangeLogProps {
-  /** Only these changes (the agent pane: an agent's); every change when left out. */
-  only?: (change: MixChange) => boolean
+  /** Only these changes (what an agent made); every change when left out. */
+  filter?: ChangeLogFilter
   /** A row's tap selects its strip; the Detail pane follows. */
   onSelectStrip?: (target: StripTarget) => void
   empty: string
@@ -37,7 +42,7 @@ interface ChangeLogProps {
  * Undo, and the snapshots and markers to go back to.
  */
 export function ChangeLog({
-  only,
+  filter,
   onSelectStrip,
   empty,
   testId,
@@ -47,12 +52,12 @@ export function ChangeLog({
   const { t, i18n } = useTranslation('mixing')
   const { mix, canControl, isConnected } = useMixingConsole()
   const { selectedKey } = useMixSelection()
-  const changes = useMixChanges(true)
+  const changes = useMixChanges(true, filter)
   const all = changes.data?.pages.flatMap((page) => page.changes) ?? []
   // While older changes aren't loaded, older snapshots and markers wait with them.
   const oldest = changes.hasNextPage ? (all.at(-1)?.at ?? 0) : 0
   const items = interleaveMoments(
-    groupChanges(only ? all.filter(only) : all),
+    groupChanges(all),
     snapshots.filter((scene) => scene.createdAt >= oldest),
     markers.filter((marker) => marker.at >= oldest),
   )

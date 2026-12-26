@@ -14,10 +14,10 @@ import type {
   AgentPaneSection as Section,
 } from '../../agents/paneLayoutTypes'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import type { MixChange } from '../../types'
+import type { ChangeLogFilter } from '../../types'
 import { ChangeLog } from '../changes/ChangeLog'
 
-const byAgent = (change: MixChange) => change.source === 'ai'
+const BY_AGENTS: ChangeLogFilter = { source: 'ai' }
 
 /**
  * The agent pane: the Sunday's playbooks with how far each is today and the
@@ -40,7 +40,7 @@ export function AgentPane() {
       <>
         <p className="text-sm text-fg-hint">{t('agent.hint')}</p>
         <ChangeLog
-          only={byAgent}
+          filter={BY_AGENTS}
           empty={t('agent.empty')}
           testId="mixing-agent-changes"
         />
