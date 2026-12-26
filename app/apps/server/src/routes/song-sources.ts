@@ -89,8 +89,8 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * sources published to their S3 bucket.
  *
  * - GET    /api/song-sources                     every source (songs.view)
- * - POST   /api/song-sources                     add a source from a link `{ url }` (songs.create)
- * - DELETE /api/song-sources/:id                 remove a source added from a link (songs.create)
+ * - POST   /api/song-sources                     add a source from a link `{ url }` (songs.create and songs.edit: its next versions change the library's songs)
+ * - DELETE /api/song-sources/:id                 remove a source added from a link (songs.edit)
  * - GET    /api/song-sources/:id/songs           a shared folder's OpenSong files (songs.create)
  * - GET    /api/song-sources/:id/archive         a song file source's .chsongs (songs.create)
  * - GET    /api/song-sources/:id/checksum        what changes when the source's songs do (songs.view)
@@ -102,7 +102,7 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - GET    /api/song-sources/updates             each source's last check for new songs (songs.view)
  * - POST   /api/song-sources/updates/run         check the sources now `{ force?, sourceIds? }` (songs.create)
  * - POST   /api/song-sources/updates/cancel      stop the running check (songs.create)
- * - POST   /api/song-sources/updates/sync        sync the songs waiting for approval (songs.create)
+ * - POST   /api/song-sources/updates/sync        sync the songs waiting for approval (songs.create; the changed ones only with songs.edit)
  * - PUT    /api/song-sources/updates/settings    sync without approval `{ autoUpdate }` (settings.edit)
  * - PUT    /api/song-sources/:id/sync            sync this source at all `{ enabled }`; on by default (settings.edit)
  * - GET    /api/song-sources/export?categoryId=&format=chsongs|zip  a category as a song bundle (songs.view)
@@ -218,7 +218,7 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    await doneOrLater(syncPendingSongs())
+    await doneOrLater(syncPendingSongs(deny('songs.edit') === null))
     return respond(200, { data: getSongUpdatesState() })
   }
 
@@ -318,7 +318,7 @@ export async function handleSongSourceRoutes(
   }
 
   if (req.method === 'POST' && pathname === '/api/song-sources') {
-    const denied = deny('songs.create')
+    const denied = deny('songs.create') ?? deny('songs.edit')
     if (denied) return denied
     const { url: link } = await readJson<{ url: string }>()
     if (!link) return respond(400, { error: 'url is required' })
@@ -532,7 +532,7 @@ export async function handleSongSourceRoutes(
 
   const sourceId = pathname.match(SOURCE_PATH)?.[1]
   if (req.method === 'DELETE' && sourceId) {
-    const denied = deny('songs.create')
+    const denied = deny('songs.edit')
     if (denied) return denied
     deleteLinkSource(sourceId)
     return respond(200, { data: listSongSources() })

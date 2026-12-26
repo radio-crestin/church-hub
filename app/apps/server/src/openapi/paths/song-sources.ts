@@ -326,7 +326,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Add a source from a shared link',
       description:
-        'The link is a `.chsongs` file or a song bundle folder’s manifest.json. It is read first, so a wrong link fails here; the name and category come from its manifest. https only (http on localhost). Requires `songs.create`.',
+        'The link is a `.chsongs` file or a song bundle folder’s manifest.json. It is read first, so a wrong link fails here; the name and category come from its manifest. https only (http on localhost). Requires `songs.create` and `songs.edit`: the source’s next versions change the songs it brought.',
       security,
       requestBody: {
         required: true,
@@ -354,7 +354,7 @@ export const songSourcesPaths = {
     delete: {
       tags,
       summary: 'Remove a source added from a link',
-      description: 'Built-in sources stay. Requires `songs.create`.',
+      description: 'Built-in sources stay. Requires `songs.edit`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -660,7 +660,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Sync the songs waiting for approval',
       description:
-        'Adds every source’s waiting new songs and updates the library songs the sources changed (never a song edited by hand), and records a “songs synced” notification. Requires `songs.create`.',
+        'Adds every source’s waiting new songs and updates the library songs the sources changed (never a song edited by hand), and records a “songs synced” notification. Requires `songs.create`; without `songs.edit` it only adds the new songs, and the changed ones go on waiting.',
       security,
       responses: {
         '200': {

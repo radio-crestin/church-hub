@@ -2,6 +2,7 @@ import { Search, Sparkles } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PermissionGate } from '~/ui/PermissionGate'
 import { EmptyState, Page } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { useToast } from '~/ui/toast'
@@ -213,7 +214,9 @@ export function SongDiscoveryScreen({
             failed={lacking.failed}
             errors={errors}
           />
-          <AddSourceLink />
+          <PermissionGate permission="songs.edit">
+            <AddSourceLink />
+          </PermissionGate>
           <SongLibraries />
           {changed.items.length > 0 && (
             <ChangedSongList

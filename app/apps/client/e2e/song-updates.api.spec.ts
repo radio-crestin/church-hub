@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
 import { shownSlide } from './helpers/presented-song'
+import { signedInUser } from './helpers/signed-in-user'
 import {
   addLinkSource,
   checkSource,
@@ -19,7 +20,8 @@ import {
  * and, when syncing without approval (the default), adds the songs that are new
  * to the library and updates those nobody edited by hand. A song the library
  * has under another title is left for review. With syncing without approval
- * off, the songs wait until the user syncs them; removing the source removes
+ * off, the songs wait until the user syncs them (who may only add songs, not
+ * edit them, syncs the new ones); removing the source removes
  * them from the "waiting for your approval" notification too.
  */
 
@@ -43,12 +45,21 @@ async function songsTitled(request: APIRequestContext, title: string) {
   )
 }
 
+async function lyricsOf(request: APIRequestContext, title: string) {
+  const [hit] = await songsTitled(request, title)
+  const res = await request.get(`/api/songs/${hit.id}`)
+  return ((await res.json()).data.slides as { content: string }[])
+    .map((slide) => slide.content)
+    .join('')
+}
+
 test.describe('Song updates', () => {
-  // Four checks of a source, 5 to 15 s each on the suite's library.
+  // Five checks of a source, 5 to 15 s each on the suite's library.
   test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
   const s3 = new FakeS3()
   let sourceId = ''
+  let sourceUrl = ''
   const libraryIds: number[] = []
   const fresh = [
     song('a', `Cantare noua ${tag} unu`, `${tag} zori de lumina peste vale`),
@@ -62,6 +73,21 @@ test.describe('Song updates', () => {
     `Cantare noua ${tag} trei`,
     `${tag} stele mici aprinse`,
   )
+  const thirdNewer = song(third.id, third.title, `${tag} stele mari aprinse`)
+  const fourth = song(
+    'e',
+    `Cantare noua ${tag} patru`,
+    `${tag} brazi inalti sub zapada`,
+  )
+
+  /** Syncs what waits for approval as `api`, and says what it did for the source. */
+  const syncWaiting = async (api: APIRequestContext) => {
+    const sync = await api.post('/api/song-sources/updates/sync')
+    expect(sync.ok()).toBeTruthy()
+    return (await sync.json()).data.sources.find(
+      (s: { sourceId: string }) => s.sourceId === sourceId,
+    )
+  }
 
   test.beforeAll(async ({ request }) => {
     await s3.start()
@@ -74,14 +100,14 @@ test.describe('Song updates', () => {
       },
     })
     libraryIds.push((await library.json()).data.id)
-    const url = publishSongFolder(
+    sourceUrl = publishSongFolder(
       s3,
       folder,
       categoryName,
       [...fresh, known],
       'one',
     )
-    sourceId = await addLinkSource(request, url)
+    sourceId = await addLinkSource(request, sourceUrl)
   })
 
   test.afterAll(async ({ request }) => {
@@ -92,7 +118,7 @@ test.describe('Song updates', () => {
     await deleteCategoriesNamed(request, [categoryName, `${categoryName} B`])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)
-    for (const { title } of [...fresh, known, third]) {
+    for (const { title } of [...fresh, known, third, fourth]) {
       for (const hit of await songsTitled(request, title)) {
         await request.delete(`/api/songs/${hit.id}`)
       }
@@ -104,6 +130,8 @@ test.describe('Song updates', () => {
 
   test('a source adds new songs, waits for approval when asked, never replaces a hand edit', async ({
     request,
+    playwright,
+    baseURL,
   }) => {
     await test.step('adds the new songs on its own and leaves a known one for review', async () => {
       const state = (
@@ -178,15 +206,62 @@ test.describe('Song updates', () => {
       })
       expect(await songsTitled(request, third.title)).toHaveLength(0)
 
-      const sync = await request.post('/api/song-sources/updates/sync')
-      expect(sync.ok()).toBeTruthy()
-      const synced = (await sync.json()).data.sources.find(
-        (s: { sourceId: string }) => s.sourceId === sourceId,
-      )
-      expect(synced).toMatchObject({ newCount: 0, imported: 1 })
+      expect(await syncWaiting(request)).toMatchObject({
+        newCount: 0,
+        imported: 1,
+      })
       expect(await songsTitled(request, third.title)).toHaveLength(1)
       // The one the library has under another title still waits for review.
       expect(await songsTitled(request, known.title)).toHaveLength(0)
+    })
+
+    await test.step('who may only add songs brings in the new ones, and changes none through a source', async () => {
+      publishSongFolder(
+        s3,
+        folder,
+        categoryName,
+        [...fresh, known, thirdNewer, fourth],
+        'two, corrected',
+      )
+      expect(await checkSource(request, sourceId)).toMatchObject({
+        newCount: 1,
+        changedCount: 1,
+      })
+      const token = await signedInUser(request, baseURL as string, [
+        'songs.view',
+        'songs.create',
+      ])
+      const adder = await playwright.request.newContext({
+        baseURL,
+        storageState: { cookies: [], origins: [] },
+        extraHTTPHeaders: { cookie: `user_auth=${token}` },
+      })
+      try {
+        expect(await syncWaiting(adder)).toMatchObject({
+          newCount: 0,
+          imported: 1,
+          changedCount: 1,
+          updated: 0,
+        })
+        expect(await songsTitled(request, fourth.title)).toHaveLength(1)
+        expect(await lyricsOf(request, third.title)).toContain('stele mici')
+
+        // A source of its own could change songs, and take this one's place.
+        const added = await adder.post('/api/song-sources', {
+          data: { url: sourceUrl },
+        })
+        expect(added.status()).toBe(403)
+        const removed = await adder.delete(`/api/song-sources/${sourceId}`)
+        expect(removed.status()).toBe(403)
+      } finally {
+        await adder.dispose()
+      }
+
+      expect(await syncWaiting(request)).toMatchObject({
+        changedCount: 0,
+        updated: 1,
+      })
+      expect(await lyricsOf(request, third.title)).toContain('stele mari')
     })
 
     await test.step('brings the songs nobody edited up to date, never one edited by hand', async () => {
@@ -213,7 +288,7 @@ test.describe('Song updates', () => {
           newer(kept, `${tag} zori noi de lumina peste vale`),
           newer(edited, `${tag} alte versuri de la sursa`),
           known,
-          third,
+          thirdNewer,
         ],
         'three',
       )
@@ -231,15 +306,12 @@ test.describe('Song updates', () => {
         .poll(() => shownSlide(request))
         .toContain('zori noi de lumina')
 
-      const lyricsOf = async (title: string) => {
-        const [hit] = await songsTitled(request, title)
-        const res = await request.get(`/api/songs/${hit.id}`)
-        return ((await res.json()).data.slides as { content: string }[])
-          .map((slide) => slide.content)
-          .join('')
-      }
-      expect(await lyricsOf(kept.title)).toContain('zori noi de lumina')
-      expect(await lyricsOf(edited.title)).toContain('versurile noastre')
+      expect(await lyricsOf(request, kept.title)).toContain(
+        'zori noi de lumina',
+      )
+      expect(await lyricsOf(request, edited.title)).toContain(
+        'versurile noastre',
+      )
     })
 
     await test.step('deleting the source drops its songs waiting for approval', async () => {
@@ -260,7 +332,7 @@ test.describe('Song updates', () => {
         s3,
         folder,
         categoryName,
-        [known, third, waiting],
+        [known, thirdNewer, waiting],
         'four',
       )
       await checkSource(request, sourceId)
