@@ -681,7 +681,10 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=service/)
     expect(undos).toEqual([])
-    await watcher.goto('/settings/mixing/devices')
+    // The sidebar has no Settings for them: the gear in Mixer is their way in.
+    await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
+    await watcher.getByTestId('mixing-open-settings').click()
+    await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixers-list')).toBeVisible()
     await expect(watcher.getByTestId('mixers-add')).toHaveCount(0)

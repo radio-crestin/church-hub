@@ -30,7 +30,7 @@ interface ControlBarProps {
   toolsRef: (slot: HTMLElement | null) => void
 }
 
-/** Over the panes, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, agent activity, Monitor audio, what to show or hide, Edit layout (wide), undo and redo. On a phone only the views and the view's own tabs and tools: the page's top bar has the rest (MixingPhoneHeader). */
+/** Over the panes, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, agent activity, Monitor audio, the way to Settings › Mixing, what to show or hide, Edit layout (wide), undo and redo. On a phone only the views and the view's own tabs and tools: the page's top bar has the rest (MixingPhoneHeader). */
 export function ControlBar({
   view,
   onView,
@@ -82,16 +82,13 @@ export function ControlBar({
                 className="h-4 w-4"
               />
             </BarIconButton>
-            {/* The sidebar lists it under the views. */}
-            {showViews && (
-              <BarIconButton
-                label={t('settings.open')}
-                onClick={() => void navigate({ to: '/settings/mixing' })}
-                testId="mixing-open-settings"
-              >
-                <Cog aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-              </BarIconButton>
-            )}
+            <BarIconButton
+              label={t('settings.open')}
+              onClick={() => void navigate({ to: '/settings/mixing' })}
+              testId="mixing-open-settings"
+            >
+              <Cog aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            </BarIconButton>
             <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
             <div
               role="group"
