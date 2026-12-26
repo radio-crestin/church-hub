@@ -1,6 +1,6 @@
 /**
- * The broadcast mix (CH-299), as its tools answer: the livestream's own mix,
- * made on this computer from the console's USB inputs (docs/broadcast-mix.md).
+ * A virtual mixer (CH-299, CH-421), as its tools answer: made on this
+ * computer from the console's USB inputs and its own (docs/broadcast-mix.md).
  * A mirror of the server's `service/mixing/broadcast/types.ts`.
  */
 export type Follow = 'console' | 'alwaysOn' | 'alwaysOff'
@@ -33,6 +33,9 @@ export interface Insert {
 
 export interface Strip {
   name: string
+  /** The sound input of this computer it takes; none: the console over USB. */
+  device?: { id: string; name: string }
+  /** Which of the card's inputs, 1-based. */
   source: number
   follow: Follow
   strip: StripParams

@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ParamName } from './ParamName'
-import { broadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
 import { ChangePictureSlot } from '../../shown/components/ChangePictureSlot'
 import { PictureToggle } from '../../shown/components/PictureToggle'
 import type { PictureSpec } from '../../shown/types'
 import type { MixDiffEntry, MixState } from '../../types'
 import { consoleValueText } from '../../utils/consoleValueText'
+import { localChangeText } from '../../utils/localChangeText'
 import { mixValueText } from '../../utils/mixValueText'
 import { targetLabel } from '../../utils/targetLabel'
 
@@ -30,10 +30,13 @@ export function DiffRow({
 }: DiffRowProps) {
   const { t } = useTranslation('mixing')
   const [isOpen, setIsOpen] = useState(false)
-  const broadcast =
-    entry.target.kind === 'broadcast'
-      ? broadcastChangeText(entry.param, entry.before, entry.after, t)
-      : null
+  const own = localChangeText(
+    entry.target,
+    entry.param,
+    entry.before,
+    entry.after,
+    t,
+  )
   const valueText = (value: MixDiffEntry['before']) =>
     consoleValueText(entry.param, value, mix, t) ??
     mixValueText(entry.param, value, t)
@@ -57,8 +60,8 @@ export function DiffRow({
         )}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-fg-label">
-        {broadcast?.before ?? valueText(entry.before)} →{' '}
-        {broadcast?.after ?? valueText(entry.after)}
+        {own?.before ?? valueText(entry.before)} →{' '}
+        {own?.after ?? valueText(entry.after)}
         {entry.count > 1 && (
           <span className="text-fg-hint">
             {' · '}

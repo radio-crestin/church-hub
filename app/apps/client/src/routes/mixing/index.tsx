@@ -31,6 +31,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** Stream's place opened full width: the broadcast mix's desk. */
   place?: StreamPlace
+  /** The virtual mixer the desk shows, by its id; without it, the one that plays. */
+  mixer?: string
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -44,6 +46,10 @@ export const Route = createFileRoute('/mixing/')({
     place:
       search.view === 'stream' && search.place === 'broadcast'
         ? 'broadcast'
+        : undefined,
+    mixer:
+      typeof search.mixer === 'string' && search.mixer
+        ? search.mixer
         : undefined,
   }),
   component: MixingRoute,

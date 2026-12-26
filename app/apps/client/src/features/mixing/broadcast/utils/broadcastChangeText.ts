@@ -41,7 +41,9 @@ function valueText(param: string, value: MixParamValue | null, t: TFunction) {
 
 /** The parameters whose values are a whole part of the setup (JSON): said by name only. */
 export const WHOLE_PARAMS: ReadonlySet<string> = new Set([
+  'saved',
   'config',
+  'channels',
   'inserts',
   'profiles',
   'rules',

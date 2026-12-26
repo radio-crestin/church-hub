@@ -51,10 +51,10 @@
     "connecting": "Se conectează la mixer…",
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
-    "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul de exersare.",
+    "disconnectedTitle": "Ce mixer folosești?",
+    "disconnectedHint": "Mixează în Church Hub intrările de sunet ale acestui calculator sau conectează consola bisericii. Le poți avea pe amândouă.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
-    "openSetup": "Deschide Setări"
+    "openSetup": "Conectează o consolă"
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
@@ -261,7 +261,8 @@
     "count_other": "{{count}} de modificări",
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
-    "countOn_other": "{{count}} de modificări pe {{name}}"
+    "countOn_other": "{{count}} de modificări pe {{name}}",
+    "mixerRemoved": "Nu s-a anulat: mixerul a fost eliminat între timp. Anulează întâi eliminarea lui."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -2240,7 +2241,9 @@
       "outputs_few": "„{{card}}” are {{count}} ieșiri.",
       "outputs_other": "„{{card}}” are {{count}} de ieșiri.",
       "savedMissing": "Placa de sunet aleasă pentru această consolă, „{{card}}”, nu e conectată la calculator: conecteaz-o sau alege alta în Setări.",
-      "none": "Nu s-a găsit interfața audio USB a consolei pe acest calculator: conectează consola prin USB."
+      "none": "Nu s-a găsit interfața audio USB a consolei pe acest calculator: conectează consola prin USB.",
+      "inputsMissing": "calculatorul nu are acum {{names}}: conectează, iar mixajul pornește",
+      "noInputs": "adaugă mai întâi o intrare de sunet: mixajul nu are niciuna"
     },
     "busy": {
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
@@ -2553,6 +2556,10 @@
       "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
       "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
       "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc."
+    },
+    "mixer": {
+      "noInputs": "{{name}} nu are încă nicio intrare de sunet, deci nu s-ar auzi nimic: adaugă mai întâi una",
+      "needsConsole": "{{name}} ia sunetul de la consolă, care nu e conectată: conecteaz-o mai întâi"
     }
   },
   "terminals": {
@@ -4076,13 +4083,27 @@
     "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
     "switched_other": "Trecut pe {{name}}: {{count}} de schimbări.",
     "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
-    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic."
+    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
+    "changes": {
+      "there": "era",
+      "notThere": "nu era",
+      "added": "adăugat",
+      "removed": "eliminat",
+      "param": {
+        "saved": "Mixer",
+        "name": "Nume",
+        "address": "Adresă",
+        "roomId": "Sala",
+        "soloLoop": "Bucla de solo",
+        "sourceConsoleId": "Consola de la care ia sunetul"
+      }
+    }
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",
     "back": "Transmisiune",
     "desk": "Pupitrul transmisiunii",
-    "noChannels": "Încă nu sunt canale: pornește mixajul și le ia din intrările USB ale consolei.",
+    "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",
@@ -4133,8 +4154,8 @@
     },
     "strip": {
       "source": "USB {{input}}",
-      "sourceField": "Intrare USB",
-      "sourceChanged": "{{name}} ia USB {{input}}",
+      "sourceField": "Sunetul de la",
+      "sourceChanged": "{{name}} ia sunetul de la {{input}}",
       "followField": "În emisie",
       "follow": {
         "console": "Consolă",
@@ -4269,7 +4290,8 @@
         "detect": "Ascultare",
         "output": "Ieșire",
         "soundCard": "Placă de sunet",
-        "bufferFrames": "Buffer"
+        "bufferFrames": "Buffer",
+        "channels": "Canale"
       },
       "cardAuto": "automat"
     }
@@ -4299,5 +4321,60 @@
     "showLabel": "Arată {{name}} ca pe mixer",
     "loading": "Citesc mixerul…",
     "unavailable": "Conectează mixerul ca să vezi asta ca pe mixer."
+  },
+  "virtual": {
+    "name": "Nume",
+    "cancel": "Renunță",
+    "new": {
+      "title": "Mixer virtual nou",
+      "defaultName": "Mixer virtual {{number}}",
+      "create": "Creează mixerul",
+      "creating": "Se creează…",
+      "nothingChanges": "Nimic nu se schimbă pe {{name}} sau în OBS.",
+      "nothingChangesObs": "Nimic nu se schimbă în OBS."
+    },
+    "inputs": {
+      "question": "Ce sunete intră? Vorbește sau cântă: bara se mișcă.",
+      "lookAgain": "Caută din nou",
+      "looking": "Se caută intrările de sunet…",
+      "none": "Nu s-a găsit nicio intrare de sunet. Conectează un microfon, o placă de sunet sau consola prin USB, apoi caută din nou.",
+      "overUsb": "{{name}} prin USB",
+      "console_one": "{{count}} intrare, cu numele de pe consolă",
+      "console_few": "{{count}} intrări, cu numele de pe consolă",
+      "console_other": "{{count}} de intrări, cu numele de pe consolă",
+      "count_one": "{{count}} intrare",
+      "count_few": "{{count}} intrări",
+      "count_other": "{{count}} de intrări",
+      "leftRight": "2 intrări, stânga și dreapta",
+      "some_one": "{{chosen}} din {{count}} intrare",
+      "some_few": "{{chosen}} din {{count}} intrări",
+      "some_other": "{{chosen}} din {{count}} de intrări",
+      "taken": "E deja în mixer",
+      "failed": "Nu se aude acum: îl folosește alt program sau Church Hub nu are voie la microfon",
+      "choose": "Alege intrările de la {{name}}",
+      "chooseHint": "Alege intrările"
+    },
+    "add": {
+      "open": "Adaugă o intrare",
+      "title": "Adaugă intrări",
+      "add": "Adaugă"
+    },
+    "channel": {
+      "remove": "Scoate din mixer"
+    },
+    "desk": {
+      "off": "Oprit: aici nu se mixează nimic acum.",
+      "otherPlays": "Oprit: e pornit {{name}}. Pornește-l pe acesta și îi ia locul."
+    },
+    "settings": {
+      "title": "Setările mixerului",
+      "needsSetup": "Ca să schimbi un mixer ai nevoie de dreptul de configurare a mixajului.",
+      "remove": "Elimină",
+      "removeHint": "Elimină mixerul cu tot cu canale, efecte și configurații.",
+      "removeTitle": "Elimini {{name}}?",
+      "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
+      "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
+      "removed": "{{name}} a fost eliminat."
+    }
   }
 }
