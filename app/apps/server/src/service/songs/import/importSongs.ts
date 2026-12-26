@@ -1,7 +1,7 @@
 import type { SongsImportTask } from './types'
 import { withKeptBody } from '../../heavy-work/request-body/withKeptBody'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
-import { noticeSongsIndexed } from '../noticeSongsIndexed'
+import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
 import type { BatchImportResult } from '../types'
 
 /** The page sends its songs 500 at a time: the next ones find the process ready. */
@@ -15,7 +15,7 @@ export function importSongs(req: Request): Promise<BatchImportResult> {
       { body } satisfies SongsImportTask,
       {
         keepMs: KEEP_MS,
-        onTell: (songIds) => void noticeSongsIndexed(songIds as number[]),
+        onTell: (songIds) => announceWrittenSongs(songIds as number[]),
       },
     ),
   )

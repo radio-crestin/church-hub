@@ -9,8 +9,8 @@ import { createLogger } from '../../../utils/logger'
 import { broadcastNotificationsChanged } from '../../../websocket'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
 import { serviceInProgress } from '../../heavy-work/serviceInProgress'
+import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
 import { type DiscoveryCandidateInput, matchVersionsInTurns } from '../../songs'
-import { noticeSongsIndexed } from '../../songs/noticeSongsIndexed'
 
 const logger = createLogger('song-updates')
 
@@ -78,7 +78,7 @@ function start(task: Task, background = false): Run {
       run.progress = { done: news.done, total: news.total }
       return
     }
-    void noticeSongsIndexed(news.songIds)
+    announceWrittenSongs(news.songIds)
     broadcastNotificationsChanged()
   }
   run.done = runHeavyJob<SongUpdatesOutcome>(

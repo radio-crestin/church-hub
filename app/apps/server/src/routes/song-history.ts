@@ -1,15 +1,13 @@
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
-import { refreshPresentedSongSlides } from '../service/presentation'
+import { announceSavedSong } from '../service/presented-song/announceSavedSong'
 import {
   getSongHistoryEntry,
   listSongHistory,
   resolveSongEditor,
   restoreSongVersion,
 } from '../service/song-history'
-import { updateSearchIndex } from '../service/songs'
 import type { Permission } from '../service/users'
-import { broadcastPresentationState, broadcastSongUpdated } from '../websocket'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -92,10 +90,7 @@ export async function handleSongHistoryRoutes(
     )
     if (!song) return respond(404, { error: 'History version not found' })
 
-    updateSearchIndex(songId)
-    broadcastSongUpdated(songId)
-    const refreshedState = refreshPresentedSongSlides(songId)
-    if (refreshedState) broadcastPresentationState(refreshedState)
+    announceSavedSong(songId)
 
     return respond(200, { data: song })
   }

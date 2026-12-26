@@ -137,6 +137,10 @@ export type SongUpdatedMessage = {
   }
 }
 
+export type SongsChangedMessage = {
+  type: 'songs_changed'
+}
+
 export type ChordVersionsUpdatedMessage = {
   type: 'chord_versions_updated'
   payload: {
@@ -1403,6 +1407,23 @@ export function broadcastSettingsUpdated(table: string, key: string) {
     `Broadcasting settings update (${table}/${key}) to ${clients.size} clients`,
   )
 
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** Many songs changed at once (tellPagesSongsChanged): the pages read theirs again. */
+export function broadcastSongsChanged() {
+  notifyDisplayChange()
+  const message = JSON.stringify({
+    type: 'songs_changed',
+  } satisfies SongsChangedMessage)
+  wsLogger.debug(`Broadcasting songs_changed to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)
