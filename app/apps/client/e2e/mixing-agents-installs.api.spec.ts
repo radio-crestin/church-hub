@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import {
@@ -81,10 +81,12 @@ test('turned off before: it stays off, and an agent installs nothing', async () 
   const codex = await agent()
   try {
     for (const tool of ['python_env', 'rust_env']) {
-      const env = await call<{ status: string; next: string }>(codex, tool, {
-        install: true,
+      const refused = await codex.post(`/api/mixing/tools/${tool}`, {
+        data: { install: true },
       })
-      expect(env.status).toBe('missing')
+      expect(refused.status()).toBe(400)
+      expect(await refused.text()).toContain('turned off on this computer')
+      const env = await call<{ next: string }>(codex, tool)
       expect(env.next).toContain('turned off on this computer')
     }
     const on = await codex.post('/api/mixing/tools/app_python_settings', {
@@ -126,4 +128,41 @@ test('never touched: it is on, starting downloads nothing, and an agent installs
   } finally {
     await codex.dispose()
   }
+})
+
+test('a backup from before an administrator turned them off turns neither installs nor other devices on again', async () => {
+  const admin = await server.adminRequest()
+  const folder = join(server.dataDir, 'backups')
+  mkdirSync(folder)
+  const saved = await admin.put('/api/backup/config', {
+    data: { localBackupPath: folder },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  const made = await admin.post('/api/backup/local/now')
+  expect(made.ok(), await made.text()).toBe(true)
+  await expect
+    .poll(() => readdirSync(folder).filter((name) => name.endsWith('.db')))
+    .toHaveLength(1)
+  const [fileName] = readdirSync(folder).filter((name) => name.endsWith('.db'))
+
+  await call(admin, 'app_python_settings', { allowed: false })
+  const off = await admin.put('/api/mixing/terminals/settings', {
+    data: { otherDevices: false },
+  })
+  expect(off.ok()).toBe(true)
+  const marker = await admin.post('/api/settings/app_settings', {
+    data: { key: 'e2e_after_backup', value: 'x' },
+  })
+  expect(marker.ok()).toBe(true)
+
+  await call(admin, 'app_data_backup_restore', { fileName })
+  // The backup's data is back: what was saved after it is gone.
+  await expect
+    .poll(async () =>
+      (await admin.get('/api/settings/app_settings/e2e_after_backup')).text(),
+    )
+    .not.toContain('"x"')
+  expect((await setting()).allowed).toBe(false)
+  const terminals = await admin.get('/api/mixing/terminals')
+  expect((await terminals.json()).data.otherDevices).toBe(false)
 })

@@ -44,7 +44,8 @@ export function AnalysisCard({ canSetup }: AnalysisCardProps) {
   )
   const allowed = settings.data?.allowed ?? false
   const canAllow = settings.data?.canAllow ?? false
-  const canInstall = canSetup && allowed
+  // Installing is an administrator's (or an agent's here), as the server checks.
+  const canInstall = canSetup && allowed && canAllow
 
   return (
     <SettingsSection

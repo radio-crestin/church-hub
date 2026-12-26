@@ -10,6 +10,7 @@ import { readRustState } from '../../analysis/readRustState'
 import { removeRustEnv } from '../../analysis/removeRustEnv'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
 import { requirePermission } from '../../mcp/requirePermission'
 
 /** How to run cargo with this toolchain, in the shell of this OS. */
@@ -46,6 +47,7 @@ export const rustEnvTool = defineTool({
     if (install || update || remove) {
       requirePermission(caller, 'mixing.setup', 'Installing or removing Rust')
     }
+    if (install || update) requireAdminOrLocalAgent(caller, 'install Rust')
     const p = analysisPaths().rust
     if (remove) return { status: 'missing', removed: removeRustEnv() }
     if (update || (install && readRustState().status !== 'ready')) {

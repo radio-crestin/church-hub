@@ -65,7 +65,9 @@ async function opensInBrowser(page: Page, address: string) {
   try {
     const tab = await browser.newPage()
     await tab.goto(address)
-    await expect(tab.getByTestId('mixing-terminals-row')).toBeVisible()
+    await expect(tab.getByTestId('mixing-terminals-row')).toBeVisible({
+      timeout: 20_000,
+    })
   } finally {
     await browser.close()
   }
@@ -101,7 +103,10 @@ test.describe('Mixing › Agents: addresses in the desktop app', () => {
     }) => {
       await openAgent(page, agent, 'conversation', WINDOW)
       const conversation = page.getByTestId('mixing-conversation')
-      await expect(conversation).toHaveAttribute('data-can-input', 'true')
+      // Every file of the page goes through the test: its first opening is slow.
+      await expect(conversation).toHaveAttribute('data-can-input', 'true', {
+        timeout: 20_000,
+      })
       await page.getByTestId('mixing-conversation-input').fill(WORDS)
       await page.getByTestId('mixing-conversation-send').click()
 
@@ -129,7 +134,7 @@ test.describe('Mixing › Agents: addresses in the desktop app', () => {
   }) => {
     await openAgent(page, 'shell', 'terminal', WINDOW)
     const screen = page.locator('.xterm-screen')
-    await expect(screen).toBeVisible()
+    await expect(screen).toBeVisible({ timeout: 20_000 })
     await page.locator('.xterm-helper-textarea').focus()
     await page.keyboard.type(`clear; echo ${WINDOW}${AGENTS}`)
     await page.keyboard.press('Enter')

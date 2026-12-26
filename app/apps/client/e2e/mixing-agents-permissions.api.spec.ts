@@ -93,6 +93,30 @@ test.describe('Mixing: what each caller may do with the agent tools', () => {
       const refused = await call({ allowed: true })
       expect(refused.status).toBe(403)
       expect(refused.body).toContain('Only an administrator')
+      // Nor do they install anything, though installs are on: that runs
+      // other people's code on this computer.
+      for (const [tool, data] of [
+        ['python_env', { install: true }],
+        ['python_env', { reinstall: true }],
+        ['python_install', { packages: ['madmom'], use: 'beats' }],
+        ['rust_env', { install: true }],
+        ['rust_env', { update: true }],
+      ] as const) {
+        const install = await rawRequest(
+          baseURL as string,
+          `/api/mixing/tools/${tool}`,
+          {
+            method: 'POST',
+            headers: {
+              Cookie: `user_auth=${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+          },
+        )
+        expect(install.status, tool).toBe(403)
+        expect(install.body).toContain('Only an administrator')
+      }
       // Turning it off stays open to them.
       expect((await call({ allowed: false })).status).toBe(200)
     } finally {

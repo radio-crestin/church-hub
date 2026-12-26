@@ -13,6 +13,7 @@ import { readPythonState } from '../../analysis/readPythonState'
 import type { Library } from '../../analysis/types'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
 import { requirePermission } from '../../mcp/requirePermission'
 
 function nextStep(status: string, allowed: boolean): string {
@@ -50,6 +51,7 @@ export const pythonEnvTool = defineTool({
   run: async ({ install, reinstall, size }, caller) => {
     if (install || reinstall) {
       requirePermission(caller, 'mixing.setup', 'Installing Python')
+      requireAdminOrLocalAgent(caller, 'install Python')
     }
     if (install || reinstall) {
       // Nothing to do when it is ready with this app's libraries.
