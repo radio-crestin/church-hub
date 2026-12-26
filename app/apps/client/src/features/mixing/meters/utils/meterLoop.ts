@@ -19,17 +19,25 @@ let barsDrawn = 0
 let wait = 0
 let frame = 0
 let lastWake = 0
+let fresh = false
+const mode = () => (window as unknown as { meterMode?: string }).meterMode ?? 'wait'
+const count = () => {
+  const w = window as unknown as { barTicks?: number }
+  w.barTicks = (w.barTicks ?? 0) + 1
+}
 
 function tick(now: number): void {
   frame = 0
   for (const draw of draws) draw(now)
-  if (now - barsDrawn > BAR_WAIT_MS) {
+  if (now - barsDrawn > BAR_WAIT_MS || mode() === 'every' || (mode() === 'fresh' && fresh)) {
+    fresh = false
     barsDrawn = now
+    count()
     for (const draw of barDraws) draw(now)
   }
   if (now - lastWake >= SETTLE_MS) return
   // Only bars: no frame is asked for until they are due, so the page rests.
-  if (draws.size > 0) requestFrame()
+  if (draws.size > 0 || mode() === 'every') requestFrame()
   else if (barDraws.size > 0)
     wait = window.setTimeout(requestFrame, BAR_WAIT_MS)
 }
@@ -46,7 +54,8 @@ function requestFrame(): void {
  */
 export function wakeMeterLoop(): void {
   lastWake = performance.now()
-  if (!wait && (draws.size > 0 || barDraws.size > 0)) requestFrame()
+  fresh = true
+  if ((!wait || mode() === 'fresh') && (draws.size > 0 || barDraws.size > 0)) requestFrame()
 }
 
 /** Draws on every frame the display shows; returns the unsubscribe. */
