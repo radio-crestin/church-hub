@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMixingConsole } from './useMixingConsole'
 import { useUndoRedo } from './useUndoRedo'
 import type { MixChange } from '../types'
@@ -11,17 +12,19 @@ export function useUndoRedoActions() {
   const { t } = useTranslation('mixing')
   const { mix, canControl } = useMixingConsole()
   const history = useUndoRedo(true)
+  // A phone has no keys to name.
+  const isPhone = useIsPhone()
   const labelled = (
     change: MixChange | null,
     key: 'undo' | 'redo',
     shortcut: string,
-  ) =>
-    change
-      ? t(`bar.${key}`, {
-          what: writtenBackText(change, mix, t),
-          key: formatShortcutForDisplay(shortcut),
-        })
-      : t(key === 'undo' ? 'bar.nothingToUndo' : 'bar.nothingToRedo')
+  ) => {
+    if (!change) {
+      return t(key === 'undo' ? 'bar.nothingToUndo' : 'bar.nothingToRedo')
+    }
+    const label = t(`bar.${key}`, { what: writtenBackText(change, mix, t) })
+    return isPhone ? label : `${label} (${formatShortcutForDisplay(shortcut)})`
+  }
 
   return {
     undo: {

@@ -17,6 +17,7 @@ import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
+import { useOpenMixer } from '../../mixers/hooks/useOpenMixer'
 import { BAR_SECTIONS, barSectionsSetting } from '../../utils/mixingSettings'
 import { useStripClipboard } from '../detail/copy-strip/useStripClipboard'
 
@@ -49,6 +50,7 @@ export function MixingMenu({
   const { layout, toggle } = useMixingPanes()
   const [shown, setShown] = usePersistedStore(barSectionsSetting)
   const editLayout = useEditLayoutAction('mixing')
+  const { mixer } = useOpenMixer()
 
   const items: ActionMenuItem[] = [
     {
@@ -127,6 +129,8 @@ export function MixingMenu({
     items.push(editLayout)
   } else {
     for (const pane of PANES) {
+      // The virtual mixer has its strips' effects on its own desk.
+      if (pane === 'detail' && mixer?.kind === 'virtual') continue
       const Icon = PANE_ICONS[pane]
       items.push({
         id: pane,

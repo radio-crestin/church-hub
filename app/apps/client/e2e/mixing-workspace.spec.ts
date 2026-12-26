@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { actionsMenuItem, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -789,6 +790,51 @@ test.describe('Mixing workspace', () => {
   test.describe('on a phone', () => {
     // A phone has a touch screen: the 44px rows are for touch (`touch:h-11`), not for a narrow window.
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+    test('on a phone Copy and Paste are in the menu by name, onto one channel after another', async ({
+      page,
+      request,
+    }) => {
+      const strip = (number: number) => ({ kind: 'channel', number })
+      const eqOn = async (number: number) => {
+        const res = await request.get(
+          `/api/mixing/params?target=channel:${number}`,
+        )
+        const list = (await res.json()).data as {
+          param: string
+          value: unknown
+        }[]
+        return list.find((info) => info.param === 'eq/on')?.value
+      }
+      await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            { target: strip(1), param: 'eq/on', value: false },
+            { target: strip(2), param: 'eq/on', value: true },
+            { target: strip(3), param: 'eq/on', value: true },
+          ],
+        },
+      })
+      await page.goto('/mixing')
+      await page.getByTestId('mixing-strip-ch/01-select').tap()
+      const copy = await actionsMenuItem(
+        page,
+        'mixing-actions-menu',
+        'mixing-copy',
+      )
+      await expect(copy).toContainText('Copy')
+      expect((await copy.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await copy.tap()
+      for (const number of [2, 3]) {
+        await page.getByTestId(`mixing-strip-ch/0${number}-select`).tap()
+        await selectAction(page, 'mixing-actions-menu', 'mixing-paste')
+        await page
+          .getByTestId('mixing-paste-strip-dialog')
+          .getByRole('button', { name: 'Paste' })
+          .tap()
+        await expect.poll(() => eqOn(number)).toBe(false)
+      }
+    })
 
     test('on a phone the views are one tap away, strips are compact and the panes are tabs', async ({
       page,

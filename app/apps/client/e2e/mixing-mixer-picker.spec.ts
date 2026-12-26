@@ -66,7 +66,10 @@ async function saveNew(page: Page, name: string) {
   await expect(page.getByTestId('mixer-configuration-name')).toHaveText(name)
 }
 
-/** What the page asks the server to do, from now on: everything but reading and watching meters. */
+/** The tools a page only reads with. */
+const READS = /\/(\w+_(get|status|effects)|meters\/ticket)$/
+
+/** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {
   const writes: string[] = []
   page.on('request', (req) => {
@@ -74,7 +77,7 @@ function writesOf(page: Page): string[] {
     if (
       req.method() !== 'GET' &&
       path.startsWith('/api/mixing/') &&
-      !path.startsWith('/api/mixing/meters/')
+      !READS.test(path)
     ) {
       writes.push(`${req.method()} ${path}`)
     }

@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
