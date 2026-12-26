@@ -47,9 +47,9 @@ export const mixerProvider: AutomationProvider = {
   type: 'mixer',
   view: ['mixing.view'],
   change: 'mixing.control',
-  list: () => {
+  list: async () => {
     const all = readMixerAutomations()
-    const scenes = knownScenes()
+    const scenes = await knownScenes()
     return all.map((automation): AutomationDraft => {
       const mixer = tagOf(automation.mixer)
       return {

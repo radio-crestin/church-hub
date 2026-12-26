@@ -16,9 +16,12 @@ export interface RunsPage {
   next: number | null
 }
 
-const isUndone = ({ changeGroup }: AutomationRun) =>
-  changeGroup !== null &&
-  getAppliedGroup(changeGroup).every(({ undoneBy }) => undoneBy !== null)
+/** With what the mixer's change log says of it now; once that let its changes go, there is nothing left to undo. */
+function withUndone(run: AutomationRun): ListedRun {
+  const changes = run.changeGroup ? getAppliedGroup(run.changeGroup) : []
+  if (changes.length === 0) return { ...run, changeGroup: null, undone: false }
+  return { ...run, undone: changes.every(({ undoneBy }) => undoneBy !== null) }
+}
 
 /**
  * What the automations did, the newest first, of those this person may see:
@@ -36,7 +39,7 @@ export function listRuns(
       return provider !== null && maySee(provider, access)
     })
   return {
-    runs: read.filter(seen).map((run) => ({ ...run, undone: isUndone(run) })),
+    runs: read.filter(seen).map(withUndone),
     next: read.length === limit ? (read.at(-1)?.id ?? null) : null,
   }
 }

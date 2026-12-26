@@ -45,7 +45,7 @@
   },
   "problems": {
     "clash": "Se contrazice cu altă automatizare la {{settings}}: câștigă cea mai nouă.",
-    "lostScene": "Scena {{scene}} nu mai este în Church Hub.",
+    "lostScene": "Scena {{scene}} nu mai există: a fost redenumită sau ștearsă.",
     "lostSong": "O cântare pe care o așteaptă a fost ștearsă.",
     "lostMixer": "Mixerul ei nu mai este în Church Hub. Alege altul.",
     "otherScenes_one": "Și scena {{scenes}} e aleasă pentru asta. Se folosește doar prima din listă.",

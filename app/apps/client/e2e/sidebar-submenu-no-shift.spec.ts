@@ -165,7 +165,7 @@ test.describe('Sidebar: opening a submenu moves nothing', () => {
         page.getByRole('heading', { name: 'Mixing views' }),
       ).toBeVisible()
       await viewsOf(page).nth(1).click()
-      await expect(page).toHaveURL(/view=service/)
+      await expect(page).toHaveURL(/view=console/)
     } finally {
       await writeSidebar(request, original)
     }

@@ -15,7 +15,7 @@ export const streamSceneProvider: AutomationProvider = {
   list: async () => {
     const { startSceneName, stopSceneName } = await getYouTubeConfig()
     const off = readSwitchedOff()
-    const known = knownScenes()
+    const known = await knownScenes()
     const draft = (
       key: string,
       kind: 'streamStartScene' | 'streamStopScene',

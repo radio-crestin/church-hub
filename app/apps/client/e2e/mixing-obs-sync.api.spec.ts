@@ -6,11 +6,16 @@ import {
 } from '@playwright/test'
 
 import {
+  clearMixerAutomations,
+  saveMixerAutomation,
+} from './helpers/automations'
+import {
   type FakeObsSync,
   PATTERN,
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
 import { savedInObs } from './helpers/mix-in-obs'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * OBS camera sync (CH-296) end to end against a stand-in OBS whose cameras
@@ -577,23 +582,38 @@ test.describe('OBS camera sync', () => {
     request,
     baseURL,
   }) => {
-    const followedScene = async () =>
-      (await (await request.get('/api/mixing/following')).json()).data.moment
-        .obsScene as string | null
+    // The mixer's automations follow the scenes: one mutes a channel for each.
+    const mutes = (scene: string, number: number) =>
+      saveMixerAutomation(request, {
+        trigger: { kind: 'scene', scenes: [scene] },
+        values: [
+          { target: { kind: 'channel', number }, param: 'on', value: false },
+        ],
+      })
+    const isOn = async (number: number) =>
+      (await (await request.get('/api/mixing/state')).json()).data.channels[
+        number - 1
+      ].on as boolean
+    await connectFreshPracticeMixer(request)
+    await mutes(SYNC_SCENE, 31)
+    await mutes('Live', 32)
     const ws = listen(baseURL as string)
     await ws.opened
     try {
       await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
       expect(obs.program()).toBe(SYNC_SCENE)
-      expect(await followedScene()).not.toBe(SYNC_SCENE)
+      expect(await isOn(31)).toBe(true)
       await call(request, 'obs_sync_cancel')
       expect(obs.program()).toBe('Live')
       await expect.poll(() => ws.scenes().at(-1)).toBe('Live')
       expect(ws.scenes()).not.toContain(SYNC_SCENE)
-      // The mix follows the scene OBS went back to, never the test's.
-      expect(await followedScene()).toBe('Live')
+      // The mixer follows the scene OBS went back to, never the test's.
+      await expect.poll(() => isOn(32)).toBe(false)
+      expect(await isOn(31)).toBe(true)
     } finally {
       ws.socket.close()
+      await clearMixerAutomations(request)
+      await request.post('/api/mixing/disconnect')
     }
   })
 

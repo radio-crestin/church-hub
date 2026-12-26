@@ -134,7 +134,7 @@ const run = {
     changeGroup: {
       type: ['string', 'null'],
       description:
-        'The change group on the mixer, for `POST /api/mixing/changes/undo`; null: nothing to undo.',
+        'The change group on the mixer, for `POST /api/mixing/changes/groups/{groupId}/undo`; null: nothing to undo.',
     },
     undone: {
       type: 'boolean',

@@ -45,7 +45,7 @@
   },
   "problems": {
     "clash": "Contradicts another automation on {{settings}}: the newer one wins.",
-    "lostScene": "The scene {{scene}} is no longer in Church Hub.",
+    "lostScene": "The scene {{scene}} is gone: it was renamed or deleted.",
     "lostSong": "A song it waits for was deleted.",
     "lostMixer": "Its mixer is no longer in Church Hub. Choose another one.",
     "otherScenes_one": "The scene {{scenes}} is set for this too. Only the first one in the list is used.",

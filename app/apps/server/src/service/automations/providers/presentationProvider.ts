@@ -98,9 +98,10 @@ export const presentationProvider: AutomationProvider = {
   type: 'presentations',
   view: ['programs.view'],
   change: 'programs.edit',
-  list: () => {
+  list: async () => {
     const all = getSchedules()
-    const context = { all, off: readSwitchedOff(), scenes: knownScenes() }
+    const scenes = await knownScenes()
+    const context = { all, off: readSwitchedOff(), scenes }
     return all.flatMap((schedule) => draftsOf(schedule, context))
   },
   mayComeLater: (key) => {
