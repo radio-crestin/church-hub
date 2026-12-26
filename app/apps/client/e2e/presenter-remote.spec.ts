@@ -51,16 +51,18 @@ test.describe('Presenter remote', () => {
       return tc?.type === 'song' && tc.data.songId === songId ? tc.data : null
     }
     const slideIndex = async () => (await songTemp())?.currentSlideIndex ?? -1
-    // The page's LIVE chip: the client has caught up with the presentation
+    // The row outlined in red: the client has caught up with the presentation
     // (websocket round-trip), so the next key acts on what is live.
-    const liveBadge = page.getByTestId('live-badge').first()
+    const liveSlide = page.locator(
+      '[data-testid^="song-slide-"][class*="ring-live"]',
+    )
     const presentWithF5 = async () => {
       await page.evaluate(() =>
         (document.activeElement as HTMLElement | null)?.blur(),
       )
       await page.keyboard.press('F5')
       await expect.poll(slideIndex, { timeout: 10000 }).toBe(0)
-      await expect(liveBadge).toHaveAttribute('data-live', 'true')
+      await expect(liveSlide).toHaveCount(1)
     }
 
     try {
@@ -83,7 +85,7 @@ test.describe('Presenter remote', () => {
       // Forward past the last slide → presentation is hidden (content cleared).
       await page.keyboard.press('PageDown')
       await expect.poll(songTemp, { timeout: 10000 }).toBeNull()
-      await expect(liveBadge).toHaveAttribute('data-live', 'false')
+      await expect(liveSlide).toHaveCount(0)
 
       // Present again, then the black button ("b") hides it like Escape:
       // isHidden becomes true but the temporary content is kept (restorable).

@@ -1692,7 +1692,7 @@ function BiblePage() {
             isHiding={clearSlide.isPending}
           />
         ) : (
-          <PhoneStage testId="bible-phone-stage" isLive={isLive} />
+          <PhoneStage testId="bible-phone-stage" />
         ),
     },
     {

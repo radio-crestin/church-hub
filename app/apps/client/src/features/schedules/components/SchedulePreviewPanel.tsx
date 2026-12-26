@@ -62,10 +62,10 @@ export function SchedulePreviewPanel({
 
   return (
     <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
-      {/* Header with LIVE indicator and controls */}
+      {/* Header with what is on screen and the controls */}
       <div className="flex items-center justify-between p-2 lg:p-3 border-b border-line">
         {/* Left side - Content type button and clear highlights */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-h-8">
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
@@ -85,25 +85,8 @@ export function SchedulePreviewPanel({
             </button>
           )}
         </div>
-        {/* Right side - LIVE indicator and controls */}
+        {/* Right side - Hide/Show */}
         <div className="flex items-center gap-2">
-          {/* LIVE Indicator */}
-          <div className="flex items-center gap-1.5 px-2 py-1">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isLive ? 'bg-live' : 'bg-line-strong'
-              }`}
-            />
-            <span
-              className={`text-xs font-semibold ${
-                isLive ? 'text-live' : 'text-fg-hint'
-              }`}
-            >
-              {t('common:indicators.live')}
-            </span>
-          </div>
-
-          {/* Hide/Show Button */}
           {!canPresent ? null : isLive ? (
             <button
               type="button"
