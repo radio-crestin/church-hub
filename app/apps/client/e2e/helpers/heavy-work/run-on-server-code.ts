@@ -9,6 +9,7 @@ const SERVER = join(
   dirname(fileURLToPath(import.meta.url)),
   '../../../../server/src',
 ).replaceAll('\\', '/')
+const LIMIT_MS = 90_000
 
 /**
  * Runs `code` in a process of its own with the server's modules and a new
@@ -25,7 +26,9 @@ export async function runOnServerCode(
       'bun',
       [
         '-e',
-        `const load = (path) => import('${SERVER}/' + path)
+        // Ends by itself too: a test run that was killed stops nothing.
+        `setTimeout(() => process.exit(1), ${LIMIT_MS}).unref()
+        const load = (path) => import('${SERVER}/' + path)
         const { getRawDatabase, initializeDatabase } = await load('db/index.ts')
         const heavy = await load('service/heavy-work/runHeavyJob.ts')
         await initializeDatabase()
@@ -41,7 +44,7 @@ export async function runOnServerCode(
           DATABASE_PATH: join(folder, 'app.db'),
           ...env,
         },
-        timeout: 90_000,
+        timeout: LIMIT_MS,
         maxBuffer: 64 * 1024 * 1024,
       },
     )
