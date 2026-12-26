@@ -1489,7 +1489,8 @@
       "interruptedWhy": "Interrupted. {{why}}",
       "dropped": "{{lost}} lost",
       "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording",
-      "incomplete": "Incomplete"
+      "incomplete": "Incomplete",
+      "noSound": "No sound"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1598,7 +1599,7 @@
         "here": "Already here",
         "importing": "Importing",
         "running": "Still recording",
-        "silent": "No sound left"
+        "silent": "No sound"
       },
       "space": "{{size}} needed, {{free}} free",
       "noSpace": "{{size}} needed, only {{free}} free. Choose fewer.",
@@ -1608,7 +1609,9 @@
       "importing_one": "Importing from AI Mixing: {{done}} of {{count}} recording",
       "importing_other": "Importing from AI Mixing: {{done}} of {{count}} recordings",
       "waiting": "Waiting. {{why}} It goes on by itself.",
-      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again."
+      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again.",
+      "leftOut_one": "{{count}} recording has no sound to bring. The list says why.",
+      "leftOut_other": "{{count}} recordings have no sound to bring. The list says why."
     },
     "settings": {
       "title": "Recording settings",
@@ -1664,7 +1667,17 @@
       "applied": "Applied as one change.",
       "undo": "Undo"
     },
-    "listenName": "Listen: {{label}}"
+    "listenName": "Listen: {{label}}",
+    "lane": {
+      "unreadable": "Its sound file is missing or can't be read",
+      "silent": "No sound on this track",
+      "quiet": "Very quiet: −{{db}} dB at its loudest"
+    },
+    "waveform": {
+      "reading_one": "Reading the sound to draw it: {{done}} of {{count}} track",
+      "reading_other": "Reading the sound to draw it: {{done}} of {{count}} tracks. A long service takes a few minutes, the first time only.",
+      "failed": "The sound couldn't be read to draw it: {{why}}"
+    }
   },
   "hostFx": {
     "title": "Host FX",
@@ -2470,7 +2483,8 @@
       "missing": {
         "details": "Its details file was missing or damaged, so its tracks are named after their files.",
         "sound": "No sound was found for: {{tracks}}.",
-        "notes": "Some of its notes couldn't be read."
+        "notes": "Some of its notes couldn't be read.",
+        "room": "Some of its sound is missing here, and there isn't enough free space on this computer to copy it again."
       },
       "interrupted": "AI Mixing stopped before the end. The sound up to that moment is here.",
       "interruptedWhy": "It was cut short in AI Mixing: {{why}}",
@@ -2480,7 +2494,13 @@
         "aiMixing": "AI Mixing is recording, so the import waits until it ends."
       },
       "noSpace": "There isn't enough free space on this computer. Choose fewer recordings.",
-      "gone": "Some of these recordings aren't there anymore. Go back and choose again."
+      "gone": "Some of these recordings aren't there anymore. Go back and choose again.",
+      "noSound": {
+        "files": "Its sound files are missing or can't be read.",
+        "silent": "AI Mixing recorded only silence on every track.",
+        "unreadable": "Its folder can't be read: {{why}}"
+      },
+      "silentHere": "There is no sound in this recording: AI Mixing recorded only silence on every track, so there is nothing to bring back."
     },
     "obsSound": {
       "live": "A service is live. Try again after it ends.",

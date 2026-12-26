@@ -1514,7 +1514,8 @@
       "interruptedWhy": "Întreruptă. {{why}}",
       "dropped": "{{lost}} pierdute",
       "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării",
-      "incomplete": "Incompletă"
+      "incomplete": "Incompletă",
+      "noSound": "Fără sunet"
     },
     "row": {
       "tracks_one": "{{count}} pistă",
@@ -1631,7 +1632,7 @@
         "here": "Este deja aici",
         "importing": "Se importă",
         "running": "Încă se înregistrează",
-        "silent": "Nu mai are sunet"
+        "silent": "Fără sunet"
       },
       "space": "Ocupă {{size}}, liber {{free}}",
       "noSpace": "Ocupă {{size}}, dar e liber doar {{free}}. Alege mai puține.",
@@ -1643,7 +1644,10 @@
       "importing_few": "Se importă din AI Mixing: {{done}} din {{count}} înregistrări",
       "importing_other": "Se importă din AI Mixing: {{done}} din {{count}} de înregistrări",
       "waiting": "În așteptare. {{why}} Continuă singur.",
-      "cancelMessage": "Înregistrările deja importate rămân. Celelalte se scot din listă și le poți importa din nou."
+      "cancelMessage": "Înregistrările deja importate rămân. Celelalte se scot din listă și le poți importa din nou.",
+      "leftOut_one": "{{count}} înregistrare nu are sunet de adus. Lista spune de ce.",
+      "leftOut_few": "{{count}} înregistrări nu au sunet de adus. Lista spune de ce.",
+      "leftOut_other": "{{count}} de înregistrări nu au sunet de adus. Lista spune de ce."
     },
     "settings": {
       "title": "Setările înregistrării",
@@ -1702,7 +1706,18 @@
       "applied": "Aplicat ca o singură modificare.",
       "undo": "Anulează"
     },
-    "listenName": "Ascultare: {{label}}"
+    "listenName": "Ascultare: {{label}}",
+    "lane": {
+      "unreadable": "Fișierul cu sunetul lipsește sau nu se poate citi",
+      "silent": "Nu e niciun sunet pe această pistă",
+      "quiet": "Foarte încet: cel mult −{{db}} dB"
+    },
+    "waveform": {
+      "reading_one": "Se citește sunetul ca să fie desenat: {{done}} din {{count}} pistă",
+      "reading_few": "Se citește sunetul ca să fie desenat: {{done}} din {{count}} piste. La o slujbă lungă durează câteva minute, doar prima dată.",
+      "reading_other": "Se citește sunetul ca să fie desenat: {{done}} din {{count}} de piste. La o slujbă lungă durează câteva minute, doar prima dată.",
+      "failed": "Sunetul nu a putut fi citit ca să fie desenat: {{why}}"
+    }
   },
   "hostFx": {
     "title": "Efecte pe calculator",
@@ -2528,7 +2543,8 @@
       "missing": {
         "details": "Fișierul cu detaliile ei lipsea sau era stricat, așa că pistele au numele fișierelor lor.",
         "sound": "Nu s-a găsit sunetul pentru: {{tracks}}.",
-        "notes": "Unele notițe nu s-au putut citi."
+        "notes": "Unele notițe nu s-au putut citi.",
+        "room": "O parte din sunetul ei lipsește de aici și nu e destul loc liber pe acest calculator ca să fie copiat din nou."
       },
       "interrupted": "AI Mixing s-a oprit înainte de final. Sunetul de până atunci este aici.",
       "interruptedWhy": "S-a întrerupt în AI Mixing: {{why}}",
@@ -2538,7 +2554,13 @@
         "aiMixing": "AI Mixing înregistrează acum, așa că importul așteaptă până termină."
       },
       "noSpace": "Nu e destul loc liber pe acest calculator. Alege mai puține înregistrări.",
-      "gone": "Unele dintre aceste înregistrări nu mai sunt acolo. Mergi înapoi și alege din nou."
+      "gone": "Unele dintre aceste înregistrări nu mai sunt acolo. Mergi înapoi și alege din nou.",
+      "noSound": {
+        "files": "Fișierele cu sunetul ei lipsesc sau nu se pot citi.",
+        "silent": "AI Mixing a înregistrat doar liniște pe toate pistele.",
+        "unreadable": "Dosarul ei nu se poate citi: {{why}}"
+      },
+      "silentHere": "Nu e niciun sunet în această înregistrare: AI Mixing a înregistrat doar liniște pe toate pistele, așa că nu e nimic de recuperat."
     },
     "obsSound": {
       "live": "O slujbă e în direct. Încearcă din nou după ce se termină.",

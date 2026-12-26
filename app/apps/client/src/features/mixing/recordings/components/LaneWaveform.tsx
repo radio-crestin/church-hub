@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LaneNoteMarker } from './LaneNoteMarker'
+import { LaneSoundText } from './LaneSoundText'
 import { useInfo } from '../../hooks/useInfoLine'
 import { meterColors } from '../../meters/utils/meterColors'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
@@ -13,7 +14,7 @@ import { waveformHeight } from '../utils/waveformHeight'
 interface LaneWaveformProps {
   /** The track's name: a label on the lane on a phone, where the header has no room for it. */
   name: string
-  /** Peaks 0..1 in equal slices; undefined while they load or before it is finished. */
+  /** Peaks 0..1 in equal slices; none when its file can't be read, undefined while they load or before it is finished. */
   peaks: number[] | undefined
   dimmed: boolean
   notes: RecordingNote[]
@@ -62,6 +63,7 @@ export function LaneWaveform({
       className="relative h-12 cursor-text border-b border-line bg-field max-md:h-14"
     >
       <canvas ref={ref} aria-hidden="true" className="block h-full w-full" />
+      {peaks && <LaneSoundText peaks={peaks} />}
       <span
         className={`pointer-events-none absolute top-1 left-1 max-w-[70%] truncate rounded-sm bg-field/85 px-1 text-xs md:hidden ${dimmed ? 'text-fg-hint' : 'text-fg-label'}`}
       >

@@ -142,7 +142,7 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
       id: 'long',
       name: 'Lungă',
       createdAt: '2026-10-11T07:30:00.000Z',
-      tracks: [{ ...kick, data: Buffer.alloc(0), silence: 1_500_000_000 }],
+      tracks: [{ ...kick, silence: 1_500_000_000 }],
     })
     await openList(page, 'ro')
     const started = page.waitForResponse('**/tools/recording_import_ai_mixing')

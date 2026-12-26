@@ -15,6 +15,7 @@ import {
   MIXERS_QUERY_KEY,
   MIXING_QUERY_KEY,
   MONITOR_QUERY_KEY,
+  RECORDING_WAVEFORM_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
   SOLO_LOOP_QUERY_KEY,
 } from '../constants'
@@ -105,6 +106,10 @@ export function refreshMixingQueries(
       refresh(agentQueryKey('pages', 'page_list'))
       for (const id of targets ?? [])
         refresh(agentQueryKey('pages', 'page', id))
+      return
+    case 'waveform':
+      for (const id of targets ?? [])
+        refresh([...RECORDING_WAVEFORM_QUERY_KEY, id])
       return
     default:
       // An area's own ping re-reads only that area; anything else (the

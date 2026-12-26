@@ -52,6 +52,8 @@ export interface Recording {
     progress: number
     /** What one from AI Mixing lacks (a track's sound was gone). */
     missing?: PlanText[]
+    /** Every track is silent, as AI Mixing recorded it. */
+    silent?: boolean
   } | null
   /** A listen's take (AI Mixing's listen): the strip soloed and the loop it was heard through. */
   listen: ListenTake | null
@@ -62,6 +64,14 @@ export interface Recording {
   notes: RecordingNote[]
   /** Audio frames lost because the computer fell behind: 0 when every frame was written. */
   droppedFrames: number
+}
+
+/** A recording's waveform as far as it is read (recording_waveform). */
+export interface RecordingWaveform {
+  /** Each track's peaks (0..1), by track number; none when its file is missing or damaged. */
+  tracks: Record<number, number[]>
+  reading: boolean
+  error: string | null
 }
 
 export interface LoopRegion {
@@ -139,9 +149,11 @@ export interface AiMixingRecording {
   tracks: number
   notes: number
   bytes: number
-  /** Only a new one can be brought: the rest are here, on their way, still recording, or have no sound left. */
+  /** Only a new one can be brought: the rest are here, on their way, still recording, or have no sound. */
   state: 'new' | 'here' | 'importing' | 'running' | 'silent'
   missing: PlanText[]
+  /** Why there is nothing to hear in it; null: there is. */
+  noSound: PlanText | null
   interrupted: boolean
 }
 

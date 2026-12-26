@@ -46,6 +46,8 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   // A measurement sweeps each speaker in turn (seconds to a minute each), and
   // its analysis deconvolves every recording.
   ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
+  // AI Mixing's recordings are listened to for any sound: a silent one to its end.
+  ['POST', /^\/api\/mixing\/tools\/recording_import_ai_mixing(_scan)?$/],
   ['POST', /^\/api\/mixing\/mcp$/],
   // A MIDI file is rendered and its verses timed before it plays or shows.
   ['GET', /^\/api\/songs\/\d+\/music$/],

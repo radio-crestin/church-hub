@@ -1,39 +1,100 @@
 import { getRecordingAnalysis } from './getRecordingAnalysis'
 import { runAnalysis } from './runAnalysis'
 import { trackFiles } from './trackFiles'
+import type { Peaks } from './types'
 import { upsertRecordingAnalysis } from './upsertRecordingAnalysis'
 import { saveInBackground } from '../../../../db/writeTurns'
+import { mixingLogger } from '../../logger'
+import { emitMixingEvent } from '../../mixingEvents'
 import type { Recording } from '../types'
 
 /** The peaks a finished recording's waveform is read at once; fewer are taken from them. */
 export const PEAK_BINS = 2000
 
-type Peaks = Record<number, number[]>
+const KEY = `peaks:${PEAK_BINS}`
 
-const reading = new Map<string, Promise<Peaks>>()
+/** How often a read under way is told of: a short take's tracks come all at once. */
+const TELL_MS = 300
+
+/** A recording's read, under way or ended without being kept (it failed, a file is missing). */
+export interface PeaksRead {
+  /** The tracks read so far. */
+  peaks: Peaks
+  /** All of them; rejects with why they couldn't be read. */
+  done: Promise<Peaks>
+  /** When it ended; null while it runs. */
+  endedAt: number | null
+  error: string | null
+}
+
+const reads = new Map<string, PeaksRead>()
+
+/** Whether every track's file could be read: one without peaks is missing or damaged, and may be back later. */
+const isWhole = (peaks: Peaks) => Object.values(peaks).every((p) => p.length)
+
+/** The peaks kept for a recording; null while they aren't read, or when a file couldn't be. */
+export function keptPeaks(recordingId: string): Peaks | null {
+  const kept = getRecordingAnalysis<Peaks>(recordingId, KEY)
+  return kept && isWhole(kept) ? kept : null
+}
+
+/** The recording's read under way, or the last one that ended without being kept. */
+export const lastPeaksRead = (recordingId: string) => reads.get(recordingId)
 
 /**
- * A finished recording's tracks as PEAK_BINS peaks each, read from the audio once and kept with its analyses (deleted
- * with it); callers asking while it is read share that one read, which runs to the end so the next ask finds it kept.
+ * Reads a finished recording's tracks as PEAK_BINS peaks each, from the audio, once, and keeps them with its analyses
+ * (deleted with it) unless a file couldn't be read. Callers asking meanwhile share that one read, and the pages are
+ * told as its tracks come (`waveform`).
  */
-export function finishedRecordingPeaks(recording: Recording): Promise<Peaks> {
-  const key = `peaks:${PEAK_BINS}`
-  const cached = getRecordingAnalysis<Peaks>(recording.id, key)
-  if (cached) return Promise.resolve(cached)
-  const running = reading.get(recording.id)
-  if (running) return running
-  const read = runAnalysis({
-    kind: 'peaks',
-    tracks: trackFiles(recording),
-    bins: PEAK_BINS,
-  })
-    .then(async (peaks) => {
-      await saveInBackground(() =>
-        upsertRecordingAnalysis(recording.id, key, peaks),
+export function readPeaks(recording: Recording): PeaksRead {
+  const { id } = recording
+  const running = reads.get(id)
+  if (running && running.endedAt === null) return running
+  const tell = () => emitMixingEvent({ type: 'waveform', targets: [id] })
+  let toldAt = Date.now()
+  const run = async () => {
+    try {
+      const all = await runAnalysis(
+        { kind: 'peaks', tracks: trackFiles(recording), bins: PEAK_BINS },
+        undefined,
+        (track) => {
+          read.peaks[track.index] = track.peaks
+          if (Date.now() - toldAt < TELL_MS) return
+          toldAt = Date.now()
+          tell()
+        },
       )
-      return peaks
-    })
-    .finally(() => reading.delete(recording.id))
-  reading.set(recording.id, read)
+      if (isWhole(all)) {
+        await saveInBackground(() => upsertRecordingAnalysis(id, KEY, all))
+        reads.delete(id)
+      }
+      return all
+    } catch (error) {
+      read.error = (error as Error).message
+      mixingLogger.error("A recording's waveform can't be read", {
+        id,
+        error: String(error),
+      })
+      throw error
+    } finally {
+      read.endedAt = Date.now()
+      tell()
+    }
+  }
+  const read: PeaksRead = {
+    peaks: {},
+    done: Promise.resolve({}),
+    endedAt: null,
+    error: null,
+  }
+  reads.set(id, read)
+  read.done = run()
   return read
+}
+
+/** A finished recording's peaks: those kept, else read now. */
+export async function finishedRecordingPeaks(
+  recording: Recording,
+): Promise<Peaks> {
+  return keptPeaks(recording.id) ?? readPeaks(recording).done
 }

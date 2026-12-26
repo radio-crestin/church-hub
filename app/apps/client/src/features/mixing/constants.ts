@@ -33,6 +33,12 @@ export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
 /** The consoles and the virtual mixer with their configurations (the mixer picker), kept fresh by the `mixers`, `changes` and `consoles` pings. */
 export const MIXERS_QUERY_KEY = ['mixing', 'mixers'] as const
 
+/** A recording's waveform, by its id: read again when a `waveform` ping names it. */
+export const RECORDING_WAVEFORM_QUERY_KEY = [
+  ...MIXING_QUERY_KEY,
+  'recordingWaveform',
+] as const
+
 /** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
 export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
 
