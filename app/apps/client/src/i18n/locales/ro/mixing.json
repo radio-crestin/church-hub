@@ -4002,7 +4002,7 @@
     "consoles": "Console",
     "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "virtualNoConsole": "Primește sunetul de la o consolă prin USB: conectează una mai întâi",
-    "connected": "Conectată",
+    "connected": "Conectat",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
     "connectLabel": "Conectează {{name}}",
