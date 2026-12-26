@@ -58,6 +58,7 @@ import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { followCountdown } from './service/countdown'
 import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
+import { serviceLately } from './service/heavy-work/serviceLately'
 import {
   keepInterruptedSlide,
   leaveNothingToResume,
@@ -437,7 +438,7 @@ async function main() {
   startProposalCleanup()
 
   // Keep the database's journal small, apart from the server's own saves.
-  startCheckpoints()
+  startCheckpoints(serviceLately)
 }
 
 /**

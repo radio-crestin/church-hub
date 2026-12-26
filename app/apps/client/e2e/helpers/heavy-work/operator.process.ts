@@ -96,6 +96,13 @@ const CYCLE = [
   ['show', 0],
 ] as const
 
+/** Never the same twice, as the app's: the server takes the second for a repeat. */
+let lastTimestamp = 0
+const uniqueTimestamp = () => {
+  lastTimestamp = Math.max(Date.now(), lastTimestamp + 1)
+  return lastTimestamp
+}
+
 async function press(count: number, due: number): Promise<void> {
   const [kind, slide] = CYCLE[count % CYCLE.length] as (typeof CYCLE)[number]
   const pressed = { kind, due, answeredMs: -1, shownMs: -1 }
@@ -108,7 +115,7 @@ async function press(count: number, due: number): Promise<void> {
         ? await ask('POST', '/api/presentation/show')
         : await ask('POST', '/api/presentation/navigate-temporary', {
             direction: kind,
-            requestTimestamp: Date.now(),
+            requestTimestamp: uniqueTimestamp(),
           })
   pressed.answeredMs = Date.now() - due
   if (slideOf(answer) !== slide) {

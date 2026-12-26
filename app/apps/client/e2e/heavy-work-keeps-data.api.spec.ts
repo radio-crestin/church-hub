@@ -305,17 +305,20 @@ test('a slide changed while another database takes its place is saved in it', as
   expect(seen).toEqual({ meanwhile: { 1: 'One' }, after: { 1: 'Two' } })
 })
 
-test('the server never begins the journal again: a heavy job does, after its own write', async () => {
-  const begunBy = await runOnServerCode(`
-    const { readFileSync } = await import('node:fs')
-    /** Another one each time SQLite begins its journal: who does waits for the disk. */
-    const journal = () => readFileSync(process.env.DATABASE_PATH + '-wal').subarray(16, 24).toString('hex')
+/** A large write, and which journal is used: another one each time SQLite begins it. */
+const JOURNAL = `
+  const { readFileSync, statSync } = await import('node:fs')
+  const journal = () => readFileSync(process.env.DATABASE_PATH + '-wal').subarray(16, 24).toString('hex')
+  const journalMb = () => statSync(process.env.DATABASE_PATH + '-wal').size / 1024 / 1024
+  const verses = Array.from({ length: 20_000 }, (_, i) => '<verse number="' + (i + 1) + '">' + 'Slava Domnului '.repeat(20) + '</verse>')
+  const xmlContent = '<bible translation="E2E"><testament name="Old"><book number="1"><chapter number="1">' + verses.join('') + '</chapter></book></testament></bible>'
+  const writeMuch = (name) => heavy.runHeavyJob('bible-import', { input: { name, abbreviation: name, language: 'ro', xmlContent } })`
+
+test('the server never begins the journal again: who copies it does', async () => {
+  const begunBy = await runOnServerCode(`${JOURNAL}
     const save = () => db.run('UPDATE songs SET title = title WHERE id = (SELECT min(id) FROM songs)')
-    const verses = Array.from({ length: 20_000 }, (_, i) => '<verse number="' + (i + 1) + '">' + 'Slava Domnului '.repeat(20) + '</verse>')
-    const xmlContent = '<bible translation="E2E"><testament name="Old"><book number="1"><chapter number="1">' + verses.join('') + '</chapter></book></testament></bible>'
-    const input = { name: 'E2E', abbreviation: 'E2E', language: 'ro', xmlContent }
     const jobs = {
-      'a large write': () => heavy.runHeavyJob('bible-import', { input }),
+      'a large write': () => writeMuch('E2E'),
       'the journal copied': () => heavy.runHeavyJob('database-checkpoint', null),
     }
     const begunBy = {}
@@ -329,7 +332,31 @@ test('the server never begins the journal again: a heavy job does, after its own
     }
     answer(begunBy)`)
   expect(begunBy).toEqual({
-    'a large write': { job: true, server: false },
+    // Copied by itself, it would hold the slides on a slow disk.
+    'a large write': { job: false, server: false },
     'the journal copied': { job: true, server: false },
+  })
+})
+
+test('the journal is copied into the database, but not during a service', async () => {
+  const seen = await runOnServerCode(`${SLIDES}${JOURNAL}
+    const { startCheckpoints } = await load('db/checkpoint/startCheckpoints.ts')
+    const { serviceLately } = await load('service/heavy-work/serviceLately.ts')
+    // The slide is hidden, as between two songs: the service still goes on.
+    stopPresentation()
+    let serviceOver = false
+    let asked = 0
+    startCheckpoints(() => { asked++; return !serviceOver && serviceLately() })
+    const before = journal()
+    await writeMuch('E2E')
+    const askedThen = asked
+    await until(() => asked >= askedThen + 2 && heavy.listHeavyJobs().length === 0)
+    const inService = { copied: journal() !== before, large: journalMb() > 4 }
+    serviceOver = true
+    await until(() => journal() !== before)
+    answer({ inService, small: journalMb() < 4 })`)
+  expect(seen).toEqual({
+    inService: { copied: false, large: true },
+    small: true,
   })
 })

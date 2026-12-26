@@ -12,7 +12,7 @@ import { saveWaitingWrites } from '../../db/writeSoon'
 import { createLogger } from '../../utils/logger'
 import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { inDatabaseTurn } from '../backup/worker/inDatabaseTurn'
-import { withHeavyJobsPaused } from '../heavy-work/runHeavyJob'
+import { runHeavyJob, withHeavyJobsPaused } from '../heavy-work/runHeavyJob'
 import { saveInterruptedSlide } from '../interrupted-slide/interruptedRow'
 import { forgetSceneAutomationState } from '../livestream/obs/scene-automation'
 import { savePresentationRow } from '../presentation/state/presentationRow'
@@ -98,15 +98,25 @@ export function importDatabase(
   onCopied?: (done: number, total: number) => void,
 ): Promise<ImportResult> {
   return withCloudSyncStopped(() =>
-    inDatabaseTurn(() =>
-      withHeavyJobsPaused(async () => {
+    inDatabaseTurn(async () => {
+      await copyJournalAway()
+      return withHeavyJobsPaused(async () => {
         const replaced = await replaceDatabase(sourcePath, onCopied)
         // What the song sync checked and synced was the other database's.
         forgetCheckedSources()
         return replaced
-      }),
-    ),
+      })
+    }),
   )
+}
+
+/** The journal may be large after a service: a helper copies it, not step 5. */
+async function copyJournalAway(): Promise<void> {
+  try {
+    await runHeavyJob('database-checkpoint', null)
+  } catch (error) {
+    logger.warning(`The journal is copied as the database closes: ${error}`)
+  }
 }
 
 async function replaceDatabase(

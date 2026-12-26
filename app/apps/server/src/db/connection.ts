@@ -153,6 +153,11 @@ function applyPragmas(sqlite: Database): void {
 function applyWorkerPragmas(sqlite: Database): void {
   // 8MB page cache
   sqlite.run('PRAGMA cache_size = -8192')
+  // What it writes stays in the journal: copying it into the database ends
+  // with a wait for the disk, and Windows lets nobody read the file
+  // meanwhile, so the server waited too, with the slides, up to two seconds
+  // on a slow disk. startCheckpoints copies it when no service is on
+  sqlite.run('PRAGMA wal_autocheckpoint = 0')
 }
 
 /**

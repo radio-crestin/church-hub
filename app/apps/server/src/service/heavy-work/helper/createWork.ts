@@ -1,6 +1,5 @@
 import { runOnce } from './runOnce'
 import { connectDatabase } from '../../../db'
-import { beginJournal } from '../../../db/beginJournal'
 import { HeavyJobError } from '../errors'
 import type { FromHelper, HeavyWork, ToHelper } from '../types'
 
@@ -34,9 +33,7 @@ export function createWork(tell: (message: FromHelper) => void) {
     async write(piece, limitMs = WRITE_LIMIT_MS) {
       await ask({ type: 'write', limitMs })
       try {
-        const result = piece()
-        beginJournal()
-        return result
+        return piece()
       } finally {
         tell({ type: 'written' })
       }
