@@ -11,6 +11,7 @@ import {
   type AiMixingChurch,
   aiMixingChurch,
   MIX,
+  type MixConfig,
 } from './helpers/ai-mixing-church'
 import { setAppLanguage } from './helpers/app-language'
 
@@ -30,10 +31,13 @@ const VIRTUAL_MIXER = '/mixing?view=stream&place=broadcast'
 
 test.describe('Settings: whose sound OBS plays', () => {
   let church: AiMixingChurch
+  /** The virtual mixer as a new install has it: no channels. */
+  let empty: MixConfig
 
   test.beforeAll(async () => {
     church = await aiMixingChurch()
     await church.start()
+    empty = await church.config()
     await church.connectObs()
     await church.connectConsole()
     await expect
@@ -244,8 +248,7 @@ test.describe('Settings: whose sound OBS plays', () => {
   test('an empty virtual mixer can’t be chosen: AI Mixing’s setup is offered on its page', async ({
     browser,
   }) => {
-    // The copy undone, then the setup asked for again, by hand.
-    const empty = { ...(await church.config()), channels: [], profiles: [] }
+    // Emptied, then the setup asked for again, by hand.
     await church.tool('broadcast_apply', { label: 'Empty', config: empty })
     const page = await open(browser, 'ro')
     const section = page.getByTestId('obs-settings-sound')
