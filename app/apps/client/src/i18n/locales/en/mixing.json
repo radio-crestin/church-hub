@@ -3986,7 +3986,8 @@
     "newConfiguration": "New configuration",
     "deleteTitle": "Delete {{name}}?",
     "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
-    "deleteOther": "Nothing changes on the mixer. The configuration can’t be brought back."
+    "deleteOther": "Nothing changes on the mixer. The configuration can’t be brought back.",
+    "choose": "Choose it"
   },
   "broadcast": {
     "title": "Broadcast mix",

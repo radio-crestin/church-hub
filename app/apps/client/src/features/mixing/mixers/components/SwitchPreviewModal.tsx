@@ -51,7 +51,11 @@ export function SwitchPreviewModal({
       })}
       message={message}
       confirmLabel={
-        onConsole ? t('mixers.applyConsole') : t('mixers.applyVirtual')
+        count === 0
+          ? t('mixers.choose')
+          : onConsole
+            ? t('mixers.applyConsole')
+            : t('mixers.applyVirtual')
       }
       onConfirm={onConfirm}
       onCancel={onCancel}

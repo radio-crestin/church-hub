@@ -4072,7 +4072,8 @@
     "newConfiguration": "Configurație nouă",
     "deleteTitle": "Ștergi {{name}}?",
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
-    "deleteOther": "Pe mixer nu se schimbă nimic. Configurația nu mai poate fi readusă."
+    "deleteOther": "Pe mixer nu se schimbă nimic. Configurația nu mai poate fi readusă.",
+    "choose": "Alege-o"
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",

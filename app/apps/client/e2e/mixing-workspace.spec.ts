@@ -274,8 +274,8 @@ test.describe('Mixing workspace', () => {
       'channel:13',
     )
 
-    // What the control under the pointer does is in its tooltip.
-    await page.getByTestId('mixing-strip-ch/13-fader').hover()
+    // How the fader works is its level's tooltip; the fader has none, over the Mute buttons.
+    await page.getByTestId('mixing-strip-ch/13-level').hover()
     await expect(page.getByRole('tooltip')).toContainText(
       'Lead Vox fader: how loud it is in the mix',
     )
