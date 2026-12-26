@@ -261,7 +261,17 @@
     "count_other": "{{count}} de modificări",
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
-    "countOn_other": "{{count}} de modificări pe {{name}}"
+    "countOn_other": "{{count}} de modificări pe {{name}}",
+    "scope": {
+      "label": "Ale cui modificări",
+      "session": "Sesiunea aceasta",
+      "agent": "Tot de la {{agent}}",
+      "everyone": "Toți",
+      "empty": {
+        "session": "{{agent}} nu a schimbat nimic la mixer în sesiunea aceasta.",
+        "agent": "{{agent}} nu a schimbat încă nimic la mixer."
+      }
+    }
   },
   "follow": {
     "following": "Urmează slujba",
@@ -906,12 +916,10 @@
     },
     "analysis": {
       "title": "Analiză",
-      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Nu se instalează nimic până nu permiți.",
+      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Fiecare se descarcă prima dată când un agent are nevoie de el, niciodată doar pentru că Church Hub pornește sau se actualizează.",
       "allow": "Permite agenților să instaleze Python și Rust",
-      "allowHint": "Doar pe acest calculator. Agenții nu pot activa singuri această opțiune.",
+      "allowHint": "Doar pe acest calculator; este activată până o dezactivezi. Agenții le instalează când au nevoie, fără să te întrebe.",
       "allowAdminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
-      "autoInstall": "Instalează Python automat",
-      "autoInstallHint": "Acum și la pornirea Church Hub, dacă lipsește sau i s-au schimbat bibliotecile.",
       "python": "Python",
       "rust": "Rust",
       "libraries_one": "{{count}} bibliotecă",
@@ -2558,7 +2566,7 @@
   "terminals": {
     "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
     "empty": "Niciun terminal nu rulează.",
-    "emptyHint": "Apăsați + de sus ca să porniți unul.",
+    "opening": "Se deschide un terminal…",
     "sessions": "Terminale",
     "watching_one": "{{count}} urmărește",
     "watching_few": "{{count}} urmăresc",
@@ -2588,11 +2596,14 @@
       "shell": "Shell"
     },
     "new": {
-      "start": "{{agent}} nou ({{shortcut}})",
-      "choose": "Alegeți ce porniți",
-      "withPlus": "Pornește cu +",
-      "notInstalled": "Nu este instalat",
-      "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
+      "open": "Terminal nou ({{shortcut}})",
+      "title": "Terminal nou",
+      "about": {
+        "claude-code": "Vorbiți cu Claude Code. Poate citi mixerul și lucra la el.",
+        "codex": "Vorbiți cu Codex. Poate citi mixerul și lucra la el.",
+        "shell": "O linie de comandă simplă pe acest calculator."
+      },
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
       "dismiss": "Închide mesajul"
     },
@@ -2622,9 +2633,9 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "hint": "Telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}.",

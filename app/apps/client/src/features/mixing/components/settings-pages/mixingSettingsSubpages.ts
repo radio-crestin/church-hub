@@ -40,6 +40,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
       'mixing:agents.connect.clients.codex',
       'mixing:agents.connect.clients.claude-desktop',
       'mixing:agents.permissions.title',
+      'mixing:terminals.otherDevices.label',
     ],
   },
   {
@@ -61,11 +62,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     to: '/settings/mixing/python',
     visible: canSetup,
     useStatus: usePythonSettingsStatus,
-    settings: [
-      'mixing:agents.analysis.allow',
-      'mixing:agents.analysis.autoInstall',
-      'mixing:agents.analysis.rust',
-    ],
+    settings: ['mixing:agents.analysis.allow', 'mixing:agents.analysis.rust'],
   },
   {
     id: 'hearing',

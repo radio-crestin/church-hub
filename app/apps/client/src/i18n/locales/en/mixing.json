@@ -257,7 +257,17 @@
     "count_one": "{{count}} change",
     "count_other": "{{count}} changes",
     "countOn_one": "{{count}} change on {{name}}",
-    "countOn_other": "{{count}} changes on {{name}}"
+    "countOn_other": "{{count}} changes on {{name}}",
+    "scope": {
+      "label": "Whose changes",
+      "session": "This session",
+      "agent": "All by {{agent}}",
+      "everyone": "Everyone",
+      "empty": {
+        "session": "{{agent}} hasn't changed anything on the mixer in this session.",
+        "agent": "{{agent}} hasn't changed anything on the mixer yet."
+      }
+    }
   },
   "follow": {
     "following": "Following the service",
@@ -893,12 +903,10 @@
     },
     "analysis": {
       "title": "Analysis",
-      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
+      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Each is downloaded the first time an agent needs it, never just because Church Hub starts or updates.",
       "allow": "Let agents install Python and Rust",
-      "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "allowHint": "On this computer only, and on unless you turn it off. Agents then install them when they need them, without asking you.",
       "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
-      "autoInstall": "Install Python by itself",
-      "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
       "python": "Python",
       "rust": "Rust",
       "libraries_one": "{{count}} library",
@@ -2500,7 +2508,7 @@
   "terminals": {
     "locked": "Ask someone who may use terminals to give you access.",
     "empty": "No terminals are running.",
-    "emptyHint": "Press + at the top to start one.",
+    "opening": "Opening a terminal…",
     "sessions": "Terminals",
     "watching_one": "{{count}} watching",
     "watching_other": "{{count}} watching",
@@ -2529,11 +2537,14 @@
       "shell": "Shell"
     },
     "new": {
-      "start": "New {{agent}} ({{shortcut}})",
-      "choose": "Choose what to start",
-      "withPlus": "Starts with +",
-      "notInstalled": "Not installed",
-      "missing": "{{agent}} isn't installed on this computer. Install it with:",
+      "open": "New terminal ({{shortcut}})",
+      "title": "New terminal",
+      "about": {
+        "claude-code": "Talk to Claude Code. It can read the mixer and work on it.",
+        "codex": "Talk to Codex. It can read the mixer and work on it.",
+        "shell": "A plain command line on this computer."
+      },
+      "missing": "Not installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",
       "dismiss": "Dismiss"
     },
@@ -2563,9 +2574,9 @@
     "external": "Use an agent from outside the app",
     "otherDevices": {
       "label": "Terminals from other devices",
-      "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
+      "hint": "Phones and other computers can watch the terminals in Mixing › Agents, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
-      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents."
     },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",

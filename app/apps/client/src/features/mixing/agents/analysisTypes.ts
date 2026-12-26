@@ -1,7 +1,6 @@
 /** Whether agents may install Python and Rust on this computer (Settings › Mixing › Python). */
 export interface AnalysisSettings {
   allowed: boolean
-  autoInstall: boolean
   /** Whether this person may turn installs on: administrators only. */
   canAllow?: boolean
 }

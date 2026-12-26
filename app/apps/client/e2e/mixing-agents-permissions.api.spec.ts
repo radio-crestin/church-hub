@@ -29,7 +29,7 @@ test.describe('Mixing: what each caller may do with the agent tools', () => {
 
   test.afterAll(async ({ request }) => {
     await request.post('/api/mixing/tools/app_python_settings', {
-      data: { allowed: false },
+      data: { allowed: true },
     })
   })
 
@@ -90,11 +90,9 @@ test.describe('Mixing: what each caller may do with the agent tools', () => {
       expect(settings.status).toBe(200)
       expect(JSON.parse(settings.body).data.canAllow).toBe(false)
 
-      for (const input of [{ allowed: true }, { autoInstall: true }]) {
-        const refused = await call(input)
-        expect(refused.status, JSON.stringify(input)).toBe(403)
-        expect(refused.body).toContain('Only an administrator')
-      }
+      const refused = await call({ allowed: true })
+      expect(refused.status).toBe(403)
+      expect(refused.body).toContain('Only an administrator')
       // Turning it off stays open to them.
       expect((await call({ allowed: false })).status).toBe(200)
     } finally {
