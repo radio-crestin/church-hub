@@ -9,8 +9,8 @@ import { createLogger } from '../../../utils/logger'
 import { broadcastNotificationsChanged } from '../../../websocket'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
 import { serviceInProgress } from '../../heavy-work/serviceInProgress'
+import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
 import { type DiscoveryCandidateInput, matchVersionsInTurns } from '../../songs'
-import { noticeSongsIndexed } from '../../songs/noticeSongsIndexed'
 
 const logger = createLogger('song-updates')
 
@@ -78,7 +78,7 @@ function start(task: Task, background = false): Run {
       run.progress = { done: news.done, total: news.total }
       return
     }
-    void noticeSongsIndexed(news.songIds)
+    announceWrittenSongs(news.songIds)
     broadcastNotificationsChanged()
   }
   run.done = runHeavyJob<SongUpdatesOutcome>(
@@ -129,9 +129,11 @@ export function checkSongSources(
   return start({ type: 'check', force, sourceIds, background }, background).done
 }
 
-/** Syncs every song waiting for the user's approval. */
-export const syncPendingSongs = (): Promise<SongUpdatesOutcome> =>
-  start({ type: 'sync-waiting' }).done
+/** Syncs every song waiting for the user's approval; without `withChanged`, only the new ones. */
+export const syncPendingSongs = (
+  withChanged: boolean,
+): Promise<SongUpdatesOutcome> =>
+  start({ type: 'sync-waiting', withChanged }).done
 
 /** Updates or keeps some library songs a source changed. */
 export const resolveChangedSongs = (

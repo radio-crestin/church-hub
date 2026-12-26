@@ -1,6 +1,7 @@
 import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { SongsImportRequest, SongsImportTask } from './types'
+import { ForbiddenRequestError } from '../../heavy-work/ForbiddenRequestError'
 import { InvalidRequestError } from '../../heavy-work/InvalidRequestError'
 import { readKeptJson } from '../../heavy-work/request-body/readKeptJson'
 import type { HeavyJob } from '../../heavy-work/types'
@@ -23,11 +24,13 @@ const asAdded = (song: BatchImportSongInput) =>
 export const importSongsJob: HeavyJob<
   SongsImportTask,
   BatchImportResult
-> = async ({ body }, work) => {
+> = async ({ body, mayOverwrite }, work) => {
   const request = await readKeptJson<SongsImportRequest>(body)
   const { songs, categoryId, overwriteDuplicates, skipManuallyEdited } = request
   if (!Array.isArray(songs))
     throw new InvalidRequestError('Missing songs array')
+  if (overwriteDuplicates && !mayOverwrite)
+    throw new ForbiddenRequestError('songs.edit')
 
   const all: BatchImportResult = {
     successCount: 0,

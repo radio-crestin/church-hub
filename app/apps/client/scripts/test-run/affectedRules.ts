@@ -53,6 +53,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /slides-under-heavy-work/,
     addsToNames: true,
   },
+  // The copy of a song the screens show, when the song changes behind them.
+  {
+    files: /^app\/apps\/server\/src\/service\/presented-song\//,
+    specs:
+      /song-changed-|cloud-sync\.api|song-updates\.api|live-presentation-sync|song-stage-external-edit|chord-versions/,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,
@@ -207,6 +213,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // The pinned preview on a tablet, and the menus opened from it.
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/menu\/|features\/workspace\/(components\/WorkspaceTabs|hooks\/useIsStuck)|features\/presentation\/components\/PhoneStage)/,
+    specs: /^chord-versions/,
+  },
   {
     files:
       /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,

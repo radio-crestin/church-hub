@@ -470,6 +470,9 @@ async function main() {
         CHURCH_HUB_DATA_DIR: join(workDir, 'data'),
         DATABASE_PATH: join(workDir, 'data', 'app.db'),
         CHURCH_HUB_BACKEND_URL: RUNTIME_BACKEND_URL,
+        // The app's own check of every song source, 30 s after the start, would
+        // hold the line the check below starts its run in.
+        CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
       },
       stdout: 'pipe',
       stderr: 'pipe',

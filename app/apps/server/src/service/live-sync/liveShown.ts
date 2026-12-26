@@ -37,6 +37,11 @@ export function isFollowingRemoteLive(): boolean {
   return shown.id !== null && !isOwnLive(shown.id)
 }
 
+/** Whether the church shows what this device presented. */
+export function isShowingOwnLive(): boolean {
+  return shown.id !== null && isOwnLive(shown.id)
+}
+
 /** Whether the backend tells this device each change now (its stream is open). */
 let connected = false
 

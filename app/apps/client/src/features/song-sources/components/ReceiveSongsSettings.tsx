@@ -14,9 +14,11 @@ export function ReceiveSongsSettings() {
     <>
       <PermissionGate permission="songs.create">
         <SongLibraries defaultOpen />
-        <SettingsSection>
-          <LinkSourcesSection />
-        </SettingsSection>
+        <PermissionGate permission="songs.edit">
+          <SettingsSection>
+            <LinkSourcesSection />
+          </SettingsSection>
+        </PermissionGate>
       </PermissionGate>
       <SettingsSection testId="song-updates-settings">
         <DiscoverySyncSettings />

@@ -35,6 +35,7 @@ import { screensQueryKey } from '../hooks/useScreens'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
 import { applyLibraryLoading } from '../utils/applyLibraryLoading'
 import { applyLibraryProgress } from '../utils/applyLibraryProgress'
+import { readSongsAgain } from '../utils/readSongsAgain'
 import { reloadQueries } from '../utils/reloadQueries'
 
 const logger = createLogger('WebSocket')
@@ -177,19 +178,13 @@ export function handleServerMessage(
     case 'library_progress':
       applyLibraryProgress(queryClient)
       break
+    case 'songs_changed':
+      readSongsAgain(queryClient)
+      break
     case 'sync_applied':
-      // Remote library changes were applied locally: songs and schedules
-      // (lists and open detail views) and the sync badges read again.
-      for (const queryKey of [
-        ['songs'],
-        ['song'],
-        ['chord-versions'],
-        ['schedules'],
-        ['schedule'],
-        ['sync'],
-      ]) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
+      // Remote library changes were applied locally: the sync badges too.
+      readSongsAgain(queryClient)
+      void queryClient.invalidateQueries({ queryKey: ['sync'] })
       break
     case 'backup_job':
       // A backup or a restore went on (useBackupJob); one that ended changed

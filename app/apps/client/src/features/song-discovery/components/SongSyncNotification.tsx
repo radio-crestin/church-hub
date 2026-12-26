@@ -58,12 +58,15 @@ export function SongSyncNotification({
     .filter(Boolean)
     .join(' · ')
 
+  /** What Sync now brings in: who may only add songs approves no updates. */
+  const toSync = added + (hasPermission('songs.edit') ? updated : 0)
+
   const go = (to: '/songs/discover' | '/settings/songs/get-songs') => {
     void navigate({ to })
     onActed?.()
   }
   const syncAll = async () => {
-    if (await syncNow(added + updated)) onActed?.()
+    if (await syncNow(toSync)) onActed?.()
   }
 
   return (
@@ -86,7 +89,7 @@ export function SongSyncNotification({
               primary
               icon={Download}
               onClick={() => void syncAll()}
-              disabled={isBusy}
+              disabled={isBusy || toSync === 0}
               testId="notification-sync-now"
             >
               {t('notification.syncNow')}

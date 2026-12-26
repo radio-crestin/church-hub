@@ -17,11 +17,13 @@ const logger = createLogger('sync')
 /**
  * One round (syncRound): a few edits are taken care of here, at once; a
  * library's worth of them in a helper, so slides and pages never wait for it.
+ * `onSongs` hears the songs it wrote or removed, also when it fails after.
  */
 export async function runRound(
   identity: CloudIdentity,
   notice: ChangeNotice | null,
   signal: AbortSignal,
+  onSongs: (songIds: number[]) => void,
 ): Promise<RoundResult> {
   const task: RoundTask = { heldBack: typesHeldBack(identity.serviceUrl) }
   try {
@@ -30,6 +32,7 @@ export async function runRound(
       notice,
       signal,
       limits: ROUND_LIMITS,
+      onSongs,
     })
   } catch (error) {
     if (!(error instanceof RoundTooLarge)) throw error
@@ -46,6 +49,7 @@ export async function runRound(
           body.gzippedJson && body,
         ),
       onCommitted: announceChangesCommitted,
+      onSongs,
     })
   } finally {
     // Where its reads got to, and the read path when it moved.

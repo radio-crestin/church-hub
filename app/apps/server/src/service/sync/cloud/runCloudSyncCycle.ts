@@ -6,6 +6,8 @@ import { runRound } from './round/runRound'
 import { getServerConflict } from './serverConflict'
 import { createLogger } from '../../../utils/logger'
 import { broadcastSyncApplied } from '../../../websocket'
+import { refreshPresentedSong } from '../../presented-song/refreshPresentedSong'
+import { tellPagesSongsChanged } from '../../presented-song/tellPagesSongsChanged'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
 import { upsertSyncConfig } from '../syncConfigStore'
@@ -119,6 +121,7 @@ async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
     return { success: false, error: 'server_in_use' }
   }
 
+  let wroteSongs = false
   try {
     // Reads go to the bucket alone; checking in finds another PC holding
     // this church's token, a new read path and a new owner.
@@ -136,6 +139,10 @@ async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
         identity,
         round === 0 ? notice : null,
         signal,
+        (songIds) => {
+          wroteSongs = true
+          refreshPresentedSong(songIds)
+        },
       )
       applied += result.applied
       reported += result.reported
@@ -145,6 +152,8 @@ async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
       // The pages read again what changed: a join's silent rows too, and
       // the rows a refused change put back.
       if (applied > 0 || reported > 0) {
+        // Its chords or its songbook may have changed, not only its words.
+        refreshPresentedSong()
         broadcastSyncApplied(Math.max(applied, reported))
       }
       if (result.outcome === 'unchanged' && applied === 0) {
@@ -158,6 +167,8 @@ async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
       logger.info('Sync cycle stopped: its database or church is replaced')
       return { success: false, skipped: 'stopped' }
     }
+    // What it read is written; only its own changes were not sent.
+    if (wroteSongs) tellPagesSongsChanged()
     return { success: false, error: await recordSyncFailure(error) }
   }
 }

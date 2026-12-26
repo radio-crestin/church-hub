@@ -529,7 +529,8 @@ export const songsPaths = {
     post: {
       tags: ['Songs'],
       summary: 'Batch import songs',
-      description: 'Import multiple songs at once',
+      description:
+        'Import multiple songs at once. Requires `songs.create`; `overwriteDuplicates` also requires `songs.edit`.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: true,
@@ -581,6 +582,7 @@ export const songsPaths = {
         },
         '400': { $ref: '#/components/responses/BadRequest' },
         '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
       },
     },
   },
