@@ -79,9 +79,9 @@ export function BibleTopicPassages({
   // The live passage stays in view, with the next one under it.
   useFollowPresentedScroll(listRef, liveRowRef, activeIndex)
 
-  // While the slideshow plays, the arrows step it (its timer starts over).
+  // While the slideshow plays, or is starting, the arrows step it (its timer starts over).
   const present = (index: number) => {
-    if (slideshow.isPlaying) {
+    if (slideshow.isPlaying || slideshow.isStarting) {
       navigateSlideshow.mutate({
         direction: index > activeIndex ? 'next' : 'prev',
       })

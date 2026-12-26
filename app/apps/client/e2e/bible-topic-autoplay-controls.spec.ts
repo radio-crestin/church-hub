@@ -144,4 +144,43 @@ test.describe('Bible topic autoplay controls', () => {
       await expect(ring).toHaveCount(0)
     })
   })
+
+  test('Next pressed while the slideshow is still starting steps it, never ends it', async ({
+    page,
+    request,
+  }) => {
+    // Slow: it moves on by hand only.
+    await setReadingSpeed(request, 1)
+    const panel = await openGodsLove(page)
+    const passages = panel.getByTestId('bible-topic-passage')
+    await passages.nth(1).getByRole('button').first().click()
+    await expect(passages.nth(1)).toHaveAttribute('data-active', 'true')
+
+    // The church PC gets the start only after Next was pressed.
+    let letStart = () => {}
+    const pressed = new Promise<void>((resolve) => {
+      letStart = resolve
+    })
+    await page.route(
+      '**/api/presentation/temporary-versete-tineri',
+      async (route) => {
+        await pressed
+        await route.continue()
+      },
+    )
+    const asked = page.waitForRequest(
+      '**/api/presentation/temporary-versete-tineri',
+    )
+    await panel.getByTestId('bible-topic-loop').click()
+    await asked
+    await panel.getByTestId('bible-topic-next').click()
+    letStart()
+
+    // From the start of the list, one step on, still playing.
+    await expect.poll(() => slideshowIndex(request)).toBe(1)
+    await expect(panel.getByTestId('bible-topic-loop')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
 })
