@@ -111,7 +111,12 @@ test.describe('Song updates', () => {
       ).data
       expect(state.autoUpdate).toBe(true)
 
+      // Each song's file is asked for again when its connection was closed.
+      for (const path of s3.objects.keys()) {
+        if (path.endsWith('.opensong')) s3.closedOnce.add(path)
+      }
       const result = await checkSource(request, sourceId)
+      expect([...s3.closedOnce]).toEqual([])
       expect(result).toMatchObject({
         imported: 2,
         newCount: 0,
