@@ -68,7 +68,7 @@ test.describe('Meter latency probe', () => {
     }
     await page.waitForTimeout(3000)
     const rows: any[] = []
-    const modes = ['every', 'wait', 'fresh']
+    const modes = ['every', 'wait', 'now']
     for (let step = 0; step < Number(process.env.PROBE_STEPS ?? 36); step++) {
       const mode = modes[step % 3]!
       osc.send('/-emu/level', 0, -40)

@@ -1,5 +1,5 @@
 import type { GainReduction, LevelsFrame, RtaFrame, StripLevel } from '../types'
-import { wakeMeterLoop } from '../utils/meterLoop'
+import { showNewLevels, wakeMeterLoop } from '../utils/meterLoop'
 
 /** A level this loud is full scale: the strip clipped. */
 const CLIP_DB = -0.5
@@ -33,6 +33,7 @@ export function receiveMeterFrame(
   if (message.type === 'mixing_rta') {
     rta = { ...message.payload, at: performance.now() }
     for (const listener of rtaListeners) listener(message.payload)
+    wakeMeterLoop()
   } else {
     let newClip = false
     for (const [strip, level] of Object.entries(message.payload.levels)) {
@@ -48,8 +49,8 @@ export function receiveMeterFrame(
     levelsAt = performance.now()
     for (const listener of levelsListeners) listener(message.payload)
     if (newClip) notifyClips()
+    showNewLevels()
   }
-  wakeMeterLoop()
 }
 
 /**
