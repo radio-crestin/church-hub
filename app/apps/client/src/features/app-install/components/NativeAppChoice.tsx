@@ -41,7 +41,11 @@ export function NativeAppChoice() {
       }
     >
       <a
-        href={download ? installerHref(download.installer) : allSystems}
+        href={
+          download
+            ? installerHref(download.platform, download.installer)
+            : allSystems
+        }
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-center text-sm font-medium text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:min-h-9 md:py-1.5"
         data-testid="install-native-download"
       >

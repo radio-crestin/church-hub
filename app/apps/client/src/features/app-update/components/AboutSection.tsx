@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Download, ExternalLink, Info, RefreshCw } from 'lucide-react'
+import { Download, Info, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -91,23 +91,12 @@ export function AboutSection() {
               </p>
             </div>
           )}
-
-          {/* Release Notes Link */}
-          {updateInfo?.releaseUrl && (
-            <a
-              href={updateInfo.releaseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-focus hover:underline"
-            >
-              <ExternalLink size={14} strokeWidth={1.75} />
-              {t('sections.about.viewReleaseNotes')}
-            </a>
-          )}
         </div>
       </SettingsSection>
 
-      <ReleaseNotesSection currentVersion={updateInfo?.currentVersion} />
+      <div id="release-notes">
+        <ReleaseNotesSection currentVersion={updateInfo?.currentVersion} />
+      </div>
 
       <CreditsSection />
     </div>

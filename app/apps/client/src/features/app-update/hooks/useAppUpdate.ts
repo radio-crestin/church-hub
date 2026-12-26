@@ -52,7 +52,6 @@ export function useAppUpdate(): UseAppUpdateResult {
       currentVersion,
       latestVersion: currentVersion,
       hasUpdate: false,
-      releaseUrl: '',
       releaseNotes: '',
       publishedAt: '',
       installable: false,

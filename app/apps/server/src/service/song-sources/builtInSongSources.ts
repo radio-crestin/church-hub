@@ -1,9 +1,9 @@
 import { BUILT_IN_SONG_SOURCE_CONFIGS } from './built-in'
 import type { SongSource } from './types'
+import { HUB_URL } from '../backend/hubUrl'
 
-/** Our `song-sources` GitHub release, where the song files are published. */
-const SONG_SOURCES_RELEASE =
-  'https://github.com/radio-crestin/church-hub/releases/download/song-sources'
+/** The hub's copy of our `song-sources` release, where the song files are. */
+const SONG_SOURCES_RELEASE = `${HUB_URL}/cdn/releases/song-sources`
 
 /**
  * A file of our release, from CHURCH_HUB_SONG_SOURCES_RELEASE_URL instead
