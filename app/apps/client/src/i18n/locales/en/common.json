@@ -187,6 +187,9 @@
     "secretAccessKey": "Secret key",
     "publicBaseUrl": "Public bucket address",
     "secretKept": "Leave blank to keep the current key",
+    "publicAddressNoBucket": "This address doesn’t include the bucket’s name, so links to its files may not open. The usual address is {{address}}",
+    "publicAddressR2": "Cloudflare gives each bucket its own public address: copy it from the bucket’s page, at Settings › Public Development URL or Custom Domains. The S3 address doesn’t open files publicly.",
+    "usePublicAddress": "Use this address",
     "placeholder": {
       "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
       "region": "auto",
