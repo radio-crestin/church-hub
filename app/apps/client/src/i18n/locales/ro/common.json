@@ -82,7 +82,8 @@
     "contactAdmin": "Dacă crezi că e o greșeală, vorbește cu administratorul.",
     "connectionLostTitle": "Conexiune pierdută",
     "connectionLost": "Church Hub nu s-a putut conecta. Verifică rețeaua și încearcă din nou.",
-    "serviceUnreachable": "Serviciul online Church Hub nu răspunde. Încearcă mai târziu."
+    "serviceUnreachable": "Serviciul online Church Hub nu răspunde. Încearcă mai târziu.",
+    "heavyJobStopped": "S-a oprit înainte să se termine. Restul aplicației nu e afectat. Încearcă din nou."
   },
   "theme": {
     "system": "Tema dispozitivului",

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
 import {
   midiFilePath,
   readMidiDuration,
-  runMidiJob,
+  runMidiTask,
   verseStartTimes,
   wholeFile,
 } from '../../midi-audio'
@@ -47,19 +48,21 @@ async function findInNotes(
   const running = finding.get(key)
   if (running) return running
   const started = Date.now()
-  const job = runMidiJob({
+  const job = runMidiTask({
     type: 'find-verse-times',
     midiPath: midiFilePath(hash),
     slides,
     repeats,
   })
-    .then((timing) => {
+    .then(async (timing) => {
       logger.info(
         `Verse times of song ${link.songId} ${timing ? 'found' : 'not found'} in ${Date.now() - started} ms`,
       )
       // One tried out in the times' dialog isn't the link's own.
       if (repeats === link.repeats) {
-        keepFoundTiming(link.id, JSON.stringify({ key, timing }))
+        await saveInBackground(() =>
+          keepFoundTiming(link.id, JSON.stringify({ key, timing })),
+        )
       }
       return timing
     })

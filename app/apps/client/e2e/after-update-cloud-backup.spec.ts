@@ -10,8 +10,10 @@ import { setAppLanguage } from './helpers/app-language'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
+import { cookieOf } from './helpers/heavy-work/cookie-of'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { rawRequest } from './helpers/raw-request'
+import { sendAndLeave } from './helpers/send-and-leave'
 import { signedInUser } from './helpers/signed-in-user'
 import { SyncService } from './helpers/sync-service'
 import { renderWrittenNotes } from '../src/features/release-notes/service/writtenNotesBlock'
@@ -318,5 +320,21 @@ test.describe
         signedIn: true,
         canConnect: true,
       })
+    })
+
+    test('a notice closed as its page goes stays closed, however busy the server is', async () => {
+      await startVersion('9.5.0')
+      expect((await afterUpdate()).update).toMatchObject({ closed: [] })
+      const headers = { Cookie: await cookieOf(api) }
+      // As a page does that opens: dozens of questions at once, then this.
+      const send = (method: string, path: string) =>
+        sendAndLeave(server.baseURL, method, path, headers)
+      await Promise.all([
+        ...Array.from({ length: 60 }, () => send('GET', '/api/songs')),
+        send('DELETE', '/api/after-update/whats-new'),
+      ])
+      await expect
+        .poll(async () => (await afterUpdate()).update.closed)
+        .toEqual(['whats-new'])
     })
   })

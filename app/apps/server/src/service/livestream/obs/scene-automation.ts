@@ -6,6 +6,7 @@ import { switchScene } from './scenes'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes, sceneAutomationState } from '../../../db/schema'
+import { writeSoon } from '../../../db/writeSoon'
 import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
 import type { OBSScene, SceneAutomationState } from '../types'
 
@@ -25,10 +26,23 @@ function parseContentTypes(contentTypesJson: string): ContentType[] {
   }
 }
 
+/** The state, once read. It lives in memory: the database keeps it for the next start. */
+let kept: SceneAutomationState | null = null
+
+/** After another database took this one's place: its own state is read. */
+export function forgetSceneAutomationState(): void {
+  kept = null
+}
+
 /**
  * Gets the current scene automation state
  */
 export function getSceneAutomationState(): SceneAutomationState {
+  kept ??= readSceneAutomationState()
+  return kept
+}
+
+function readSceneAutomationState(): SceneAutomationState {
   const db = getDatabase()
   const record = db
     .select()
@@ -59,29 +73,11 @@ export function getSceneAutomationState(): SceneAutomationState {
 export function setSceneAutomationEnabled(
   enabled: boolean,
 ): SceneAutomationState {
-  const db = getDatabase()
-
-  db.update(sceneAutomationState)
-    .set({
-      isEnabled: enabled,
-      updatedAt: new Date(),
-    })
-    .where(eq(sceneAutomationState.id, 1))
-    .run()
-
-  // If disabling, clear the automation state
-  if (!enabled) {
-    db.update(sceneAutomationState)
-      .set({
-        previousSceneName: null,
-        currentAutoScene: null,
-        lastContentType: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(sceneAutomationState.id, 1))
-      .run()
-  }
-
+  updateAutomationState({
+    isEnabled: enabled,
+    // Turned off, it has no scene to go back to.
+    ...(!enabled && NO_SCENE),
+  })
   return getSceneAutomationState()
 }
 
@@ -115,30 +111,23 @@ export function getSceneForContentType(
   return null
 }
 
-/**
- * Updates the automation state in the database
- */
-function updateAutomationState(data: {
-  previousSceneName?: string | null
-  currentAutoScene?: string | null
-  lastContentType?: LiveContentType | null
-}): void {
-  const db = getDatabase()
-  db.update(sceneAutomationState)
-    .set({
-      ...(data.previousSceneName !== undefined && {
-        previousSceneName: data.previousSceneName,
-      }),
-      ...(data.currentAutoScene !== undefined && {
-        currentAutoScene: data.currentAutoScene,
-      }),
-      ...(data.lastContentType !== undefined && {
-        lastContentType: data.lastContentType,
-      }),
-      updatedAt: new Date(),
-    })
-    .where(eq(sceneAutomationState.id, 1))
-    .run()
+const NO_SCENE = {
+  previousSceneName: null,
+  currentAutoScene: null,
+  lastContentType: null,
+}
+
+/** Changes the state, now, and saves it a moment later: a slide change never waits for it. */
+function updateAutomationState(change: Partial<SceneAutomationState>): void {
+  const state = { ...getSceneAutomationState(), ...change }
+  kept = state
+  writeSoon('scene-automation', () => {
+    getDatabase()
+      .update(sceneAutomationState)
+      .set({ ...state, updatedAt: new Date() })
+      .where(eq(sceneAutomationState.id, 1))
+      .run()
+  })
 }
 
 /**
@@ -182,11 +171,7 @@ export async function handleContentTypeChange(
         log('error', `Failed to revert scene: ${error}`)
       }
     }
-    updateAutomationState({
-      previousSceneName: null,
-      currentAutoScene: null,
-      lastContentType: null,
-    })
+    updateAutomationState(NO_SCENE)
     return
   }
 
@@ -294,9 +279,5 @@ export async function handleContentTypeChange(
  * Resets the automation state (clears previous scene and auto scene tracking)
  */
 export function resetAutomationState(): void {
-  updateAutomationState({
-    previousSceneName: null,
-    currentAutoScene: null,
-    lastContentType: null,
-  })
+  updateAutomationState(NO_SCENE)
 }

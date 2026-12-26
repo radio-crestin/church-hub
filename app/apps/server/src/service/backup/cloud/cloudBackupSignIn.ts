@@ -5,6 +5,7 @@ import { updateCloudBackupSchedule } from './cloudBackupSchedule'
 import { createBackupVerifier } from './createBackupVerifier'
 import { isCloudBackupAvailable } from './isCloudBackupAvailable'
 import { openCloudBackupSession } from './openCloudBackupSession'
+import { saveInBackground } from '../../../db/writeTurns'
 import { getServerPort } from '../../../utils/serverPort'
 import { backendUrl, getBackendBaseUrl } from '../../backend'
 
@@ -81,6 +82,10 @@ export async function completeCloudBackupSignIn(query: {
     query.grant,
     entry.verifier,
   )
-  if (entry.automatic) updateCloudBackupSchedule({ autoBackupEnabled: true })
+  if (entry.automatic) {
+    await saveInBackground(() =>
+      updateCloudBackupSchedule({ autoBackupEnabled: true }),
+    )
+  }
   return email
 }

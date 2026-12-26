@@ -1,4 +1,4 @@
-import { midiFilePath, readMidiDuration, runMidiJob } from '../midi-audio'
+import { midiFilePath, readMidiDuration, runMidiTask } from '../midi-audio'
 import { getTimedSlides, type MusicTiming } from '../song-music'
 import {
   findRefrains,
@@ -28,7 +28,7 @@ export async function planRepeatedMidi(
   if (slides.length === 0) return null
   const midiPath = midiFilePath(hash)
   const find = (repeats: number | null): Promise<VerseTiming | null> =>
-    runMidiJob({ type: 'find-verse-times', midiPath, slides, repeats })
+    runMidiTask({ type: 'find-verse-times', midiPath, slides, repeats })
   const found = await find(null)
   if (found) return { ...found, source: 'found' }
   if (!guess) return null

@@ -69,7 +69,7 @@ export async function handleSongMusicRoutes(
     ((await req.json().catch(() => null)) as Partial<T> | null) ?? {}
 
   if (pathname === '/api/music/song-suggestions') {
-    return respond(200, { data: getSongSuggestions() })
+    return respond(200, { data: await getSongSuggestions() })
   }
 
   if (pathname === '/api/music/song-links') {

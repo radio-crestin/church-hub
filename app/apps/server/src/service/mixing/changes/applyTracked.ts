@@ -11,6 +11,7 @@ import type { MixChange, TrackedApply, TrackedResult } from './types'
 import { sameMixValue } from './undo/sameMixValue'
 import { endOperatorMove } from './watchOperator'
 import { getDatabase } from '../../../db'
+import { saveInBackground } from '../../../db/writeTurns'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
 import { normalizeMixValues } from '../console/normalizeMixValues'
@@ -101,54 +102,54 @@ export async function applyTracked(
   let loggedSkipped: MixChange[] = []
   // One transaction for the group's rows: a console setup logs hundreds, and a
   // commit each blocked the server for seconds on a busy disk.
-  getDatabase().transaction(
-    () => {
-      // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
-      let askedId: number | null = null
-      for (const { change, asked, before, after } of applied) {
-        const key = mixValueKey(change.target, change.param)
-        const row = gesture ? gestureRow(gesture.id, key) : undefined
-        if (row) gestureMoved = true
-        const from = row ? row.before : before
-        let id: number | null = null
-        if (unchanged(from, after)) {
-          if (row?.id != null) {
-            deleteChange(row.id)
-            removed = true
-          }
-        } else {
-          const logged = upsertChange({
-            ...entry(change, asked === null ? change : allowed[asked]?.change),
-            id: row?.id ?? undefined,
-            groupId: row?.groupId ?? groupId,
-            before: from,
-            after,
-            status: 'applied',
-            skipReason: null,
-            resetOf: asked === null ? askedId : null,
-          })
-          loggedApplied.push(logged)
-          id = logged.id
+  const log = () => {
+    // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
+    let askedId: number | null = null
+    for (const { change, asked, before, after } of applied) {
+      const key = mixValueKey(change.target, change.param)
+      const row = gesture ? gestureRow(gesture.id, key) : undefined
+      if (row) gestureMoved = true
+      const from = row ? row.before : before
+      let id: number | null = null
+      if (unchanged(from, after)) {
+        if (row?.id != null) {
+          deleteChange(row.id)
+          removed = true
         }
-        if (asked !== null) askedId = id
-        if (gesture) {
-          const kept = { id, groupId: row?.groupId ?? groupId, before: from }
-          keepGestureRow(gesture.id, key, kept, gesture.end)
-        }
+      } else {
+        const logged = upsertChange({
+          ...entry(change, asked === null ? change : allowed[asked]?.change),
+          id: row?.id ?? undefined,
+          groupId: row?.groupId ?? groupId,
+          before: from,
+          after,
+          status: 'applied',
+          skipReason: null,
+          resetOf: asked === null ? askedId : null,
+        })
+        loggedApplied.push(logged)
+        id = logged.id
       }
-      loggedSkipped = checked
-        .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
-        .map(({ change, current, skip }) =>
-          upsertChange({
-            ...entry(change),
-            before: current,
-            after: null,
-            status: 'skipped',
-            skipReason: skip,
-          }),
-        )
-    },
-    { behavior: 'immediate' },
+      if (asked !== null) askedId = id
+      if (gesture) {
+        const kept = { id, groupId: row?.groupId ?? groupId, before: from }
+        keepGestureRow(gesture.id, key, kept, gesture.end)
+      }
+    }
+    loggedSkipped = checked
+      .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
+      .map(({ change, current, skip }) =>
+        upsertChange({
+          ...entry(change),
+          before: current,
+          after: null,
+          status: 'skipped',
+          skipReason: skip,
+        }),
+      )
+  }
+  await saveInBackground(() =>
+    getDatabase().transaction(log, { behavior: 'immediate' }),
   )
   if (loggedSkipped.length > 0) {
     mixingLogger.info('Skipped mix changes', {

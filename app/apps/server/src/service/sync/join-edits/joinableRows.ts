@@ -66,3 +66,8 @@ export function writtenFields(
     [...fields, ...sets, list].map((field) => [field, row[field] ?? null]),
   )
 }
+
+/** Whether a row (its `entityType:uuid`) is of a kind edits are joined in. */
+export function isJoinable(key: string): boolean {
+  return key.slice(0, key.indexOf(':')) in JOINABLE_ROWS
+}

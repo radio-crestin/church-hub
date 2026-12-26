@@ -248,6 +248,10 @@ test.describe('panes and lists', () => {
       const { data } = await (await request.get(api)).json()
       for (const { id } of data as { id: number }[])
         await request.delete(`${api}/${id}`)
+      // Notes stand among the songs' bookmarks.
+      const notes = '/api/song-bookmark-notes'
+      for (const { id } of (await (await request.get(notes)).json()).data)
+        await request.delete(`${notes}/${id}`)
       await page.goto(path)
       const list = page.getByTestId(panel)
       // The Bible starts with its bookmarks folded.

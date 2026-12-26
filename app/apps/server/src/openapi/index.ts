@@ -6,7 +6,9 @@
  */
 export async function getOpenApiSpec(host?: string): Promise<Response> {
   const { openApiSpec } = await import('./spec')
-  const spec = { ...openApiSpec }
+  const { describeMixingTools } = await import('./paths')
+  const paths = { ...openApiSpec.paths, ...(await describeMixingTools()) }
+  const spec = { ...openApiSpec, paths }
 
   if (host) {
     const protocol = host.includes('localhost') ? 'http' : 'http'

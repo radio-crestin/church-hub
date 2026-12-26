@@ -1,6 +1,7 @@
 import { listPublications } from './listPublications'
 import { runPublicationSync } from './publicationJobs'
 import { createLogger } from '../../../utils/logger'
+import { serviceInProgress } from '../../heavy-work/serviceInProgress'
 import { publishPublicPage } from '../../public-page/publishPublicPage'
 import { listShares } from '../shares/shareStore'
 import { syncShare } from '../shares/shareSyncJobs'
@@ -49,6 +50,8 @@ async function syncShares(): Promise<void> {
 /** Starts the periodic sync; returns a stop function. */
 export function startPublicationSync(): () => void {
   const timer = setInterval(() => {
+    // Nothing a church shows its public needs to go out during its service.
+    if (serviceInProgress()) return
     void syncAllPublications()
     // The church's page follows its programs (its songs are a share).
     void syncShares().then(() => publishPublicPage())

@@ -59,7 +59,6 @@ import {
   smokeWindowsFirewall,
 } from './smokeWindowsFirewall'
 import { windowsMetadata } from './windowsMetadata'
-import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
   DEFAULT_BACKGROUND_MEDIA,
@@ -205,9 +204,6 @@ async function compile(binaryPath: string) {
       ...windowsMetadata(),
       '--bundle',
       resolve(import.meta.dir, '../src/index.ts'),
-      ...WORKER_ENTRYPOINTS.map((entry) =>
-        resolve(import.meta.dir, '..', entry),
-      ),
       '--outfile',
       binaryPath,
     ],
@@ -623,18 +619,18 @@ async function main() {
       )
     }
     await check(
-      "a MIDI file gets its verses' times and its sound in the MIDI worker, with the embedded SoundFont",
+      "a MIDI file gets its verses' times and its sound in a helper process, with the embedded SoundFont",
       async () =>
         smokeMidiSound(BASE_URL, await adminCookie(), join(workDir, 'data')),
     )
     await check(
-      'a backup is made in its worker thread and restored over the open database',
+      'a backup is made in a helper process and restored over the open database',
       async () =>
         smokeBackup(BASE_URL, await adminCookie(), join(workDir, 'data')),
     )
-    await check('the song updates run in their worker thread', async () => {
+    await check('the song updates run in a helper process', async () => {
       const cookie = await adminCookie()
-      // No sources: the worker starts, checks nothing, and reports back.
+      // No sources: the helper starts, checks nothing, and reports back.
       const run = await fetch(`${BASE_URL}/api/song-sources/updates/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', cookie },
@@ -643,7 +639,9 @@ async function main() {
       if (run.status !== 202) return false
       for (let i = 0; i < 50; i++) {
         if (output.stdout.includes('Checked 0 sources')) {
-          return !output.stderr.includes('Song updates worker')
+          return !`${output.stdout}${output.stderr}`.includes(
+            'song-updates ended',
+          )
         }
         await Bun.sleep(200)
       }

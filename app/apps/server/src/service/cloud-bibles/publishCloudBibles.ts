@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { buildBibleFile } from './buildBibleFile'
 import { type LocalBible, listLocalBibles } from './listLocalBibles'
 import type { CloudBible } from './types'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { toErrorMessage } from '../../utils/toErrorMessage'
 import {
@@ -121,10 +122,12 @@ async function run(): Promise<void> {
   }
   if (missing.size > 0) await publish(identity, entries)
   if (keepNone.has(identity.serviceUrl)) return
-  upsertSetting('app_settings', {
-    key: PUBLISHED_KEY,
-    value: JSON.stringify({ church, stamps, bibles } satisfies Published),
-  })
+  await saveInBackground(() =>
+    upsertSetting('app_settings', {
+      key: PUBLISHED_KEY,
+      value: JSON.stringify({ church, stamps, bibles } satisfies Published),
+    }),
+  )
 }
 
 /**

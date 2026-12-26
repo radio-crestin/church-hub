@@ -1,8 +1,8 @@
 import { isOnline } from './isOnline'
-import { serviceInProgress } from './serviceInProgress'
-import { runSongUpdatesInWorker } from './songUpdatesRunner'
+import { checkSongSources } from './songUpdatesRunner'
 import type { SongUpdatesOutcome } from './types'
 import { createLogger } from '../../../utils/logger'
+import { serviceInProgress } from '../../heavy-work/serviceInProgress'
 
 const logger = createLogger('song-updates')
 
@@ -34,7 +34,7 @@ async function runInBackground(
     logger.info('No internet connection: the song sources are checked later')
     return 'failed'
   }
-  return runSongUpdatesInWorker({ background: true, sourceIds })
+  return checkSongSources({ background: true, sourceIds })
 }
 
 /** When to go on after a check that did not finish. */

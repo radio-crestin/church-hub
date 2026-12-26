@@ -23,8 +23,17 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
     'POST',
     /^\/api\/database\/(export|import|factory-reset|rebuild-search-indexes)$/,
   ],
-  ['POST', /^\/api\/songs\/batch$/],
+  ['POST', /^\/api\/songs\/(batch|search\/rebuild|discovery\/match)$/],
+  ['DELETE', /^\/api\/songs\/bulk$/],
+  ['DELETE', /^\/api\/categories\/(\d+|uncategorized)$/],
+  ['GET', /^\/api\/music\/song-suggestions$/],
+  ['POST', /^\/api\/bible\/translations$/],
+  ['DELETE', /^\/api\/bible\/translations\/\d+$/],
+  ['POST', /^\/api\/convert\/ppt-to-pptx$/],
   ['GET', /^\/api\/songs\/export$/],
+  // Done in short turns: while heavy jobs run on a slow computer, they may
+  // take over ten seconds, and come late rather than fail.
+  ['GET', /^\/api\/(songs|bible)\/search$/],
   // Right after a start they wait for the index of the library's songs (over
   // ten seconds with a large library on a busy computer).
   ['GET', /^\/api\/songs\/\d+\/(similar|same-theme)$/],

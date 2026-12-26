@@ -1,7 +1,7 @@
 import { existsSync, utimesSync } from 'node:fs'
 
 import { midiAudioPath, midiFilePath } from './midiStore'
-import { runMidiJob } from './runMidiJob'
+import { runMidiTask } from './runMidiTask'
 import { SOUND_FONT_PATH } from './soundFontPath'
 import { trimMidiAudioCache } from './trimMidiAudioCache'
 import type { MidiAudio } from './types'
@@ -30,7 +30,7 @@ export function renderMidiAudio(audio: MidiAudio): Promise<string> {
   if (running) return running
 
   const started = Date.now()
-  const job = runMidiJob({
+  const job = runMidiTask({
     type: 'render',
     midiPath: midiFilePath(audio.hash),
     soundFontPath: SOUND_FONT_PATH,
