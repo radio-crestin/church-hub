@@ -55,7 +55,8 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    from the hub's copy of the version's release: `church-hub-notes` in its
    body, and `whats-new-{en,ro}.mp4` with their `.jpg` pictures in its files,
    which the server passes on (`GET /api/whats-new/<version>/<file>`) and which load
-   only when someone plays them. An administrator whose church has
+   only when someone plays them. When the video can't be had the window says
+   why: not on the hub yet (404), no internet (504), or an error. An administrator whose church has
    no cloud backups is first asked to sign in to them, in a window of its
    own; "What's new" opens once that is answered.
 

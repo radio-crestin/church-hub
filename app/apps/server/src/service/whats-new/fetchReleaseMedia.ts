@@ -33,7 +33,9 @@ const refusal = (status: number, error: string) =>
 /**
  * A version's "What's new" video or its picture, passed on from the hub as
  * it arrives, never kept: the app's window may play only what comes from the
- * app itself.
+ * app itself. Refused with 404 when the hub doesn't have it (yet), 504 when
+ * the hub can't be reached, and 502 when it answers anything else: the window
+ * says which.
  */
 export async function fetchReleaseMedia(
   version: string,
@@ -56,7 +58,7 @@ export async function fetchReleaseMedia(
     })
   } catch (error) {
     logger.info(`${file} of v${version} not reached: ${toErrorMessage(error)}`)
-    return refusal(502, 'The release could not be reached')
+    return refusal(504, 'The release could not be reached')
   } finally {
     clearTimeout(timeout)
   }
