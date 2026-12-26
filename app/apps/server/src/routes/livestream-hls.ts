@@ -55,12 +55,12 @@ export async function handleLivestreamHlsRoutes(
 
   if (url.pathname === `${HLS}/config` && req.method === 'GET') {
     const config = getHlsConfig()
-    return respond(200, { data: config ? toHlsConfigView(config) : null })
+    return respond(200, { data: config ? await toHlsConfigView(config) : null })
   }
   if (url.pathname === `${HLS}/config` && req.method === 'PUT') {
     try {
       return respond(200, {
-        data: toHlsConfigView(upsertHlsConfig(await readInput())),
+        data: await toHlsConfigView(upsertHlsConfig(await readInput())),
       })
     } catch (error) {
       return respond(400, { error: toErrorMessage(error) })

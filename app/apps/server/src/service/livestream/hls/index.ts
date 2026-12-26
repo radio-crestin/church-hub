@@ -2,6 +2,9 @@
  * HLS & S3: each livestream's folder in the user's bucket, filled while it
  * runs (docs/livestream-hub.md has the layout).
  */
+export { atHlsUrl } from './address/atHlsUrl'
+export { hlsUrlNow } from './address/hlsUrlNow'
+export { onHlsConfigSaved } from './address/onHlsConfigSaved'
 export { getHlsConfig } from './config/getHlsConfig'
 export { testHlsStorage } from './config/testHlsStorage'
 export { toHlsConfigView } from './config/toHlsConfigView'
