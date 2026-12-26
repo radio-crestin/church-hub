@@ -1,3 +1,4 @@
+import { boxesOverlap } from './boxesOverlap'
 import type { Box } from './countdownLayout'
 
 const area = ({ width, height }: Box) =>
@@ -12,18 +13,11 @@ const LEAST_CENTRED = 0.35
  * stay where they were centred, unless too little room is left there.
  */
 export function clearOfBox(box: Box, other: Box, centred = false): Box {
+  if (!boxesOverlap(box, other)) return box
   const right = box.x + box.width
   const bottom = box.y + box.height
   const otherRight = other.x + other.width
   const otherBottom = other.y + other.height
-  if (
-    otherRight <= box.x ||
-    other.x >= right ||
-    otherBottom <= box.y ||
-    other.y >= bottom
-  ) {
-    return box
-  }
   const sides: Box[] = [
     { ...box, height: other.y - box.y },
     { ...box, y: otherBottom, height: bottom - otherBottom },

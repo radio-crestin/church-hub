@@ -1,7 +1,8 @@
 {
   "settings": {
     "label": "Countdown before the service",
-    "description": "Shows how long is left until the service starts, on every screen. While this is off, nothing about it shows in the app or on the screens."
+    "description": "Shows how long is left until the service starts, on every screen. While this is off, nothing about it shows in the app or on the screens.",
+    "searchWords": "timer count down"
   },
   "title": "Countdown",
   "until": {

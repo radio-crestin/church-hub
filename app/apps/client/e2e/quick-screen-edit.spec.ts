@@ -293,6 +293,50 @@ test.describe('Editing a screen from the preview', () => {
     expect(await live(request)).toMatchObject({ isHidden: false, slide: 1 })
   })
 
+  test('Escape right after a change asks too, however busy the page is', async ({
+    page,
+    context,
+    request,
+  }) => {
+    // The page stays busy just after it sends the change to the screens: the
+    // Escape waits, and is answered before anything else is drawn.
+    await page.addInitScript(() => {
+      const send = WebSocket.prototype.send
+      let wasBusy = false
+      WebSocket.prototype.send = function (message) {
+        send.call(this, message)
+        if (wasBusy || !String(message).includes('slide_template_preview')) {
+          return
+        }
+        wasBusy = true
+        const end = performance.now() + 400
+        while (performance.now() < end);
+      }
+    })
+    const display = await context.newPage()
+    await display.goto(`/screen/${screen.id}`)
+    await expect(seen(display, 'Doi')).toBeVisible()
+    await page.goto(`/songs/${song.id}`)
+    await openQuickEdit(page, screen.id)
+    // Not Playwright's click: it returns only once the page is free again.
+    await clockSwitch(page).evaluate((button: HTMLElement) => {
+      setTimeout(() => button.click())
+    })
+    await expect(seen(display, CLOCK)).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    const question = page.getByTestId('quick-screen-edit-discard')
+    await expect(question).toBeVisible()
+    await question.getByRole('button').nth(0).click()
+    await expect(question).toBeHidden()
+    await expect(page.getByTestId('screen-editor-unsaved')).toBeVisible()
+    await expect(clockSwitch(page)).toBeChecked()
+    await expect(seen(display, CLOCK)).toBeVisible()
+    expect((await getScreen(request, screen.id)).templateId).toBe(
+      screen.templateId,
+    )
+  })
+
   test('with a Bible verse live it opens on the verse, and says who shares the theme before anything changes', async ({
     page,
     request,

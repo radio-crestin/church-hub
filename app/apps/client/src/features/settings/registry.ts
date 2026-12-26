@@ -67,6 +67,14 @@ export interface SettingsStatus {
 }
 
 /**
+ * A setting the search finds: its visible label's `namespace:key`, with its
+ * `searchWordsKey` (as on an item) when people also look for it by other words.
+ */
+export type SearchableSetting =
+  | string
+  | { labelKey: string; searchWordsKey: string }
+
+/**
  * A page under a settings item, with its own URL below the item's (e.g.
  * `/settings/livestream/youtube`). The sidebar lists an item's subpages under
  * it while it or one of them is open; the item's own page is their overview
@@ -89,7 +97,7 @@ export interface SettingsSubpageDef {
    */
   useStatus?: () => SettingsStatus | undefined
   /** As on an item: the settings on it, for the search. */
-  settings?: string[]
+  settings?: SearchableSetting[]
   /** As on an item: shown only to whom it returns true for. */
   visible?: (ctx: SettingsVisibilityContext) => boolean
   /** As on an item: the web app hides it. */
@@ -124,7 +132,7 @@ export interface SettingsNavItemDef {
    * The settings shown on this page, as `namespace:key` i18n keys of their
    * visible labels: what the settings search finds and highlights.
    */
-  settings?: string[]
+  settings?: SearchableSetting[]
   /** Pages under this one; its own page is then their overview. */
   subpages?: SettingsSubpageDef[]
 }
@@ -249,7 +257,13 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: CalendarDays,
         to: '/settings/presentations',
         visible: canEdit,
-        settings: ['schedules:settings.sungMarks.label'],
+        settings: [
+          'schedules:settings.sungMarks.label',
+          {
+            labelKey: 'countdown:settings.label',
+            searchWordsKey: 'countdown:settings.searchWords',
+          },
+        ],
       },
       {
         id: 'music',

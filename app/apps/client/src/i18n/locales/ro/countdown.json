@@ -1,7 +1,8 @@
 {
   "settings": {
     "label": "Numărătoare inversă înainte de slujbă",
-    "description": "Arată pe toate ecranele cât timp mai este până începe slujba. Cât este oprită, nu apare nimic despre ea nici în aplicație, nici pe ecrane."
+    "description": "Arată pe toate ecranele cât timp mai este până începe slujba. Cât este oprită, nu apare nimic despre ea nici în aplicație, nici pe ecrane.",
+    "searchWords": "cronometru temporizator serviciu divin"
   },
   "title": "Numărătoare inversă",
   "until": {

@@ -1,3 +1,4 @@
+import { moveOffBox } from './moveOffBox'
 import type { CountdownConfig } from '../types'
 
 export interface Box {
@@ -29,12 +30,14 @@ const READABLE_WORDS = 4.5
 
 /**
  * Where a countdown stands on a screen of this size: its digits as high as
- * chosen (narrower screens lower them to fit), its words above, at its place.
+ * chosen (narrower screens lower them to fit), its words above, at its place,
+ * or right beside the screen's `clock` where it would cover it.
  */
 export function countdownLayout(
   config: CountdownConfig,
   screen: { width: number; height: number },
   hasHours: boolean,
+  clock: Box | undefined,
 ): CountdownLayout {
   const over = config.display === 'over'
   const margin = screen.height * 0.045
@@ -68,17 +71,24 @@ export function countdownLayout(
       : 'center'
   const x = { left: margin, right: screen.width - margin - width }
   const y = { top: margin, bottom: screen.height - margin - height }
+  const box = {
+    x: align === 'center' ? (screen.width - width) / 2 : x[align],
+    y: place.startsWith('top')
+      ? y.top
+      : place.startsWith('bottom')
+        ? y.bottom
+        : (screen.height - height) / 2,
+    width,
+    height,
+  }
+  const inside = {
+    x: margin,
+    y: margin,
+    width: room,
+    height: screen.height - 2 * margin,
+  }
   return {
-    box: {
-      x: align === 'center' ? (screen.width - width) / 2 : x[align],
-      y: place.startsWith('top')
-        ? y.top
-        : place.startsWith('bottom')
-          ? y.bottom
-          : (screen.height - height) / 2,
-      width,
-      height,
-    },
+    box: clock ? moveOffBox(box, clock, margin / 3, inside) : box,
     padding,
     digits,
     words,

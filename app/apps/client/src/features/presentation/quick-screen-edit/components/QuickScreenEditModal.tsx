@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal/ConfirmModal'
@@ -22,8 +22,13 @@ export default function QuickScreenEditModal({
   const { t } = useTranslation('presentation')
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressStartRef = useRef<EventTarget | null>(null)
+  // A ref, not state: a close asked for before the next render, on a busy
+  // page, must already know of the change.
+  const isDirtyRef = useRef(false)
+  const onDirtyChange = useCallback((isDirty: boolean) => {
+    isDirtyRef.current = isDirty
+  }, [])
   const [isShown, setIsShown] = useState(false)
-  const [isDirty, setIsDirty] = useState(false)
   const [isAsking, setIsAsking] = useState(false)
 
   // The editor mounts once the dialog is open: opening it moves the focus.
@@ -33,7 +38,8 @@ export default function QuickScreenEditModal({
     setIsShown(true)
   }, [])
 
-  const requestClose = () => (isDirty ? setIsAsking(true) : onClose())
+  const requestClose = () =>
+    isDirtyRef.current ? setIsAsking(true) : onClose()
 
   return (
     <>
@@ -69,7 +75,7 @@ export default function QuickScreenEditModal({
           {isShown && (
             <QuickScreenEditor
               request={request}
-              onDirtyChange={setIsDirty}
+              onDirtyChange={onDirtyChange}
               onClose={requestClose}
             />
           )}
