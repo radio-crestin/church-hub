@@ -17,7 +17,7 @@ import {
  * real programs never run.
  */
 
-const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
+const DEFAULT_MODES = { claudeCode: 'ask', codex: 'ask' }
 
 async function setModes(
   request: APIRequestContext,
@@ -60,7 +60,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
   test("a terminal runs each agent with its mode's flags first, and a restart takes the mode as it is then", async ({
     request,
   }) => {
-    await setModes(request, { claudeCode: 'plan', codex: 'full-access' })
+    await setModes(request, { claudeCode: 'off', codex: 'free' })
     const start = async (agent: string) => {
       const res = await request.post('/api/mixing/terminals', {
         data: { agent, mode: 'terminal' },
@@ -70,14 +70,14 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     }
     const claude = await start('claude-code')
     expect(await lastCall('claude', 1)).toMatch(
-      /^--permission-mode plan --mcp-config /,
+      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor --mcp-config /,
     )
     const codex = await start('codex')
     expect(await lastCall('codex', 1)).toMatch(
-      /^--ask-for-approval never --sandbox danger-full-access -c /,
+      /^-c approval_policy='never' -c sandbox_mode='danger-full-access' -c /,
     )
 
-    await setModes(request, { claudeCode: 'bypass', codex: 'ask' })
+    await setModes(request, { claudeCode: 'free', codex: 'ask' })
     const restart = async (id: string) => {
       const res = await request.post(`/api/mixing/terminals/${id}/restart`)
       expect(res.status(), await res.text()).toBe(200)
@@ -88,7 +88,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     )
     await restart(codex)
     expect(await lastCall('codex', 2)).toMatch(
-      /^--ask-for-approval on-request --sandbox workspace-write -c /,
+      /^-c approval_policy='on-request' -c sandbox_mode='read-only' -c /,
     )
     // The mode is the administrator's call: a terminal can't choose its own.
     const asked = await request.post('/api/mixing/terminals', {
@@ -104,7 +104,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     request,
   }) => {
     await closeAll(request)
-    await setModes(request, { claudeCode: 'plan', codex: 'full-access' })
+    await setModes(request, { claudeCode: 'off', codex: 'free' })
     const claudeCalls = fakeAgentCalls('claude').length
     const started = await request.post('/api/mixing/terminals', {
       data: { agent: 'claude-code', mode: 'conversation' },
@@ -112,7 +112,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     expect(started.status(), await started.text()).toBe(201)
     expect((await started.json()).data.mode).toBe('conversation')
     expect(await lastCall('claude', claudeCalls + 1)).toMatch(
-      /^--permission-mode plan --mcp-config .* --session-id [0-9a-f-]{36} --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool stdio$/,
+      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor --mcp-config .* --session-id [0-9a-f-]{36} --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool stdio$/,
     )
 
     const codexCalls = fakeAgentCalls('codex').length

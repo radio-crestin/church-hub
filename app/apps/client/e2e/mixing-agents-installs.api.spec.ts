@@ -130,7 +130,7 @@ test('never touched: it is on, starting downloads nothing, and an agent installs
   }
 })
 
-test('a backup from before an administrator turned them off turns neither installs nor other devices on again', async () => {
+test('a backup from before an administrator turned them off turns nothing on again: installs, other devices, hearing, commands', async () => {
   const admin = await server.adminRequest()
   const folder = join(server.dataDir, 'backups')
   mkdirSync(folder)
@@ -146,6 +146,11 @@ test('a backup from before an administrator turned them off turns neither instal
   const [fileName] = readdirSync(folder).filter((name) => name.endsWith('.db'))
 
   await call(admin, 'app_python_settings', { allowed: false })
+  await call(admin, 'app_hearing_settings', { allowed: false })
+  const never = await admin.put('/api/mixing/agents/permissions', {
+    data: { claudeCode: 'off', codex: 'off' },
+  })
+  expect(never.ok()).toBe(true)
   const off = await admin.put('/api/mixing/terminals/settings', {
     data: { otherDevices: false },
   })
@@ -165,4 +170,14 @@ test('a backup from before an administrator turned them off turns neither instal
   expect((await setting()).allowed).toBe(false)
   const terminals = await admin.get('/api/mixing/terminals')
   expect((await terminals.json()).data.otherDevices).toBe(false)
+  const hearing = await call<{ allowed: boolean }>(
+    admin,
+    'app_hearing_settings',
+  )
+  expect(hearing.allowed).toBe(false)
+  const modes = await admin.get('/api/mixing/agents/permissions')
+  expect((await modes.json()).data).toMatchObject({
+    claudeCode: 'off',
+    codex: 'off',
+  })
 })

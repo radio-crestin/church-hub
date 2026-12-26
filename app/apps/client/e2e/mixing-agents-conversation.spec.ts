@@ -136,13 +136,30 @@ test.describe('Mixing › Agents: a conversation', () => {
     await expect(tool.locator('pre')).toHaveText('church-42')
     await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
 
-    // Allow always hands Claude Code its suggested rule; Deny refuses.
+    // Allow always lets that one command go from now on, in this session
+    // only, and never switches the mode; Deny refuses.
     await write(page, 'ask always')
     await page.getByTestId('mixing-conversation-allow-always').click()
-    await expect(page.getByText('Ran it, and I may from now on.')).toBeVisible()
-    await write(page, 'ask again')
+    await expect(
+      page.getByText(
+        `Ran it, and I may from now on: ${JSON.stringify([
+          {
+            type: 'addRules',
+            rules: [{ toolName: 'Bash', ruleContent: 'echo church-42' }],
+            behavior: 'allow',
+            destination: 'session',
+          },
+        ])}`,
+      ),
+    ).toBeVisible()
+    // A long command is shown to its end before it is allowed.
+    await write(page, 'ask long')
+    await expect(ask).toContainText('&& echo the-end')
     await page.getByTestId('mixing-conversation-deny').click()
     await expect(page.getByText("Fine, I won't.")).toBeVisible()
+    await write(page, 'ask again')
+    await page.getByTestId('mixing-conversation-deny').click()
+    await expect(page.getByText("Fine, I won't.")).toHaveCount(2)
     await expect(
       page.getByTestId('mixing-conversation-tool').last(),
     ).toHaveAttribute('data-status', 'failed')

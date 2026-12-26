@@ -70,7 +70,7 @@ function unixScript(
           'esac',
         ]
       : [
-          'case "$*" in *" app-server")',
+          'case "$*" in *"app-server")',
           `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' "$@" ;;`,
           'esac',
         ]),
@@ -164,12 +164,34 @@ function jsonLines<T>(path: string): T[] {
     .map((line) => JSON.parse(line) as T)
 }
 
-/** What Church Hub steered into the stand-in Codex's running turns (turn/steer's params). */
-export function fakeCodexSteers() {
+interface FakeCodexEar {
+  /** Who is signed in; null: nobody. */
+  account?: 'chatgpt' | 'apiKey' | null
+  /** Whether one of its models takes sound in. */
+  audio?: boolean
+  /** What OpenAI answers instead of hearing the clip. */
+  refuses?: string
+  says?: string
+}
+
+/** What the stand-in Codex's ear is (fake-codex-ear.mjs); signed in with ChatGPT and able to hear unless told otherwise. */
+export function setFakeCodexEar(ear: FakeCodexEar) {
+  writeFileSync(join(BIN, 'codex-ear.json'), JSON.stringify(ear))
+}
+
+/** The person finishes "Sign in with ChatGPT" on the page the stand-in Codex opened. */
+export function finishFakeCodexSignIn() {
+  writeFileSync(join(BIN, 'codex-signs-in'), '')
+}
+
+/** Each clip the stand-in Codex was given to hear. */
+export function fakeCodexHeard() {
   return jsonLines<{
-    expectedTurnId: string
-    input: { type: string; text?: string; path?: string }[]
-  }>(join(BIN, 'codex-steers.jsonl'))
+    thread: Record<string, unknown>
+    text: string
+    bytes: number
+    keys: string[]
+  }>(join(BIN, 'codex-heard.jsonl'))
 }
 
 /** The `-c` overrides the stand-in Codex was started with, one list per start. */

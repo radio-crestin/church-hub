@@ -14,7 +14,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The default `page` is the super admin (auth.setup.ts).
  */
 
-const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
+const DEFAULT_MODES = { claudeCode: 'ask', codex: 'ask' }
 
 test.describe('Settings › Mixing', () => {
   test.beforeEach(async ({ page }) => {
@@ -108,13 +108,13 @@ test.describe('Settings › Mixing', () => {
 
     const claude = page.getByTestId('mixing-permission-claudeCode')
     const codex = page.getByTestId('mixing-permission-codex')
-    await expect(claude).toHaveValue('accept-edits')
+    await expect(claude).toHaveValue('ask')
     await expect(codex).toHaveValue('ask')
     await expect(
       page.getByTestId('mixing-permission-codex-description'),
-    ).toContainText('sandbox')
+    ).toContainText('waits for Allow, Allow always or Deny')
 
-    await codex.selectOption('full-access')
+    await codex.selectOption('free')
     await expect(
       page.getByTestId('mixing-permission-codex-description'),
     ).toContainText('without asking')
@@ -124,17 +124,17 @@ test.describe('Settings › Mixing', () => {
           (await (await request.get('/api/mixing/agents/permissions')).json())
             .data.codex,
       )
-      .toBe('full-access')
+      .toBe('free')
     await page.reload()
-    await expect(codex).toHaveValue('full-access')
-    await claude.selectOption('plan')
+    await expect(codex).toHaveValue('free')
+    await claude.selectOption('off')
     await expect
       .poll(
         async () =>
           (await (await request.get('/api/mixing/agents/permissions')).json())
             .data.claudeCode,
       )
-      .toBe('plan')
+      .toBe('off')
   })
   test('who reaches the terminals from other devices is set here, on by default, and no longer in Mixing › Agents', async ({
     page,

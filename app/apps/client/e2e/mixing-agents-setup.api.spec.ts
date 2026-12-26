@@ -33,7 +33,7 @@ interface AgentStatus {
   lastChangeAt: number | null
 }
 
-const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
+const DEFAULT_MODES = { claudeCode: 'ask', codex: 'ask' }
 
 async function statuses(request: APIRequestContext) {
   const res = await request.get('/api/mixing/agents/status')
@@ -99,12 +99,12 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     })
 
     const changed = await request.put('/api/mixing/agents/permissions', {
-      data: { codex: 'full-access' },
+      data: { codex: 'free' },
     })
     expect(changed.status()).toBe(200)
     expect((await changed.json()).data).toMatchObject({
-      claudeCode: 'accept-edits',
-      codex: 'full-access',
+      claudeCode: 'ask',
+      codex: 'free',
     })
     const notAMode = await request.put('/api/mixing/agents/permissions', {
       data: { claudeCode: 'yolo' },
@@ -125,7 +125,7 @@ test.describe('Mixing: AI agents set up from Settings', () => {
         'X-User-Auth': setup.token,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ claudeCode: 'bypass' }),
+      body: JSON.stringify({ claudeCode: 'free' }),
     })
     expect(setupPut.status).toBe(403)
 
@@ -148,14 +148,14 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     const sideways = await request.post('/api/settings/app_settings', {
       data: {
         key: 'mixing_agent_permissions',
-        value: JSON.stringify({ claudeCode: 'bypass', codex: 'full-access' }),
+        value: JSON.stringify({ claudeCode: 'free', codex: 'free' }),
       },
     })
     expect(sideways.status()).toBe(403)
     expect(
       (await (await request.get('/api/mixing/agents/permissions')).json()).data
         .claudeCode,
-    ).toBe('accept-edits')
+    ).toBe('ask')
   })
 
   test("each agent's state: installed, connected, and active after a change", async ({

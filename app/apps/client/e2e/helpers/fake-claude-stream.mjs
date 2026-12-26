@@ -3,7 +3,8 @@
 // the Agent SDK protocol does, from a word in it ("review" first, since a
 // Mix review's prompt names a playbook and asks with ask_user):
 // - "ask": runs Bash after a permission prompt (can_use_tool), then says
-//   whether it was allowed;
+//   whether it was allowed and what "Allow always" gave it ("ask long": a
+//   command too long for one line);
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
@@ -279,25 +280,32 @@ async function answer(text, content) {
     return
   }
   if (/\bask\b/.test(text)) {
-    toolUse('tool-1', 'Bash', { command: 'echo church-42' })
+    const command = /\blong\b/.test(text)
+      ? `echo ${'church '.repeat(80)}&& echo the-end`
+      : 'echo church-42'
+    toolUse('tool-1', 'Bash', { command })
     const reply = await ask({
       subtype: 'can_use_tool',
       tool_name: 'Bash',
-      input: { command: 'echo church-42' },
+      input: { command },
       tool_use_id: 'tool-1',
+      // As Claude Code 2.1.358 suggests them.
       permission_suggestions: [
         {
           type: 'addRules',
-          rules: [{ toolName: 'Bash' }],
+          rules: [{ toolName: 'Bash', ruleContent: command }],
           behavior: 'allow',
-          destination: 'session',
+          destination: 'localSettings',
         },
+        { type: 'setMode', mode: 'acceptEdits', destination: 'session' },
       ],
     })
     if (reply.behavior === 'allow') {
       toolResult('tool-1', 'church-42', false)
       say(
-        reply.updatedPermissions ? 'Ran it, and I may from now on.' : 'Ran it.',
+        reply.updatedPermissions
+          ? `Ran it, and I may from now on: ${JSON.stringify(reply.updatedPermissions)}`
+          : 'Ran it.',
       )
     } else {
       toolResult('tool-1', reply.message, true)
