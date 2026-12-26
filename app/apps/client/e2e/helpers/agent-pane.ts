@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import { setMixingPane } from './mixing-panes'
+
 /**
  * Opens the Mixing page's agent pane, then one of its sections (playbooks,
  * proposals, changes, pages): shown again if hidden, unfolded if collapsed, whatever
@@ -9,8 +11,7 @@ export async function openAgentSection(
   page: Page,
   id: 'playbooks' | 'proposals' | 'changes' | 'pages',
 ) {
-  const pane = page.getByTestId('mixing-pane-toggle-agent')
-  if ((await pane.getAttribute('aria-pressed')) !== 'true') await pane.click()
+  await setMixingPane(page, 'agent', true)
   const toggle = page.getByTestId(`mixing-agent-section-${id}-toggle`)
   const show = page.getByTestId(`mixing-agent-show-${id}`)
   await expect(toggle.or(show)).toBeVisible()

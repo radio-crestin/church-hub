@@ -26,10 +26,13 @@ export function ConfigurationPicker() {
       listTestId="mixer-configurations"
       list={(close) => <ConfigurationList mixer={mixer} onSwitched={close} />}
     >
-      <span className="shrink-0 text-fg-hint">{t('mixers.configuration')}</span>
+      {/* On a small laptop the bar has no room for the word; the name alone says it. */}
+      <span className="shrink-0 text-fg-hint md:max-[90rem]:hidden">
+        {t('mixers.configuration')}
+      </span>
       <span
         data-testid="mixer-configuration-name"
-        className="max-w-48 min-w-0 truncate"
+        className="max-w-48 min-w-0 truncate md:max-[90rem]:max-w-32"
       >
         {name}
         {isEdited && (

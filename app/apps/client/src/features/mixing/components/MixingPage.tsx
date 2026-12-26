@@ -352,9 +352,9 @@ function MixingWorkspace({
           toolsRef={setBarTools}
         />
         <MapBar isConnected={isConnected} canControl={canControl} />
-        {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+        {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
         <div
-          className={`flex min-h-0 flex-1 flex-col ${
+          className={`flex min-h-0 flex-1 flex-col lg:-mt-1 lg:-mb-3 ${
             layout.detail && !showsVirtual
               ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
               : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { clearStage } from './helpers/clear-stage'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * A section uses the room it is given (CH-357): an empty state alone in its
@@ -317,7 +318,7 @@ test('the stream mix with no channels shows every fader, Master too, beside its 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/mixing?view=stream&place=broadcast')
+  await page.goto('/mixing?mixer=virtual')
   const desk = page.getByRole('region', { name: 'Pupitrul transmisiunii' })
   await expect(desk).toBeVisible()
   expect(
@@ -336,13 +337,13 @@ test('the no-mixer message takes the room of a pane that is closed, and gives it
   const [before, below] = [await boxOf(empty), await boxOf(detail)]
   expect(below.y - bottom(before)).toBeLessThanOrEqual(24)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', false)
   await expect(detail).toBeHidden()
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(below)))
     .toBeLessThanOrEqual(2)
 
-  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await setMixingPane(page, 'detail', true)
   await expect
     .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(before)))
     .toBeLessThanOrEqual(2)

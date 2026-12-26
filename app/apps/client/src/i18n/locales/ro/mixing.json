@@ -85,7 +85,8 @@
       "label": "Grupuri de mute",
       "button": "Grupul de mute {{number}}",
       "members": "{{number}}: {{names}}",
-      "none": "Grupul de mute {{number}} nu are canale"
+      "none": "Grupul de mute {{number}} nu are canale",
+      "short": "Mut"
     },
     "clearSolo": "Oprește solo",
     "clearSoloInfo": "Oprește toate solo-urile de pe consolă",

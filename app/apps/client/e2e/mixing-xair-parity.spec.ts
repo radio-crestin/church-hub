@@ -346,11 +346,11 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     const eqBefore = await onConsole('/ch/06/eq/1/g')
 
     const detail = await openStrip(page, 'ch/05', 'channel:5')
-    await detail.getByTestId('mixing-detail-copy').click()
+    await page.getByTestId('mixing-copy').click()
     // The copy lives in the page, as in X AIR Edit: the next strip is chosen without a reload.
     await page.getByTestId('mixing-strip-ch/06-select').click()
     await expect(detail).toHaveAttribute('data-target', 'channel:6')
-    await detail.getByTestId('mixing-detail-paste').click()
+    await page.getByTestId('mixing-paste').click()
     const dialog = page.getByTestId('mixing-paste-strip-dialog')
     for (const section of ['config', 'input', 'eq', 'comp', 'sends']) {
       await dialog.getByTestId(`mixing-paste-section-${section}`).uncheck()

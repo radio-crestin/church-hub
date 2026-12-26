@@ -28,9 +28,9 @@ interface ControlBarProps {
 /**
  * Over the panes, always in view: the mixer shown, Add mixer and its
  * configuration, the views (where the sidebar doesn't list them), the view's
- * own tabs and tools, Copy and Paste, the agent at work and one menu with the rest. Every
- * one says its name. On a phone the mixer and the menu are in the page's top
- * bar (MixingPhoneHeader).
+ * own tabs and tools, Copy and Paste, the agent at work and one menu with the
+ * rest. Every one says its name. On a phone the mixer and the menu are in the
+ * page's top bar (MixingPhoneHeader).
  */
 export function ControlBar({
   view,

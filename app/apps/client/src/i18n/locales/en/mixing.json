@@ -85,7 +85,8 @@
       "label": "Mute groups",
       "button": "Mute group {{number}}",
       "members": "{{number}}: {{names}}",
-      "none": "Mute group {{number}} has no strips"
+      "none": "Mute group {{number}} has no strips",
+      "short": "Mute"
     },
     "clearSolo": "Clear solo",
     "clearSoloInfo": "Turns off every solo on the console",

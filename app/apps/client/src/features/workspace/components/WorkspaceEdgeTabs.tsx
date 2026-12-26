@@ -29,7 +29,7 @@ export function WorkspaceEdgeTabs({
           onClick={panel.edgeTab?.onOpen}
           data-tooltip={panel.edgeTab?.tooltip}
           data-testid={`workspace-edge-tab-${panel.id}`}
-          className={`flex w-8 items-center justify-center rounded-lg border border-line bg-panel py-3 text-[13px] font-medium text-fg-label transition-colors [writing-mode:vertical-rl] hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
+          className={`flex w-8 items-center justify-center rounded-lg border border-line bg-panel pt-3 pb-3 text-[13px] font-medium text-fg-label transition-colors [writing-mode:vertical-rl] hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
             side === 'left' ? 'rotate-180' : ''
           } ${panel === footPanels[0] ? 'mt-auto' : ''}`}
         >

@@ -19,7 +19,11 @@ export function StripClipboardButtons() {
         data-testid="mixing-copy"
         className="gap-1.5! px-2!"
       >
-        <Copy aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+        <Copy
+          aria-hidden="true"
+          strokeWidth={1.5}
+          className="h-4 w-4 max-[90rem]:hidden"
+        />
         {t('detail.copy.copy')}
       </Button>
       <Button
@@ -34,7 +38,7 @@ export function StripClipboardButtons() {
         <ClipboardPaste
           aria-hidden="true"
           strokeWidth={1.5}
-          className="h-4 w-4"
+          className="h-4 w-4 max-[90rem]:hidden"
         />
         {t('detail.copy.paste')}
       </Button>
