@@ -47,13 +47,15 @@ impl Default for TestCard {
     }
 }
 
-/// The file's cards, unplugged ones too; none without the variable.
+/// The file's cards, unplugged ones too; none without the variable, or before a test has written the file.
 fn read() -> Result<Vec<TestCard>, String> {
     let Some(path) = std::env::var_os(ENV) else {
         return Ok(Vec::new());
     };
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| format!("{ENV}: {}: {e}", path.to_string_lossy()))?;
+    let text = match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        read => read.map_err(|e| format!("{ENV}: {}: {e}", path.to_string_lossy()))?,
+    };
     serde_json::from_str(&text).map_err(|e| format!("{ENV}: {e}"))
 }
 
