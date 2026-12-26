@@ -91,6 +91,10 @@ test.describe('Mixing: AI agents over MCP', () => {
     )
     try {
       expect(client.getInstructions()).toContain('Church Hub')
+      // The app's pages at the address a browser opens: this server's.
+      expect(client.getInstructions()).toContain(
+        `http://localhost:${new URL(url).port}/mixing?view=agents`,
+      )
       const names = (await client.listTools()).tools.map((tool) => tool.name)
       for (const name of [
         'osc_set_parameter',

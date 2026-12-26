@@ -1,19 +1,17 @@
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, {
+  type Components,
+  defaultUrlTransform,
+  type UrlTransform,
+} from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+
+import { AgentLink } from './AgentLink'
+import { withBrowserAddresses } from '../../utils/agentAddress'
 
 /** Each Markdown element in the app's type and tokens; links open outside, code in the terminal's font. */
 const COMPONENTS: Components = {
   p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
-  a: ({ children, href }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="text-primary underline underline-offset-2"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ children, href }) => <AgentLink href={href}>{children}</AgentLink>,
   ul: ({ children }) => <ul className="my-2 list-disc pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="my-2 list-decimal pl-5">{children}</ol>,
   li: ({ children }) => <li className="my-0.5">{children}</li>,
@@ -59,14 +57,22 @@ const COMPONENTS: Components = {
   ),
 }
 
+/** A link's target reaches AgentLink as written, which says what may open; the rest as react-markdown cleans it. */
+const targets: UrlTransform = (url, key) =>
+  key === 'href' ? url : defaultUrlTransform(url)
+
 /**
  * An agent's words as Markdown (GitHub's flavour: lists, tables, code).
  * React elements only: any HTML it writes shows as text, never runs.
  */
 export function Markdown({ text }: { text: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
-      {text}
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={COMPONENTS}
+      urlTransform={targets}
+    >
+      {withBrowserAddresses(text)}
     </ReactMarkdown>
   )
 }

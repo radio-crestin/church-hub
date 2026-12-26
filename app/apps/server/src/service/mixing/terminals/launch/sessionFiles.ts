@@ -1,4 +1,4 @@
-import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from '../../mcp/knowHow'
+import { KNOW_HOW_PROMPTS, knowHowInstructions } from '../../mcp/knowHow'
 import { playbookSkills } from '../../playbooks/skills/playbookSkills'
 import type { PlaybookSkill } from '../../playbooks/skills/types'
 import { CLAUDE_MCP_FILE, MCP_SERVER_NAME, TOKEN_ENV } from '../constants'
@@ -60,7 +60,7 @@ export function sessionFiles(mcpUrl: string): SessionFile[] {
       path: `skills/${skill.name}/SKILL.md`,
       content: skillFile(skill),
     })),
-    { path: 'AGENTS.md', content: `${KNOW_HOW_INSTRUCTIONS.trim()}\n` },
+    { path: 'AGENTS.md', content: `${knowHowInstructions().trim()}\n` },
     ...KNOW_HOW_PROMPTS.map((command) => ({
       path: `.codex/skills/${command.name}/SKILL.md`,
       content: `${frontmatter({
