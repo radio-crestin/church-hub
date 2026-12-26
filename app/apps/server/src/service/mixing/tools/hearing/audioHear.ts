@@ -9,8 +9,8 @@ export const audioHearTool = defineTool({
   description:
     'Hear one capture track (audio_capture, or a simulated after from audio_simulate): a clip of at most ' +
     `${MAX_HEAR_SECONDS} s goes to an audio model with your question, and you get what it hears (tone, mud, harshness, ` +
-    "hum, ringing, distortion, how it sits). Only while an administrator allows it (Settings › Mixing › Hearing), because the audio leaves this computer; it's refused otherwise and nothing is sent. " +
-    'Codex in a Church Hub chat on GPT-6.3 Astra hears the clip itself, in this turn; anyone else gets the answer of the model the setting chooses (Gemini, OpenRouter or OpenAI). ' +
+    'hum, ringing, distortion, how it sits; also what is said or played). The clip leaves this computer: Codex hears it with the ChatGPT account signed in to it here (no key needed), or the service an administrator chose (Settings › Mixing › Hearing). ' +
+    "Refused, with nothing sent, when hearing was turned off or Codex isn't set up here: tell the person, and measure instead. " +
     "The person's chat says what was sent and where. An ear, not a meter: check it against audio_analyze.",
   input: z.object({
     captureId: z.string(),

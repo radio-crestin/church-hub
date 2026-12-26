@@ -76,7 +76,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     settings: [
       'mixing:agents.hearing.allow',
       'mixing:agents.hearing.provider',
-      'mixing:agents.hearing.codex',
+      'mixing:agents.hearing.codex.signIn',
     ],
   },
 ]

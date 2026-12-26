@@ -1073,38 +1073,22 @@
       "empty": "No notes yet. Write how it sounds, for you and for agents."
     },
     "permissions": {
-      "title": "Permissions",
-      "description": "How much each agent may do without asking you, when Church Hub starts it in Terminals.",
-      "adminOnly": "Only an administrator can change these.",
+      "title": "Commands on this computer",
+      "description": "Claude Code and Codex can run any command on the computer that runs Church Hub, not only Church Hub’s own tools. Those never ask. A change counts from an agent’s next start.",
+      "adminOnly": "Only an administrator who may use the terminals on this computer can change this.",
       "failed": "Couldn’t save. Try again.",
       "modes": {
-        "claudeCode": {
-          "bypass": {
-            "label": "Bypass",
-            "description": "Runs every tool and command without asking you."
-          },
-          "accept-edits": {
-            "label": "Accept edits",
-            "description": "Edits files in its folder without asking, and asks before commands and other tools. The default."
-          },
-          "ask": {
-            "label": "Ask every time",
-            "description": "Asks before every edit, command or tool that needs permission."
-          },
-          "plan": {
-            "label": "Plan",
-            "description": "Only reads and plans, and changes nothing until you approve the plan."
-          }
+        "ask": {
+          "label": "Asks first",
+          "description": "Shows you each command and waits for Allow, Allow always or Deny. Only looking at files can go without asking."
         },
-        "codex": {
-          "full-access": {
-            "label": "Full access",
-            "description": "Runs every command without asking, outside its sandbox."
-          },
-          "ask": {
-            "label": "Ask for approval",
-            "description": "Works in a sandbox limited to its folder, and asks before anything more. The default."
-          }
+        "free": {
+          "label": "Runs without asking",
+          "description": "Runs every command at once. Something it reads, such as a web page or a message, could make it run one you don’t want."
+        },
+        "off": {
+          "label": "Never",
+          "description": "Runs no commands: it uses only Church Hub’s own tools."
         }
       }
     },
@@ -1150,13 +1134,14 @@
     },
     "hearing": {
       "title": "Hearing",
-      "description": "Agents measure sound on this computer. To hear a clip the way a person would, they can send it to an audio model, and then the audio leaves this computer.",
-      "allow": "Let agents send clips to be heard",
-      "allowHint": "Up to 30 seconds at a time, of the channel they ask about. Agents can’t turn this on themselves.",
+      "description": "Agents measure sound on this computer. To hear a clip the way a person would, they ask Codex, and no API key is needed.",
+      "allow": "Let agents hear short clips",
+      "allowHint": "On unless you turn it off. An agent sends at most 30 seconds at a time, of the channel it asks about, and only when it needs to hear it.",
       "adminOnly": "Only an administrator can turn this on. Agents can’t turn it on themselves.",
       "sendsTo": "On: clips leave this computer for {{provider}} ({{model}}).",
       "provider": "Who hears the clips",
       "providers": {
+        "codex": "Codex (ChatGPT)",
         "gemini": "Gemini",
         "openrouter": "Gemini through OpenRouter",
         "openai": "OpenAI"
@@ -1175,9 +1160,42 @@
       "removeKey": "Remove",
       "address": "Address",
       "addressHint": "OpenRouter’s, or another OpenAI-compatible one. Changing it removes the saved key.",
-      "codex": "Codex hears clips itself",
-      "codexHint": "Codex chats run on GPT-6.3 Astra, which takes audio in, and hear each clip directly. New chats only.",
-      "off": "Off"
+      "off": "Off",
+      "sendsToCodex": "Short clips go to OpenAI, through the ChatGPT account signed in to Codex on this computer, and count towards its usage. Nothing is sent while no agent asks.",
+      "codex": {
+        "checking": {
+          "title": "Checking Codex…",
+          "hint": "Asking it whether it can listen."
+        },
+        "ready": {
+          "title": "Codex can listen",
+          "hint": "It is signed in with ChatGPT on this computer."
+        },
+        "notInstalled": {
+          "title": "Codex isn’t installed on this computer",
+          "hint": "Until it is, agents only measure the sound: levels, loudness and spectrum.",
+          "button": "Get Codex"
+        },
+        "signedOut": {
+          "title": "Codex isn’t signed in",
+          "hint": "Until it is, agents only measure the sound: levels, loudness and spectrum."
+        },
+        "apiKey": {
+          "title": "Codex is signed in with an API key",
+          "hint": "Listening never uses a key. Sign in with ChatGPT instead; until then agents only measure the sound."
+        },
+        "tooOld": {
+          "title": "This version of Codex can’t listen",
+          "hint": "Until you update it, agents only measure the sound: levels, loudness and spectrum.",
+          "button": "Update Codex"
+        },
+        "failed": {
+          "title": "Codex didn’t answer",
+          "hint": "Agents still measure the sound: levels, loudness and spectrum."
+        },
+        "signIn": "Sign in with ChatGPT",
+        "signInThere": "Open this page on the computer that runs Church Hub to sign in."
+      }
     }
   },
   "settings": {
@@ -1426,7 +1444,7 @@
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
       "memory": "What agents remember about the console, the room and how you mix",
       "python": "The Python and Rust agents analyse the sound with",
-      "hearing": "An audio model hears clips for the agents"
+      "hearing": "Codex hears short clips for the agents"
     },
     "status": {
       "active_one": "{{count}} working now",

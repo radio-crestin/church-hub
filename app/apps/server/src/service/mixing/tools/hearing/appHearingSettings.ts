@@ -9,19 +9,18 @@ import { defineTool } from '../../mcp/defineTool'
 export const appHearingSettingsTool = defineTool({
   name: 'app_hearing_settings',
   description:
-    'The hearing setting (Mixing › Settings › Hearing): whether audio_hear may send clips off this computer to be heard (allowed; off until a person turns it on), ' +
-    "to which provider and model (gemini and openai use Settings › Live translation's keys; openrouter its own key and address), and whether Codex chats run on GPT-6.3 Astra and hear clips themselves (codex). " +
+    'The hearing setting (Settings › Mixing › Hearing): whether audio_hear may send clips off this computer to be heard (allowed; on unless a person turned it off), ' +
+    "and who hears them: codex, with the ChatGPT account signed in to this computer's Codex and no key (the default; app_hearing_codex says whether it can), or a service with a key: gemini and openai use Settings › Live translation's, openrouter its own key and address. " +
     'Omit everything to read it (canAllow: whether this caller may turn it on; keys: which keys are set, never a key). ' +
     'Only an administrator can turn it on or change where audio goes; an agent may turn it off.',
   input: z.object({
     allowed: z.boolean().optional(),
-    provider: z.enum(['gemini', 'openrouter', 'openai']).optional(),
+    provider: z.enum(['codex', 'gemini', 'openrouter', 'openai']).optional(),
     model: z
       .string()
       .max(200)
       .optional()
       .describe("The provider's model; '' for its default"),
-    codex: z.boolean().optional(),
     openrouterApiKey: z
       .string()
       .max(500)
@@ -47,7 +46,7 @@ export const appHearingSettingsTool = defineTool({
       return { ...publicHearingSettings(readHearingSettings()), canAllow }
     }
     const onlyTurnsOff = changes.every(
-      (key) => (key === 'allowed' || key === 'codex') && change[key] === false,
+      (key) => key === 'allowed' && change[key] === false,
     )
     if (!onlyTurnsOff && !canAllow) {
       throw new MixingPermissionError(
