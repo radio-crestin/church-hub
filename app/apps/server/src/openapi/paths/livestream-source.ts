@@ -154,6 +154,26 @@ const status = {
     fps: { type: 'number', nullable: true },
     restarts: { type: 'integer' },
     error: { type: 'string', nullable: true },
+    problem: {
+      type: 'object',
+      nullable: true,
+      description:
+        'What keeps OBS’s stream from coming in (`obs-relay`), as the Live Stream page says it; null: nothing known',
+      properties: {
+        kind: { type: 'string', enum: ['obs'] },
+        reason: {
+          type: 'string',
+          enum: [
+            'not-started',
+            'still-on-church-hub',
+            'wrong-key',
+            'keeps-dropping',
+          ],
+          description:
+            '`not-started`: OBS streamed to Church Hub before the livestream was started; `still-on-church-hub`: the same, but the source is another one; `wrong-key`: OBS was turned away, its address holds no key or an old one; `keeps-dropping`: OBS connects, but the connection keeps breaking',
+        },
+      },
+    },
     configuredSource: source,
   },
 }

@@ -1,8 +1,8 @@
-import { useNavigate } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { OpenStreamSourceButton } from './OpenStreamSourceButton'
 import { Button } from '../../../ui/button/Button'
 import { useBroadcastMessage, useStreaming } from '../hooks'
 import type { StreamStartProgress } from '../types'
@@ -152,20 +152,6 @@ function StreamStartProgressUI({
         )}
       </div>
     </div>
-  )
-}
-
-/** To the Stream source page, where OBS is set up or given back its own. */
-function OpenStreamSourceButton({ label }: { label: string }) {
-  const navigate = useNavigate()
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => navigate({ to: '/settings/livestream/source' })}
-    >
-      {label}
-    </Button>
   )
 }
 

@@ -5,6 +5,7 @@ import {
 } from './obsPreviousService'
 import { requireSupportedObs } from './obsVersion'
 import { createLogger } from '../../../../utils/logger'
+import { stopObsStream } from '../../obs/stopObsStream'
 import { obsConnection } from '../../obs/websocket-client'
 import { getIngestKey } from '../config/ingestKey'
 import { ingestAddressFor, srtCallerUrl } from '../config/ingestUrls'
@@ -18,7 +19,9 @@ const logger = createLogger('stream-engine')
  * ingest with the key as its passphrase, and no stream key (SRT uses
  * none). OBS's own destination is kept to give back
  * (restoreObsStreamService): the first one only, until it is given back,
- * and never a Church Hub one. OBS older than 28 is refused.
+ * and never a Church Hub one. An OBS still trying an earlier address of
+ * Church Hub's is stopped first: it takes no settings while it streams.
+ * OBS older than 28 is refused.
  */
 export async function pointObsToChurchHub(): Promise<void> {
   await requireSupportedObs()
@@ -26,6 +29,8 @@ export async function pointObsToChurchHub(): Promise<void> {
   if (churchHubIngestOf(current) === null) {
     if (readObsPreviousService() === null) saveObsPreviousService(current)
     else logger.warning('OBS’s earlier destination is still kept: not this one')
+  } else {
+    await stopObsStream()
   }
   const address = ingestAddressFor(obsConnection.getConnectionStatus().host)
   const { ingestPort } = getStreamSourceConfig()

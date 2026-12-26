@@ -16,6 +16,7 @@ export {
   stopStreamEngine,
 } from './engine/streamEngine'
 export { keepObsOnChurchHub } from './obs-relay/keepObsOnChurchHub'
+export { watchObsAttempts } from './obs-relay/obsAttempts'
 export {
   obsDestinationRefusal,
   type StartRefusal,

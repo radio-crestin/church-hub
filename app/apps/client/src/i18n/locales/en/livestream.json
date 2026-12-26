@@ -437,7 +437,7 @@
       "newKey": "Create key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
-        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
+        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first. When you go live, start the livestream here first, then start streaming in OBS.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS is set to stream to another destination.",
         "outdated": "OBS is using an outdated Church Hub address or key. Set up OBS again.",
@@ -505,6 +505,14 @@
     "restarts_one": "Restarted once",
     "restarts_other": "Restarted {{count}} times",
     "stopped": "Stopped: {{error}}"
+  },
+  "problem": {
+    "obs": {
+      "not-started": "OBS tried to stream before the livestream was started. Press “Start livestream” here: Church Hub starts OBS too.",
+      "still-on-church-hub": "OBS tried to stream to Church Hub, but the chosen source is “{{source}}”. Restore the OBS settings, or choose “OBS → Church Hub”.",
+      "wrong-key": "Church Hub turned OBS away: the server address in OBS has an old key or no key. Copy the address into OBS again.",
+      "keeps-dropping": "OBS connects, but the connection keeps breaking. If OBS is on another computer, check the network cable or Wi-Fi. If not, restart OBS."
+    }
   },
   "sceneSettingsPage": {
     "notFound": "This scene no longer exists."

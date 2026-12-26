@@ -231,6 +231,13 @@ export interface ObsRelaySetup {
   canRestore: boolean
 }
 
+/** Why OBS's stream does not come in with OBS → Church Hub. */
+export interface StreamProblem {
+  kind: 'obs'
+  /** `wrong-key`: OBS was turned away; `keeps-dropping`: it connects, but the connection breaks. */
+  reason: 'not-started' | 'still-on-church-hub' | 'wrong-key' | 'keeps-dropping'
+}
+
 export interface StreamEngineStatus {
   running: boolean
   source: StreamSource | null
@@ -240,5 +247,7 @@ export interface StreamEngineStatus {
   fps: number | null
   restarts: number
   error: string | null
+  /** What is wrong now and can be put right. */
+  problem: StreamProblem | null
   configuredSource: StreamSource
 }
