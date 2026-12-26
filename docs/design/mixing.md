@@ -163,7 +163,7 @@ The Mixing views are a row of tabs under the control bar (and a submenu in the m
 - Changes
 - the agent pane
 
-On the phone too, Mixing opens on the Mixer view, with the compact strips and the pinned macros. What the mixer does by itself, for a scene, a song or always, is on the Automations page ([automations.md](../automations.md)). Touch targets are 44px.
+On the phone too, Mixing opens on the Mixer view, with the compact strips and the pinned macros. What the mixer does by itself, for a scene, a song or always, is on the Automations page ([how it works](../../app/apps/server/src/service/automations/README.md)). Touch targets are 44px.
 
 A phone mixes through Church Hub's own pairing and remote access, and plays the test signal of the phone line check from a link with no sign-in: [mixing-phones.md](../mixing-phones.md).
 

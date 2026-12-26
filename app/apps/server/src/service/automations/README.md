@@ -11,7 +11,7 @@ Everything here is this computer's: never synced.
 
 ## The gate (`gate/`)
 
-`mayRun(type, key)` is asked at the moment an automation would act: its group isn't paused (`automations_paused`), nor is it switched off (`automations_off`, for those without a switch of their own). Both settings change only through `/api/automations`. A provider marked `keepsRunning` isn't stopped by a pause: something else does it (YouTube), a service depends on it (the stream's upload, the sync), or it answers what a person just pressed.
+`mayRun(type, key)` is asked at the moment an automation would act: its group isn't paused (`automations_paused`), nor is it switched off (`automations_off`, for those without a switch of their own). Both settings change only through `/api/automations`. A key may go off before it is set up (`mayComeLater`): what the page saves as off never runs in between. A provider marked `keepsRunning` isn't stopped by a pause: something else does it (YouTube), a service depends on it (the stream's upload, the sync), or it answers what a person just pressed.
 
 ## A mixer's automations (`mixer/`)
 

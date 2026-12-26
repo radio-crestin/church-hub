@@ -212,7 +212,7 @@ export const automationsPaths = {
       tags: ['Automations'],
       summary: 'Turn an automation on or off',
       description:
-        'Any kind, by its key (URL-encoded). Needs what changing it in its own settings needs; backups and the library sync only from the computer Church Hub runs on.',
+        'Any kind, by its key (URL-encoded). A presentation or a scene not set up yet can be switched off already, so what is then saved never runs. Needs what changing it in its own settings needs; backups and the library sync only from the computer Church Hub runs on.',
       security,
       parameters: [
         { name: 'key', in: 'path', required: true, schema: { type: 'string' } },

@@ -2,7 +2,7 @@ import { keyId } from './keyId'
 import { type PresentationAutomation, presentationKey } from './presentationKey'
 import { switchHere } from './switchHere'
 import { haltAutoplay } from '../../schedule-automation'
-import { getSchedules } from '../../schedules/getSchedules'
+import { getScheduleById, getSchedules } from '../../schedules/getSchedules'
 import type { AutomationTrigger, Schedule } from '../../schedules/types'
 import { readSwitchedOff } from '../gate/switchedOff'
 import type {
@@ -89,6 +89,9 @@ function draftsOf(schedule: Schedule, context: Context): AutomationDraft[] {
   ]
 }
 
+/** What the Automations page's editor sets on a presentation. */
+const LATER: PresentationAutomation[] = ['start', 'stop', 'appStart', 'days']
+
 /** What the presentations do by themselves: kept with each one, church-wide; switched on or off on this computer. */
 export const presentationProvider: AutomationProvider = {
   kind: 'presentation',
@@ -99,6 +102,12 @@ export const presentationProvider: AutomationProvider = {
     const all = getSchedules()
     const context = { all, off: readSwitchedOff(), scenes: knownScenes() }
     return all.flatMap((schedule) => draftsOf(schedule, context))
+  },
+  mayComeLater: (key) => {
+    const [part, id] = keyId(key).split(':')
+    return (
+      LATER.some((one) => one === part) && getScheduleById(Number(id)) !== null
+    )
   },
   setEnabled: (key, enabled) => {
     switchHere(key, enabled)

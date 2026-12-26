@@ -13,7 +13,8 @@ export async function switchAutomation(
   if (!provider) return 'missing'
   if (!mayChange(provider, access)) return 'forbidden'
   const drafts = await provider.list()
-  if (!drafts.some((draft) => draft.key === key)) return 'missing'
+  const listed = drafts.some((draft) => draft.key === key)
+  if (!listed && (enabled || !provider.mayComeLater?.(key))) return 'missing'
   await provider.setEnabled(key, enabled)
   automationsChanged()
   return 'switched'

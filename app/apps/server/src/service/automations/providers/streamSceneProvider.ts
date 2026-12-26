@@ -36,5 +36,6 @@ export const streamSceneProvider: AutomationProvider = {
       ...draft(STREAM_STOP_SCENE, 'streamStopScene', stopSceneName),
     ]
   },
+  mayComeLater: (key) => [STREAM_START_SCENE, STREAM_STOP_SCENE].includes(key),
   setEnabled: switchHere,
 }

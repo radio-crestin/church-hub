@@ -75,6 +75,11 @@ export interface AutomationProvider {
    */
   keepsRunning?: true
   list(): AutomationDraft[] | Promise<AutomationDraft[]>
+  /**
+   * Whether a key not listed yet is one it could have: switched off before it
+   * is set up, an automation saved as off never runs in between.
+   */
+  mayComeLater?(key: string): boolean
   setEnabled(key: string, enabled: boolean): void | Promise<void>
 }
 

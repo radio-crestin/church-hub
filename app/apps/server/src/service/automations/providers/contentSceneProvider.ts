@@ -1,5 +1,6 @@
 import { contentSceneKey } from './contentSceneKey'
 import { switchHere } from './switchHere'
+import { CONTENT_TYPES } from '../../livestream/obs/content-types'
 import {
   getSceneAutomationState,
   setSceneAutomationEnabled,
@@ -48,6 +49,8 @@ export const contentSceneProvider: AutomationProvider = {
       }
     })
   },
+  mayComeLater: (key) =>
+    CONTENT_TYPES.some((content) => contentSceneKey(content) === key),
   setEnabled: (key, enabled) => {
     if (enabled && !getSceneAutomationState().isEnabled) {
       for (const content of contentsWithScene()) {
