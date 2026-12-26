@@ -30,7 +30,11 @@ const WAYS = {
         new MouseEvent('mouseup', { button: 3, cancelable: true }),
       )
     }),
-  'Alt+←': (page: Page) => page.keyboard.press('Alt+ArrowLeft'),
+  // On a Mac, ⌘[: there Option+← stays with a search field that has the focus.
+  'the keyboard’s back': (page: Page) =>
+    page.keyboard.press(
+      process.platform === 'darwin' ? 'Meta+BracketLeft' : 'Alt+ArrowLeft',
+    ),
 }
 
 const JOHN_3_16 = {
