@@ -9,6 +9,11 @@ const familyName = (family: string) =>
     .replace(/^(['"])(.*)\1$/, '$2')
     .toLowerCase()
 
+const loadedFonts = () =>
+  typeof document === 'undefined' || !document.fonts
+    ? 0
+    : [...document.fonts].filter(({ status }) => status === 'loaded').length
+
 /**
  * A number that grows each time the page finishes loading a web font the text
  * draws with. Bundled fonts load lazily, the first time text uses them, so text
@@ -22,6 +27,7 @@ const familyName = (family: string) =>
  */
 export function useFontsLoadedVersion(fontFamily?: string | null): number {
   const [version, setVersion] = useState(0)
+  const [loadedAtFirst] = useState(loadedFonts)
   const stack = getFontFamilyStack(fontFamily)
 
   useEffect(() => {
@@ -36,10 +42,13 @@ export function useFontsLoadedVersion(fontFamily?: string | null): number {
       if (drawn) bump()
     }
     fonts.addEventListener('loadingdone', onLoaded)
-    // Fonts that finished between the first render and this effect.
-    fonts.ready.then(bump)
+    // Fonts that finished between the first render and this effect. On most
+    // slides every font is long there, and fitting the text again is a waste.
+    if (loadedFonts() !== loadedAtFirst || fonts.status === 'loading') {
+      fonts.ready.then(bump)
+    }
     return () => fonts.removeEventListener('loadingdone', onLoaded)
-  }, [stack])
+  }, [stack, loadedAtFirst])
 
   return version
 }

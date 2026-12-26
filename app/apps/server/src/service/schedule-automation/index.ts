@@ -7,7 +7,6 @@ export {
   startScheduleAutomation,
   stopScheduleAutomation,
 } from './scheduleAutomation'
-export { noteScreensBeforeStart } from './screensBeforeStart'
 export { startAppStartSchedule } from './startAppStartSchedule'
 export { stepBackground } from './stepBackground'
 export { stepCountdown } from './stepCountdown'

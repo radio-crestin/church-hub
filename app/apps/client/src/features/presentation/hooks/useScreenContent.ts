@@ -1,12 +1,18 @@
 import { usePresentationContent } from './usePresentationContent'
 import { getNextVerse } from '../../bible/service/bible'
 import { useOBSScenes } from '../../livestream/hooks'
-import type { ScreenWithConfigs, TemporaryContent } from '../types'
+import type {
+  PresentationState,
+  ScreenWithConfigs,
+  TemporaryContent,
+} from '../types'
 
 interface UseScreenContentOptions {
   screen: ScreenWithConfigs | null | undefined
   /** See usePresentationContent */
   previewContent?: TemporaryContent | null
+  /** See usePresentationContent */
+  state?: PresentationState
   /** See usePresentationContent */
   ownChords?: boolean
 }

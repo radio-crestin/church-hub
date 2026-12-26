@@ -41,6 +41,28 @@ export const presentationSchemas = {
     },
     required: ['slideshow', 'entryIndex', 'durationMs', 'remainingMs'],
   },
+  InterruptedSlide: {
+    type: 'object',
+    description:
+      'The slide on the screens when Church Hub stopped without being closed. Also sent over the WebSocket as `interrupted_slide` (null once it is put back, dismissed or something else is shown).',
+    properties: {
+      shownAt: {
+        type: 'integer',
+        description: 'When it was put up (epoch ms)',
+      },
+      content: { $ref: '#/components/schemas/TemporaryContent' },
+      schedule: {
+        type: 'object',
+        nullable: true,
+        description: 'The program it is a step of',
+        properties: {
+          id: { type: 'integer' },
+          title: { type: 'string' },
+        },
+      },
+    },
+    required: ['shownAt', 'content', 'schedule'],
+  },
   UpdatePresentationStateInput: {
     type: 'object',
     properties: {

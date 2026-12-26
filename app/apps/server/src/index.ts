@@ -9,7 +9,7 @@ import './service/mixing/mcp/stdio/mcpBridgeEntry'
 // Before anything that may load werift: see reflectMetadata.ts.
 import './reflectMetadata'
 
-import { exitWithParent } from './utils/exitWithParent'
+import { exitWithParent, type ShutdownReason } from './utils/exitWithParent'
 // PostHog client (errors + events) — initialised on import.
 import {
   captureAppStarted,
@@ -51,6 +51,11 @@ import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { followCountdown } from './service/countdown'
 import {
+  keepInterruptedSlide,
+  leaveNothingToResume,
+  withdrawOnceShown,
+} from './service/interrupted-slide'
+import {
   isLanAccessOn,
   openLanListeners,
   setLanServer,
@@ -86,7 +91,6 @@ import {
 import { wireMusicPlayer } from './service/music-player/wireMusicPlayer'
 import { startNotificationCleanup } from './service/notifications'
 import {
-  getPresentationState,
   setOnScheduleStepPresentedCallback,
   setScheduleBackgroundResolver,
   setScheduleCountdownResolver,
@@ -102,7 +106,6 @@ import {
 import {
   cueMusicForStep,
   followStartDays,
-  noteScreensBeforeStart,
   startAppStartSchedule,
   stepBackground,
   stepCountdown,
@@ -287,8 +290,9 @@ async function main() {
   // Before anything else: the boot server holds the port from the start, and
   // a first boot (or a failed one, which stays up) can last a long time. A
   // shell that is gone by then must not leave the sidecar holding it.
-  process.on('SIGINT', shutdown)
-  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', () => shutdown('closed'))
+  // The computer going off, in the middle of a service or not.
+  process.on('SIGTERM', () => shutdown('interrupted'))
   exitWithParent(shutdown)
 
   // A stale server on the port (a crashed run) is killed first. The kill
@@ -440,10 +444,10 @@ async function runFtsRebuild(): Promise<void> {
  * throw here is attributed to the `finalizing` phase.
  */
 async function runFinalizeBoot(): Promise<void> {
-  // Clear the displayed slide on startup to ensure a clean state; whether one
-  // was up is noted first: nothing starts by itself in its place
+  // Clear the displayed slide on startup to ensure a clean state; one a crash
+  // left there is offered to the operator instead.
   let t = performance.now()
-  noteScreensBeforeStart(getPresentationState())
+  keepInterruptedSlide()
   stopPresentation()
   logTiming('clear_presentation', t)
 
@@ -665,8 +669,10 @@ async function startRealServer(): Promise<void> {
   // transitions from the boot progress screen into the app.
   setBootReady()
 
-  // The presentation marked "start when Church Hub starts", if any.
-  startAppStartSchedule()
+  // The presentation marked "start when Church Hub starts", if any. What is
+  // shown after it means the service goes on: nothing to put back anymore.
+  void startAppStartSchedule()
+    .then(withdrawOnceShown)
     // Then those whose day and time have come, now and while the app runs.
     .then(followStartDays)
 
@@ -695,7 +701,7 @@ async function startRealServer(): Promise<void> {
  */
 const STREAM_STOP_ON_EXIT_MS = 10_000
 let shuttingDown = false
-async function shutdown() {
+async function shutdown(reason: ShutdownReason) {
   if (shuttingDown) return
   shuttingDown = true
   // At once: a relay or camera stream ends properly (its playlist closed, its
@@ -709,6 +715,7 @@ async function shutdown() {
     killAllTerminals(),
   ])
   try {
+    if (reason === 'closed') leaveNothingToResume()
     clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()

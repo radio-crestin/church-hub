@@ -89,18 +89,18 @@ test('a presentation starts by itself on its days, and right away on a computer 
     await expect.poll(() => running(api), { timeout: 75_000 }).toBe(first)
   })
 
-  const restart = async () => {
+  const restart = async (stop = () => server.stop()) => {
     await api.dispose()
-    await server.stop()
+    await stop()
     await server.start()
     api = await server.adminRequest()
   }
 
-  await test.step('stopped with a slide up (a crash), nothing starts by itself', async () => {
-    await restart()
+  await test.step('after a crash nothing starts by itself: its slide is offered', async () => {
+    await restart(() => server.crash())
     await expect
       .poll(() => server.log)
-      .toContain(`Presentation ${first} not started: the app stopped in use`)
+      .toContain(`Presentation ${first} not started: a slide waits to go back`)
     expect(server.log).not.toContain('started by its day and time')
     expect(await running(api)).toBeUndefined()
   })

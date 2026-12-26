@@ -7,6 +7,7 @@ import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { BackupJob } from '../service/backup/progress/types'
+import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
@@ -60,6 +61,7 @@ import {
   getLibraryLoading,
   type LibraryLoading,
 } from '../service/sync/libraryLoading'
+import type { Permission } from '../service/users'
 import { wsLogger } from '../utils/fileLogger'
 
 export interface WebSocketData extends SocketCredentials {
@@ -340,6 +342,7 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
     SCREEN_VIEWERS,
   )
   sendWhereHeld(ws, screenSizesMessage(), SCREEN_VIEWERS)
+  sendWhereHeld(ws, interruptedSlideMessage(), PRESENTERS)
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
@@ -965,6 +968,20 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   for (const conn of clients.values()) {
     sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
+  }
+}
+
+const interruptedSlideMessage = () =>
+  JSON.stringify({ type: 'interrupted_slide', payload: getInterruptedSlide() })
+
+/** Who may put the interrupted slide back, and so is offered it. */
+const PRESENTERS: readonly Permission[] = ['control_room.control']
+
+/** Tells the open pages which slide waits to be put back, or none (null). */
+export function broadcastInterruptedSlide() {
+  const message = interruptedSlideMessage()
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, PRESENTERS)
   }
 }
 

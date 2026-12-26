@@ -2,11 +2,11 @@ import { and, asc, eq, isNotNull } from 'drizzle-orm'
 
 import { countsToTime } from './countsToTime'
 import { startScheduleAutomation } from './scheduleAutomation'
-import { stoppedWhileShowing } from './screensBeforeStart'
 import { startWindow } from './startWindow'
 import { getDatabase } from '../../db'
 import { schedules } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
+import { readInterruptedState } from '../interrupted-slide'
 import { toLiveContent } from '../live-events/toLiveContent'
 import { getPresentationState } from '../presentation/presentation-state'
 import type { StartOnDays } from '../schedules/types'
@@ -14,12 +14,6 @@ import type { StartOnDays } from '../schedules/types'
 const logger = createLogger('schedule-automation')
 
 const CHECK_EVERY_MS = 5_000
-
-/**
- * A slide put up from this long before its time on is the same service's: the
- * app that stopped with it (a crash) leaves what comes next to the operator.
- */
-const SAME_SERVICE_MS = 60 * 60_000
 
 /**
  * The day each presentation was last started, or held back. In memory: a
@@ -44,8 +38,9 @@ async function startDue(now = new Date()): Promise<void> {
     // countdown does not start it under the hands of who sets it.
     settled.set(id, today)
     if (now.getTime() >= window.until) continue
-    if (stoppedWhileShowing(window.from - SAME_SERVICE_MS)) {
-      logger.info(`Presentation ${id} not started: the app stopped in use`)
+    // After a crash the slide that was up is offered instead.
+    if (readInterruptedState()) {
+      logger.info(`Presentation ${id} not started: a slide waits to go back`)
       continue
     }
     // Nothing starts over what someone put on the screens, from any device.

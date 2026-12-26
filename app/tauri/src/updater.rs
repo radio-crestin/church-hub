@@ -167,7 +167,7 @@ pub async fn prepare_update_install(app: AppHandle, version: String) -> Result<(
     let (port, owns_sidecar) = sidecar_status(&app);
     // In development the server is not ours to stop.
     if owns_sidecar {
-        crate::server::shutdown_server(&app)?;
+        crate::server::shutdown_server(&app, crate::server::StopReason::ComingBack)?;
         wait_for_port_release(port).await?;
         logging::log_line("INFO", "[updater] sidecar stopped; handing over to the installer");
     }

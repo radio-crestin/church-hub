@@ -19,6 +19,7 @@ import { showsAnything } from './showsAnything'
 import { toLiveState } from './toLiveState'
 import type { LiveChange, LiveLease, LiveSnapshot, LiveState } from './types'
 import { createLogger } from '../../utils/logger'
+import { readInterruptedState } from '../interrupted-slide/interruptedRow'
 import type { LiveMeshPort, MeshMessage, MeshPeer } from '../live-mesh/types'
 import { getPresentationState } from '../presentation/presentation-state'
 import type { ChangeNotice } from '../sync/cloud/committedChanges'
@@ -229,7 +230,8 @@ export function createLiveSession(
     if (publisher.hasPending()) return
     if (snapshot.id && shownLive().id === snapshot.id) return
     const { id, state } = snapshot
-    if (id && isLiveState(state) && shouldAdoptLive(snapshot)) {
+    const interruptedAt = readInterruptedState()?.updatedAt
+    if (id && isLiveState(state) && shouldAdoptLive(snapshot, interruptedAt)) {
       logger.info('Showing what the church presented while this PC was away')
       setShownLive({ seq: Math.max(shownLive().seq, snapshot.seq) })
       confirmed = { seq: snapshot.seq, id, state }
