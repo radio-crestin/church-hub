@@ -1,7 +1,10 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   type APIRequestContext,
   type Browser,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -117,6 +120,43 @@ async function expectMessageAtNextStart(page: Page) {
   await page.reload()
   await expect(message(page)).toBeVisible(SOON)
   await expect(whatsNew(page)).toHaveCount(0)
+}
+
+/** The same update once more, with nothing said about it yet. */
+async function forgetClosed() {
+  const { update } = await afterUpdate()
+  writeFileSync(
+    join(server.dataDir, 'after-update.json'),
+    JSON.stringify({ ...update, closed: [] }),
+  )
+}
+
+/**
+ * Presses `button` of a notice and leaves in the same moment: whatever the
+ * page would send after the press itself is lost, as when it is gone by
+ * then. The page that opens next must find it closed, round after round.
+ */
+async function expectHeldAsPageGoes(
+  page: Page,
+  { button, closes }: { button: Locator; closes: string[] },
+) {
+  for (let round = 0; round < 5; round++) {
+    await forgetClosed()
+    await page.reload()
+    await expect(button).toBeVisible(SOON)
+    const loaded = page.waitForEvent('load')
+    await button.evaluate((element: HTMLElement) => {
+      element.click()
+      window.fetch = () => new Promise(() => {})
+      location.reload()
+    })
+    await loaded
+    await expect
+      .poll(async () => (await afterUpdate()).update.closed.sort())
+      .toEqual(closes)
+    await page.waitForLoadState('networkidle')
+    await expect(button).toHaveCount(0)
+  }
 }
 
 async function present() {
@@ -282,6 +322,17 @@ test.describe
       await phone.context().close()
     })
 
+    test('"Not now" holds however soon the page goes after it', async ({
+      browser,
+    }) => {
+      const page = await openApp(browser)
+      await expectHeldAsPageGoes(page, {
+        button: message(page).getByRole('button', { name: 'Not now' }),
+        closes: ['cloud-backup'],
+      })
+      await page.context().close()
+    })
+
     test('its button signs in with Google, turns the daily backups on and goes on to what is new; whoever has them is never told again', async ({
       browser,
     }) => {
@@ -320,6 +371,17 @@ test.describe
         signedIn: true,
         canConnect: true,
       })
+    })
+
+    test('"Got it" holds however soon the page goes after it', async ({
+      browser,
+    }) => {
+      const page = await openApp(browser)
+      await expectHeldAsPageGoes(page, {
+        button: whatsNew(page).getByRole('button', { name: 'Got it' }),
+        closes: ['cloud-backup', 'whats-new'],
+      })
+      await page.context().close()
     })
 
     test('a notice closed as its page goes stays closed, however busy the server is', async () => {
