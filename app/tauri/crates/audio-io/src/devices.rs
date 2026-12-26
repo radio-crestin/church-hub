@@ -100,15 +100,32 @@ pub fn list_devices(refresh: bool) -> Vec<DeviceInfo> {
     let mut listed = LISTED.lock().unwrap_or_else(|p| p.into_inner());
     if refresh || listed.is_none() {
         let mut devices: Vec<DeviceInfo> = hosts().into_iter().flat_map(host_devices).collect();
-        devices.extend(crate::test_cards::listed());
-        devices.push(null_device());
+        devices.extend(made_up());
         *listed = Some(devices);
     }
     listed.clone().unwrap_or_default()
 }
 
-/// One device from the listing, by id (else by name: some systems change ids across replugs).
+/// The devices that are no hardware, the null one last.
+fn made_up() -> Vec<DeviceInfo> {
+    let mut devices = crate::test_cards::listed();
+    devices.push(null_device());
+    devices
+}
+
+/// The name of a device as last listed. Never asks the drivers, which can take seconds or not answer at all.
+pub fn listed_name(id: &str) -> Option<String> {
+    let listed = LISTED.try_lock().ok()?;
+    let device = listed.as_ref()?.iter().find(|d| d.id == id)?;
+    Some(device.name.clone())
+}
+
+/// One device from the listing, by id (else by name: some systems change ids across replugs). One that is no hardware
+/// is found without a listing.
 pub fn find_device_info(id: &str) -> Option<DeviceInfo> {
+    if let Some(device) = made_up().into_iter().find(|d| d.id == id) {
+        return Some(device);
+    }
     let devices = list_devices(false);
     devices
         .iter()

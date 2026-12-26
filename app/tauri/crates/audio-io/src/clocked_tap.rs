@@ -31,7 +31,7 @@ const JUMP_S: f64 = 0.01;
 /// What the reader says of its card, for any thread.
 #[derive(Default)]
 pub struct ClockedStats {
-    /// Times the card's sound didn't come in time.
+    /// Times the card's sound broke off: it came too late, or a piece of it or of the master's was lost.
     pub underruns: AtomicU64,
     off: AtomicU64,
     hold_s: AtomicU64,
@@ -216,20 +216,21 @@ impl ClockedReader {
 
     /// Reads on; sound that isn't there, or comes from the wrong place by now, fades out.
     fn play(&mut self, place: Option<Place>, frames: usize, columns: &[usize]) {
-        let mut made = 0;
+        let (mut made, mut jump) = (0, false);
         if let Some(place) = place {
             let behind_s = (place.from - self.resampler.at()) / self.rate;
-            if behind_s.abs() < JUMP_S {
-                let pull = (behind_s * PULL).clamp(-MAX_PULL, MAX_PULL);
-                made = self.make(place.step * (1.0 + pull), frames, columns);
-                if made < frames && !self.reader.is_over() {
-                    self.stats.underruns.fetch_add(1, Ordering::Relaxed);
-                    let margin_s = self.margin_s.unwrap_or_default() + MARGIN_STEP_S;
-                    self.margin_s = Some(margin_s.min(MAX_MARGIN_S));
-                }
+            jump = behind_s.abs() >= JUMP_S;
+            let pull = (behind_s * PULL).clamp(-MAX_PULL, MAX_PULL);
+            made = self.make(place.step * (1.0 + pull), frames, columns);
+            if made < frames && !jump && !self.reader.is_over() {
+                let margin_s = self.margin_s.unwrap_or_default() + MARGIN_STEP_S;
+                self.margin_s = Some(margin_s.min(MAX_MARGIN_S));
             }
         }
-        if made < frames {
+        if made < frames || jump {
+            if !self.reader.is_over() {
+                self.stats.underruns.fetch_add(1, Ordering::Relaxed);
+            }
             self.fade_out(made, frames);
             self.playing = false;
         }

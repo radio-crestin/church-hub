@@ -79,6 +79,8 @@ struct Master {
     rate: f64,
     frames: usize,
     given: u64,
+    /// Time that went by without a frame, in seconds.
+    lost_s: f64,
     pulse: Pulse,
     clock: PulseReader,
 }
@@ -90,6 +92,7 @@ impl Master {
             rate: f64::from(rate),
             frames,
             given: 0,
+            lost_s: 0.0,
             pulse,
             clock,
         }
@@ -99,7 +102,7 @@ impl Master {
     fn read(&mut self, cards: &mut [Card]) -> Vec<Vec<f32>> {
         let first = self.given;
         self.given += self.frames as u64;
-        let at_s = self.given as f64 / self.rate;
+        let at_s = self.given as f64 / self.rate + self.lost_s;
         let block = Block {
             input: &[],
             output: &mut [],
@@ -216,7 +219,9 @@ fn a_tone_off_another_cards_clock_stays_clean() {
             card.rate
         );
         let worst = sound[24_000..]
-            .chunks_exact(2_400)
+            .as_chunks::<2_400>()
+            .0
+            .iter()
             .map(|part| rest_db(part, 48_000.0, card.hz))
             .fold(f64::NEG_INFINITY, f64::max);
         assert!(
@@ -262,4 +267,25 @@ fn late_sound_fades_out_and_in_again_and_waits_a_little_longer() {
         "a click: {steepest}, the tone's own {own}"
     );
     assert_eq!(cards[0].underruns(), 1, "a card that is gone is not late");
+}
+
+#[test]
+fn a_piece_the_master_lost_goes_by_in_a_smooth_fade() {
+    let mut master = Master::new(48_000, 480);
+    let mut cards = [Card::new(48_000, 480, 48_000, 50.0, 480)];
+    let mut sound = Vec::new();
+    for block in 0..400 {
+        if block == 200 {
+            master.lost_s = 0.03;
+        }
+        sound.extend(master.read(&mut cards).remove(0));
+    }
+    // What a steady tone hasn't: the fades leave a little, a kink a lot.
+    let turn = 2.0 * (TAU * cards[0].hz / 48_000.0).cos() as f32;
+    let roughest = sound
+        .windows(3)
+        .map(|w| (w[0] - turn * w[1] + w[2]).abs())
+        .fold(0.0, f32::max);
+    assert!(roughest < 1e-3, "a kink: {roughest}");
+    assert_eq!(cards[0].underruns(), 1);
 }

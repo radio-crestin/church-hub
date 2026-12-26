@@ -47,7 +47,7 @@ mod realtime_tests;
 pub use block::{Block, MAX_BLOCK_FRAMES, MAX_CHANNELS};
 pub use clock::{ClockLine, Pulse, PulseReader};
 pub use clocked_tap::{ClockedReader, ClockedStats, ClockedTap};
-pub use devices::{find_device_info, is_asio, list_devices, DeviceInfo};
+pub use devices::{find_device_info, is_asio, list_devices, listed_name, DeviceInfo};
 pub use feed::{Feed, FeedState, FeedWriter};
 pub use graph::{Graph, GraphHandle, Node, NodeId};
 pub use resampler::SincResampler;
