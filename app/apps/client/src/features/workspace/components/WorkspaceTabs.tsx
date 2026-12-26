@@ -41,7 +41,12 @@ export function WorkspaceTabs({
   const stuck = useIsStuck(sentinelRef, pinnedRef)
 
   return (
-    <div className={`flex flex-col ${className}`}>
+    <div
+      // Shrinking the pinned area shortens the page. It must not end up back at
+      // its top, where the area grows again: too short to scroll, or moved
+      // there by the browser holding the content under it still.
+      className={`flex flex-col [overflow-anchor:none] ${stuck ? 'min-h-dvh' : ''} ${className}`}
+    >
       <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px" />
       <div
         ref={pinnedRef}
