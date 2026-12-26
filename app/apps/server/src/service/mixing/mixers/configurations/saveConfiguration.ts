@@ -2,6 +2,8 @@ import { upsertActiveConfiguration } from './activeConfigurations'
 import { checkEditable } from './checkEditable'
 import { isOnDefault } from './currentConfiguration'
 import { keepDefault } from './defaultConfiguration'
+import { inConfigurationTurn } from './inConfigurationTurn'
+import { inConsoleTurn } from '../../changes/consoleTurn'
 import { MixingInputError } from '../../console/mixingErrors'
 import { readConsoleScene } from '../../scenes/readConsoleScene'
 import { MAX_SCENE_NAME } from '../../scenes/types'
@@ -34,6 +36,13 @@ export async function saveConfiguration(
   input: { name: string } | { configId: number },
 ): Promise<{ mixer: MixerTag; configuration: MixerConfiguration }> {
   const mixer = resolveMixer(ref)
+  return inConfigurationTurn(mixer, () => saveInTurn(mixer, input))
+}
+
+async function saveInTurn(
+  mixer: MixerTag,
+  input: { name: string } | { configId: number },
+): Promise<{ mixer: MixerTag; configuration: MixerConfiguration }> {
   if ('configId' in input) checkEditable(mixer, input.configId)
   const leavesDefault = isOnDefault(mixer)
   let configuration: MixerConfiguration | null
@@ -46,7 +55,7 @@ export async function saveConfiguration(
       settings: captureVirtualSettings(mixer.id),
     })
   } else {
-    const scene = await readConsoleScene()
+    const scene = await inConsoleTurn(readConsoleScene)
     if (leavesDefault) await keepDefault(mixer, scene)
     configuration =
       'configId' in input

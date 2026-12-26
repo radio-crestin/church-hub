@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { listVirtualDefaults, upsertVirtualDefault } from './virtualDefaults'
 import { getDatabase } from '../../../../db'
 import { mixingScenes } from '../../../../db/schema'
+import { inConsoleTurn } from '../../changes/consoleTurn'
 import {
   type ConsoleScene,
   readConsoleScene,
@@ -50,7 +51,8 @@ export async function keepDefault(
     upsertVirtualDefault(mixer.id, captureVirtualSettings(mixer.id))
     return
   }
-  const { lines, family, missing } = scene ?? (await readConsoleScene())
+  const { lines, family, missing } =
+    scene ?? (await inConsoleTurn(readConsoleScene))
   getDatabase().delete(mixingScenes).where(isDefaultOf(mixer.id)).run()
   insertScene({
     kind: 'default',

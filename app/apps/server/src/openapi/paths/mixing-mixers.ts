@@ -176,7 +176,7 @@ export const mixingMixersPaths = {
       tags: ['Mixing'],
       summary: 'Switch to a configuration',
       description:
-        'On a console, writes what differs from now as one change group ("Switched to <name>", reason `configuration:<name>`) that one undo takes back; routing and +48V stay as they are. On the virtual mixer, puts back its sections\' settings. A mixer that leaves its default configuration is kept in it first, as it is now, so switching to the default one (0) puts that back. `dryRun` only says what would change. 200 even when the console stopped answering midway (`failed`). Needs `mixing.control`.',
+        'On a console, writes what differs from now as one change group ("Switched to <name>", reason `configuration:<name>`) that one undo takes back; routing and +48V stay as they are. On the virtual mixer, puts back its sections\' settings. A mixer that leaves its default configuration is kept in it first, as it is now, so switching to the default one (0) puts that back. `dryRun` only says what would change. 200 even when the console stopped answering midway (`failed`): a mixer that was leaving its default configuration is then on the new one, in part. Needs `mixing.control`.',
       security,
       parameters: [mixerParam, configParam],
       requestBody: {
