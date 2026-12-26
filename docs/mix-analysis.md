@@ -1,7 +1,7 @@
 # Mix analysis (CH-313)
 
-How the mixing agents (Claude Code, Codex) measure the console's channels. They capture the audio without changing
-anything on the console (or, at a tap point on an X32, changing the routing for the capture's seconds only), then
+How the mixing agents (Claude Code, Codex) hear and measure the mixer. They take one channel on its own, or what the
+mixer sends each speaker, without changing what anyone in the hall or on the stream hears, then
 measure it per channel and between channels in Rust. This is the first part of Mix review: CH-325 adds proposals and
 gating, CH-326 the Mix review mode, and CH-327 native listening (the simulated after, hearing, and the X32's output
 taps).
@@ -11,6 +11,7 @@ taps).
 | Tool | Permission | What it does |
 | --- | --- | --- |
 | `audio_capture {channels?, main?, at?, seconds, audioDevice?}` | `mixing.control` | Takes the channels' audio and returns a `captureId`. The last 10 captures are kept. With `at` (X32), it takes the channels at that point of their processing. |
+| `audio_listen {sources[1-8], seconds?, audioDevice?}` | `mixing.control` | Listens to a channel on its own, the main, a bus, a matrix, an output, a speaker by name or a part of the virtual mixer, each as a track of one capture (CH-413, below). |
 | `audio_analyze {captureId \| recordingId, tracks?, startS?, durationS?, pairs?, masking?}` | `mixing.view` | Measures a capture or a recording (the audio process's `acoustics.analyzeMix`). |
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
@@ -57,17 +58,54 @@ It is `mixAnalysis/taps/`:
   first, then a free one; a stock X32 has every output patched, so failing that it borrows one (P16 16 down, then
   aux, then XLR). Each borrowed output, and each output whose tap moves under someone listening, is a `warning`.
   Host FX slots, monitors, the solo loop and other owners' pending restores are planned around; a clash refuses it.
-- **Apply** (`applyTaps.ts`): it holds the console's routing as the owner `listening` (`claimRouting`), so a
+- **Apply** (`applyTaps.ts`, through `setListeningRouting.ts`, which a listen shares): it holds the console's routing as the owner `listening` (`claimRouting`), so a
   recording, the playback, a measurement or a ring-out refuses it and it them, then writes the plan as one
   change-log group, saving what it overwrote first in its restore point (`mixing_routing_restores`).
 - **Capture, then put back** (`captureAtTaps.ts`): the USB sends are recorded for `seconds`, then the restore point is
   written back as one change-log group (`Put back: Capture of ...`), whatever happened in between. Each track's
   `point` is `at` and its `tap` the X32's token.
-- **After a crash** the restore point stays in the database: Mixing › Recordings offers to put it back, and
-  `usb_routing_restore` does. The next capture at a tap point takes it over and puts it back at its end.
+- **After a crash** the restore point stays in the database, and the next connection to that console writes it back by
+  itself (`listen/restoreListeningOnConnect.ts`). When that fails, Mixing › Recordings offers it, and
+  `usb_routing_restore` does it.
 - **Refused** while a recording runs on the console (a capture without `at` reads its files instead), on an X Air
   (each USB send has its own tap already), for the main mix, in a proposals-only session, and within the agent's 10 s
   pace (setting the taps is one change set).
+
+## Listening to one channel or speaker (CH-413)
+
+`audio_listen` is what an agent uses first: it says what it wants to hear, and `mixAnalysis/listen/` finds how the
+computer can get it. It asks the person nothing, and never uses the solo, the headphones, an output, a tap someone
+hears or a fader. Only what the computer gets over USB is set, for the listen's seconds.
+
+- **What was asked** (`listenWants.ts`): each source is one mix or channel. An output (`{port, number}`) or a speaker
+  (its `output` in the active room) is the mix the console's routing sends to that socket now.
+- **What already comes in**: a USB send that carries it is used as it is, and nothing is set.
+- **X32, M32** (`planX32Listen.ts`): the card takes blocks of eight. A block that carries inputs is pointed at an output
+  set (XLR, aux, P16) that already carries the source, then put back. A stock console has channels 1-16 on P16 and
+  the buses and the main on its XLR outputs. A source no output carries can't be given on its own: an output is
+  never patched for a listen. Its channel then comes as its input socket, and the answer's words say so.
+- **X Air** (`planXairListen.ts`): each USB send has a source and a tap of its own, so a free send is pointed at the
+  channel (PRE), the bus or the main (POST). It has 18 sends, and no matrices.
+- **What is never taken** (`keptSends.ts`): USB 1-2 (what another program opens first), a send carrying a mix (a
+  livestream may take it), what Host FX, a monitor, the solo loop, the running virtual mixer, a recording or a playback
+  holds, and, while a service is live, a named channel's send. On an X32, any block that carries no inputs.
+- **What it can't give** is in `missing`, with why; with nothing to give, the call is refused with the same words. It
+  never gives another sound instead.
+- **While a recording runs** it reads the recording's files and sets nothing. A recording or a playback that starts
+  ends a listen first (`endListening.ts`) and doesn't wait for its seconds.
+- **It ends** by itself, when its caller goes away or after a crash (above): the restore point is written back each time.
+- **The virtual mixer** (`captureVirtual.ts`): a channel (after its inserts, before its fader), group, effects bus or
+  the Master, recorded inside the engine (`broadcast.record`), beside its solo and its output.
+- In a session where the person approves each change it sets nothing: it listens to what already comes in.
+- The conversation shows a line with what the agent listens to and for how long.
+
+What each console can send over USB is from Behringer's own manuals (the X AIR's Routing page; the X32's Card and Analog
+Out tabs) and was tried on the practice mixer and the XR18 emulator, never on a church's console.
+
+The practice mixer's sound card plays its band on fixed inputs. For a capture's seconds `mixAnalysis/practice/` tells
+it (`devices.practice`) what the console's routing and mix send to each USB input, so a listen can be measured.
+
+## Every capture
 
 A channel sent at two points is measured pre against post on its own (`prepostPairs.ts`). Each tool call is the whole
 lifecycle: no timer, poll or stream runs before or after it (CH-259).

@@ -14,8 +14,8 @@ You are a seasoned church sound engineer asked to improve the mix. You listen an
 
 Rules for the whole run:
 - When you only propose, never try to work around a refused write: `proposal_save` is how you change the mix.
-- Never change the routing, solo a channel or start a recording for a review: it would cut into what the room hears or what is being recorded.
-- Never take a recording's routing or USB channels: `audio_capture` reuses the running recording's own audio when there is one, and otherwise takes only the USB sends as they are routed now. What isn't on a USB send stays unmeasured: say so, and use the meters.
+- Never change the routing yourself, solo a channel or start a recording for a review: it would cut into what the room hears or what is being recorded.
+- `audio_listen` and `audio_capture` are safe at any time: both read the running recording's own audio when there is one. `audio_listen` gives one channel, bus, output or speaker on its own and puts back what it set, without a difference anyone hears. What its `missing` names stays unmeasured: say so, and use the meters.
 - During a service, measure quietly and change only what is safe live (small level and EQ moves); routing, gain and dynamics changes wait for after the service: propose those, and say why in the reason.
 - Each change or proposal: one idea, the smallest change that fixes it, its `reason` in plain words with the numbers that justify it (from `mix_check`, `audio_analyze`, the meters), on the mixer from `list_mixers`. Signal-flow order: gain, high-pass, gate, EQ, compressor, balance, sends and effects.
 - The user's memory and notes win over your own judgement: a "vocals dry" in the agent memory means no more reverb.
@@ -26,7 +26,7 @@ Rules for the whole run:
 **Agent:** The user's request is in your first message: what to listen to and what they want ("the worship team's vocals, a better blend"). Read `agent_memory_get` (the church's taste and the rows of past reviews), `device_memory_get` and `room_memory_get`, and `proposal_list`: the proposals of past reviews, which the user applied and which they dismissed. Don't propose again what they dismissed unless something changed, and then say what. `list_mixers` for the mixer to review (the connected console unless the request names the virtual mixer), `stage_get` and, for singers, `vocal_blend_context` and `sound_notes_get`. Say back in two lines what you will listen to and what a good result sounds like.
 
 ### 2. Hear it
-**Agent:** Take the audio of the channels in question while they play: `audio_capture` for 20–60 s of the loudest passage (and a quiet one if noise or gates are the question). Its `missing` list says what isn't on a USB send. A channel sent at two points comes back as a before/after pair. After a service, or when nothing plays, use the latest multitrack recording instead (`recording_list`, `recording_files`). `osc_get_state` for those channels' settings now, `osc_get_meters` two or three times while they play.
+**Agent:** Take the audio of the channels in question while they play: `audio_listen` to each on its own, and to the main or the speaker it matters in, or `audio_capture` for all of them, 20–60 s of the loudest passage (and a quiet one if noise or gates are the question). Say what you are listening to. The `missing` list says what can't be had now. A channel sent at two points comes back as a before/after pair. After a service, or when nothing plays, use the latest multitrack recording instead (`recording_list`, `recording_files`). `osc_get_state` for those channels' settings now, `osc_get_meters` two or three times while they play.
 **User:** Let the band play the passage you want reviewed, or say which recording to use.
 
 ### 3. Measure each channel
@@ -46,5 +46,5 @@ Rules for the whole run:
 
 ## When something goes wrong
 - A write is refused because the user approves each change: propose it instead.
-- `audio_capture` finds no USB send for a channel: say which, measure it from the meters, and propose nothing you can't back with numbers. Never propose re-routing the USB sends during a service.
+- `audio_capture` finds no USB send for a channel: `audio_listen` to it. When that can't give it either: say which, measure it from the meters, and propose nothing you can't back with numbers. Never propose re-routing the USB sends during a service.
 - `mix_check` fails or takes too long: `audio_analyze` measures the same channels in the audio process.
