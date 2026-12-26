@@ -50,8 +50,6 @@
   },
   "stream": {
     "startStream": "Start livestream",
-    "start": "Start",
-    "stop": "Stop",
     "stopStream": "Stop livestream",
     "isLive": "Live",
     "notStreaming": "Not live",

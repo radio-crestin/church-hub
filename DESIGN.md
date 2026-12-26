@@ -8,7 +8,7 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only eight hues:
+- **Colour has a job, or it isn't there.** There are only nine hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
@@ -17,13 +17,14 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
   - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict, a recording that dropped audio). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
 
   - rose for danger: an action that deletes, clears, stops or signs out and can't be undone. A delete or stop icon button rests in grey and turns `danger` on hover (the phone live bar's Stop is the exception, see Phones) (with a `bg-danger-tint` fill where it has a background); a menu item or text button that destroys is `danger` text; the button that confirms it in a dialog is `danger-fill` with white text. An error that stops the work is `danger` too: a field error, a failed load or save (`danger` text, in a `bg-danger-tint` box where it needs one), and the error toast (`danger-fill`, white text). Rose, not the projector's red, so a delete button never reads as "on screen". Never for what is live (red), nor a warning that lets the operator go ahead (orange)
+  - YouTube's red (`stream-fill`) for one thing only: the button that starts and stops the livestream, because everyone knows it from there. Brighter than the projector's red, with white text; never for another button, a badge or an outline
   - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
 
   Everything else is grey.
 - **No decoration:**
   - no gradients, glows or fades (the app mark's ember tile is the one gradient)
   - no coloured icon tiles
-  - no pulsing dots
+  - no pulsing dots (the livestream's button moves, because it says what the stream does: see Components)
   - no entrance animations
   - no "Live" label on the current slide, because the red outline says it (a livestream's own pages carry one: see Livestream videos)
 - **Selection is a grey fill,** never a coloured one.
@@ -59,6 +60,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `danger` | `#fb7185` | `#be123c` | Destructive and error text, icon and outline: delete, clear, stop, sign out, a failed save (6.7:1 on panel dark, 6.3:1 light; at least 5:1 on every surface) |
 | `danger-tint` | `rgba(251,113,133,0.10)` | `rgba(190,18,60,0.07)` | Hover fill behind a destructive icon button or menu item; the box behind an error message |
 | `danger-fill` | `#be123c` | `#be123c` | Solid fill of the button that confirms a destructive action, and of the error toast, with white text (6.3:1) |
+| `stream-fill` | `#e60000`, hover `#cc0000` | the same | Solid fill of the livestream's start and stop button, with white text (4.8:1, hover 5.9:1). YouTube's own `#ff0000` leaves white text at 4:1, too faint. Only that button uses it |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
 | `meter` | `#3ccf6e` | `#1a8a45` | A meter's signal, the analyser and the spectrogram's ramp (Mixing); 3.9:1 on `bg-field` in light, 7.7:1 in dark |
 | `meter-hot` | `#f2b233` | `#a86d00` | A meter's top 6 dB, up to full scale (Mixing); 3.8:1 on `bg-field` in light, 8.4:1 in dark |
@@ -146,6 +148,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Start-up screen:** a static skeleton of the page being opened, in the theme's colours (three columns for Songs, Bible and Presentations; a stage for Control Room; a nav and panel for Settings). The status sits in a small card at the bottom. No full-screen spinner.
 - **Web app start:** from the sign-in coming back (or a church picked) to its pages, one status card in a 384px column (the logo row above it), drawn in the same place on every page load: a one-line status with a small spinner, and a 4px `primary` bar that fills by step. Only its words change, so nothing moves; it stays until the app has drawn its page. No skeleton here. There is no sign-in page: signing in and choosing a church happen in the church menu.
 - **App icons:** the app icon on every platform, the favicon, the Apple touch icon and the PWA icons are the app mark, rendered from `app/tauri/app-icon.svg`: full-bleed for Windows, Linux and the web, on Apple's 824px grid with a soft shadow for macOS (`app-icon-macos.png`), square and opaque for iOS (`app-icon-ios.png`), and an adaptive foreground and background for Android (`app-icon.json`). The theme colour stays `#0070dd`.
+- **Livestream button:** on the Live Stream page, 56px tall in `stream-fill`, 16px/600 white text, radius 12; under the settings buttons, never in the header, and the whole width on a phone. It keeps its place and its red whatever the stream does; its 28px icon and its words say which: a still record sign (Start livestream), an arc turning around it (Starting…, a press offers to cancel), waves going out from it beside the word "Live" (Stop livestream), an arc turning back around a square (Stopping…). With reduced motion the four icons stand still and still differ. It dims only while there is nothing to stream to.
 - **Tooltips:** one for the whole app (`ui/tooltip`, installed once per page), 12px/500 `bg-app`-coloured text on `text` with radius 6 and a small arrow, at most 320px wide. It shows after 350 ms of the mouse resting on a button (at once when moving on from another), and right away on keyboard focus; never on touch; Escape, a click or an open menu puts it away.
   - An icon button needs only its `aria-label`, in English and Romanian: the tooltip shows that name. Never a `title` (lint refuses it, and an icon button without a name).
   - `data-tooltip` says more than the name: a shortcut, why the button is greyed out, a text cut off. A button whose words already say it all gets none; `data-tooltip=""` keeps one away.
@@ -162,7 +165,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **A phone's top bar:** every page has the same one (`PageHeader` draws it): one line of 56px on `bg-panel` over a 1px `line`, its colour behind the status bar too. Left to right:
   - One 44px button: the menu on a page of the menu (its icon carries a `primary` dot while messages wait unread and Messages has no tab), a bare Back chevron on a page inside another (back where the user came from, else to the parent), an X in the song editor, which leaves without saving.
   - The title at 17px/600, cut short with an ellipsis, never wrapped; the page's facts under it at 12px in `text-hint` (a song's category and key, a presentation's items, the mixer in use). A title that chooses (the Messages room) or a fact that does (the mixer) has a small chevron.
-  - At most three buttons: bare 22px icons in `fg` that take taps 44px around them, ⋯, then the primary, a 40px filled square, always last. Only Save, Import, Start and Stop keep their word. The order of use decides what stays out of ⋯; every button hidden there has its icon and name.
+  - At most three buttons: bare 22px icons in `fg` that take taps 44px around them, ⋯, then the primary, a 40px filled square, always last. Only Save and Import keep their word. The order of use decides what stays out of ⋯; every button hidden there has its icon and name.
   - In the phone app, while the church computer is off: a quiet crossed-out monitor in `text-label`, 44px, before those buttons (`ChurchPcStatus`); tapped, it says what still works. A page that needs the computer keeps its name in the bar and says so in its place.
   - What a page says about itself (a description, a search, tabs) stays in the page and scrolls. A page that loads or is refused keeps the bar, with the menu.
   - The slide editors, over the whole window, have the bar too (`FullWindowPage`).

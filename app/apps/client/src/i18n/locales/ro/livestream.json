@@ -50,8 +50,6 @@
   },
   "stream": {
     "startStream": "Pornește transmisiunea",
-    "start": "Pornește",
-    "stop": "Oprește",
     "stopStream": "Oprește transmisiunea",
     "isLive": "Live",
     "notStreaming": "Nu se transmite",

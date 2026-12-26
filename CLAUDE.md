@@ -28,6 +28,7 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
   - Yellow is a set bookmark.
   - Orange is a warning (`text-warning`): something needs attention, but the operator can go ahead.
   - Rose is danger (`text-danger`, `bg-danger-fill`): delete, clear, stop, sign out, and an error message; never the projector's red.
+  - YouTube's red (`bg-stream-fill`) is the livestream's start and stop button, and nothing else.
   - Green is a healthy connection.
   - Everything else is grey.
   - No gradients (the app mark's ember tile is the one exception), glows, coloured icon tiles or entrance animations.
