@@ -3,21 +3,10 @@ import { join } from 'node:path'
 
 import { type VideoFile, videoFilePathOf } from './videoFile'
 import { createLogger } from '../../utils/logger'
-import { atHlsUrl, hlsUrlNow } from '../livestream/hls'
+import { atHlsUrl, hlsUrlNow, opensPlaylist } from '../livestream/hls'
 import { streamsRoot } from '../livestream/stream-session'
 
 const logger = createLogger('church-videos')
-
-const TIMEOUT_MS = 10_000
-
-async function opensPlaylist(url: string): Promise<boolean> {
-  try {
-    const answer = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-    return answer.ok && (await answer.text()).startsWith('#EXTM3U')
-  } catch {
-    return false
-  }
-}
 
 /** The folder's video at its new address; null when it has none, or none that opens. */
 async function movedVideo(

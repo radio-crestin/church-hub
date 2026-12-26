@@ -112,13 +112,18 @@ export function startHlsUploader(): () => void {
       if (upload) recordLiveEvent(upload, event)
     }),
   )
-  const stopConfig = onHlsConfigSaved(() =>
-    guarded('New public address for the uploads', () => {
-      for (const upload of new Set([...uploads.values(), latest]))
-        if (upload) readdressUpload(upload)
-      if (latest) publishHlsStatus(toHlsStatus(latest))
-    }),
-  )
+  const stopConfig = onHlsConfigSaved(() => {
+    for (const upload of new Set([...uploads.values(), latest])) {
+      if (!upload) continue
+      readdressUpload(upload)
+        .then(() => {
+          if (upload === latest) publishHlsStatus(toHlsStatus(upload))
+        })
+        .catch((error) =>
+          logger.error(`New public address for the uploads failed: ${error}`),
+        )
+    }
+  })
 
   resumeLeftoverUploads()
     .then((leftover) => {

@@ -5,6 +5,7 @@
 export { atHlsUrl } from './address/atHlsUrl'
 export { hlsUrlNow } from './address/hlsUrlNow'
 export { onHlsConfigSaved } from './address/onHlsConfigSaved'
+export { opensPlaylist } from './address/opensPlaylist'
 export { getHlsConfig } from './config/getHlsConfig'
 export { testHlsStorage } from './config/testHlsStorage'
 export { toHlsConfigView } from './config/toHlsConfigView'

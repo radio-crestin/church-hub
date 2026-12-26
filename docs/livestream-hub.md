@@ -51,7 +51,7 @@ The public base URL is the bucket's public address (`service/s3-storage/`, `feat
 
 - **Filled in** from the S3 address and the bucket (`<endpoint>/<bucket>`, where the files are written: Hetzner, AWS S3, MinIO) until the user gives one of their own, such as a CDN. Cloudflare R2's S3 address opens nothing publicly: the form says where Cloudflare shows the bucket's own.
 - **Checked** by the storage test, which each save runs too: a tiny file with a random text must read back from it. When it doesn't, the likely right addresses are tried and the one that opens is offered (`wrong_address`, `publicAddress` in the test's answer).
-- **Corrected later,** for the same endpoint and bucket, it corrects the streams that already ran: the last stream's link, a running upload's, and the watch pages of ended videos (published again only when the new address opens, and checked again for listing).
+- **Corrected later,** for the same endpoint and bucket, it corrects the streams that already ran: the last stream's link, a running upload's, and the watch pages of their videos (published again only when the new address opens, and checked again for listing). A new address that opens nothing never takes the place of one that plays, so a typing mistake during a livestream leaves people watching.
 
 What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on (`GET /api/livestream/hls/status` and the `hls_status` WebSocket message tell how it keeps up):
 
