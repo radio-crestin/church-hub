@@ -275,6 +275,12 @@ fn run_blocks(proxy: &mut dyn Plugin, blocks: usize) -> (f32, Duration) {
     (last, longest)
 }
 
+/// Plays until the slot gives this level. On a busy machine a block can miss its deadline and play dry (0.5), so
+/// no single block of a fixed count can be trusted to be a processed one.
+fn wait_to_hear(proxy: &mut dyn Plugin, what: &str, level: f32) {
+    wait_until(what, || (run_blocks(proxy, 1).0 - level).abs() < 0.01);
+}
+
 #[test]
 fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
     use_the_plugin_host();
@@ -286,8 +292,7 @@ fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
     wait_until("it's prepared", || instance.shared().ready());
 
     instance.set_params(vec![ParamSet { param: "Gain".into(), value: Some(-6.0206), text: None }]).unwrap();
-    let (out, _) = run_blocks(&mut proxy, 50);
-    assert!((out - 0.25).abs() < 0.01, "-6 dB applied: {out}");
+    wait_to_hear(&mut proxy, "-6 dB applied", 0.25);
     // Let the state with this gain reach the instance, so the restart brings it back.
     wait_until("the state is taken", || {
         instance.refresh_state();
@@ -306,8 +311,7 @@ fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
         matches!(instance.status(), Status::Running { .. })
     });
     wait_until("it's prepared again", || instance.shared().ready());
-    let (out, _) = run_blocks(&mut proxy, 50);
-    assert!((out - 0.25).abs() < 0.01, "back, with the gain it had before the crash: {out}");
+    wait_to_hear(&mut proxy, "back, with the gain it had before the crash", 0.25);
 }
 
 #[test]
