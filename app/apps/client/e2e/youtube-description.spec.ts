@@ -338,7 +338,7 @@ test('under three chapters there is no timeline, and what an earlier stream list
   expect(past.description).toBe('Seara de rugăciune.')
 
   await configure({
-    description: `${DIVIDED}\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\nCe mare ești\nO, Doamne mare`,
+    description: `${DIVIDED}\n\n${SEPARATOR}\n\nCe mare ești\nO, Doamne mare`,
     descriptionVerses: true,
     descriptionSongs: false,
     timelineVerses: true,
@@ -353,7 +353,7 @@ test('under three chapters there is no timeline, and what an earlier stream list
 
 test('with nothing chosen the description stays as it was written', async () => {
   await configure({
-    description: `${DIVIDED}\n\n${SEPARATOR}\n\nPsalmii 1:1\n1 Ferice de omul`,
+    description: DIVIDED,
     descriptionVerses: false,
     timelineVerses: false,
   })
