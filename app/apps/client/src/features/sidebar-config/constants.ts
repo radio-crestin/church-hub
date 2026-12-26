@@ -412,7 +412,7 @@ export const DEFAULT_SIDEBAR_CONFIG: SidebarConfiguration = {
       isVisible: true,
       settings: getDefaultSidebarItemSettings('mixing'),
     },
-    // Note: Settings is not configurable - it's fixed at the bottom of the sidebar
+    // Note: Settings is not configurable - it's always right below Mixing (withSettingsPlaced)
     // Note: Kiosk is not configurable - it's dynamically shown when kiosk mode is enabled
   ],
 }
