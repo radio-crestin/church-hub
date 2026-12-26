@@ -15,11 +15,17 @@ export const BACKUP = 'mixer_asio'
 export const MIX = 'Church Hub · Broadcast mix'
 
 export interface ObsSound {
-  source: string
-  choices: string[]
+  source: string | null
+  playsOwn: boolean
   obsConnected: boolean
   live: boolean
-  broughtOver: { at: number; left: { key: string }[] } | null
+}
+
+/** Copying AI Mixing's setup: offered or not, why it can't be done now, what was copied. */
+export interface AiMixingCopy {
+  offered: boolean
+  why: { key: string } | null
+  copied: { at: number; left: { key: string }[] } | null
 }
 
 /** What the tests read of the broadcast mix's setup. */
@@ -75,9 +81,38 @@ export async function aiMixingChurch() {
       const body = await res.json()
       return (status === 200 ? body.data : body) as T
     },
+    /** The server stopped and started again, as an update does, and OBS connected. */
+    restart: async () => {
+      await server.stop()
+      await church.start()
+      await expect
+        .poll(async () => (await church.sound()).obsConnected, {
+          timeout: 20_000,
+        })
+        .toBe(true)
+    },
+    /** What is saved about OBS's sound, and saving it as an earlier version did. */
+    savedSound: async () => {
+      const res = await request.get('/api/settings/app_settings/obs_sound')
+      expect(res.ok(), await res.text()).toBe(true)
+      const { data } = await res.json()
+      return JSON.parse(data.value) as Record<string, unknown>
+    },
+    saveSound: async (saved: object) => {
+      const res = await request.post('/api/settings/app_settings', {
+        data: { key: 'obs_sound', value: JSON.stringify(saved) },
+      })
+      expect(res.ok(), await res.text()).toBe(true)
+    },
+    /** What Church Hub looks at every 20 s, now, as if the last service had long ended. */
+    look: async () => {
+      const res = await request.post('/api/mixing/test/obs-sound-look')
+      expect(res.ok(), await res.text()).toBe(true)
+    },
     config: async () =>
       (await church.tool<{ config: MixConfig }>('broadcast_get')).config,
     sound: () => church.tool<ObsSound>('obs_sound'),
+    copy: () => church.tool<AiMixingCopy>('broadcast_ai_mixing'),
     connectObs: async () => {
       await church.tool('obs_connect', {
         host: '127.0.0.1',
@@ -92,6 +127,14 @@ export async function aiMixingChurch() {
       })
       expect(added.ok(), await added.text()).toBe(true)
       await church.reconnect((await added.json()).data.id)
+    },
+    /** The church's console's id, once saved. */
+    hall: async () => {
+      const res = await request.get('/api/mixing/consoles')
+      const { consoles } = (await res.json()).data as {
+        consoles: { id: string; name: string }[]
+      }
+      return consoles.find(({ name }) => name === 'Hall')!.id
     },
     reconnect: async (id: string) => {
       const res = await request.post(`/api/mixing/consoles/${id}/connect`)
