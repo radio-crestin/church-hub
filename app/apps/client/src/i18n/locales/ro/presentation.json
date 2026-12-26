@@ -156,6 +156,12 @@
       "delay": "Întârziere",
       "easing": "Viteza animației",
       "leavesWithLyrics": "Dispare odată cu versurile.",
+      "groups": {
+        "slide": "Tot slide-ul",
+        "line": "Pe rânduri",
+        "word": "Pe cuvinte",
+        "letter": "Pe litere"
+      },
       "types": {
         "none": "Fără",
         "fade": "Estompare",
@@ -166,7 +172,27 @@
         "scale": "Redimensionare",
         "blur": "Neclaritate",
         "zoom": "Zoom",
-        "typewriter": "Mașină de scris"
+        "typewriter": "Mașină de scris",
+        "scroll": "Derulare în sus",
+        "lineByLine": "Rând cu rând",
+        "openCenter": "Deschidere din mijloc",
+        "zoomLines": "Zoom pe rânduri",
+        "stretchLines": "Întindere pe rânduri",
+        "alternateSides": "Din stânga și din dreapta",
+        "wordByWord": "Cuvânt cu cuvânt",
+        "focusWords": "Focalizare pe cuvinte",
+        "lightSweep": "Rază de lumină",
+        "riseFromLine": "Ridicare din rând",
+        "popWords": "Creștere pe cuvinte",
+        "unfoldWords": "Desfășurare pe cuvinte",
+        "swingWords": "Balans pe cuvinte",
+        "bounceWords": "Salt pe cuvinte",
+        "letterByLetter": "Literă cu literă",
+        "focusLetters": "Focalizare pe litere",
+        "letterWave": "Val de litere",
+        "closeSpacing": "Litere care se apropie",
+        "fallingLetters": "Litere care cad",
+        "scatteredLetters": "Litere împrăștiate"
       },
       "easings": {
         "linear": "Viteză constantă",
@@ -612,6 +638,8 @@
       "background": "Fundal pentru toate slide-urile",
       "transition": "Tranziție între slide-uri",
       "duration": "Durată",
+      "playTransition": "Redă tranziția",
+      "playTransitionHint": "Apasă pe imagine ca să o vezi din nou.",
       "typewriter": "Mașină de scris",
       "typewriterDescription": "Versetele și anunțurile apar literă cu literă. Cântările își păstrează tranziția obișnuită, ca toți să poată începe să cânte împreună."
     },
