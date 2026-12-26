@@ -23,6 +23,7 @@ import { createRedisOfferBell } from './createRedisOfferBell'
 import { createHubFetch } from './createHubFetch'
 import { assertProductionSettings } from './assertProductionSettings'
 import { createSyncGuard } from './createSyncGuard'
+import { startReleasesWorker } from './releases/startReleasesWorker'
 import { resolveClientIp } from './resolveClientIp'
 import { withClientIp } from './withClientIp'
 import type { Bindings } from '../types'
@@ -91,6 +92,9 @@ const maintenance = [
   setInterval(() => void runChatRetention(bindingsFor()), HOUR_MS),
 ]
 for (const timer of maintenance) timer.unref()
+
+// The app's releases and song sources, copied from GitHub (docs/auto-update.md).
+startReleasesWorker()
 
 function shutdown(): void {
   console.log('[server] shutting down')

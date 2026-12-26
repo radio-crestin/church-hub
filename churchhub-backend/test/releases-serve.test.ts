@@ -115,16 +115,19 @@ describe('what the app and the website ask', () => {
     })
   })
 
-  test('index.json lists every version, the pre-release marked, and revalidates', async () => {
-    const response = await get('index.json')
+  test.each(['index.json', 'notes.json'])('%s lists every version, the pre-release marked, and revalidates', async (list) => {
+    const response = await get(list)
     const { latest, releases } = await response.json()
     expect(latest).toBe('v1.0.0')
     expect(releases.map((r: { tag: string; prerelease: boolean }) => [r.tag, r.prerelease])).toEqual([
       ['v1.1.0', true],
       ['v1.0.0', false],
     ])
-    const again = await get('index.json', { 'If-None-Match': response.headers.get('ETag') ?? '' })
+    const again = await get(list, { 'If-None-Match': response.headers.get('ETag') ?? '' })
     expect(again.status).toBe(304)
+    expect(releases[1].notes ?? releases[1].files[0]).toEqual(
+      list === 'notes.json' ? 'now' : { name: 'setup-v-1.0.0.exe', size: 5 }
+    )
   })
 
   test.each([

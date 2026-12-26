@@ -35,7 +35,7 @@ export async function readSourceParts(
       checksum,
       songCount,
       parts: shards.map((shard) => ({
-        name: shard.path,
+        name: shard.name,
         hash: shard.hash,
         open: () => openShard(source.url, shard),
       })),

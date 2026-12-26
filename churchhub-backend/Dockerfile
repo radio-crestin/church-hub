@@ -6,7 +6,7 @@
 # The runtime stage only copies files (no RUN), so an arm64 host builds the
 # amd64 image without emulation; the bundle is plain JavaScript.
 
-# Bundle the server into one ESM file, on the build machine's own platform.
+# Bundle the server, and the thread that copies the releases, into one ESM file each, on the build machine's own platform.
 FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 WORKDIR /src/churchhub-backend
 COPY churchhub-backend/package.json churchhub-backend/package-lock.json ./
@@ -26,7 +26,7 @@ RUN npm run build:node
 # Distroless Node 24: no shell, no package manager, runs as nonroot (65532).
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 WORKDIR /app
-COPY --from=build /src/churchhub-backend/dist/server.mjs ./server.mjs
+COPY --from=build /src/churchhub-backend/dist/server.mjs /src/churchhub-backend/dist/releases-worker.mjs ./
 USER 65532:65532
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
 EXPOSE 8787

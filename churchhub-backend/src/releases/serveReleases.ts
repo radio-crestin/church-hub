@@ -8,7 +8,7 @@ import { isReleaseFilePath } from './isReleaseFilePath'
 import { readReleaseState } from './readReleaseState'
 import { releaseContentType } from './releaseContentType'
 import { releaseFilePath } from './releaseFilePath'
-import { releaseIndex } from './releaseIndex'
+import { releaseIndex, releaseNotes } from './releaseIndex'
 import { RELEASE_FILES_PREFIX } from './types'
 import { updaterAnswer } from './updaterAnswer'
 
@@ -21,7 +21,7 @@ const NAMED_FILE = /^([a-z0-9.-]+)\/([A-Za-z0-9][A-Za-z0-9._-]*)$/
  *
  *   files/<sha256>/<name>   a file, by its content: cached for a year
  *   latest.json             what the in-app updater asks
- *   index.json              the versions, their notes and files
+ *   index.json, notes.json  the versions: their files, their notes
  *   latest/<name>, v0.1.119/<name>, song-sources/<name>
  *                           fixed addresses: a redirect to the file they
  *                           stand for now, checked every few seconds
@@ -58,6 +58,7 @@ export async function serveReleases(
     return c.json(body as object, 200, headers)
   }
   if (path === 'index.json') return json(releaseIndex(state))
+  if (path === 'notes.json') return json(releaseNotes(state))
   if (path === 'latest.json') {
     const { origin } = new URL(publicBaseUrl(c.env, c.req.url))
     const answer = updaterAnswer(state, `${origin}/cdn/${RELEASE_FILES_PREFIX.slice(0, -1)}`)
