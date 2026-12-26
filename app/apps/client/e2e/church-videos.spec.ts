@@ -375,10 +375,18 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   await watch.waitForTimeout(6_000)
   expect((await published()).hlsUrl).toBe(playing)
   await expectPlaying(watch)
-  await savePublicAddress(other)
   const moved = playing.replace(right, other)
+  const atOther = watch.waitForResponse((answer) =>
+    answer.url().startsWith(other),
+  )
+  await savePublicAddress(other)
   await expect.poll(async () => (await published()).hlsUrl).toBe(moved)
-  await play(watch)
+  // It goes on there by itself: nobody has to press play again.
+  await atOther
+  await expect(watch.getByTestId('video-player')).toHaveAttribute(
+    'data-playing',
+    'true',
+  )
   await expectPlaying(watch)
   await savePublicAddress(right)
   await expect.poll(async () => (await published()).hlsUrl).toBe(playing)
