@@ -8,7 +8,7 @@
 //! Scalar and planar; sums are f64. Latency is compensated twice: channels are delayed to the slowest channel's
 //! inserts, and buses to the slowest bus's, so nothing smears when an insert with lookahead is added. Every stage
 //! can be probed. The master always ends with a true-peak limiter at −1 dBTP that can't be removed. The same graph
-//! runs live (on the card's inputs, on the mix thread) and offline (a render); `process` never allocates.
+//! runs live (on the cards' inputs, on the mix thread) and offline (a render); `process` never allocates.
 
 pub mod bus;
 pub mod chain;
@@ -18,6 +18,7 @@ pub mod strip;
 mod tests;
 
 use super::config::{BroadcastConfig, InsertConfig, StripParams, FX_SENDS};
+use super::layout::Layout;
 use super::node::{Node, ProbePoint, Stage};
 use bus::Bus;
 use chain::{Chain, InsertShared};
@@ -62,8 +63,8 @@ pub struct Graph {
     pub sample_rate: f32,
     max_block: usize,
     pub names: Vec<String>,
-    /// Each channel's input, 0-based.
-    sources: Vec<usize>,
+    /// Each channel's column of the input; none: silence.
+    sources: Vec<Option<usize>>,
     strips: Vec<Strip>,
     chains: Vec<Chain>,
     params: Vec<StripParams>,
@@ -92,8 +93,10 @@ pub struct Graph {
 }
 
 impl Graph {
+    /// `layout`: where the channels' inputs lie in what `process` is given.
     pub fn build(
         config: &BroadcastConfig,
+        layout: &Layout,
         sample_rate: f32,
         max_block: usize,
     ) -> Result<Self, String> {
@@ -125,7 +128,7 @@ impl Graph {
             sources: config
                 .channels
                 .iter()
-                .map(|c| c.source as usize - 1)
+                .map(|c| layout.column(c.card, c.source))
                 .collect(),
             strips: (0..channels).map(|_| Strip::new(sample_rate)).collect(),
             chains,
@@ -377,8 +380,10 @@ impl Graph {
             if self.replaced[c] {
                 let from = &self.replacement[c * mb..c * mb + frames];
                 self.strips[c].input(from, 1, 0, lane);
+            } else if let Some(source) = self.sources[c] {
+                self.strips[c].input(input, stride, source, lane);
             } else {
-                self.strips[c].input(input, stride, self.sources[c], lane);
+                self.strips[c].input(&[], 1, 0, lane);
             }
             feed(
                 &mut self.probes,

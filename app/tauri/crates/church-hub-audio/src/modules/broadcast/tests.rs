@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// One live mix at a time: the monitor point is published process-wide.
-static LIVE: Mutex<()> = Mutex::new(());
+pub(super) static LIVE: Mutex<()> = Mutex::new(());
 
 fn setup(extra: bool) -> Value {
     let mut channels = vec![

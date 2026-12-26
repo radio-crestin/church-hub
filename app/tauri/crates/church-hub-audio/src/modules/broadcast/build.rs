@@ -3,6 +3,7 @@
 
 use super::config::BroadcastConfig;
 use super::graph::Graph;
+use super::layout::Layout;
 use super::model::Model;
 use super::run::commands::Command;
 use crate::protocol::Failure;
@@ -13,6 +14,7 @@ use std::sync::{Arc, Mutex};
 pub fn spawn(
     model: Arc<Mutex<Model>>,
     next: BroadcastConfig,
+    layout: Layout,
     rate: u32,
     max_block: usize,
     responder: Responder,
@@ -20,21 +22,28 @@ pub fn spawn(
     let generation = {
         let mut m = model.lock().expect("model lock");
         m.generation += 1;
+        m.building = Some(layout.clone());
         m.generation
     };
+    let shared = model.clone();
     let spawned = std::thread::Builder::new()
         .name("broadcast build".into())
         .spawn(move || {
-            let built = Graph::build(&next, rate as f32, max_block);
+            let built = Graph::build(&next, &layout, rate as f32, max_block);
+            let mut m = model.lock().expect("model lock");
+            let newest = m.generation == generation;
+            if newest {
+                m.building = None;
+            }
             let mut graph = match built {
                 Ok(graph) => Box::new(graph),
                 Err(e) => return responder.reply(Err(Failure::bad_request(e))),
             };
-            let mut m = model.lock().expect("model lock");
-            if m.generation != generation {
+            if !newest {
                 return responder.reply(Err(Failure::failed("A newer setup took its place")));
             }
             m.config = next;
+            m.layout = layout.clone();
             m.inserts = graph.inserts();
             m.latency
                 .store(graph.latency(), std::sync::atomic::Ordering::Relaxed);
@@ -51,12 +60,13 @@ pub fn spawn(
             m.solo.iter().for_each(|n| graph.set_solo(*n, true));
             graph.set_solo_afl(m.solo_afl);
             let latency_ms = m.latency_frames() as f64 * 1000.0 / rate as f64;
-            let _ = m.commands.send(Command::Swap(graph));
+            let _ = m.commands.send(Command::Swap(graph, layout));
             m.event("apply", "New setup".into());
             drop(m);
             responder.reply(Ok(json!({ "latencyMs": latency_ms, "rebuilt": true })));
         });
     if let Err(e) = spawned {
         log::error!("broadcast: no build thread: {e}");
+        shared.lock().expect("model lock").building = None;
     }
 }
