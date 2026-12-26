@@ -41,7 +41,8 @@ export function useFontsLoadedVersion(fontFamily?: string | null): number {
       void fonts.ready.then(() => setVersion(countLoadedFonts(stack)))
     // Fonts on their way already, or in since the first render.
     countWhenReady()
-    // Not `loadingdone`: WebKit (the app on a Mac) never sends it.
+    // Asked again at each round of loading: WebKit (the app on a Mac) can be
+    // "ready" between two, this font still on its way, and has no `loadingdone`.
     fonts.addEventListener('loading', countWhenReady)
     return () => fonts.removeEventListener('loading', countWhenReady)
   }, [stack])

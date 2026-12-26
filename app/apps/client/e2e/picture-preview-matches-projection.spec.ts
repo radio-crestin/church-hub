@@ -481,20 +481,35 @@ test.describe('The preview looks exactly like the projector', () => {
     ).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
 
+    const slide = page
+      .getByText(/țâșnește/)
+      .filter({ visible: true })
+      .first()
+    /** A fade that has yet to start holds still as well. */
+    const fadedIn = () =>
+      expect
+        .poll(() =>
+          slide.evaluate((element) => {
+            let opacity = 1
+            for (let e: Element | null = element; e; e = e.parentElement) {
+              opacity *= Number(getComputedStyle(e).opacity)
+            }
+            return opacity
+          }),
+        )
+        .toBe(1)
+
     const fontAsked = page.waitForRequest(/fira-sans-latin-ext.*\.woff2/)
     currentSlideIndex = 1
     push()
-    await expect(
-      page
-        .getByText(/țâșnește/)
-        .filter({ visible: true })
-        .first(),
-    ).toBeVisible()
     await fontAsked
+    // WebKit says its fonts are ready once before this one is in.
+    await fadedIn()
     letFontIn()
     await page.evaluate(() => document.fonts.ready)
 
     const settled = async (): Promise<Picture> => {
+      await fadedIn()
       let last = await page.screenshot({ scale: 'css' })
       await expect
         .poll(
@@ -511,12 +526,7 @@ test.describe('The preview looks exactly like the projector', () => {
     }
     const late = await settled()
     await page.reload()
-    await expect(
-      page
-        .getByText(/țâșnește/)
-        .filter({ visible: true })
-        .first(),
-    ).toBeVisible()
+    await fadedIn()
     await page.evaluate(() => document.fonts.ready)
     const { differing, sheet } = await comparePictures(
       page,
