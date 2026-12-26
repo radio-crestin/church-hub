@@ -7,7 +7,7 @@ import { isChurchHubBackend } from './isChurchHubBackend'
  * private-network rule holds back: a link must never lead it to another
  * host, least of all one on the phone's network or the phone itself.
  */
-export function trustedBackendUrl(url: string | null | undefined) {
+export function churchHubBackendUrl(url: string | null | undefined) {
   const base = url ? url.replace(/\/+$/, '') : ''
   return base.startsWith('https://') && isChurchHubBackend(base) ? base : null
 }

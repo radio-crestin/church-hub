@@ -3,7 +3,7 @@ import {
   parseWatchUrl,
   type WatchTarget,
 } from '~/features/shared-screens/viewer/parseWatchUrl'
-import { trustedBackendUrl } from './trustedBackendUrl'
+import { churchHubBackendUrl } from './churchHubBackendUrl'
 
 /**
  * The shared screen a `/watch#c=…` address opens in the phone app, through
@@ -15,6 +15,6 @@ export function trustedWatchTarget(url: URL): WatchTarget | 'invalid' {
   if (target === 'invalid') return target
   return {
     ...target,
-    relay: trustedBackendUrl(target.relay) ?? HUB_BACKEND_URL,
+    relay: churchHubBackendUrl(target.relay) ?? HUB_BACKEND_URL,
   }
 }

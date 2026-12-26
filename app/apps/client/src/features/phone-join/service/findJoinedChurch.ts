@@ -1,4 +1,4 @@
-import { trustedBackendUrl } from '~/features/app-links/service/trustedBackendUrl'
+import { churchHubBackendUrl } from '~/features/app-links/service/churchHubBackendUrl'
 import {
   type ChurchBinding,
   saveChurchBinding,
@@ -27,7 +27,7 @@ export async function findJoinedChurch(
   const pairing = getStoredComputer()?.pairing
   if (!pairing) return null
   const { token } = device
-  const serviceUrl = trustedBackendUrl(pairing.relay) ?? CURRENT_BACKEND_URL
+  const serviceUrl = churchHubBackendUrl(pairing.relay) ?? CURRENT_BACKEND_URL
   try {
     const found = await settleWithin(
       fetchDeviceByToken(serviceUrl, token),

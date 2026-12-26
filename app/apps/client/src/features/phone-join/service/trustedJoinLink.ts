@@ -1,4 +1,4 @@
-import { trustedBackendUrl } from '~/features/app-links/service/trustedBackendUrl'
+import { churchHubBackendUrl } from '~/features/app-links/service/churchHubBackendUrl'
 import { CURRENT_BACKEND_URL } from '~/features/public-app/service/currentBackendUrl'
 import {
   isShortJoinLink,
@@ -14,8 +14,8 @@ import {
 export function trustedJoinLink(
   link: JoinLink | ShortJoinLink,
 ): JoinLink | ShortJoinLink {
-  const serviceUrl = trustedBackendUrl(link.serviceUrl) ?? CURRENT_BACKEND_URL
+  const serviceUrl = churchHubBackendUrl(link.serviceUrl) ?? CURRENT_BACKEND_URL
   if (isShortJoinLink(link)) return { ...link, serviceUrl }
-  const relayUrl = trustedBackendUrl(link.relayUrl) ?? CURRENT_BACKEND_URL
+  const relayUrl = churchHubBackendUrl(link.relayUrl) ?? CURRENT_BACKEND_URL
   return { ...link, serviceUrl, relayUrl }
 }

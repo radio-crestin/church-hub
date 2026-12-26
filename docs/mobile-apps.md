@@ -77,7 +77,7 @@ With the app installed, the phone opens the hub's links (`https://hub.radiocrest
 
 A phone not paired yet asks to connect first, then opens the page.
 
-The app reads the backend through Tauri's HTTP client (`relayFetch`). Its own copy of the church (below) runs in a worker, which has no Tauri: the backend's CORS list lets the app's two origins in (`tauri://localhost`, `http://tauri.localhost`), with no cookies. The app reads a shared screen's relay, a song's sync service and an invite's service and relay only on Church Hub's own backends (`trustedBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
+The app reads the backend through Tauri's HTTP client (`relayFetch`). Its own copy of the church (below) runs in a worker, which has no Tauri: the backend's CORS list lets the app's two origins in (`tauri://localhost`, `http://tauri.localhost`), with no cookies. The app reads a shared screen's relay, a song's sync service and an invite's service and relay only on Church Hub's own backends (`churchHubBackendUrl`): a link naming any other host gets the hub's instead, so a crafted link can't send the phone's HTTP client to its own network.
 
 ### Joining by an invite
 An invite ("Invită în aplicație") joins the phone to the church, its computer on or off (`app/apps/client/src/features/phone-join/`):

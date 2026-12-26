@@ -1,5 +1,5 @@
 import { isMobile } from '~/config'
-import { trustedBackendUrl } from '~/features/app-links/service/trustedBackendUrl'
+import { churchHubBackendUrl } from '~/features/app-links/service/churchHubBackendUrl'
 import type { DeviceAccount } from '~/features/browser-server'
 import { isChurchSlug } from './churchPage'
 import { CURRENT_BACKEND_URL } from './currentBackendUrl'
@@ -34,11 +34,11 @@ export interface CloudDevice {
 
 /**
  * The relay the PC named. The phone app, whose HTTP client may reach any
- * host, asks Church Hub's own only (trustedBackendUrl): one elsewhere
+ * host, asks Church Hub's own only (churchHubBackendUrl): one elsewhere
  * gives way to this build's.
  */
 const relayOf = (relayUrl: string) =>
-  isMobile() ? (trustedBackendUrl(relayUrl) ?? CURRENT_BACKEND_URL) : relayUrl
+  isMobile() ? (churchHubBackendUrl(relayUrl) ?? CURRENT_BACKEND_URL) : relayUrl
 
 /**
  * Where the PC answers, when the service names a room: a new one (its
