@@ -120,6 +120,37 @@ test('nothing of it shows until it is turned on in Settings, and turned off it i
   })
 })
 
+test('the settings search finds its switch by the words people use, and opens it there', async ({
+  page,
+}) => {
+  const label = {
+    en: 'Countdown before the service',
+    ro: 'Numărătoare inversă înainte de slujbă',
+  }
+  const searches = {
+    en: ['countdown', 'timer', 'before the service'],
+    ro: ['numărătoare', 'cronometru', 'înainte de serviciu'],
+  }
+  for (const language of ['en', 'ro'] as const) {
+    await setAppLanguage(page, language)
+    for (const words of searches[language]) {
+      await test.step(`${language}: ${words}`, async () => {
+        await page.goto('/settings/appearance')
+        await page.getByTestId('settings-search').fill(words)
+        await page
+          .getByTestId('settings-search-results')
+          .getByRole('button', { name: label[language] })
+          .click()
+        await expect(page).toHaveURL(/\/settings\/presentations$/)
+        await expect(page.locator('[data-search-highlight]')).toHaveText(
+          label[language],
+        )
+        await expect(page.getByTestId('presentations-countdown')).toBeVisible()
+      })
+    }
+  }
+})
+
 test('every screen shows the same time, whatever its own clock says, and after it reconnects', async ({
   browser,
   page,
