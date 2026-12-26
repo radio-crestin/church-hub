@@ -78,7 +78,7 @@ To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backen
 
 Why: the old Worker keeps its rooms in Cloudflare KV and can't hold a request, so a released computer with phone access on asked it for phones every 2 s, one KV read each: about 46,000 a day per computer, of the 100,000 a day the whole Cloudflare account has for free. Past that limit KV fails for every project on the account.
 
-- **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.118 open theirs again within about 35 s (and have the same room open on the hub already), v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
+- **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.119 open theirs again within about 35 s (and have the same room open on the hub already), v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
 - **Check it**, with `R` any 45 letters (`-4` throughout: the hub counts an IPv4 and an IPv6 address apart):
   - `curl -4 https://churchub-backend.radiocrestin.ro/signal/$R/ice-servers` answers 200 (the old Worker: 404);
   - `curl -4 -o /dev/null -w '%{http_code}' https://churchub-backend.radiocrestin.ro/sync/owner/callback` still answers 503, the old Worker's (the hub: 302);
@@ -96,14 +96,14 @@ Limits to know when a church says listeners can't join:
 - v0.1.102 opens its room once, when the translation starts, and a room lasts an hour (`ROOM_TTL`), on the old Worker as on the hub. After that hour nobody new can join until the translation is stopped and started; whoever listens keeps hearing it.
 
 ## Phones and listeners across versions
-A computer opens its rooms on one relay, its own backend's (`getSignalingBaseUrl`), which its pairing code and listener link name. Released versions up to v0.1.118 also open them on the old address. Both addresses lead to the same rooms, so phones paired and listener links shared on the old one keep reaching every version.
+A computer opens its rooms on one relay, its own backend's (`getSignalingBaseUrl`), which its pairing code and listener link name. Released versions up to v0.1.119 also open them on the old address. Both addresses lead to the same rooms, so phones paired and listener links shared on the old one keep reaching every version.
 
 A phone app reads the relay from the pairing code, and a listener page talks to the host it was opened from, so both follow whichever address the computer named.
 
 | Computer | Phone or listener names | Meets on | Works |
 |---|---|---|---|
 | released, before the switch to the hub | the old address | the hub, through the old address | yes |
-| released, after the switch (up to v0.1.118) | either | the hub | yes |
+| released, after the switch (up to v0.1.119) | either | the hub | yes |
 | from v0.1.120 | the old address (paired or linked before the switch) | the hub, through the old address | yes |
 | from v0.1.120 | the hub | the hub | yes |
 
