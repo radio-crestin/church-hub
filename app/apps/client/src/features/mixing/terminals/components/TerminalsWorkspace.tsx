@@ -10,7 +10,6 @@ import { SessionModeError } from './SessionModeError'
 import { TerminalPane } from './TerminalPane'
 import { TerminalsRow } from './TerminalsRow'
 import { TERMINAL_PANEL_ID, terminalTabId } from './TerminalTab'
-import { ControlBarPortal } from '../../components/workspace/ControlBarPortal'
 import { useShownAgent } from '../../hooks/useShownAgent'
 import { SELECTED_TERMINAL_KEY } from '../constants'
 import { ConversationPane } from '../conversation/components/ConversationPane'
@@ -119,11 +118,6 @@ export function TerminalsWorkspace({
       : null
   return (
     <>
-      <ControlBarPortal place="tabs">
-        <h2 className="shrink-0 px-1 text-sm font-semibold text-fg max-md:hidden">
-          {t('sidebar:mixingViews.agents')}
-        </h2>
-      </ControlBarPortal>
       {create.problem && (
         <NewTerminalNotice
           problem={create.problem}

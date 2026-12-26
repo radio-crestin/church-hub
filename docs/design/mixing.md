@@ -33,12 +33,11 @@ One window, built from a control bar on top and four panes (Browser, Detail, Cha
 The control bar is the top row, always visible. It holds, left to right:
 - **The console:** its name, with an `ok` dot when it is connected, and a quiet grey "practice" tag for the practice mixer.
 - **The view switcher:** a segmented control.
-- **The view's own tabs:** in Agents, the open terminals (below). They take the room the rest of the bar leaves, and a row of their own on a phone.
 - **Agent activity:** a small "AI is mixing" indicator while an agent session has changes in flight. It is grey and doesn't pulse; clicking it opens that session.
 - **What to show or hide:** one icon button per section, pressed while it shows: in the Mixer view its mute groups and its Spill buttons, then the browser, Detail, Changes and the agent. One press hides a section, one press brings it back, and the device remembers it; the view takes the freed space. With everything hidden only the channels are left, and changes are still recorded. Hiding Spill ends a spill.
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
-On a phone the console (under the title "Mixing"), Undo and Redo are in the page's top bar, with what to show or hide and the agent at work under its ⋯ menu; the control bar has the views and the view's own tabs.
+On a phone the console (under the title "Mixing"), Undo and Redo are in the page's top bar, with what to show or hide and the agent at work under its ⋯ menu; the control bar has the views.
 
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
@@ -58,7 +57,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
 | Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), with the preacher's channel in one row among them, **Playbooks** and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
-| Agents | (none) | Claude, Codex and Shell in terminals on this computer, each a tab in the control bar like an IDE's. One press switches; × (or `Delete`) closes, asking first while it runs. **+** starts the kind used last at once, and the arrow beside it offers the three kinds. No form, no folder: a terminal always works in Church Hub's own folder. `Ctrl+Shift+[` and `]` switch tabs and `Ctrl+Shift+T` starts one (`⇧⌘[`, `⇧⌘]`, `⌘T` on a Mac), even from inside a terminal, which takes every other key. |
+| Agents | (none) | Claude, Codex and Shell in terminals on this computer, each a tab in the row right above the terminal, like an IDE's. Nothing running, the view opens one by itself: the kind used last here. One press switches; × (or `Delete`) closes, asking first while it runs. **+** always asks which kind, in a small window. At the row's end, a small switch shows the session as a conversation or as its terminal. Which devices reach the terminals is a setting (Settings › Mixing), not a row here. No form, no folder: a terminal always works in Church Hub's own folder. `Ctrl+Shift+[` and `]` switch tabs and `Ctrl+Shift+T` opens that window (`⇧⌘[`, `⇧⌘]`, `⌘T` on a Mac), even from inside a terminal, which takes every other key. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 

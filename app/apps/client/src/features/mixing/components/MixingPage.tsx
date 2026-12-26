@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -169,13 +169,8 @@ function MixingWorkspace({
     tab === 'view' &&
     ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
-  // The control bar's places for the view's own controls (ControlBarPortal)
-  const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
+  // The control bar's place for the view's own controls (ControlBarPortal)
   const [barTools, setBarTools] = useState<HTMLElement | null>(null)
-  const barSlots = useMemo(
-    () => ({ tabs: barTabs, tools: barTools }),
-    [barTabs, barTools],
-  )
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
@@ -322,7 +317,7 @@ function MixingWorkspace({
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
   return (
-    <ControlBarSlotContext.Provider value={barSlots}>
+    <ControlBarSlotContext.Provider value={barTools}>
       <Page testId="mixing-page">
         {!isPhone ? (
           <h1 className="sr-only">{t('title')}</h1>
@@ -346,7 +341,6 @@ function MixingWorkspace({
           history={history}
           isWide={isWide}
           showViews={showViews}
-          tabsRef={setBarTabs}
           toolsRef={setBarTools}
         />
         <MapBar isConnected={isConnected} canControl={canControl} />
