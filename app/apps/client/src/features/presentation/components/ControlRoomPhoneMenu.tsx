@@ -1,7 +1,10 @@
-import { Loader2, MonitorPlay, Share2 } from 'lucide-react'
+import { Loader2, MonitorPlay, Share2, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { hasPcTools } from '~/features/app-runtime'
+import { ShowCountdownDialog } from '~/features/countdown/components/ShowCountdownDialog'
+import { useCanShowCountdown } from '~/features/countdown/hooks/useCanShowCountdown'
 import { ShareDialog } from '~/features/shared-links'
 import { useShareKinds } from '~/features/shared-links/hooks/useShareKinds'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
@@ -10,18 +13,36 @@ import { ScreenShareButton, useScreenShare } from '../screen-share'
 import { ScreenShareSourcePicker } from '../screen-share/components/ScreenShareSourcePicker'
 
 /**
- * The Control Room's Share and "Project my screen", under ⋯ in a phone's top
- * bar. While a screen is projected, its red Stop stands beside the menu.
+ * The Control Room's countdown, Share and "Project my screen", under ⋯ in a
+ * phone's top bar. While a screen is projected, its red Stop stands beside the menu.
  */
 export function ControlRoomPhoneMenu() {
-  const { t } = useTranslation(['presentation', 'common', 'settings'])
-  const mayShare = useShareKinds().length > 0
-  const canPresent = useCanPresent()
+  const { t } = useTranslation([
+    'presentation',
+    'common',
+    'settings',
+    'countdown',
+  ])
+  const canShowCountdown = useCanShowCountdown()
+  const mayShare = useShareKinds().length > 0 && hasPcTools()
+  const canProject = useCanPresent() && hasPcTools()
   const { isLive, isSharingHere, isStarting, requestStart } = useScreenShare()
+  const [isCountdownOpen, setIsCountdownOpen] = useState(false)
   const [isShareOpen, setIsShareOpen] = useState(false)
   const isProjecting = isLive || isSharingHere
 
   const items: ActionMenuItem[] = [
+    ...(canShowCountdown
+      ? [
+          {
+            id: 'countdown',
+            label: t('countdown:title'),
+            icon: <Timer strokeWidth={1.5} />,
+            onSelect: () => setIsCountdownOpen(true),
+            testId: 'control-room-countdown',
+          },
+        ]
+      : []),
     ...(mayShare
       ? [
           {
@@ -33,7 +54,7 @@ export function ControlRoomPhoneMenu() {
           },
         ]
       : []),
-    ...(canPresent && !isProjecting
+    ...(canProject && !isProjecting
       ? [
           {
             id: 'project-my-screen',
@@ -59,7 +80,10 @@ export function ControlRoomPhoneMenu() {
         testId="control-room-actions-menu"
       />
       {isShareOpen && <ShareDialog onClose={() => setIsShareOpen(false)} />}
-      {canPresent &&
+      {isCountdownOpen && (
+        <ShowCountdownDialog onClose={() => setIsCountdownOpen(false)} />
+      )}
+      {canProject &&
         (isProjecting ? <ScreenShareButton /> : <ScreenShareSourcePicker />)}
     </>
   )

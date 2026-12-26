@@ -3,11 +3,7 @@ import {
   type SourceCheck,
 } from './checkSourceForUpdates'
 import { RunInterrupted } from './RunInterrupted'
-import {
-  recordSyncedNotification,
-  refreshPendingNotification,
-  toChanges,
-} from './songSyncNotifications'
+import { refreshPendingNotification } from './songSyncNotifications'
 import {
   getOffSourceIds,
   getStoredSourceUpdates,
@@ -17,7 +13,6 @@ import type {
   SongUpdatesHooks,
   SongUpdatesOutcome,
   SongUpdatesRun,
-  SourceSongChanges,
   SourceUpdate,
 } from './types'
 import { createLogger } from '../../../utils/logger'
@@ -94,8 +89,7 @@ async function checkSource(
 
 /**
  * Checks the song sources, one at a time. As soon as each is known, it saves
- * the result and records what it synced in the notifications (so a cancelled
- * run still tells); what waits for approval is recorded at the end. A source
+ * the result; what waits for approval is recorded at the end. A source
  * that fails doesn't stop the others; a service that begins stops the run.
  */
 export async function runSongUpdates(
@@ -110,8 +104,6 @@ export async function runSongUpdates(
       .map((update) => [update.sourceId, update]),
   )
   const sources = sourcesToCheck(run, updates)
-  const changes: SourceSongChanges[] = []
-  const notificationId = `songs-synced:${Date.now()}`
   let outcome: SongUpdatesOutcome = 'done'
   for (const source of sources) {
     const sourceStarted = performance.now()
@@ -119,15 +111,13 @@ export async function runSongUpdates(
     const check = await checkSource(source, last, run, hooks)
     const { synced, stoppedBy } = check
     const interrupted = stoppedBy instanceof RunInterrupted
-    changes.push(toChanges(source, synced))
     updates.set(
       source.id,
       stoppedBy && !interrupted
         ? withError(check.update, stoppedBy)
         : check.update,
     )
-    saveSourceUpdates([...updates.values()])
-    recordSyncedNotification(notificationId, changes)
+    await hooks.write(() => saveSourceUpdates([...updates.values()]))
     logger.info(
       `${source.name}: ${(performance.now() - sourceStarted).toFixed(0)} ms, ${synced.added.length} added, ${synced.updated.length} updated${stoppedBy ? `, stopped: ${stoppedBy}` : ''}`,
     )
@@ -140,7 +130,9 @@ export async function runSongUpdates(
   // Once, at the end: each new set of waiting songs is a new notification,
   // which would pop up again after every source. Not of one stopped half-way:
   // what it left is synced when it goes on.
-  if (outcome !== 'interrupted') refreshPendingNotification()
+  if (outcome !== 'interrupted') {
+    await hooks.write(() => refreshPendingNotification())
+  }
   logger.info(
     `Checked ${sources.length} sources in ${(performance.now() - started).toFixed(0)} ms: ${outcome}`,
   )

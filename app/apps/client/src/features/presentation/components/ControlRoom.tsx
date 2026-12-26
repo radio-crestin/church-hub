@@ -3,6 +3,10 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { hasPcTools } from '~/features/app-runtime'
+import { CountdownBar } from '~/features/countdown/components/CountdownBar'
+import { ShowCountdownButton } from '~/features/countdown/components/ShowCountdownButton'
+import { useCanShowCountdown } from '~/features/countdown/hooks/useCanShowCountdown'
+import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
 import { ShareButton } from '~/features/shared-links'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -70,6 +74,8 @@ export function ControlRoom({
 
   const { data: state } = usePresentationState()
   const clearSlide = useClearSlide()
+  const canShowCountdown = useCanShowCountdown()
+  const countdown = state?.temporaryContent?.countdown
 
   // Highlight management (auto-clear is handled globally in AppLayout)
   const { data: highlights } = useSlideHighlights()
@@ -111,10 +117,11 @@ export function ControlRoom({
           hasPhoneTopBar ? (
             <>
               <OpenScreenMenu />
-              {hasPcTools() && <ControlRoomPhoneMenu />}
+              {(hasPcTools() || canShowCountdown) && <ControlRoomPhoneMenu />}
             </>
           ) : (
             <div className="flex items-center gap-2">
+              <ShowCountdownButton />
               <OpenScreenMenu />
               {hasPcTools() && <ShareButton testId="control-room-share-live" />}
               {hasPcTools() && canPresent && <ScreenShareButton />}
@@ -203,6 +210,10 @@ export function ControlRoom({
               )}
             </div>
           </div>
+
+          {isLive && canPresent && isCountdownShown(countdown) && (
+            <CountdownBar countdown={countdown} />
+          )}
 
           {/* Previous / Next walk the live presentation (on a phone, in the bottom bar) */}
           <PreviewStage

@@ -9,8 +9,8 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 }
 
 // v2 adds the per-slide timing (autoplay_by_text, advance_seconds), v3 the
-// start and stop triggers.
-const MIGRATION_KEY = 'add_schedule_automation_v3'
+// start and stop triggers, v4 the days and the time it starts by itself.
+const MIGRATION_KEY = 'add_schedule_automation_v4'
 
 const COLUMNS: {
   table: 'schedules' | 'schedule_items'
@@ -42,6 +42,8 @@ const COLUMNS: {
   // What in OBS starts it and what stops it (JSON AutomationTrigger); NULL = none.
   { table: 'schedules', name: 'start_trigger', definition: 'TEXT' },
   { table: 'schedules', name: 'stop_trigger', definition: 'TEXT' },
+  // The days and the time it starts by itself (JSON StartOnDays); NULL = none.
+  { table: 'schedules', name: 'start_on_days', definition: 'TEXT' },
   // Seconds each slide of this item stays up; NULL = the presentation's.
   { table: 'schedule_items', name: 'advance_seconds', definition: 'INTEGER' },
 ]

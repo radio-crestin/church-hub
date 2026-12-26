@@ -15,6 +15,8 @@ interface ItemDialogProps {
   /** The primary button's label and icon; Save by default. */
   saveLabel?: string
   saveIcon?: ReactNode
+  /** Room for two columns, for settings with a preview beside them. */
+  wide?: boolean
 }
 
 /** The dialog an item's settings are edited in: header, body, Cancel/Save. */
@@ -29,6 +31,7 @@ export function ItemDialog({
   children,
   saveLabel,
   saveIcon = <Save size={16} strokeWidth={1.5} />,
+  wide = false,
 }: ItemDialogProps) {
   const { t } = useTranslation('schedules')
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -41,12 +44,13 @@ export function ItemDialog({
   return (
     <dialog
       ref={dialogRef}
+      aria-label={title}
       data-testid={testId}
       onCancel={(e) => {
         e.preventDefault()
         if (!isSaving) onClose()
       }}
-      className="fixed inset-0 m-auto w-[calc(100vw-2rem)] max-w-xl p-0 rounded-[10px] border border-line bg-panel shadow-popover backdrop:bg-black/50"
+      className={`fixed inset-0 m-auto w-[calc(100vw-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'} p-0 rounded-[10px] border border-line bg-panel shadow-popover backdrop:bg-black/50`}
     >
       <div className="flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between p-4 border-b border-line">
@@ -82,7 +86,7 @@ export function ItemDialog({
             data-testid={`${testId}-save`}
             onClick={onSave}
             disabled={!canSave || isSaving}
-            className="flex items-center gap-2 h-9 px-4 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 h-9 px-4 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {isSaving ? (
               <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />

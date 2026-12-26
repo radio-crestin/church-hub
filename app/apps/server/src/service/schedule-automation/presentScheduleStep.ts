@@ -3,6 +3,8 @@ import { nextItemPreview } from './nextItemPreview'
 import { parseReference, stepEntries, stepVerses } from './stepContent'
 import { createLogger } from '../../utils/logger'
 import { broadcastOBSCurrentScene } from '../../websocket'
+import { presentCountdownSlide } from '../countdown/presentCountdownSlide'
+import type { CountdownConfig } from '../countdown/types'
 import { switchScene } from '../livestream/obs/scenes'
 import {
   presentTemporaryAnnouncement,
@@ -86,6 +88,12 @@ export async function presentScheduleStep(
         mediaId: item.video?.mediaId ?? '',
         url: item.video?.url ?? '',
         loop: (item.itemConfig as VideoItemConfig | null)?.loop === true,
+        ...common,
+      })
+    case 'countdown':
+      return presentCountdownSlide({
+        config: item.itemConfig as CountdownConfig,
+        itemId: item.id,
         ...common,
       })
     case 'deck': {

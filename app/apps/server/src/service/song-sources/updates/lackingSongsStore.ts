@@ -45,11 +45,11 @@ function withFile<T>(sourceId: string, use: (db: Database) => T): T {
  * so Song discovery shows them at once instead of downloading and comparing
  * the source again. They come a batch at a time (a whole site's at once took
  * 850 MB) and take the place of the part's last ones together, once all are
- * read; from then on the part is checked, as it is at `hash`.
+ * read.
  */
 export async function saveLackingSongs(
   sourceId: string,
-  part: { name: string; hash: string },
+  part: { name: string },
   batches: AsyncIterable<LackingSong[]>,
 ): Promise<void> {
   const db = openLackingSongsFile(sourceId)
@@ -83,14 +83,23 @@ export async function saveLackingSongs(
     db.transaction(() => {
       db.query('DELETE FROM lacking_songs WHERE part = ?').run(part.name)
       db.run('INSERT OR REPLACE INTO lacking_songs SELECT * FROM found')
-      db.query(
-        `INSERT INTO checked_parts (part, hash) VALUES (?, ?)
-         ON CONFLICT (part) DO UPDATE SET hash = excluded.hash`,
-      ).run(part.name, part.hash)
     }).immediate()
   } finally {
     db.close()
   }
+}
+
+/** The part is checked, as it is at `hash`: all a check found in it is kept. */
+export function markPartChecked(
+  sourceId: string,
+  { name, hash }: { name: string; hash: string },
+): void {
+  withFile(sourceId, (db) => {
+    db.query(
+      `INSERT INTO checked_parts (part, hash) VALUES (?, ?)
+       ON CONFLICT (part) DO UPDATE SET hash = excluded.hash`,
+    ).run(name, hash)
+  })
 }
 
 /** The parts of a source already checked, each with its hash then. */

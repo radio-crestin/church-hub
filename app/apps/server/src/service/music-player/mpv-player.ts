@@ -34,6 +34,7 @@ import {
   type QueueItemSummary,
   type QueueOrder,
 } from './types'
+import { writeSoon } from '../../db/writeSoon'
 import { recordPlay } from '../music/recordPlay'
 import { getSetting, upsertSetting } from '../settings'
 
@@ -173,7 +174,12 @@ async function audioRequest(
   }
 }
 
+/** Saves the player's settings a moment later: a volume drag is one save. */
 function persistPlayerSettings(): void {
+  writeSoon('music-player-settings', savePlayerSettings)
+}
+
+function savePlayerSettings(): void {
   upsertSetting('app_settings', {
     key: SETTING_VOLUME,
     value: String(playerState.volume),
@@ -660,8 +666,7 @@ async function playAtIndex(index: number): Promise<void> {
 
   if (!(await loadLibraryFile(item))) return
   followCommand()
-  recordPlay(item.fileId)
-  updateState({ playCountedAt: Date.now() })
+  recordPlay(item.fileId, () => updateState({ playCountedAt: Date.now() }))
   refreshQueueState()
   prepareNext(
     getQueueItemAtIndex(index + 1) ??

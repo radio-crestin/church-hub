@@ -1,28 +1,22 @@
-import { eq } from 'drizzle-orm'
-
 import type { InterruptedState } from './types'
-import { getDatabase } from '../../db'
-import { presentationState } from '../../db/schema'
 import { LIVE_STATE_MAX_AGE_MS } from '../live-sync/shouldAdoptLive'
 import { toPresentationState } from '../presentation/presentation-state'
-
-/** Row 1 is what the screens show; the interrupted slide is kept beside it. */
-const LIVE_ROW = 1
-const INTERRUPTED_ROW = 2
+import { readPresentationRow } from '../presentation/state/presentationRow'
+import {
+  type PresentationRow,
+  readStoredRow,
+  storeRow,
+} from '../presentation/state/storedRow'
 
 /**
- * Whether a slide waits, so a slide change asks the memory, never the
- * database. Set at boot (keepInterruptedSlide).
+ * The slide that waits to be put back, or null. Like what the screens show,
+ * it lives in memory, and the database keeps it for the next start: the first
+ * slide after a crash ends the offer, and waits for no save.
  */
-let waiting = false
+let interrupted: PresentationRow | null = null
 
 /** The row's slide, unless it is older than a service or can't be put back. */
-function readSlide(id: number): InterruptedState | null {
-  const row = getDatabase()
-    .select()
-    .from(presentationState)
-    .where(eq(presentationState.id, id))
-    .get()
+function slideOf(row: PresentationRow | null): InterruptedState | null {
   if (!row || Date.now() - row.updatedAt > LIVE_STATE_MAX_AGE_MS) return null
   const state = toPresentationState(row)
   const content = state.temporaryContent
@@ -34,33 +28,30 @@ function readSlide(id: number): InterruptedState | null {
 /**
  * As the server starts, before the screens are cleared: what they still show
  * was never closed, so it is kept. With nothing on them, a slide kept by the
- * start before, which nobody answered, goes on waiting.
+ * start before, which nobody answered, goes on waiting. It is saved together
+ * with the cleared screens: a crash in between finds them as they were.
  */
 export function keepInterruptedSlide(): void {
-  if (readSlide(LIVE_ROW)) {
-    forgetInterruptedSlide()
-    getDatabase()
-      .update(presentationState)
-      .set({ id: INTERRUPTED_ROW })
-      .where(eq(presentationState.id, LIVE_ROW))
-      .run()
-  }
-  waiting = readSlide(INTERRUPTED_ROW) !== null
-  if (!waiting) forgetInterruptedSlide()
+  interrupted =
+    [readPresentationRow(), readStoredRow(2)].find((row) => slideOf(row)) ??
+    null
+  saveInterruptedSlide()
 }
 
 export function isInterruptedSlideWaiting(): boolean {
-  return waiting
+  return interrupted !== null
 }
 
 export function readInterruptedState(): InterruptedState | null {
-  return waiting ? readSlide(INTERRUPTED_ROW) : null
+  return slideOf(interrupted)
 }
 
 export function forgetInterruptedSlide(): void {
-  waiting = false
-  getDatabase()
-    .delete(presentationState)
-    .where(eq(presentationState.id, INTERRUPTED_ROW))
-    .run()
+  interrupted = null
+  saveInterruptedSlide()
+}
+
+/** Saves which slide waits: also after another database took its place. */
+export function saveInterruptedSlide(): void {
+  storeRow(2, interrupted)
 }

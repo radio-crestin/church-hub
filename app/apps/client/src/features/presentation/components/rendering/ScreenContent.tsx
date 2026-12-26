@@ -2,6 +2,7 @@ import { Book, Megaphone, Music, User } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { MediaStill } from '~/features/background-media/components/MediaStill'
+import { countdownRoom } from '~/features/countdown/utils/countdownRoom'
 import { DeckSlideRenderer } from '~/features/slides-deck/components/DeckSlideRenderer'
 import { ChordDiagram } from '~/features/songs/components/ChordDiagram'
 import { AnimatedText } from './AnimatedText'
@@ -172,6 +173,13 @@ export function ScreenContent({
   // screen's scale.
   const textScale = fitText ? Math.max(scaleX, scaleY) : fontScale
 
+  // The slide's words keep clear of a countdown shown over them.
+  const clearOfCountdown = countdownRoom(
+    contentData?.countdown,
+    { width: containerWidth, height: containerHeight },
+    screen,
+  )
+
   // Helper to scale bounds
   const scaleBounds = (bounds: {
     x: number
@@ -227,9 +235,16 @@ export function ScreenContent({
     // applySlideStyleOverride.
     const slideFontScale = resolveSlideFontScale(contentData?.styleOverrides)
 
-    const bounds =
+    const bounds = clearOfCountdown(
       songBoxes?.words ??
-      calculatePixelBounds(mt.constraints, mt.size, canvasWidth, canvasHeight)
+        calculatePixelBounds(
+          mt.constraints,
+          mt.size,
+          canvasWidth,
+          canvasHeight,
+        ),
+      mt.style.alignment,
+    )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.mainText
 
@@ -316,11 +331,9 @@ export function ScreenContent({
     const ct = config.contentText
     if (ct.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      ct.constraints,
-      ct.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(ct.constraints, ct.size, canvasWidth, canvasHeight),
+      ct.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
 
@@ -380,11 +393,9 @@ export function ScreenContent({
     const bibleConfig = config as BibleContentConfig
     if (bibleConfig.includeReferenceInContent) return null
 
-    const bounds = calculatePixelBounds(
-      rt.constraints,
-      rt.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(rt.constraints, rt.size, canvasWidth, canvasHeight),
+      rt.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.referenceText
@@ -501,11 +512,9 @@ export function ScreenContent({
     const pl = config.personLabel
     if (pl.hidden) return null
 
-    const bounds = calculatePixelBounds(
-      pl.constraints,
-      pl.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = clearOfCountdown(
+      calculatePixelBounds(pl.constraints, pl.size, canvasWidth, canvasHeight),
+      pl.style.alignment,
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.personLabel

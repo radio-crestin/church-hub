@@ -11,4 +11,5 @@ export {
   settleEditBases,
 } from './editBases'
 export { editedSinceDeletedHere } from './editedSinceDeletedHere'
+export { isJoinable } from './joinableRows'
 export type { OtherVersion } from './otherVersion'

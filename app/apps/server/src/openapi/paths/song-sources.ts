@@ -25,6 +25,24 @@ const songUpdates = {
   type: 'object',
   properties: {
     running: { type: 'boolean' },
+    syncing: {
+      type: 'boolean',
+      description:
+        'What runs saves what the user chose (`/updates/sync`, `/{id}/changed`), rather than checks the sources',
+    },
+    progress: {
+      type: 'object',
+      nullable: true,
+      description: 'How far a sync of the songs waiting for approval is',
+      properties: { done: { type: 'integer' }, total: { type: 'integer' } },
+    },
+    stopped: {
+      type: 'string',
+      nullable: true,
+      enum: ['check', 'sync-waiting', 'resolve-changed'],
+      description:
+        'What the last run did when it hung or crashed before its end (three tries): what it saved stays, and it can be asked for again',
+    },
     autoUpdate: { type: 'boolean' },
     offSourceIds: {
       type: 'array',
@@ -412,7 +430,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get the songs a source has that the library lacks',
       description:
-        'From the last check (done in a worker thread), so it answers at once: what a list shows of each song, with its verdict (`new`, or `similar` when the library has a version of it). Read songs in full with `POST`. Songs added to the library since are left out. Requires `songs.create`.',
+        'From the last check (done in a process of its own), so it answers at once: what a list shows of each song, with its verdict (`new`, or `similar` when the library has a version of it). Read songs in full with `POST`. Songs added to the library since are left out. Requires `songs.create`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -583,7 +601,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get each source’s last check for new songs',
       description:
-        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
+        'The sources are checked in a process of its own a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
       security,
       responses: {
         '200': {
@@ -599,7 +617,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Check the song sources now',
       description:
-        'Starts a run in the worker thread and answers at once; `running` turns false when it is done. `force` downloads every source even when its checksum did not change; `sourceIds` limits the run to those sources. Requires `songs.create`.',
+        'Starts a run in a process of its own and answers at once; `running` turns false when it is done. `force` downloads every source even when its checksum did not change; `sourceIds` limits the run to those sources. Requires `songs.create`.',
       security,
       requestBody: {
         required: false,

@@ -7,6 +7,7 @@ The project's rules for any agent working here: the principles, then the facts o
 - Before changing code, trace who uses it, so you know what the change touches. Ground decisions in the code and in the library's current docs.
 - Don't deprecate: remove what is no longer used and refactor its callers, so the code stays clean.
 - Feature-based architecture under `src/`: each feature (or sub-feature) has its own directory with its service, components, utils. Database access lives in the feature's service folder, as upsert and delete operations only.
+- Nothing holds the server's one thread: the slides share it. Work that may take more than about 50 ms at a church's size (an import, a sync, a rebuild, a render) runs in a helper process through `runHeavyJob`, and writes in small pieces (`docs/heavy-work.md`).
 - Components work on mobile. Debug logs go through the loggers: server `app/apps/server/src/utils/logger.ts` (levels debug, verbose, trace, info, warning, error; `DEBUG=true`, `VERBOSE=true`), client `app/apps/client/src/utils/logger.ts` (`VITE_DEBUG`).
 - Every API is in the OpenAPI spec and the Scalar docs (http://localhost:3001/api/docs).
 - Every user-facing string goes in the i18n files (`app/apps/client/src/i18n/locales/`, right namespace), in English and Romanian.

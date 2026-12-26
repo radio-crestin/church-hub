@@ -38,7 +38,7 @@ The release's `laudele-domnului` and `pe-drumul-credintei` files are old copies 
 - **Before the first release that has this source**, run its workflow once: until the release holds `cantari-crestine.json` and its files, the app shows the source with a download error in Settings and tries again later.
 
 ## How the app syncs the sources
-In a worker thread, one source at a time (`app/apps/server/src/service/song-sources/updates/`):
+In a process of its own ([heavy-work.md](heavy-work.md)), one source at a time (`app/apps/server/src/service/song-sources/updates/`):
 - **When**: half a minute after start, then daily (`scheduleSongUpdates.ts`). Never while something is on the projector or a stream or recording runs: it stops after the batch it is at and goes on 5 minutes later. Offline, or a source that can't be reached: again after an hour, then after ever longer, up to a day.
 - **How light**: after each batch it rests three times as long as the batch took, so it uses at most a quarter of one processor core. A sync the user asks for (*Check now*, *Check sources*) does not rest.
 - **What it downloads**: the index (about 9 KB), then only the files whose hash is not the one last checked. A file is checked against its SHA-256, compared with the library 250 songs at a time, and the new songs are written in bulk, 250 at a time. The files already checked are remembered next to the source's cache, so a sync that stopped (a restart, a lost connection) goes on from there.

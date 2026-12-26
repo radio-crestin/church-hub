@@ -3,9 +3,9 @@ import { join } from 'node:path'
 
 /**
  * Makes a backup in a folder of `dataDir` and restores it: the copying,
- * cleaning and checking run in the backup's worker thread, and the restore
+ * cleaning and checking run in a helper process, and the restore
  * replaces the database file the server has open (Windows refuses that
- * while a thread still holds it). True when the server answers from the
+ * while a process still holds it). True when the server answers from the
  * restored database.
  */
 export async function smokeBackup(

@@ -21,7 +21,7 @@ export async function getSongMusic(songId: number): Promise<SongMusicFile[]> {
     .orderBy(asc(musicFiles.path))
     .all()
   const suggested = new Map(
-    getSongSuggestions()
+    (await getSongSuggestions())
       .filter((suggestion) => suggestion.song.id === songId)
       .map((suggestion) => [suggestion.fileId, suggestion.reason]),
   )

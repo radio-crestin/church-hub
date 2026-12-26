@@ -56,6 +56,22 @@ export const scheduleSchemas = {
         description:
           'Started by itself when Church Hub starts. Setting it on one presentation turns it off on the others',
       },
+      startOnDays: {
+        type: 'object',
+        nullable: true,
+        required: ['days', 'from'],
+        description:
+          "Started by itself on these days from this time, or right away when the computer is turned on later: until its first countdown's time, else for two hours. Never over something on the screens. Kept on this computer only, not synced; null = never",
+        properties: {
+          days: {
+            type: 'array',
+            minItems: 1,
+            items: { type: 'integer', minimum: 0, maximum: 6 },
+            description: '0 (Sunday) to 6 (Saturday)',
+          },
+          from: { type: 'string', example: '09:30' },
+        },
+      },
       startTrigger: {
         allOf: [{ $ref: '#/components/schemas/AutomationTrigger' }],
         nullable: true,
@@ -127,7 +143,7 @@ export const scheduleSchemas = {
   ScheduleItemConfig: {
     type: 'object',
     description:
-      "An item's settings. Music: { source: 'folder', folderId } or { source: 'tracks', fileIds }, with shuffle. Video: { source: 'file', mediaId } or { source: 'random' }, with loop (plays again until the step changes) and background (no step of its own: loops behind the steps after it). Verses: { source: 'book', bookCode } or { source: 'topic', topicKey }, with translationId and count (null = all of a topic's passages in order, else that many at random each loop). A Versete Biblice slide: { count }. A Slides item: its deck (SlideDeck)",
+      "An item's settings. Music: { source: 'folder', folderId }, { source: 'playlist', playlistId } or { source: 'tracks', fileIds }, with shuffle. Video: { source: 'file', mediaId } or { source: 'random' }, with loop (plays again until the step changes) and background (no step of its own: loops behind the steps after it). Verses: { source: 'book', bookCode } or { source: 'topic', topicKey }, with translationId and count (null = all of a topic's passages in order, else that many at random each loop). A countdown: CountdownConfig. A Versete Biblice slide: { count }. A Slides item: its deck (SlideDeck)",
     additionalProperties: true,
   },
   ScheduleItem: {
@@ -144,6 +160,7 @@ export const scheduleSchemas = {
           'music',
           'video',
           'verses',
+          'countdown',
           'slides',
           'schedule',
         ],
@@ -173,12 +190,18 @@ export const scheduleSchemas = {
         allOf: [{ $ref: '#/components/schemas/ScheduleItemConfig' }],
         nullable: true,
       },
+      skipped: {
+        type: 'boolean',
+        description:
+          'A countdown while the church keeps countdowns off in Settings: no step of the presentation',
+      },
       music: {
         type: 'object',
         nullable: true,
         description: "A music item's tracks",
         properties: {
           folderName: { type: 'string', nullable: true },
+          playlistName: { type: 'string', nullable: true },
           trackCount: { type: 'integer' },
         },
       },

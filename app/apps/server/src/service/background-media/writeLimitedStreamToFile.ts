@@ -1,11 +1,13 @@
-import { rm } from 'node:fs/promises'
+import { open, rm } from 'node:fs/promises'
 
 import { BackgroundMediaError } from './BackgroundMediaError'
 
 /**
  * Streams `body` to `path` chunk by chunk and returns the number of bytes
- * written. Memory stays flat regardless of file size: each chunk is flushed
- * before the next one is pulled, which also back-pressures the socket.
+ * written. Memory stays flat regardless of file size: each chunk is written
+ * before the next one is pulled, which also back-pressures the socket. The
+ * disk is written off the server's thread (node:fs/promises, never Bun's
+ * writer, which holds it): a slow one never holds up a slide.
  *
  * Throws a 413 {@link BackgroundMediaError} as soon as the byte count passes
  * `maxBytes` (the request body is cancelled). On any failure — over the limit,
@@ -22,7 +24,7 @@ export async function writeLimitedStreamToFile(
   maxBytes: number,
 ): Promise<number> {
   const reader = body.getReader()
-  const writer = Bun.file(path).writer()
+  const file = await open(path, 'w')
   let written = 0
   let completed = false
 
@@ -39,14 +41,13 @@ export async function writeLimitedStreamToFile(
           `File is larger than the ${maxBytes}-byte limit`,
         )
       }
-      writer.write(value)
-      await writer.flush()
+      await file.appendFile(value)
     }
     completed = true
     return written
   } finally {
     // Close before deleting: Windows refuses to remove an open file.
-    await writer.end()
+    await file.close()
     if (!completed) {
       await rm(path, { force: true })
     }

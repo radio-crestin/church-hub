@@ -46,6 +46,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /startup|boot-server|request-origins|api-auth-guards|http-caching|sidecar|route-permissions/,
     smoke: true,
   },
+  // Whatever runs beside the slides, and how its saves take turns with them.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/heavy-work\/|db\/(checkpoint\/|write(Turns|Soon)\.ts)|(service|db)\/.*Job\.ts$)/,
+    specs: /slides-under-heavy-work/,
+    addsToNames: true,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,
@@ -209,6 +216,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
+  },
+  // The countdown before the service, in presentations that run by themselves.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features\/countdown|server\/src\/(service\/(countdown|schedule-automation)|routes\/countdown))/,
+    specs:
+      /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
+    addsToNames: true,
   },
   // The presentation page's specs are named after programs, not schedules.
   {

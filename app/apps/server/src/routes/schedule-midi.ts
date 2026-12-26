@@ -1,3 +1,4 @@
+import { saveInBackground } from '../db/writeTurns'
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import {
@@ -100,14 +101,17 @@ export async function handleScheduleMidiRoutes(
       logger.warning(`Not a MIDI file: ${error}`)
       return respond(400, { error: 'Not a MIDI file' })
     }
-    setScheduleItemMidi(scheduleId, itemId, {
-      hash,
-      fileName: url.searchParams.get('name') || 'song.mid',
-      durationSeconds,
-      repeated: item.songId
-        ? await planRepeatedMidi(hash, item.songId, { guess: false })
-        : null,
-    })
+    const repeated = item.songId
+      ? await planRepeatedMidi(hash, item.songId, { guess: false })
+      : null
+    await saveInBackground(() =>
+      setScheduleItemMidi(scheduleId, itemId, {
+        hash,
+        fileName: url.searchParams.get('name') || 'song.mid',
+        durationSeconds,
+        repeated,
+      }),
+    )
     return savedMidi()
   }
 
@@ -121,12 +125,14 @@ export async function handleScheduleMidiRoutes(
     }
     const { hash } = await libraryMidiAudio(file.path)
     const timing = await getMusicTiming(file)
-    setScheduleItemMidi(scheduleId, itemId, {
-      hash,
-      fileName: file.filename,
-      durationSeconds: readMidiDuration(midiFilePath(hash)),
-      repeated: timing?.source === 'even' ? null : timing,
-    })
+    await saveInBackground(() =>
+      setScheduleItemMidi(scheduleId, itemId, {
+        hash,
+        fileName: file.filename,
+        durationSeconds: readMidiDuration(midiFilePath(hash)),
+        repeated: timing?.source === 'even' ? null : timing,
+      }),
+    )
     return savedMidi()
   }
 
@@ -149,8 +155,12 @@ export async function handleScheduleMidiRoutes(
       body.repeat && item.songId && !getRepeatedMidi(itemId)
         ? await planRepeatedMidi(item.midi.hash, item.songId, { guess: true })
         : null
-    if (planned) setScheduleItemMidiRepeated(scheduleId, itemId, planned)
-    else setScheduleItemMidiRepeatsVerses(scheduleId, itemId, body.repeat)
+    const { repeat } = body
+    await saveInBackground(() =>
+      planned
+        ? setScheduleItemMidiRepeated(scheduleId, itemId, planned)
+        : setScheduleItemMidiRepeatsVerses(scheduleId, itemId, repeat),
+    )
     return savedMidi()
   }
 
@@ -187,7 +197,11 @@ export async function handleScheduleMidiRoutes(
       const found = item.songId
         ? await planRepeatedMidi(item.midi.hash, item.songId, { guess: true })
         : null
-      if (found) setScheduleItemMidiRepeated(scheduleId, itemId, found)
+      if (found) {
+        await saveInBackground(() =>
+          setScheduleItemMidiRepeated(scheduleId, itemId, found),
+        )
+      }
     }
     return savedMidi()
   }

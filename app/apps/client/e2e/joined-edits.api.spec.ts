@@ -39,20 +39,22 @@ let churchId = ''
 let readUrl = ''
 let token = ''
 
-/** The church's row as last published. */
-async function published(uuid: string): Promise<Change | undefined> {
+/** Every row of the church as last published, by uuid. */
+async function allPublished(): Promise<Map<string, Change>> {
   const head = await (await fetch(`${readUrl}/head.json`)).json()
-  let latest: Change | undefined
+  const latest = new Map<string, Change>()
   for (const { key } of head.segments as { key: string }[]) {
     const segment = await fetch(`${readUrl}/${key}`)
     const bytes = Buffer.from(await segment.arrayBuffer())
     const { changes } = JSON.parse(gunzipSync(bytes).toString('utf8')) as {
       changes: Change[]
     }
-    latest = changes.findLast((change) => change.uuid === uuid) ?? latest
+    for (const change of changes) latest.set(change.uuid, change)
   }
   return latest
 }
+
+const published = async (uuid: string) => (await allPublished()).get(uuid)
 
 async function synced(computer: APIRequestContext) {
   await expect
@@ -67,14 +69,15 @@ async function synced(computer: APIRequestContext) {
     .toBe(0)
 }
 
-/** The phone changes the church's row: `edit` on what it last had. */
+type Edit = ((row: Row) => Partial<Row>) | 'delete'
+
+/** The phone changes the church's rows: `edit` on what it last had. */
 async function phoneChanges(
   type: 'song' | 'schedule',
-  before: Change,
-  edit: ((row: Row) => Partial<Row>) | 'delete',
+  before: Change | Change[],
+  edit: Edit,
   at = Math.floor(Date.now() / 1000) + 60,
 ) {
-  const row = before.data as Row
   const response = await fetch(
     `${service.url}/sync/churches/${churchId}/changes`,
     {
@@ -84,24 +87,22 @@ async function phoneChanges(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        changes: [
-          {
-            type,
-            uuid: before.uuid,
-            baseVersion: before.version,
-            ...(edit === 'delete'
-              ? { op: 'delete', deletedAt: at }
-              : {
-                  op: 'upsert',
-                  data: {
-                    ...row,
-                    ...edit(row),
-                    updatedAt: at,
-                    modifiedByDevice: 'E2E phone',
-                  },
-                }),
-          },
-        ],
+        changes: [before].flat().map(({ uuid, version, data }) => ({
+          type,
+          uuid,
+          baseVersion: version,
+          ...(edit === 'delete'
+            ? { op: 'delete', deletedAt: at }
+            : {
+                op: 'upsert',
+                data: {
+                  ...data,
+                  ...edit(data as Row),
+                  updatedAt: at,
+                  modifiedByDevice: 'E2E phone',
+                },
+              }),
+        })),
       }),
     },
   )
@@ -381,6 +382,53 @@ test.describe
       expect(church.items?.map(({ songUuid }) => songUuid)).toEqual(
         played.map((songId) => songs.find((s) => s.id === songId)?.uuid),
       )
+    })
+
+    test('songs renamed here as the sync writes what the phone changed in them: both are there', async ({
+      request,
+    }) => {
+      // So many that a helper syncs them (roundLimits), and takes a while.
+      const songs: { id: number; uuid: string; title: string }[] = []
+      for (let i = 0; i < 150; i++) {
+        const title = `E2E Renamed ${i} ${stamp}`
+        const saved = await saveSong(request, { title, verses: ['one'] })
+        songs.push({ ...saved, title })
+      }
+      await synced(request)
+      const church = await allPublished()
+      const before = songs.map(({ uuid }) => church.get(uuid) as Change)
+      await phoneChanges('song', before, ({ slides = [] }) => ({
+        slides: [...slides, slide('two, by the phone', 1)],
+      }))
+
+      // Renamed over and over, until the sync has written them all.
+      let isSyncing = true
+      const syncing = request
+        .post('/api/sync/now')
+        .finally(() => (isSyncing = false))
+      for (let i = 0; isSyncing; i++) {
+        const song = songs[i % songs.length]
+        song.title = `${song.title.replace(/, .*/, '')}, by the computer ${i}`
+        const renamed = await request.post('/api/songs', {
+          data: { id: song.id, title: song.title },
+        })
+        expect(renamed.ok(), await renamed.text()).toBe(true)
+      }
+      await syncing
+      await synced(request)
+
+      const now = await allPublished()
+      const kept = songs.map(({ uuid }) => {
+        const { title, slides } = now.get(uuid)?.data as Row
+        return { title, verses: versesOf(slides as { content: string }[]) }
+      })
+      const verses = ['one', 'two, by the phone']
+      expect(kept).toEqual(songs.map(({ title }) => ({ title, verses })))
+      for (const { id, title } of songs.slice(-5)) {
+        const here = await songOnComputer(request, id)
+        expect(here.title).toBe(title)
+        expect(here.verses).toEqual(verses)
+      }
     })
 
     test('deleted on one side and changed on the other: it stays, with the change', async ({

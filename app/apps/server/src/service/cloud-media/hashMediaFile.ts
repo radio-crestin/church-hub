@@ -1,3 +1,5 @@
+import { hashFile } from './hashFile'
+
 /** Hashes already computed, by file id, size and modification time. */
 const known = new Map<string, string>()
 
@@ -11,12 +13,7 @@ export async function hashMediaFile(
 ): Promise<string> {
   const cached = known.get(key)
   if (cached) return cached
-  const hasher = new Bun.CryptoHasher('sha256')
-  const reader = Bun.file(path).stream().getReader()
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    hasher.update(read.value)
-  }
-  const hash = hasher.digest('hex')
+  const hash = await hashFile(path)
   known.set(key, hash)
   return hash
 }

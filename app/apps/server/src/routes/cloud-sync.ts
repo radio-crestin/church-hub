@@ -1,5 +1,6 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
 import { serviceUnreachable } from './serviceUnreachable'
+import { saveInBackground } from '../db/writeTurns'
 import { mayActAs } from '../middleware/mayActAs'
 import type { CheckAdmin } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
@@ -206,7 +207,7 @@ export async function handleCloudSyncRoutes(
     try {
       const revoked = await revokeCloudDevice(deviceMatch[1])
       // The chat key gets a new generation the device never receives
-      rotateChatKey()
+      await saveInBackground(rotateChatKey)
       return Response.json({ data: withoutPath(revoked) })
     } catch (error) {
       return failure(error)

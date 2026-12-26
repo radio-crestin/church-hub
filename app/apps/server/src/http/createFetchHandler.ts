@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import process from 'node:process'
-import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
 import { tellCloudAccountChange } from './tellCloudAccountChange'
@@ -42,8 +41,10 @@ import { handleChurchVideoRoutes } from '../routes/church-videos'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
+import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
 import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
@@ -137,8 +138,7 @@ import {
   upsertBackupConfig,
 } from '../service/backup'
 import {
-  type CreateTranslationInput,
-  deleteTranslation,
+  deleteBible,
   getAllTranslations,
   getBooksByTranslation,
   getChaptersForBook,
@@ -147,8 +147,7 @@ import {
   getVerse,
   getVerseById,
   getVersesByChapter,
-  importBibleTranslation,
-  rebuildSearchIndex as rebuildBibleSearchIndex,
+  importBibleFromRequest,
   type SearchVersesInput,
   searchBible,
 } from '../service/bible'
@@ -180,14 +179,18 @@ import {
   rotateChatKey,
   rotateChatKeyIfMemberLeft,
 } from '../service/chat-keys'
-import { parsePptFile } from '../service/conversion'
+import { convertPpt } from '../service/conversion'
+import { applyCountdownSetting, COUNTDOWN_SETTING } from '../service/countdown'
 import {
   getDatabaseInfo,
   type ImportOptions,
+  type ImportResult,
   importDatabase,
   performFactoryReset,
   selectiveImportDatabase,
 } from '../service/database'
+import { HeavyJobStoppedError } from '../service/heavy-work/errors'
+import { heavyJobFailureResponse } from '../service/heavy-work/heavyJobFailureResponse'
 import {
   detectContentType,
   handleContentTypeChange,
@@ -255,6 +258,7 @@ import {
 } from '../service/presentation/verse-loop'
 import {
   getScheduleAutomationState,
+  startDaysChanged,
   startScheduleAutomation,
   stopScheduleAutomation,
 } from '../service/schedule-automation'
@@ -270,7 +274,6 @@ import {
   prepareScheduleMidi,
   type ReorderScheduleItemsInput,
   type ReplaceScheduleItemsInput,
-  rebuildScheduleSearchIndex,
   removeItemFromSchedule,
   reorderScheduleItems,
   replaceScheduleItems,
@@ -290,6 +293,7 @@ import {
   type SaveSearchInput,
   saveSearch,
 } from '../service/search-history'
+import { rebuildSearchIndexes } from '../service/search-index/rebuildSearchIndexes'
 import { SecretDestinationChangedError } from '../service/secret-store'
 import {
   addBookmark,
@@ -314,10 +318,8 @@ import {
 } from '../service/song-history'
 import { isProxyAllowedUrl } from '../service/song-sources'
 import {
-  type BatchImportSongInput,
+  awaitLibraryVersionIndex,
   backfillAlternateTitles,
-  batchImportSongs,
-  batchUpdateSearchIndex,
   clearSearchCache,
   cloneSongSlide,
   completeSongReplacement,
@@ -326,12 +328,11 @@ import {
   deleteCategory,
   deleteSong,
   deleteSongSlide,
-  deleteSongsByIds,
+  deleteSongs,
   deleteTag,
-  deleteUncategorizedSongs,
+  exportSongs,
   findSameThemeSongs,
   getAllCategories,
-  getAllSongsWithSlides,
   getAllTags,
   getCategoryById,
   getGroupForSong,
@@ -345,7 +346,6 @@ import {
   type ReorderCategoriesInput,
   type ReorderSongSlidesInput,
   type ReorderTagsInput,
-  rebuildSearchIndex,
   removeFromSearchIndex,
   reorderCategories,
   reorderSongSlides,
@@ -354,7 +354,6 @@ import {
   type SongFilters,
   searchSongs,
   setPrimarySong,
-  stampSourceHashes,
   type UpsertCategoryInput,
   type UpsertSongInput,
   type UpsertSongSlideInput,
@@ -366,8 +365,8 @@ import {
   upsertTag,
   validateCategoryInput,
   validateSongBackground,
-  warmUpLibraryVersionIndex,
 } from '../service/songs'
+import { importSongs } from '../service/songs/import/importSongs'
 import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
   countPendingChanges,
@@ -990,6 +989,8 @@ export function createFetchHandler(): (
       //    page → gated by `bible.view`, not `settings.view`.
       //  - presentations_show_sung_marks: how a presentation's items are
       //    listed → gated by `programs.view`.
+      //  - presentations_countdown: whether the countdown is offered in a
+      //    presentation and in the Control Room → readable by any user.
       const isSidebarConfig =
         table === 'app_settings' && key === 'sidebar_configuration'
       const isBibleSelection =
@@ -1002,7 +1003,8 @@ export function createFetchHandler(): (
       // feature-only users.
       const isLayoutDivider =
         table === 'app_settings' && key.startsWith('divider.')
-      if (isSidebarConfig || isLayoutDivider) {
+      const isCountdown = table === 'app_settings' && key === COUNTDOWN_SETTING
+      if (isSidebarConfig || isLayoutDivider || isCountdown) {
         // Readable by any authenticated user.
       } else if (isBibleSelection) {
         const permError = checkPermission('bible.view')
@@ -1146,6 +1148,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === COUNTDOWN_SETTING) {
+          applyCountdownSetting()
+        }
         if (table === 'app_settings' && body.key === 'language') {
           nameDefaultAccounts()
         }
@@ -1196,6 +1201,9 @@ export function createFetchHandler(): (
       const result = deleteSetting(table, key)
       if (table === 'app_settings' && key === READING_SPEED_SETTING_KEY) {
         rescaleVerseLoop()
+      }
+      if (table === 'app_settings' && key === COUNTDOWN_SETTING) {
+        applyCountdownSetting()
       }
 
       if (!result.success) {
@@ -1445,9 +1453,14 @@ export function createFetchHandler(): (
       }
 
       // If options provided, use selective import; otherwise full import
-      const result = body.options
-        ? await selectiveImportDatabase(body.sourcePath, body.options)
-        : await importDatabase(body.sourcePath)
+      let result: ImportResult
+      try {
+        result = body.options
+          ? await selectiveImportDatabase(body.sourcePath, body.options)
+          : await importDatabase(body.sourcePath)
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
+      }
 
       if (!result.success) {
         return handleCors(
@@ -1498,7 +1511,12 @@ export function createFetchHandler(): (
         // No body or invalid JSON - use defaults
       }
 
-      const result = performFactoryReset(options)
+      let result: Awaited<ReturnType<typeof performFactoryReset>>
+      try {
+        result = await performFactoryReset(options)
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
+      }
       if (!result.success) {
         return handleCors(
           req,
@@ -1561,20 +1579,15 @@ export function createFetchHandler(): (
 
       try {
         const startTime = performance.now()
-        const rebuiltIndexes: string[] = []
-
-        if (rebuildSongs) {
-          rebuildSearchIndex()
-          rebuiltIndexes.push('songs')
+        const which = {
+          songs: rebuildSongs,
+          schedules: rebuildSchedules,
+          bible: rebuildBible,
         }
-        if (rebuildSchedules) {
-          rebuildScheduleSearchIndex()
-          rebuiltIndexes.push('schedules')
-        }
-        if (rebuildBible) {
-          rebuildBibleSearchIndex()
-          rebuiltIndexes.push('bible')
-        }
+        const rebuiltIndexes = Object.entries(which).flatMap(
+          ([name, chosen]) => (chosen ? name : []),
+        )
+        await rebuildSearchIndexes(which)
 
         const duration = performance.now() - startTime
 
@@ -1599,17 +1612,7 @@ export function createFetchHandler(): (
           ),
         )
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error)
-        return handleCors(
-          req,
-          new Response(
-            JSON.stringify({ error: `Search index rebuild failed: ${msg}` }),
-            {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -2920,7 +2923,7 @@ export function createFetchHandler(): (
       const permError = checkPermission('logs.clear')
       if (permError) return permError
 
-      const result = clearLogs()
+      const result = await clearLogs()
       authLogger.info('Logs cleared', {
         cleared: result.cleared,
         by: _context?.userId ?? null,
@@ -3146,6 +3149,9 @@ export function createFetchHandler(): (
               headers: { 'Content-Type': 'application/json' },
             }),
           )
+        }
+        if (body.automation?.startOnDays !== undefined) {
+          startDaysChanged(schedule.id, schedule.automation.startOnDays)
         }
 
         return handleCors(
@@ -4522,6 +4528,19 @@ export function createFetchHandler(): (
     }
 
     // POST /api/presentation/temporary-image, /temporary-video - A gallery file
+    // The countdown before the service, on its own and while it runs
+    const countdownResponse = await handleCountdownRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      (state) => {
+        broadcastPresentationState(state)
+        triggerSceneAutomation(state)
+      },
+    )
+    if (countdownResponse) return countdownResponse
+
     const galleryMediaResponse = await handlePresentationGalleryMediaRoutes(
       req,
       url,
@@ -4574,7 +4593,7 @@ export function createFetchHandler(): (
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id))
       await loadVocabularyInSlices(SONGS_FTS_TABLE)
-      const results = searchSongs(
+      const results = await searchSongs(
         query,
         categoryIds && categoryIds.length > 0 ? categoryIds : undefined,
         50,
@@ -4799,7 +4818,7 @@ export function createFetchHandler(): (
         for (let i = 0; i < iterations; i++) {
           clearSearchCache()
           const start = performance.now()
-          const res = searchSongs(q)
+          const res = await searchSongs(q)
           times.push(performance.now() - start)
           resultCount = res.length
           topResult = res[0]?.title ?? null
@@ -4833,7 +4852,7 @@ export function createFetchHandler(): (
 
       try {
         const startTime = performance.now()
-        rebuildSearchIndex()
+        await rebuildSearchIndexes({ songs: true })
         const duration = performance.now() - startTime
 
         // biome-ignore lint/suspicious/noConsole: performance logging
@@ -4853,192 +4872,19 @@ export function createFetchHandler(): (
           ),
         )
       } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: `Rebuild failed: ${msg}` }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
-    // GET /api/songs/export - Get all songs with slides for export
+    // GET /api/songs/export - Songs with their slides, for an export
     if (req.method === 'GET' && url.pathname === '/api/songs/export') {
       const permError = checkPermission('songs.view')
       if (permError) return permError
 
-      const categoryIdParam = url.searchParams.get('categoryId')
-      const categoryId = categoryIdParam ? parseInt(categoryIdParam, 10) : null
-      const songs = getAllSongsWithSlides(categoryId)
+      const categoryId = Number(url.searchParams.get('categoryId')) || null
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: songs }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-    }
-
-    // GET /api/songs/debug/analyze-keylines - Analyze keylines in first slide last line
-    if (
-      req.method === 'GET' &&
-      url.pathname === '/api/songs/debug/analyze-keylines'
-    ) {
-      const permError = checkPermission('songs.edit')
-      if (permError) return permError
-
-      // Musical key patterns - solfège (Romanian/Italian) and letter notation
-      // Matches: Mi M, Do M, Sol, Fa(Mi), Re(Mi M), Sol (Fa M sau Mi), La M, Mi m, etc.
-      // Pattern: Note + optional sharp/flat + optional Major/Minor + optional alternate in parentheses
-      const KEY_REGEX =
-        /^(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?\s*(Major|Minor|Maj|Min|M|m)?(\s*\(.*\))?(\s+sau\s+.*)?$/i
-
-      // Extract text from last <p> tag
-      const extractLastParagraph = (html: string): string | null => {
-        const paragraphs = html.match(/<p>([^<]*)<\/p>/gi)
-        if (!paragraphs || paragraphs.length === 0) return null
-        const lastP = paragraphs.at(-1)
-        return lastP ? lastP.replace(/<\/?p>/gi, '').trim() : null
-      }
-
-      // Filter by category names if provided
-      const categoryNamesParam = url.searchParams.get('categoryNames')
-      const categoryNames = categoryNamesParam
-        ? categoryNamesParam.split(',').map((n) => n.trim())
-        : null
-
-      // Get category IDs from names
-      let categoryIds: number[] | null = null
-      if (categoryNames) {
-        const allCategories = getAllCategories()
-        categoryIds = allCategories
-          .filter((c) => categoryNames.some((name) => c.name.includes(name)))
-          .map((c) => c.id)
-      }
-
-      // Get songs - if categoryIds is provided, get songs for each category
-      let allSongs: Awaited<ReturnType<typeof getAllSongsWithSlides>> = []
-      if (categoryIds && categoryIds.length > 0) {
-        for (const catId of categoryIds) {
-          const catSongs = getAllSongsWithSlides(catId)
-          allSongs = allSongs.concat(catSongs)
-        }
-      } else {
-        allSongs = getAllSongsWithSlides(null)
-      }
-
-      const matches: Array<{
-        songId: number
-        title: string
-        lastParagraph: string
-        existingKeyLine: string | null
-        categoryName: string | null
-      }> = []
-
-      for (const song of allSongs) {
-        // Get first slide (sort_order = 0 or minimum)
-        const firstSlide = song.slides?.sort(
-          (a, b) => a.sortOrder - b.sortOrder,
-        )[0]
-
-        if (!firstSlide?.content) continue
-
-        const lastParagraph = extractLastParagraph(firstSlide.content)
-        if (!lastParagraph) continue
-
-        // Check if last paragraph matches key pattern
-        if (KEY_REGEX.test(lastParagraph)) {
-          matches.push({
-            songId: song.id,
-            title: song.title,
-            lastParagraph,
-            existingKeyLine: song.keyLine,
-            categoryName: song.category?.name ?? null,
-          })
-        }
-      }
-
-      // Get unique keylines if requested
-      const uniqueOnly = url.searchParams.get('unique') === 'true'
-      const uniqueKeylines = [
-        ...new Set(matches.map((m) => m.lastParagraph)),
-      ].sort()
-
-      return handleCors(
-        req,
-        new Response(
-          JSON.stringify({
-            regex: KEY_REGEX.source,
-            categoryFilter: categoryNames,
-            categoryIds,
-            totalSongs: allSongs.length,
-            totalMatches: matches.length,
-            matchesWithExistingKeyLine: matches.filter((m) => m.existingKeyLine)
-              .length,
-            matchesWithoutKeyLine: matches.filter((m) => !m.existingKeyLine)
-              .length,
-            uniqueKeylines,
-            matches: uniqueOnly ? undefined : matches,
-          }),
-          {
-            headers: { 'Content-Type': 'application/json' },
-          },
-        ),
-      )
-    }
-
-    // GET /api/songs/debug/sample-last-lines - Sample last lines from first slides
-    if (
-      req.method === 'GET' &&
-      url.pathname === '/api/songs/debug/sample-last-lines'
-    ) {
-      const permError = checkPermission('songs.edit')
-      if (permError) return permError
-
-      const limitParam = url.searchParams.get('limit')
-      const limit = limitParam ? parseInt(limitParam, 10) : 100
-
-      // Extract text from last <p> tag
-      const extractLastParagraph = (html: string): string | null => {
-        const paragraphs = html.match(/<p>([^<]*)<\/p>/gi)
-        if (!paragraphs || paragraphs.length === 0) return null
-        const lastP = paragraphs.at(-1)
-        return lastP ? lastP.replace(/<\/?p>/gi, '').trim() : null
-      }
-
-      const allSongs = getAllSongsWithSlides(null)
-      const samples: Array<{
-        songId: number
-        title: string
-        lastParagraph: string
-        existingKeyLine: string | null
-      }> = []
-
-      for (const song of allSongs) {
-        if (samples.length >= limit) break
-
-        const firstSlide = song.slides?.sort(
-          (a, b) => a.sortOrder - b.sortOrder,
-        )[0]
-
-        if (!firstSlide?.content) continue
-
-        const lastParagraph = extractLastParagraph(firstSlide.content)
-
-        if (lastParagraph) {
-          samples.push({
-            songId: song.id,
-            title: song.title,
-            lastParagraph,
-            existingKeyLine: song.keyLine,
-          })
-        }
-      }
-
-      return handleCors(
-        req,
-        new Response(JSON.stringify({ samples }), {
+        new Response(await exportSongs({ categoryId }), {
           headers: { 'Content-Type': 'application/json' },
         }),
       )
@@ -5319,65 +5165,10 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const apiStart = performance.now()
-        const body = (await req.json()) as {
-          songs: BatchImportSongInput[]
-          categoryId?: number | null
-          overwriteDuplicates?: boolean
-          skipManuallyEdited?: boolean
-        }
-
-        if (!body.songs || !Array.isArray(body.songs)) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing songs array' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const importStart = performance.now()
-        const result = batchImportSongs(
-          // As a source's own sync adds them.
-          body.songs.map((song) =>
-            song.sourceId
-              ? fixSongLetters({ ...song, slides: song.slides ?? [] })
-              : song,
-          ),
-          body.categoryId,
-          body.overwriteDuplicates,
-          body.skipManuallyEdited,
-        )
-        stampSourceHashes(result.songIds)
-        const importTime = performance.now() - importStart
-
-        // Update search index for all imported songs in a single batch operation
-        const searchStart = performance.now()
-        batchUpdateSearchIndex(result.songIds)
-        const searchTime = performance.now() - searchStart
-
-        const totalTime = performance.now() - apiStart
-        // biome-ignore lint/suspicious/noConsole: performance logging
-        console.log(
-          `[INFO] [batch-import] [PERF] API total: ${totalTime.toFixed(2)}ms | Import: ${importTime.toFixed(0)}ms | Search index: ${searchTime.toFixed(0)}ms | Songs: ${body.songs.length}`,
-        )
-
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: result }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        const result = await importSongs(req)
+        return handleCors(req, Response.json({ data: result }, { status: 201 }))
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -5426,8 +5217,7 @@ export function createFetchHandler(): (
           )
         }
 
-        await warmUpLibraryVersionIndex()
-        const results = matchCandidatesAgainstLibrary(body.candidates)
+        const results = await matchCandidatesAgainstLibrary(body.candidates)
 
         return handleCors(
           req,
@@ -5435,7 +5225,8 @@ export function createFetchHandler(): (
             headers: { 'Content-Type': 'application/json' },
           }),
         )
-      } catch {
+      } catch (error) {
+        if (error instanceof HeavyJobStoppedError) throw error
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -5597,59 +5388,9 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const body = (await req.json()) as {
-          data: string
-          filename?: string
-        }
-
-        if (!body.data) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing PPT data' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        // Decode base64 to Buffer
-        const pptBuffer = Buffer.from(body.data, 'base64')
-
-        // Parse PPT directly
-        const result = await parsePptFile(pptBuffer, body.filename)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        return handleCors(
-          req,
-          new Response(
-            JSON.stringify({
-              data: {
-                title: result.title,
-                slides: result.slides,
-              },
-            }),
-            {
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'PPT parsing failed' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+        return handleCors(req, Response.json({ data: await convertPpt(req) }))
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -5658,56 +5399,21 @@ export function createFetchHandler(): (
       const permError = checkPermission('songs.delete')
       if (permError) return permError
 
-      try {
-        const body = (await req.json()) as { ids: number[] }
-
-        if (!body.ids || !Array.isArray(body.ids)) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing ids array' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const result = deleteSongsByIds(body.ids)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        // Remove from search index
-        for (const id of body.ids) {
-          removeFromSearchIndex(id)
-        }
-
+      const body = (await req.json().catch(() => null)) as {
+        ids?: number[]
+      } | null
+      if (!Array.isArray(body?.ids)) {
         return handleCors(
           req,
-          new Response(
-            JSON.stringify({
-              data: { success: true, deletedCount: result.deletedCount },
-            }),
-            {
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        )
-      } catch (_error) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid request body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          Response.json({ error: 'Missing ids array' }, { status: 400 }),
         )
       }
+
+      const deletedCount = await deleteSongs({ ids: body.ids })
+      return handleCors(
+        req,
+        Response.json({ data: { success: true, deletedCount } }),
+      )
     }
 
     // POST /api/songs/:id/reset-presentation-count - Reset presentation count to 0
@@ -5785,7 +5491,7 @@ export function createFetchHandler(): (
       const songId = parseInt(similarMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '5', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 5))
-      await warmUpLibraryVersionIndex()
+      await awaitLibraryVersionIndex()
       const suggestions = getSimilarSongs(songId, limit)
 
       return handleCors(
@@ -5808,12 +5514,12 @@ export function createFetchHandler(): (
       const songId = parseInt(sameThemeMatch[1], 10)
       const rawLimit = parseInt(url.searchParams.get('limit') ?? '8', 10)
       const limit = Math.min(20, Math.max(1, rawLimit || 8))
+      await awaitLibraryVersionIndex()
 
-      await warmUpLibraryVersionIndex()
       return handleCors(
         req,
         new Response(
-          JSON.stringify({ data: findSameThemeSongs(songId, limit) }),
+          JSON.stringify({ data: await findSameThemeSongs(songId, limit) }),
           { headers: { 'Content-Type': 'application/json' } },
         ),
       )
@@ -6408,56 +6114,13 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const body = (await req.json()) as CreateTranslationInput
-
-        if (
-          !body.name ||
-          !body.abbreviation ||
-          !body.language ||
-          !body.xmlContent
-        ) {
-          return handleCors(
-            req,
-            new Response(
-              JSON.stringify({
-                error:
-                  'Missing required fields: name, abbreviation, language, xmlContent',
-              }),
-              {
-                status: 400,
-                headers: { 'Content-Type': 'application/json' },
-              },
-            ),
-          )
-        }
-
-        const result = importBibleTranslation(body)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
+        const translation = await importBibleFromRequest(req)
         return handleCors(
           req,
-          new Response(JSON.stringify({ data: result.translation }), {
-            status: 201,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          Response.json({ data: translation }, { status: 201 }),
         )
-      } catch {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
+      } catch (error) {
+        return handleCors(req, heavyJobFailureResponse(error))
       }
     }
 
@@ -6470,7 +6133,7 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       const id = parseInt(deleteTranslationMatch[1], 10)
-      const result = deleteTranslation(id)
+      const result = await deleteBible(id)
 
       if (!result.success) {
         return handleCors(
@@ -6755,7 +6418,7 @@ export function createFetchHandler(): (
         }
 
         await loadVocabularyInSlices(VERSES_FTS_TABLE)
-        const result = searchBible(input)
+        const result = await searchBible(input)
 
         return handleCors(
           req,
@@ -6933,33 +6596,11 @@ export function createFetchHandler(): (
       const permError = checkPermission('songs.delete')
       if (permError) return permError
 
-      const result = deleteUncategorizedSongs()
-
-      if (!result.success) {
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ error: result.error }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-
-      // Remove deleted songs from search index
-      for (const id of result.deletedIds) {
-        removeFromSearchIndex(id)
-      }
+      const deletedCount = await deleteSongs({ categoryId: null })
 
       return handleCors(
         req,
-        new Response(
-          JSON.stringify({
-            data: { success: true, deletedCount: result.deletedCount },
-          }),
-          {
-            headers: { 'Content-Type': 'application/json' },
-          },
-        ),
+        Response.json({ data: { success: true, deletedCount } }),
       )
     }
 
@@ -6970,7 +6611,7 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       const id = parseInt(deleteCategoryMatch[1], 10)
-      const result = deleteCategory(id)
+      const result = await deleteCategory(id)
 
       if (!result.success) {
         return handleCors(
@@ -8390,6 +8031,14 @@ export function createFetchHandler(): (
     )
     if (webhookResponse) return webhookResponse
 
+    const heavyJobsResponse = handleHeavyJobsRoute(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (heavyJobsResponse) return heavyJobsResponse
+
     // Usage data on/off (Settings > Privacy)
     const analyticsResponse = await handleAnalyticsRoutes(
       req,
@@ -8427,7 +8076,11 @@ export function createFetchHandler(): (
   }
 
   return (req: Request, server: FetchServer) => {
-    const response = route(req, server)
+    // Work that hung or crashed fails its own request, which may be tried again.
+    const response = route(req, server).catch((error) => {
+      if (!(error instanceof HeavyJobStoppedError)) throw error
+      return handleCors(req, heavyJobFailureResponse(error))
+    })
     // A request that may have changed synced data wakes the sync scheduler,
     // on the church PC and in a browser alike.
     if (!READ_ONLY_METHODS.has(req.method)) {
