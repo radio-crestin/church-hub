@@ -10,7 +10,10 @@ export async function fetchWithin(
 ): Promise<Response> {
   let url = new URL(address)
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const response = await fetch(url, { ...init, redirect: 'manual' })
+    const response = await fetch(url, { ...init, redirect: 'manual' }).catch((error: Error) => {
+      const cause = error.cause instanceof Error ? error.cause.message : error.message
+      throw new Error(`${url.host} can't be reached: ${cause}`)
+    })
     const location = response.headers.get('Location')
     if (response.status < 300 || response.status > 399 || !location) return response
     await response.body?.cancel()

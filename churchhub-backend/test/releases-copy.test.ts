@@ -210,6 +210,18 @@ describe('what it asks', () => {
     expect(github.asked).toHaveLength(asked)
   })
 
+  test('a network that lets it out nowhere is said by host, and what is here goes on being offered', async () => {
+    github.publish('1.0.0')
+    await copy()
+    const withGithub = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(new Request(input).url).host === 's3.test') return withGithub(input, init)
+      throw new TypeError('fetch failed', { cause: new Error('Proxy response 403') })
+    }) as typeof fetch
+    await expect(copy()).rejects.toThrow("api.github.com can't be reached: Proxy response 403")
+    expect(state().latest).toBe('v1.0.0')
+  })
+
   test("GitHub's limit reached says until when to wait", async () => {
     github.limitedUntil = 2_000_000_000
     const failure = await copy().catch((error) => error)
