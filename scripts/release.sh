@@ -14,7 +14,7 @@
 #      `bun run release:macos:publish -- vX.Y.Z`, docs/macos-signing.md).
 #   4. `promote`: once the pre-release's installers were tested by hand, marks
 #      it Latest, which is what the in-app updater offers (docs/auto-update.md),
-#      then points the Homebrew cask at it (`brew install --cask
+#      waits until the hub offers it, then points the Homebrew cask at it (`brew install --cask
 #      radio-crestin/tap/church-hub`): version and the signed DMGs' sha256,
 #      committed to radio-crestin/homebrew-tap with your gh login, which needs
 #      push access there (`bun run release:homebrew`, docs/macos-signing.md).
@@ -129,8 +129,32 @@ if [[ "$ARG" == "tag" ]]; then
   exit 0
 fi
 
-# Step 3: ship the tested pre-release. Latest is what releases/latest (and so
-# the in-app updater's latest.json) points at. The Homebrew cask follows it.
+# The version an updater manifest (latest.json) offers.
+served_version() {
+  curl -fsSL "$1" \
+    | grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' \
+    | sed -E 's/.*"([^"]*)"$/\1/'
+}
+
+# The hub, where the app, the website and Homebrew download from, looks for a
+# new Latest every few minutes (docs/auto-update.md).
+wait_for_hub() {
+  local url="https://hub.radiocrestin.ro/cdn/releases/latest.json" served
+  local deadline=$((SECONDS + 1200))
+  echo "Waiting for the hub to offer v$1 (up to 20 minutes)..."
+  while served=$(served_version "$url") || true; [[ "$served" != "$1" ]]; do
+    if ((SECONDS >= deadline)); then
+      echo "error: $url offers ${served:-nothing} instead of $1: see the hub's log ([releases]), then run promote again" >&2
+      exit 1
+    fi
+    sleep 15
+  done
+  echo "The hub offers v$1 to every church."
+}
+
+# Step 3: ship the tested pre-release. Latest is what the in-app updater
+# offers: from the hub, and from GitHub's releases/latest for v0.1.118 and
+# older. The Homebrew cask follows it.
 if [[ "$ARG" == "promote" ]]; then
   VERSION=$(main_version)
   HOMEBREW_CASK="$REPO_ROOT/app/scripts/release/updateHomebrewCask.ts"
@@ -141,6 +165,7 @@ if [[ "$ARG" == "promote" ]]; then
     "false true true") ;;
     "false false true")
       echo "v$VERSION is already Latest."
+      wait_for_hub "$VERSION"
       bun "$HOMEBREW_CASK" "v$VERSION"
       exit 0
       ;;
@@ -155,13 +180,13 @@ if [[ "$ARG" == "promote" ]]; then
   bun "$HOMEBREW_CASK" "v$VERSION" --check
   confirm "Make v$VERSION Latest, so the in-app updater offers it to every church?"
   gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest
-  SERVED=$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" \
-    | grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' \
-    | sed -E 's/.*"([^"]*)"$/\1/')
+  # What v0.1.118 and older ask.
+  SERVED=$(served_version "https://github.com/$REPO/releases/latest/download/latest.json")
   echo
-  echo "v$VERSION is Latest; the updater's latest.json reports $SERVED."
+  echo "v$VERSION is Latest; GitHub's latest.json reports $SERVED."
   [[ "$SERVED" == "$VERSION" ]] || { echo "error: latest.json should report $VERSION" >&2; exit 1; }
-  # Run promote again if this fails: it only updates the cask then.
+  # Run promote again if one of these fails: it does only them then.
+  wait_for_hub "$VERSION"
   bun "$HOMEBREW_CASK" "v$VERSION"
   exit 0
 fi
