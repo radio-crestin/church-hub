@@ -191,6 +191,10 @@ test('a free camera without the size asked for starts; pulled out, the page says
   expect(started.ok(), await started.text()).toBe(true)
   expect(await engine()).toMatchObject({ running: true, receiving: true })
 
+  // Started again while it runs (a MIDI button pressed twice): it goes on.
+  expect((await start()).status()).toBe(409)
+  expect(await engine()).toMatchObject({ running: true, receiving: true })
+
   devices.set({ camera: 'gone' })
   devices.endCapture()
   // It tries again for half a minute before it gives up.

@@ -370,7 +370,7 @@ export const livestreamSourcePaths = {
         ),
         '409': {
           description:
-            'A start is under way; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
+            'A start is under way, or a stream already runs; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
         },
         '500': {
           description:

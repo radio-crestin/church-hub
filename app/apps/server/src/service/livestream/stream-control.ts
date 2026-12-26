@@ -466,6 +466,11 @@ export async function startStream(): Promise<StartResult> {
     log('warning', 'Stream start already in progress')
     return { success: false, error: 'Stream start already in progress' }
   }
+  // A failed start ends the engine's stream: never the one that is live.
+  if (isStreamEngineRunning()) {
+    log('warning', 'A stream already runs')
+    return { success: false, error: 'A stream already runs' }
+  }
 
   streamStartInProgress = true
   const controller = new AbortController()
