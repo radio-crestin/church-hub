@@ -55,7 +55,7 @@ const suite = Bun.spawn(['bun', 'run', 'test:full'], {
   stdio: ['inherit', 'inherit', 'inherit'],
 })
 // What starts from here on inherits it: the checks, not the suite.
-setPriority(constants.priority.PRIORITY_BELOW_NORMAL)
+setPriority(constants.priority.PRIORITY_LOW)
 const results = await Promise.all(
   CHECKS.map(async ({ cwd, command, env }) => {
     const child = Bun.spawn(command, {
