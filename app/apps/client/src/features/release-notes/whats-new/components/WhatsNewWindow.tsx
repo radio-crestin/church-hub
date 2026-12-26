@@ -1,4 +1,5 @@
-import { ExternalLink, X } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { ScrollText, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,8 +12,6 @@ interface WhatsNewWindowProps {
   whatsNew: WhatsNew
   onClose: () => void
 }
-
-const RELEASES_URL = 'https://github.com/radio-crestin/church-hub/releases/tag'
 
 /**
  * What's new in a version: its short changes beside the video that explains
@@ -93,16 +92,16 @@ export function WhatsNewWindow({
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-6">
-          <a
-            href={`${RELEASES_URL}/v${version}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/settings/about"
+            hash="release-notes"
+            onClick={close}
             data-testid="whats-new-full-notes"
             className="flex min-h-9 items-center gap-2 rounded text-sm font-medium text-focus hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus touch:min-h-11"
           >
-            <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+            <ScrollText size={14} strokeWidth={1.75} aria-hidden />
             {t('whatsNew.fullNotes')}
-          </a>
+          </Link>
           <Button ref={doneRef} onClick={close} data-testid="whats-new-done">
             {t('whatsNew.done')}
           </Button>

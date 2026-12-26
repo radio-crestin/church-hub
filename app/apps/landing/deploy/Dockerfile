@@ -19,10 +19,9 @@ COPY app/apps/client/src apps/client/src
 COPY app/apps/client/public apps/client/public
 COPY app/apps/landing apps/landing
 WORKDIR /src/app/apps/landing
-# The newest release is baked in from GitHub (GITHUB_TOKEN, optional, raises
-# the rate limit); the page asks GitHub again in the browser.
-ARG GITHUB_TOKEN=""
-RUN GITHUB_TOKEN=$GITHUB_TOKEN bun run build \
+# The newest release is baked in from the hub; the page asks it again in the
+# browser.
+RUN bun run build \
   && bun deploy/writeSecurityHeaders.ts /src/security-headers.conf dist/index.html dist/en/index.html
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7

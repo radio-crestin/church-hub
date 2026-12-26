@@ -1,5 +1,6 @@
 import { createLogger } from '../../utils/logger'
 import { toErrorMessage } from '../../utils/toErrorMessage'
+import { HUB_URL } from '../backend/hubUrl'
 
 const logger = createLogger('whats-new')
 
@@ -12,18 +13,17 @@ const CONTENT_TYPES = new Map([
 ])
 const VERSION = /^\d+\.\d+\.\d+$/
 
-/** How long GitHub may take to start answering. */
+/** How long the hub may take to start answering. */
 const ANSWER_TIMEOUT_MS = 15_000
 
 /**
- * Where a release's files are downloaded: Church Hub's GitHub releases, or
+ * Where a release's files are downloaded: the hub's own copies, or
  * CHURCH_HUB_RELEASE_DOWNLOADS_URL when it is set (a fork's own, or the e2e
  * suite's stand-in).
  */
 function releaseDownloadsUrl(): string {
   return (
-    process.env.CHURCH_HUB_RELEASE_DOWNLOADS_URL ||
-    'https://github.com/radio-crestin/church-hub/releases/download'
+    process.env.CHURCH_HUB_RELEASE_DOWNLOADS_URL || `${HUB_URL}/cdn/releases`
   ).replace(/\/+$/, '')
 }
 
@@ -31,9 +31,9 @@ const refusal = (status: number, error: string) =>
   Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 /**
- * A version's "What's new" video or its picture, passed on from its GitHub
- * release as it arrives, never kept. GitHub offers its files only as
- * downloads of no type, from a host the app's window may not play from.
+ * A version's "What's new" video or its picture, passed on from the hub as
+ * it arrives, never kept: the app's window may play only what comes from the
+ * app itself.
  */
 export async function fetchReleaseMedia(
   version: string,
@@ -51,7 +51,7 @@ export async function fetchReleaseMedia(
     upstream = await fetch(`${releaseDownloadsUrl()}/v${version}/${file}`, {
       method: req.method,
       headers: range ? { Range: range } : {},
-      // The page went, or GitHub never answered.
+      // The page went, or the hub never answered.
       signal: AbortSignal.any([req.signal, answered.signal]),
     })
   } catch (error) {

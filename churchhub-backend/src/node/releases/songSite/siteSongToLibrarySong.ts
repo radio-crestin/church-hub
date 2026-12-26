@@ -1,9 +1,6 @@
-import {
-  type LibrarySongInput,
-  slidesToOpenSongVerses,
-  writeOpenSongXml,
-} from '@church-hub/song-formats'
-
+import type { LibrarySongInput } from '@church-hub/song-formats/library/types'
+import { slidesToOpenSongVerses } from '@church-hub/song-formats/slidesToOpenSongVerses'
+import { writeOpenSongXml } from '@church-hub/song-formats/writeOpenSongXml'
 import { lyricsToSlides } from './lyricsToSlides'
 import type { SiteSong } from './readSiteSongs'
 import {

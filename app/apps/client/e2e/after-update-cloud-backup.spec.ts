@@ -14,6 +14,7 @@ import { ExtraServer } from './helpers/extra-server'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { cookieOf } from './helpers/heavy-work/cookie-of'
+import { routeHubReleases } from './helpers/hub-releases'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { rawRequest } from './helpers/raw-request'
 import { sendAndLeave } from './helpers/send-and-leave'
@@ -40,10 +41,15 @@ const notes = (title: string) => ({
   features: [],
   bugFixes: [],
 })
-const NOTES = renderWrittenNotes({
-  en: notes('Songs by number'),
-  ro: notes('Cântări după număr'),
-}).join('\n')
+const VERSIONS = ['v9.5.0', 'v9.4.0', 'v9.3.0', 'v9.2.0', 'v9.1.0'].map(
+  (tag) => ({
+    tag,
+    notes: renderWrittenNotes({
+      en: notes('Songs by number'),
+      ro: notes('Cântări după număr'),
+    }).join('\n'),
+  }),
+)
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -78,16 +84,7 @@ async function openApp(
     viewport,
   })
   const page = await context.newPage()
-  await page.route('https://api.github.com/**', (route) => {
-    const tag = route
-      .request()
-      .url()
-      .match(/\/tags\/(.+)$/)?.[1]
-    const published_at = '2026-12-26T10:00:00Z'
-    return route.fulfill({
-      json: tag ? { tag_name: tag, body: NOTES, published_at } : [],
-    })
-  })
+  await routeHubReleases(page, VERSIONS)
   await setAppLanguage(page, language)
   await page.goto('/settings/about')
   await expect(page.locator('main').first()).toBeVisible(SOON)

@@ -10,7 +10,7 @@ import { checkSource } from './helpers/song-folder-source'
 
 /**
  * Resurse Creștine, like every built-in song file, is read from the
- * `song-sources` GitHub release (docs/managed-song-sources.md), stood in for
+ * `song-sources` files on the hub (docs/managed-song-sources.md), stood in for
  * by an S3 stand-in at /song-sources. The server refuses a file that is
  * damaged (a ZIP entry's CRC-32 differs) or whose manifest's checksum is not
  * the `.sha256` published next to it.

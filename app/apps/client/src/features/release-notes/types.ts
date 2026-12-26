@@ -10,7 +10,7 @@ export interface ChangeEntry {
 /**
  * The release notes for one application version. Generated from git history
  * (see app/scripts/generate-changelog.ts) and bundled into the app as
- * changelog.json, optionally augmented at runtime from the GitHub Releases API.
+ * changelog.json, optionally augmented at runtime from the hub.
  */
 export interface VersionNotes {
   version: string

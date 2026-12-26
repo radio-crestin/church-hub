@@ -2,7 +2,7 @@
 
 How the macOS app is signed: each of its own executables with its own entitlements, ad hoc in every build, and with Bringes' Developer ID, notarized, for the files churches download. Open it before touching `signMacBinary.ts`, `app/tauri/entitlements/`, the macOS bundle settings or `app/scripts/release/`.
 
-The macOS app churches download (the DMGs and the updater archives on a GitHub release) is signed with Bringes' Developer ID and notarized by Apple, so it opens without the "damaged" warning or `xattr -c`. The signing happens on the release Mac only: its keys never go into the repository or CI. CI still builds every platform for each tag. Its macOS build stays unsigned, and the release Mac then replaces CI's macOS files on the release with the signed ones. Windows is not signed yet (no certificate).
+The macOS app churches download (the DMGs and the updater archives, which the hub copies from the GitHub release: [release-downloads.md](release-downloads.md)) is signed with Bringes' Developer ID and notarized by Apple, so it opens without the "damaged" warning or `xattr -c`. The signing happens on the release Mac only: its keys never go into the repository or CI. CI still builds every platform for each tag. Its macOS build stays unsigned, and the release Mac then replaces CI's macOS files on the release with the signed ones. Windows is not signed yet (no certificate).
 
 ## When, in a release
 

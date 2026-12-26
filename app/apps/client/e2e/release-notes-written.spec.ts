@@ -15,6 +15,7 @@ import { promisify } from 'node:util'
 import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { routeHubReleases } from './helpers/hub-releases'
 import {
   captionsOf,
   MADE_FROM_FILE,
@@ -27,7 +28,7 @@ import { renderWrittenNotes } from '../src/features/release-notes/service/writte
  * Romanian (written-notes.json); release.sh refuses a version without them.
  * generate-changelog.ts puts them in the CHANGELOG.md section the release CI
  * copies into the GitHub release, and the app shows them on the updates page
- * (GitHub stood in by a route), which offers only newer versions.
+ * from the hub (stood in by a route), which offers only newer versions.
  *
  * T-388: nor without the highlights and the two videos of its "What's new"
  * window, which go on its GitHub release (whatsNew.ts).
@@ -54,26 +55,13 @@ const WRITTEN = {
 /** A version newer than any release, so never in the bundled notes. */
 const UNRELEASED_VERSION = '99.0.0'
 
-/** GitHub's releases, with `version` carrying the written notes. */
-async function routeGithub(page: Page, version: string) {
-  await page.route('https://api.github.com/**', (route) =>
-    route.fulfill({
-      json: [
-        {
-          tag_name: `v${version}`,
-          name: `v${version}`,
-          // The release body: the version's CHANGELOG.md section, as generate-changelog.ts writes it.
-          body: `# Church Hub v${version}\n\n---\n\n${renderWrittenNotes(WRITTEN).join('\n')}`,
-          html_url: `https://github.com/radio-crestin/church-hub/releases/tag/v${version}`,
-          published_at: '2026-11-22T10:00:00Z',
-          draft: false,
-          prerelease: false,
-          assets: [],
-        },
-      ],
-    }),
-  )
-}
+/** The hub's versions: `version`, its body the CHANGELOG.md section generate-changelog.ts writes. */
+const hubWith = (version: string) => [
+  {
+    tag: `v${version}`,
+    notes: `# Church Hub v${version}\n\n---\n\n${renderWrittenNotes(WRITTEN).join('\n')}`,
+  },
+]
 
 test('release.sh refuses a version whose notes are not written; the updates page shows a new version with them, never a pre-release of the running one', async ({
   page,
@@ -207,7 +195,7 @@ async function updatesPageShowsWrittenNotes(page: Page) {
   // the current version, however the naive digit-by-digit reading saw it.
   await page.goto('/settings/updates')
   const currentVersion = await page.evaluate(() => window.__appVersion)
-  await routeGithub(page, `${currentVersion}-beta.2`)
+  await routeHubReleases(page, hubWith(`${currentVersion}-beta.2`))
   await page.reload()
   const updates = page.getByTestId('update-panel')
   await expect(updates).toBeVisible({ timeout: 10000 })
@@ -216,9 +204,18 @@ async function updatesPageShowsWrittenNotes(page: Page) {
   await expect(check).toBeEnabled({ timeout: 15000 })
   await expect(updates.getByTestId('update-new-version')).toHaveCount(0)
   await expect(updates.getByTestId('update-available')).toHaveCount(0)
-  await page.unroute('https://api.github.com/**')
 
-  await routeGithub(page, UNRELEASED_VERSION)
+  // Nor a version published only for testing.
+  await routeHubReleases(
+    page,
+    hubWith(UNRELEASED_VERSION).map((r) => ({ ...r, prerelease: true })),
+  )
+  await page.reload()
+  await check.click()
+  await expect(check).toBeEnabled({ timeout: 15000 })
+  await expect(updates.getByTestId('update-new-version')).toHaveCount(0)
+
+  await routeHubReleases(page, hubWith(UNRELEASED_VERSION))
   await page.goto('/settings/updates')
   const panel = page.getByTestId('update-panel')
   await expect(panel).toBeVisible({ timeout: 10000 })
@@ -230,7 +227,7 @@ async function updatesPageShowsWrittenNotes(page: Page) {
   const card = panel.getByTestId('update-version-notes')
   await expect(card).toContainText(WRITTEN.en.features[0])
   await expect(card).toContainText(WRITTEN.en.bugFixes[0])
-  // The commit list stays on GitHub.
+  // Not the commit list.
   await expect(card).not.toContainText('T-158')
   await expect(card).not.toContainText('church-hub-notes')
 }

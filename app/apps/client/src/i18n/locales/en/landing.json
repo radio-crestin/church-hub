@@ -63,10 +63,6 @@
         "title": "Questions",
         "body": "See what churches ask before installing."
       },
-      "releases": {
-        "title": "See releases",
-        "body": "See what’s new in each version on GitHub."
-      },
       "github": {
         "title": "GitHub",
         "body": "Anyone can read the app’s code."
@@ -97,8 +93,7 @@
       "phone": "Open this page on the church computer to download and install Church Hub."
     },
     "moreSystems": "Other systems",
-    "menuLabel": "Download for another system",
-    "allReleases": "All releases on GitHub"
+    "menuLabel": "Download for another system"
   },
   "systems": {
     "macos-arm64": {
@@ -437,9 +432,7 @@
     "yourSystem": "Your system",
     "button": "Download {{format}}",
     "release": "Released on {{date}}.",
-    "allReleases": "All releases on GitHub",
     "testVersion": "test version",
-    "unavailable": "See on GitHub",
     "linuxNote": "On Linux, make the file executable (chmod +x) and open it."
   },
   "faq": {
@@ -480,7 +473,6 @@
     "product": "Product",
     "resources": "Resources",
     "github": "Code on GitHub",
-    "releases": "See all releases",
     "issues": "Report a problem",
     "privacy": "Privacy",
     "language": "Language"

@@ -10,11 +10,10 @@ import {
   Radio,
   Rocket,
   Smartphone,
-  Tag,
 } from 'lucide-react'
 
 import type { Strings } from '../../i18n/strings'
-import { GITHUB_URL, RELEASES_URL, SIGN_IN_URL } from '../../site'
+import { GITHUB_URL, SIGN_IN_URL } from '../../site'
 import { GitHubMark } from '../GitHubMark'
 
 type Nav = Strings['nav']
@@ -57,7 +56,6 @@ export function navGroups(nav: Nav): NavGroup[] {
       entries: [
         { href: '#get-started', ...resources.start, Icon: Rocket },
         { href: '#questions', ...resources.faq, Icon: CircleHelp },
-        { href: RELEASES_URL, ...resources.releases, Icon: Tag },
         { href: GITHUB_URL, ...resources.github, Icon: GitHubMark },
       ],
     },

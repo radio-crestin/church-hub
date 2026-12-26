@@ -1972,14 +1972,14 @@
         "readyToInstall": "Ready to install",
         "install": "Install and restart",
         "installing": "Installing…",
-        "unavailable": "Church Hub couldn’t choose an installer for this computer. Download the installer from GitHub.",
-        "openRelease": "Open on GitHub",
+        "unavailable": "Church Hub couldn’t choose an installer for this computer. Download the installer from hub.radiocrestin.ro.",
+        "openDownloads": "Open the download page",
         "errors": {
-          "network": "Couldn’t download the installer from GitHub. Check your internet connection and make sure your network allows access to GitHub, then try again.",
-          "http": "Couldn’t download the installer from GitHub. Wait a moment and try again.",
+          "network": "Couldn’t download the installer. Check your internet connection and make sure your network allows access to hub.radiocrestin.ro, then try again.",
+          "http": "Couldn’t download the installer from hub.radiocrestin.ro. Wait a moment and try again.",
           "unknown": "Couldn’t download the update. Try again.",
-          "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the release from GitHub.",
-          "install": "Couldn’t install the update. You’re still using the current version. Try again or install the release from GitHub. Development builds can’t update themselves."
+          "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the installer from hub.radiocrestin.ro.",
+          "install": "Couldn’t install the update. You’re still using the current version. Try again or download the installer from hub.radiocrestin.ro. Development builds can’t update themselves."
         }
       },
       "howItWorks": "Church Hub closes, installs the update, and reopens automatically. Your songs, presentations, and settings are kept. On Windows, a progress window may briefly appear. It needs no input.",
@@ -2004,7 +2004,6 @@
       "updateDescription": "Download and install the update for the latest features and fixes.",
       "openUpdates": "Open Updates",
       "upToDate": "You are running the latest version.",
-      "viewReleaseNotes": "View release notes on GitHub",
       "devInstance": "Development build",
       "devInstanceDescription": "Update checks are off in this development build."
     },

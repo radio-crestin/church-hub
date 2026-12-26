@@ -20,8 +20,7 @@ export interface NativeInstaller {
 
 /**
  * The installer for the visitor's system and chip from the latest release,
- * as the landing page's download button picks it (and the same cached
- * answer from GitHub).
+ * as the landing page's download button picks it.
  */
 export async function findNativeInstaller(): Promise<NativeInstaller> {
   const [system, downloads] = await Promise.all([

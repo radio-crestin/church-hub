@@ -152,14 +152,6 @@
   }
 }
 
-@utility link-inverse {
-  @apply text-white underline decoration-white/60 underline-offset-4;
-
-  &:hover {
-    @apply decoration-white;
-  }
-}
-
 /* Buttons: blue only for the action that matters (DESIGN.md). */
 @utility button-primary {
   @apply inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 font-medium whitespace-nowrap text-white;
@@ -701,12 +693,6 @@
 html:not(.has-church) [data-when="signed-in"],
 .has-church [data-when="signed-out"] {
   display: none !important;
-}
-
-/* On the blue slab the focus ring is white. Outside the layers, so it wins
-   over the focus-ring utility. */
-.download-slab .link-inverse:focus-visible {
-  outline-color: #ffffff;
 }
 
 /* Inside a rounded surface, the focus ring is drawn inward, uncut. */

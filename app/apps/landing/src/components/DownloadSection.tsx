@@ -4,25 +4,19 @@ import { fill } from '../i18n/fill'
 import { installerVersion } from '../release/describeInstaller'
 import { formatReleaseDate } from '../release/formatReleaseDate'
 import { installerHref } from '../release/installerHref'
-import {
-  OPTIONAL_PLATFORMS,
-  PLATFORMS,
-  type Platform,
-} from '../release/pickDownloads'
-import { RELEASES_URL } from '../site'
+import { isOffered } from '../release/isOffered'
+import { PLATFORMS, type Platform } from '../release/pickDownloads'
 
 function DownloadRow({ platform }: { platform: Platform }) {
   const { locale, strings, downloads } = usePage()
   const { download, systems } = strings
   const system = systems[platform]
   const installer = downloads.byPlatform[platform]
-  const button = fill(download.button, { format: system.format })
   return (
     <li
       className="download-row"
       data-platform={platform}
-      // A system no release builds yet appears once GitHub has it.
-      hidden={!installer && OPTIONAL_PLATFORMS.includes(platform)}
+      hidden={!isOffered(platform, downloads)}
     >
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-fg">
@@ -43,12 +37,11 @@ function DownloadRow({ platform }: { platform: Platform }) {
         </p>
       </div>
       <a
-        href={installerHref(installer)}
+        href={installerHref(platform, installer)}
         className="button-secondary focus-ring shrink-0"
         data-download={platform}
-        data-label={button}
       >
-        {installer ? button : download.unavailable}
+        {fill(download.button, { format: system.format })}
       </a>
     </li>
   )
@@ -88,10 +81,7 @@ export function DownloadSection() {
                   date: formatReleaseDate(latest.publishedAt, locale),
                 })}
               </span>
-            )}{' '}
-            <a href={RELEASES_URL} className="link-inverse focus-ring">
-              {download.allReleases}
-            </a>
+            )}
           </p>
         </div>
         <div className="download-panel lg:col-span-7">

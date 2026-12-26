@@ -2000,14 +2000,14 @@
         "readyToInstall": "Gata de instalare",
         "install": "Instalează și repornește",
         "installing": "Se instalează…",
-        "unavailable": "Church Hub nu a putut alege programul de instalare pentru acest calculator. Descarcă-l de pe GitHub.",
-        "openRelease": "Deschide pe GitHub",
+        "unavailable": "Church Hub nu a putut alege programul de instalare pentru acest calculator. Descarcă-l de pe hub.radiocrestin.ro.",
+        "openDownloads": "Deschide pagina de descărcare",
         "errors": {
-          "network": "Nu s-a putut descărca programul de instalare de pe GitHub. Verifică dacă ai internet și dacă rețeaua permite accesul la GitHub, apoi încearcă din nou.",
-          "http": "Programul de instalare nu s-a putut descărca de pe GitHub. Așteaptă puțin și încearcă din nou.",
+          "network": "Programul de instalare nu s-a putut descărca. Verifică dacă ai internet și dacă rețeaua permite accesul la hub.radiocrestin.ro, apoi încearcă din nou.",
+          "http": "Programul de instalare nu s-a putut descărca de pe hub.radiocrestin.ro. Așteaptă puțin și încearcă din nou.",
           "unknown": "Actualizarea nu s-a putut descărca. Încearcă din nou.",
-          "signature": "Church Hub nu a putut verifica semnătura actualizării și a oprit instalarea. Încearcă din nou. Dacă problema se repetă, descarcă versiunea de pe GitHub.",
-          "install": "Actualizarea nu s-a putut instala. Folosești în continuare versiunea curentă. Încearcă din nou sau instalează versiunea de pe GitHub. Versiunile de dezvoltare nu se pot actualiza singure."
+          "signature": "Church Hub nu a putut verifica semnătura actualizării și a oprit instalarea. Încearcă din nou. Dacă problema se repetă, descarcă programul de instalare de pe hub.radiocrestin.ro.",
+          "install": "Actualizarea nu s-a putut instala. Folosești în continuare versiunea curentă. Încearcă din nou sau descarcă programul de instalare de pe hub.radiocrestin.ro. Versiunile de dezvoltare nu se pot actualiza singure."
         }
       },
       "howItWorks": "Church Hub se închide, instalează actualizarea și se redeschide automat. Cântările, prezentările și setările se păstrează. Pe Windows poate apărea pentru scurt timp o fereastră de progres. Nu trebuie să apeși nimic.",
@@ -2032,7 +2032,6 @@
       "updateDescription": "Descarcă și instalează actualizarea pentru cele mai noi funcții și remedieri.",
       "openUpdates": "Deschide Actualizări",
       "upToDate": "Ai cea mai recentă versiune.",
-      "viewReleaseNotes": "Vezi noutățile pe GitHub",
       "devInstance": "Versiune de dezvoltare",
       "devInstanceDescription": "Verificarea actualizărilor e oprită în această versiune de dezvoltare."
     },

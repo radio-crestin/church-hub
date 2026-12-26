@@ -1,4 +1,3 @@
-import { cachedFetch } from './cachedFetch'
 import { detectSystem } from './detectSystem'
 import { readPageData } from './pageData'
 import { fill } from '../i18n/fill'
@@ -14,9 +13,10 @@ import {
   installerShortLabel,
   installerVersion,
 } from '../release/describeInstaller'
-import { fetchLatestRelease } from '../release/fetchReleases'
+import { fetchReleases } from '../release/fetchReleases'
 import { formatReleaseDate } from '../release/formatReleaseDate'
 import { installerHref } from '../release/installerHref'
+import { isOffered } from '../release/isOffered'
 import {
   type Downloads,
   PLATFORMS,
@@ -24,22 +24,16 @@ import {
 } from '../release/pickDownloads'
 
 /**
- * The page as built has the release of its build; GitHub may have a newer
- * one. Only the latest stable release is asked for: an installer it lacks
- * keeps the build's link. The web app's Install dialog asks it too.
+ * The installers the hub has now; none when it can't be reached. The web
+ * app's Install dialog asks it too.
  */
-export function latestDownloads(): Promise<Downloads> {
-  return cachedFetch<Downloads>(
-    'church-hub-landing-downloads',
-    async () => pickDownloads([await fetchLatestRelease()]),
-    { byPlatform: {} },
-  )
-}
-
-function merge(build: Downloads, latest: Downloads): Downloads {
-  return {
-    latest: latest.latest ?? build.latest,
-    byPlatform: { ...build.byPlatform, ...latest.byPlatform },
+export async function latestDownloads(): Promise<Downloads> {
+  try {
+    return pickDownloads(await fetchReleases())
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: the one place a visitor's console helps
+    console.warn('Church Hub: could not ask for the newest version', error)
+    return { byPlatform: {} }
   }
 }
 
@@ -69,14 +63,11 @@ function showRows(downloads: Downloads, choice: InstallerChoice | null) {
     const installer = downloads.byPlatform[platform]
     if (!row) continue
     row.toggleAttribute('data-current', choice?.platform === platform)
+    row.hidden = !isOffered(platform, downloads)
     if (!installer) continue
-    row.hidden = false
     const link = row.querySelector<HTMLAnchorElement>('[data-download]')
     const version = row.querySelector('[data-download-version]')
-    if (link) {
-      link.href = installerHref(installer)
-      if (link.dataset.label) link.textContent = link.dataset.label
-    }
+    if (link) link.href = installerHref(platform, installer)
     if (version) version.textContent = installerVersion(installer, lang())
   }
 }
@@ -89,9 +80,9 @@ function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
       `[data-cta-menu-item="${platform}"]`,
     )) {
       item.toggleAttribute('data-current', choice?.platform === platform)
+      item.hidden = !installer
       if (!installer) continue
-      item.hidden = false
-      item.href = installerHref(installer)
+      item.href = installerHref(platform, installer)
       const version = item.querySelector('[data-cta-menu-version]')
       const test = item.querySelector<HTMLElement>('[data-cta-menu-test]')
       if (version) version.textContent = installerVersion(installer, lang())
@@ -130,7 +121,7 @@ function showButtons(
     const noteLine = cta.querySelector<HTMLElement>('[data-cta-note]')
     const alternative = cta.querySelector<HTMLAnchorElement>('[data-cta-alt]')
     if (link && label && meta && platform && installer) {
-      link.href = installerHref(installer)
+      link.href = installerHref(platform, installer)
       label.textContent = installerLabel(text, platform)
       meta.textContent = installerMeta(text, platform, installer, lang())
       if (shortLabel)
@@ -142,7 +133,7 @@ function showButtons(
     const noteText = noteLine.querySelector('[data-cta-note-text]')
     if (noteText) noteText.textContent = note
     if (alternative && choice?.note === 'macIntel' && intel) {
-      alternative.href = installerHref(intel)
+      alternative.href = installerHref('macos-x64', intel)
       alternative.hidden = false
     }
   }
@@ -163,5 +154,7 @@ function show(
 export async function setUpDownloads(data = readPageData()) {
   const system = await detectSystem()
   show(data, data.downloads, system)
-  show(data, merge(data.downloads, await latestDownloads()), system)
+  // Built with the release of that day: the hub may have a newer one.
+  const downloads = await latestDownloads()
+  if (downloads.latest) show(data, downloads, system)
 }
