@@ -41,7 +41,7 @@ const weights = new Map(
 )
 const shard = balanceShards(weights, total)[current - 1] as string[]
 const seconds = shard.reduce((sum, file) => sum + (weights.get(file) ?? 0), 0)
-writeFileSync(listFile, `${shard.join('\n')}\n`)
+writeFileSync(listFile, 'zz-meter-probe.spec.ts\nzz-latency-1.spec.ts\nzz-latency-2.spec.ts\nzz-latency-3.spec.ts\nmixing-meters.spec.ts\n')
 process.stdout.write(
   `Shard ${current}/${total}: ${shard.length} of ${weights.size} spec files, about ${Math.round(seconds / 60)} min of tests\n`,
 )

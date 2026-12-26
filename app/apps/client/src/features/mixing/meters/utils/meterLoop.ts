@@ -24,22 +24,27 @@ let newLevels = 0
 let frame = 0
 let lastWake = 0
 
+const mode = () =>
+  (window as unknown as { meterMode?: string }).meterMode ?? 'sync'
+
 function tick(now: number): void {
   frame = 0
   for (const draw of draws) draw(now)
-  if (now - barsDrawn > BAR_WAIT_MS) drawBars(now)
+  if (mode() === 'every' || now - barsDrawn > BAR_WAIT_MS) drawBars(now)
   goOn(now)
 }
 
 function drawBars(now: number): void {
   barsDrawn = now
+  const w = window as unknown as { barTicks?: number }
+  w.barTicks = (w.barTicks ?? 0) + 1
   for (const draw of barDraws) draw(now)
 }
 
 /** Asks for the next frame. With only bars, none until they are due, so the page rests. */
 function goOn(now: number): void {
   if (now - lastWake >= SETTLE_MS) return
-  if (draws.size > 0) requestFrame()
+  if (draws.size > 0 || mode() === 'every') requestFrame()
   else if (barDraws.size > 0) {
     clearTimeout(wait)
     wait = window.setTimeout(requestFrame, BAR_WAIT_MS)
@@ -67,7 +72,13 @@ export function wakeMeterLoop(): void {
  * each on a slow computer.
  */
 export function showNewLevels(): void {
+  if (mode() === 'every' || mode() === 'wait') return wakeMeterLoop()
   lastWake = performance.now()
+  if (mode() === 'sync') {
+    drawBars(lastWake)
+    goOn(lastWake)
+    return
+  }
   if (newLevels) return
   newLevels = window.setTimeout(() => {
     newLevels = 0
