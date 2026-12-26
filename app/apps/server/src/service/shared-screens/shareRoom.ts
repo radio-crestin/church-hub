@@ -1,6 +1,5 @@
 import { answerViewerOffer, endDirectViewers } from './directViewers'
 import { hostedRoomId, hostKeyFor } from '../signaling/hostedRoom'
-import { getSignalingBaseUrl } from '../signaling/signalingBaseUrl'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
 const HOST_KEY_NAME = 'shared_screens_host_key'
@@ -24,9 +23,8 @@ export const shareRoomId = () => hostedRoomId(hostKeyFor(HOST_KEY_NAME))
 export const isShareRoomOpen = () => closeRoom !== null
 
 /**
- * Keeps the room open while any screen is shared, on this PC's own relay
- * only (the links name it); closes it, and lets the direct viewers go,
- * once none is.
+ * Keeps the room open while any screen is shared (the links name its relay);
+ * closes it, and lets the direct viewers go, once none is.
  */
 export function syncShareRoom(anyShared: boolean): void {
   if (anyShared && !closeRoom) {
@@ -35,7 +33,6 @@ export function syncShareRoom(anyShared: boolean): void {
       hostKey: hostKeyFor(HOST_KEY_NAME),
       pollMs: POLL_MS,
       answer: answerViewerOffer,
-      relays: [getSignalingBaseUrl()],
     })
   } else if (!anyShared && closeRoom) {
     void closeRoom()

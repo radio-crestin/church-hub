@@ -121,8 +121,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
-    files: /^churchhub-backend\/src\/(signal|live)\//,
-    specs: /signal|webrtc|live-mesh|shared-screen|relay/,
+    files: /^churchhub-backend\/src\/(signal|live|legacy-relay)\//,
+    specs: /signal|webrtc|live-mesh|shared-screen|relay|remote-access/,
   },
   {
     files: /^churchhub-backend\/src\/(accounts|sync|backup|admin|cdn)\//,

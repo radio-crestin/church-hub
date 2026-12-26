@@ -5,8 +5,10 @@ import {
   test,
 } from '@playwright/test'
 
+import type { BackendProcess } from './helpers/backend-process'
 import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
+import { startLegacyRelay } from './helpers/legacy-relay'
 import { openPairedPhone } from './helpers/paired-phone'
 import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
@@ -121,14 +123,17 @@ test.describe('Remote access', () => {
 
 /**
  * A release that moves to a new backend (docs/backend-endpoint.md): the
- * computer opens its room on the new relay, which its pairing code now names,
- * and on the legacy one too, so phones paired before the move, and released
- * phone apps holding that pairing, still reach it.
+ * computer opens its room on the new relay only, which its pairing code now
+ * names. The legacy address passes its signaling calls on to that relay, so
+ * phones paired before the move still reach the computer, and it never asks
+ * the legacy address for anything itself (that used up Cloudflare's free KV
+ * reads, CH-412).
  */
 test.describe('Remote access after a move to a new backend', () => {
   const newRelay = `http://127.0.0.1:${SERVER_PORT + 601}`
   const legacyRelay = `http://127.0.0.1:${SERVER_PORT + 602}`
-  let stopRelays: Array<() => Promise<void>> = []
+  let stopRelay: () => Promise<void>
+  let legacy: BackendProcess
   let server: ExtraServer
   let api: APIRequestContext
   let room: { secret: string; relay: string }
@@ -137,10 +142,8 @@ test.describe('Remote access after a move to a new backend', () => {
     test.setTimeout(300_000)
     server = new ExtraServer()
     // The phone app's pages come from the computer that moved.
-    stopRelays = await Promise.all([
-      startSignalingRelay(newRelay, server.baseURL),
-      startSignalingRelay(legacyRelay, server.baseURL),
-    ])
+    stopRelay = await startSignalingRelay(newRelay, server.baseURL)
+    legacy = await startLegacyRelay(legacyRelay, newRelay)
     await server.start({
       // As a release build with BACKEND_PUBLIC_URL set; the legacy backend
       // is a stand-in, and nothing on this machine overrides either.
@@ -158,7 +161,7 @@ test.describe('Remote access after a move to a new backend', () => {
   test.afterAll(async () => {
     await api?.dispose()
     await server?.dispose()
-    await Promise.all(stopRelays.map((stop) => stop()))
+    await Promise.all([stopRelay?.(), legacy?.stop()])
   })
 
   const isOpenOn = async (relay: string) =>
@@ -168,13 +171,12 @@ test.describe('Remote access after a move to a new backend', () => {
       }
     ).active
 
-  test('the pairing code names the new relay, the room is open on both, a phone paired on the legacy relay still reaches the computer, and turning it off closes both', async ({
+  test('the pairing code names the new relay, a phone paired on the legacy address still reaches the computer, which never asks that address itself, and turning it off closes the room', async ({
     browser,
   }) => {
     test.setTimeout(120_000)
     expect(room.relay).toBe(newRelay)
     await expect.poll(() => isOpenOn(newRelay)).toBe(true)
-    await expect.poll(() => isOpenOn(legacyRelay)).toBe(true)
 
     // Paired before the move: released phone apps hold that pairing.
     const name = `Moved phone ${Date.now()}`
@@ -194,6 +196,11 @@ test.describe('Remote access after a move to a new backend', () => {
       )
       await expectTunnelAs(app, name)
       await phone.close()
+      // The phone's calls went through the legacy address; the computer's
+      // (opening its room, asking for phones) never do.
+      expect(legacy.log()).toContain(`POST /signal/${room.secret}/offer`)
+      expect(legacy.log()).not.toContain('/signal/register')
+      expect(legacy.log()).not.toContain('/offers')
     } finally {
       await api.delete(`/api/users/${data.user.id}`)
     }
@@ -203,6 +210,7 @@ test.describe('Remote access after a move to a new backend', () => {
     })
     expect(res.ok()).toBe(true)
     expect(await isOpenOn(newRelay)).toBe(false)
+    // As a phone still on the legacy address is told.
     expect(await isOpenOn(legacyRelay)).toBe(false)
   })
 })

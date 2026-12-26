@@ -884,7 +884,14 @@ To set up the custom domain:
 4. Add `churchub-backend.radiocrestin.ro`
 5. Cloudflare will automatically configure DNS and SSL
 
-### 4. Point the app at it
+### 4. The old address's signaling calls
+
+`wrangler.legacy-relay.toml` is a second, much smaller Worker: it passes
+`/signal/*` on the old address to the current backend, so released versions
+no longer use this Worker's KV. How to put it live, check it and undo it:
+[docs/backend-endpoint.md](../docs/backend-endpoint.md), "The old address".
+
+### 5. Point the app at it
 
 The app finds its backend with `getBackendBaseUrl()`: a release build bakes
 it in, and `CHURCH_HUB_BACKEND_URL` overrides it on one machine. How to move
