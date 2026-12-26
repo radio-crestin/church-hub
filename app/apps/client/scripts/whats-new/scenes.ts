@@ -1,9 +1,11 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { VideoScript } from './types'
+import { turnCountdown } from '../../e2e/helpers/countdown'
 import { buildMidiFile } from '../../e2e/helpers/midi-file'
+import type { TextEffectType } from '../../src/features/presentation/types'
 import { json, present } from '../screenshot-demo'
 
 /**
@@ -36,6 +38,41 @@ async function seedCantariCrestine(api: APIRequestContext) {
     }),
   )
   await json(await api.post('/api/songs/batch', { data: { songs } }))
+}
+
+/** The verses of screen 1 come in with this animation. */
+async function bringLyricsIn(api: APIRequestContext, type: TextEffectType) {
+  const { contentConfigs } = await json<{
+    contentConfigs: Record<string, { mainText: object }>
+  }>(await api.get('/api/screens/1'))
+  const comesIn = { type, duration: 1000, delay: 0, easing: 'ease-out' }
+  for (const kind of ['song', 'song_first_slide', 'song_last_slide']) {
+    const config = contentConfigs[kind]!
+    config.mainText = {
+      ...config.mainText,
+      ...{ animationIn: comesIn, slideTransitionIn: comesIn },
+    }
+    await json(
+      await api.put(`/api/screens/1/config/${kind}`, { data: { config } }),
+    )
+  }
+}
+
+/** The projector's own page, over the whole window. */
+async function showProjector(page: Page) {
+  await page.evaluate(async () => {
+    const projector = document.createElement('iframe')
+    projector.src = '/screen/1'
+    projector.style.cssText =
+      'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;opacity:0;pointer-events:none;transition:opacity .4s'
+    const loaded = new Promise((resolve) => {
+      projector.onload = resolve
+    })
+    document.body.append(projector)
+    await loaded
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    projector.style.opacity = '1'
+  })
 }
 
 /**
@@ -136,8 +173,78 @@ export const videoScript: VideoScript = {
       },
     },
     {
-      id: 'screen',
+      id: 'countdown',
       highlight: 2,
+      say: {
+        en: 'A countdown on the screens tells everyone how long is left until the service starts.',
+        ro: 'Numărătoarea inversă de pe ecrane le arată tuturor cât timp mai e până începe programul.',
+      },
+      film: async ({ page, api, hand, start }) => {
+        await turnCountdown(api, true)
+        await page.goto('/present')
+        const button = page.getByTestId('control-room-countdown')
+        await button.waitFor()
+        await hand.rest(1500)
+        start()
+        await hand.click(button)
+        const settings = page.getByTestId('countdown-dialog')
+        await settings.waitFor()
+        await hand.rest(700)
+        await hand.click(
+          settings.getByTestId('countdown-until').getByRole('radio').nth(1),
+        )
+        await hand.rest(1300)
+        await hand.click(settings.getByTestId('countdown-dialog-save'))
+        await page.getByTestId('countdown-bar').waitFor()
+        await hand.rest(4000)
+      },
+    },
+    {
+      id: 'looks',
+      highlight: 3,
+      say: {
+        en: "Choose a moving background for the church's season, and let the lyrics come in in twenty new ways.",
+        ro: 'Alege un fundal animat potrivit pentru perioada din anul bisericesc și afișează versurile în douăzeci de moduri noi.',
+      },
+      film: async ({ page, api, hand, start, demo }) => {
+        const song = demo.songIds[0]!
+        const themes = await json<{ id: number; bundledKey: string | null }[]>(
+          await api.get('/api/slide-templates'),
+        )
+        const theme = themes.find(
+          ({ bundledKey }) => bundledKey === 'moving_golden_lights',
+        )!
+        await json(
+          await api.post('/api/media/theme-backgrounds/golden-lights/download'),
+        )
+        await present(api, song, 0)
+        await page.goto('/settings/screens')
+        const picker = page.getByTestId('screen-theme-picker').first()
+        await picker.waitFor()
+        await hand.rest(2000)
+        start()
+        await hand.click(picker)
+        const card = page.getByTestId(`template-choice-${theme.id}`)
+        await card.waitFor()
+        await hand.rest(700)
+        await card.evaluate((choice) =>
+          choice.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        )
+        await hand.rest(1100)
+        await hand.click(card)
+        await hand.rest(900)
+        await bringLyricsIn(api, 'focus-words')
+        await showProjector(page)
+        await hand.rest(1200)
+        for (const verse of [1, 2]) {
+          await present(api, song, verse)
+          await hand.rest(2300)
+        }
+      },
+    },
+    {
+      id: 'screen',
+      highlight: 4,
       say: {
         en: 'Change how a screen looks right from the preview, without leaving the page.',
         ro: 'Poți schimba aspectul unui ecran direct din previzualizare, fără să ieși din pagină.',
@@ -168,7 +275,7 @@ export const videoScript: VideoScript = {
     },
     {
       id: 'preview',
-      highlight: 3,
+      highlight: 5,
       say: {
         en: 'And the preview now shows exactly what the church sees, only smaller.',
         ro: 'Iar acum, în previzualizare vezi exact ce vede biserica, doar că mai mic.',
@@ -198,28 +305,6 @@ export const videoScript: VideoScript = {
           projector.style.transform = 'none'
         })
         await hand.rest(3500)
-      },
-    },
-    {
-      id: 'mixing',
-      highlight: 4,
-      say: {
-        en: "The Mixing page is simpler: less text, and one press hides a section you don't use.",
-        ro: 'Pagina Mixer e mai simplă, cu mai puțin text și poți ascunde dintr-o apăsare o secțiune pe care n-o folosești.',
-      },
-      film: async ({ page, api, hand, start }) => {
-        await json(
-          await api.post('/api/mixing/connect', { data: { kind: 'practice' } }),
-        )
-        await page.goto('/mixing?view=mixer')
-        await page.getByTestId('mixing-desk').waitFor()
-        await hand.rest(2000)
-        start()
-        for (const section of ['pane-toggle-changes', 'pane-toggle-detail']) {
-          await hand.click(page.getByTestId(`mixing-${section}`))
-          await hand.rest(1100)
-        }
-        await hand.rest(2000)
       },
     },
   ],
