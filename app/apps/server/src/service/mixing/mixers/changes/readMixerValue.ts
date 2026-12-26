@@ -1,7 +1,9 @@
+import { configurationOf } from './configurationParam'
 import { consoleValues } from './consoleValues'
 import type { MixerValue } from './types'
 import { listSavedConsoles } from '../../consoles/listSavedConsoles'
 import type { MixParamValue } from '../../types'
+import { readConfigurationRow } from '../configurations/configurationRow'
 import { copyVirtualMixer } from '../virtual/virtualMixerCopy'
 
 const json = (value: unknown) => (value ? JSON.stringify(value) : '')
@@ -11,6 +13,8 @@ export function readMixerValue({
   target: { mixer: kind, id },
   param,
 }: Pick<MixerValue, 'target' | 'param'>): MixParamValue | null {
+  const configId = configurationOf(param)
+  if (configId !== null) return readConfigurationRow({ kind, id }, configId)
   if (kind === 'virtual') {
     const copy = copyVirtualMixer(id)
     if (param === 'saved') return json(copy)

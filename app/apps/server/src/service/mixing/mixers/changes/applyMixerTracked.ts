@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
+import { configurationOf } from './configurationParam'
 import { logMixerChanges } from './logMixerChanges'
 import { readMixerValue } from './readMixerValue'
 import type { MixerValue, MixerWriter } from './types'
 import { writeConsoleValue } from './writeConsoleValue'
 import { writeVirtualValue } from './writeVirtualValue'
 import type { MixChange } from '../../changes/types'
+import { writeConfigurationRow } from '../configurations/configurationRow'
+import { findMixer } from '../configurations/findMixer'
 
 export interface MixerApply extends MixerWriter {
   /** `undoOf`: the change it undoes. */
@@ -27,7 +30,13 @@ export async function applyMixerTracked({
   for (const { undoOf, ...change } of changes) {
     const before = readMixerValue(change)
     if (before === change.value) continue
-    if (change.target.mixer === 'virtual') await writeVirtualValue(change)
+    const configId = configurationOf(change.param)
+    if (configId !== null) {
+      const { mixer: kind, id } = change.target
+      // A configuration of a mixer that is gone can't come back alone.
+      findMixer({ kind, id })
+      writeConfigurationRow({ kind, id }, configId, String(change.value))
+    } else if (change.target.mixer === 'virtual') await writeVirtualValue(change)
     else await writeConsoleValue(change)
     const { target, param } = change
     const after = readMixerValue(change) ?? ''

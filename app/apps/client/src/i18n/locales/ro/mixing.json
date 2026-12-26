@@ -244,7 +244,17 @@
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}",
       "configuration": "Trecut pe {{name}}",
-      "aiMixing": "Copiat din AI Mixing"
+      "aiMixing": "Copiat din AI Mixing",
+      "saved": {
+        "saved": "Configurația {{name}} salvată",
+        "renamed": "Configurație redenumită în {{name}}",
+        "deleted": "Configurația {{name}} ștearsă"
+      },
+      "mixer": {
+        "on": "{{name}} pornit",
+        "off": "{{name}} oprit",
+        "removed": "{{name}} eliminat"
+      }
     },
     "loadFailed": "Nu s-au putut citi modificările.",
     "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea.",
@@ -4104,7 +4114,10 @@
         "roomId": "Sala",
         "soloLoop": "Bucla de solo",
         "sourceConsoleId": "Consola de la care ia sunetul"
-      }
+      },
+      "configuration": "Configurația {{name}}",
+      "saved": "salvată",
+      "deleted": "ștearsă"
     },
     "add": "Adaugă mixer",
     "configuration": "Configurație",
@@ -4114,7 +4127,7 @@
     "newConfiguration": "Configurație nouă",
     "deleteTitle": "Ștergi {{name}}?",
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
-    "deleteOther": "Pe mixer nu se schimbă nimic. Configurația nu mai poate fi readusă.",
+    "deleteOther": "Pe mixer nu se schimbă nimic. Anulează, din Schimbări, readuce configurația.",
     "choose": "Alege-o",
     "onComputer": "Se mixează pe acest calculator",
     "asleep": "Se mixează pe acest calculator · doarme până îl folosești",

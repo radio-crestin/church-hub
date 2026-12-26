@@ -242,7 +242,17 @@
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
       "configuration": "Switched to {{name}}",
-      "aiMixing": "Copied from AI Mixing"
+      "aiMixing": "Copied from AI Mixing",
+      "saved": {
+        "saved": "Configuration {{name}} saved",
+        "renamed": "Configuration renamed to {{name}}",
+        "deleted": "Configuration {{name}} deleted"
+      },
+      "mixer": {
+        "on": "{{name}} on",
+        "off": "{{name}} off",
+        "removed": "{{name}} removed"
+      }
     },
     "loadFailed": "Couldn't read the changes.",
     "otherMixer": "Not undone: it was made on another console. Connect that console first.",
@@ -4018,7 +4028,10 @@
         "roomId": "Room",
         "soloLoop": "Solo loop",
         "sourceConsoleId": "Console it takes sound from"
-      }
+      },
+      "configuration": "Configuration {{name}}",
+      "saved": "saved",
+      "deleted": "deleted"
     },
     "add": "Add mixer",
     "configuration": "Configuration",
@@ -4028,7 +4041,7 @@
     "newConfiguration": "New configuration",
     "deleteTitle": "Delete {{name}}?",
     "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
-    "deleteOther": "Nothing changes on the mixer. The configuration can’t be brought back.",
+    "deleteOther": "Nothing changes on the mixer. Undo, in Changes, brings the configuration back.",
     "choose": "Choose it",
     "onComputer": "Mixed on this computer",
     "asleep": "Mixed on this computer · asleep until you use it",

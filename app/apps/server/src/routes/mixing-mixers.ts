@@ -11,6 +11,7 @@ import { saveConfiguration } from '../service/mixing/mixers/configurations/saveC
 import { listMixers } from '../service/mixing/mixers/listMixers'
 import type { MixerRef } from '../service/mixing/mixers/types'
 import { isVirtualMixer } from '../service/mixing/mixers/virtual/isVirtualMixer'
+import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
 
 /** `/api/mixing/mixers/<mixer>/configurations[/<id>[/save|/apply]]`: the mixer by its id. */
 const CONFIGS =
@@ -45,7 +46,7 @@ export async function answerMixingMixers(
     if (req.method !== 'POST') return null
     const saved = await saveConfiguration(mixer, {
       name: requiredName(await readBody(req)),
-    })
+    }, mixerWriter(caller))
     return Response.json({ data: saved }, { status: 201 })
   }
   switch (`${req.method} ${action ?? ''}`) {
@@ -55,14 +56,15 @@ export async function answerMixingMixers(
           mixer,
           configId,
           requiredName(await readBody(req)),
+          mixerWriter(caller),
         ),
       })
     case 'DELETE ':
-      await deleteConfiguration(mixer, configId)
+      await deleteConfiguration(mixer, configId, mixerWriter(caller))
       return Response.json({ data: { deleted: configId } })
     case 'POST save':
       return Response.json({
-        data: await saveConfiguration(mixer, { configId }),
+        data: await saveConfiguration(mixer, { configId }, mixerWriter(caller)),
       })
     case 'POST apply': {
       const body = await readBody(req)
