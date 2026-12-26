@@ -235,7 +235,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
-  test('a meter is drawn only when it moves, 30 times a second at most', async ({
+  test('a meter is drawn only when it moves, 40 times a second at most', async ({
     page,
   }) => {
     await page.addInitScript(() => {

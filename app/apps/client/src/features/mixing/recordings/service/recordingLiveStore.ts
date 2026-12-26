@@ -1,4 +1,4 @@
-import { wakeMeterLoop } from '../../meters/utils/meterLoop'
+import { showNewLevels, wakeMeterLoop } from '../../meters/utils/meterLoop'
 import type { RecordingLiveFrame } from '../types'
 
 /** A level this loud is full scale: the track clipped. */
@@ -27,6 +27,7 @@ export function receiveRecordingLive(frame: RecordingLiveFrame): void {
   const at = performance.now()
   if (frame.kind === 'playback') {
     playback = { ...frame, at }
+    wakeMeterLoop()
   } else {
     if (recording?.id !== frame.id) clipped.clear()
     const dropped = recording?.id === frame.id ? recording.droppedFrames : 0
@@ -42,8 +43,8 @@ export function receiveRecordingLive(frame: RecordingLiveFrame): void {
       }
     })
     if (newClip) notifyClips()
+    showNewLevels()
   }
-  wakeMeterLoop()
 }
 
 export const readRecordingLive = () => recording

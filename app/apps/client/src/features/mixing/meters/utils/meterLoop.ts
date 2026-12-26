@@ -6,10 +6,10 @@ const SETTLE_MS = BALLISTICS_SETTLE_MS + 250
 type Draw = (now: number) => void
 
 /**
- * How long the loop waits after it drew bars: on most displays they are then
- * drawn on every second frame, 30 times a second. The consoles send levels 20
- * times a second and the bars ease between them, so more frames look the same
- * and cost twice as much: a mixer has a hundred meters.
+ * How long the loop waits after it drew bars. The consoles send levels 20
+ * times a second; bars show them as they arrive (showNewLevels) and ease once
+ * more in between, so more frames look the same and only cost more: a mixer
+ * has a hundred meters.
  */
 const BAR_WAIT_MS = 20
 
@@ -23,15 +23,23 @@ let lastWake = 0
 function tick(now: number): void {
   frame = 0
   for (const draw of draws) draw(now)
-  if (now - barsDrawn > BAR_WAIT_MS) {
-    barsDrawn = now
-    for (const draw of barDraws) draw(now)
-  }
+  if (now - barsDrawn > BAR_WAIT_MS) drawBars(now)
+  goOn(now)
+}
+
+function drawBars(now: number): void {
+  barsDrawn = now
+  for (const draw of barDraws) draw(now)
+}
+
+/** Asks for the next frame. With only bars, none until they are due, so the page rests. */
+function goOn(now: number): void {
   if (now - lastWake >= SETTLE_MS) return
-  // Only bars: no frame is asked for until they are due, so the page rests.
   if (draws.size > 0) requestFrame()
-  else if (barDraws.size > 0)
+  else if (barDraws.size > 0) {
+    clearTimeout(wait)
     wait = window.setTimeout(requestFrame, BAR_WAIT_MS)
+  }
 }
 
 function requestFrame(): void {
@@ -49,12 +57,23 @@ export function wakeMeterLoop(): void {
   if (!wait && (draws.size > 0 || barDraws.size > 0)) requestFrame()
 }
 
+/**
+ * New levels arrived: the bars take them at once, so the display's next frame
+ * shows a jump. On a slow computer a frame lasts 50 ms, and a draw that waits
+ * for one, or for a timer, comes a frame or two late.
+ */
+export function showNewLevels(): void {
+  lastWake = performance.now()
+  drawBars(lastWake)
+  goOn(lastWake)
+}
+
 /** Draws on every frame the display shows; returns the unsubscribe. */
 export function addMeterDraw(draw: Draw): () => void {
   return addDraw(draws, draw)
 }
 
-/** Draws when bars are due (BAR_WAIT_MS); returns the unsubscribe. */
+/** Draws when new levels arrive and when bars are due (BAR_WAIT_MS); returns the unsubscribe. */
 export function addBarDraw(draw: Draw): () => void {
   return addDraw(barDraws, draw)
 }
