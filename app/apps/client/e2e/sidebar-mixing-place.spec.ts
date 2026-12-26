@@ -9,7 +9,8 @@ import {
 } from './helpers/sidebar-setting'
 
 /**
- * Mixing is the sidebar's last page, the church's own pages before it, on a
+ * Mixing is the sidebar's last page but for Settings, which is always right
+ * below it (CH-422), the church's own pages before it, on a
  * new install and in a saved arrangement (CH-358); someone who moved it by
  * hand keeps its place. In Romanian it is called Mixer, and the settings
  * search still finds it as "mixaj".
@@ -72,7 +73,9 @@ test.describe('Mixing’s place in the sidebar', () => {
     request,
   }) => {
     await page.goto('/songs')
-    await expect.poll(() => pagesOf(page).then((p) => p.at(-1))).toBe('mixing')
+    await expect
+      .poll(() => pagesOf(page).then((p) => p.slice(-2)))
+      .toEqual(['mixing', 'settings'])
     await expect(
       page
         .getByTestId('main-sidebar')
@@ -86,8 +89,8 @@ test.describe('Mixing’s place in the sidebar', () => {
     )
     await page.reload()
     await expect
-      .poll(() => pagesOf(page).then((p) => p.slice(-2)))
-      .toEqual([OWN_PAGE, 'mixing'])
+      .poll(() => pagesOf(page).then((p) => p.slice(-3)))
+      .toEqual([OWN_PAGE, 'mixing', 'settings'])
   })
 
   test('stays last when another page is moved by hand and the church then adds one', async ({
@@ -113,8 +116,8 @@ test.describe('Mixing’s place in the sidebar', () => {
     )
     await page.reload()
     await expect
-      .poll(() => pagesOf(page).then((p) => p.slice(-2)))
-      .toEqual([OWN_PAGE, 'mixing'])
+      .poll(() => pagesOf(page).then((p) => p.slice(-3)))
+      .toEqual([OWN_PAGE, 'mixing', 'settings'])
   })
 
   test('is last in an arrangement saved before, where it stood among the others', async ({
@@ -134,8 +137,8 @@ test.describe('Mixing’s place in the sidebar', () => {
     )
     await page.goto('/songs')
     await expect
-      .poll(() => pagesOf(page).then((p) => p.slice(-2)))
-      .toEqual([OWN_PAGE, 'mixing'])
+      .poll(() => pagesOf(page).then((p) => p.slice(-3)))
+      .toEqual([OWN_PAGE, 'mixing', 'settings'])
   })
 
   test('stays where someone put it by hand before the update', async ({
@@ -155,8 +158,8 @@ test.describe('Mixing’s place in the sidebar', () => {
       )
       await page.goto('/songs')
       await expect
-        .poll(() => pagesOf(page).then((p) => p.slice(0, 3)))
-        .toEqual(['mixing', 'present', 'chat'])
+        .poll(() => pagesOf(page).then((p) => p.slice(0, 4)))
+        .toEqual(['mixing', 'settings', 'present', 'chat'])
     })
     await test.step('in another section', async () => {
       await writeSidebar(
@@ -171,8 +174,16 @@ test.describe('Mixing’s place in the sidebar', () => {
       )
       await page.goto('/songs')
       await expect
-        .poll(() => pagesOf(page).then((p) => p.slice(2, 8)))
-        .toEqual(['songs', 'bible', 'schedules', 'gallery', 'music', 'mixing'])
+        .poll(() => pagesOf(page).then((p) => p.slice(2, 9)))
+        .toEqual([
+          'songs',
+          'bible',
+          'schedules',
+          'gallery',
+          'music',
+          'mixing',
+          'settings',
+        ])
     })
   })
 
@@ -184,7 +195,9 @@ test.describe('Mixing’s place in the sidebar', () => {
     const mixing = page.getByTestId('sidebar-link-mixing')
     await mixing.click({ button: 'right' })
     await page.getByTestId('sidebar-menu-move-up').click()
-    await expect.poll(() => pagesOf(page).then((p) => p.at(-2))).toBe('mixing')
+    await expect
+      .poll(() => pagesOf(page).then((p) => p.slice(-3, -1)))
+      .toEqual(['mixing', 'settings'])
     const moved = await pagesOf(page)
     await expect
       .poll(async () => JSON.parse(await readSidebar(request)).items)
