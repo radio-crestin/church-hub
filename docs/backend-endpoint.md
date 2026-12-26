@@ -77,7 +77,7 @@ To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backen
 
 Why: the old Worker keeps its rooms in Cloudflare KV and can't hold a request, so a released computer with phone access on asked it for phones every 2 s, one KV read each: about 46,000 a day per computer, of the 100,000 a day the whole Cloudflare account has for free. Past that limit KV fails for every project on the account.
 
-- **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.118 open theirs again within 30 s, v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
+- **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.118 open theirs again within about 35 s (and have the same room open on the hub already), v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
 - **Check it**, with `R` any 45 letters (`-4` throughout: the hub counts an IPv4 and an IPv6 address apart):
   - `curl -4 https://churchub-backend.radiocrestin.ro/signal/$R/ice-servers` answers 200 (the old Worker: 404);
   - `curl -4 -o /dev/null -w '%{http_code}' https://churchub-backend.radiocrestin.ro/sync/owner/callback` still answers 503, the old Worker's (the hub: 302);
