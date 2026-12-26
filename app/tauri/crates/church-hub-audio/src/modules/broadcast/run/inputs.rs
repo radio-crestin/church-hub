@@ -1,51 +1,74 @@
 //! What the mix thread mixes: the master card's blocks as they come, and beside them the extra cards' inputs, brought
 //! to the master's clock (`audio_io::ClockedReader`). With no extra card the master's blocks go through as they are.
 
-use super::super::graph::Graph;
+use super::super::config::MAX_CARDS;
 use super::super::layout::Layout;
 use super::mix_thread::BLOCK;
 use audio_io::{ClockedReader, PulseReader};
 use std::collections::VecDeque;
 
 /// Blocks kept for a graph to start on: the longest latency an insert has, and more.
-const PAST: usize = 12;
-/// Blocks a new graph hears besides those its latency takes, so its filters have settled.
-const SETTLE: usize = 2;
+const PAST: usize = 13;
+
+/// The last blocks, laid out one way.
+pub struct Frames {
+    pub layout: Layout,
+    /// Always `PAST` of them, silent before the start; the newest last.
+    past: VecDeque<Vec<f32>>,
+    /// For each column, where it was in the layout before; none for one that is new.
+    before: Vec<Option<usize>>,
+}
+
+impl Frames {
+    pub fn new(layout: Layout) -> Self {
+        let stride = layout.stride();
+        Self {
+            past: (0..PAST).map(|_| vec![0.0; BLOCK * stride]).collect(),
+            before: Vec::with_capacity(stride),
+            layout,
+        }
+    }
+}
 
 pub struct Inputs {
-    pub layout: Layout,
+    frames: Frames,
+    /// Columns came with the layout: their sound starts now, not in the middle of a wave.
+    fresh: bool,
     /// The master card's clock; none while there is no extra card.
     pub clock: Option<PulseReader>,
     /// The extra cards that are open, by key.
     feeds: Vec<(u64, Box<ClockedReader>)>,
-    /// The last blocks mixed, the newest last.
-    past: VecDeque<Vec<f32>>,
 }
 
 impl Inputs {
     pub fn new(layout: Layout) -> Self {
         Self {
-            layout,
+            frames: Frames::new(layout),
+            fresh: false,
             clock: None,
-            feeds: Vec::new(),
-            past: VecDeque::with_capacity(PAST + 1),
+            feeds: Vec::with_capacity(MAX_CARDS),
         }
     }
 
-    /// The next block to mix, `layout.stride()` wide: the master's `block`, whose first frame is `first` on its
-    /// stream, and what the extra cards gave meanwhile.
+    pub fn layout(&self) -> &Layout {
+        &self.frames.layout
+    }
+
+    /// The next block to mix, `layout().stride()` wide: the master's `block`, whose first frame is `first` on its
+    /// stream, and what the extra cards gave meanwhile. Allocation-free.
     pub fn next(&mut self, block: &[f32], first: u64) -> &[f32] {
-        let mut frames = if self.past.len() < PAST {
-            Vec::new()
-        } else {
-            self.past.pop_front().unwrap_or_default()
-        };
-        frames.clear();
-        let (master, stride) = (self.layout.master, self.layout.stride());
+        let Frames {
+            layout,
+            past,
+            before,
+        } = &mut self.frames;
+        past.rotate_left(1);
+        let frames = past.back_mut().expect("never empty");
+        let (master, stride) = (layout.master, layout.stride());
         if stride == master {
-            frames.extend_from_slice(block);
+            frames.copy_from_slice(block);
         } else {
-            frames.resize(BLOCK * stride, 0.0);
+            frames.fill(0.0);
             let rows = frames.chunks_exact_mut(stride);
             for (to, from) in rows.zip(block.chunks_exact(master)) {
                 to[..master].copy_from_slice(from);
@@ -54,7 +77,7 @@ impl Inputs {
         if let Some(clock) = self.clock.as_mut() {
             let line = clock.read();
             for (key, reader) in &mut self.feeds {
-                let card = self.layout.card(*key);
+                let card = layout.card(*key);
                 // One the graph doesn't take yet is read all the same: it is ready when a new graph does.
                 let inputs = card.map_or(&[][..], |card| &card.inputs);
                 let sound = reader.read(line, first, BLOCK, inputs);
@@ -67,8 +90,18 @@ impl Inputs {
                 }
             }
         }
-        self.past.push_back(frames);
-        self.past.back().expect("just pushed")
+        if std::mem::take(&mut self.fresh) {
+            for (i, row) in frames.chunks_exact_mut(stride).enumerate() {
+                let new = row.iter_mut().zip(&*before).filter(|(_, b)| b.is_none());
+                new.for_each(|(x, _)| *x *= i as f32 / BLOCK as f32);
+            }
+        }
+        frames
+    }
+
+    /// The last blocks, the newest last.
+    pub fn past(&self) -> impl ExactSizeIterator<Item = &[f32]> {
+        self.frames.past.iter().map(Vec::as_slice)
     }
 
     /// A card gives sound (again), or is let go; the reader before comes back, to be freed elsewhere.
@@ -85,21 +118,20 @@ impl Inputs {
         old
     }
 
-    /// Goes over to `layout` with `graph`, which first hears the last blocks: its delays and lookaheads are full when
-    /// it takes over, so no channel drops out while they fill.
-    pub fn change(&mut self, layout: Layout, graph: &mut Graph) {
-        let columns = layout.columns_in(&self.layout);
-        let from = self.layout.stride();
-        for block in &mut self.past {
-            *block = block
-                .chunks_exact(from)
-                .flat_map(|frame| columns.iter().map(|c| c.map_or(0.0, |c| frame[c])))
-                .collect();
+    /// Goes over to the layout of `next`, the last blocks with it; `next` takes what was there, to be freed elsewhere.
+    /// Allocation-free.
+    pub fn change(&mut self, next: &mut Frames) {
+        let (from, to) = (self.layout().stride(), next.layout.stride());
+        next.before.clear();
+        next.before.extend(next.layout.columns_in(self.layout()));
+        for (old, new) in self.frames.past.iter().zip(&mut next.past) {
+            for (old, new) in old.chunks_exact(from).zip(new.chunks_exact_mut(to)) {
+                for (x, column) in new.iter_mut().zip(&next.before) {
+                    *x = column.map_or(0.0, |c| old[c]);
+                }
+            }
         }
-        let heard = graph.latency().div_ceil(BLOCK) + SETTLE;
-        for block in self.past.iter().skip(self.past.len().saturating_sub(heard)) {
-            graph.process(block, layout.stride(), BLOCK);
-        }
-        self.layout = layout;
+        std::mem::swap(&mut self.frames, next);
+        self.fresh = true;
     }
 }

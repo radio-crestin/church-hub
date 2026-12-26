@@ -10,6 +10,7 @@ use super::super::output::mix_queue::MixBlock;
 use super::commands::{Command, Garbage};
 use super::inputs::Inputs;
 use super::listen::Listen;
+use super::next::Next;
 use super::shared::{ChannelLevels, Levels, Shared};
 use crate::out::Out;
 use audio_io::{TapCounters, TapReader};
@@ -55,6 +56,8 @@ pub fn spawn(mix: MixThread) -> Result<std::thread::JoinHandle<()>, String> {
 
 struct State {
     graph: Box<Graph>,
+    /// Takes over with the next block.
+    next: Option<Box<Next>>,
     inputs: Inputs,
     listen: Option<Box<Listen>>,
     playback: Option<Box<Playback>>,
@@ -74,10 +77,11 @@ fn run(mix: MixThread) {
     } = mix;
     let counters: TapCounters = reader.counters();
     // The master card's: a graph swapped in may take more extra cards, never another master.
-    let width = inputs.layout.master;
+    let width = inputs.layout().master;
     let block_seconds = BLOCK as f32 / graph.sample_rate;
     let mut state = State {
         graph,
+        next: None,
         inputs,
         listen: None,
         playback: None,
@@ -88,7 +92,11 @@ fn run(mix: MixThread) {
     let mut blocks = 0u64;
     let mut levels = Levels::default();
     while !shared.stop.load(Ordering::Relaxed) {
-        while let Ok(command) = commands.try_recv() {
+        // What comes after a new graph is meant for it: it waits until that one runs.
+        while state.next.is_none() {
+            let Ok(command) = commands.try_recv() else {
+                break;
+            };
             apply(&mut state, command);
         }
         reader.read_into(&mut pending);
@@ -103,7 +111,7 @@ fn run(mix: MixThread) {
             let started = Instant::now();
             let master = &pending[b * BLOCK * width..(b + 1) * BLOCK * width];
             let position = first + (b * BLOCK) as u64;
-            let stride = state.inputs.layout.stride();
+            let stride = state.inputs.layout().stride();
             let input = state.inputs.next(master, position);
             if let Some(listen) = state.listen.as_mut() {
                 listen.push(input, stride);
@@ -111,7 +119,18 @@ fn run(mix: MixThread) {
             if let Some(play) = state.playback.as_mut() {
                 play.fill(&mut state.graph, BLOCK);
             }
-            let block = state.graph.process(input, stride, BLOCK);
+            if state.next.is_some() {
+                state.graph.leave();
+            }
+            state.graph.process(input, stride, BLOCK);
+            if let Some(mut next) = state.next.take() {
+                next.take_over(&mut state.graph, &mut state.inputs);
+                if let Some(listen) = state.listen.as_mut() {
+                    listen.place(state.inputs.layout());
+                }
+                let _ = state.garbage.send(Garbage::Swapped(next));
+            }
+            let block = state.graph.output(BLOCK);
             if let Some(queue) = state.output.as_mut() {
                 // Full: the output is far behind, and has the backup.
                 let _ = queue.push(MixBlock::new(position, block));
@@ -141,19 +160,7 @@ fn run(mix: MixThread) {
 fn apply(state: &mut State, command: Command) {
     let graph = &mut state.graph;
     match command {
-        Command::Swap(mut next, layout) => {
-            state.inputs.change(layout, &mut next);
-            if let Some(listen) = state.listen.as_mut() {
-                listen.place(&state.inputs.layout);
-            }
-            graph.move_probes_to(&mut next);
-            if let Some(play) = state.playback.as_ref() {
-                // The new graph plays the same channels from the recording.
-                play.release(graph);
-            }
-            let old = std::mem::replace(graph, next);
-            let _ = state.garbage.send(Garbage::Graph(old));
-        }
+        Command::Swap(next) => state.next = Some(next),
         Command::Card(key, reader) => {
             if let Some(old) = state.inputs.set_feed(key, reader) {
                 let _ = state.garbage.send(Garbage::Card(old));
@@ -166,7 +173,7 @@ fn apply(state: &mut State, command: Command) {
         }
         Command::Listen(mut listen) => {
             if let Some(listen) = listen.as_mut() {
-                listen.place(&state.inputs.layout);
+                listen.place(state.inputs.layout());
             }
             if let Some(old) = std::mem::replace(&mut state.listen, listen) {
                 let _ = state.garbage.send(Garbage::Listen(old));

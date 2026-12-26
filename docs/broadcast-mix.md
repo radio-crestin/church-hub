@@ -38,7 +38,10 @@ its page.
     feed as its sound in place of the source's own. It restarts only when the feed comes or goes. If the feed is down
     when the stream starts, it starts with the source's own sound and says so in the events.
 - **Monitoring.** `monitor.start {source: "broadcast"}` plays the mix's monitor point on a phone or a computer
-  ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears.
+  ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears. With `node` it plays
+  one part alone, for each listener their own: a group or an effects bus as it goes into the master, or a channel after
+  its inserts, before its fader and mute, so a microphone can be checked while it is off the air. A listener follows
+  the part by its name when the setup changes (`Graph::take_over`), and stops when it is gone.
 - **Offline.** A multitrack recording can be played into the live mix in place of some channels (`broadcast_play`), or
   rendered through the mix faster than real time (`broadcast_render`). A render reports the loudness per part, the
   speech-to-pause ratio, the tone, every insert's meters and the detection's decisions.
@@ -64,8 +67,9 @@ which is a dropped or repeated piece of sound every few seconds if nothing is do
   every 3 s, then fades back in. Each change is in the mix's events and `broadcast.state {cards}`.
 - **ASIO.** Its drivers run one card at a time, so an ASIO card can't join a mix that runs on another ASIO card: it is
   shown as lost with that reason.
-- **Changing cards** keeps the others playing: a new graph hears the last blocks before it takes over, so its delays and
-  lookaheads are already full.
+- **Changing cards** (or anything else that needs a new graph) keeps the others playing: the new graph hears the last
+  blocks first, so its delays and lookaheads are already full, then both mix one block and the sound goes over from the
+  old one to the new (`run/next.rs`).
 
 In the code: `cards/` opens and watches them, `layout.rs` says which columns of a mixed block are whose inputs, and
 `run/inputs.rs` puts the block together on the mix thread. To try it with no hardware, use the test cards

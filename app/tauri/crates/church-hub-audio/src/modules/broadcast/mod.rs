@@ -19,7 +19,7 @@ mod layout;
 mod measure;
 mod model;
 pub mod monitor_source;
-mod node;
+pub mod node;
 mod offline;
 mod output;
 mod profile;
@@ -245,7 +245,7 @@ impl Broadcast {
         );
         let run = self.running.as_ref().expect("just started");
         monitor_source::publish(monitor_source::Source {
-            commands: run.model.lock().expect("model lock").commands.clone(),
+            model: run.model.clone(),
             shared: run.shared.clone(),
             rate,
         });

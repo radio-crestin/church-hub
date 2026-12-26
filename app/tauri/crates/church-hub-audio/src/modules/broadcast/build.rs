@@ -1,11 +1,12 @@
 //! Builds a graph for a structural change on a thread of its own (effects allocate as they prepare) and hands it
-//! to the mix thread, which swaps it in between two blocks. The reply goes out once it plays.
+//! to the mix thread, where it takes over within one block. The reply goes out once it plays.
 
 use super::config::BroadcastConfig;
 use super::graph::Graph;
 use super::layout::Layout;
 use super::model::Model;
 use super::run::commands::Command;
+use super::run::next::Next;
 use crate::protocol::Failure;
 use crate::respond::Responder;
 use serde_json::json;
@@ -59,8 +60,9 @@ pub fn spawn(
             m.solo.retain(|n| graph.has_node(*n));
             m.solo.iter().for_each(|n| graph.set_solo(*n, true));
             graph.set_solo_afl(m.solo_afl);
+            let next = Next::new(graph, layout);
             let latency_ms = m.latency_frames() as f64 * 1000.0 / rate as f64;
-            let _ = m.commands.send(Command::Swap(graph, layout));
+            let _ = m.commands.send(Command::Swap(next));
             m.event("apply", "New setup".into());
             drop(m);
             responder.reply(Ok(json!({ "latencyMs": latency_ms, "rebuilt": true })));
