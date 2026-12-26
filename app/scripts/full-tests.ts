@@ -5,11 +5,24 @@
  * whole as it ends; then app's own test:full (the kept unit tests and the
  * whole e2e suite), run even when a check failed, so one run tells everything.
  *
+ * It installs the dependencies first (nothing to do when they are there):
+ * Superfactory runs a release's tests in a fresh copy that has none.
+ *
  * Usage: bun app/scripts/full-tests.ts (the root package.json's test:full)
  */
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+
+for (const cwd of ['app', 'churchhub-backend']) {
+  const install = Bun.spawn(['bun', 'install', '--frozen-lockfile'], {
+    cwd: `${REPO_ROOT}${cwd}`,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  })
+  if ((await install.exited) !== 0) {
+    throw new Error(`bun install failed in ${cwd}`)
+  }
+}
 
 const CHECKS = [
   { cwd: 'app', command: ['bun', 'run', 'lint'] },
