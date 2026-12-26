@@ -78,10 +78,11 @@ To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backen
 Why: the old Worker keeps its rooms in Cloudflare KV and can't hold a request, so a released computer with phone access on asked it for phones every 2 s, one KV read each: about 46,000 a day per computer, of the 100,000 a day the whole Cloudflare account has for free. Past that limit KV fails for every project on the account.
 
 - **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.118 open theirs again within 30 s, v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
-- **Check it**, with `R` any 45 letters:
-  - `curl https://churchub-backend.radiocrestin.ro/signal/$R/ice-servers` answers 200 (the old Worker: 404);
-  - `curl -o /dev/null -w '%{http_code}' https://churchub-backend.radiocrestin.ro/sync/owner/callback` still answers 503, the old Worker's (the hub: 302);
-  - the hub still counts each visitor on their own (300 a minute per address): `seq 310 | xargs -P 20 -I{} curl -s -o /dev/null https://hub.radiocrestin.ro/api/signal/$R/ice-servers`, then in the same minute the first check answers 429, also with `-H 'X-Forwarded-For: 192.0.2.1'`. If it answers 200 (run it once more, in case the minute rolled over), all visitors of the old address share one limit, which one person could use up for every church: undo it, before v0.1.120 ships;
+- **Check it**, with `R` any 45 letters (`-4` throughout: the hub counts an IPv4 and an IPv6 address apart):
+  - `curl -4 https://churchub-backend.radiocrestin.ro/signal/$R/ice-servers` answers 200 (the old Worker: 404);
+  - `curl -4 -o /dev/null -w '%{http_code}' https://churchub-backend.radiocrestin.ro/sync/owner/callback` still answers 503, the old Worker's (the hub: 302);
+  - the hub still counts each visitor on their own (300 a minute per address): `seq 310 | xargs -P 20 -I{} curl -4 -s -o /dev/null https://hub.radiocrestin.ro/api/signal/$R/ice-servers`, then in the same minute the first check answers 429, also with `-H 'X-Forwarded-For: 192.0.2.1'`. If it answers 200 (run it once more, in case the minute rolled over), all visitors of the old address share one limit, which one person could use up for every church: undo it, before v0.1.120 ships;
+  - a phone paired with a test computer connects through the old address, on a released version;
   - the KV reads in Cloudflare's dashboard stop rising.
 - **Undo it**: in Cloudflare's dashboard, Workers & Pages > `churchhub-legacy-relay` > Settings > Domains & Routes, delete the route; the old Worker gets its calls back, with the same wait for rooms as above. Then `bunx wrangler delete -c wrangler.legacy-relay.toml`. Not once computers run a version that opens its rooms on the new relay only (from v0.1.120): phones paired on the old address reach those through it alone.
 
