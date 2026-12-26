@@ -1,18 +1,13 @@
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from 'node:http'
+import { createServer, type Server } from 'node:http'
 import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fileInside } from './file-inside'
+import { forwardRequest } from './forward-request'
 import { freePort } from './free-port'
 import { makeTempDir, removeTempDir } from './temp-dir'
-import { urlOnHost } from './url-on-host'
 import { securityHeaders } from '../../../landing/deploy/securityHeaders'
 
 const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
@@ -34,29 +29,6 @@ const TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
-}
-
-/** Headers fetch has already undone (it decompresses) or the hop owns. */
-const HOP_HEADERS = [
-  'connection',
-  'content-encoding',
-  'content-length',
-  'transfer-encoding',
-]
-
-/** Answers with what `upstream` answers for the same path, as the hub's proxy does. */
-async function forward(
-  req: IncomingMessage,
-  res: ServerResponse,
-  upstream: string,
-) {
-  const answer = await fetch(urlOnHost(upstream, req.url))
-  const headers = [...answer.headers].filter(
-    ([name]) => !HOP_HEADERS.includes(name),
-  )
-  const body = Buffer.from(await answer.arrayBuffer())
-  res.writeHead(answer.status, Object.fromEntries(headers)).end(body)
-  return body.length
 }
 
 /**
@@ -133,7 +105,7 @@ export class LandingServer {
         this.sent.push({ path, bytes: body.length })
       } catch {
         if (this.upstream) {
-          const bytes = await forward(req, res, this.upstream)
+          const bytes = await forwardRequest(this.upstream, req, res)
           this.sent.push({ path, bytes })
         } else res.writeHead(404, headers).end()
       }
