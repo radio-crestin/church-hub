@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
 import { useOBSScenes } from '~/features/livestream/hooks'
-import { useActiveMixerId } from '~/features/mixing/mixers/hooks/useActiveMixerId'
 import { useMixingConsole } from '~/features/mixing/hooks/useMixingConsole'
+import { useActiveMixerId } from '~/features/mixing/mixers/hooks/useActiveMixerId'
 import type { MixerRef } from '../types'
 import type { SentenceContext } from '../utils/sentenceContext'
 

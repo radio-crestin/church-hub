@@ -26,9 +26,7 @@ export function AutomationRow({ item, context, onSwitch }: AutomationRowProps) {
   const sentence = automationSentence(what, context)
 
   const facts = [
-    ...(what.kind === 'mixer'
-      ? [what.mixer?.name ?? t('row.anyMixer')]
-      : []),
+    ...(what.kind === 'mixer' ? [what.mixer?.name ?? t('row.anyMixer')] : []),
     !enabled
       ? t('row.off')
       : paused

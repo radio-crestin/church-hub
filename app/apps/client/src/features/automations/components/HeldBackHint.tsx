@@ -22,7 +22,10 @@ export function HeldBackHint({ type, keys }: HeldBackHintProps) {
   const off = keys.some((key) => gate.off.includes(key))
   if (!off && !gate.paused.includes(type)) return null
   return (
-    <p className="py-1.5 text-xs text-warning" data-testid="automation-held-back">
+    <p
+      className="py-1.5 text-xs text-warning"
+      data-testid="automation-held-back"
+    >
       {off ? t('links.offHere') : t('links.pausedHere')}{' '}
       <Link to="/automations" className="underline underline-offset-2">
         {t('links.open')}

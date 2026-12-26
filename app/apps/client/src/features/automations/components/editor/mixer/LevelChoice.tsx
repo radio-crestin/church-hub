@@ -57,7 +57,12 @@ export function LevelChoice({
         onValueChange={([db]) => db !== undefined && onChange(db)}
         className="min-w-0 flex-1"
       />
-      <DbInput value={value} label={label} disabled={false} onCommit={onChange} />
+      <DbInput
+        value={value}
+        label={label}
+        disabled={false}
+        onCommit={onChange}
+      />
       <HeaderIconButton
         label={t('editor.do.clearVolume', { name })}
         onClick={() => onChange(undefined)}

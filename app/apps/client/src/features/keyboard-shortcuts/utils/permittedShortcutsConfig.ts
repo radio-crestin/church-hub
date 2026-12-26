@@ -1,5 +1,5 @@
-import type { ShortcutPermissionCheck } from '../hooks/useShortcutPermissionCheck'
 import { shortcutActionPermission } from './shortcutActionPermission'
+import type { ShortcutPermissionCheck } from '../hooks/useShortcutPermissionCheck'
 import type { GlobalShortcutActionId, GlobalShortcutsConfig } from '../types'
 
 /**

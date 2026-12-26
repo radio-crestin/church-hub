@@ -14,7 +14,9 @@ export type PresentationWhat = Extract<
   }
 >
 
-function settingsOf(what: PresentationWhat): Partial<ScheduleAutomationSettings> {
+function settingsOf(
+  what: PresentationWhat,
+): Partial<ScheduleAutomationSettings> {
   switch (what.kind) {
     case 'presentationStart':
       return { startTrigger: what.trigger }

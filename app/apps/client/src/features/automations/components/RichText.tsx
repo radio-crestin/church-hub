@@ -14,7 +14,6 @@ export function RichText({ text, dim = false }: RichTextProps) {
       {boldParts(text).map((part, index) =>
         part.bold ? (
           <b
-            // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in its order
             key={index}
             className={`font-medium ${dim ? '' : 'text-fg'}`}
           >

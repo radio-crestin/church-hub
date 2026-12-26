@@ -2,7 +2,8 @@ import type { MixTarget, MixValue } from '~/features/mixing/types'
 import { mixTargetKey, mixValueKey } from '~/features/mixing/utils/mixValueKey'
 import type { SettingRef } from '../types'
 
-const isSame = (a: SettingRef, b: SettingRef) => mixValueKey(a) === mixValueKey(b)
+const isSame = (a: SettingRef, b: SettingRef) =>
+  mixValueKey(a) === mixValueKey(b)
 
 /** What a draft sets a setting to; undefined: it leaves it as it is. */
 export const valueOf = (values: MixValue[], target: MixTarget, param: string) =>

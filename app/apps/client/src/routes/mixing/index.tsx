@@ -50,11 +50,7 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const {
-    view = DEFAULT_MIXING_VIEW,
-    section,
-    place,
-  } = Route.useSearch()
+  const { view = DEFAULT_MIXING_VIEW, section, place } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage

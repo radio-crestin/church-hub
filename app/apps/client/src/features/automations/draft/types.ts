@@ -1,5 +1,5 @@
-import type { StartOnDays } from '~/features/schedules/types'
 import type { MixValue } from '~/features/mixing/types'
+import type { StartOnDays } from '~/features/schedules/types'
 import type { AtEnd, MixerRef, TriggerEvent } from '../types'
 
 /** What starts a new automation, as the editor asks it. */

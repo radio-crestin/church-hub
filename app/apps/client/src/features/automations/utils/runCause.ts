@@ -9,7 +9,9 @@ export function runCause(
 ): string {
   switch (cause.kind) {
     case 'scene':
-      return t('automations:did.cause.scene', { scene: bold(sceneName(cause.scene)) })
+      return t('automations:did.cause.scene', {
+        scene: bold(sceneName(cause.scene)),
+      })
     case 'song':
       return t('automations:did.cause.song', { title: bold(cause.title) })
     case 'content':

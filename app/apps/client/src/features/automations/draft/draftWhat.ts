@@ -13,16 +13,22 @@ function presentationWhat(draft: Draft): AutomationWhat | null {
   if (when === 'start') return { kind: 'presentationAppStart', ...which }
 
   const kind = act === 'presentation' ? 'presentationStart' : 'presentationStop'
-  const at = (moment: TriggerEvent, sceneName: string | null) => ({
-    kind,
-    ...which,
-    trigger: { event: moment, sceneName },
-  }) as const
+  const at = (moment: TriggerEvent, sceneName: string | null) =>
+    ({
+      kind,
+      ...which,
+      trigger: { event: moment, sceneName },
+    }) as const
   if (when === 'stream') return event && at(event, null)
   return scenes[0] ? at('scene_selected', scenes[0]) : null
 }
 
-function sceneWhat({ when, event, content, scene }: Draft): AutomationWhat | null {
+function sceneWhat({
+  when,
+  event,
+  content,
+  scene,
+}: Draft): AutomationWhat | null {
   if (!scene) return null
   if (when === 'content') {
     return content ? { kind: 'contentScene', content, scene } : null

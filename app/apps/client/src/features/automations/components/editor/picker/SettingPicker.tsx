@@ -7,7 +7,7 @@ import { mixTargetKey } from '~/features/mixing/utils/mixValueKey'
 import { Button, HeaderIconButton } from '~/ui/button'
 import { PickTarget } from './PickTarget'
 import { PickValue } from './PickValue'
-import { type Pick, PICKS } from './picks'
+import { PICKS, type Pick } from './picks'
 import type { EditedMixer } from '../../../hooks/useEditedMixer'
 import { Tile } from '../Tile'
 

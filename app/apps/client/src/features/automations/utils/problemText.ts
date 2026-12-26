@@ -20,7 +20,10 @@ export function problemText(
     case 'otherScenes':
       return say('otherScenes', {
         count: problem.scenes.length,
-        scenes: joinNames(problem.scenes.map((scene) => bold(sceneName(scene))), language),
+        scenes: joinNames(
+          problem.scenes.map((scene) => bold(sceneName(scene))),
+          language,
+        ),
       })
     default:
       return say(problem.kind)

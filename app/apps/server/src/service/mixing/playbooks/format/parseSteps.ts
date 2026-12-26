@@ -1,6 +1,6 @@
-import { readStepPlace } from '../stepPlaces'
 import type { MixerKind } from '../../mixers/types'
 import type { PlaybookCheckId } from '../checks/checkIds'
+import { readStepPlace } from '../stepPlaces'
 import type { PlaybookStep } from '../types'
 
 const STEP_HEADING = /^###\s+(?:Step\s+)?(\d+)\s*[.:)]\s*(.*)$/i

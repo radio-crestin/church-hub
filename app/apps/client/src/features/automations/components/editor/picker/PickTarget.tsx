@@ -76,7 +76,9 @@ export function PickTarget({ pick, strips, onChange }: PickTargetProps) {
         <Select
           aria-label={t('editor.picker.hearsWhere')}
           placeholder={t('editor.picker.hearsWhere')}
-          value={strips.find((s) => s.kind === 'bus' && s.number === monitor)?.id}
+          value={
+            strips.find((s) => s.kind === 'bus' && s.number === monitor)?.id
+          }
           options={options(['bus'])}
           onChange={(id) => choose(chosen, stripOf(id)?.number ?? null)}
           testId="automation-pick-monitor"

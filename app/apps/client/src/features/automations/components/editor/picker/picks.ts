@@ -11,7 +11,13 @@ import {
 import type { StripKind } from '~/features/mixing/types'
 
 /** The ways to look for a setting, in words a volunteer knows. */
-export type PickId = 'hears' | 'tone' | 'dynamics' | 'effects' | 'groups' | 'any'
+export type PickId =
+  | 'hears'
+  | 'tone'
+  | 'dynamics'
+  | 'effects'
+  | 'groups'
+  | 'any'
 
 export interface Pick {
   id: PickId

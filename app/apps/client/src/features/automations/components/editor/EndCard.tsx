@@ -18,7 +18,9 @@ export function EndCard({ draft, onChange }: EndCardProps) {
   return (
     <StepCard
       title={t(
-        draft.when === 'song' ? 'editor.end.songTitle' : 'editor.end.sceneTitle',
+        draft.when === 'song'
+          ? 'editor.end.songTitle'
+          : 'editor.end.sceneTitle',
       )}
       testId="automation-end"
     >

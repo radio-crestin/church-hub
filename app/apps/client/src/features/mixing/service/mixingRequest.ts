@@ -6,5 +6,4 @@ export const mixingRequest = <T>(
   body?: unknown,
   method: 'PUT' | 'DELETE' | null = null,
   timeoutMs?: number,
-): Promise<T> =>
-  requestData<T>(`/api/mixing/${path}`, body, method, timeoutMs)
+): Promise<T> => requestData<T>(`/api/mixing/${path}`, body, method, timeoutMs)

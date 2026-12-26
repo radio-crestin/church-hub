@@ -44,9 +44,7 @@ export function PickValue({ pick, target, onAdd }: PickValueProps) {
     )
   }
   if (!params.data) {
-    return (
-      <p className="text-sm text-fg-hint">{t('editor.picker.loading')}</p>
-    )
+    return <p className="text-sm text-fg-hint">{t('editor.picker.loading')}</p>
   }
   const key = mixTargetKey(target)
   const offered = params.data.filter(

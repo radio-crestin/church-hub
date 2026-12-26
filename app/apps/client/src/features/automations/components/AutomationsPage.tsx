@@ -39,6 +39,7 @@ export function AutomationsPage({
               <Link
                 to="/automations"
                 search={{ edit: 'new' }}
+                aria-label={t('new')}
                 data-testid="automation-new"
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus touch:min-h-11"
               >

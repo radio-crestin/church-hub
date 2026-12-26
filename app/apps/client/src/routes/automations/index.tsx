@@ -34,7 +34,10 @@ function AutomationsRoute() {
         <AutomationsPage
           showsRuns={tab === 'did'}
           onShowRuns={(runs) =>
-            navigate({ search: { tab: runs ? 'did' : undefined }, replace: true })
+            navigate({
+              search: { tab: runs ? 'did' : undefined },
+              replace: true,
+            })
           }
         />
       ) : (

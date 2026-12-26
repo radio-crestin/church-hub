@@ -14,9 +14,7 @@ export function shownStrips(
 ): MixStrip[] {
   const channels = strips.filter(({ kind }) => kind === 'channel')
   const named = channels.filter(({ name }) => name.trim() !== '')
-  const wanted = new Set(
-    everyChannel || named.length === 0 ? channels : named,
-  )
+  const wanted = new Set(everyChannel || named.length === 0 ? channels : named)
   return strips.filter(
     (strip) =>
       strip.kind === 'main' ||

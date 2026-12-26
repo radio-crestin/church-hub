@@ -97,7 +97,9 @@ export function AutomationEditor({
             {saved?.canChange && (
               <DeleteAutomation id={saved.id} onDeleted={onClose} />
             )}
-            {buttons && <span className="contents max-md:hidden">{buttons}</span>}
+            {buttons && (
+              <span className="contents max-md:hidden">{buttons}</span>
+            )}
           </>
         }
       />
