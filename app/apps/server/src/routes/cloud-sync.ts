@@ -1,5 +1,6 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
 import { serviceUnreachable } from './serviceUnreachable'
+import { saveInBackground } from '../db/writeTurns'
 import { mayActAs } from '../middleware/mayActAs'
 import type { CheckAdmin } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
@@ -60,6 +61,11 @@ export async function handleCloudSyncRoutes(
   checkAdmin: CheckAdmin,
   context: RequestContext | null = null,
 ): Promise<Response | null> {
+  // The church's read path opens its whole library, so only this computer
+  // hears it: a device has an address of its own, with its user's rights.
+  const withoutPath = <T extends { readUrl: string }>(church: T) =>
+    localhostGuard() === null ? church : { ...church, readUrl: undefined }
+
   if (
     url.pathname.startsWith('/api/sync/cloud/owner/') ||
     url.pathname === '/api/sync/cloud/keep' ||
@@ -110,7 +116,7 @@ export async function handleCloudSyncRoutes(
         serviceUrl,
         owner?.serviceUrl === serviceUrl ? owner.ticket : undefined,
       )
-      return Response.json({ data: church })
+      return Response.json({ data: withoutPath(church) })
     } catch (error) {
       return failure(error)
     }
@@ -188,7 +194,7 @@ export async function handleCloudSyncRoutes(
         userId: body.userId as number,
         name: body.name.slice(0, 200),
       })
-      return Response.json({ data: device }, { status: 201 })
+      return Response.json({ data: withoutPath(device) }, { status: 201 })
     } catch (error) {
       return failure(error)
     }
@@ -201,8 +207,8 @@ export async function handleCloudSyncRoutes(
     try {
       const revoked = await revokeCloudDevice(deviceMatch[1])
       // The chat key gets a new generation the device never receives
-      rotateChatKey()
-      return Response.json({ data: revoked })
+      await saveInBackground(rotateChatKey)
+      return Response.json({ data: withoutPath(revoked) })
     } catch (error) {
       return failure(error)
     }

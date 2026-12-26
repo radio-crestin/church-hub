@@ -1,6 +1,7 @@
 import { readConsoleScene } from './readConsoleScene'
 import type { MixScene, SceneKind, SceneOrigin } from './types'
 import { insertScene } from './upsertScene'
+import { saveInBackground } from '../../../db/writeTurns'
 
 export interface TakeSceneInput {
   kind: SceneKind
@@ -17,13 +18,15 @@ export interface TakeSceneInput {
  */
 export async function takeScene(input: TakeSceneInput): Promise<MixScene> {
   const scene = await readConsoleScene()
-  return insertScene({
-    kind: input.kind,
-    origin: input.origin ?? 'manual',
-    consoleId: scene.consoleId,
-    family: scene.family,
-    name: input.name ?? '',
-    lines: scene.lines,
-    missing: scene.missing,
-  })
+  return saveInBackground(() =>
+    insertScene({
+      kind: input.kind,
+      origin: input.origin ?? 'manual',
+      consoleId: scene.consoleId,
+      family: scene.family,
+      name: input.name ?? '',
+      lines: scene.lines,
+      missing: scene.missing,
+    }),
+  )
 }

@@ -216,6 +216,7 @@ test.describe('The phone app with no church computer', () => {
     await app.getByTestId('phone-menu-button').filter({ visible: true }).click()
     await app.getByTestId('sidebar-link-live_translation').click()
     await expect(app.getByTestId('church-pc-page-state')).toBeVisible()
+    await expect(app.getByTestId('page-title')).toHaveText('Live translation')
     await app.getByTestId('phone-menu-button').filter({ visible: true }).click()
     await app.getByTestId('sidebar-link-music').click()
     await expect(app.getByTestId('music-track-row')).toHaveCount(6)

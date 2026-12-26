@@ -4,6 +4,8 @@ import { useNavigateTemporary } from './usePresentationControls'
 export interface LiveProgramSteps {
   goNext: () => Promise<void>
   goPrev: () => Promise<void>
+  /** A step comes before the one it stands at. */
+  canNavigatePrev: boolean
 }
 
 /**

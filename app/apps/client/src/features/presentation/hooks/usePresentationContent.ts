@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useChordVersions } from '~/features/chord-versions/hooks/useChordVersions'
 import { sameSlideChords } from '~/features/chord-versions/utils/sameSlideChords'
 import { withSlideChords } from '~/features/chord-versions/utils/withSlideChords'
+import type { ShownCountdown } from '~/features/countdown/types'
+import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
 import { useTemplatedScreen } from '~/features/slide-templates/hooks/useTemplatedScreen'
 import type { DeckShownSlide } from '~/features/slides-deck/types'
 import {
@@ -23,6 +25,7 @@ import { useSongUpdateTimestamp } from '../socket/socketStore'
 import type {
   ContentType,
   PresentationBackground,
+  PresentationState,
   ScreenBackgroundConfig,
   ScreenWithConfigs,
   SongContentConfig,
@@ -74,6 +77,8 @@ export interface ContentData {
   imageUrl?: string
   /** A presentation's looping background video (see `resolveScreenBackground`). */
   presentationBackground?: PresentationBackground | null
+  /** The countdown shown over it, or as the slide itself (CountdownOverlay). */
+  countdown?: ShownCountdown
   /** A Slides item's slide (DeckSlideRenderer). */
   deck?: DeckShownSlide
   /** A live link, shown as a full-screen QR code instead of the content. */
@@ -100,6 +105,11 @@ interface UsePresentationContentOptions {
    * this, so external screens are unaffected.
    */
   previewContent?: TemporaryContent | null
+  /**
+   * Another state to draw, as the screens would, in place of the one they
+   * show now: a picture of an earlier slide (features/interrupted-slide).
+   */
+  state?: PresentationState
   /**
    * A song shows with the chords the viewer picked (their chord version, or
    * the song's own), not the presenter's: a person's own previews. Screens
@@ -243,10 +253,12 @@ export function usePresentationContent({
   obsSceneName = null,
   getNextVerse,
   previewContent = null,
+  state,
   ownChords = false,
 }: UsePresentationContentOptions): UsePresentationContentResult {
-  const { data: presentationState, isLoading: stateLoading } =
-    usePresentationState()
+  const { data: liveState, isLoading } = usePresentationState()
+  const presentationState = state ?? liveState
+  const stateLoading = !state && isLoading
   const shownContent = previewContent ?? presentationState?.temporaryContent
   const { pickedChords } = useChordVersions(
     ownChords && shownContent?.type === 'song'
@@ -389,9 +401,14 @@ export function usePresentationContent({
         previewContent || presentationState?.isHidden
           ? null
           : presentationState?.temporaryContent?.presentationBackground
-      const shown = presentationBackground
-        ? { ...data, presentationBackground }
-        : data
+      const countdown = (previewContent ?? presentationState?.temporaryContent)
+        ?.countdown
+      const shown = {
+        ...data,
+        ...(presentationBackground && { presentationBackground }),
+        // The live link's QR code stands in for everything else.
+        ...(!data.shareQrUrl && isCountdownShown(countdown) && { countdown }),
+      }
       const slide = { type, data: shown, template: contentTemplateId }
       setMorphLines(sharesSlideLines(shownSlideRef.current, slide, screen))
       shownSlideRef.current = slide

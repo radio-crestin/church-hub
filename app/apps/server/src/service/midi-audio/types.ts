@@ -8,8 +8,8 @@ export interface MidiAudio {
   seconds: number
 }
 
-/** What the MIDI worker does, off the server's main thread. */
-export type MidiJob =
+/** What the MIDI helper does (midiJob). */
+export type MidiTask =
   | {
       type: 'render'
       midiPath: string
@@ -24,16 +24,7 @@ export type MidiJob =
       repeats: number | null
     }
 
-export interface MidiJobResults {
+export interface MidiTaskResults {
   render: null
   'find-verse-times': VerseTiming | null
 }
-
-export interface MidiWorkerRequest {
-  id: number
-  job: MidiJob
-}
-
-export type MidiWorkerAnswer =
-  | { id: number; result: MidiJobResults[MidiJob['type']] }
-  | { id: number; error: string }

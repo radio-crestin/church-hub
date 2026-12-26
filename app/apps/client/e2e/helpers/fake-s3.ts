@@ -360,7 +360,15 @@ export class FakeS3 {
             return
           }
           this.objects.set(path, source)
-          this.contentType.set(path, this.contentType.get(from) ?? '')
+          // S3 keeps the object's headers on its copy.
+          for (const header of [
+            this.contentType,
+            this.cacheControl,
+            this.contentDisposition,
+          ]) {
+            const value = header.get(from)
+            if (value !== undefined) header.set(path, value)
+          }
           res.writeHead(200).end('<CopyObjectResult/>')
           return
         }

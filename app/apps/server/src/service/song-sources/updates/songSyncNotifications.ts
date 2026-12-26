@@ -2,7 +2,7 @@ import type { SyncedSongs } from './applySourcePending'
 import { readChangedSongs } from './changedSongsStore'
 import { songsToAdd } from './songsToAdd'
 import { getOffSourceIds } from './sourceUpdatesStore'
-import type { SongRef, SongSet, SourceSongChanges } from './types'
+import type { SongRef, SongSet, SongSyncData, SourceSongChanges } from './types'
 import {
   deleteNotificationsOfKind,
   listNotifications,
@@ -19,7 +19,7 @@ function toSongSet(songs: SongRef[]): SongSet {
 }
 
 /** What a check synced from a source, as the notifications tell it. */
-export const toChanges = (
+const toChanges = (
   source: SongSource,
   synced: SyncedSongs,
 ): SourceSongChanges => ({
@@ -29,20 +29,36 @@ export const toChanges = (
   updated: toSongSet(synced.updated),
 })
 
+/** Two sets of songs, one after the other. */
+const together = (a: SongSet, b: SongSet): SongSet => ({
+  count: a.count + b.count,
+  songs: [...a.songs, ...b.songs].slice(0, MAX_NAMED),
+})
+
 const hasChanges = (s: SourceSongChanges) =>
   s.added.count > 0 || s.updated.count > 0
 
 /**
- * "The sync added and updated these songs", when it changed any. A run
- * records it after each source under one id, so a cancelled run's
- * notification still tells what it did.
+ * "The sync added and updated these songs": told with each write, in it, in
+ * the run's one notification (`id`). So it is right wherever the run is
+ * stopped, and goes on when it is started again.
  */
-export function recordSyncedNotification(
+export function recordSyncedSongs(
   id: string,
-  changes: SourceSongChanges[],
+  source: SongSource,
+  synced: SyncedSongs,
 ): void {
-  const sources = changes.filter(hasChanges)
-  if (sources.length === 0) return
+  const now = toChanges(source, synced)
+  if (!hasChanges(now)) return
+  const told = listNotifications().find((n) => n.id === id)
+  const sources = (told?.data as SongSyncData | undefined)?.sources ?? []
+  const before = sources.find((told) => told.sourceId === source.id)
+  if (before) {
+    before.added = together(before.added, now.added)
+    before.updated = together(before.updated, now.updated)
+  } else {
+    sources.push(now)
+  }
   upsertNotification({ id, kind: 'songs-synced', data: { sources } })
 }
 

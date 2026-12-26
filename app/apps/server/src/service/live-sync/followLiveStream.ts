@@ -1,4 +1,5 @@
 import { isLiveState } from './isLiveState'
+import { setLiveConnected } from './liveShown'
 import type { LiveTarget } from './liveUrl'
 import {
   type LiveEvent,
@@ -44,6 +45,7 @@ function dispatch(event: LiveEvent, handlers: LiveStreamHandlers) {
   const data = event.data
   if (event.event === 'hello') {
     const hello = data as LiveSnapshot & { peerId: string }
+    setLiveConnected(true)
     handlers.onHello(
       drawable(hello) ? hello : { ...hello, id: null, state: null },
     )
@@ -81,6 +83,7 @@ export async function followLiveStream(
         signal,
       )
     } catch (error) {
+      setLiveConnected(false)
       if (signal.aborted) return
       if (error instanceof LiveStreamRefused && error.status === 503) {
         logger.debug('The backend has no live state: asking again later')
@@ -95,6 +98,7 @@ export async function followLiveStream(
       if (expected) logger.debug(`Live stream lost: ${error}`)
       else logger.warning(`Live stream failed: ${error}`)
     }
+    setLiveConnected(false)
     failures = heard ? 1 : failures + 1
     await wait(retryDelay(failures, RECONNECT), signal)
   }

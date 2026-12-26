@@ -9,6 +9,7 @@ export {
   storeComputer,
   testApiConnection,
 } from './api-url'
+export { isTunnelAddress } from './isTunnelAddress'
 export {
   clearStoredUserToken,
   getStoredUserToken,

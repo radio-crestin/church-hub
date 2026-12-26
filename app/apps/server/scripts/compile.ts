@@ -20,7 +20,6 @@ import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { windowsMetadata } from './windowsMetadata'
-import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import packageJson from '../../../package.json'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 
@@ -116,12 +115,11 @@ async function main() {
   // Drive backup) goes through Church Hub's backend, which holds the client
   // id/secret server-side.
   console.log('\x1b[34mCompiling server with Bun...\x1b[0m')
-  // Every worker thread is its own entrypoint (Bun bundles each separately).
   // CHURCH_HUB_BUILD_* values set while building are baked into the binary
   // (the backend's, getBackendBaseUrl).
   const bunTarget = triple === host ? 'bun' : target.bun
   const metadata = triple.includes('windows') ? windowsMetadata() : []
-  await $`bun build --compile --production --minify --minify-syntax --target ${bunTarget} --env=${'CHURCH_HUB_BUILD_*'} ${metadata} --bundle ./src/index.ts ${WORKER_ENTRYPOINTS.map((entry) => `./${entry}`)} --outfile ${outfile}`
+  await $`bun build --compile --production --minify --minify-syntax --target ${bunTarget} --env=${'CHURCH_HUB_BUILD_*'} ${metadata} --bundle ./src/index.ts --outfile ${outfile}`
   if (triple.includes('linux')) await setLinuxRunpath(outfile)
   if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
     signMacBinary(outfile, 'sidecar')

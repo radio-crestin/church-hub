@@ -3,6 +3,7 @@ import { deckSteps } from '~/features/slides-deck/utils/deckSteps'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { flattenScheduleItems } from './flattenScheduleItems'
 import { isBackgroundVideo } from '../media-items/isBackgroundVideo'
+import { isOverlayCountdown } from '../media-items/isOverlayCountdown'
 import type { ScheduleItem } from '../types'
 
 /** Which kind of sub-item a flat entry points at. */
@@ -15,6 +16,8 @@ export type ScheduleFlatItemType =
   | 'video'
   /** A Slides item's slide with its animations up to one click (deckSteps). */
   | 'deck'
+  /** A countdown's own slide. */
+  | 'countdown'
 
 /**
  * One presentable step of a program. A program item is rarely a single step:
@@ -51,6 +54,10 @@ export function countScheduleItemSteps(item: ScheduleItem): number {
   if (item.itemType === 'video') {
     return item.video && !isBackgroundVideo(item) ? 1 : 0
   }
+  // A countdown is a step only as a slide of its own, and while it is on.
+  if (item.itemType === 'countdown') {
+    return item.skipped || isOverlayCountdown(item) ? 0 : 1
+  }
   // A deck: each slide, then each click of its animations.
   if (item.itemType === 'slides') {
     return deckSteps(item.itemConfig as SlideDeck).length
@@ -86,6 +93,10 @@ export function buildScheduleFlatItems(
     } else if (item.itemType === 'video') {
       if (item.video && !isBackgroundVideo(item)) {
         result.push({ item, type: 'video', index: 0 })
+      }
+    } else if (item.itemType === 'countdown') {
+      if (countScheduleItemSteps(item)) {
+        result.push({ item, type: 'countdown', index: 0 })
       }
     } else if (item.itemType === 'slides') {
       deckSteps(item.itemConfig as SlideDeck).forEach((_, index) => {

@@ -13,6 +13,8 @@ import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addGalleryMediaNames } from './add-gallery-media-names'
+import { addHeavyJobSteps } from './add-heavy-job-steps'
+import { addJoinedEdits } from './add-joined-edits'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -781,6 +783,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
   )
+  runStep('add_joined_edits', 'Running add joined edits migration', () =>
+    addJoinedEdits(rawDb),
+  )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
   // tables (one fixed uuid per account on every device of a church) and
@@ -958,6 +963,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // A marker's note, and its place in the recording it was put in (CH-380).
   runStep('add_mixing_locator_notes', 'Adding notes to the markers', () =>
     addMixingLocatorNotes(rawDb),
+  )
+
+  // What a heavy job wrote so far, for one stopped half way (CH-400).
+  runStep('add_heavy_job_steps', "Adding the heavy jobs' steps", () =>
+    addHeavyJobSteps(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

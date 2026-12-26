@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
 import { useAISearchSettingsStatus } from '~/features/ai-search/hooks'
+import { hasPcTools } from '~/features/app-runtime'
 import type { SettingsStatus } from '~/features/settings/registry'
 import { useSongSources } from '~/features/song-discovery/hooks/useSongSources'
 import { useLibraryShares } from '~/features/song-sources/hooks/useLibraryShares'
@@ -21,10 +21,10 @@ export function useGetSongsSettingsStatus(): SettingsStatus | undefined {
   }
 }
 
-/** Sharing is the church PC's, so the web app shows no state for it. */
+/** Sharing is the church PC's: no state for it without its app. */
 export function useShareSongsSettingsStatus(): SettingsStatus | undefined {
   const { t } = useTranslation('songs')
-  const { data } = useLibraryShares(!isWebApp)
+  const { data } = useLibraryShares(hasPcTools())
   if (!data) return undefined
   return {
     tone: data.shares.length ? 'ok' : 'off',

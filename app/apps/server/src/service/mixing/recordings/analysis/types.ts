@@ -91,8 +91,8 @@ export interface TrackFile {
   path: string
 }
 
-/** What the analysis worker is asked. */
-export type AnalysisJob =
+/** What the analysis helper is asked (analysisJob). */
+export type AnalysisTask =
   | {
       kind: 'analyze'
       tracks: TrackFile[]
@@ -136,13 +136,13 @@ export interface SpectrogramPicture {
   durationMs: number
 }
 
-/** What the worker answers a job with. */
-export type AnalysisResult<J extends AnalysisJob = AnalysisJob> = J extends {
+/** What the helper answers a task with. */
+export type AnalysisResult<T extends AnalysisTask = AnalysisTask> = T extends {
   kind: 'analyze'
 }
   ? AnalyzedTracks
-  : J extends { kind: 'peaks' }
+  : T extends { kind: 'peaks' }
     ? Record<number, number[]>
-    : J extends { kind: 'align' }
+    : T extends { kind: 'align' }
       ? Alignment | { refused: string }
       : SpectrogramPicture

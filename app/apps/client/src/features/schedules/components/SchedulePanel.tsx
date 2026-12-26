@@ -75,6 +75,7 @@ import {
 import { useLoadProgramIntoBookmarks } from '../hooks/useLoadProgramIntoBookmarks'
 import { playMusicItem } from '../media-items/service/scheduleItemsApi'
 import {
+  keepSelectedProgram,
   readSelectedScheduleId,
   writeSelectedScheduleId,
 } from '../service/selectedSchedule'
@@ -210,6 +211,8 @@ export function SchedulePanel({
     // next/prev has to know which program is live — hears about it at once.
     writeSelectedScheduleId(selectedScheduleId)
   }, [selectedScheduleId])
+  const selectedUuid = schedules.find((s) => s.id === selectedScheduleId)?.uuid
+  useEffect(() => keepSelectedProgram(selectedUuid), [selectedUuid])
 
   // Focus the search field the moment its drawer opens.
   useEffect(() => {
@@ -233,7 +236,7 @@ export function SchedulePanel({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
   } = useScheduleFlatNavigation({
     scheduleId: selectedScheduleId,
@@ -342,7 +345,9 @@ export function SchedulePanel({
         return presentVerseteEntry(item, 0)
       }
       if (item.slideType === 'scene') return presentScene(item)
-      if (item.itemType === 'video') return presentVideo(item)
+      if (item.itemType === 'video' || item.itemType === 'countdown') {
+        return presentSingleStep(item)
+      }
       if (item.itemType === 'slides') return presentDeckStep(item, 0)
       if (item.itemType === 'music') {
         return playMusicItem(item.scheduleId, item.id)
@@ -354,7 +359,7 @@ export function SchedulePanel({
       presentAnnouncement,
       presentPassageVerse,
       presentScene,
-      presentVideo,
+      presentSingleStep,
       presentDeckStep,
       presentSongSlide,
       presentVerseteEntry,

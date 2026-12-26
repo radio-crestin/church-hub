@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
 import { errorBody, json, security } from './mixing-schemas'
-import { MIXING_TOOLS } from '../../service/mixing/mcp/mixingTools'
+import { loadMixingTools } from '../../service/mixing/mcp/loadMixingTools'
+import type { MixingTool } from '../../service/mixing/mcp/types'
+import { takeTurns } from '../../utils/takeTurns'
 
 const connection = {
   type: 'object',
@@ -72,7 +74,7 @@ const IMAGE_TOOLS: Record<string, 'image/png' | 'image/jpeg'> = {
 }
 
 /** One tool's REST twin, documented from its own input schema. */
-const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
+const toolPath = (tool: MixingTool): [path: string, operations: object] => [
   `/api/mixing/tools/${tool.name}`,
   {
     post: {
@@ -188,5 +190,16 @@ export const mixingAgentsPaths = {
       },
     },
   },
-  ...Object.fromEntries(MIXING_TOOLS.map(toolPath)),
+}
+
+/** Every tool's REST twin. Hundreds of schemas: done in short turns. */
+export async function describeMixingTools(): Promise<Record<string, object>> {
+  const turns = takeTurns()
+  const paths: Record<string, object> = {}
+  for (const tool of await loadMixingTools()) {
+    const [path, operations] = toolPath(tool)
+    paths[path] = operations
+    await turns.give()
+  }
+  return paths
 }

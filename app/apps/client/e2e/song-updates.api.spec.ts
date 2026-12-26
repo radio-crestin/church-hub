@@ -14,8 +14,8 @@ import {
 } from './helpers/song-folder-source'
 
 /**
- * Song updates: the server checks the song sources in a worker thread and,
- * when syncing without approval (the default), adds the songs that are new
+ * Song updates: the server checks the song sources in a process of its own
+ * and, when syncing without approval (the default), adds the songs that are new
  * to the library and updates those nobody edited by hand. A song the library
  * has under another title is left for review. With syncing without approval
  * off, the songs wait until the user syncs them; removing the source removes

@@ -16,6 +16,9 @@ The cache rules (in the private infrastructure repository) make `/assets/`, `/la
 | `/cdn/…` segments, snapshots, media, shards | `public, max-age=31536000, s-maxage=86400, immutable` | `src/cdn/cdnCacheControl.ts` |
 | `/cdn/…/head.json`, `media/index.json` | `public, max-age=0, s-maxage=5, must-revalidate` | same |
 | `/cdn/libraries/` catalog, featured, manifests | `public, max-age=60` | same |
+| `/sync/read/…/head.json`, `media/index.json`, `bibles/index.json` (a joined device's own address) | `private, no-cache` | `src/routes/deviceRead.ts` |
+| `/sync/read/…` snapshots, segments | `no-store`: cut to the device's rights of now, which the name doesn't say | same |
+| `/sync/read/…` media and Bible files | `private, max-age=31536000, immutable` | same |
 | `/sync/openapi.json`, `/sync/docs` | `public, max-age=300` | `src/node/defaultCacheControl.ts` |
 | a shared song (`/sync/song-links/…`), a church's public page | `public, max-age=60` (their own) | their routes |
 | everything else, every error | `no-store` | `defaultCacheControl` |

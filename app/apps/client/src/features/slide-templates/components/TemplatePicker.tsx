@@ -6,6 +6,8 @@ import { HeaderIconButton } from '~/ui/button'
 import { TemplatePickerDialog } from './TemplatePickerDialog'
 import { TemplateThumbnail } from './TemplateThumbnail'
 import { useSlideTemplate, useSlideTemplates } from '../hooks/useSlideTemplates'
+import { MovingBackgroundStatus } from '../moving-backgrounds/components/MovingBackgroundStatus'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
 import { templateDisplayName } from '../utils/templateDisplayName'
 
 interface TemplatePickerProps {
@@ -140,11 +142,23 @@ export function TemplatePicker({
           </span>
         )}
         {(variant !== 'chip' || current) && (
-          <span
-            data-testid={`${testId}-value`}
-            className={`min-w-0 flex-1 ${variant === 'large' ? 'line-clamp-2 break-words' : 'truncate'}`}
-          >
-            {currentName}
+          <span className="min-w-0 flex-1">
+            <span
+              data-testid={`${testId}-value`}
+              className={
+                variant === 'large'
+                  ? 'line-clamp-2 break-words'
+                  : 'block truncate'
+              }
+            >
+              {currentName}
+            </span>
+            {current && (variant === 'card' || variant === 'large') && (
+              <MovingBackgroundStatus
+                name={movingBackgroundOf(current)}
+                onlyProblems
+              />
+            )}
           </span>
         )}
         {variant !== 'chip' && (

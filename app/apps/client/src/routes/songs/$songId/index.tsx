@@ -109,7 +109,11 @@ import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { preferredSongEditorMode } from '~/features/songs/utils/preferredSongEditorMode'
-import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
+import {
+  OtherVersionNotice,
+  useLibraryLoadingKnown,
+  useMarkEntitySeen,
+} from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   SIDE_PANEL_MAX_WIDTH,
@@ -1175,7 +1179,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             ) : (
               <PhoneStage
                 testId="song-phone-stage"
-                isLive={isThisSongLive}
                 headerActions={
                   <>
                     {canPresent && (
@@ -1189,6 +1192,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 }
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
+                hideClock
               />
             ),
         },
@@ -1463,6 +1467,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             )}
           </>
         }
+      />
+
+      <OtherVersionNotice
+        kind="songs"
+        id={song.id}
+        versions={song.otherVersions}
+        canChoose={canEditSong}
       />
 
       {isPhone ? (

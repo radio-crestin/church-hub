@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
+import { InterruptedSlideBar } from '~/features/interrupted-slide'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { PhoneDemoBar } from '~/features/phone-start'
@@ -127,6 +128,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
         >
           <PhoneDemoBar />
+          <InterruptedSlideBar />
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
               full p-6 up top reads as dead space before the page title.

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
@@ -14,6 +14,7 @@ import {
   setSourceSync,
   syncPendingSongs,
 } from '../service/songUpdatesApi'
+import { untilSynced } from '../service/untilSynced'
 
 export const SONG_UPDATES_QUERY_KEY = ['song-updates'] as const
 
@@ -23,7 +24,7 @@ const IDLE_POLL_MS = 5 * 60_000
 
 /**
  * The server's song updates: each source's waiting songs and what the sync
- * did. The heavy work is the server's, in a worker thread; this only reads
+ * did. The heavy work is the server's, in a process of its own; this only reads
  * the result and asks for a check, a cancel or a sync.
  */
 export function useSongUpdates() {
@@ -32,9 +33,9 @@ export function useSongUpdates() {
   const query = useQuery<SongUpdatesState>({
     queryKey: SONG_UPDATES_QUERY_KEY,
     queryFn: getSongUpdates,
-    // The church PC checks the sources: the web app has no updates to read.
+    // The church PC checks the sources: without its app there are no updates.
     // Only who may run a check or a sync reads them (as the server says).
-    enabled: !isWebApp && hasPermission('songs.create'),
+    enabled: hasPcTools() && hasPermission('songs.create'),
     refetchInterval: (q) =>
       q.state.data?.running ? RUNNING_POLL_MS : IDLE_POLL_MS,
   })
@@ -49,8 +50,10 @@ export function useSongUpdates() {
     mutationFn: cancelSongUpdates,
     onSuccess: setState,
   })
+  const showState = (state: SongUpdatesState) =>
+    queryClient.setQueryData(SONG_UPDATES_QUERY_KEY, state)
   const sync = useMutation({
-    mutationFn: syncPendingSongs,
+    mutationFn: () => untilSynced(syncPendingSongs(), showState),
     onSuccess: setState,
   })
   const autoUpdate = useMutation({
@@ -72,7 +75,11 @@ export function useSongUpdates() {
       sourceId: string
       songIds: number[]
       action: 'update' | 'keep'
-    }) => resolveChangedSongs(choice.sourceId, choice.songIds, choice.action),
+    }) =>
+      untilSynced(
+        resolveChangedSongs(choice.sourceId, choice.songIds, choice.action),
+        showState,
+      ),
     onSuccess: (state, choice) => {
       setState(state)
       if (choice.action === 'update') {

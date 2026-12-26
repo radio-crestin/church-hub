@@ -26,12 +26,12 @@ const SHARED_THEME_BONUS = 0.1
  * made the match. Versions of the song (its group, and those `Versiuni`
  * suggests) and songs in hidden categories never come back.
  */
-export function findSameThemeSongs(
+export async function findSameThemeSongs(
   songId: number,
   limit = 8,
-): SongThemeSuggestion[] {
+): Promise<SongThemeSuggestion[]> {
+  const themes = await getLibraryThemeIndex()
   const versions = getLibraryVersionIndex()
-  const themes = getLibraryThemeIndex()
   const place = versions.placeOf.get(songId)
   const subject = place === undefined ? null : versions.songs[place]
   const subjectStems = place === undefined ? null : themes.songStems[place]

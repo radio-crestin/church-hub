@@ -1,9 +1,11 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import type { BackupJob } from '~/features/backup/progress/service/backupJob'
+import type { InterruptedSlide } from '~/features/interrupted-slide/types'
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
 import type { ServerPlayerState } from '~/features/music/types'
+import type { MovingBackgroundState } from '~/features/slide-templates/moving-backgrounds/service/movingBackgrounds'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { SongShowState } from '~/features/song-music/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
@@ -13,6 +15,13 @@ import type { PresentationState, ScreenSize } from '../types'
 export interface ServerMessage {
   type: string
   payload?: unknown
+}
+
+/** The answer to a ping; an older server's has no `now`. */
+export interface PongMessage {
+  type: 'pong'
+  /** The church computer's clock as it answered (epoch ms). */
+  now?: number
 }
 
 interface PresentationMessage {
@@ -210,6 +219,7 @@ export type ServerMessageData =
   | { type: 'mixing_rta'; payload: RtaFrame }
   | { type: 'mixing_recording_live'; payload: RecordingLiveFrame }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
+  | { type: 'interrupted_slide'; payload: InterruptedSlide | null }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
   | { type: 'translation_audio_level'; payload: Record<string, unknown> }
@@ -217,8 +227,10 @@ export type ServerMessageData =
   | { type: 'translation_audio_output'; payload: Record<string, unknown> }
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
-  | { type: 'pong' }
+  /** A ping's answer, with the church computer's clock (serverClock.ts). */
+  | PongMessage
   | { type: 'backup_job'; payload: BackupJob }
+  | { type: 'moving_background'; payload: MovingBackgroundState }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }

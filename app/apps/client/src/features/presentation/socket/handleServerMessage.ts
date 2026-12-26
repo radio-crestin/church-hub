@@ -7,6 +7,7 @@ import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTo
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
 import { chordVersionsQueryKey } from '~/features/chord-versions/hooks/useChordVersions'
+import { interruptedSlideKey } from '~/features/interrupted-slide/hooks/interruptedSlideKey'
 import {
   applyLivestreamMessage,
   isLivestreamMessage,
@@ -18,6 +19,7 @@ import { playerStateQuery } from '~/features/music/hooks/playerStateQuery'
 import { applyMusicState } from '~/features/music/service/applyMusicState'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
+import { applyMovingBackground } from '~/features/slide-templates/moving-backgrounds/hooks/useMovingBackground'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
 import { songMusicKeys } from '~/features/song-music/service/songMusicKeys'
 import { refreshConsent } from '~/posthog'
@@ -26,6 +28,7 @@ import { applySongUpdated } from './applySongUpdated'
 import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
+import { COUNTDOWN_SETTING } from '../../../../../server/src/service/countdown/countdownSetting'
 import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
@@ -106,6 +109,9 @@ export function handleServerMessage(
       }))
       break
     }
+    case 'interrupted_slide':
+      queryClient.setQueryData(interruptedSlideKey, data.payload)
+      break
     case 'screen_config_updated':
       // The list carries the per-screen switches (close on hide, always on
       // top, …), so a change made in another window lands here too; the
@@ -117,6 +123,9 @@ export function handleServerMessage(
       break
     case 'slide_template_updated':
       void reloadQueries(queryClient, slideTemplatesQueryKey)
+      break
+    case 'moving_background':
+      applyMovingBackground(queryClient, data.payload)
       break
     case 'bible_topics_updated':
       // A topic's or a passage's template changed on another computer
@@ -273,6 +282,11 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
   }
   if (key === SHOW_SUNG_MARKS_SETTING) {
     void queryClient.invalidateQueries({ queryKey: ['settings', key] })
+  }
+  if (key === COUNTDOWN_SETTING) {
+    void queryClient.invalidateQueries({ queryKey: ['settings', key] })
+    // Presentations with a countdown have it as a step only while it is on.
+    void queryClient.invalidateQueries({ queryKey: ['schedule'] })
   }
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({

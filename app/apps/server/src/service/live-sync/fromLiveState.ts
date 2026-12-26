@@ -11,6 +11,7 @@ import type { LiveRefs, LiveState } from './types'
 import { presentedSongSlides } from '../presentation/presentedSongSlides'
 import type { ReplacedPresentationState } from '../presentation/replacePresentationState'
 import type { TemporaryContent } from '../presentation/types'
+import { countdownOver } from '../schedule-automation/countdownOver'
 
 /** The song's slides with this device's ids, when it has the same song. */
 function localSlides(
@@ -70,7 +71,18 @@ function localContent(
   if (content.type === 'versete_tineri' && data.slideshow === 'topic:') {
     data.slideshow = topicId ? `topic:${topicId}` : undefined
   }
-  return { ...content, data } as unknown as TemporaryContent
+  const stepIndex = data.scheduleItemIndex as number | undefined
+  const over =
+    content.countdown && scheduleId && stepIndex !== undefined
+      ? countdownOver(scheduleId, stepIndex)
+      : null
+  return {
+    ...content,
+    data,
+    ...(content.countdown && {
+      countdown: { ...content.countdown, itemId: over?.item.id ?? null },
+    }),
+  } as unknown as TemporaryContent
 }
 
 /**

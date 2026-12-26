@@ -54,6 +54,7 @@ import { useImportPptxItem } from '~/features/slides-deck/pptx-import/hooks/useI
 import { usePptxDropChoice } from '~/features/slides-deck/pptx-import/hooks/usePptxDropChoice'
 import { KeyLineEditDialog } from '~/features/song-key'
 import { SongEditorModal, SongPickerModal } from '~/features/songs/components'
+import { OtherVersionNotice } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
@@ -211,8 +212,9 @@ export function SchedulePresenter({
   const [showImportConfirmModal, setShowImportConfirmModal] = useState(false)
   const [importData, setImportData] = useState<ChurchProgramData | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  // The automation section shows by itself while anything in it is on or the
-  // presentation runs, or once opened from the menu. Once up it stays, even
+  // The automation section shows by itself while anything in it is on, for a
+  // presentation with a countdown (which it starts, and whose slides it moves)
+  // or one that runs, or once opened from the menu. Once up it stays, even
   // after its last setting is turned off, until the operator closes it.
   const [automationOpen, setAutomationOpen] = useState(false)
   // On a phone the template is chosen from the menu, so the name keeps its room.
@@ -222,6 +224,10 @@ export function SchedulePresenter({
   const { data: runner } = useScheduleAutomation()
   const automationNeeded =
     (schedule ? isAutomationOn(schedule.automation) : false) ||
+    (schedule?.items.some(
+      (item) => item.itemType === 'countdown' && !item.skipped,
+    ) ??
+      false) ||
     (runner?.running === true && runner.scheduleId === scheduleId)
   useEffect(() => {
     if (automationNeeded) setAutomationOpen(true)
@@ -333,7 +339,7 @@ export function SchedulePresenter({
     presentVerseteEntry,
     presentAnnouncement,
     presentScene,
-    presentVideo,
+    presentSingleStep,
     presentDeckStep,
     presentFlatIndex,
     goNext,
@@ -803,7 +809,7 @@ export function SchedulePresenter({
             onNextSlide={handleNextSlide}
           />
         ) : (
-          <PhoneStage testId="schedule-phone-stage" isLive={isLive} />
+          <PhoneStage testId="schedule-phone-stage" />
         ),
     },
     {
@@ -915,7 +921,7 @@ export function SchedulePresenter({
                 onEntryClick={handleEntryClick}
                 onAnnouncementClick={handleAnnouncementClick}
                 onSceneClick={handleSceneClick}
-                onVideoClick={canPresent ? presentVideo : undefined}
+                onSingleStepClick={canPresent ? presentSingleStep : undefined}
                 onDeckStepClick={canPresent ? presentDeckStep : undefined}
                 onReorder={
                   canEditProgram
@@ -978,6 +984,7 @@ export function SchedulePresenter({
       available: showAutomationSection,
       render: () => (
         <ScheduleAutomationSection
+          key={schedule.id}
           schedule={schedule}
           items={items}
           onClose={() => setAutomationOpen(false)}
@@ -1231,6 +1238,13 @@ export function SchedulePresenter({
             </>
           )
         }
+      />
+
+      <OtherVersionNotice
+        kind="schedules"
+        id={schedule.id}
+        versions={schedule.otherVersions}
+        canChoose={canEditProgram}
       />
 
       {/* Main Content - Two Panel Layout */}

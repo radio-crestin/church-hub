@@ -181,6 +181,7 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     labelKey: 'sidebar:navigation.present',
     to: '/present',
     permission: 'control_room.view',
+    pcOnly: 'phone',
   },
   songs: {
     id: 'songs',

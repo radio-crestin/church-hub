@@ -98,7 +98,7 @@ import {
   useScheduleFlatNavigation,
   useSelectedScheduleId,
 } from '~/features/schedules'
-import { useLibraryLoading } from '~/features/sync'
+import { LibraryStuck, useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
   SIDE_PANEL_MAX_WIDTH,
@@ -1692,7 +1692,7 @@ function BiblePage() {
             isHiding={clearSlide.isPending}
           />
         ) : (
-          <PhoneStage testId="bible-phone-stage" isLive={isLive} />
+          <PhoneStage testId="bible-phone-stage" />
         ),
     },
     {
@@ -1948,6 +1948,8 @@ function BiblePage() {
               strokeWidth={1}
             />
           </div>
+        ) : libraryLoading.bible && libraryLoading.isStuck ? (
+          <LibraryStuck />
         ) : libraryLoading.bible ? (
           // A browser's first start: the Bible downloads behind the app.
           <div

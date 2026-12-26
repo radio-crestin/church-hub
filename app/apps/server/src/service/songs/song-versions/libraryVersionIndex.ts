@@ -2,6 +2,8 @@ import { contentWords, lyricsTokens, tokenize } from './versionWords'
 import { toWordSet, type WordSet, wordSetSize } from './wordSet'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { nextTurn } from '../../../utils/nextTurn'
+import { yieldToRequests } from '../../../utils/requestPriority'
 
 const logger = createLogger('song-versions')
 
@@ -48,43 +50,50 @@ const SONG_ROWS_SQL = `SELECT s.id, s.category_id, s.title,
 FROM songs s`
 
 /**
- * Songs read at a time: a few tens of ms each, and never the whole
- * library's lyrics in memory at once (that took hundreds of MB).
+ * Songs read at a time: about 10 ms each, and never the whole library's
+ * lyrics in memory at once (that took hundreds of MB).
  */
-const SONGS_PER_PAGE = 250
+const SONGS_PER_PAGE = 20
+
+/** How long the warm-up reads before it lets others in. */
+const STEP_MS = 10
 
 const pageQuery = () =>
   getRawDatabase().query(
     `${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id LIMIT ?`,
   )
 
+/** Pages between two garbage collections: after each one, some held the server for 50 ms. */
+const PAGES_PER_COLLECTION = 24
+
 /** An index being read in song id order, up to `lastId`. */
 interface IndexBuild {
   index: LibraryVersionIndex
   lastId: number
+  pages: number
+  /** The warm-up that reads it. */
+  done?: Promise<void>
+  /** A request waits for it: until then every other request goes first. */
+  awaited?: boolean
 }
 
 let cached: LibraryVersionIndex | null = null
 /** The start-up warm-up's build, until it or a first use finishes it. */
 let warming: IndexBuild | null = null
-/** The warm-up under way: whoever needs the index waits for this one. */
-let warmUp: Promise<void> | null = null
 /** Bumped by every change to the library: what is derived from the index is stale once it moves. */
 let generation = 0
-/** Where a built index can be borrowed from instead of reading the library (see borrowLibraryVersionIndexFrom). */
-let lender: (() => Promise<LibraryVersionIndex | null>) | null = null
 /** The songs changed here since last taken, once tracked (see trackLibrarySongChanges). */
 let changedSongs: Set<number> | null = null
 
 /**
  * The index, built on first use (or at start-up) and kept up to date. A
  * first use during the warm-up reads only the songs it has not reached yet,
- * all at once: a request waits for `warmUpLibraryVersionIndex` first.
+ * all at once: a request waits for `awaitLibraryVersionIndex` first.
  */
 export function getLibraryVersionIndex(): LibraryVersionIndex {
   if (cached) return cached
   const start = performance.now()
-  const build = warming ?? { index: emptyIndex(), lastId: 0 }
+  const build = warming ?? { index: emptyIndex(), lastId: 0, pages: 0 }
   const page = pageQuery()
   let more = true
   while (more) more = readPage(build, page)
@@ -92,65 +101,51 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
 }
 
 /**
- * Builds the index in short steps, at start-up and before a request that
- * needs it, letting the requests waiting in between be answered: built in
- * one go it held every request for seconds on a large library, the
- * projection's first slide included (T-139, T-390). A song saved meanwhile
- * goes into the build, never throws it away: a first use after that would
- * build it in one go again.
+ * Builds the index in the background (at start-up, or once the whole library
+ * changed) in short steps, every request going first: built in one go it held
+ * them all for seconds on a large library, the projection's first slide
+ * included (T-139), and a song search waited behind it. A song saved
+ * meanwhile goes into the build, never throws it away: a first use after
+ * that would build it in one go again.
  */
 export function warmUpLibraryVersionIndex(): Promise<void> {
   if (cached) return Promise.resolve()
-  warmUp ??= buildInSteps().finally(() => {
-    warmUp = null
-  })
-  return warmUp
+  if (warming?.done) return warming.done
+  const build: IndexBuild = { index: emptyIndex(), lastId: 0, pages: 0 }
+  warming = build
+  build.done = readInSteps(build)
+  return build.done
 }
 
-async function buildInSteps(): Promise<void> {
-  // From the start again when the whole library changed meanwhile.
-  while (!cached) {
-    const start = performance.now()
-    const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
-    warming = build
-    const page = pageQuery()
-    // Until it is whole, by this or by a first use that could not wait.
-    while (warming === build) {
-      if (readPage(build, page))
-        await new Promise((resolve) => setTimeout(resolve, 0))
-      else finish(build, start)
+/** For a request that needs the index: waits for it, its steps no longer giving way. */
+export function awaitLibraryVersionIndex(): Promise<void> {
+  const done = warmUpLibraryVersionIndex()
+  if (warming) warming.awaited = true
+  return done
+}
+
+async function readInSteps(build: IndexBuild): Promise<void> {
+  const start = performance.now()
+  const page = pageQuery()
+  // Until a first use finished it, or the whole library changed.
+  while (warming === build) {
+    const until = performance.now() + STEP_MS
+    let more = true
+    while (more && performance.now() < until) more = readPage(build, page)
+    if (!more) {
+      finish(build, start)
+      return
     }
+    if (build.awaited) await nextTurn()
+    else await yieldToRequests()
   }
+  // The library changed since: it is read anew, and that is the one to wait for.
+  await (build.awaited
+    ? awaitLibraryVersionIndex()
+    : warmUpLibraryVersionIndex())
 }
 
-/**
- * Another thread's built index, borrowed before a comparison instead of
- * reading the whole library again: the song updates' worker borrows the
- * server's, a copy in under a second where building it takes seconds (and
- * over ten on a busy machine) on a large library.
- */
-export function borrowLibraryVersionIndexFrom(
-  lend: () => Promise<LibraryVersionIndex | null>,
-): void {
-  lender = lend
-}
-
-/** Before comparing with the library: borrows a built index when one can be (else the first use builds it). */
-export async function prepareLibraryVersionIndex(): Promise<void> {
-  if (cached || !lender) return
-  const index = await lender()
-  if (index && !cached) {
-    cached = index
-    warming = null
-  }
-}
-
-/** The index when it is built, never building it: what a borrower gets. */
-export function builtLibraryVersionIndex(): LibraryVersionIndex | null {
-  return cached
-}
-
-/** From now on, remembers the songs saved or deleted here (the song updates' worker tells the server). */
+/** From now on, remembers the songs saved or deleted here (the song sync's process tells the server). */
 export function trackLibrarySongChanges(): void {
   changedSongs ??= new Set()
 }
@@ -215,9 +210,9 @@ function readPage(
   const rows = page.all(build.lastId, SONGS_PER_PAGE) as SongRow[]
   for (const row of rows) addSong(build.index, row)
   build.lastId = rows.at(-1)?.id ?? build.lastId
-  // The page's lyrics are garbage now: collected in the background, they
+  // The pages' lyrics are garbage now: collected in the background, they
   // never pile up (about 40 MB of a 26,000-song library's index build).
-  Bun.gc(false)
+  if (++build.pages % PAGES_PER_COLLECTION === 0) Bun.gc(false)
   return rows.length === SONGS_PER_PAGE
 }
 

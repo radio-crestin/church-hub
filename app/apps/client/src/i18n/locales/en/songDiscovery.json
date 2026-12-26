@@ -198,6 +198,8 @@
     "syncFailed": "Couldn't sync the songs. {{error}}",
     "checkingTitle": "Checking song sources…",
     "checkingDescription": "New songs and updates will appear here. You can keep using the app while Church Hub checks your sources.",
+    "syncingTitle": "Syncing songs…",
+    "syncingProgress": "Songs synced: {{done}} of {{total}}. You can keep using the app.",
     "cancel": "Cancel"
   },
   "changed": {
@@ -250,5 +252,9 @@
     "archive": "This song file is incomplete. Download it again.",
     "cloud": "Connect to Church Hub Cloud first.",
     "exportRetry": "Check your connection and try again."
+  },
+  "stopped": {
+    "title": "The song sync stopped",
+    "text": "It stopped before it finished. The songs synced so far are saved, and the rest of Church Hub isn’t affected."
   }
 }
