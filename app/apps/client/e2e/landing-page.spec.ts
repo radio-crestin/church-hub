@@ -6,7 +6,11 @@ import {
   test,
 } from '@playwright/test'
 
-import { LANDING_RELEASES_FILE, LandingServer } from './helpers/landing-page'
+import {
+  LANDING_NO_RELEASES_FILE,
+  LANDING_RELEASES_FILE,
+  LandingServer,
+} from './helpers/landing-page'
 
 /**
  * The public landing page (app/apps/landing), built against saved releases
@@ -99,6 +103,21 @@ test.describe('Landing page', () => {
   const hero = (page: Page) => page.locator('#hero-title + * [data-cta]')
   const heroLink = (page: Page) => hero(page).locator('[data-cta-link]')
   const heroLabel = (page: Page) => hero(page).locator('[data-cta-label]')
+
+  /** Opens the arrow beside the download: the systems its menu shows, with their links. */
+  async function openMenu(page: Page) {
+    await hero(page).locator('[data-cta-menu-button]').click()
+    const menu = hero(page).getByRole('menu')
+    await expect(menu).toBeVisible()
+    return menu
+      .getByRole('menuitem')
+      .evaluateAll((items) =>
+        items.map((item) => [
+          (item as HTMLElement).dataset.ctaMenuItem,
+          (item as HTMLAnchorElement).href,
+        ]),
+      )
+  }
 
   test("runs under production's security headers: nothing it loads is blocked", async ({
     browser,
@@ -284,6 +303,14 @@ test.describe('Landing page', () => {
     )
     // No version the hub keeps has one for an Intel Mac any more.
     await expect(page.locator('[data-platform="macos-x64"]')).toBeHidden()
+    expect(await openMenu(page)).toEqual([
+      ['macos-arm64', download('v9.9.3', 'church-hub-macos-arm64-v-9.9.3.dmg')],
+      ['windows-x64', download('v9.9.3', 'church-hub-windows-x64-v-9.9.3.exe')],
+      [
+        'linux-x64',
+        download('v9.9.1', 'church-hub-linux-x64-v-9.9.1.AppImage'),
+      ],
+    ])
     const links = await page
       .locator('a')
       .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))
@@ -291,5 +318,35 @@ test.describe('Landing page', () => {
       links.filter((href) => /github\.com\/.*\/releases/.test(href)),
     ).toEqual([])
     await context.close()
+  })
+
+  test("with the hub's list of versions out of reach, at the build and now, the menu offers every system", async ({
+    browser,
+  }) => {
+    const unlisted = new LandingServer(undefined, LANDING_NO_RELEASES_FILE)
+    await unlisted.start()
+    try {
+      const context = await newVisitor(browser, WINDOWS_X64)
+      await context.route(`${RELEASES}/index.json`, (route) =>
+        route.fulfill({ status: 404 }),
+      )
+      const page = await context.newPage()
+      const asked = page.waitForResponse(`${RELEASES}/index.json`)
+      await page.goto(unlisted.url)
+      await asked
+      // The hub's fixed addresses for the newest installers.
+      expect(await openMenu(page)).toEqual([
+        ['macos-arm64', download('latest', 'church-hub-macos-arm64.dmg')],
+        ['macos-x64', download('latest', 'church-hub-macos-x64.dmg')],
+        ['windows-x64', download('latest', 'church-hub-windows-x64.exe')],
+        ['linux-x64', download('latest', 'church-hub-linux-x64.AppImage')],
+      ])
+      await expect(
+        hero(page).getByText('versiune de test').filter({ visible: true }),
+      ).toHaveCount(0)
+      await context.close()
+    } finally {
+      await unlisted.stop()
+    }
   })
 })

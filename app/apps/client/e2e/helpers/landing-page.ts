@@ -11,10 +11,12 @@ import { makeTempDir, removeTempDir } from './temp-dir'
 import { securityHeaders } from '../../../landing/deploy/securityHeaders'
 
 const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
-/** The releases the build bakes in: no call to GitHub from the test. */
-export const LANDING_RELEASES_FILE = fileURLToPath(
-  new URL('../fixtures/landing-releases.json', import.meta.url),
-)
+const fixture = (name: string) =>
+  fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url))
+/** The releases the build bakes in: no call to the hub from the test. */
+export const LANDING_RELEASES_FILE = fixture('landing-releases.json')
+/** What the build bakes in when the hub's list can't be read. */
+export const LANDING_NO_RELEASES_FILE = fixture('landing-no-releases.json')
 const BUILD_TIMEOUT_MS = 120_000
 
 const TYPES: Record<string, string> = {
@@ -49,7 +51,10 @@ export class LandingServer {
   private server: Server | undefined
   private dist: string | undefined
 
-  constructor(private readonly upstream?: string) {}
+  constructor(
+    private readonly upstream?: string,
+    private readonly releasesFile = LANDING_RELEASES_FILE,
+  ) {}
 
   private build(): string {
     const outDir = makeTempDir('church-hub-landing-')
@@ -63,7 +68,7 @@ export class LandingServer {
         env: {
           ...process.env,
           LANDING_OUT_DIR: outDir,
-          LANDING_RELEASES_FILE,
+          LANDING_RELEASES_FILE: this.releasesFile,
         },
       },
     )
