@@ -19,6 +19,8 @@ const CODES = new Set([
   'noMix',
   'notOnUsb',
   'noAudioDevice',
+  'mixOff',
+  'noPart',
   'audioProcess',
   'usbLost',
   'released',

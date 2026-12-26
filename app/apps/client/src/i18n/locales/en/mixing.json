@@ -3181,7 +3181,7 @@
   "monitor": {
     "title": "Monitor audio",
     "open": "Monitor audio: hear a mix on this device",
-    "intro": "Hear a mix from the console on this phone or computer, in headphones.",
+    "intro": "Hear the console or the virtual mixer on this phone or computer, in headphones.",
     "back": "Back to Mixing",
     "idle": "Pick a mix below to hear it here.",
     "connecting": "Connecting…",
@@ -3235,11 +3235,20 @@
       "released": "Someone took this mix off USB.",
       "lost": "The console lost this routing (a scene load?). Route it again.",
       "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
-      "mixOff": "The virtual mixer isn't running."
+      "mixOff": "The virtual mixer isn't running.",
+      "noPart": "It isn’t in the virtual mixer any more."
     },
     "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
     "routeAlready": "This mix is on USB already. Release it first.",
-    "virtualMixer": "Church Hub's virtual mixer"
+    "virtualMixer": "Church Hub's virtual mixer",
+    "virtual": {
+      "whole": "The whole mix",
+      "group": "Group",
+      "fx": "Effect",
+      "channel": "Input, heard alone",
+      "off": "It is off, so there is nothing to hear yet.",
+      "open": "Open it"
+    }
   },
   "rooms": {
     "list": {

@@ -3250,7 +3250,7 @@
   "monitor": {
     "title": "Monitor în căști",
     "open": "Monitor în căști: ascultă un mix pe acest dispozitiv",
-    "intro": "Ascultă în căști, pe acest telefon sau calculator, un mix de la mixer.",
+    "intro": "Ascultă în căști, pe acest telefon sau calculator, sunetul de la consolă sau de la mixerul virtual.",
     "back": "Înapoi la pagina Mixer",
     "idle": "Alege mai jos un mix ca să-l asculți aici.",
     "connecting": "Se conectează…",
@@ -3306,11 +3306,20 @@
       "released": "Cineva a scos acest mix de pe USB.",
       "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
       "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub.",
-      "mixOff": "Mixerul virtual nu e pornit."
+      "mixOff": "Mixerul virtual nu e pornit.",
+      "noPart": "Nu mai e în mixerul virtual."
     },
     "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
     "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi.",
-    "virtualMixer": "Mixerul virtual Church Hub"
+    "virtualMixer": "Mixerul virtual Church Hub",
+    "virtual": {
+      "whole": "Tot mixul",
+      "group": "Grup",
+      "fx": "Efect",
+      "channel": "Intrare, ascultată singură",
+      "off": "E oprit, deci nu se aude nimic încă.",
+      "open": "Deschide-l"
+    }
   },
   "rooms": {
     "list": {

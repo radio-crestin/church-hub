@@ -3,6 +3,7 @@ import { whyNotCopy } from './whyNotCopy'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { obsRequester } from '../../obs/obsRequester'
 import { aiMixingSources } from '../../obs/sound/aiMixingSources'
+import { VIRTUAL_MIXER_ID } from '../../mixers/types'
 import { readObsSound } from '../../obs/sound/store/readObsSound'
 import type { PlanText } from '../../planText/planText'
 import { readBroadcast } from '../store/readBroadcast'
@@ -23,16 +24,20 @@ async function inObs(): Promise<boolean> {
   return (await aiMixingSources(obsRequester())).length > 0
 }
 
-/** Copying AI Mixing's setup: whether it is offered, why it can't be done now, and what was copied. */
-export async function aiMixingCopyStatus(): Promise<AiMixingCopyStatus> {
-  const { why } = whyNotCopy()
-  const empty = readBroadcast().config.channels.length === 0
+/** Copying AI Mixing's setup into virtual mixer `mixerId`: whether it is offered, why it can't be done now, and what was copied. */
+export async function aiMixingCopyStatus(
+  mixerId: string,
+): Promise<AiMixingCopyStatus> {
+  const { why } = whyNotCopy(mixerId)
+  const empty = readBroadcast(mixerId).config.channels.length === 0
   // No setup here and no source in OBS: this church never had AI Mixing.
   const used = why?.key !== 'aiMixing.cannot.notFound' || (await inObs())
   const inUse = readObsSound().source === 'church-hub'
+  const brought = readBroughtOver()
+  const cameHere = (brought?.mixerId ?? VIRTUAL_MIXER_ID) === mixerId
   return {
     offered: empty && used,
     why,
-    copied: empty || inUse ? null : readBroughtOver(),
+    copied: empty || inUse || !cameHere ? null : brought,
   }
 }
