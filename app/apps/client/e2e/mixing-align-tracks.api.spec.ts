@@ -105,6 +105,7 @@ test.describe('Mixing: align_tracks', () => {
       { name: 'Kick in and out', routing: 'apply' },
     )
     recording = started.recording
+    // The take's length.
     await new Promise((r) => setTimeout(r, 500))
     await tool(request, 'recording_stop', { recordingId: recording.id })
     const files = await tool<{ tracks: { index: number; file: string }[] }>(

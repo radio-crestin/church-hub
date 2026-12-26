@@ -519,6 +519,7 @@ test.describe
               `^${SIGNALING_RELAY_URL}/shared-screens/[^/]+/media/${sha256(KEPT_PNG)}$`,
             ),
           )
+          // Every answer the page asked for is in by then.
           await viewer.waitForTimeout(1000)
           const secret = churchSecretPath()
           expect(

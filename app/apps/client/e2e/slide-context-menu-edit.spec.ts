@@ -176,6 +176,7 @@ test.describe('slide right-click menu and editor dialog', () => {
         if (role.canPresent) {
           await expect.poll(() => liveSlideIndex(request)).toBe(3)
         } else {
+          // The slide may not go live: longer than presenting takes.
           await page.waitForTimeout(500)
           expect(await liveSlideIndex(request)).not.toBe(3)
         }

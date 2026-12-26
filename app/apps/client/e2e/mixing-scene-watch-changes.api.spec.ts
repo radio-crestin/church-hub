@@ -264,6 +264,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
   }) => {
     const record = async () => {
       await tool(request, 'osc_start_rta_recording', { intervalMs: 50 })
+      // What it records: about sixteen samples.
       await new Promise((resolve) => setTimeout(resolve, 800))
       return tool<{ id: string; sampleCount: number }>(
         request,

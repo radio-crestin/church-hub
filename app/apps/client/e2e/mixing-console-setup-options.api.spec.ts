@@ -286,6 +286,7 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
       routing: 'apply',
     })
     recordingId = started.recording.id
+    // The take's length: enough of the tone to read its peak.
     await new Promise((r) => setTimeout(r, 1500))
     await tool(request, 'recording_stop', { recordingId })
     // The first track: a tone peaking at -6 dBFS, above the -18…-12 target, so its gain goes down.

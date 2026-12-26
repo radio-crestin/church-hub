@@ -287,6 +287,7 @@ test.describe('Mixing meters', () => {
     await page.getByTestId('mixing-strip-ch/13-select').click()
     await expect(page.getByTestId('mixing-detail-error')).toBeVisible()
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
+    // Nothing may start: longer than pointing the analyser takes.
     await page.waitForTimeout(600)
     expect((await streaming(request)).rta).toBe(false)
   })

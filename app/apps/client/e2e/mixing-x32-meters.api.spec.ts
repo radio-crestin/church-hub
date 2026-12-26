@@ -153,7 +153,8 @@ test.describe('Mixing: X32 meters over OSC', () => {
       driver.stopMeters()
       driver.stopRta()
       const stoppedAt = x32.subscriptions.length
-      await new Promise((resolve) => setTimeout(resolve, 300))
+      // Past the 7 s between two requests: one still running would ask by then.
+      await new Promise((resolve) => setTimeout(resolve, 7500))
       expect(x32.subscriptions.length).toBe(stoppedAt)
     } finally {
       await driver.disconnect()

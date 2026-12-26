@@ -308,6 +308,7 @@ test.describe
         state: onSlide(snapshot.state as LiveState, 1),
         prevSeq: snapshot.seq + 100,
       })
+      // Nothing may change: longer than an accepted state takes to show.
       await sleep(2000)
       for (const page of [pages.a, pages.b]) {
         expect(await liveView(page)).toEqual({ title: songTitle, slide: 3 })

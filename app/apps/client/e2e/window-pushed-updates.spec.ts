@@ -140,6 +140,7 @@ test.describe('Windows get pushed updates', () => {
     highlightsAfterGap.stop()
     await page.waitForLoadState('networkidle')
     const afterReconnect = countRequests(page, POLLED)
+    // Nothing may be asked: longer than the poll's interval.
     await page.waitForTimeout(QUIET_MS)
     afterReconnect.stop()
     expect(afterReconnect.seen, 'requests once it is back').toEqual([])
@@ -189,6 +190,7 @@ test.describe('Windows get pushed updates', () => {
 
     const library = countRequests(page, /^\/api\/songs\?.*limit=100000/)
     await goLive(request, songId)
+    // Nothing may be asked: longer than a reload would take to start.
     await page.waitForTimeout(3000)
     expect(library.seen, 'library reloads after going live').toEqual([])
 

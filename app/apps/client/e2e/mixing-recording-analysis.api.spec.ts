@@ -116,14 +116,17 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
     expect(started.status).toBe('recording')
     recording = started.recording
 
+    // The take goes on: the moves made in it are found by their time.
     await wait(600)
     await setFader(request, 1, -4)
+    // Some of the take after the move.
     await wait(400)
     // Made while paused: filed where the recording resumes.
     await tool(request, 'recording_pause')
     await setFader(request, 2, -6)
     await wait(300)
     await tool(request, 'recording_resume')
+    // The take's part after the pause.
     await wait(800)
     await tool(request, 'recording_stop', { recordingId: recording.id })
 

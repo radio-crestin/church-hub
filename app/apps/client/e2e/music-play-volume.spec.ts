@@ -107,6 +107,7 @@ async function expectKeepsPlaying(page: Page) {
   for (let i = 0; i < 6; i++) {
     await expect(playPause(page)).toHaveAttribute('title', 'Pause')
     expect((await audioState(page)).is_playing).toBe(true)
+    // It keeps playing: looked at for three seconds.
     await page.waitForTimeout(500)
   }
 }

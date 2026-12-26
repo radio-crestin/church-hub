@@ -207,9 +207,6 @@ test.describe('Backup - local', () => {
         for (let i = 0; i < 3; i++) {
           const response = await request.post('/api/backup/local/now')
           expect(response.status()).toBe(200)
-          // Backup file names carry a millisecond timestamp; a small gap keeps
-          // them distinct.
-          await new Promise((resolve) => setTimeout(resolve, 1100))
         }
 
         const listed = await request.get('/api/backup/local/list')

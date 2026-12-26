@@ -1,4 +1,9 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import {
   backgroundOpacity,
@@ -51,6 +56,13 @@ async function redTemplate(request: APIRequestContext): Promise<number> {
   })
   expect(saved.ok()).toBe(true)
   return copy.id
+}
+
+/** Waits until the slide that came last has finished coming in. */
+async function atRest(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => document.getAnimations().length))
+    .toBe(0)
 }
 
 function readingBody(templateId: number) {
@@ -130,7 +142,7 @@ test.describe('A slide in another template replaces the slide', () => {
       data: { songId, slideIndex: 0 },
     })
     await expect(page.locator(ROOT).getByText(lyric).last()).toBeVisible()
-    await page.waitForTimeout(800)
+    await atRest(page)
 
     // The song leaves in the screen's template: no red under it.
     const toReading = await sampleTransition(page, {
@@ -148,7 +160,7 @@ test.describe('A slide in another template replaces the slide', () => {
     }
     expectNoOverlap(toReading, song, (f) => Math.max(reading(f), red(f)))
     expect(red(toReading[toReading.length - 1])).toBe(1)
-    await page.waitForTimeout(800)
+    await atRest(page)
 
     // The reading leaves in its own template: red until it is gone.
     const toSong = await sampleTransition(page, {

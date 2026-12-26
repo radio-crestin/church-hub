@@ -162,6 +162,7 @@ test.describe('Mixing meters against an X Air console', () => {
     await page.getByTestId('sidebar-mixing-view-recordings').click()
     await page.waitForTimeout(1000)
     const sent = emulator.sent.get('/meters/1')
+    // Nothing may come: twenty frames' time.
     await page.waitForTimeout(1000)
     expect(emulator.sent.get('/meters/1')).toBe(sent)
   })

@@ -238,6 +238,7 @@ test.describe('Mixing: AI agents in the app', () => {
       await setFocused(page, false)
       await page.waitForTimeout(300)
       const paused = await frames(page)
+      // Nothing may come: twenty frames' time.
       await page.waitForTimeout(1000)
       expect(await frames(page)).toBe(paused)
       await setFocused(page, true)
@@ -247,6 +248,7 @@ test.describe('Mixing: AI agents in the app', () => {
       await tool(agent, 'page_live_stop', { id: shown.id })
       await page.waitForTimeout(300)
       const stopped = await frames(page)
+      // Nothing may come: twenty frames' time.
       await page.waitForTimeout(1000)
       expect(await frames(page)).toBe(stopped)
 

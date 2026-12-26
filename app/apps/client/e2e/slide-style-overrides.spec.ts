@@ -143,17 +143,22 @@ test.describe('Per-slide text styling', () => {
       await page.bringToFront()
       await page.locator('[data-editing]').click()
       const editable = page.getByTestId('slide-canvas-editable')
-      await editable.evaluate((el) => {
+      await editable.evaluate(async (el) => {
         const textNode = el.firstChild
         if (!textNode) throw new Error('editor has no text')
         const range = document.createRange()
         range.setStart(textNode, 0)
         range.setEnd(textNode, 5)
+        // The toolbar reads the selection when the browser tells of it.
+        const told = new Promise((resolve) =>
+          document.addEventListener('selectionchange', resolve, { once: true }),
+        )
         const selection = window.getSelection()
         selection?.removeAllRanges()
         selection?.addRange(range)
+        await told
+        await new Promise((resolve) => requestAnimationFrame(resolve))
       })
-      await page.waitForTimeout(300)
       await page.getByTestId('slide-style-font-decrease').click()
 
       // The live snapshot carries the run, and the already-open projection

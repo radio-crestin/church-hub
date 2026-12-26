@@ -13,22 +13,12 @@ async function searchBible(page: Page, query: string) {
     'text=/\\d+ (de )?(versete? găsite?|verses? found)/i',
   )
 
-  // Retry search up to 3 times — FTS index may still be building in CI
-  for (let attempt = 0; attempt < 3; attempt++) {
+  await expect(async () => {
+    await searchInput.fill('')
     await searchInput.fill(query)
     await page.keyboard.press('Enter')
-
-    try {
-      await expect(resultsCountLocator).toBeVisible({ timeout: 15000 })
-      return searchInput
-    } catch {
-      if (attempt === 2)
-        throw new Error('Bible search returned no results after 3 attempts')
-      // Clear search and retry — FTS index may not be ready yet
-      await searchInput.fill('')
-      await page.waitForTimeout(3000)
-    }
-  }
+    await expect(resultsCountLocator).toBeVisible({ timeout: 10000 })
+  }).toPass()
 
   return searchInput
 }

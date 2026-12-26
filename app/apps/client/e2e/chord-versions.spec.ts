@@ -238,6 +238,7 @@ test.describe('Chord versions', () => {
       (v: { name: string }) => v.name === 'Simple',
     )
     await choose(musician.context.request, simple.id)
+    // Nothing may change here: longer than a pushed update takes.
     await page.waitForTimeout(1000)
     await expect(shownChord(page)).toHaveText(ADMIN_CHORD)
     await musician.context.close()

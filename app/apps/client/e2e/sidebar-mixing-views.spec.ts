@@ -285,6 +285,7 @@ test.describe('Sidebar: Mixing views', () => {
     await rowOf(page, 'recordings').click()
     await expect(page).toHaveURL(/view=recordings/)
     await page.mouse.move(900, 300)
+    // Past the time the views take to fold.
     await page.waitForTimeout(600)
     await expectOpen(page, true)
     await expect(rowOf(page, 'recordings')).toHaveAttribute(
@@ -301,9 +302,11 @@ test.describe('Sidebar: Mixing views', () => {
     await toggle.scrollIntoViewIfNeeded()
     await toggle.hover()
     await expectOpen(page, true)
+    // Past the time a click still counts as the one that opened them.
     await page.waitForTimeout(600)
     await toggle.click()
     await page.mouse.move(900, 300)
+    // Past the time the views take to fold.
     await page.waitForTimeout(600)
     await expectOpen(page, true)
     await toggle.click()

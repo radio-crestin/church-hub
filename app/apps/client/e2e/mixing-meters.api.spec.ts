@@ -10,7 +10,12 @@ import { rawRequest } from './helpers/raw-request'
  * someone watches, and agents read them through the service's routes.
  */
 
-type Frame = { type: string; payload: Record<string, unknown> }
+type Frame = {
+  type: string
+  payload: Record<string, unknown>
+  /** When it came, in ms on this process's clock. */
+  at: number
+}
 
 const VOX = { kind: 'channel', number: 13 } as const
 
@@ -20,7 +25,7 @@ function listen(baseURL: string) {
   socket.onmessage = (event) => {
     const message = JSON.parse(String(event.data)) as Frame
     if (message.type === 'mixing_meters' || message.type === 'mixing_rta') {
-      frames.push(message)
+      frames.push({ ...message, at: performance.now() })
     }
   }
   const opened = new Promise<void>((resolve, reject) => {
@@ -32,7 +37,23 @@ function listen(baseURL: string) {
   /** The newest analyser frame: a levels frame, ticking on the same timer, may come after it. */
   const lastRta = () =>
     frames.filter((frame) => frame.type === 'mixing_rta').at(-1)?.payload
-  return { socket, frames, opened, watch, lastRta }
+  /** The frames of the next `ms`, and how long that really took: on a busy machine, longer. */
+  const over = async (ms: number) => {
+    const from = frames.length
+    const started = performance.now()
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    return { came: frames.slice(from), tookMs: performance.now() - started }
+  }
+  return { socket, frames, opened, watch, lastRta, over }
+}
+
+/** The most frames of one kind `ms` may bring: 20 a second, and a few on their way. */
+const mostFrames = (ms: number) => ms / 50 + 3
+
+/** The middle wait between one frame and the next: a stall of the machine leaves it as it is. */
+function middleGap(frames: Frame[]): number {
+  const gaps = frames.slice(1).map((frame, i) => frame.at - frames[i]!.at)
+  return gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!
 }
 
 type LevelsPayload = {
@@ -129,8 +150,8 @@ test.describe('Mixing meters', () => {
     await page.opened
     try {
       page.watch({ sets: ['levels'] })
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      expect(page.frames).toHaveLength(0)
+      // Ten frames' time: without a ticket, none comes.
+      expect((await page.over(500)).came).toHaveLength(0)
       // An agent's level read earlier in the run (get_levels, listen) keeps them for its 10 s lease.
       await expect
         .poll(async () => (await streaming(request)).levels, {
@@ -164,9 +185,8 @@ test.describe('Mixing meters', () => {
       await expect
         .poll(async () => (await streaming(request)).levels)
         .toBe(false)
+      expect((await page.over(400)).came).toHaveLength(0)
       const stoppedAt = page.frames.length
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      expect(page.frames.length).toBe(stoppedAt)
 
       // Watching again needs no new ticket: the socket showed one.
       page.watch({ sets: ['levels'] })
@@ -281,6 +301,7 @@ test.describe('Mixing meters', () => {
       data: { intervalMs: 50, source: 'ch/13' },
     })
     expect(started.ok()).toBe(true)
+    // What it records: a second or so of samples.
     await new Promise((resolve) => setTimeout(resolve, 1200))
     const stopped = (
       await (await request.delete('/api/mixing/rta/recording')).json()
@@ -327,29 +348,25 @@ test.describe('Mixing meters', () => {
         ticket: await ticket(request),
       })
       page.watch({ sets: [] })
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      // Long past the console's answer, which must not start a stream nobody watches.
+      await page.over(600)
       expect((await streaming(request)).rta).toBe(false)
-      const left = page.frames.length
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      expect(page.frames.length).toBe(left)
+      expect((await page.over(400)).came).toHaveLength(0)
 
       // Two strips picked one after the other: one stream, of the second.
       page.watch({ sets: ['rta'], rtaSource: 'ch/01' })
       page.watch({ sets: ['rta'], rtaSource: 'ch/02' })
       await expect.poll(() => page.lastRta()?.source).toBe('ch/02')
-      await new Promise((resolve) => setTimeout(resolve, 300))
-      const from = page.frames.length
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      const second = page.frames.slice(from)
-      // 20 frames a second at most; a leaked second stream would double it.
-      expect(second.length).toBeLessThanOrEqual(23)
-      expect(second.every((frame) => frame.payload.source === 'ch/02')).toBe(
-        true,
-      )
+      // The first one's last frames are through by then.
+      await page.over(300)
+      const { came, tookMs } = await page.over(1000)
+      // A leaked second stream would double it.
+      expect(came.length).toBeLessThanOrEqual(mostFrames(tookMs))
+      expect(came.every((frame) => frame.payload.source === 'ch/02')).toBe(true)
 
       // A strip the console doesn't have points nothing.
       page.watch({ sets: ['rta'], rtaSource: 'ch/99' })
-      await new Promise((resolve) => setTimeout(resolve, 400))
+      await page.over(400)
       expect(page.lastRta()!.source).not.toBe('ch/99')
     } finally {
       page.socket.close()
@@ -370,15 +387,12 @@ test.describe('Mixing meters', () => {
         ticket: await ticket(request),
       })
       await expect.poll(() => page.lastRta()?.source).toBe('ch/13')
-      const from = page.frames.length
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      const count = (type: string) =>
-        page.frames.slice(from).filter((frame) => frame.type === type).length
-      // The console sends every 50 ms, 40 frames in 2 s; a frame held a whole period behind the one
-      // before halved this to about 20. 30 sits between the two, leaving room for a busy machine's timers.
+      const { came, tookMs } = await page.over(2000)
+      // The console sends every 50 ms; a frame held a whole period behind the one before came every 100 ms.
       for (const type of ['mixing_meters', 'mixing_rta']) {
-        expect(count(type), type).toBeGreaterThanOrEqual(30)
-        expect(count(type), type).toBeLessThanOrEqual(44)
+        const frames = came.filter((frame) => frame.type === type)
+        expect(middleGap(frames), type).toBeLessThan(75)
+        expect(frames.length, type).toBeLessThanOrEqual(mostFrames(tookMs))
       }
     } finally {
       page.socket.close()

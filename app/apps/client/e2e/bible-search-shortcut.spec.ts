@@ -32,10 +32,13 @@ async function bibleShortcut(request: APIRequestContext): Promise<string> {
 
 const searchBox = (page: Page) => page.getByPlaceholder(/search|caută/i).first()
 
-async function searchAndShow(page: Page, reference: string) {
+/** Searches Ioan 3:16 and presents it, once its chapter shows. */
+async function searchAndShow(page: Page) {
   const search = searchBox(page)
-  await search.fill(reference)
-  await page.waitForTimeout(800)
+  await search.fill('Ioan 3:16')
+  await expect(
+    page.getByTestId('bible-verses-scroll').locator('[data-verse="16"]').last(),
+  ).toBeVisible()
   await search.press('Enter')
   await expect(page.locator('button.ring-live')).toBeVisible({
     timeout: 10000,
@@ -68,7 +71,7 @@ test.describe('Bible search shortcut', () => {
     await test.step('selects the previous reference when the search box already has focus', async () => {
       const shortcut = await bibleShortcut(request)
       await page.goto('/bible')
-      await searchAndShow(page, 'Ioan 3:16')
+      await searchAndShow(page)
       await expect(searchBox(page)).toBeFocused()
 
       await page.keyboard.press(shortcut)
@@ -81,7 +84,7 @@ test.describe('Bible search shortcut', () => {
       await page.request.post('/api/presentation/clear-temporary')
       const shortcut = await bibleShortcut(request)
       await page.goto('/bible')
-      await searchAndShow(page, 'Ioan 3:16')
+      await searchAndShow(page)
 
       await page
         .getByTestId('bible-verses-scroll')

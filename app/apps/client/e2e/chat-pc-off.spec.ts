@@ -235,6 +235,7 @@ test.describe
       await send(a, said.offline)
       const waiting = message(a, said.offline)
       await expect(waiting.getByTestId('chat-message-pending')).toBeVisible()
+      // Nothing may arrive: longer than a message takes.
       await a.waitForTimeout(3000)
       await expect(message(b, said.offline)).toHaveCount(0)
 

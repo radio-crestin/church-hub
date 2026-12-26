@@ -76,6 +76,7 @@ async function preparedTake(request: APIRequestContext, name: string) {
     'recording_start',
     { name, routing: 'apply' },
   )
+  // The take's length: the tracks written over it are 2 s long.
   await new Promise((r) => setTimeout(r, 2500))
   await tool(request, 'recording_stop', { recordingId: recording.id })
   const files = await tool<{ tracks: { index: number; file: string }[] }>(

@@ -826,6 +826,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     await setLevels(request, { 6: -30, 7: -30 })
+    // The moments compared are a few ms apart, never the same one.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const start = Date.now()
     await setLevels(request, { 6: -8 })
@@ -862,6 +863,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     await setLevels(request, { 8: -15 })
+    // The marked moment is after the change, never the same ms.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const sermon = await data<{ id: number; name: string; at: number }>(
       request.post('/api/mixing/locators', { data: { name: 'Sermon' } }),
@@ -927,6 +929,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
         { timeout: 5000 },
       )
       .toBe(true)
+    // Nothing may be logged: longer than logging a move takes.
     await new Promise((resolve) => setTimeout(resolve, 1000))
     expect(await changes(request, `&source=console&since=${start}`)).toEqual([])
 
@@ -1021,6 +1024,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     const phantom = '/headamp/010/phantom'
     const was = (await onConsole(phantom)) as string
     const start = await level(request, 10)
+    // The moment gone back to is strictly between two changes.
     await new Promise((resolve) => setTimeout(resolve, 20))
     const at = Date.now()
     await new Promise((resolve) => setTimeout(resolve, 20))

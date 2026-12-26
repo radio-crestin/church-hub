@@ -625,6 +625,7 @@ test.describe
       await expect(
         message(a, said.held).getByTestId('chat-message-pending'),
       ).toBeVisible()
+      // Nothing may be sent: longer than a send and its first retry take.
       await a.waitForTimeout(3000)
       expect((await readLog(targets.a)).messages.length).toBe(logged)
       await api.dispose()

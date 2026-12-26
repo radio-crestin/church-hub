@@ -221,6 +221,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(pauseNote?.text).toBe('Paused')
     expect(pauseNote?.pausedForMs).toBeGreaterThanOrEqual(300)
 
+    // The pause lasts at least this long: its length is checked.
     await wait(300)
     // A note and a mixer change at the same moment of the audio.
     ;[note] = await Promise.all([
@@ -578,6 +579,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const starting = request.post('/api/mixing/tools/recording_start', {
       data: { name: 'Stopped at once', routing: 'apply' },
     })
+    // The stop comes while the start is still on its way.
     await wait(30)
     const stop = await tool<Recording>(request, 'recording_stop')
     expect(stop.name).toBe('Stopped at once')

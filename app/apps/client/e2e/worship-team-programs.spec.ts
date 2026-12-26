@@ -153,6 +153,7 @@ test('the worship team lead makes a presentation, fills it in and reorders it, a
   await rows.first().click()
   await rows.nth(1).click()
   await page.keyboard.press('ArrowDown')
+  // Nothing may be sent: longer than a press takes to.
   await page.waitForTimeout(1_000)
   expect(sent).toEqual([])
   await context.close()

@@ -119,6 +119,7 @@ test('late answers never step the page back, also into the next chapter', async 
     for (let check = 0; check < 5; check++) {
       await expect(liveVerse(page)).toHaveText('3')
       await expect(preview).toContainText('1:3')
+      // A late echo would move it back within a second: looked at five times.
       await page.waitForTimeout(200)
     }
     expect(await screenVerse(page)).toBe('1:3')
