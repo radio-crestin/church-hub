@@ -56,7 +56,7 @@ test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)
   /** The channels' levels, as the console itself holds them. */
   const levels = () =>
     CHANNELS.map((n) =>
-      Math.round(Number(emulator.mixer.scene.get(`/ch/0${n}/mix`)?.[2])),
+      Math.round(Number(emulator.mixer.scene.get(`/ch/0${n}/mix`)?.[1])),
     )
   const all = (value: number) => CHANNELS.map(() => value)
   const apply = (request: APIRequestContext, id: number) =>
