@@ -25,27 +25,30 @@ export function ListedItemsField({
   const id = useId()
 
   return (
-    <fieldset className="py-2" aria-describedby={`${id}-hint`}>
-      <legend className="text-sm font-medium text-fg">{label}</legend>
-      <p id={`${id}-hint`} className="mt-0.5 text-xs text-fg-hint">
-        {description}
-      </p>
-      <div className="mt-1 flex flex-wrap gap-x-6">
-        <Checkbox
-          id={`${id}-verses`}
-          label={t('youtubeSettings.details.listedVerses')}
-          checked={verses}
-          onCheckedChange={onVersesChange}
-          className="py-2"
-        />
-        <Checkbox
-          id={`${id}-songs`}
-          label={t('youtubeSettings.details.listedSongs')}
-          checked={songs}
-          onCheckedChange={onSongsChange}
-          className="py-2"
-        />
-      </div>
-    </fieldset>
+    // Not the fieldset's padding: it would part the legend from its hint.
+    <div className="py-2">
+      <fieldset aria-describedby={`${id}-hint`}>
+        <legend className="text-sm font-medium text-fg">{label}</legend>
+        <p id={`${id}-hint`} className="mt-0.5 text-xs text-fg-hint">
+          {description}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-x-6">
+          <Checkbox
+            id={`${id}-verses`}
+            label={t('youtubeSettings.details.listedVerses')}
+            checked={verses}
+            onCheckedChange={onVersesChange}
+            className="py-2"
+          />
+          <Checkbox
+            id={`${id}-songs`}
+            label={t('youtubeSettings.details.listedSongs')}
+            checked={songs}
+            onCheckedChange={onSongsChange}
+            className="py-2"
+          />
+        </div>
+      </fieldset>
+    </div>
   )
 }
