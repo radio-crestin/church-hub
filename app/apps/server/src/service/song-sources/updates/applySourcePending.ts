@@ -21,16 +21,20 @@ export interface SyncedSongs {
 
 /**
  * Syncs what a source's checks left waiting: adds its new songs (`waiting`),
- * some at a time, and brings the songs it changed up to date. A song changed
- * here stays waiting, as a new version the user may take; the songs the
- * library has under another title stay for Song discovery. Stopped anywhere,
- * it goes on the next time: a song leaves the waiting ones once it is saved.
+ * some at a time, and brings the songs it changed up to date, unless
+ * `withChanged` is false. A song changed here stays waiting, as a new version
+ * the user may take; the songs the library has under another title stay for
+ * Song discovery. Stopped anywhere, it goes on the next time: a song leaves the
+ * waiting ones once it is saved.
  */
 export async function applySourcePending(
   source: SongSource,
   synced: SyncedSongs,
   { rest, write, record, dealtWith }: SongUpdatesHooks,
-  waiting: string[] = songsToAdd(source).map((song) => song.id),
+  {
+    waiting = songsToAdd(source).map((song) => song.id),
+    withChanged = true,
+  }: { waiting?: string[]; withChanged?: boolean } = {},
 ): Promise<void> {
   for (let i = 0; i < waiting.length; i += SONGS_PER_WRITE) {
     const ids = waiting.slice(i, i + SONGS_PER_WRITE)
@@ -45,6 +49,7 @@ export async function applySourcePending(
     dealtWith(ids.length)
     await rest()
   }
+  if (!withChanged) return
   const isDue = (song: ChangedSong) => !song.edited
   for (;;) {
     const changed = readChangedSongs(source.id)

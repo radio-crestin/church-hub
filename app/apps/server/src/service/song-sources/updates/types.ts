@@ -67,8 +67,11 @@ export type SongUpdatesTask = {
   notificationId: string
 } & (
   | ({ type: 'check' } & SongUpdatesRun)
-  /** The user's approval of the songs that wait for it. */
-  | { type: 'sync-waiting' }
+  /**
+   * The user's approval of the songs that wait for it: of the new ones only,
+   * without `withChanged`.
+   */
+  | { type: 'sync-waiting'; withChanged: boolean }
   /** The user's choice for some library songs a source changed. */
   | {
       type: 'resolve-changed'

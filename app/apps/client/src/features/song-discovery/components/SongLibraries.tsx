@@ -2,6 +2,7 @@ import { ChevronDown, Library, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useHasPermission } from '~/provider/permissions-provider'
 import { CatalogLibraryRow } from './CatalogLibraryRow'
 import { SourceRow } from './SourceRow'
 import { useLibraryCatalog } from '../hooks/useLibraryCatalog'
@@ -29,7 +30,9 @@ export function SongLibraries({
     catalog.data?.map((library) => [addedId(library.sourceId), library]),
   )
   const added = new Set(sources.map((source) => source.id))
-  const toAdd = [...listed].filter(([id]) => !added.has(id))
+  // A library goes on changing the songs it brought: adding one takes both rights.
+  const mayAdd = useHasPermission('songs.edit')
+  const toAdd = mayAdd ? [...listed].filter(([id]) => !added.has(id)) : []
 
   return (
     <section className="rounded-xl border border-line bg-panel">

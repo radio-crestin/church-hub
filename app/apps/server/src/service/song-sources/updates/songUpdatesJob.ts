@@ -45,7 +45,11 @@ function countSongs(task: SongUpdatesTask): number {
   return listSongSources()
     .filter((source) => !off.has(source.id))
     .map((source) => countWaitingSongs(source))
-    .reduce((sum, waiting) => sum + waiting.newCount + waiting.changedCount, 0)
+    .reduce(
+      (sum, { newCount, changedCount }) =>
+        sum + newCount + (task.withChanged ? changedCount : 0),
+      0,
+    )
 }
 
 function createHooks(task: SongUpdatesTask, work: HeavyWork): SongUpdatesHooks {
@@ -107,7 +111,7 @@ export const songUpdatesJob: HeavyJob<
     case 'check':
       return runSongUpdates(task, hooks)
     case 'sync-waiting':
-      await syncWaitingSongs(hooks)
+      await syncWaitingSongs(hooks, task.withChanged)
       return 'done'
     case 'resolve-changed':
       await resolveChangedSongs(task.sourceId, task.songIds, task.action, hooks)
