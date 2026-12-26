@@ -147,7 +147,7 @@ async function expectHeldAsPageGoes(
     const loaded = page.waitForEvent('load')
     await button.evaluate((element: HTMLElement) => {
       element.click()
-      window.fetch = () => new Promise(() => {})
+      Object.assign(window, { fetch: () => new Promise(() => {}) })
       location.reload()
     })
     await loaded
