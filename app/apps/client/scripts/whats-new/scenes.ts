@@ -40,22 +40,31 @@ async function seedCantariCrestine(api: APIRequestContext) {
   await json(await api.post('/api/songs/batch', { data: { songs } }))
 }
 
-/** The verses of screen 1 come in with this animation. */
-async function bringLyricsIn(api: APIRequestContext, type: TextEffectType) {
+/** Screen 1 shows songs with these changes to its settings. */
+async function restyleSongs(
+  api: APIRequestContext,
+  change: (config: { mainText: object }) => object,
+) {
   const { contentConfigs } = await json<{
     contentConfigs: Record<string, { mainText: object }>
   }>(await api.get('/api/screens/1'))
-  const comesIn = { type, duration: 1000, delay: 0, easing: 'ease-out' }
   for (const kind of ['song', 'song_first_slide', 'song_last_slide']) {
-    const config = contentConfigs[kind]!
-    config.mainText = {
-      ...config.mainText,
-      ...{ animationIn: comesIn, slideTransitionIn: comesIn },
+    const config = {
+      ...contentConfigs[kind]!,
+      ...change(contentConfigs[kind]!),
     }
     await json(
       await api.put(`/api/screens/1/config/${kind}`, { data: { config } }),
     )
   }
+}
+
+/** The verses of screen 1 come in with this animation. */
+async function bringLyricsIn(api: APIRequestContext, type: TextEffectType) {
+  const comesIn = { type, duration: 1000, delay: 0, easing: 'ease-out' }
+  await restyleSongs(api, ({ mainText }) => ({
+    mainText: { ...mainText, animationIn: comesIn, slideTransitionIn: comesIn },
+  }))
 }
 
 /** The projector's own page, over the whole window. */
@@ -250,6 +259,9 @@ export const videoScript: VideoScript = {
         ro: 'Poți schimba aspectul unui ecran direct din previzualizare, fără să ieși din pagină.',
       },
       film: async ({ page, api, hand, start, demo }) => {
+        await restyleSongs(api, () => ({
+          background: { type: 'color', color: '#000000', opacity: 1 },
+        }))
         await present(api, demo.songIds[0]!, 0)
         await page.goto(`/songs/${demo.songIds[0]}`)
         const screens = page.getByTestId('preview-screen-picker').first()
