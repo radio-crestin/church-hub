@@ -253,7 +253,6 @@ test.describe
       await expect(viewer.getByTestId('shared-screen-notice')).toHaveAttribute(
         'data-notice',
         'revokedHint',
-        { timeout: 5000 },
       )
       await expect(viewer.getByText('This link no longer works')).toBeVisible()
       // Opened again, it stays revoked.

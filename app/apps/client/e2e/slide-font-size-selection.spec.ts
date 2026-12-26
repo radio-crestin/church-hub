@@ -128,17 +128,13 @@ test.describe('Font size on a selection', () => {
     // so, and a typed size flattens the whole selection into one run.
     const field = page.getByTestId('slide-style-font-size')
     await selectAllInEditor(page)
-    await expect
-      .poll(async () => await field.inputValue(), { timeout: 5000 })
-      .toMatch(/\+$/)
+    await expect.poll(async () => await field.inputValue()).toMatch(/\+$/)
     await field.click()
     await field.fill('24')
     await field.press('Enter')
     await expect
       .poll(async () => await storedRanges(request), { timeout: 10000 })
       .toEqual([expect.objectContaining({ start: 0, end: TEXT_LENGTH })])
-    await expect
-      .poll(async () => await field.inputValue(), { timeout: 5000 })
-      .toMatch(/^\d+$/)
+    await expect.poll(async () => await field.inputValue()).toMatch(/^\d+$/)
   })
 })

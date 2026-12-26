@@ -458,7 +458,7 @@ test.describe('Main pages show their content in their first frame', () => {
     await similar.asked
     await page.getByTestId('mobile-tab-songs').click()
     await expect(page).toHaveURL(songsCheck().url)
-    await page.waitForTimeout(100)
+    await songList.asked
     songList.answer()
     // The songs page goes into the history behind the song. It is ready
     // first, and the router turns to the song, which is still on its way.

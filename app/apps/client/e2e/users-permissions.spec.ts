@@ -437,7 +437,7 @@ test.describe('Users & permissions', () => {
           .click()
 
         // The alert appears and we stay on the password form (no redirect).
-        await expect(page.getByRole('alert')).toBeVisible({ timeout: 5000 })
+        await expect(page.getByRole('alert')).toBeVisible()
         await expect(page.locator('#login-password')).toBeVisible()
 
         // Still signed out — no session was established.

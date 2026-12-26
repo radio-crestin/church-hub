@@ -314,20 +314,23 @@ test.describe('Mixing workspace', () => {
       const detail = page.getByTestId('mixing-detail')
       await expect(detail).toHaveAttribute('data-target', 'channel:13')
       // Its setup, then in signal order: input, gate, EQ, compressor, insert, sends.
-      const kinds = await detail
-        .locator('section[data-testid^="mixing-device-"]')
-        .evaluateAll((panels) =>
-          panels.map((panel) => panel.getAttribute('data-testid')),
-        )
-      expect(kinds).toEqual([
-        'mixing-device-setup',
-        'mixing-device-input',
-        'mixing-device-gate',
-        'mixing-device-eq',
-        'mixing-device-dyn',
-        'mixing-device-insert',
-        'mixing-device-sends',
-      ])
+      const kinds = () =>
+        detail
+          .locator('section[data-testid^="mixing-device-"]')
+          .evaluateAll((panels) =>
+            panels.map((panel) => panel.getAttribute('data-testid')),
+          )
+      await expect
+        .poll(kinds)
+        .toEqual([
+          'mixing-device-setup',
+          'mixing-device-input',
+          'mixing-device-gate',
+          'mixing-device-eq',
+          'mixing-device-dyn',
+          'mixing-device-insert',
+          'mixing-device-sends',
+        ])
       await expect(detail.getByTestId('mixing-eq-curve')).toBeAttached()
 
       await detail.getByTestId('mixing-device-eq-on').click()

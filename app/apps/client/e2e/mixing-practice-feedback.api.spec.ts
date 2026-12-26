@@ -88,9 +88,7 @@ test.describe('Mixing: the practice room rings', () => {
     await expect.poll(() => micLevel(request), { timeout: 10_000 }).toBe(0)
 
     await set(request, { '/bus/01/mix/fader': 0 })
-    await expect
-      .poll(() => ringAt2500(request), { timeout: 5_000 })
-      .toBeLessThan(6)
+    await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
   })
 
   test("a notch on the wedge's EQ keeps the same level quiet", async ({

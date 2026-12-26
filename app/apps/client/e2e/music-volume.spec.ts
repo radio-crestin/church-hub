@@ -265,7 +265,7 @@ test('the volume goes to 0 after a pause or a stop, once asked for', async ({
   await expect(playPause(page)).toHaveAccessibleName('Pause')
   await volumeOn(page).fill('0.5')
   await stop(page).click()
-  await expect(stop(page)).toBeHidden({ timeout: 5000 })
+  await expect(stop(page)).toBeHidden()
   await expect(volumeOn(page)).toHaveValue('0')
 
   await zero.click()
@@ -299,6 +299,7 @@ test('the music and Windows share one volume, both ways, without chasing each ot
   // Moved in Windows: every page follows, and nothing is sent back.
   await page.request.post(`${AUDIO}/windows-slider`, { data: { level: 23 } })
   await expect(volumeOn(page)).toHaveValue('0.23')
+  // Nothing may be sent back: longer than a move takes to go round.
   await page.waitForTimeout(1000)
   await expect(volumeOn(page)).toHaveValue('0.23')
   expect(await audioCalls(page, '/system-volume')).toHaveLength(1)
@@ -308,6 +309,7 @@ test('the music and Windows share one volume, both ways, without chasing each ot
   await expect
     .poll(async () => (await audioCalls(page, '/system-volume')).at(-1))
     .toEqual({ level: 71 })
+  // Nothing may be sent back: longer than a move takes to go round.
   await page.waitForTimeout(1000)
   await expect(volumeOn(page)).toHaveValue('0.71')
   expect(await audioCalls(page, '/system-volume')).toHaveLength(2)

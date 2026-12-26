@@ -104,9 +104,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     // A second listener shares the same encoder.
     const second = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => second.packets.length, { timeout: 5_000 })
-      .toBeGreaterThan(5)
+    await expect.poll(() => second.packets.length).toBeGreaterThan(5)
     expect(second.texts[0]).toEqual(first.texts[0])
     expect((await streams(request)).streams).toEqual([
       { mixKey: 'main', listeners: 2 },

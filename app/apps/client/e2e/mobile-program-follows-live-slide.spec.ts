@@ -112,7 +112,7 @@ async function expectCentred(page: Page, step: number) {
           (offCentre > 0 && atEnd)
         return isCentred ? 'centred' : `off by ${Math.round(offCentre)}px`
       },
-      { message: `step ${step}`, timeout: 5000 },
+      { message: `step ${step}` },
     )
     .toBe('centred')
 }

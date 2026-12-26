@@ -118,7 +118,7 @@ async function removeProgram(request: APIRequestContext, program: Program) {
 async function expectFollowed(page: Page, step: number): Promise<void> {
   const live: Locator = page.getByTestId(`schedule-sub-item-${step}`)
   await expect(live).toHaveClass(/ring-live/, { timeout: 10000 })
-  await expect(live).toBeInViewport({ ratio: 1, timeout: 5000 })
+  await expect(live).toBeInViewport({ ratio: 1 })
 }
 
 test.describe('the program page follows the live step', () => {

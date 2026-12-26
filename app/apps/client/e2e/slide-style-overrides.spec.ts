@@ -65,9 +65,7 @@ test.describe('Per-slide text styling', () => {
       await page.getByTestId('slide-style-font-decrease').click()
       // The size on screen actually changes — the scale is applied to the
       // fitted size, so it is not swallowed by the auto-fit ceiling.
-      await expect
-        .poll(renderedFontSize, { timeout: 5000 })
-        .toBeLessThan(before)
+      await expect.poll(renderedFontSize).toBeLessThan(before)
       await page.getByTestId('slide-style-bold').click()
       await page.getByTestId('slide-style-align-left').click()
 

@@ -193,7 +193,13 @@ export default defineConfig({
   reporter: isCI
     ? [['github'], ['json', { outputFile: 'e2e-report.json' }]]
     : 'html',
-  timeout: 30000,
+  // How long a test, and each thing it waits for, may take before it counts
+  // as stuck. Never a measure of speed: beside other work on the machine the
+  // app alone can need more than Playwright's own 5 s to open. What must be
+  // fast is timed by its own specs (TIMED_SPECS in scripts/test-full.ts,
+  // instant-pages).
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: SERVER.baseURL,
     storageState: SERVER.storageState,

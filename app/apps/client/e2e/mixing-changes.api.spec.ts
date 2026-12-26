@@ -210,7 +210,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
               c.change.param === 'level' &&
               c.change.target.number === 12,
           )?.after,
-        { timeout: 5000 },
       )
       .toBeCloseTo(desk, 0)
 
