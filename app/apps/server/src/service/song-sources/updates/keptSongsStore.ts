@@ -3,7 +3,7 @@ import { htmlToPlainText, type SourceSong } from '@church-hub/song-formats'
 import { readSourceCache, writeSourceCache } from './sourceCacheFile'
 
 /** A library song the user kept as it is over this version of the source's. */
-interface KeptSong {
+export interface KeptSong {
   songId: number
   /** The source's lyrics the user turned down (see lyricsKey). */
   lyrics: string

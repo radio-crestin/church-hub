@@ -10,7 +10,10 @@ import {
 
 import { bibleVerses } from './bible'
 import { songs } from './songs'
-import type { AutomationTrigger } from '../../service/schedules/types'
+import type {
+  AutomationTrigger,
+  StartOnDays,
+} from '../../service/schedules/types'
 
 export const schedules = sqliteTable(
   'schedules',
@@ -43,6 +46,9 @@ export const schedules = sqliteTable(
     stopTrigger: text('stop_trigger', {
       mode: 'json',
     }).$type<AutomationTrigger>(),
+    // Of this computer alone: another one the presentation syncs to doesn't
+    // start it too.
+    startOnDays: text('start_on_days', { mode: 'json' }).$type<StartOnDays>(),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -68,6 +74,7 @@ export const scheduleItems = sqliteTable(
         'music',
         'video',
         'verses',
+        'countdown',
         'slides',
         'schedule',
       ],
@@ -105,6 +112,13 @@ export const scheduleItems = sqliteTable(
     midiFileName: text('midi_file_name'),
     midiDurationSeconds: real('midi_duration_seconds'),
     midiVerseTimes: text('midi_verse_times'),
+    // The same with the tune repeated until the last slide, as JSON (what
+    // plays, its length, its times), and whether it plays so. The columns
+    // above are of the file played once.
+    midiRepeated: text('midi_repeated'),
+    midiRepeatsVerses: integer('midi_repeats_verses', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     // Manual "already sung" marker, per schedule (mirrors song_bookmarks).
     // Only meaningful for itemType === 'song'.
     isSung: integer('is_sung', { mode: 'boolean' }).notNull().default(false),

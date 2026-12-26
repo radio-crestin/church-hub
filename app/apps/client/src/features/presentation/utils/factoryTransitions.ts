@@ -7,7 +7,7 @@ export const EASE_EXIT: EasingType = 'cubic-bezier(0.32, 0, 0.67, 0)'
 /** Even ease-in-out: the old slide's text eases away. */
 const EASE_SLIDE_OUT: EasingType = 'cubic-bezier(0.45, 0, 0.55, 1)'
 /** Slow start, soft landing: the new slide's text waits for the old to go. */
-const EASE_SLIDE_IN: EasingType = 'cubic-bezier(0.65, 0, 0.35, 1)'
+export const EASE_SLIDE_IN: EasingType = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
 function fade(duration: number, easing: EasingType): AnimationConfig {
   return { type: 'fade', duration, delay: 0, easing }

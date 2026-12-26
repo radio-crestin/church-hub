@@ -12,6 +12,8 @@ let isMuted = false
 let volume = 50
 let offset = 0
 let startedAt = 0
+/** When the stop that is fading out ends (epoch ms). */
+let stopsAt: number | null = null
 
 const currentTime = () =>
   Math.min(duration, offset + (isPlaying ? (Date.now() - startedAt) / 1000 : 0))
@@ -31,18 +33,29 @@ function trackSeconds(path: string): number {
   return file?.duration ?? UNKNOWN_SECONDS
 }
 
+function stop(): void {
+  stopsAt = null
+  currentFile = null
+  duration = 0
+  seekTo(0, false)
+}
+
 const ACTIONS: Record<string, (body: Record<string, unknown>) => void> = {
   '/play': (body) => {
+    stopsAt = null
     currentFile = String(body.path)
     duration = trackSeconds(currentFile)
     seekTo(0, true)
   },
   '/pause': () => seekTo(currentTime(), false),
-  '/resume': () => seekTo(currentTime(), currentFile !== null),
-  '/stop': () => {
-    currentFile = null
-    duration = 0
-    seekTo(0, false)
+  '/resume': () => {
+    stopsAt = null
+    seekTo(currentTime(), currentFile !== null)
+  },
+  '/stop': (body) => {
+    const fadeSeconds = Number(body.fadeSeconds ?? 0)
+    if (fadeSeconds > 0 && isPlaying) stopsAt = Date.now() + fadeSeconds * 1000
+    else stop()
   },
   '/seek': (body) => seekTo(Number(body.time), isPlaying),
   '/volume': (body) => {
@@ -55,7 +68,8 @@ const ACTIONS: Record<string, (body: Record<string, unknown>) => void> = {
 
 function state() {
   return {
-    is_playing: isPlaying && currentTime() < duration,
+    is_playing: isPlaying && stopsAt === null && currentTime() < duration,
+    is_stopping: stopsAt !== null,
     current_time: currentTime(),
     duration,
     volume,
@@ -72,6 +86,7 @@ function state() {
  */
 export async function answerAudioRequest(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url)
+  if (stopsAt !== null && Date.now() >= stopsAt) stop()
   if (pathname === '/health') return Response.json({ ok: true })
   if (pathname === '/state') return Response.json(state())
   const action = ACTIONS[pathname]

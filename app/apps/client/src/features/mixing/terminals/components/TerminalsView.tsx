@@ -8,17 +8,24 @@ import {
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
-import { NewTerminalCard } from './NewTerminalCard'
+import { NewTerminalButtons } from './NewTerminalButtons'
+import { NewTerminalNotice } from './NewTerminalNotice'
 import { OtherDevicesRow } from './OtherDevicesRow'
 import { SessionModeSwitch } from './SessionModeSwitch'
 import { TerminalPane } from './TerminalPane'
-import { TerminalStatusBar } from './TerminalStatusBar'
+import { TERMINAL_PANEL_ID, terminalTabId } from './TerminalTab'
+import { TerminalTabs } from './TerminalTabs'
+import { TerminalTools } from './TerminalTools'
+import { ControlBarPortal } from '../../components/workspace/ControlBarPortal'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { ConversationPane } from '../conversation/components/ConversationPane'
+import { useNewTerminal } from '../hooks/useNewTerminal'
+import { useTabShortcuts } from '../hooks/useTabShortcuts'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
 import { OPEN_TERMINAL_EVENT } from '../openTerminal'
@@ -27,9 +34,9 @@ import type { TerminalInfo } from '../types'
 /**
  * Mixing's Agents view: Claude Code, Codex or a shell running on this
  * computer, already connected to Mixing. Sessions keep running when this
- * closes and come back when it opens, here or on another screen; the list
- * of sessions runs along the terminal's edge. The workspace's right pane
- * sits beside it (Changes, CH-280). Agents outside the app connect in
+ * closes and come back when it opens, here or on another screen. Each is a
+ * tab in the control bar, where + starts another at once (CH-379). The
+ * workspace's right pane sits beside it (Changes, CH-280). Agents outside the app connect in
  * Settings › Mixing › AI agents, linked below.
  */
 export function TerminalsView({
@@ -48,22 +55,24 @@ export function TerminalsView({
   const [selected, setSelected] = useState<string | null>(() =>
     localStorage.getItem(SELECTED_TERMINAL_KEY),
   )
-  const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState<TerminalInfo | null>(null)
   const [searching, setSearching] = useState(false)
-  const [startedHere, setStartedHere] = useState<string | null>(null)
+  // The terminal opened on this screen: it takes the size and the keyboard.
+  const [takesOver, setTakesOver] = useState<string | null>(null)
+  const touch = useMediaQuery('(pointer: coarse)')
   const current =
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
-  const select = (id: string) => {
+  const select = (id: string, takeOver: boolean) => {
     localStorage.setItem(SELECTED_TERMINAL_KEY, id)
     setSelected(id)
     setSearching(false)
+    setTakesOver(takeOver ? id : null)
   }
+  // On a phone, a press on a tab opens no keyboard over the terminal.
+  const open = (id: string) => select(id, !touch)
 
-  useEffect(() => {
-    if (terminals.length === 0) setAdding(false)
-  }, [terminals.length])
+  const create = useNewTerminal(canRun, (terminal) => select(terminal.id, true))
 
   // A playbook's Guide me or chat, or the notice of a question, shows its session.
   useEffect(() => {
@@ -71,17 +80,39 @@ export function TerminalsView({
       const id = (event as CustomEvent<string>).detail
       setSelected(id)
       setSearching(false)
-      setAdding(false)
+      setTakesOver(null)
     }
     window.addEventListener(OPEN_TERMINAL_EVENT, show)
     return () => window.removeEventListener(OPEN_TERMINAL_EVENT, show)
   }, [])
 
+  // The tab beside the one closed takes its place.
+  const closeNow = (id: string) => {
+    if (id === current?.id) {
+      const index = terminals.findIndex((terminal) => terminal.id === id)
+      const beside = terminals[index + 1] ?? terminals[index - 1]
+      if (beside) open(beside.id)
+    }
+    close.mutate(id)
+  }
+
   // A running session's work would be lost: ask first. An ended one just goes.
   const askClose = (terminal: TerminalInfo) => {
     if (terminal.running) setClosing(terminal)
-    else close.mutate(terminal.id)
+    else closeNow(terminal.id)
   }
+
+  useTabShortcuts(canWatch && closing === null, (shortcut) => {
+    if (shortcut === 'new') {
+      if (canRun) void create.startNew()
+      return
+    }
+    const index = terminals.findIndex((terminal) => terminal.id === current?.id)
+    const step = shortcut === 'next' ? 1 : -1
+    const target =
+      terminals[(index + step + terminals.length) % terminals.length]
+    if (target && target.id !== current?.id) open(target.id)
+  })
 
   if (!canWatch) {
     return (
@@ -105,31 +136,57 @@ export function TerminalsView({
     )
   }
 
-  const showForm = canRun && (adding || terminals.length === 0)
   return (
     <>
-      {showForm && (
-        <div>
-          <NewTerminalCard
-            onStarted={(terminal) => {
-              select(terminal.id)
-              setStartedHere(terminal.id)
-              setAdding(false)
-            }}
-            onCancel={terminals.length > 0 ? () => setAdding(false) : undefined}
+      <ControlBarPortal place="tabs">
+        <h2 className="shrink-0 px-1 text-sm font-semibold text-fg max-md:hidden">
+          {t('sidebar:mixingViews.agents')}
+        </h2>
+        {terminals.length > 0 && (
+          <TerminalTabs
+            terminals={terminals}
+            selected={current?.id ?? null}
+            canRun={canRun}
+            onSelect={(id, from) =>
+              from === 'press' ? open(id) : select(id, false)
+            }
+            onClose={askClose}
           />
-        </div>
+        )}
+        {canRun && (
+          <NewTerminalButtons
+            onNew={(agent) => void create.startNew(agent)}
+            starting={create.starting}
+            isMissing={create.isMissing}
+          />
+        )}
+        {current && (
+          <TerminalTools
+            terminal={current}
+            onSearch={() => setSearching(true)}
+          />
+        )}
+      </ControlBarPortal>
+      {create.problem && (
+        <NewTerminalNotice
+          problem={create.problem}
+          onDismiss={create.dismiss}
+        />
       )}
-      {terminals.length === 0 && !canRun && list.isSuccess && (
+      {terminals.length === 0 && list.isSuccess && (
         <EmptyState
           icon={SquareTerminal}
           title={t('terminals.empty')}
+          hint={canRun ? t('terminals.emptyHint') : undefined}
           panel
           testId="mixing-terminals-empty"
         />
       )}
       {current && (
         <div
+          id={TERMINAL_PANEL_ID}
+          role="tabpanel"
+          aria-labelledby={terminalTabId(current.id)}
           data-testid="mixing-terminals-window"
           className="flex min-h-[min(640px,70dvh)] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
         >
@@ -141,8 +198,9 @@ export function TerminalsView({
               key={`${current.id}-conversation`}
               terminal={current}
               canRun={canRun}
+              takeOver={current.id === takesOver}
               onRestart={() => restart.mutate(current.id)}
-              onClose={() => close.mutate(current.id)}
+              onClose={() => closeNow(current.id)}
               onOpenChanges={onOpenChanges}
             />
           ) : (
@@ -151,28 +209,12 @@ export function TerminalsView({
               terminal={current}
               canRun={canRun}
               onRestart={() => restart.mutate(current.id)}
-              onClose={() => close.mutate(current.id)}
+              onClose={() => closeNow(current.id)}
               searching={searching}
               onSearching={setSearching}
-              takeOver={current.id === startedHere}
+              takeOver={current.id === takesOver}
             />
           )}
-          {/* On a phone the sessions sit above the terminal, clear of the key bar and the app's tabs. */}
-          <div className="max-md:order-first">
-            <TerminalStatusBar
-              terminals={terminals}
-              selected={current.id}
-              onSelect={select}
-              canRun={canRun}
-              onClose={askClose}
-              onNew={canRun && !showForm ? () => setAdding(true) : undefined}
-              onSearch={
-                current.mode === 'terminal'
-                  ? () => setSearching(true)
-                  : undefined
-              }
-            />
-          </div>
         </div>
       )}
       {list.data && (
@@ -197,7 +239,7 @@ export function TerminalsView({
         variant="danger"
         testId="mixing-terminal-confirm-close"
         onConfirm={() => {
-          if (closing) close.mutate(closing.id)
+          if (closing) closeNow(closing.id)
           setClosing(null)
         }}
         onCancel={() => setClosing(null)}

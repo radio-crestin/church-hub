@@ -14,6 +14,7 @@ const error = (description: string) => ({
 })
 const ok = (description: string) => ({ description, content: { 'application/json': {} } })
 const accountId = { name: 'accountId', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
+const feedbackId = { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^\\d{13}-[A-Za-z0-9_-]{16}$' } }
 const cursor = { name: 'cursor', in: 'query', description: 'The nextCursor of the previous page', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' } }
 const refused = { '403': error('Not a signed-in admin, or no CSRF token (forbidden, csrf)'), '429': error('Too many requests (rate_limited)') }
 
@@ -54,6 +55,13 @@ export const adminOpenApiPaths = {
   '/admin/api/accounts/{accountId}/reconcile': { post: call('Recompute its usage from the bucket', { parameters: [accountId] }) },
   '/admin/api/tombstones': { get: call('What deleted accounts keep (limits only), until purged') },
   '/admin/api/tombstones/{accountId}': { delete: call('Purge a deleted account’s limits now', { parameters: [accountId] }) },
+  '/admin/api/feedback': {
+    get: call('What people sent with the app’s Feedback button, newest first, 50 a page', {
+      parameters: [{ name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } }],
+    }),
+  },
+  '/admin/api/feedback/{id}/picture': { get: call('Its picture, as a data URL', { parameters: [feedbackId] }) },
+  '/admin/api/feedback/{id}': { delete: call('Delete it, with its picture', { parameters: [feedbackId] }) },
   '/admin/api/audit': {
     get: call('The newest audit entries: admins’ panel calls and sign-ins, super admins’ church openings (open_church) and the revocation of their devices (revoke_admin_device)', {
       parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500 } }],
@@ -79,6 +87,10 @@ export const adminOpenApiPaths = {
       responses: { '200': ok('{ churches, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
     }),
   },
+  '/admin/api/directory/storage-requests': { get: call('The churches waiting for storage for their livestream videos, with who asked and how to reach them') },
+  '/admin/api/churches/{churchId}/storage-request': {
+    put: call('Mark a church’s storage request done (body: { done: true }); 404 when it asked for none', { parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }] }),
+  },
   '/admin/api/churches/{churchId}/chat-log': {
     put: call('Turn a church’s encrypted chat log on or off (body: { enabled }); off by default, the chat routes answer 403 chat_not_enabled while off', {
       parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
@@ -86,7 +98,7 @@ export const adminOpenApiPaths = {
     }),
   },
   '/admin/api/directory/libraries': {
-    get: call('Every published shared library (listed and unlisted), 100 a page, with the church that shares it', {
+    get: call('The libraries Church Hub offers every app (on the first page), then every other published one (listed and unlisted), 100 a page, with the church that shares it', {
       parameters: [cursor],
       responses: { '200': ok('{ libraries, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
     }),

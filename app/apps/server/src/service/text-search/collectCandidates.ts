@@ -1,4 +1,5 @@
 import type { MatchTiers } from './buildMatchTiers'
+import type { Turns } from '../../utils/takeTurns'
 
 /**
  * Runs the strict tiers narrowest first and keeps every new row, stopping as
@@ -6,23 +7,25 @@ import type { MatchTiers } from './buildMatchTiers'
  * The loose tier runs only when no document holds every word. `fetch`
  * returns the rows of one FTS5 expression, best first.
  */
-export function collectCandidates<Row>(
+export async function collectCandidates<Row>(
   tiers: MatchTiers,
   wanted: number,
-  fetch: (expression: string) => Row[],
+  fetch: (expression: string) => Row[] | Promise<Row[]>,
   idOf: (row: Row) => number,
-): Row[] {
+  turns: Turns,
+): Promise<Row[]> {
   const candidates = new Map<number, Row>()
-  const add = (expression: string) => {
-    for (const row of fetch(expression)) {
+  const add = async (expression: string) => {
+    await turns.give()
+    for (const row of await fetch(expression)) {
       const id = idOf(row)
       if (!candidates.has(id)) candidates.set(id, row)
     }
   }
   for (const expression of tiers.strict) {
-    add(expression)
+    await add(expression)
     if (candidates.size >= wanted) break
   }
-  if (candidates.size === 0 && tiers.loose) add(tiers.loose)
+  if (candidates.size === 0 && tiers.loose) await add(tiers.loose)
   return Array.from(candidates.values())
 }

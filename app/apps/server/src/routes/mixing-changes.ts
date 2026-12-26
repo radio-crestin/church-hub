@@ -7,11 +7,9 @@ import {
   getChange,
   getPreacherChannel,
   listChanges,
-  listLocks,
   type MixChange,
   MixingInputError,
   parseMixValues,
-  resumeLocks,
   safetyLimits,
   setPreacherChannel,
   type TrackedSource,
@@ -22,6 +20,10 @@ import {
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
+import { setCardRate } from '../service/mixing/obs/hold/cardClock'
+import { look } from '../service/mixing/obs/hold/watchSounds'
+import { CALM_MS } from '../service/mixing/obs/sound/applyWaiting'
+import { forgetSoundsForTest } from '../service/mixing/obs/test/forgetSoundsForTest'
 
 const MAX_PAGE = 200
 const DEFAULT_PAGE = 50
@@ -66,19 +68,6 @@ function undoAnswer(result: UndoResult | null): Response {
   return Response.json({ data: result }, { status })
 }
 
-function parseResume(body: Record<string, unknown>): string[] | 'all' {
-  if (body.all === true) return 'all'
-  const { keys } = body
-  if (
-    Array.isArray(keys) &&
-    keys.length > 0 &&
-    keys.every((key) => typeof key === 'string')
-  ) {
-    return keys as string[]
-  }
-  throw new MixingInputError('Resume `{ all: true }` or `{ keys: [...] }`')
-}
-
 function parsePreacherChannel(body: Record<string, unknown>): number | null {
   const channel = body.preacherChannel
   if (channel === null) return null
@@ -114,7 +103,7 @@ async function applyAsTest(req: Request, userId: number | null) {
   return Response.json({ data: result }, { status: result.failed ? 502 : 200 })
 }
 
-/** /api/mixing changes, undo, the operator's locks and the safety limits. */
+/** /api/mixing changes, undo and the safety limits. */
 export async function answerMixingChanges(
   req: Request,
   url: URL,
@@ -151,12 +140,6 @@ export async function answerMixingChanges(
   switch (route) {
     case 'GET /api/mixing/changes':
       return Response.json({ data: pageOf(url) })
-    case 'GET /api/mixing/locks':
-      return Response.json({ data: listLocks() })
-    case 'POST /api/mixing/locks/resume':
-      return Response.json({
-        data: { resumed: resumeLocks(parseResume(await readBody(req))) },
-      })
     case 'GET /api/mixing/safety':
       return Response.json({ data: safety() })
     case 'PUT /api/mixing/safety':
@@ -179,8 +162,20 @@ export async function answerMixingChanges(
     }
     case 'POST /api/mixing/test/broadcast-feed-drop': {
       if (!MIXING_TEST_HOOKS) return null
-      await dropFeedForTest((await readBody(req)).feed)
+      await dropFeedForTest()
       return Response.json({ data: { dropped: true } })
+    }
+    case 'POST /api/mixing/test/obs-sound-look': {
+      if (!MIXING_TEST_HOOKS) return null
+      const { fresh, lateMs, cardPpm } = (await readBody(req)) as {
+        fresh?: boolean
+        lateMs?: number
+        cardPpm?: number | null
+      }
+      if (fresh) forgetSoundsForTest()
+      if (cardPpm !== undefined) setCardRate(cardPpm ?? undefined)
+      const card = await look({ now: Date.now() + CALM_MS, lateMs })
+      return Response.json({ data: { looked: true, card } })
     }
     default:
       return null

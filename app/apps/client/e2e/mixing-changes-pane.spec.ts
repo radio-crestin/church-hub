@@ -8,15 +8,16 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
- * The Changes pane on the practice mixer (CH-280): Capture takes a snapshot that
- * shows on the track and in the browser, comparing it with now restores it as
- * one change you can undo; Mark puts a flag, and "Back to" it is one change
- * too; the lanes and the selected strip filter the log, and a row selects its
- * strip; Settings › Consoles keeps each console's backups.
+ * The Changes pane on the practice mixer (CH-280, CH-380): a short list of
+ * changes with Undo, and two buttons. A snapshot and a marker go in the list,
+ * and "Go back here" on either is one change you can undo; a line opens who
+ * made it and selects its strip; a snapshot is compared from the browser;
+ * Settings › Consoles keeps each console's backups.
  */
 
 interface Scene {
@@ -94,15 +95,13 @@ test.describe('Mixing: the Changes pane', () => {
     await setAppLanguage(page, 'en')
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
-  test('Capture takes a snapshot; compared with now, Restore brings it back as one change you can undo', async ({
+  test('the snapshot button keeps the mix in the list; Go back here brings it back as one change you can undo', async ({
     page,
     request,
   }) => {
@@ -112,12 +111,8 @@ test.describe('Mixing: the Changes pane', () => {
         await data<Scene[]>(request.get('/api/mixing/scenes?kind=snapshot'))
       ).map((scene) => scene.id),
     )
-    // One more taken seconds before: its mark overlaps, and the newest is on top.
-    await data(
-      request.post('/api/mixing/scenes', { data: { name: 'Just before' } }),
-    )
     await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-timeline-capture').click()
+    await page.getByTestId('mixing-changes-snapshot').click()
     let snapshot: Scene | undefined
     await expect
       .poll(async () => {
@@ -131,33 +126,38 @@ test.describe('Mixing: the Changes pane', () => {
     if (!snapshot) throw new Error('no snapshot')
 
     await setLevels(request, { 10: -6 })
-    await page.getByTestId(`mixing-timeline-snapshot-${snapshot.id}`).click()
+    const row = page.getByTestId(`mixing-log-snapshot-${snapshot.id}`)
+    await expect(row).toContainText('Snapshot')
+    await row.getByRole('button', { name: /^Go back to / }).click()
+    await expect.poll(() => level(request, 10)).toBe(-20)
+    await toastUndo(page, /^Restored /).click()
+    await expect.poll(() => level(request, 10)).toBe(-6)
+
+    // The same snapshot sits in the browser.
+    await openMixingView(page, 'service')
+    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
+      await page.getByTestId('mixing-pane-toggle-browser').click()
+    }
+    const kept = page
+      .getByTestId('mixing-browser-snapshots')
+      .getByTestId(`mixing-scene-${snapshot.id}`)
+    await expect(kept).toBeVisible()
+
+    // Compared with now from there: what differs, and Restore.
+    await kept.getByRole('button').first().click()
     const panel = page.getByTestId('mixing-compare')
     await expect(panel).toContainText('against now')
     await expect(panel.getByTestId('mixing-diff-row')).toHaveCount(1)
-    // From the snapshot to now.
     await expect(panel.getByTestId('mixing-diff-row')).toContainText(
       /20\.0 dB → .6\.0 dB/,
     )
-
     await panel.getByTestId('mixing-compare-restore').click()
     await expect.poll(() => level(request, 10)).toBe(-20)
     await expect(panel.getByTestId('mixing-compare-count')).toHaveText(
       '0 differences',
     )
-    await toastUndo(page, /^Restored /).click()
-    await expect.poll(() => level(request, 10)).toBe(-6)
-
-    // The same snapshot sits in the browser.
-    await page.getByTestId('sidebar-mixing-view-service').click()
-    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-      await page.getByTestId('mixing-pane-toggle-browser').click()
-    }
-    await expect(
-      page
-        .getByTestId('mixing-browser-snapshots')
-        .getByTestId(`mixing-scene-${snapshot.id}`),
-    ).toBeVisible()
+    await panel.getByTestId('mixing-compare-close').click()
+    await expect(panel).toHaveCount(0)
   })
 
   test('a restore the mixer answers in part says what it left and keeps its Undo; a snapshot read in part says so', async ({
@@ -171,9 +171,10 @@ test.describe('Mixing: the Changes pane', () => {
     await setLevels(request, { 12: -6 })
     await unanswered('/ch/12/eq/1', async () => {
       await page.goto('/mixing?view=mixer')
-      await page.getByTestId(`mixing-timeline-snapshot-${full.id}`).click()
-      const panel = page.getByTestId('mixing-compare')
-      await panel.getByTestId('mixing-compare-restore').click()
+      await page
+        .getByTestId(`mixing-log-snapshot-${full.id}`)
+        .getByTestId('mixing-log-go-back')
+        .click()
       const toast =
         /^Restored All read: 1 change\. The mixer didn't answer for 1 setting; it stays as it is\.$/
       await expect(page.getByText(toast)).toBeVisible()
@@ -184,7 +185,7 @@ test.describe('Mixing: the Changes pane', () => {
       const partly = await data<Scene>(
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
-      await page.getByTestId('sidebar-mixing-view-service').click()
+      await openMixingView(page, 'service')
       if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
         await page.getByTestId('mixing-pane-toggle-browser').click()
       }
@@ -234,7 +235,7 @@ test.describe('Mixing: the Changes pane', () => {
     )
   })
 
-  test('Mark puts a flag; renamed, "Back to" it is one change you can undo', async ({
+  test('the marker button puts a marker in the list, open to write its note; renamed, going back to it is one change you can undo; removed, it can come back', async ({
     page,
     request,
   }) => {
@@ -245,7 +246,7 @@ test.describe('Mixing: the Changes pane', () => {
       ),
     )
     await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-timeline-mark').click()
+    await page.getByTestId('mixing-changes-marker').click()
     let id = 0
     await expect
       .poll(async () => {
@@ -258,25 +259,54 @@ test.describe('Mixing: the Changes pane', () => {
       .toBeGreaterThan(0)
     await setLevels(request, { 11: -3 })
 
-    const flag = page.getByTestId(`mixing-timeline-locator-${id}`)
-    await flag.click()
-    const panel = page.getByTestId('mixing-compare')
-    await expect(panel.getByTestId('mixing-diff-row')).toContainText(
-      /18\.0 dB → .3\.0 dB/,
-    )
-    await panel.getByTestId('mixing-locator-rename').click()
-    await panel.getByTestId('mixing-locator-name').fill('Sermon')
-    await panel.getByTestId('mixing-locator-name').press('Enter')
-    await expect(flag).toHaveText('Sermon')
-    await expect(panel.getByRole('heading')).toHaveText('Since Sermon')
+    const row = page.getByTestId(`mixing-log-marker-${id}`)
+    await expect(row).toContainText(/Marker \d+/)
+    // It opens with the focus on its note, written at once; the list shows it.
+    const note = row.getByRole('textbox', { name: "The marker's note" })
+    await expect(note).toBeFocused()
+    await page.keyboard.type('The lectern mic rang')
+    await page.keyboard.press('Enter')
+    await expect(note).toHaveCount(0)
+    await expect(row).toContainText('The lectern mic rang')
 
-    await panel.getByTestId('mixing-compare-back').click()
+    await row.getByTestId(`mixing-log-marker-${id}-open`).click()
+    // Escape leaves it as it was; leaving the field saves it.
+    await note.fill('Something else')
+    await note.press('Escape')
+    await expect(row).toContainText('The lectern mic rang')
+    await row.getByTestId(`mixing-log-marker-${id}-open`).click()
+    await note.fill('The lectern mic rang twice')
+    const name = row.getByRole('textbox', { name: 'Marker name' })
+    await name.fill('Sermon')
+    await name.press('Enter')
+    await expect(row).toContainText('Sermon')
+    await expect(row).toContainText('The lectern mic rang twice')
+    await expect(name).toHaveCount(0)
+    // Agents read it.
+    const [newest] = await data<{ id: number; name: string; note: string }[]>(
+      request.post('/api/mixing/tools/osc_list_markers', {
+        data: { limit: 1 },
+      }),
+    )
+    expect(newest).toMatchObject({
+      id,
+      name: 'Sermon',
+      note: 'The lectern mic rang twice',
+    })
+
+    await row.getByRole('button', { name: 'Go back to Sermon' }).click()
     await expect.poll(() => level(request, 11)).toBe(-18)
     await toastUndo(page, /^Back to .*\.$/).click()
     await expect.poll(() => level(request, 11)).toBe(-3)
+
+    await row.getByTestId(`mixing-log-marker-${id}-open`).click()
+    await row.getByTestId(`mixing-log-marker-${id}-remove`).click()
+    await expect(row).toHaveCount(0)
+    await toastUndo(page, /^Removed Sermon\.$/).click()
+    await expect(row).toContainText('The lectern mic rang twice')
   })
 
-  test('the lanes and the selected strip filter the log; a row and a mark on the track pick theirs', async ({
+  test('the list is a line each: a tap opens who made it and selects its strip; no track, no filters, no explanation', async ({
     page,
     request,
   }) => {
@@ -288,34 +318,35 @@ test.describe('Mixing: the Changes pane', () => {
     }
     const lastId = await newestChangeId(request)
     await setLevels(request, { 7: await nudge(7) })
-    await setLevels(request, { 8: await nudge(8) })
-    const { changes } = await data<{
-      changes: { id: number; groupId: string }[]
-    }>(request.get('/api/mixing/changes?limit=10'))
-    const [eight, seven] = changes.filter((change) => change.id > lastId)
-    if (!seven || !eight) throw new Error('the changes were not logged')
+    await setLevels(request, { 8: await nudge(8), 9: await nudge(9) })
+    const { changes } = await data<{ changes: { id: number }[] }>(
+      request.get('/api/mixing/changes?limit=10'),
+    )
+    const mine = changes.filter((change) => change.id > lastId)
+    const seven = mine.at(-1)
+    if (!seven || mine.length !== 3) throw new Error('not logged')
 
     await page.goto('/mixing?view=mixer')
-    const rowSeven = page.getByTestId(`mixing-change-${seven.id}`)
-    const rowEight = page.getByTestId(`mixing-change-${eight.id}`)
-    await expect(rowSeven).toBeVisible()
-
-    await page.getByTestId('mixing-timeline-lane-toggle-people').click()
-    await expect(page.getByTestId('mixing-timeline-lane-people')).toHaveCount(0)
-    await expect(rowSeven).toHaveCount(0)
-    await page.getByTestId('mixing-timeline-lane-toggle-people').click()
-    await expect(rowSeven).toBeVisible()
-
-    await page.getByTestId(`mixing-change-${eight.id}-select`).click()
-    await expect(rowEight).toHaveAttribute('data-selected', 'true')
-    await page.getByTestId('mixing-timeline-only-selected').click()
-    await expect(rowSeven).toHaveCount(0)
-    await expect(rowEight).toBeVisible()
-
-    await page.getByTestId(`mixing-timeline-group-${eight.groupId}`).click()
+    const pane = page.getByTestId('mixing-pane-changes')
+    // Its header is the title, the two buttons and Close.
     await expect(
-      page.locator(`[data-group-id="${eight.groupId}"]`),
-    ).toHaveAttribute('data-focused', 'true')
+      pane.getByRole('heading').locator('..').getByRole('button'),
+    ).toHaveCount(3)
+    await expect(pane.getByRole('group')).toHaveCount(0)
+    await expect(pane.getByRole('combobox')).toHaveCount(0)
+
+    // Two made together are one line, and open to a line each.
+    const together = pane.getByTestId('mixing-change-group').first()
+    await expect(together).toContainText('2 changes')
+    await expect(together.getByTestId(/^mixing-change-\d+$/)).toHaveCount(0)
+    await together.getByTestId('mixing-change-group-toggle').click()
+    await expect(together.getByTestId(/^mixing-change-\d+$/)).toHaveCount(2)
+
+    const one = pane.getByTestId(`mixing-change-${seven.id}`)
+    await expect(one).toContainText(/Fader .*\d\.0 → .*\d\.0 dB/)
+    await one.getByTestId(`mixing-change-${seven.id}-select`).click()
+    await expect(one).toHaveAttribute('data-selected', 'true')
+    await expect(one.locator('..')).toContainText('Super Admin')
   })
 
   test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({

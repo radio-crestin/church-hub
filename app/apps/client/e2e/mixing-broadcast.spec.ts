@@ -30,6 +30,7 @@ interface Channel {
 }
 
 interface Config {
+  targetLufs: number
   channels: Channel[]
   profiles: unknown[]
   rules: unknown
@@ -153,7 +154,40 @@ test.describe('Mixing: the broadcast mix desk', () => {
       .filter({ hasText: 'Broadcast · Kick' })
       .first()
     await expect(row).toContainText('Fader', { timeout: 15_000 })
-    await expect(row).toContainText(' dB → ')
+    await expect(row).toContainText(/\d → .*\d dB/)
+  })
+
+  test('Undo and Redo name a change of the whole setup in words, never its JSON', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    const base = await config(request)
+    // Another value than now: an earlier run may have left either.
+    const targetLufs = base.targetLufs === -18 ? -16 : -18
+    await tool(request, 'broadcast_apply', {
+      config: { ...base, targetLufs },
+      label: 'Another loudness',
+    })
+    await page.goto('/mixing')
+    const undo = page.getByTestId('mixing-undo')
+    const redo = page.getByTestId('mixing-redo')
+    await expect(undo).toHaveAccessibleName(
+      /^Undo Broadcast mix · Setup \([^()]+\)$/,
+    )
+    await undo.click()
+    await expect(redo).toHaveAccessibleName(
+      /^Redo Broadcast mix · Setup \([^()]+\)$/,
+    )
+    await setAppLanguage(page, 'ro')
+    await page.reload()
+    await expect(redo).toHaveAccessibleName(
+      /^Refă Mixajul transmisiunii · Configurație \([^()]+\)$/,
+    )
+    await redo.click()
+    await expect(undo).toHaveAccessibleName(
+      /^Anulează Mixajul transmisiunii · Configurație \([^()]+\)$/,
+    )
   })
 
   test('an effect added from its dialog shows in the selected strip’s chain', async ({

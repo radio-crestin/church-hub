@@ -13,11 +13,7 @@
     "channel": "Canal {{number}}",
     "bus": "Bus {{number}}",
     "main": "Principal",
-    "held": "Manual",
-    "resume": "Reia",
-    "resumeLabel": "Reia automatizarea pentru {{name}}",
     "select": "Selectează {{name}}",
-    "preacher": "Canalul predicatorului, protejat",
     "auxin": "Aux {{number}}",
     "fxreturn": "Retur FX {{number}}",
     "fxsend": "Trimitere FX {{number}}",
@@ -63,9 +59,7 @@
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
-    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
-    "noPreacher": "Alege canalul predicatorului din Setări, ca automatizarea să nu-l coboare niciodată.",
-    "choosePreacher": "Alege"
+    "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
   },
   "service": {
     "strips": "Canale"
@@ -145,7 +139,7 @@
     },
     "preacher": {
       "title": "Canalul predicatorului",
-      "description": "Automatizarea nu oprește și nu coboară niciodată acest canal sau mixul principal, ca predicatorul să se audă mereu.",
+      "description": "Agenții și automatizarea nu-l pot opri sau da mai încet. Mixurile salvate de tine pot.",
       "none": "Neales"
     },
     "consoles": {
@@ -168,7 +162,6 @@
     "sections": {
       "label": "Secțiunile setărilor",
       "devices": "Dispozitive",
-      "safety": "Siguranță",
       "playbooks": "Ghiduri",
       "stage": "Scena",
       "people": "Oameni și formații",
@@ -184,8 +177,7 @@
     },
     "settingsLink": "Aspect și agenți AI",
     "descriptions": {
-      "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
-      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+      "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul."
     },
     "soloLoop": {
       "title": "Buclă de solo",
@@ -209,7 +201,7 @@
   "changes": {
     "title": "Modificări",
     "loading": "Se citesc modificările…",
-    "empty": "Nicio modificare încă. Aici apare fiecare modificare a mixerului, cu Anulează.",
+    "empty": "Nicio modificare încă.",
     "older": "Arată mai vechi",
     "undo": "Anulează",
     "undoLabel": "Anulează modificarea la {{name}}",
@@ -237,34 +229,39 @@
       "console": "Din mixer"
     },
     "skipped": {
-      "locked": "Nefăcută: ținută manual",
-      "protected": "Nefăcută: protejat",
+      "protected": "Nefăcută: mixul principal e protejat",
       "step_too_large": "Nefăcută: salt prea mare",
       "rate_limited": "Nefăcută: prea multe deodată",
-      "solo_loop": "Nefăcută: ar strica bucla de solo"
+      "solo_loop": "Nefăcută: ar strica bucla de solo",
+      "preacher": "Nefăcută: e canalul predicatorului",
+      "other": "Nefăcută"
     },
-    "locks": {
-      "hint": "Automatizarea nu le atinge până nu le reiei.",
-      "resume": "Reia",
-      "resumeAll": "Reia tot",
-      "title_one": "{{count}} control ținut manual",
-      "title_few": "{{count}} controale ținute manual",
-      "title_other": "{{count}} de controale ținute manual"
-    },
-    "showMore_one": "Arată încă {{count}}",
-    "showMore_few": "Arată încă {{count}}",
-    "showMore_other": "Arată încă {{count}}",
     "off": "Oprit",
-    "emptyFiltered": "Nicio modificare în acest interval. Pornește mai multe benzi sau alege un timp mai lung.",
     "reason": {
       "whileAway": "Modificat la mixer cât nu urmărea nimeni",
       "restore": "Restaurat {{name}}",
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}",
-      "configuration": "Trecut pe {{name}}"
+      "configuration": "Trecut pe {{name}}",
+      "aiMixing": "Copiat din AI Mixing"
     },
     "loadFailed": "Nu s-au putut citi modificările.",
-    "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea."
+    "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea.",
+    "snapshot": "Instantaneu",
+    "marker": "Marcaj",
+    "markerName": "Marcaj {{number}}",
+    "markerNote": "Notița marcajului",
+    "markerNotePlaceholder": "Ce s-a întâmplat? O citesc și agenții.",
+    "goBack": "Revino aici",
+    "goBackTo": "Revino la {{name}}",
+    "takeSnapshot": "Fă un instantaneu",
+    "addMarker": "Pune un marcaj",
+    "count_one": "{{count}} modificare",
+    "count_few": "{{count}} modificări",
+    "count_other": "{{count}} de modificări",
+    "countOn_one": "{{count}} modificare pe {{name}}",
+    "countOn_few": "{{count}} modificări pe {{name}}",
+    "countOn_other": "{{count}} de modificări pe {{name}}"
   },
   "follow": {
     "following": "Urmează slujba",
@@ -343,17 +340,14 @@
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer sau o configurație",
     "practice": "exercițiu",
-    "protected": "Predicatorul e protejat",
-    "notProtected": "Predicatorul nu e protejat",
-    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Setări.",
-    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Setări.",
     "agentMixing": "Asistentul mixează",
     "undo": "Anulează {{what}} ({{key}})",
     "redo": "Refă {{what}} ({{key}})",
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
-    "backTo": "{{what}}, înapoi la {{value}}"
+    "backTo": "{{what}}, înapoi la {{value}}",
+    "sections": "Arată sau ascunde"
   },
   "panes": {
     "browser": "Bibliotecă",
@@ -375,49 +369,17 @@
     "typeLabel": "Scrie o valoare pentru {{name}}"
   },
   "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o, cu Anulează. Atinge banda ca să vezi ce s-a schimbat de atunci, sau un steag ori un romb ca să compari cu el, și întoarce-te de acolo.",
-    "capture": "Capturează",
-    "captureHint": "Păstrează ce tocmai ai făcut: mixul cum e acum, ca instantaneu",
-    "mark": "Marchează",
-    "markHint": "Pune un steag în acest moment",
-    "lanesLabel": "Cine a făcut modificările",
-    "lane": {
-      "people": "Oameni",
-      "desk": "Din mixer",
-      "agents": "Asistent",
-      "automation": "Automat",
-      "snapshots": "Instantanee"
-    },
-    "onlyStrip": "Doar {{name}}",
-    "rangeLabel": "Arată",
-    "range": {
-      "15m": "Ultimele 15 minute",
-      "1h": "Ultima oră",
-      "3h": "Ultimele 3 ore",
-      "24h": "Ultimele 24 de ore"
-    },
-    "trackLabel": "Serviciul pe o riglă de timp",
-    "locatorLabel": "Steagul {{name}}",
-    "groupLabel_one": "{{count}} modificare la {{time}}",
-    "groupLabel_few": "{{count}} modificări la {{time}}",
-    "groupLabel_other": "{{count}} de modificări la {{time}}",
     "changesCount_one": "{{count}} modificare",
     "changesCount_few": "{{count}} modificări",
     "changesCount_other": "{{count}} de modificări",
     "now": "acum",
     "nothingSince": "Nimic nu s-a schimbat de atunci.",
     "backDone": "Înapoi la {{time}}.",
-    "locatorRemoved": "Steagul {{name}} a fost scos.",
-    "sinceTitle": "De la {{from}}",
-    "betweenTitle": "De la {{from}} la {{to}}",
+    "locatorRemoved": "{{name}} a fost scos.",
     "sceneTitle": "{{a}} față de {{b}}",
-    "locatorName": "Numele steagului",
-    "renameLocator": "Redenumește",
-    "removeLocator": "Scoate steagul",
+    "locatorName": "Numele marcajului",
+    "removeLocator": "Scoate marcajul",
     "closeCompare": "Închide comparația",
-    "backTo": "Înapoi la {{time}}",
-    "pickEnd": "Compară până la…",
-    "pickingEnd": "Atinge banda unde se termină",
     "comparing": "Se compară…",
     "differences_one": "{{count}} diferență",
     "differences_few": "{{count}} diferențe",
@@ -426,11 +388,7 @@
     "compareFailed": "Nu s-au putut compara.",
     "backPartly": "Înapoi la {{time}} doar în parte: mixerul n-a mai răspuns. Anulezi ce s-a scris?",
     "backFailed": "Mixerul n-a răspuns. Nu s-a schimbat nimic.",
-    "onlySetupSince": "De atunci s-au schimbat doar {{kinds}}; rămân cum sunt.",
-    "backSetup": "Readu și configurarea…",
-    "backSetupTitle": "Readuci și configurarea?",
-    "backSetupMessage": "Din ce s-a schimbat de la {{time}} se readuc și: {{kinds}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
-    "backSetupConfirm": "Înapoi cu configurarea"
+    "onlySetupSince": "De atunci s-au schimbat doar {{kinds}}; rămân cum sunt."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -1101,7 +1059,6 @@
     },
     "notes": {
       "title": "Note de sunet",
-      "one": "Notă de sunet",
       "mark_one": "{{count}} notă de sunet",
       "mark_few": "{{count}} note de sunet",
       "mark_other": "{{count}} de note de sunet",
@@ -1397,6 +1354,14 @@
     "connect": "Conectează OBS",
     "obsSettings": "Setări OBS",
     "mixerAudio": "Sunetul mixerului în OBS: {{name}}, decalaj {{offset}}",
+    "sync": {
+      "matched": "Sunetul și camerele se potrivesc. Măsurat pe {{date}}.",
+      "never": "Sunetul și camerele nu au fost încă potrivite. Măsoară camerele.",
+      "estimated": "Întârzierea sunetului a fost calculată, nu măsurată. Măsoară camerele ca să fie exactă.",
+      "changedInObs": "O întârziere a fost schimbată în OBS. Măsoară din nou camerele.",
+      "newCamera": "Nu toate camerele au fost măsurate cu acest sunet. Măsoară din nou camerele.",
+      "stalled": "Calculatorul s-a blocat o clipă, așa că sunetul poate întârzia. Church Hub îl potrivește din nou după ce se termină transmisiunea."
+    },
     "scene": "Scenă",
     "onAir": "În emisie",
     "measure": "Măsoară",
@@ -1437,7 +1402,8 @@
       "confidence_low": "Încredere mică",
       "apply": "Aplică în OBS",
       "applyAndSave": "Aplică și salvează ca „{{name}}”",
-      "applied": "Aplicat în OBS"
+      "applied": "Aplicat în OBS",
+      "otherNotHeard": "„{{name}}” nu s-a auzit în OBS, așa că nu a fost măsurat."
     },
     "profile": {
       "title": "Setări salvate",
@@ -1453,7 +1419,7 @@
     "flash": {
       "title": "Blitz pe ecranul acesta",
       "aim": "Întoarce ecranul ca să-l vadă toate camerele și ține difuzorul lângă un microfon care intră în transmisie (sau trimite sunetul calculatorului în mixer).",
-      "count": "Numără de la 3, apoi clipește alb și face bip de 8 ori. Stai nemișcat până se termină.",
+      "count": "Numără de la 3, apoi clipește alb la fiecare bip. Stai nemișcat până se termină.",
       "start": "Pornește",
       "retry": "Încearcă din nou",
       "starting": "OBS pornește înregistrarea…",
@@ -1547,7 +1513,8 @@
       "interrupted": "Întreruptă",
       "interruptedWhy": "Întreruptă. {{why}}",
       "dropped": "{{lost}} pierdute",
-      "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării"
+      "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării",
+      "incomplete": "Incompletă"
     },
     "row": {
       "tracks_one": "{{count}} pistă",
@@ -1621,7 +1588,7 @@
     "import": {
       "open": "Importă",
       "title": "Importă o înregistrare",
-      "hint": "Alege o sesiune (Waveform, Reaper, Ableton Live) sau un dosar cu fișiere audio de pe calculatorul pe care rulează Church Hub.",
+      "hint": "Alege o sesiune (Waveform, Reaper, Ableton Live), un dosar cu fișiere audio sau o copie a dosarului cu înregistrări din AI Mixing, de pe calculatorul pe care rulează Church Hub.",
       "path": "Dosar",
       "audioHere_one": "{{count}} fișier audio în acest dosar",
       "audioHere_few": "{{count}} fișiere audio în acest dosar",
@@ -1645,6 +1612,38 @@
       "start_few": "Importă {{count}} piste",
       "start_other": "Importă {{count}} de piste",
       "back": "Înapoi"
+    },
+    "aiMixing": {
+      "title": "Înregistrările din AI Mixing",
+      "onComputer_one": "{{count}} înregistrare din AI Mixing pe acest calculator",
+      "onComputer_few": "{{count}} înregistrări din AI Mixing pe acest calculator",
+      "onComputer_other": "{{count}} de înregistrări din AI Mixing pe acest calculator",
+      "inFolder_one": "{{count}} înregistrare din AI Mixing în acest dosar",
+      "inFolder_few": "{{count}} înregistrări din AI Mixing în acest dosar",
+      "inFolder_other": "{{count}} de înregistrări din AI Mixing în acest dosar",
+      "choose": "Alege",
+      "hint": "Fiecare vine cu numele, data, pistele, canalele și notițele ei. Sunetul se copiază, așa că se aude aici și fără AI Mixing.",
+      "looking": "Se caută înregistrările…",
+      "none": "Nicio înregistrare din AI Mixing aici.",
+      "all": "Alege tot",
+      "interrupted": "S-a întrerupt în timpul înregistrării.",
+      "state": {
+        "here": "Este deja aici",
+        "importing": "Se importă",
+        "running": "Încă se înregistrează",
+        "silent": "Nu mai are sunet"
+      },
+      "space": "Ocupă {{size}}, liber {{free}}",
+      "noSpace": "Ocupă {{size}}, dar e liber doar {{free}}. Alege mai puține.",
+      "start_one": "Importă {{count}} înregistrare",
+      "start_few": "Importă {{count}} înregistrări",
+      "start_other": "Importă {{count}} de înregistrări",
+      "progress": "Importul din AI Mixing",
+      "importing_one": "Se importă din AI Mixing: {{done}} din {{count}} înregistrare",
+      "importing_few": "Se importă din AI Mixing: {{done}} din {{count}} înregistrări",
+      "importing_other": "Se importă din AI Mixing: {{done}} din {{count}} de înregistrări",
+      "waiting": "În așteptare. {{why}} Continuă singur.",
+      "cancelMessage": "Înregistrările deja importate rămân. Celelalte se scot din listă și le poți importa din nou."
     },
     "settings": {
       "title": "Setările înregistrării",
@@ -2504,12 +2503,63 @@
       "otherConsole": "S-a făcut pe {{console}}, nu pe consola conectată acum: conecteaz-o ca s-o anulezi.",
       "bus": "busul {{number}}",
       "main": "mixul principal"
+    },
+    "aiMixing": {
+      "left": {
+        "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixajul transmisiunii folosește doar efectele Church Hub.",
+        "effect": "Efectul „{{effect}}” de pe {{at}}. Church Hub nu îl are.",
+        "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui s-au copiat.",
+        "params": "Aceste valori ale efectului {{effect}} de pe {{at}}: {{params}}.",
+        "busKey": "Pe {{at}}, {{effect}} era setat să asculte {{group}}, dar AI Mixing face asta doar pe canale. S-a copiat cum suna: ascultă chiar {{at}}.",
+        "tooMany": "Ultimele {{count}} efecte de pe {{at}}. Un lanț ține 8.",
+        "renamed": "„{{from}}” se numește acum „{{to}}”, pentru că fiecare canal are nevoie de numele lui.",
+        "profileDelay": "În profilul „{{profile}}”, o valoare de pe {{at}} care ar decala sunetul.",
+        "card": "Placa de sunet „{{card}}” nu e pe acest calculator. Se folosește placa USB a consolei.",
+        "noCardFile": "Setările plăcii de sunet. AI Mixing nu salvase niciuna, așa că se folosește placa USB a consolei.",
+        "hostFx_one": "{{count}} lanț Host FX pentru consolă. Nu face parte din mixerul virtual.",
+        "hostFx_few": "{{count}} lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
+        "hostFx_other": "{{count}} de lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
+        "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
+        "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
+        "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
+      }
+    },
+    "aiMixingRecordings": {
+      "missing": {
+        "details": "Fișierul cu detaliile ei lipsea sau era stricat, așa că pistele au numele fișierelor lor.",
+        "sound": "Nu s-a găsit sunetul pentru: {{tracks}}.",
+        "notes": "Unele notițe nu s-au putut citi."
+      },
+      "interrupted": "AI Mixing s-a oprit înainte de final. Sunetul de până atunci este aici.",
+      "interruptedWhy": "S-a întrerupt în AI Mixing: {{why}}",
+      "hold": {
+        "live": "O slujbă e în direct, așa că importul așteaptă până se termină.",
+        "recording": "Se înregistrează acum, așa că importul așteaptă până se termină.",
+        "aiMixing": "AI Mixing înregistrează acum, așa că importul așteaptă până termină."
+      },
+      "noSpace": "Nu e destul loc liber pe acest calculator. Alege mai puține înregistrări.",
+      "gone": "Unele dintre aceste înregistrări nu mai sunt acolo. Mergi înapoi și alege din nou."
+    },
+    "obsSound": {
+      "live": "O slujbă e în direct. Încearcă din nou după ce se termină.",
+      "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
+      "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
+      "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
+      "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
+      "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
+      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS.",
+      "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
+      "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
+      "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
+      "nothingToPutBack": "Church Hub nu a schimbat sunetul din OBS, așa că nu e nimic de pus la loc."
     }
   },
   "terminals": {
     "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
     "empty": "Niciun terminal nu rulează.",
-    "sessions": "Sesiuni",
+    "emptyHint": "Apăsați + de sus ca să porniți unul.",
+    "sessions": "Terminale",
     "watching_one": "{{count}} urmărește",
     "watching_few": "{{count}} urmăresc",
     "watching_other": "{{count}} urmăresc",
@@ -2533,28 +2583,18 @@
       "failed": "{{label}} nu a putut porni: {{error}}"
     },
     "agents": {
-      "claude-code": "Claude Code",
+      "claude-code": "Claude",
       "codex": "Codex",
       "shell": "Shell"
     },
     "new": {
-      "title": "Sesiune nouă",
-      "description": "Un agent sau un shell pe acest calculator, deja conectat la pagina Mixer. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
-      "agent": "Ce rulează",
-      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
-      "folder": "Dosarul de lucru",
-      "folders": {
-        "own": "Un dosar nou",
-        "choose": "Alegeți un dosar"
-      },
-      "ownFolder": "Un dosar nou, cu legătura la pagina Mixer și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
-      "folderPath": "Calea dosarului",
-      "folderPlaceholder": "~/Înregistrări",
-      "permissions": "Ce poate face fără să întrebe",
-      "modeOpen": "Se schimbă din Setări › Mixer › Agenți AI",
-      "start": "Pornește",
+      "start": "{{agent}} nou ({{shortcut}})",
+      "choose": "Alegeți ce porniți",
+      "withPlus": "Pornește cu +",
+      "notInstalled": "Nu este instalat",
+      "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
-      "cancel": "Renunță"
+      "dismiss": "Închide mesajul"
     },
     "keys": {
       "label": "Tastele terminalului",
@@ -2587,10 +2627,8 @@
       "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
-      "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}.",
       "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
-      "new": "Pornește încă o sesiune.",
       "search": "Caută în terminal ({{shortcut}}).",
       "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
     },
@@ -3447,9 +3485,9 @@
       "reset": "Înapoi la sugestii",
       "appliedAt": "Corecțiile din această măsurătoare sunt pe consolă din {{time}}.",
       "undone": "Consola are din nou valorile de dinainte.",
-      "skipped_one": "O valoare nu a fost scrisă: o ține operatorul sau a oprit-o o limită de siguranță.",
-      "skipped_few": "{{count}} valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
-      "skipped_other": "{{count}} de valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "skipped_one": "O valoare nu a fost scrisă: a oprit-o o limită de siguranță.",
+      "skipped_few": "{{count}} valori nu au fost scrise: le-a oprit o limită de siguranță.",
+      "skipped_other": "{{count}} de valori nu au fost scrise: le-a oprit o limită de siguranță.",
       "manual": "Setează manual întârzierea și polaritatea, în boxă, amplificator sau procesor: ieșirea acestei console nu le are.",
       "extra": {
         "label": "Aplicarea setează și: {{list}}.",
@@ -4038,9 +4076,7 @@
     "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
     "switched_other": "Trecut pe {{name}}: {{count}} de schimbări.",
     "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
-    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
-    "filterLabel": "Mixer",
-    "filterAll": "Toate mixerele"
+    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic."
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",
@@ -4231,8 +4267,11 @@
         "profiles": "Profiluri",
         "rules": "Regulile profilurilor",
         "detect": "Ascultare",
-        "output": "Ieșire"
-      }
+        "output": "Ieșire",
+        "soundCard": "Placă de sunet",
+        "bufferFrames": "Buffer"
+      },
+      "cardAuto": "automat"
     }
   },
   "shown": {

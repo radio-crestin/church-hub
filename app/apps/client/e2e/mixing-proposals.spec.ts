@@ -144,7 +144,6 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
 
   test.beforeEach(async ({ page, request }) => {
     await dismissPending(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await setAppLanguage(page, 'en')
   })
 
@@ -424,7 +423,6 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
         { target: 'channel:15', param: 'level', value: -12 },
       ],
     })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const agent = await asAgent(request)
     try {
       const first = await tool<Proposal>(agent, 'proposal_save', {

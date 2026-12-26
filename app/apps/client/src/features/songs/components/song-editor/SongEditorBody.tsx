@@ -16,6 +16,8 @@ import { SongDetailsSection } from '../SongDetailsSection'
 interface SongEditorBodyProps {
   songId: number | null
   draft: SongDraft
+  /** How often the draft was taken from the library (useSongDraft). */
+  loads: number
   onChange: (patch: Partial<SongDraft>) => void
   mode: SongEditorMode
   onModeChange: (mode: SongEditorMode) => void
@@ -36,6 +38,7 @@ interface SongEditorBodyProps {
 export function SongEditorBody({
   songId,
   draft,
+  loads,
   onChange,
   mode,
   onModeChange,
@@ -90,6 +93,7 @@ export function SongEditorBody({
             <SongTextEditor
               songId={songId}
               slides={draft.slides}
+              loads={loads}
               onSlidesChange={(slides) => onChange({ slides })}
             />
           ) : (
@@ -99,6 +103,7 @@ export function SongEditorBody({
               title={draft.title}
               keyLine={draft.metadata.keyLine}
               songId={songId}
+              loads={loads}
               background={draft.background}
             />
           )}

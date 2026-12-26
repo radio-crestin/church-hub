@@ -1,4 +1,5 @@
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 import type { SongCategory, UpsertCategoryInput } from '../types'
 
 interface ApiResponse<T> {
@@ -32,6 +33,7 @@ export async function deleteCategory(id: number): Promise<boolean> {
     `/api/categories/${id}`,
     {
       method: 'DELETE',
+      timeout: HEAVY_JOB_TIMEOUT_MS,
     },
   )
   return response.data?.success ?? false
@@ -45,6 +47,7 @@ export async function deleteUncategorizedSongs(): Promise<{
     ApiResponse<{ success: boolean; deletedCount: number }>
   >('/api/categories/uncategorized', {
     method: 'DELETE',
+    timeout: HEAVY_JOB_TIMEOUT_MS,
   })
   return response.data ?? { success: false, deletedCount: 0 }
 }

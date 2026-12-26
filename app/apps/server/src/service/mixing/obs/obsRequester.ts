@@ -1,5 +1,10 @@
-import { obsConnection } from '../../livestream/obs/websocket-client'
+import { savesScenes } from './savesScenes'
+import {
+  type OBSRequest,
+  obsConnection,
+} from '../../livestream/obs/websocket-client'
 import { MixingConflictError } from '../console/mixingErrors'
+import { text } from '../planText/planText'
 
 /** What the camera sync needs from OBS: requests, and waiting for one event. */
 export interface ObsRequester {
@@ -7,6 +12,8 @@ export interface ObsRequester {
     requestType: string,
     requestData?: Record<string, unknown>,
   ): Promise<T>
+  /** Requests OBS works through by itself, one after the other, whatever becomes of Church Hub meanwhile. */
+  requestInTurn(requests: OBSRequest[]): Promise<void>
   waitForEvent<T = Record<string, unknown>>(
     eventType: string,
     match: (data: T) => boolean,
@@ -19,19 +26,29 @@ export class ObsNotConnectedError extends MixingConflictError {
   constructor() {
     super(
       'OBS is not connected: connect it in Settings › Livestream › OBS (or obs_connect).',
+      text('obsSound.notConnected'),
     )
   }
 }
 
 /**
  * Livestream's one OBS connection, as the camera sync uses it. Never a
- * second obs-websocket client: the sync reads and sets OBS through it.
+ * second obs-websocket client: the sync reads and sets OBS through it, and
+ * what it sets is still there after a crash of OBS (savesScenes).
  */
 export function obsRequester(): ObsRequester {
   if (!obsConnection.isConnected()) throw new ObsNotConnectedError()
   return {
-    request: <T>(type: string, data?: Record<string, unknown>) =>
-      obsConnection.call<T>(type, data),
+    request: async <T>(type: string, data?: Record<string, unknown>) => {
+      const response = await obsConnection.call<T>(type, data)
+      savesScenes(type)
+      return response
+    },
+    requestInTurn: async (requests) => {
+      // Saved once OBS is through with them.
+      for (const { requestType } of requests) savesScenes(requestType)
+      await obsConnection.callInTurn(requests)
+    },
     waitForEvent: <T>(
       eventType: string,
       match: (data: T) => boolean,

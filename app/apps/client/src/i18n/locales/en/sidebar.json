@@ -8,6 +8,7 @@
     "bible": "Bible",
     "present": "Control room",
     "livestream": "Livestream",
+    "videos": "Videos",
     "music": "Music",
     "songKey": "Song keys",
     "mixing": "Mixing",
@@ -15,7 +16,8 @@
     "kiosk": "Kiosk",
     "settings": "Settings",
     "admin": "Admin",
-    "chat": "Messages"
+    "chat": "Messages",
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Collapse",
@@ -67,6 +69,7 @@
     "customize": "Customize sidebar"
   },
   "libraryLoading": {
+    "stuck": "Waiting for the internet…",
     "church": "Syncing church library…",
     "songs": "Loading songs…",
     "bible": "Downloading the Bible…"

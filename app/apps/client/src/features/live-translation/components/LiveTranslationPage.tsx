@@ -16,7 +16,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { Select } from '~/ui/select'
 import { AudioLevelMeter } from './AudioLevelMeter'
@@ -63,6 +65,7 @@ const ENGINE_INFO: Record<
 const PROBLEM_MESSAGE_ID = 'live-translation-problem-message'
 
 export function LiveTranslationPage() {
+  const isPhone = useIsPhone()
   const { t } = useTranslation('liveTranslation')
   const [showSettings, setShowSettings] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -187,18 +190,21 @@ export function LiveTranslationPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const liveStatus = state.isActive && (
+    <span className="flex items-center gap-1.5 text-xs font-medium text-fg-label md:px-2 md:py-0.5">
+      <span className="w-1.5 h-1.5 bg-ok rounded-full" />
+      {t('status.live')}
+    </span>
+  )
+
   return (
     <div className="flex flex-col gap-4 h-full overflow-clip">
       <PageHeader
         title={t('title')}
+        meta={isPhone && liveStatus}
         actions={
           <>
-            {state.isActive && (
-              <span className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium text-fg-label">
-                <span className="w-1.5 h-1.5 bg-ok rounded-full" />
-                {t('status.live')}
-              </span>
-            )}
+            {!isPhone && liveStatus}
             <Button
               variant="secondary"
               onClick={() => setShowSettings(!showSettings)}
@@ -206,7 +212,7 @@ export function LiveTranslationPage() {
               className="gap-2"
             >
               <Settings className="w-4 h-4" strokeWidth={1.5} />
-              <span className="hidden sm:inline">{t('settings.button')}</span>
+              <span className={PHONE_BAR_LABEL}>{t('settings.button')}</span>
             </Button>
           </>
         }
@@ -477,7 +483,7 @@ export function LiveTranslationPage() {
                           type="button"
                           onClick={() => setPrimaryTarget(target.id)}
                           disabled={state.isActive}
-                          title={t('settings.primaryTargetTooltip')}
+                          data-tooltip={t('settings.primaryTargetTooltip')}
                           className={`flex-1 sm:flex-none px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
                             settings.primaryTargetId === target.id
                               ? 'bg-selected text-fg'
@@ -493,7 +499,7 @@ export function LiveTranslationPage() {
                             type="button"
                             onClick={() => removeTarget(target.id)}
                             disabled={state.isActive}
-                            title={t('settings.removeTarget')}
+                            aria-label={t('settings.removeTarget')}
                             className="px-2.5 py-1.5 text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors disabled:opacity-50"
                           >
                             <X className="w-4 h-4" strokeWidth={1.5} />
@@ -653,7 +659,7 @@ export function LiveTranslationPage() {
               type="button"
               onClick={clearTranscription}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('controls.clear')}
+              aria-label={t('controls.clear')}
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -665,7 +671,7 @@ export function LiveTranslationPage() {
             onClick={state.isActive ? stopTranslation : startTranslation}
             disabled={!canStart && !state.isActive}
             aria-describedby={problem ? PROBLEM_MESSAGE_ID : undefined}
-            title={
+            data-tooltip={
               problem && !state.isActive
                 ? t(problemMessageKey(problem.code, mayEditSettings), {
                     engine: engineInfo.provider,

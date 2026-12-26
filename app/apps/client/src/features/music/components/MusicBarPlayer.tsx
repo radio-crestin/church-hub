@@ -1,6 +1,6 @@
-import { useLocation } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
 import { MusicBarProgressLine } from './MusicBarProgressLine'
 import { MusicTrackLink } from './MusicTrackLink'
 import { PlayerControls } from './PlayerControls'
@@ -15,7 +15,7 @@ import { isMusicPage } from '../utils'
 export function MusicBarPlayer() {
   const { t } = useTranslation('music')
   const player = useServerAudioPlayer()
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const { state, currentTrack } = player
 
   if (!state.isPlaying || !currentTrack || isMusicPage(pathname)) return null
@@ -26,10 +26,7 @@ export function MusicBarPlayer() {
       data-testid="music-bar"
       className="relative shrink-0 touch-manipulation select-none border-t border-line bg-panel [-webkit-tap-highlight-color:transparent]"
     >
-      <MusicBarProgressLine
-        currentTime={state.currentTime}
-        duration={state.duration}
-      />
+      <MusicBarProgressLine duration={state.duration} />
       <div className="flex h-13 items-center gap-2 px-3">
         <MusicTrackLink
           track={currentTrack}
@@ -39,6 +36,7 @@ export function MusicBarPlayer() {
         />
         <PlayerControls
           isPlaying={state.isPlaying}
+          isPreparing={state.isPreparing}
           canPlayPrevious={player.canPlayPrevious}
           canPlayNext={player.canPlayNext}
           onPlayPause={player.togglePlayPause}

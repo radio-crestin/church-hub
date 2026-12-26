@@ -1,16 +1,29 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { ShieldX, WifiOff } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
+import { PageHeader } from './page'
 import { getFirstAccessibleRoute } from './utils/getFirstAccessibleRoute'
 import { useSidebarConfig } from '../features/sidebar-config/hooks'
 import type { Permission } from '../features/users/types'
+import { useIsPhone } from '../hooks/useIsPhone'
 import { usePermissions } from '../provider/permissions-provider'
 
 interface PagePermissionGuardProps {
   permission: Permission
   children: ReactNode
+}
+
+/** The page's name: in the top bar on a phone, else over its explanation. */
+function RefusalTitle({ children }: { children: string }) {
+  const isPhone = useIsPhone()
+  return isPhone ? (
+    <PageHeader title={children} />
+  ) : (
+    <h1 className="text-base font-semibold text-fg mb-1.5">{children}</h1>
+  )
 }
 
 function ConnectionLostPage() {
@@ -20,9 +33,7 @@ function ConnectionLostPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center">
       <WifiOff strokeWidth={1.5} className="w-8 h-8 text-fg-hint mb-4" />
-      <h1 className="text-base font-semibold text-fg mb-1.5">
-        {t('errors.connectionLostTitle')}
-      </h1>
+      <RefusalTitle>{t('errors.connectionLostTitle')}</RefusalTitle>
       <p className="text-sm text-fg-label mb-4 max-w-md">
         {t('errors.connectionLost')}
       </p>
@@ -43,9 +54,7 @@ function NoPermissionPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center">
       <ShieldX strokeWidth={1.5} className="w-8 h-8 text-fg-hint mb-4" />
-      <h1 className="text-base font-semibold text-fg mb-1.5">
-        {t('errors.noPermissionTitle')}
-      </h1>
+      <RefusalTitle>{t('errors.noPermissionTitle')}</RefusalTitle>
       <p className="text-sm text-fg-label mb-4 max-w-md">
         {t('errors.noPermission')}
       </p>
@@ -68,7 +77,7 @@ export function PagePermissionGuard({
   const { config: sidebarConfig, isLoading: isSidebarLoading } =
     useSidebarConfig()
   const navigate = useNavigate()
-  const location = useLocation()
+  const pathname = usePathname()
   const [hasAttemptedRedirect, setHasAttemptedRedirect] = useState(false)
 
   const isPermissionDenied =
@@ -80,7 +89,7 @@ export function PagePermissionGuard({
       const firstAccessibleRoute = getFirstAccessibleRoute(
         sidebarConfig,
         hasPermission,
-        location.pathname,
+        pathname,
       )
 
       if (firstAccessibleRoute) {
@@ -94,7 +103,7 @@ export function PagePermissionGuard({
     isSidebarLoading,
     hasPermission,
     navigate,
-    location.pathname,
+    pathname,
     hasAttemptedRedirect,
   ])
 

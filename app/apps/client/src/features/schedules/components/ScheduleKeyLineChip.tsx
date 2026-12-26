@@ -43,7 +43,7 @@ export function ScheduleKeyLineChip({
         onEdit()
       }}
       onDoubleClick={(e) => e.stopPropagation()}
-      title={t('contextMenu.editKeyLine')}
+      data-tooltip={t('contextMenu.editKeyLine')}
       data-testid={testId}
       data-missing={keyLine ? undefined : 'true'}
       className={`${className} hover:bg-hover`}

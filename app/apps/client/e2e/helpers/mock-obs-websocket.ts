@@ -26,10 +26,18 @@ export interface MockObs {
   setObsVersion: (version: string) => void
   /** OBS's inputs now: what Church Hub created, their settings and mute. */
   inputs: () => MockInput[]
-  /** The operator adds an input in OBS (a microphone, a browser source). */
-  addInput: (input: MockInput) => void
-  /** The sources each scene shows. */
+  /** The operator adds an input in OBS (a microphone, a browser source), and to these scenes and groups. */
+  addInput: (input: MockInput, scenes?: string[]) => void
+  /** The operator makes a group in a scene: OBS answers what is in it like a scene's. */
+  addGroup: (group: string, scene: string) => void
+  /** The sources of each scene and group. */
   sceneItems: () => Record<string, string[]>
+  /** The scenes and groups a source is visible in. */
+  shownIn: (sourceName: string) => string[]
+  /** Shows or hides a source, as the operator's eye button does. */
+  setShown: (scene: string, sourceName: string, shown: boolean) => void
+  /** Every request Church Hub made, in order: its type and the source, scene or item it names. */
+  requests: () => string[]
 }
 
 export interface MockInput {
@@ -37,6 +45,13 @@ export interface MockInput {
   inputKind: string
   inputSettings: Record<string, unknown>
   muted: boolean
+}
+
+interface SceneItem {
+  sceneItemId: number
+  sourceName: string
+  sceneItemEnabled: boolean
+  isGroup: boolean
 }
 
 export interface StreamService {
@@ -64,6 +79,8 @@ interface MockObsOptions {
   onStream?: (active: boolean, service: StreamService) => void
   /** OBS's scenes (GetSceneList); none by default. */
   scenes?: string[]
+  /** How long OBS takes to answer; two callers at once then cross, as with a real one. */
+  answerAfterMs?: number
 }
 
 const OP = {
@@ -79,9 +96,20 @@ export async function startMockObs({
   streaming: streamingAtStart = false,
   onStream,
   scenes = [],
+  answerAfterMs = 0,
 }: MockObsOptions = {}): Promise<MockObs> {
   const inputs = new Map<string, MockInput>()
-  const items = new Map<string, string[]>(scenes.map((name) => [name, []]))
+  const items = new Map<string, SceneItem[]>(scenes.map((name) => [name, []]))
+  const groups = new Set<string>()
+  const requests: string[] = []
+  let lastItemId = 0
+  const addItem = (scene: string, sourceName: string, isGroup = false) =>
+    items.get(scene)?.push({
+      sceneItemId: ++lastItemId,
+      sourceName,
+      sceneItemEnabled: true,
+      isGroup,
+    })
   let streaming = streamingAtStart
   let streamService: StreamService = structuredClone(OBS_YOUTUBE_SERVICE)
   let recording = false
@@ -112,7 +140,9 @@ export async function startMockObs({
       case 'GetSceneList':
         return {
           currentProgramSceneName: scene,
-          scenes: [...items.keys()].map((sceneName) => ({ sceneName })),
+          scenes: [...items.keys()]
+            .filter((name) => !groups.has(name))
+            .map((sceneName) => ({ sceneName })),
         }
       case 'GetInputList':
         return {
@@ -129,7 +159,7 @@ export async function startMockObs({
           inputSettings: (data.inputSettings ?? {}) as Record<string, unknown>,
           muted: false,
         })
-        items.get(String(data.sceneName))?.push(inputName)
+        addItem(String(data.sceneName), inputName)
         return {}
       }
       case 'RemoveInput': {
@@ -138,7 +168,7 @@ export async function startMockObs({
         for (const [name, sources] of items) {
           items.set(
             name,
-            sources.filter((source) => source !== inputName),
+            sources.filter((item) => item.sourceName !== inputName),
           )
         }
         return {}
@@ -167,14 +197,20 @@ export async function startMockObs({
       case 'GetInputAudioSyncOffset':
         return { inputAudioSyncOffset: 0 }
       case 'GetSceneItemList':
+      case 'GetGroupSceneItemList':
         return {
-          sceneItems: (items.get(String(data.sceneName)) ?? []).map(
-            (sourceName) => ({ sourceName }),
-          ),
+          sceneItems: structuredClone(items.get(String(data.sceneName)) ?? []),
         }
       case 'CreateSceneItem':
-        items.get(String(data.sceneName))?.push(String(data.sourceName))
+        addItem(String(data.sceneName), String(data.sourceName))
         return {}
+      case 'SetSceneItemEnabled': {
+        const item = items
+          .get(String(data.sceneName))
+          ?.find((i) => i.sceneItemId === data.sceneItemId)
+        if (item) item.sceneItemEnabled = data.sceneItemEnabled === true
+        return {}
+      }
       case 'GetStreamStatus':
         return { outputActive: streaming }
       case 'GetRecordStatus':
@@ -210,16 +246,25 @@ export async function startMockObs({
       }
       if (op !== OP.Request) return
       const type = String(d.requestType)
+      const named = d.requestData as Record<string, unknown> | undefined
+      requests.push(
+        [type, named?.inputName ?? named?.sceneName, named?.sceneItemEnabled]
+          .filter((part) => part !== undefined)
+          .join(' '),
+      )
       const responseData = answer(
         type,
         (d.requestData ?? {}) as Record<string, unknown>,
       )
-      send(ws, OP.RequestResponse, {
-        requestType: type,
-        requestId: d.requestId,
-        requestStatus: { result: true, code: 100 },
-        responseData,
-      })
+      const reply = () =>
+        send(ws, OP.RequestResponse, {
+          requestType: type,
+          requestId: d.requestId,
+          requestStatus: { result: true, code: 100 },
+          responseData,
+        })
+      if (answerAfterMs > 0) setTimeout(reply, answerAfterMs)
+      else reply()
       if (type === 'StartStream' || type === 'StopStream') {
         streaming = type === 'StartStream'
         onStream?.(streaming, streamService)
@@ -265,10 +310,31 @@ export async function startMockObs({
       obsVersion = version
     },
     inputs: () => structuredClone([...inputs.values()]),
-    addInput: (input) => {
+    addInput: (input, inScenes = []) => {
       inputs.set(input.inputName, structuredClone(input))
+      for (const name of inScenes) addItem(name, input.inputName)
     },
-    sceneItems: () => Object.fromEntries(structuredClone([...items])),
+    addGroup: (group, inScene) => {
+      groups.add(group)
+      items.set(group, [])
+      addItem(inScene, group, true)
+    },
+    sceneItems: () =>
+      Object.fromEntries(
+        [...items].map(([name, list]) => [name, list.map((i) => i.sourceName)]),
+      ),
+    shownIn: (sourceName) =>
+      [...items]
+        .filter(([, list]) =>
+          list.some((i) => i.sourceName === sourceName && i.sceneItemEnabled),
+        )
+        .map(([name]) => name),
+    setShown: (name, sourceName, shown) => {
+      for (const item of items.get(name) ?? []) {
+        if (item.sourceName === sourceName) item.sceneItemEnabled = shown
+      }
+    },
+    requests: () => [...requests],
     setRecording: (active) => {
       recording = active
       emit('RecordStateChanged', {

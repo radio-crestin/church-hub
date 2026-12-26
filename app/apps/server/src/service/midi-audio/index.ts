@@ -1,4 +1,4 @@
-export { isMidiHash, midiFilePath, saveMidiFile } from './midiStore'
+export { midiFilePath, saveMidiFile } from './midiStore'
 export {
   type MidiAudioPosition,
   midiAudioPosition,
@@ -6,5 +6,8 @@ export {
   stopMidiAudio,
 } from './playMidiAudio'
 export { readMidiDuration } from './readMidiDuration'
-export { renderMidiAudio } from './renderMidiAudio'
+export { isMidiAudioReady, renderMidiAudio } from './renderMidiAudio'
+export { runMidiTask } from './runMidiTask'
+export type { MidiAudio } from './types'
 export { slideAtTime, verseStartTimes } from './verseStartTimes'
+export { wholeFile } from './wholeFile'

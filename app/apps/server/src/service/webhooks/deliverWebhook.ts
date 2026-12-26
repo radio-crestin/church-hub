@@ -4,6 +4,7 @@ import type { WebhookAttempt } from './postToAddress'
 import { postWebhook } from './postWebhook'
 import type { Webhook, WebhookDelivery, WebhookPayload } from './types'
 import { upsertWebhookDelivery } from './upsertWebhookDelivery'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('webhooks')
@@ -75,14 +76,16 @@ export async function deliverWebhook(
       `${label} failed after ${attempts} attempt(s): ${attempt.statusCode ?? attempt.failure}`,
     )
   }
-  return upsertWebhookDelivery({
-    webhookId,
-    eventId: payload.id,
-    event: payload.event,
-    statusCode: attempt.statusCode,
-    ok,
-    error: attempt.failure,
-    attempts,
-    durationMs: attempt.durationMs,
-  })
+  return saveInBackground(() =>
+    upsertWebhookDelivery({
+      webhookId,
+      eventId: payload.id,
+      event: payload.event,
+      statusCode: attempt.statusCode,
+      ok,
+      error: attempt.failure,
+      attempts,
+      durationMs: attempt.durationMs,
+    }),
+  )
 }

@@ -1,5 +1,6 @@
 export { HlsLivePanel } from './components/HlsLivePanel'
 export { HlsSettingsPage } from './components/HlsSettingsPage'
+export { WatchPageCard } from './components/WatchPageCard'
 export { useHlsSettingsStatus } from './hooks/useHlsSettingsStatus'
 export { HLS_STATUS_KEY } from './hooks/useHlsStatus'
 export type { HlsUploadStatus } from './types'

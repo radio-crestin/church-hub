@@ -10,7 +10,8 @@ const logger = createLogger('phone-join')
  * with its device token, as the web app does: the computer keeps the
  * session in memory, and checks the device still stands. Through the
  * tunnel, once reachComputer opened it; a refusal leaves the phone
- * signed out, which asks it to connect again.
+ * signed out, which asks it to connect again. Only a phone whose church
+ * the cloud couldn't name (findJoinedChurch); else startPhoneChurch.
  */
 export async function signInJoinedPhone(apiUrl: string): Promise<void> {
   const token = joinedDevice(apiUrl)?.token

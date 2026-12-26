@@ -1,19 +1,22 @@
-import { useLocation } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useIsPhone } from '~/hooks/useIsPhone'
-import { ignoreSecondClick } from './ignore-second-click'
+import { usePathname } from '~/hooks/usePathname'
 import { SidebarAccountRow } from './sidebar-account-row'
+import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
 import { SidebarSettingsButton } from './sidebar-settings-button'
+import { useKeepScroll } from './use-keep-scroll'
+import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
 import { useSidebarMenuItems } from './use-sidebar-menu-items'
+import { useSidebarSubmenu } from './use-sidebar-submenu'
 import { useSidebarWidth } from './use-sidebar-width'
 import { useDrawerFocus } from './useDrawerFocus'
 import { useDrawerSwipe } from './useDrawerSwipe'
@@ -21,8 +24,10 @@ import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
+import { FeedbackTool } from '../../features/feedback'
 import { useKioskSettings } from '../../features/kiosk'
 import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
+import { MixingSidebarSubmenu } from '../../features/mixing/components/nav/MixingSidebarSubmenu'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
@@ -52,19 +57,16 @@ export function Sidebar({
   const { isCollapsed, setCollapsed, toggleCollapsed } = useSidebarCollapsed()
   const { width, setWidth, resetWidth } = useSidebarWidth()
   const [isResizing, setIsResizing] = useState(false)
-  // Collapsed, hovering Mixing widens the list of pages for its views, over
-  // the page on screen. The groups' titles stay out, so no row moves.
-  const [isPeeking, setIsPeeking] = useState(false)
-  const showsIconsOnly = isCollapsed && !isPeeking
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false)
   const [internalMobileMenuOpen, setInternalMobileMenuOpen] = useState(false)
   const isMobileMenuOpen = externalMobileMenuOpen ?? internalMobileMenuOpen
   const setIsMobileMenuOpen = onMobileMenuChange ?? setInternalMobileMenuOpen
-  const location = useLocation()
+  const pathname = usePathname()
   // Defensive: /screen/* renders fullscreen via app-layout and never
   // mounts the sidebar. If something ever does mount it here (HMR race,
-  // a future layout wrapper), this guard keeps the notifications bell off
-  // projector windows.
-  const isScreenRoute = location.pathname.startsWith('/screen/')
+  // a future layout wrapper), this guard keeps the notifications bell and
+  // the Feedback button off projector windows.
+  const isScreenRoute = pathname.startsWith('/screen/')
   const { t } = useTranslation(['sidebar', 'common'])
   const { hasPermission } = usePermissions()
 
@@ -114,6 +116,13 @@ export function Sidebar({
   const { data: kioskSettings } = useKioskSettings()
 
   const menuItems = useSidebarMenuItems()
+  const groups = groupSidebarItems(menuItems)
+  const mixing = menuItems.find((item) => item.id === 'mixing')
+  const mixingViews = useSidebarSubmenu('mixing')
+  const listRef = useRef<HTMLDivElement>(null)
+  const roomRef = useRef<HTMLDivElement>(null)
+  useScrollbarInPadding(listRef)
+  useKeepScroll(listRef, roomRef, mixingViews.open)
 
   // Check if user has permission to view settings
   const canViewSettings = hasPermission('settings.view')
@@ -159,7 +168,7 @@ export function Sidebar({
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false)
-  }, [location.pathname])
+  }, [pathname])
 
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
@@ -208,6 +217,8 @@ export function Sidebar({
         data-collapsed={isCollapsed}
         data-open={isMobileMenuOpen}
         data-resizing={isResizing || undefined}
+        // Below an icon of the rail, a tooltip would cover the next one.
+        data-tooltip-side={isCollapsed ? 'right' : undefined}
         style={
           width && !isCollapsed
             ? ({ '--sidebar-width': `${width}px` } as React.CSSProperties)
@@ -216,7 +227,7 @@ export function Sidebar({
         // Closed on a phone, the drawer is off screen: out of the tab order too.
         inert={isPhone && !isMobileMenuOpen}
         className={`
-          fixed md:relative z-50 ${isPeeking ? 'md:z-40' : 'md:z-auto'}
+          fixed md:relative z-50 md:z-auto
           flex flex-col h-full bg-panel border-r border-line
           transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none data-[resizing=true]:transition-none
           w-72 top-0 left-0
@@ -231,8 +242,12 @@ export function Sidebar({
           isCollapsed={isCollapsed}
           action={
             <>
-              {bell}
-              {settingsButton}
+              <div
+                className={`flex shrink-0 ${isCollapsed ? 'md:flex-col' : ''}`}
+              >
+                {bell}
+                {settingsButton}
+              </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -245,87 +260,96 @@ export function Sidebar({
           }
         />
 
-        <nav
-          data-peeking={isPeeking || undefined}
-          onClickCapture={ignoreSecondClick}
-          className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin data-peeking:relative data-peeking:z-20 data-peeking:-my-px data-peeking:border-y data-peeking:w-fit data-peeking:min-w-56 data-peeking:max-w-72 data-peeking:border-r data-peeking:border-line data-peeking:bg-panel data-peeking:shadow-popover"
-        >
-          {groupSidebarItems(menuItems).map((group, index) => (
-            <section
-              key={group.id}
-              aria-label={t(`sidebar:groups.${group.id}`)}
-              className={`flex flex-col gap-0.5 ${index > 0 ? 'mt-2 border-t border-line pt-2' : ''}`}
-            >
-              {!isCollapsed && (
-                <h2 className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-fg md:px-2.5">
-                  {t(`sidebar:groups.${group.id}`)}
-                </h2>
-              )}
-              {group.items.map((item) => {
-                const itemProps = {
-                  menuTriggerProps: pageMenu.triggerProps(() =>
-                    getPageMenu(
-                      {
-                        pageId: item.id,
-                        label: item.label,
-                        to: item.to,
-                        group: item.group,
-                        nativeWindowSettings: getItemNativeWindowSettings(
-                          item.id,
-                        ),
-                        iconName: getItemIconName(item.id),
-                        externalUrl: getItemExternalUrl(item.id),
-                        customIconUrl: item.customIconUrl,
-                      },
-                      group.items,
+        <nav className="flex min-h-0 flex-1 flex-col">
+          <div
+            ref={listRef}
+            data-testid="sidebar-pages"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2 scrollbar-thin [scrollbar-gutter:stable]"
+          >
+            {groups.map((group, index) => (
+              <section
+                key={group.id}
+                aria-label={t(`sidebar:groups.${group.id}`)}
+                className={`flex flex-col gap-0.5 ${index > 0 ? 'mt-2 border-t border-line pt-2' : ''}`}
+              >
+                {!isCollapsed && (
+                  <h2 className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-fg md:px-2.5">
+                    {t(`sidebar:groups.${group.id}`)}
+                  </h2>
+                )}
+                {group.items.map((item) => {
+                  const itemProps = {
+                    menuTriggerProps: pageMenu.triggerProps(() =>
+                      getPageMenu(
+                        {
+                          pageId: item.id,
+                          label: item.label,
+                          to: item.to,
+                          group: item.group,
+                          nativeWindowSettings: getItemNativeWindowSettings(
+                            item.id,
+                          ),
+                          iconName: getItemIconName(item.id),
+                          externalUrl: getItemExternalUrl(item.id),
+                          customIconUrl: item.customIconUrl,
+                        },
+                        group.items,
+                      ),
                     ),
-                  ),
-                  pageId: item.id,
-                  icon: item.icon,
-                  label: item.label,
-                  to: item.to,
-                  isCollapsed: showsIconsOnly,
-                  isActive:
-                    location.pathname === item.to ||
-                    location.pathname.startsWith(`${item.to}/`),
-                  className: 'md:flex',
-                  onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
-                    handleSidebarItemClick(item.to, e),
-                  nativeWindowSettings: getItemNativeWindowSettings(item.id),
-                  iconName: getItemIconName(item.id),
-                  externalUrl: getItemExternalUrl(item.id),
-                  customIconUrl: item.customIconUrl,
-                  unreadCount: unreadCounts[item.id],
-                }
-                // Mixing's views open from it, as a submenu.
-                return item.id === 'mixing' ? (
-                  <MixingSidebarItem
-                    key={item.id}
-                    {...itemProps}
-                    isCollapsed={isCollapsed}
-                    onPeekChange={setIsPeeking}
-                    onNavigate={() => {
-                      handleSidebarItemClick(item.to)
-                      setIsMobileMenuOpen(false)
-                    }}
-                  />
-                ) : (
-                  <SidebarItem key={item.id} {...itemProps} />
-                )
-              })}
-            </section>
-          ))}
+                    pageId: item.id,
+                    icon: item.icon,
+                    label: item.label,
+                    to: item.to,
+                    isCollapsed,
+                    isActive:
+                      pathname === item.to ||
+                      pathname.startsWith(`${item.to}/`),
+                    className: 'md:flex',
+                    onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
+                      handleSidebarItemClick(item.to, e),
+                    nativeWindowSettings: getItemNativeWindowSettings(item.id),
+                    iconName: getItemIconName(item.id),
+                    externalUrl: getItemExternalUrl(item.id),
+                    customIconUrl: item.customIconUrl,
+                    unreadCount: unreadCounts[item.id],
+                  }
+                  // Its arrow opens its views, at the end of the list.
+                  return item.id === 'mixing' ? (
+                    <MixingSidebarItem
+                      key={item.id}
+                      {...itemProps}
+                      submenu={mixingViews}
+                    />
+                  ) : (
+                    <SidebarItem key={item.id} {...itemProps} />
+                  )
+                })}
+              </section>
+            ))}
+            {mixing && (
+              <MixingSidebarSubmenu
+                submenu={mixingViews}
+                isUnderItsPage={mixing === groups.at(-1)?.items.at(-1)}
+                isCollapsed={isCollapsed}
+                onNavigate={() => {
+                  handleSidebarItemClick(mixing.to)
+                  setIsMobileMenuOpen(false)
+                }}
+              />
+            )}
+            <div ref={roomRef} aria-hidden="true" className="shrink-0" />
+          </div>
 
-          {/* Rows that show only now and then (kiosk, sync, install,
-              admin), under the pages; gone with their divider when none do. */}
-          <div className="mt-auto space-y-0.5 border-t border-line pt-2 empty:hidden">
+          {/* Under the pages: rows that show only now and then (kiosk, sync,
+              install, admin), then Feedback. */}
+          <div className="mx-2 shrink-0 space-y-0.5 border-t border-line py-2 empty:hidden">
             {showKiosk && (
               <SidebarItem
                 pageId="kiosk"
                 icon={Monitor}
                 label={t('sidebar:navigation.kiosk')}
                 to="/kiosk"
-                isCollapsed={showsIconsOnly}
+                isCollapsed={isCollapsed}
                 isActive={false}
                 className="md:flex"
                 onClick={(e) => handleSidebarItemClick('/kiosk', e)}
@@ -333,17 +357,27 @@ export function Sidebar({
               />
             )}
             {/* Only while the backend doesn't answer: changes not synced */}
-            <BackendStatusIndicator isCollapsed={showsIconsOnly} />
+            <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}
-            <LibraryLoadingIndicator isCollapsed={showsIconsOnly} />
+            <LibraryLoadingIndicator isCollapsed={isCollapsed} />
             {/* The web app: install the desktop app or the web app */}
-            {isWebApp && <InstallAppItem isCollapsed={showsIconsOnly} />}
+            {isWebApp && <InstallAppItem isCollapsed={isCollapsed} />}
             {/* Church Hub's admin page: the web app's super admins only */}
             {isWebApp && (
               <AdminSidebarItem
-                isCollapsed={showsIconsOnly}
-                isActive={location.pathname.startsWith('/admin')}
+                isCollapsed={isCollapsed}
+                isActive={pathname.startsWith('/admin')}
                 onClick={(e) => handleSidebarItemClick('/admin', e)}
+              />
+            )}
+            {!isScreenRoute && (
+              <SidebarFeedbackButton
+                isCollapsed={isCollapsed}
+                onClick={() => {
+                  // The picture is of the page, not of a phone's open menu.
+                  setIsMobileMenuOpen(false)
+                  setIsFeedbackOpen(true)
+                }}
               />
             )}
           </div>
@@ -370,7 +404,7 @@ export function Sidebar({
             className={`flex w-full h-9 items-center gap-3 px-2.5 rounded-lg
               text-fg-label hover:bg-hover hover:text-fg
               transition-colors ${isCollapsed ? 'justify-center' : ''}`}
-            title={
+            aria-label={
               isCollapsed
                 ? t('sidebar:actions.expand')
                 : t('sidebar:actions.collapseSidebar')
@@ -410,6 +444,9 @@ export function Sidebar({
         />
       </aside>
       {pageMenu.element}
+      {isFeedbackOpen && (
+        <FeedbackTool onClose={() => setIsFeedbackOpen(false)} />
+      )}
     </>
   )
 }

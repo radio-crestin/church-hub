@@ -10,6 +10,7 @@ export function toSyncProfile(row: Row): SyncProfile {
     name: row.name,
     scene: row.sceneName,
     audio: settings.audio,
+    ...(settings.other && { other: settings.other }),
     cameras: settings.cameras,
     savedAt: row.savedAt.toISOString(),
     runId: row.runId,

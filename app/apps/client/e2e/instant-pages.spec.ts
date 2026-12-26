@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { FIRST_SCREEN_WAIT_MS } from '../src/features/navigation/service/withinFirstScreenWait'
 
 /**
  * A main page opened from the sidebar (or a phone's tab) shows its real
@@ -62,6 +63,12 @@ const OTHER_PAGES: PageCheck[] = [
     content: '[data-testid="livestream-scenes"]',
   },
   {
+    id: 'videos',
+    url: /\/livestream-videos/,
+    content:
+      '[data-testid="secret-page-card"], [data-testid="videos-cloud-off"]',
+  },
+  {
     id: 'music',
     url: /\/music/,
     content:
@@ -93,6 +100,24 @@ const OTHER_PAGES: PageCheck[] = [
     content: '[data-testid="settings-panel"] button',
   },
 ]
+
+/** Holds the answers to `url` until told to let them through. */
+async function holdAnswers(page: Page, url: RegExp) {
+  let answer = () => {}
+  const mayAnswer = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  let ask = () => {}
+  const asked = new Promise<void>((resolve) => {
+    ask = resolve
+  })
+  await page.route(url, async (route) => {
+    ask()
+    await mayAnswer
+    await route.fallback()
+  })
+  return { asked, answer }
+}
 
 /**
  * Watches every DOM change after the click, before it is painted: any
@@ -187,6 +212,11 @@ interface NextPageProbe {
   contentFrame: number | null
 }
 
+const readNextPage = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __nextPage: NextPageProbe }).__nextPage,
+  )
+
 /** Frames allowed between the address changing and the content painted. */
 const MAX_FRAMES_TO_CONTENT = 2
 
@@ -208,9 +238,7 @@ async function expectWholeInFirstFrame(
   const shownAfterMs = Date.now() - started
   // Anything that would load in after the first frame has had time to show.
   await page.waitForTimeout(400)
-  const probe = await page.evaluate(
-    () => (window as unknown as { __nextPage: NextPageProbe }).__nextPage,
-  )
+  const probe = await readNextPage(page)
   expect(probe.left, 'the page left was found').not.toBe('')
   expect(
     probe.withoutContent,
@@ -302,10 +330,50 @@ async function openLastPages(page: Page) {
   await expect(page.locator('main h1').first()).toBeVisible()
 }
 
+/**
+ * Pages open on their data alone, whatever this machine's speed: no timer as
+ * long as a page's first-screen wait runs out, so none opens a page before
+ * its data is in, and none holds one back once it is. What the wait running
+ * out shows is a case of its own below.
+ */
+async function openOnDataAlone(page: Page) {
+  await page.addInitScript((waitMs) => {
+    const setTimer = window.setTimeout
+    const setShortTimer = (
+      run: TimerHandler,
+      ms?: number,
+      ...args: unknown[]
+    ) => (ms !== undefined && ms >= waitMs ? 0 : setTimer(run, ms, ...args))
+    window.setTimeout = setShortTimer as typeof window.setTimeout
+  }, FIRST_SCREEN_WAIT_MS)
+}
+
+/** The app loads every sidebar page once it is idle, Settings the last. */
+async function pagesLoadedAhead(page: Page) {
+  await page.waitForFunction(() => {
+    const { cachedMatchesSnapshot } = (
+      window as unknown as {
+        __TSR_ROUTER__: {
+          stores: {
+            cachedMatchesSnapshot: {
+              state: { routeId: string; status: string }[]
+            }
+          }
+        }
+      }
+    ).__TSR_ROUTER__.stores
+    return cachedMatchesSnapshot.state.some(
+      ({ routeId, status }) =>
+        routeId === '/settings/appearance' && status === 'success',
+    )
+  })
+}
+
 async function startOn(
   page: Page,
   { viewport, theme }: { viewport: typeof DESKTOP; theme: 'light' | 'dark' },
 ) {
+  await openOnDataAlone(page)
   await setAppLanguage(page, 'en')
   await page.route('**/api/settings/app_settings/theme', (route) =>
     route.fulfill({ json: { data: { key: 'theme', value: theme } } }),
@@ -316,6 +384,7 @@ async function startOn(
   await page.goto('/present')
   await expect(page.locator('html')).toHaveClass(new RegExp(theme))
   await expect(page.locator('main h1').first()).toBeVisible()
+  await pagesLoadedAhead(page)
 }
 
 test.describe('Main pages show their content in their first frame', () => {
@@ -358,12 +427,84 @@ test.describe('Main pages show their content in their first frame', () => {
     const chat = OTHER_PAGES.find((check) => check.id === 'chat')!
     for (const check of [songsCheck(), BIBLE, chat]) {
       await expectWholeInFirstFrame(page, check, { linkPrefix: 'mobile-tab' })
+      // A reopened song or chapter has its section's own search behind it.
+      if (check !== chat) {
+        await page.goBack()
+        await expect(page).toHaveURL(/\/(songs|bible)\/?(\?|$)/)
+        await expect(page.locator('[data-verse]')).toHaveCount(0)
+      }
       await backToControlRoom()
     }
     // Programs opens from the menu button.
     await page.getByTestId('phone-menu-button').click()
     await expectWholeInFirstFrame(page, programsCheck())
     await backToControlRoom()
+  })
+
+  test('a song opened before it is loaded shows as soon as it is in', async ({
+    page,
+  }) => {
+    await openOnDataAlone(page)
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize(PHONE)
+    await page.goto(`/songs/${song.id}`)
+    const content = page.locator('main').locator(songsCheck().content)
+    await expect(content).toBeVisible()
+    const similar = await holdAnswers(page, /\/api\/songs\/\d+\/similar/)
+    const songList = await holdAnswers(page, /\/api\/songs\?/)
+    await page.goto('/present')
+    // The song is on its way (loaded ahead) when its tab is pressed, which
+    // loads the songs page ahead as well (50 ms after the finger is on it).
+    await similar.asked
+    await page.getByTestId('mobile-tab-songs').click()
+    await expect(page).toHaveURL(songsCheck().url)
+    await page.waitForTimeout(100)
+    songList.answer()
+    // The songs page goes into the history behind the song. It is ready
+    // first, and the router turns to the song, which is still on its way.
+    await page.waitForFunction(() => {
+      const { matches } = (
+        window as unknown as {
+          __TSR_ROUTER__: { state: { matches: { routeId: string }[] } }
+        }
+      ).__TSR_ROUTER__.state
+      return matches.at(-1)?.routeId === '/songs/$songId/'
+    })
+    await expect(content).toHaveCount(0)
+    similar.answer()
+    // Nothing but its answers was missing, and no loading time is kept to.
+    await expect(content).toBeVisible()
+  })
+
+  test('a song whose versions answer late opens without them, and only they fill in', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize(DESKTOP)
+    await page.goto(`/songs/${song.id}`)
+    const main = page.locator('main')
+    const title = main.locator('h1').first()
+    const versions = main.getByTestId('version-current-row')
+    const noOthers = main.getByTestId('versions-empty-state')
+    await expect(noOthers).toBeVisible()
+    const late = await holdAnswers(page, /\/api\/songs\/\d+\/(?:group|similar)/)
+    await page.goto('/present')
+    await late.asked
+    await page.evaluate(watchNextPage, { content: songsCheck().content })
+    await page.getByTestId('sidebar-link-songs').click()
+    // The wait is over before the answers: the song opens, whole but for them.
+    await expect(main.locator(songsCheck().content)).toBeVisible()
+    await expect(title).toHaveText(song.title)
+    await expect(versions).toHaveCount(0)
+    const shown = await title.boundingBox()
+    const probe = await readNextPage(page)
+    expect(probe.withoutContent, 'a frame without the song').toEqual([])
+    expect(probe.indicators, "only the versions' loading sign").toHaveLength(1)
+    late.answer()
+    await expect(versions).toContainText(song.title)
+    await expect(noOthers).toBeVisible()
+    await expect(main.locator('.animate-spin')).toHaveCount(0)
+    expect(await title.boundingBox()).toEqual(shown)
   })
 
   test('a slide live is in every preview from its first frame', async ({
@@ -428,6 +569,30 @@ test.describe('Main pages show their content in their first frame', () => {
       expect(probe.versesLost, 'the chapter left the screen').toBe(false)
     })
   }
+
+  test('the hub answering late moves none of the livestream scenes', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize(DESKTOP)
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route('**/api/church-videos', async (route) => {
+      await answered
+      await route.fallback()
+    })
+    await page.goto('/livestream')
+    const scenes = page.getByTestId('livestream-scenes')
+    const watchCard = page.getByTestId('watch-page-card')
+    await expect(scenes).toBeVisible()
+    await expect(watchCard).toHaveCount(0)
+    const before = await scenes.boundingBox()
+    answer()
+    await expect(watchCard).toBeVisible()
+    expect(await scenes.boundingBox()).toEqual(before)
+  })
 
   test('the app loads the pages ahead once it is idle', async ({ page }) => {
     await setAppLanguage(page, 'en')

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 
 /**
  * Tells how a background sync ended, once it ends while the page is open:
@@ -19,7 +20,9 @@ export function useAnnounceSyncEnd(
     if (wasSyncing.current && !syncing) {
       showToast(
         lastError
-          ? t('songSources.share.failed', { error: lastError })
+          ? t('songSources.share.failed', {
+              error: heavyJobErrorText(lastError),
+            })
           : t('songSources.publish.synced', { name }),
         lastError ? 'error' : 'success',
       )

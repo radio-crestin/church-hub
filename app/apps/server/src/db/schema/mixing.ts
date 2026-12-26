@@ -58,19 +58,6 @@ export const mixingChanges = sqliteTable(
 )
 
 /**
- * The parameters the operator moved: automation and the assistant leave them
- * alone until resumed. Cleared when the console is disconnected.
- */
-export const mixingLocks = sqliteTable('mixing_locks', {
-  paramKey: text('param_key').primaryKey(),
-  // JSON MixTarget
-  target: text('target').notNull(),
-  // 'on' | 'level'
-  param: text('param').notNull(),
-  lockedAt: integer('locked_at', { mode: 'timestamp_ms' }).notNull(),
-})
-
-/**
  * Host FX slots: effects this computer runs on the console's USB audio, with
  * the console routing each needs, per saved console. Local to this computer
  * (not synced). Created by the add-mixing-hostfx-slots migration.
@@ -163,6 +150,12 @@ export const mixingLocators = sqliteTable(
     name: text('name').notNull(),
     // The moment it marks (Unix ms).
     at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    // What happened there, for people and agents; '' when nothing was written.
+    note: text('note').notNull().default(''),
+    // The recording that ran when it was put; its notes show it (listRecordingNotes).
+    recordingId: text('recording_id'),
+    // Where in that recording (pauses left out); null: the whole take.
+    recordingAtMs: integer('recording_at_ms'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('idx_mixing_locators_at').on(table.at)],

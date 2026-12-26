@@ -54,7 +54,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
           {t('broadcast.title')}
           <MixerTag kind="virtual" />
         </h1>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap gap-2">
           <Button
             variant="raised"
             size="sm"

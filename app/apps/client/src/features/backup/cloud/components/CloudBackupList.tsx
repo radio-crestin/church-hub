@@ -9,6 +9,7 @@ import { useToast } from '~/ui/toast'
 import { formatFileSize } from '~/utils/formatFileSize'
 import { CloudBackupErrorText } from './CloudBackupErrorText'
 import { TOUCH_HEIGHT, TOUCH_SQUARE } from './touchTarget'
+import { useBackupJob, useUnlessTold } from '../../progress'
 import { useCloudBackupAction, useCloudBackupError } from '../hooks'
 import {
   type CloudBackupFile,
@@ -36,7 +37,9 @@ export function CloudBackupList({
   const restore = useCloudBackupAction(restoreCloudBackup)
   const remove = useCloudBackupAction(deleteCloudBackup)
   const [pending, setPending] = useState<Pending | null>(null)
-  const busy = restore.isPending || remove.isPending
+  const { running } = useBackupJob()
+  const unlessTold = useUnlessTold()
+  const busy = running !== null || restore.isPending || remove.isPending
   const dateOf = (backup: CloudBackupFile) =>
     new Date(backup.createdAt).toLocaleString(i18n.language)
 
@@ -44,13 +47,14 @@ export function CloudBackupList({
     if (!pending) return
     const { action, backup } = pending
     if (action === 'restore') {
+      // The notifications show how it goes, on this page or another.
+      setPending(null)
       restore.mutate(backup.id, {
-        onSuccess: () => {
-          showToast(t('sections.backup.cloud.toast.restored'), 'success')
-          setTimeout(() => window.location.reload(), 1000)
-        },
-        onError: (failure) => showToast(explain(failure), 'error'),
-        onSettled: () => setPending(null),
+        onSuccess: () => window.location.reload(),
+        onError: (failure) =>
+          unlessTold('restore', 'cloud', () =>
+            showToast(explain(failure), 'error'),
+          ),
       })
     } else {
       remove.mutate(backup.id, {
@@ -114,7 +118,6 @@ export function CloudBackupList({
                   disabled={busy}
                   onClick={() => setPending({ action: 'delete', backup })}
                   aria-label={t('sections.backup.cloud.list.delete')}
-                  title={t('sections.backup.cloud.list.delete')}
                   data-testid="cloud-backup-delete"
                 >
                   <Trash2 strokeWidth={1.5} className="h-4 w-4" />
@@ -148,9 +151,9 @@ export function CloudBackupList({
             : 'sections.backup.cloud.restoreModal.confirm',
         )}
         variant={pending?.action === 'delete' ? 'danger' : 'default'}
-        isLoading={busy}
+        isLoading={remove.isPending}
         onConfirm={confirm}
-        onCancel={() => !busy && setPending(null)}
+        onCancel={() => !remove.isPending && setPending(null)}
         testId="cloud-backup-confirm"
       >
         {pending?.action === 'restore' && <NotSavedInCloudNote />}

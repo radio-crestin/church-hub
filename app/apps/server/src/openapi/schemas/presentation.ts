@@ -41,6 +41,28 @@ export const presentationSchemas = {
     },
     required: ['slideshow', 'entryIndex', 'durationMs', 'remainingMs'],
   },
+  InterruptedSlide: {
+    type: 'object',
+    description:
+      'The slide on the screens when Church Hub stopped without being closed. Also sent over the WebSocket as `interrupted_slide` (null once it is put back, dismissed or something else is shown).',
+    properties: {
+      shownAt: {
+        type: 'integer',
+        description: 'When it was put up (epoch ms)',
+      },
+      content: { $ref: '#/components/schemas/TemporaryContent' },
+      schedule: {
+        type: 'object',
+        nullable: true,
+        description: 'The program it is a step of',
+        properties: {
+          id: { type: 'integer' },
+          title: { type: 'string' },
+        },
+      },
+    },
+    required: ['shownAt', 'content', 'schedule'],
+  },
   UpdatePresentationStateInput: {
     type: 'object',
     properties: {
@@ -59,6 +81,12 @@ export const presentationSchemas = {
         description:
           "The looping video behind a presentation's step, from a video item set as the background of the steps after it",
         properties: { url: { type: 'string' } },
+      },
+      countdown: {
+        allOf: [{ $ref: '#/components/schemas/ShownCountdown' }],
+        nullable: true,
+        description:
+          'The countdown over it, or, on an empty announcement, the slide itself',
       },
     },
     oneOf: [
@@ -433,6 +461,11 @@ export const presentationSchemas = {
       bold: { type: 'boolean' },
       italic: { type: 'boolean' },
       underline: { type: 'boolean' },
+      underlineColor: {
+        type: 'string',
+        description: "The line's hex colour; the text's when not given",
+        example: '#FF3B30',
+      },
       fontScale: { type: 'number' },
     },
   },

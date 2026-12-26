@@ -120,6 +120,8 @@
       "bold": "Bold",
       "italic": "Italic",
       "underline": "Underline",
+      "underlineColor": "Underline color",
+      "underlineColorAuto": "Same as the text",
       "horizontalAlignment": "Horizontal alignment",
       "verticalAlignment": "Vertical alignment",
       "left": "Left",
@@ -154,6 +156,12 @@
       "delay": "Delay",
       "easing": "Animation speed",
       "leavesWithLyrics": "Leaves with the lyrics, at the same moment.",
+      "groups": {
+        "slide": "Whole slide",
+        "line": "By line",
+        "word": "By word",
+        "letter": "By letter"
+      },
       "types": {
         "none": "None",
         "fade": "Fade",
@@ -164,7 +172,27 @@
         "scale": "Resize",
         "blur": "Blur",
         "zoom": "Zoom",
-        "typewriter": "Typewriter"
+        "typewriter": "Typewriter",
+        "scroll": "Scroll up",
+        "lineByLine": "Line by line",
+        "openCenter": "Open from the center",
+        "zoomLines": "Zoom by line",
+        "stretchLines": "Stretch by line",
+        "alternateSides": "From alternating sides",
+        "wordByWord": "Word by word",
+        "focusWords": "Focus by word",
+        "lightSweep": "Sweep of light",
+        "riseFromLine": "Rise from the line",
+        "popWords": "Pop by word",
+        "unfoldWords": "Unfold by word",
+        "swingWords": "Swing by word",
+        "bounceWords": "Bounce by word",
+        "letterByLetter": "Letter by letter",
+        "focusLetters": "Focus by letter",
+        "letterWave": "Letter wave",
+        "closeSpacing": "Letters come together",
+        "fallingLetters": "Falling letters",
+        "scatteredLetters": "Scattered letters"
       },
       "easings": {
         "linear": "Constant speed",
@@ -230,7 +258,15 @@
       "unavailable": {
         "image": "Image not available",
         "video": "Video not available",
-        "hint": "On the church computer"
+        "hint": "On the church computer",
+        "why": {
+          "offline": "The church computer isn’t answering. Check that it’s on and connected to the internet.",
+          "missing": "The church computer doesn’t have this file now.",
+          "forbidden": "Your account isn’t allowed to see this file.",
+          "broken": "The file is damaged and can’t be read.",
+          "unsupported": "This device can’t play this video’s format. The screens may still play it.",
+          "too_large": "The file is too large to open on a phone. You can still show it on the screens."
+        }
       }
     },
     "general": {
@@ -267,6 +303,8 @@
     },
     "songOptions": {
       "title": "Song settings",
+      "showTitle": "Show the song title",
+      "showTitleDescription": "Shows the title on every slide of the song.",
       "displayKeyLine": "Show song key",
       "displayKeyLineDescription": "Shows the song key on the first slide.",
       "chordScale": "Chord size",
@@ -318,7 +356,9 @@
       "disconnected": "{{name}} (not connected)",
       "identify": "Identify",
       "identifyTooltip": "Shows a number on each monitor so you can tell them apart.",
-      "description": "The projector or TV this screen opens on."
+      "description": "The projector or TV this screen opens on. Tick several to show it on all.",
+      "several_one": "{{count}} monitor",
+      "several_other": "{{count}} monitors"
     },
     "sections": {
       "position": "Position",
@@ -397,7 +437,6 @@
     "prev": "Previous",
     "next": "Next",
     "clear": "Clear slide",
-    "show": "Show",
     "hide": "Hide",
     "screenHidden": "Screen is hidden",
     "screenDisplayed": "Screen is visible",
@@ -456,6 +495,15 @@
     "highlight": "Highlight",
     "bold": "Bold",
     "underline": "Underline",
+    "underlineWith": "Underline in {{color}}",
+    "underlineCustomColor": "Choose another underline color",
+    "colors": {
+      "yellow": "yellow",
+      "orange": "orange",
+      "red": "red",
+      "green": "green",
+      "blue": "blue"
+    },
     "removeStyle": "Remove style",
     "highlightColor": "Highlight color"
   },
@@ -507,9 +555,42 @@
       "video_ocean_horizon": "Ocean horizon · video",
       "video_golden_clouds": "Golden clouds · video",
       "video_forest_light": "Forest light · video",
-      "video_blue_particles": "Blue particles · video"
+      "video_blue_particles": "Blue particles · video",
+      "moving_golden_lights": "Golden lights",
+      "moving_winter_night": "Winter night",
+      "moving_evergreen": "Evergreen",
+      "moving_first_light": "First light",
+      "moving_fresh_morning": "Fresh morning",
+      "moving_spring_folds": "Spring folds",
+      "moving_warm_glow": "Warm glow",
+      "moving_flowing_red": "Flowing red",
+      "moving_warm_wind": "Warm wind",
+      "moving_honey_light": "Honey light",
+      "moving_golden_folds": "Golden folds",
+      "moving_amber_dusk": "Amber dusk",
+      "moving_calm_blue": "Calm blue",
+      "moving_soft_teal": "Soft teal",
+      "moving_quiet_violet": "Quiet violet",
+      "moving_silver_silk": "Silver silk"
     },
     "bundledBadge": "Built-in",
+    "groups": {
+      "own": "Your themes",
+      "builtIn": "Built-in themes",
+      "christmas": "Christmas",
+      "easter": "Easter",
+      "pentecost": "Pentecost",
+      "harvest": "Harvest",
+      "any": "Any Sunday"
+    },
+    "moving": {
+      "downloading": "Downloading {{percent}}%",
+      "ready": "On the church computer",
+      "failed": "Download failed",
+      "download": "Download",
+      "tryAgain": "Try again",
+      "failedToast": "The moving background couldn’t be downloaded. Until it is, a still picture shows instead. Check the internet connection and try again."
+    },
     "sample": {
       "reference": "John 3:16",
       "verse": "For God so loved the world, that he gave his only begotten Son."
@@ -557,11 +638,6 @@
       "error": "Couldn’t update the theme. Try again."
     },
     "screen": {
-      "description": "Choose a theme for all slides on this screen.",
-      "follows": {
-        "label": "Use presentation themes",
-        "description": "If a presentation has its own theme, this screen uses it."
-      },
       "scenes": {
         "title": "Themes by OBS scene",
         "description": "Use a different theme while an OBS scene is live.",
@@ -591,6 +667,8 @@
       "background": "Background for all slides",
       "transition": "Transition between slides",
       "duration": "Duration",
+      "playTransition": "Play the transition",
+      "playTransitionHint": "Click the picture to see it again.",
       "typewriter": "Typewriter",
       "typewriterDescription": "Verses and announcements appear letter by letter. Songs keep their usual transition so everyone can start singing together."
     },
@@ -636,15 +714,30 @@
     "readingRef": "Romans 8:28",
     "reading": "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them."
   },
+  "interrupted": {
+    "label": "The slide from before Church Hub stopped",
+    "place": "slide {{current}} of {{total}}",
+    "shownAt": "On screen from {{time}}, until Church Hub stopped",
+    "putBack": "Put back on screen",
+    "dismiss": "Dismiss"
+  },
   "openOnScreen": {
     "label": "Open what’s on screen: {{item}}"
   },
   "livePreview": {
+    "ownChords": "Your own chords, not the projector’s",
+    "backgroundHidden": "Background hidden only here",
     "noScreenAccess": "Your account can’t see the screens, so there’s no preview.",
     "openControlRoom": "Open the control room"
   },
   "openScreen": {
     "label": "Open a screen here",
     "close": "Close screen"
+  },
+  "screensProblem": {
+    "offline": "The church computer isn’t answering, so the screens didn’t change. Check that it’s on, then try again.",
+    "missing": "The church computer doesn’t have this now, so it can’t show it.",
+    "forbidden": "Your account isn’t allowed to change what’s on the screens.",
+    "failed": "The screens didn’t change. Try again."
   }
 }

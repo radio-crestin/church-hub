@@ -105,7 +105,7 @@ async function audioState(page: Page): Promise<AudioState> {
 async function expectKeepsPlaying(page: Page) {
   await expect.poll(async () => (await audioState(page)).is_playing).toBe(true)
   for (let i = 0; i < 6; i++) {
-    await expect(playPause(page)).toHaveAttribute('title', 'Pause')
+    await expect(playPause(page)).toHaveAccessibleName('Pause')
     expect((await audioState(page)).is_playing).toBe(true)
     await page.waitForTimeout(500)
   }
@@ -159,7 +159,7 @@ test('a playlist played from the queue keeps playing, repeats when asked, and ke
     const loop = before.getByTestId('music-loop')
     await expect(loop).toHaveAttribute('aria-pressed', 'false')
     await playLastTrackToItsEnd(before)
-    await expect(playPause(before)).toHaveAttribute('title', 'Play', {
+    await expect(playPause(before)).toHaveAccessibleName('Play', {
       timeout: 10_000,
     })
     await expect(
@@ -184,15 +184,17 @@ test('a playlist played from the queue keeps playing, repeats when asked, and ke
   )
   await volume(before).fill('0.37')
   await expect.poll(async () => (await audioState(before)).volume).toBe(37)
+  // Pressed before the picked track started, the button would still mean Play.
+  await expect(playPause(before)).toHaveAccessibleName('Pause')
   await playPause(before).click()
-  await expect(playPause(before)).toHaveAttribute('title', 'Play')
+  await expect(playPause(before)).toHaveAccessibleName('Play')
 
   // The server starts before its audio server, as when the desktop shell
   // is still starting: the player has the saved volume all the same.
   await restartApp({ audioServerFirst: false })
   const page = await openMusic(browser)
   await expect(queueItems(page).nth(1)).toHaveAttribute('data-current', 'true')
-  await expect(playPause(page)).toHaveAttribute('title', 'Play')
+  await expect(playPause(page)).toHaveAccessibleName('Play')
   await expect(page.getByTestId('music-loop')).toHaveAttribute(
     'aria-pressed',
     'true',

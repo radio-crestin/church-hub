@@ -8,10 +8,13 @@ import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
+import { addChatSenderDevice } from './add-chat-sender-device'
 import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addGalleryMediaNames } from './add-gallery-media-names'
+import { addHeavyJobSteps } from './add-heavy-job-steps'
+import { addJoinedEdits } from './add-joined-edits'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -26,6 +29,7 @@ import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingListens } from './add-mixing-listens'
+import { addMixingLocatorNotes } from './add-mixing-locator-notes'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
@@ -51,9 +55,11 @@ import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
+import { addScheduleItemMidiRepeated } from './add-schedule-item-midi-repeated'
 import { addScheduleItemSung } from './add-schedule-item-sung'
 import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
+import { addScreenMonitorNames } from './add-screen-monitor-names'
 import { addScreenOpenOnStartup } from './add-screen-open-on-startup'
 import { addScreenShowChords } from './add-screen-show-chords'
 import { addSlideTemplates } from './add-slide-templates'
@@ -61,6 +67,7 @@ import { addSongBackground } from './add-song-background'
 import { addSongBookmarkSung } from './add-song-bookmark-sung'
 import { addSongEditHistory } from './add-song-edit-history'
 import { addSongGroups } from './add-song-groups'
+import { addSongMusicLinks } from './add-song-music-links'
 import { addSongSlideNotes } from './add-song-slide-notes'
 import { addSongSlideStyleOverrides } from './add-song-slide-style-overrides'
 import { addSongSources } from './add-song-sources'
@@ -74,6 +81,7 @@ import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
 import { commaBelowBibleLetters } from './comma-below-bible-letters'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
+import { dropMixingLocks } from './drop-mixing-locks'
 import { dropSongKeyColumn } from './drop-song-key-column'
 import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
@@ -109,6 +117,7 @@ import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
+import { songTitleKeyInReferenceColor } from './song-title-key-in-reference-color'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
@@ -321,6 +330,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add screen monitor_name migration',
     () => addScreenMonitor(rawDb),
   )
+  // One or more of them (CH-385): monitor_names, a list.
+  runStep(
+    'add_screen_monitor_names',
+    'Turning the screens’ monitor into a list',
+    () => addScreenMonitorNames(rawDb),
+  )
 
   // show_chords on screens: chords above the lyrics, per screen. Before
   // seed_screens so the seed can set it.
@@ -449,6 +464,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => extractKeylinesFromSlides(rawDb),
   )
 
+  // The song of each music file: moving the sample hymns moves their links.
+  runStep(
+    'add_song_music_links',
+    'Running add song music links migration',
+    () => addSongMusicLinks(rawDb),
+  )
+
   // Seed sample music (only if no music folders exist yet)
   runStep('seed_sample_music', 'Seeding sample music', () =>
     seedSampleMusic(rawDb),
@@ -533,6 +555,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add schedule item MIDI migration',
     () => addScheduleItemMidi(rawDb),
   )
+  // How often a song item's tune plays.
+  runStep(
+    'add_schedule_item_midi_repeated',
+    'Running add schedule item MIDI repeats migration',
+    () => addScheduleItemMidiRepeated(rawDb),
+  )
 
   // Presentations inside presentations, and the control room's queue.
   runStep(
@@ -569,7 +597,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addSongSources(rawDb),
   )
 
-  // Mixing's change log and the operator's locks (Changes, Undo, Manual).
+  // Mixing's change log (Changes, Undo).
   runStep('add_mixing_changes', 'Running add mixing changes migration', () =>
     addMixingChanges(rawDb),
   )
@@ -755,6 +783,9 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_cloud_sync', 'Running add cloud sync migration', () =>
     addCloudSync(rawDb),
   )
+  runStep('add_joined_edits', 'Running add joined edits migration', () =>
+    addJoinedEdits(rawDb),
+  )
 
   // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
   // tables (one fixed uuid per account on every device of a church) and
@@ -851,6 +882,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
     moveAmenBottomRight(rawDb),
   )
 
+  // The song's title and key in the Bible reference's colour, the stage's
+  // title at the bottom, on the templates still holding the old defaults.
+  runStep(
+    'song_title_key_in_reference_color',
+    "Giving the song title and key the reference's colour",
+    () => songTitleKeyInReferenceColor(rawDb),
+  )
+
   // Song typos are found through the songs_fts vocabulary now (T-128).
   runStep('drop_songs_trigram_index', 'Dropping the songs trigram index', () =>
     dropSongsTrigramIndex(rawDb),
@@ -888,6 +927,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
     addChatCloudLog(rawDb),
   )
+  // The device each chat message was sent from (CH-392).
+  runStep('add_chat_sender_device', 'Adding the device to chat messages', () =>
+    addChatSenderDevice(rawDb),
+  )
   // What the worship team proposes to change in a program, kept 30 days.
   runStep('add_program_proposals', 'Adding program proposals', () =>
     addProgramProposals(rawDb),
@@ -910,6 +953,21 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_change_session',
     'Adding the agent session to mixing changes',
     () => addMixingChangeSession(rawDb),
+  )
+
+  // Nothing is held by hand from automation any more (CH-380).
+  runStep('drop_mixing_locks', 'Dropping the mixing locks', () =>
+    dropMixingLocks(rawDb),
+  )
+
+  // A marker's note, and its place in the recording it was put in (CH-380).
+  runStep('add_mixing_locator_notes', 'Adding notes to the markers', () =>
+    addMixingLocatorNotes(rawDb),
+  )
+
+  // What a heavy job wrote so far, for one stopped half way (CH-400).
+  runStep('add_heavy_job_steps', "Adding the heavy jobs' steps", () =>
+    addHeavyJobSteps(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

@@ -1,9 +1,13 @@
-/** The OBS Media Sources Church Hub makes for the broadcast mix: the mix, and the backup a port above it. */
-export const OBS_FEEDS = [
-  { id: 'mix', name: 'Church Hub · Broadcast mix', offset: 0 },
-  { id: 'backup', name: 'Church Hub · Backup', offset: 1 },
-] as const
+/** The OBS Media Source Church Hub makes for the broadcast mix. */
+export const OBS_FEED = 'Church Hub · Broadcast mix'
 
-export const OBS_FEED_NAMES: ReadonlySet<string> = new Set(
-  OBS_FEEDS.map((feed) => feed.name),
-)
+/** The second source it made up to v0.1.118: the backup is inside the one feed now, so this one is taken out. */
+export const OLD_BACKUP_FEED = 'Church Hub · Backup'
+
+/** The input it makes for the sound straight from the mixer, where OBS has none it can use. */
+export const OBS_STRAIGHT = 'Church Hub · Mixer'
+
+export const OBS_FEED_NAMES: ReadonlySet<string> = new Set([
+  OBS_FEED,
+  OLD_BACKUP_FEED,
+])

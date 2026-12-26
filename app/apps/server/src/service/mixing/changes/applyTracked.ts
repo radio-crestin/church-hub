@@ -4,7 +4,6 @@ import { gestureRow, keepGestureRow } from './gestures'
 import { countAutomationWrites } from './guard/automationWrites'
 import { type GuardedChange, guardChanges } from './guard/guardChanges'
 import { soloLoopSkips } from './guard/soloLoopSkips'
-import { lockParameter } from './locks/lockParameter'
 import { deleteChange } from './log/deleteChange'
 import { type ChangeEntry, upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
@@ -12,6 +11,7 @@ import type { MixChange, TrackedApply, TrackedResult } from './types'
 import { sameMixValue } from './undo/sameMixValue'
 import { endOperatorMove } from './watchOperator'
 import { getDatabase } from '../../../db'
+import { saveInBackground } from '../../../db/writeTurns'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
 import { normalizeMixValues } from '../console/normalizeMixValues'
@@ -32,7 +32,7 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
 
 /**
  * The one way Church Hub changes the console's sound. Automation's and the
- * assistant's changes are checked first (the operator's locks, the safety
+ * assistant's changes are checked first (the safety
  * limits): those refused are skipped. Whoever writes, a change that would
  * break the console's solo loop is skipped too, unless `confirmSoloLoop`
  * (soloLoopSkips). The rest are written through applyMix,
@@ -40,15 +40,14 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * A change that leaves its value as it was is written but never logged, so a
  * group keeps only its real changes, and one with none logs nothing.
- * An operator's write locks what it wrote from automation, unless
- * `lock: false`. Throws as applyMix
+ * Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
  * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
  * change, from the value before the drag to its last one; a drag back to
  * where it began removes its change. Each change is
  * named by its one name first, so a raw console name (`mix/on`, a
- * `console` address) meets the same checks and locks as its strip's own.
+ * `console` address) meets the same checks as its strip's own.
  */
 export async function applyTracked(
   request: TrackedApply,
@@ -103,54 +102,54 @@ export async function applyTracked(
   let loggedSkipped: MixChange[] = []
   // One transaction for the group's rows: a console setup logs hundreds, and a
   // commit each blocked the server for seconds on a busy disk.
-  getDatabase().transaction(
-    () => {
-      // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
-      let askedId: number | null = null
-      for (const { change, asked, before, after } of applied) {
-        const key = mixValueKey(change.target, change.param)
-        const row = gesture ? gestureRow(gesture.id, key) : undefined
-        if (row) gestureMoved = true
-        const from = row ? row.before : before
-        let id: number | null = null
-        if (unchanged(from, after)) {
-          if (row?.id != null) {
-            deleteChange(row.id)
-            removed = true
-          }
-        } else {
-          const logged = upsertChange({
-            ...entry(change, asked === null ? change : allowed[asked]?.change),
-            id: row?.id ?? undefined,
-            groupId: row?.groupId ?? groupId,
-            before: from,
-            after,
-            status: 'applied',
-            skipReason: null,
-            resetOf: asked === null ? askedId : null,
-          })
-          loggedApplied.push(logged)
-          id = logged.id
+  const log = () => {
+    // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
+    let askedId: number | null = null
+    for (const { change, asked, before, after } of applied) {
+      const key = mixValueKey(change.target, change.param)
+      const row = gesture ? gestureRow(gesture.id, key) : undefined
+      if (row) gestureMoved = true
+      const from = row ? row.before : before
+      let id: number | null = null
+      if (unchanged(from, after)) {
+        if (row?.id != null) {
+          deleteChange(row.id)
+          removed = true
         }
-        if (asked !== null) askedId = id
-        if (gesture) {
-          const kept = { id, groupId: row?.groupId ?? groupId, before: from }
-          keepGestureRow(gesture.id, key, kept, gesture.end)
-        }
+      } else {
+        const logged = upsertChange({
+          ...entry(change, asked === null ? change : allowed[asked]?.change),
+          id: row?.id ?? undefined,
+          groupId: row?.groupId ?? groupId,
+          before: from,
+          after,
+          status: 'applied',
+          skipReason: null,
+          resetOf: asked === null ? askedId : null,
+        })
+        loggedApplied.push(logged)
+        id = logged.id
       }
-      loggedSkipped = checked
-        .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
-        .map(({ change, current, skip }) =>
-          upsertChange({
-            ...entry(change),
-            before: current,
-            after: null,
-            status: 'skipped',
-            skipReason: skip,
-          }),
-        )
-    },
-    { behavior: 'immediate' },
+      if (asked !== null) askedId = id
+      if (gesture) {
+        const kept = { id, groupId: row?.groupId ?? groupId, before: from }
+        keepGestureRow(gesture.id, key, kept, gesture.end)
+      }
+    }
+    loggedSkipped = checked
+      .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
+      .map(({ change, current, skip }) =>
+        upsertChange({
+          ...entry(change),
+          before: current,
+          after: null,
+          status: 'skipped',
+          skipReason: skip,
+        }),
+      )
+  }
+  await saveInBackground(() =>
+    getDatabase().transaction(log, { behavior: 'immediate' }),
   )
   if (loggedSkipped.length > 0) {
     mixingLogger.info('Skipped mix changes', {
@@ -159,15 +158,12 @@ export async function applyTracked(
     })
   }
 
-  // What the console reset as it took a value (a new effect's defaults) was nobody's move: never locked or counted.
+  // What the console reset as it took a value (a new effect's defaults) was nobody's move: never counted.
   const written = applied.filter(({ asked }) => asked !== null)
   const keys = written.map(({ change }) =>
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
-  if (input.source === 'operator' && input.lock !== false) {
-    for (const { change } of written) lockParameter(change.target, change.param)
-  }
   if (guarded) countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.
   const quietMove = gestureMoved && !gesture?.end && loggedSkipped.length === 0

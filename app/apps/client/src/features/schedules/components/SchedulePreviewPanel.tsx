@@ -62,10 +62,10 @@ export function SchedulePreviewPanel({
 
   return (
     <div className="flex flex-col lg:h-full bg-panel rounded-xl border border-line">
-      {/* Header with LIVE indicator and controls */}
+      {/* Header with what is on screen and the controls */}
       <div className="flex items-center justify-between p-2 lg:p-3 border-b border-line">
         {/* Left side - Content type button and clear highlights */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-h-8">
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
@@ -75,7 +75,7 @@ export function SchedulePreviewPanel({
               onClick={() => clearHighlights.mutate()}
               disabled={clearHighlights.isPending}
               className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-fg-label rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={t('bible:controls.clearHighlights')}
+              aria-label={t('bible:controls.clearHighlights')}
             >
               {clearHighlights.isPending ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -85,32 +85,16 @@ export function SchedulePreviewPanel({
             </button>
           )}
         </div>
-        {/* Right side - LIVE indicator and controls */}
+        {/* Right side - Hide/Show */}
         <div className="flex items-center gap-2">
-          {/* LIVE Indicator */}
-          <div className="flex items-center gap-1.5 px-2 py-1">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isLive ? 'bg-live' : 'bg-line-strong'
-              }`}
-            />
-            <span
-              className={`text-xs font-semibold ${
-                isLive ? 'text-live' : 'text-fg-hint'
-              }`}
-            >
-              {t('common:indicators.live')}
-            </span>
-          </div>
-
-          {/* Hide/Show Button */}
           {!canPresent ? null : isLive ? (
             <button
               type="button"
               onClick={handleHide}
               disabled={clearTemporary.isPending}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={`${t('bible:controls.hide')} (Esc)`}
+              aria-label={t('bible:controls.hide')}
+              data-tooltip={`${t('bible:controls.hide')} (Esc)`}
             >
               {clearTemporary.isPending ? (
                 <Loader2 size={18} className="animate-spin" />
@@ -126,7 +110,7 @@ export function SchedulePreviewPanel({
             <button
               type="button"
               disabled
-              title={t('bible:controls.showHint')}
+              aria-label={t('bible:controls.showHint')}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-hint rounded-lg border border-line opacity-50 cursor-not-allowed"
             >
               <Eye size={18} />

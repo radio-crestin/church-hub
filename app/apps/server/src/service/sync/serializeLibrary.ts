@@ -1,3 +1,4 @@
+import { listOtherVersions } from './join-edits/otherVersionsStore'
 import { emptyLibrary, LIBRARY_COLLECTIONS } from './libraryCollections'
 import { rowFilter } from './rowFilter'
 import { serializeSongs } from './serializeSongs'
@@ -236,6 +237,7 @@ export async function serializeLibrary(
     })
   }
 
+  const otherVersions = listOtherVersions('schedule')
   const itemsByScheduleId = new Map<number, LibraryScheduleItem[]>()
   for (const item of itemRows) {
     let list = itemsByScheduleId.get(item.schedule_id)
@@ -278,6 +280,7 @@ export async function serializeLibrary(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     items: itemsByScheduleId.get(row.id) ?? [],
+    otherVersions: otherVersions.get(row.uuid) ?? [],
   }))
 
   const tombstones: LibraryTombstone[] = db

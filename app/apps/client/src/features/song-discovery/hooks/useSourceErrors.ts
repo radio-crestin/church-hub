@@ -7,7 +7,8 @@ import { songSourceErrorText } from '../service/songSourcesApi'
 /**
  * Why the server's last check of each source failed, by source id, as the
  * user reads it: the HTTP status the download got ("Download failed: 403
- * Forbidden"), or the error itself.
+ * Forbidden"), or the error itself. None of a source turned off: it is not
+ * tried again, so its last error would stay.
  */
 export function useSourceErrors(): Map<string, string> {
   const { t } = useTranslation('songDiscovery')
@@ -16,7 +17,7 @@ export function useSourceErrors(): Map<string, string> {
     () =>
       new Map(
         (state?.sources ?? []).flatMap((update) =>
-          update.error
+          update.error && !state?.offSourceIds.includes(update.sourceId)
             ? [
                 [
                   update.sourceId,
@@ -30,6 +31,6 @@ export function useSourceErrors(): Map<string, string> {
             : [],
         ),
       ),
-    [state?.sources, t],
+    [state, t],
   )
 }

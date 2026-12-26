@@ -35,7 +35,7 @@ export function GalleryMediaMeta({
           <span aria-hidden="true">·</span>
           <span
             data-testid="gallery-local-only"
-            title={t(`item.localOnlyReason.${media.cloud}`)}
+            data-tooltip={t(`item.localOnlyReason.${media.cloud}`)}
             className="truncate"
           >
             {t('item.localOnly')}

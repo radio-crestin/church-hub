@@ -1,10 +1,21 @@
 import { RotateCcw, Save, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackButton, Button } from '~/ui/button'
+import { PHONE_BAR_WORD } from '~/ui/layout/phone-bar-label'
+import { PhoneTopBarSlotContext } from '~/ui/layout/phone-top-bar'
+import { PageHeader } from '~/ui/page'
 import { DesignPanel } from './design/DesignPanel'
 import { useEditorState } from './hooks/useEditorState'
+import { useKeepPhotosLoaded } from './hooks/useKeepPhotosLoaded'
 import { ScreenEditorCanvas } from './ScreenEditorCanvas'
 import { ScreenEditorSidebar } from './ScreenEditorSidebar'
 import { SlideTypeStrip } from './SlideTypeStrip'
@@ -74,6 +85,8 @@ export function ScreenEditor({
   const [isSaved, setIsSaved] = useState(false)
   // The right pane: the whole theme's design, or the chosen slide's own.
   const [pane, setPane] = useState<'design' | 'slide'>('slide')
+  const isPhone = useContext(PhoneTopBarSlotContext) !== undefined
+  const isPhonePage = isPhone && backTo !== undefined
 
   // Initialize editor with screen data (only on mount)
   useEffect(() => {
@@ -81,6 +94,9 @@ export function ScreenEditor({
     if (initialContentType) actions.setSelectedContentType(initialContentType)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // One slide alone: no other slide's photo to have ready.
+  useKeepPhotosLoaded(onlyThisSlide ? null : state.screen)
 
   // A save made elsewhere while editing (keeps this editor's unsaved state flag)
   const firstScreenRef = useRef(screen)
@@ -262,114 +278,135 @@ export function ScreenEditor({
 
   return (
     <div className="flex flex-col h-full bg-app">
-      {/* Toolbar: name and save on the first row of a phone, the slide
-          type picker under them; one row from sm up */}
-      <div className="touch-targets flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
-        <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
-          {backTo !== undefined && (
+      {/* Toolbar: name, zoom and save. As a page on a phone, name and save
+          are its top bar (pinch zoom does the rest) */}
+      {isPhonePage && (
+        <PageHeader
+          back={
             <BackButton
               destination={backTo}
               onClick={onClose}
               testId="screen-editor-close"
             />
-          )}
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-fg truncate">
-              {title}
-            </h2>
-            {subtitle && (
-              <p
-                data-testid="screen-editor-subtitle"
-                className="truncate text-xs text-fg-hint"
+          }
+          title={title}
+          meta={subtitle}
+          actions={
+            <Button
+              variant="primary"
+              onClick={handleSave}
+              disabled={!state.isDirty}
+              data-testid="screen-editor-save"
+            >
+              <span className={PHONE_BAR_WORD}>{t('screens.editor.save')}</span>
+            </Button>
+          }
+        />
+      )}
+      {!isPhonePage && (
+        <div className="touch-targets flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-line bg-panel">
+          <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
+            {backTo !== undefined && (
+              <BackButton
+                destination={backTo}
+                onClick={onClose}
+                testId="screen-editor-close"
+              />
+            )}
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-fg truncate">
+                {title}
+              </h2>
+              {subtitle && (
+                <p
+                  data-testid="screen-editor-subtitle"
+                  className="truncate text-xs text-fg-hint"
+                >
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 order-last sm:order-none w-full sm:w-auto sm:ml-auto">
+            {/* Zoom controls: pinch zoom does it on a phone */}
+            <div className="hidden sm:flex items-center gap-1 border-l border-line pl-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleZoomOut}
+                disabled={state.zoom <= 0.5}
+                aria-label={t('screens.editor.zoomOut')}
               >
-                {subtitle}
-              </p>
+                <ZoomOut size={16} strokeWidth={1.5} />
+              </Button>
+              <span className="text-xs text-fg-hint w-12 text-center tabular-nums">
+                {Math.round(state.zoom * 100)}%
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleZoomIn}
+                disabled={state.zoom >= 2}
+                aria-label={t('screens.editor.zoomIn')}
+              >
+                <ZoomIn size={16} strokeWidth={1.5} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleResetZoom}
+                aria-label={t('screens.editor.resetZoom')}
+              >
+                <RotateCcw size={16} strokeWidth={1.5} />
+              </Button>
+            </div>
+          </div>
+
+          {/* Save */}
+          <div className="flex items-center gap-2 sm:border-l border-line sm:pl-4">
+            {state.isDirty && (
+              <span
+                data-testid="screen-editor-unsaved"
+                className="hidden md:inline text-xs text-warning whitespace-nowrap"
+              >
+                {t('screens.editor.unsavedChanges')}
+              </span>
+            )}
+            {/* In a modal: a toast would be under it */}
+            {backTo === undefined && (
+              <span
+                role="status"
+                data-testid="screen-editor-saved"
+                className="text-xs text-fg-hint"
+              >
+                {isSaved && !state.isDirty && t('quickScreenEdit.saved')}
+              </span>
+            )}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSave}
+              disabled={!state.isDirty}
+              data-testid="screen-editor-save"
+            >
+              <Save size={16} strokeWidth={1.5} className="mr-2" />
+              {t('screens.editor.save')}
+            </Button>
+            {backTo === undefined && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label={t('common:buttons.close')}
+                data-testid="screen-editor-close"
+              >
+                <X size={16} strokeWidth={1.5} />
+              </Button>
             )}
           </div>
         </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 order-last sm:order-none w-full sm:w-auto sm:ml-auto">
-          {/* Zoom controls: pinch zoom does it on a phone */}
-          <div className="hidden sm:flex items-center gap-1 border-l border-line pl-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleZoomOut}
-              disabled={state.zoom <= 0.5}
-              title={t('screens.editor.zoomOut')}
-              aria-label={t('screens.editor.zoomOut')}
-            >
-              <ZoomOut size={16} strokeWidth={1.5} />
-            </Button>
-            <span className="text-xs text-fg-hint w-12 text-center tabular-nums">
-              {Math.round(state.zoom * 100)}%
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleZoomIn}
-              disabled={state.zoom >= 2}
-              title={t('screens.editor.zoomIn')}
-              aria-label={t('screens.editor.zoomIn')}
-            >
-              <ZoomIn size={16} strokeWidth={1.5} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleResetZoom}
-              title={t('screens.editor.resetZoom')}
-              aria-label={t('screens.editor.resetZoom')}
-            >
-              <RotateCcw size={16} strokeWidth={1.5} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Save */}
-        <div className="flex items-center gap-2 sm:border-l border-line sm:pl-4">
-          {state.isDirty && (
-            <span
-              data-testid="screen-editor-unsaved"
-              className="hidden md:inline text-xs text-warning whitespace-nowrap"
-            >
-              {t('screens.editor.unsavedChanges')}
-            </span>
-          )}
-          {/* In a modal: a toast would be under it */}
-          {backTo === undefined && (
-            <span
-              role="status"
-              data-testid="screen-editor-saved"
-              className="text-xs text-fg-hint"
-            >
-              {isSaved && !state.isDirty && t('quickScreenEdit.saved')}
-            </span>
-          )}
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSave}
-            disabled={!state.isDirty}
-            data-testid="screen-editor-save"
-          >
-            <Save size={16} strokeWidth={1.5} className="mr-2" />
-            {t('screens.editor.save')}
-          </Button>
-          {backTo === undefined && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              aria-label={t('common:buttons.close')}
-              title={t('common:buttons.close')}
-              data-testid="screen-editor-close"
-            >
-              <X size={16} strokeWidth={1.5} />
-            </Button>
-          )}
-        </div>
-      </div>
+      )}
 
       {notice}
 

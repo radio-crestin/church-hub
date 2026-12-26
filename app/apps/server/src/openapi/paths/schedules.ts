@@ -363,11 +363,12 @@ export const schedulesPaths = {
                 },
                 media: {
                   type: 'object',
-                  description: 'A music, video or verses item and its settings',
+                  description:
+                    'A music, video, verses or countdown item and its settings',
                   properties: {
                     itemType: {
                       type: 'string',
-                      enum: ['music', 'video', 'verses'],
+                      enum: ['music', 'video', 'verses', 'countdown'],
                     },
                     itemConfig: {
                       $ref: '#/components/schemas/ScheduleItemConfig',
@@ -675,7 +676,7 @@ export const schedulesPaths = {
       tags: ['Schedules'],
       summary: 'Attach a MIDI file to a song item',
       description:
-        'The raw .mid file is the body (up to 5 MB). When the running presentation reaches the item, the MIDI plays through the music player and each slide goes up at its time: split evenly until synced (verse-times). Rendering to audio starts at once and is cached. Replacing the file clears synced times. Needs programs.edit',
+        "The raw .mid file is the body (up to 5 MB). When the running presentation reaches the item, the MIDI plays through the music player and each slide goes up at its time. When its notes fit the song's words, the tune repeats until the last slide, each slide at the time found; otherwise it plays once, its slides split evenly until synced (verse-times). Rendering to audio starts at once and is cached. Replacing the file clears synced times. Needs programs.edit",
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {
@@ -753,12 +754,121 @@ export const schedulesPaths = {
       },
     },
   },
+  '/api/schedules/{id}/items/{itemId}/midi/song-music': {
+    put: {
+      tags: ['Schedules'],
+      summary: "Use one of the song's linked MIDI files",
+      description:
+        'Repeated until the last slide with its verse times, as in the music library; changing them there later leaves the item as it is. Needs programs.edit',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation ID',
+        },
+        {
+          name: 'itemId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Song item ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['fileId'],
+              properties: { fileId: { type: 'integer' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: "The item's MIDI file",
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/ScheduleItemMidi' },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  '/api/schedules/{id}/items/{itemId}/midi/repeat-verses': {
+    put: {
+      tags: ['Schedules'],
+      summary: 'Repeat the MIDI tune until the last slide, or play it once',
+      description:
+        'Each way keeps its own verse times. The first time it repeats, they are found in the notes; when those do not fit the words, the tune plays once for each verse. Music that already plays goes on as it started. Needs programs.edit',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Presentation ID',
+        },
+        {
+          name: 'itemId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'Song item ID',
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['repeat'],
+              properties: { repeat: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: "The item's MIDI file",
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/ScheduleItemMidi' },
+                },
+              },
+            },
+          },
+        },
+        '400': { $ref: '#/components/responses/BadRequest' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
   '/api/schedules/{id}/items/{itemId}/midi/verse-times': {
     put: {
       tags: ['Schedules'],
       summary: 'Save when each slide starts in the MIDI music',
       description:
-        'verseTimes: the second each slide (choruses expanded) starts at, rising; null splits the song evenly again. Needs programs.edit',
+        'verseTimes: the second each slide (choruses expanded) starts at, rising, for the way the file plays now (repeat-verses). Null goes back to the ones found in its notes, or, for a file played once that never repeated, splits the song evenly. Needs programs.edit',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {

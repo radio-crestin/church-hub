@@ -48,7 +48,6 @@ export function UsbRecorder({
               type="button"
               aria-pressed={on}
               aria-label={t(`routingFx.preferences.recorder.${key}`)}
-              title={t(`routingFx.preferences.recorder.${key}`)}
               disabled={disabled}
               onClick={() =>
                 onWrite(

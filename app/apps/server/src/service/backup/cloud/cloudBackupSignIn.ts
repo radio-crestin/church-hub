@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto'
 
 import { CloudBackupError } from './CloudBackupError'
+import { updateCloudBackupSchedule } from './cloudBackupSchedule'
 import { createBackupVerifier } from './createBackupVerifier'
 import { isCloudBackupAvailable } from './isCloudBackupAvailable'
 import { openCloudBackupSession } from './openCloudBackupSession'
+import { saveInBackground } from '../../../db/writeTurns'
 import { getServerPort } from '../../../utils/serverPort'
 import { backendUrl, getBackendBaseUrl } from '../../backend'
 
@@ -14,6 +16,8 @@ const PENDING_MAX_AGE_MS = 10 * 60 * 1000
 interface PendingSignIn {
   verifier: string
   serviceUrl: string
+  /** Turns the automatic backups on with the sign-in. */
+  automatic: boolean
   createdAt: number
 }
 
@@ -25,8 +29,11 @@ const pending = new Map<string, PendingSignIn>()
  * sync lives on another backend, so the Church Hub Cloud sign-in can't
  * bring backups along. The nonce lets this PC accept only its own sign-in
  * back; the verifier, whose hash rides along, never leaves this server.
+ * `automatic`: once signed in, the automatic backups are on too.
  */
-export function startCloudBackupSignIn(): { authUrl: string } {
+export function startCloudBackupSignIn(automatic = false): {
+  authUrl: string
+} {
   if (!isCloudBackupAvailable())
     throw new CloudBackupError('not_available', 409)
   const serviceUrl = getBackendBaseUrl()
@@ -36,7 +43,7 @@ export function startCloudBackupSignIn(): { authUrl: string } {
   for (const [key, entry] of pending) {
     if (now - entry.createdAt > PENDING_MAX_AGE_MS) pending.delete(key)
   }
-  pending.set(nonce, { verifier, serviceUrl, createdAt: now })
+  pending.set(nonce, { verifier, serviceUrl, automatic, createdAt: now })
 
   const url = backendUrl('/backup/sign-in', serviceUrl)
   url.searchParams.set(
@@ -70,5 +77,15 @@ export async function completeCloudBackupSignIn(query: {
       400,
     )
   }
-  return openCloudBackupSession(entry.serviceUrl, query.grant, entry.verifier)
+  const email = await openCloudBackupSession(
+    entry.serviceUrl,
+    query.grant,
+    entry.verifier,
+  )
+  if (entry.automatic) {
+    await saveInBackground(() =>
+      updateCloudBackupSchedule({ autoBackupEnabled: true }),
+    )
+  }
+  return email
 }

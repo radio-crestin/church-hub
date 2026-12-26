@@ -4,18 +4,22 @@ import {
   getPlayerState,
   refreshQueueState,
   setLoop,
+  setMusicSettings,
   setQueueOrder,
+  setRepeatVerses,
   setStartAtZeroVolume,
   setStateCallback,
+  setVolumeCallback,
 } from './mpv-player'
 import {
   addMultipleToNowPlaying,
   clearNowPlayingQueue,
   removeFromNowPlaying,
 } from './now-playing'
-import { QUEUE_ORDERS, type QueueOrder } from './types'
+import { type MusicSettings, QUEUE_ORDERS, type QueueOrder } from './types'
 import {
   broadcastMusicState,
+  broadcastMusicVolume,
   setMusicCommandHandler,
   setMusicStateProvider,
 } from '../../websocket'
@@ -32,6 +36,7 @@ export function wireMusicPlayer(): void {
   setStateCallback((state) => {
     broadcastMusicState(state)
   })
+  setVolumeCallback(broadcastMusicVolume)
 
   // Register music state provider for new WebSocket clients
   setMusicStateProvider(() => getPlayerState())
@@ -46,7 +51,7 @@ export function wireMusicPlayer(): void {
         await executeCommand({ type: 'pause' })
         break
       case 'music_stop':
-        await executeCommand({ type: 'stop' })
+        await executeCommand({ type: 'stop', pressed: true })
         break
       case 'music_seek': {
         const { time } = payload as { time: number }
@@ -99,7 +104,7 @@ export function wireMusicPlayer(): void {
       }
       case 'music_clear_queue':
         clearNowPlayingQueue()
-        await executeCommand({ type: 'stop' })
+        await executeCommand({ type: 'stop', pressed: true })
         refreshQueueState()
         broadcastMusicState(getPlayerState())
         break
@@ -116,11 +121,19 @@ export function wireMusicPlayer(): void {
         setLoop(loop === true)
         break
       }
+      case 'music_repeat_verses': {
+        const { repeat } = payload as { repeat: boolean }
+        setRepeatVerses(repeat === true)
+        break
+      }
       case 'music_start_at_zero_volume': {
         const { enabled } = payload as { enabled: boolean }
         setStartAtZeroVolume(enabled === true)
         break
       }
+      case 'music_settings':
+        await setMusicSettings(payload as Partial<MusicSettings>)
+        break
       case 'music_get_state':
         refreshQueueState()
         broadcastMusicState(getPlayerState())

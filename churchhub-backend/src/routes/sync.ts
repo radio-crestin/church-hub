@@ -1,11 +1,16 @@
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
 import { advertiseEntityTypes } from '../sync/advertiseEntityTypes'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
+import { MAX_BIBLE_BYTES, parseBibles } from '../sync/bibles/parseBibles'
+import { publishBibles } from '../sync/bibles/publishBibles'
+import { storeBible } from '../sync/bibles/storeBible'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
 import { compactAfter } from '../sync/compactAfter'
+import { churchOfToken } from '../sync/deviceIndex'
 import { deleteMediaItem } from '../sync/media/deleteMediaItem'
 import { mediaLimits } from '../sync/media/mediaLimits'
 import { parseMediaItems } from '../sync/media/parseMediaItems'
@@ -23,6 +28,7 @@ import { parseChanges } from '../sync/parseChanges'
 import { readBearerToken } from '../sync/readBearerToken'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
+import { requireMayActAs } from '../sync/requireMayActAs'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
 import { registerChurch } from '../sync/registerChurch'
 import { requirePermission } from '../sync/requirePermission'
@@ -35,6 +41,7 @@ import { syncCaller } from '../sync/syncCaller'
 import { churchOfAddress } from '../churchProfile/churchOfAddress'
 import { ensureChurchAddress } from '../churchProfile/ensureChurchAddress'
 import { limitPublicReads } from '../utils/limitPublicReads'
+import type { SyncStore } from '../sync/state/ChurchState'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
@@ -116,7 +123,7 @@ sync.post('/sync/churches/:churchId/takeover', async (c) => {
   if (!who.isServer) {
     throw new SyncError(403, 'forbidden', 'Only the church server can')
   }
-  return c.json(readLocation(store, church.state))
+  return c.json(await readLocation(c, store, church.state, who))
 })
 
 /**
@@ -128,7 +135,7 @@ sync.get('/sync/churches/:churchId/path', async (c) => {
   const store = createSyncStore(c.env)
   const { church, who } = await syncCaller(c, store)
   return c.json({
-    ...readLocation(store, church.state),
+    ...(await readLocation(c, store, church.state, who)),
     ownerEmail: who.isServer ? (church.state.owner?.email ?? null) : null,
   })
 })
@@ -146,6 +153,25 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
 })
 
 /**
+ * What GET …/device answers, with the church's id and where it is read, for
+ * a device that found its church another way than by its id. Null (no church
+ * found) is refused like a bad token (401).
+ */
+async function deviceOfFoundChurch(
+  c: Context<{ Bindings: Bindings }>,
+  store: SyncStore,
+  churchId: string | null
+) {
+  if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
+  const { who, church } = await syncCaller(c, store, { churchId })
+  return c.json({
+    churchId,
+    readUrl: (await readLocation(c, store, church.state, who)).readUrl,
+    ...(await describeDevice(store, church, who)),
+  })
+}
+
+/**
  * GET /sync/churches/by-slug/:slug/device: what GET …/device answers, for
  * a device that knows only its church's address and its token (a short
  * join link, `/<slug>/join#t=…`), with the church's id and where it is
@@ -155,14 +181,18 @@ sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
   await limitPublicReads(c)
   readBearerToken(c.req.header('Authorization'))
   const store = createSyncStore(c.env)
-  const churchId = await churchOfAddress(store, c.req.param('slug'))
-  if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
-  const { who, church } = await syncCaller(c, store, { churchId })
-  return c.json({
-    churchId,
-    readUrl: readLocation(store, church.state).readUrl,
-    ...(await describeDevice(store, church, who)),
-  })
+  return deviceOfFoundChurch(c, store, await churchOfAddress(store, c.req.param('slug')))
+})
+
+/**
+ * GET /sync/device: the same, for a device that knows only its token: a
+ * phone that joined before the app kept its church (v0.1.118).
+ */
+sync.get('/sync/device', async (c) => {
+  await limitPublicReads(c)
+  const token = readBearerToken(c.req.header('Authorization'))
+  const store = createSyncStore(c.env)
+  return deviceOfFoundChurch(c, store, await churchOfToken(store, token))
 })
 
 /**
@@ -202,6 +232,7 @@ sync.post('/sync/churches/:churchId/devices', async (c) => {
   if (typeof body?.userId !== 'string' || typeof body.name !== 'string') {
     throw new SyncError(400, 'invalid_request', 'userId and name are required')
   }
+  requireMayActAs(church.state, who, body.userId)
   const name = body.name.slice(0, 200)
   const { church: current, slug } = await ensureChurchAddress(store, church)
   // A super admin's device makes only devices bound to the same admin and expiry.
@@ -224,7 +255,7 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   const { state } = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
-  return c.json({ revoked: true, ...readLocation(store, state) })
+  return c.json({ revoked: true, ...(await readLocation(c, store, state, who)) })
 })
 
 /**
@@ -241,6 +272,40 @@ sync.post('/sync/churches/:churchId/media', async (c) => {
   const items = parseMediaItems(await readJsonBody(c))
   return c.json(await publishMedia(store, church.state, items, mediaLimits(c.env)))
 })
+
+/**
+ * POST /sync/churches/:churchId/bibles: the Bible translations the church PC
+ * holds, for its other devices to read; answers the files still to PUT.
+ */
+sync.post('/sync/churches/:churchId/bibles', async (c) => {
+  const store = createSyncStore(c.env)
+  const { who, church } = await syncCaller(c, store)
+  if (!who.isServer) {
+    throw new SyncError(403, 'forbidden', 'Only the church server publishes Bibles')
+  }
+  return c.json(await publishBibles(store, church.state, parseBibles(await readJsonBody(c))))
+})
+
+/** PUT /sync/churches/:churchId/bibles/:hash: one translation's gzipped file. */
+sync.put(
+  '/sync/churches/:churchId/bibles/:hash{[0-9a-f]{64}}',
+  bodyLimit({
+    maxSize: MAX_BIBLE_BYTES,
+    onError: () => {
+      throw new SyncError(413, 'too_large', 'The Bible is too large')
+    },
+  }),
+  async (c) => {
+    const store = createSyncStore(c.env)
+    const { who, church } = await syncCaller(c, store)
+    if (!who.isServer) {
+      throw new SyncError(403, 'forbidden', 'Only the church server publishes Bibles')
+    }
+    const bytes = new Uint8Array(await c.req.arrayBuffer())
+    await storeBible(store, church.state, c.req.param('hash'), bytes)
+    return c.body(null, 204)
+  }
+)
 
 /**
  * POST /sync/churches/:churchId/media/items: one file into the church's
@@ -285,7 +350,7 @@ sync.post('/sync/churches/:churchId/changes', async (c) => {
     segment,
     deviceId: who.deviceId,
   }).catch((error: Error) => console.error('[sync] live changes notice failed:', error.message))
-  return c.json({ ...result, ...readLocation(store, state) })
+  return c.json({ ...result, ...(await readLocation(c, store, state, who)) })
 })
 
 /** POST /sync/churches/:churchId/compact: write a snapshot now. */
@@ -302,7 +367,7 @@ sync.post('/sync/churches/:churchId/rotate', async (c) => {
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
   refuseAdminDevice(who, 'A Church Hub admin’s device can’t move the church’s read path')
-  return c.json(readLocation(store, await rotatePath(store, who.churchId)))
+  return c.json(await readLocation(c, store, await rotatePath(store, who.churchId), who))
 })
 
 export default sync

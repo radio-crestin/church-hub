@@ -37,6 +37,24 @@ export async function uploadScheduleItemMidi(
   )
 }
 
+/** Attaches one of the song's own MIDI files, with its verse times. */
+export async function setScheduleItemSongMusic(
+  scheduleId: number,
+  itemId: number,
+  fileId: number,
+): Promise<ScheduleItemMidi> {
+  return unwrap(
+    await fetcher<ApiResponse<ScheduleItemMidi>>(
+      midiUrl(scheduleId, itemId, '/song-music'),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId }),
+      },
+    ),
+  )
+}
+
 export async function removeScheduleItemMidi(
   scheduleId: number,
   itemId: number,
@@ -48,7 +66,28 @@ export async function removeScheduleItemMidi(
   )
 }
 
-/** Saves the second each slide starts at; null splits the song evenly. */
+/** Repeats the tune until the last slide, or plays it once. */
+export async function setScheduleItemMidiRepeatsVerses(
+  scheduleId: number,
+  itemId: number,
+  repeat: boolean,
+): Promise<ScheduleItemMidi> {
+  return unwrap(
+    await fetcher<ApiResponse<ScheduleItemMidi>>(
+      midiUrl(scheduleId, itemId, '/repeat-verses'),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repeat }),
+      },
+    ),
+  )
+}
+
+/**
+ * Saves the second each slide starts at; null goes back to the times found in
+ * the notes, or, for a tune played once, splits the song evenly.
+ */
 export async function setScheduleItemMidiVerseTimes(
   scheduleId: number,
   itemId: number,

@@ -135,7 +135,7 @@ test.describe('The big Propose button', () => {
     await openGenesis1(page)
     await expect(propose).toBeDisabled()
     await expect(propose).toHaveAttribute(
-      'title',
+      'data-tooltip',
       'Select a verse to propose it',
     )
 

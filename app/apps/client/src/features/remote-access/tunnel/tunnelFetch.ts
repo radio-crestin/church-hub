@@ -30,15 +30,18 @@ export async function tunnelFetch(
     headers.push(['X-User-Auth', token])
   }
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
-  const response = await tunnel.request({
-    method: request.method,
-    path: url.pathname + url.search,
-    headers,
-    body: hasBody ? toBase64(await request.arrayBuffer()) : undefined,
-  })
+  const response = await tunnel.request(
+    {
+      method: request.method,
+      path: url.pathname + url.search,
+      headers,
+      body: hasBody ? toBase64(await request.arrayBuffer()) : undefined,
+    },
+    request.signal,
+  )
   const body = NULL_BODY.has(response.status)
     ? null
-    : new Blob([response.body as BlobPart])
+    : (response.body as BodyInit)
   return new Response(body, {
     status: response.status,
     headers: response.headers,

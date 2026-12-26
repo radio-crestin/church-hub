@@ -1,5 +1,6 @@
 import type { SongFilterSql } from './songFilterSql'
 import { getRawDatabase } from '../../../db'
+import type { Turns } from '../../../utils/takeTurns'
 import {
   CANDIDATES_PER_TIER,
   MAX_RANKED_MATCHES,
@@ -26,20 +27,23 @@ export interface SongCandidate {
  * `MAX_RANKED_MATCHES`). Titles go first because a broad lyric match is
  * cut in stored order, and an operator typing a title wants that song.
  */
-export function fetchSongCandidates(
+export async function fetchSongCandidates(
   expression: string,
   filter: SongFilterSql,
-): SongCandidate[] {
+  turns: Turns,
+): Promise<SongCandidate[]> {
   return [
-    ...fetchMatching(`title : (${expression})`, filter),
-    ...fetchMatching(expression, filter),
+    ...(await fetchMatching(`title : (${expression})`, filter, turns)),
+    ...(await fetchMatching(expression, filter, turns)),
   ]
 }
 
-function fetchMatching(
+async function fetchMatching(
   expression: string,
   filter: SongFilterSql,
-): SongCandidate[] {
+  turns: Turns,
+): Promise<SongCandidate[]> {
+  await turns.give()
   const db = getRawDatabase()
   const matches =
     db
@@ -48,6 +52,7 @@ function fetchMatching(
       )
       .get(expression)?.n ?? 0
   if (matches === 0) return []
+  await turns.give()
   const order = matches <= MAX_RANKED_MATCHES ? 'ORDER BY rank' : ''
   return db
     .query(

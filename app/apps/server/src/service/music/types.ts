@@ -1,12 +1,18 @@
-export type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'm4a' | 'flac'
+import type { LinkedSong } from '../song-music/types'
 
-export const SUPPORTED_AUDIO_FORMATS: AudioFormat[] = [
-  'mp3',
-  'wav',
-  'ogg',
-  'm4a',
-  'flac',
-]
+export type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'm4a' | 'flac' | 'midi'
+
+/** The files the library takes in, by their extension. */
+export const AUDIO_FORMATS: Readonly<Record<string, AudioFormat>> = {
+  mp3: 'mp3',
+  wav: 'wav',
+  ogg: 'ogg',
+  m4a: 'm4a',
+  flac: 'flac',
+  mid: 'midi',
+  midi: 'midi',
+  kar: 'midi',
+}
 
 export interface MusicFolder {
   id: number
@@ -42,6 +48,8 @@ export interface MusicFile {
   lastModified: number | null
   playCount: number
   lastPlayedAt: number | null
+  /** The song it plays, once a person confirmed it (service/song-music). */
+  song: LinkedSong | null
   createdAt: number
   updatedAt: number
 }

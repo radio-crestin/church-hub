@@ -15,6 +15,7 @@
       "users": "Users",
       "songs": "Songs",
       "bible": "Bible",
+      "presentations": "Presentations",
       "livestream": "Livestream",
       "sidebar": "Sidebar",
       "developer": "Developer",
@@ -24,7 +25,8 @@
       "shortcuts": "Shortcuts",
       "privacy": "Privacy",
       "webhooks": "Webhooks",
-      "mixing": "Mixing"
+      "mixing": "Mixing",
+      "music": "Music"
     },
     "searchWords": {
       "mixing": "mixing"
@@ -788,6 +790,12 @@
         "open": "Open {{site}}",
         "openInTab": "Open in a new tab"
       },
+      "phonePage": {
+        "title": "{{page}} opens in your browser",
+        "hint": "This website doesn’t open inside other apps. Open it in your phone’s browser.",
+        "unreachable": "Couldn’t open {{page}}",
+        "unreachableHint": "Check your internet connection and the page’s web address, then try again."
+      },
       "notWebPage": "Couldn’t open this page. Use a web address (https://…)."
     },
     "phones": {
@@ -876,6 +884,7 @@
         "add": "Add another account",
         "signOut": "Sign out of {{name}}",
         "viaCode": "QR code",
+        "unnamedChurch": "Your church",
         "viaInvite": "Invite",
         "connecting": "Connecting",
         "change": "Change account",
@@ -1025,13 +1034,10 @@
         "message": "This restores the backup from {{date}}.",
         "warning": "This replaces the current Church Hub data on this computer. The app keeps a separate backup of your current database.",
         "cancel": "Cancel",
-        "confirm": "Restore",
-        "restoring": "Restoring…"
+        "confirm": "Restore"
       },
       "toast": {
-        "backupSuccess": "Backup uploaded to Google Drive",
         "backupFailed": "Couldn’t back up the data ({{error}}).",
-        "restoreSuccess": "Backup restored. Reloading…",
         "restoreFailed": "Couldn’t restore the backup ({{error}}).",
         "reconnectNeeded": "Reconnect Google Drive and grant access for backups.",
         "configFailed": "Couldn’t save backup settings. Try again.",
@@ -1040,7 +1046,6 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
         "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
@@ -1074,11 +1079,9 @@
         "pathSaved": "Backup folder saved",
         "pathCleared": "Local backups turned off",
         "toast": {
-          "success": "Local backup created",
           "failed": "Couldn’t make the local backup. Check the folder and try again.",
           "deleteSuccess": "Local backup deleted",
           "deleteFailed": "Couldn’t delete the local backup. Try again.",
-          "restoreSuccess": "Backup restored. Reloading…",
           "restoreFailed": "Couldn’t restore the backup. Try again.",
           "restoreNeedsRestart": "The backup was restored, but the database couldn’t reopen. Restart the app."
         },
@@ -1100,8 +1103,7 @@
           "message": "The database will be replaced with the copy made on {{date}}.",
           "warning": "Changes made since then will be lost. Church Hub keeps a separate copy of the current database in case the restore fails.",
           "cancel": "Cancel",
-          "confirm": "Restore",
-          "restoring": "Restoring…"
+          "confirm": "Restore"
         }
       },
       "retention": {
@@ -1140,6 +1142,11 @@
       },
       "cloud": {
         "on": "Cloud backups are on",
+        "offer": {
+          "title": "Keep your church’s data safe",
+          "body": "Sign in with Google and Church Hub backs up your songs, programs and settings to the cloud every day, for free. If this computer breaks, you get them all back.",
+          "notNow": "Not now"
+        },
         "off": {
           "title": "Cloud backups are off",
           "description": "Turn on backups and sign in with Google to back up your church’s data for free. Church Hub encrypts the backup on this computer before uploading it.",
@@ -1192,8 +1199,6 @@
           "confirm": "Delete"
         },
         "toast": {
-          "backedUp": "Backed up to Church Hub Cloud",
-          "restored": "Backup restored. Reloading…",
           "deleted": "Backup deleted",
           "deletedAll": "Cloud backups deleted"
         },
@@ -1223,6 +1228,66 @@
       "cloudLink": {
         "title": "Cloud backups",
         "description": "Manage backups and sync in Church Hub Cloud."
+      },
+      "progress": {
+        "running": {
+          "backup": {
+            "cloud": "Backing up to Church Hub Cloud",
+            "drive": "Backing up to Google Drive",
+            "local": "Backing up on this computer"
+          },
+          "restore": {
+            "cloud": "Restoring from Church Hub Cloud",
+            "drive": "Restoring from Google Drive",
+            "local": "Restoring a backup from this computer"
+          }
+        },
+        "done": {
+          "backup": {
+            "cloud": "Backed up to Church Hub Cloud",
+            "drive": "Backed up to Google Drive",
+            "local": "Backed up on this computer"
+          },
+          "restore": {
+            "cloud": "Backup restored from Church Hub Cloud",
+            "drive": "Backup restored from Google Drive",
+            "local": "Backup restored from this computer"
+          }
+        },
+        "failed": {
+          "backup": {
+            "cloud": "Couldn’t back up to Church Hub Cloud",
+            "drive": "Couldn’t back up to Google Drive",
+            "local": "Couldn’t back up on this computer"
+          },
+          "restore": {
+            "cloud": "Couldn’t restore from Church Hub Cloud",
+            "drive": "Couldn’t restore from Google Drive",
+            "local": "Couldn’t restore the backup from this computer"
+          }
+        },
+        "step": {
+          "copying": "Copying the data",
+          "preparing": "Preparing the copy",
+          "checking": "Checking the copy",
+          "encrypting": "Encrypting the copy",
+          "uploading": "Uploading",
+          "saving": "Saving the file",
+          "audio": "Copying the recordings",
+          "downloading": "Downloading",
+          "unpacking": "Opening the backup",
+          "restoring": "Putting the data back"
+        },
+        "bytes": "{{doing}}: {{done}} of {{total}}",
+        "reason": {
+          "driveSpace": "Free up space in Google Drive, then try again.",
+          "drive": "Check the internet connection, then try again.",
+          "local": "Check the backup folder and the free space on it, then try again.",
+          "restore": "Your data hasn’t changed. Try again from the Backup page.",
+          "audio": "The recordings’ audio wasn’t copied. Check the free space in the backup folder."
+        },
+        "retry": "Try again",
+        "open": "Open Backup"
       }
     },
     "churchHubCloud": {
@@ -1478,6 +1543,7 @@
           "updated": "Updated",
           "removed": "Removed",
           "conflict": "Conflict",
+          "two_versions": "Two versions",
           "rejected": "Not allowed"
         },
         "entity": {
@@ -1523,19 +1589,28 @@
         "closed": "window closed"
       },
       "groups": {
-        "look": "Appearance",
+        "theme": "Theme",
         "idle": "When nothing is shown",
-        "where": "Where the screen opens",
         "more": "More options",
-        "slides": "Slides"
+        "moreHint": "Startup, chords, presentation themes, previews, window size"
+      },
+      "theme": {
+        "sharedWith": "Also used by {{names}}. Changes to the theme show there too.",
+        "sharedWithMore": "Also used by {{names}} and {{more}} more. Changes to the theme show there too.",
+        "builtIn": "Built-in theme. When you change it, this screen gets its own copy."
       },
       "idle": {
         "clock": {
-          "label": "Clock on the empty slide",
-          "description": "Shows the time when there’s nothing on screen, for example before the service."
+          "label": "Show the clock",
+          "description": "The time, on the theme’s background.",
+          "sharedDescription": "The time, on the theme’s background. It changes wherever this theme is used."
         }
       },
       "window": {
+        "label": "Window",
+        "isOpen": "Currently open",
+        "isClosed": "Currently closed",
+        "isWaiting": "Opens when its monitor is connected",
         "open": "Open window",
         "close": "Close window"
       },
@@ -1547,8 +1622,8 @@
         "error": "Couldn’t save the startup setting. Try again."
       },
       "closeOnEscape": {
-        "label": "Close the window when nothing is shown",
-        "description": "Pressing Esc or choosing “Hide” closes the window. The projector shows your desktop until the next slide. Leave this off to keep the clock and background visible.",
+        "label": "Close on Esc or Hide",
+        "description": "The projector then shows your desktop, until the next slide.",
         "enabled": "Window closes when nothing is shown",
         "disabled": "Window stays open",
         "error": "Couldn’t save the window closing setting. Try again."
@@ -1559,6 +1634,13 @@
         "enabled": "Chords now show on this screen",
         "disabled": "Chords no longer show on this screen",
         "error": "Couldn’t save the chords setting. Try again."
+      },
+      "followsPresentation": {
+        "label": "Use presentation themes",
+        "description": "If a presentation has its own theme, this screen uses it.",
+        "enabled": "This screen now uses presentation themes",
+        "disabled": "This screen keeps its own theme",
+        "error": "Couldn’t save the presentation themes setting. Try again."
       },
       "previewScreen": {
         "label": "Use in previews",
@@ -1638,9 +1720,6 @@
           "saveFailed": "Couldn’t save the file. Try again.",
           "cancelled": "Export canceled"
         }
-      },
-      "slides": {
-        "description": "See how each type of slide looks on this screen. Click a slide to edit it."
       },
       "link": {
         "title": "Show “{{name}}” on another device",
@@ -1961,6 +2040,8 @@
       "title": "Join with a link",
       "description": "Open the link on a phone or in a browser from anywhere. The device stays connected to this church.",
       "notConnected": "First connect this computer to Church Hub Cloud. It stores the church’s songs so connected devices can see them even when this computer is off.",
+      "connectThere": "This church isn’t on Church Hub Cloud yet. Connect it on the church computer, in Settings › Church Hub Cloud, to create links that work from anywhere.",
+      "turnsOnWithLink": "You’re already signed in to Church Hub Cloud. Creating the link connects the church and keeps its songs there.",
       "connect": "Connect to Church Hub Cloud",
       "connecting": "Connecting…",
       "connectFailed": "Couldn’t connect to Church Hub Cloud ({{error}}).",

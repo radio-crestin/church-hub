@@ -1,6 +1,6 @@
+import { MediaStill } from '~/features/background-media/components/MediaStill'
 import { MediaUnavailable } from '~/features/background-media/components/MediaUnavailable'
 import { useMediaUrl } from '~/features/background-media/hooks/useMediaUrl'
-import { ScreenBackgroundStill } from './ScreenBackgroundStill'
 import { ScreenBackgroundVideo } from './ScreenBackgroundVideo'
 import type { ScreenBackgroundConfig } from '../../types'
 
@@ -16,6 +16,11 @@ interface ScreenBackgroundProps {
    * one capture shared by every thumbnail instead of a player each
    */
   playVideo?: boolean
+  /**
+   * Drawn small: an image is a still too, so a thumbnail never decodes a
+   * photo at its full size (33 MB for a 4K one)
+   */
+  thumbnail?: boolean
   /** A background being covered by the next one is no longer the screen's */
   testId?: string
 }
@@ -30,13 +35,15 @@ interface ScreenBackgroundProps {
 export function ScreenBackground({
   background,
   playVideo = true,
+  thumbnail = false,
   testId = 'screen-background',
 }: ScreenBackgroundProps) {
   const type = background?.type ?? 'color'
   const opacity = background?.opacity ?? 1
-  const { src, unavailable } = useMediaUrl(
-    type === 'image' ? background?.imageUrl : background?.videoUrl,
-  )
+  const url = type === 'image' ? background?.imageUrl : background?.videoUrl
+  const asStill = thumbnail || (type === 'video' && !playVideo)
+  // A still never needs the file itself (it comes whole to a phone).
+  const { src, unavailable } = useMediaUrl(asStill ? null : url)
 
   if (type === 'transparent') return null
 
@@ -48,6 +55,14 @@ export function ScreenBackground({
         className={LAYER_CLASS}
         style={{ backgroundColor: background?.color ?? DEFAULT_COLOR }}
       >
+        {url && asStill && (
+          <MediaStill
+            kind={type}
+            url={url}
+            opacity={opacity}
+            testId={`screen-background-${type}-still`}
+          />
+        )}
         {src && type === 'image' && (
           <div
             data-testid="screen-background-image"
@@ -60,14 +75,12 @@ export function ScreenBackground({
             }}
           />
         )}
-        {src &&
-          type === 'video' &&
-          (playVideo ? (
-            <ScreenBackgroundVideo src={src} opacity={opacity} />
-          ) : (
-            <ScreenBackgroundStill src={src} opacity={opacity} />
-          ))}
-        {unavailable && <MediaUnavailable kind={type} compact />}
+        {src && type === 'video' && (
+          <ScreenBackgroundVideo src={src} opacity={opacity} />
+        )}
+        {unavailable && (
+          <MediaUnavailable kind={type} problem={unavailable} size="label" />
+        )}
       </div>
     )
   }

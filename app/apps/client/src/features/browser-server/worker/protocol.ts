@@ -113,6 +113,14 @@ export interface StopMessage {
 }
 
 /**
+ * Sends the church the edits made here that didn't go up yet: the page is
+ * about to leave this server for the church PC (`sent` answers).
+ */
+export interface SendUnsentMessage {
+  type: 'sendUnsent'
+}
+
+/**
  * The church's WebRTC mesh runs in the page (a worker has none): what the
  * worker's live sync broadcasts goes to the page (`meshSend`), and what the
  * page's peers sent comes to the worker (`meshReceive`), T-3044.
@@ -150,6 +158,8 @@ export type BootMessage =
     }
   /** `otherTab`: another tab holds the database's files and can't share them. */
   | { type: 'failed'; message: string; otherTab: boolean }
+  /** Answers `sendUnsent`; `done` false: some edits are still only here. */
+  | { type: 'sent'; done: boolean }
   /** `done` false: another tab holds the database; it is left for later. */
   | { type: 'forgotten'; done: boolean }
   | { type: 'prefetched' }

@@ -6,10 +6,13 @@ import './service/midi/coreMidiWarmUpEntry'
 // Also first: as the stdio MCP bridge (`--mcp`, service/mixing/mcp/stdio)
 // it serves an agent and never starts the server.
 import './service/mixing/mcp/stdio/mcpBridgeEntry'
+// Also first: as a heavy job's helper (`--heavy-job`, service/heavy-work) it
+// does that job and never starts the server.
+import './service/heavy-work/helper/heavyJobEntry'
 // Before anything that may load werift: see reflectMetadata.ts.
 import './reflectMetadata'
 
-import { exitWithParent } from './utils/exitWithParent'
+import { exitWithParent, type ShutdownReason } from './utils/exitWithParent'
 // PostHog client (errors + events) — initialised on import.
 import {
   captureAppStarted,
@@ -28,9 +31,13 @@ import process from 'node:process'
 
 import { closeDatabase, initializeDatabase } from './db'
 import { runAsRequest } from './db/actingUser'
+import { startCheckpoints } from './db/checkpoint/startCheckpoints'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
+import { saveWaitingWrites } from './db/writeSoon'
+import { maySave, saveInTurn } from './db/writeTurns'
 import { createFetchHandler } from './http/createFetchHandler'
 import { isLongRunningRequest } from './http/isLongRunningRequest'
+import { isSlideRequest } from './http/isSlideRequest'
 import { upsertSetting } from './service'
 import { getOrCreateSystemToken } from './service/app-sessions'
 import { startBackendStatusBroadcast } from './service/backend-status'
@@ -46,7 +53,17 @@ import {
 import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
+import { startVideoPublisher } from './service/church-videos'
+import { publishCloudBibles } from './service/cloud-bibles/publishCloudBibles'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
+import { followCountdown } from './service/countdown'
+import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
+import { serviceLately } from './service/heavy-work/serviceLately'
+import {
+  keepInterruptedSlide,
+  leaveNothingToResume,
+  withdrawOnceShown,
+} from './service/interrupted-slide'
 import {
   isLanAccessOn,
   openLanListeners,
@@ -85,6 +102,7 @@ import { startNotificationCleanup } from './service/notifications'
 import {
   setOnScheduleStepPresentedCallback,
   setScheduleBackgroundResolver,
+  setScheduleCountdownResolver,
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
@@ -96,8 +114,10 @@ import {
 } from './service/remote-access'
 import {
   cueMusicForStep,
+  followStartDays,
   startAppStartSchedule,
   stepBackground,
+  stepCountdown,
 } from './service/schedule-automation'
 import { startSharedScreens } from './service/shared-screens'
 import {
@@ -123,10 +143,14 @@ import { logToFile } from './utils/fileLogger'
 import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
 import { setLogSink } from './utils/logger'
+import { beginInTurn } from './utils/nextTurn'
 import { getDatabasePath } from './utils/paths'
+import { peerAddress } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
+import { setRequestPeer } from './utils/request-peer'
 import { getServerPort } from './utils/serverPort'
+import { nameWork, watchStalls } from './utils/stallWatch'
 import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
@@ -279,8 +303,9 @@ async function main() {
   // Before anything else: the boot server holds the port from the start, and
   // a first boot (or a failed one, which stays up) can last a long time. A
   // shell that is gone by then must not leave the sidecar holding it.
-  process.on('SIGINT', shutdown)
-  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', () => shutdown('closed'))
+  // The computer going off, in the middle of a service or not.
+  process.on('SIGTERM', () => shutdown('interrupted'))
   exitWithParent(shutdown)
 
   // A stale server on the port (a crashed run) is killed first. The kill
@@ -358,9 +383,13 @@ async function main() {
 
   // Start the Drive library sync scheduler (no-op unless sync is enabled).
   // Also performs the on-startup "import changes made elsewhere" sync.
-  // After each cloud sync, the gallery and the church's storage are made
-  // the same (uploads both ways, deletes).
-  setCloudSyncFollowUp(syncCloudMediaIfChanged)
+  // After each cloud sync, the church's Bibles go up for its phones to read
+  // with this PC off, and the gallery and the church's storage are made the
+  // same (uploads both ways, deletes).
+  setCloudSyncFollowUp(async () => {
+    await publishCloudBibles()
+    await syncCloudMediaIfChanged()
+  })
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the
@@ -371,6 +400,9 @@ async function main() {
   // Webhooks and each livestream's metadata/events.jsonl hear what the
   // screens show, and when the stream and OBS's scene change.
   startLiveEvents()
+  // Each livestream with video there gets its watch address on the hub.
+  // First, so it reads where a crash left them before the uploads resume.
+  startVideoPublisher()
   // Each livestream's HLS, subtitles and events go to the S3 bucket while
   // HLS & S3 is on.
   startHlsUploader()
@@ -389,7 +421,7 @@ async function main() {
   startFeaturedSourcesRefresh()
 
   // Check the song sources for new songs (and add them, when updating songs
-  // automatically) in a worker thread, a bit after start.
+  // automatically) in a helper process, a bit after start.
   startSongUpdates()
 
   // Drop notifications older than 60 days, now and daily.
@@ -404,6 +436,9 @@ async function main() {
 
   // Drop proposals past their service day, now and hourly.
   startProposalCleanup()
+
+  // Keep the database's journal small, apart from the server's own saves.
+  startCheckpoints(serviceLately)
 }
 
 /**
@@ -425,8 +460,10 @@ async function runFtsRebuild(): Promise<void> {
  * throw here is attributed to the `finalizing` phase.
  */
 async function runFinalizeBoot(): Promise<void> {
-  // Clear the displayed slide on startup to ensure a clean state
+  // Clear the displayed slide on startup to ensure a clean state; one a crash
+  // left there is offered to the operator instead.
   let t = performance.now()
+  keepInterruptedSlide()
   stopPresentation()
   logTiming('clear_presentation', t)
 
@@ -481,6 +518,9 @@ async function startRealServer(): Promise<void> {
   // A looping Bible slideshow moves on by itself, wherever the operator is.
   startVerseLoop()
 
+  // A countdown on the screens does what was chosen for its zero.
+  followCountdown()
+
   // Global error handlers to catch unhandled errors. reportError writes to
   // BOTH the on-disk log and PostHog so a fatal is never console-only.
   process.on('uncaughtException', (error) => {
@@ -534,7 +574,23 @@ async function startRealServer(): Promise<void> {
   serveOptions.fetch = function (req, server) {
     // A backup or an import may send nothing for minutes before it answers.
     if (isLongRunningRequest(req)) server.timeout(req, 0)
-    return runAsRequest(() => handleRequest.call(this, req, server))
+    // Asked now: once its page is gone, a request that waited its turn has no
+    // address, and what only this machine may do would be refused.
+    setRequestPeer(req, peerAddress(req, server))
+    const { pathname } = new URL(req.url)
+    const answer = async () => {
+      const ended = nameWork(`${req.method} ${pathname}`)
+      try {
+        return await runAsRequest(() => handleRequest.call(this, req, server))
+      } finally {
+        ended()
+      }
+    }
+    if (isSlideRequest(pathname)) return answer()
+    const isSave = maySave(req.method)
+    return beginInTurn(isSave).then(() =>
+      isSave ? saveInTurn(answer) : answer(),
+    )
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   setLanServer({
@@ -552,6 +608,8 @@ async function startRealServer(): Promise<void> {
   registerRemoteAccessListener(remoteAccessListener.port as number)
   void applyRemoteAccess()
   startSharedScreens()
+
+  watchStalls()
 
   logTiming('bun_server_bind', t)
 
@@ -630,6 +688,9 @@ async function startRealServer(): Promise<void> {
   // A presentation's steps show the background video set before them
   setScheduleBackgroundResolver(stepBackground)
 
+  // and the countdown set to stay over them
+  setScheduleCountdownResolver(stepCountdown)
+
   // Initialize Music Player service in background (audio server may take time to become available)
   initializeMusicPlayer().then((available) => {
     if (available) {
@@ -642,8 +703,12 @@ async function startRealServer(): Promise<void> {
   // transitions from the boot progress screen into the app.
   setBootReady()
 
-  // The presentation marked "start when Church Hub starts", if any.
-  startAppStartSchedule()
+  // The presentation marked "start when Church Hub starts", if any. What is
+  // shown after it means the service goes on: nothing to put back anymore.
+  void startAppStartSchedule()
+    .then(withdrawOnceShown)
+    // Then those whose day and time have come, now and while the app runs.
+    .then(followStartDays)
 
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log(
@@ -652,11 +717,11 @@ async function startRealServer(): Promise<void> {
 
   // Load the search vocabularies (the typo lookup, up to a second or two on
   // a large library) once the app is up, not on the boot screen, so the
-  // first search is already fast. The song library's part is built in steps,
-  // so a projection opening now is not held behind it.
+  // first search is already fast. All in steps, so a projection opening now
+  // is not held behind them.
   setTimeout(async () => {
     const warmupStart = performance.now()
-    warmupBibleSearchIndex()
+    await warmupBibleSearchIndex()
     await warmupSongsSearchIndex()
     logTiming('fts_warmup', warmupStart)
   }, 0)
@@ -670,9 +735,10 @@ async function startRealServer(): Promise<void> {
  */
 const STREAM_STOP_ON_EXIT_MS = 10_000
 let shuttingDown = false
-async function shutdown() {
+async function shutdown(reason: ShutdownReason) {
   if (shuttingDown) return
   shuttingDown = true
+  stopHeavyJobs()
   // At once: a relay or camera stream ends properly (its playlist closed, its
   // YouTube broadcast ended; the shell waits for it, src/server.rs), the PC
   // lets the live state go, so a browser can present, and closes its room,
@@ -684,9 +750,11 @@ async function shutdown() {
     killAllTerminals(),
   ])
   try {
+    if (reason === 'closed') leaveNothingToResume()
     clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()
+    saveWaitingWrites()
     closeDatabase()
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Shutdown failure for the logs

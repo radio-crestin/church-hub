@@ -7,6 +7,8 @@ interface SettingsSubpageProps {
   title: string
   /** A line under the title saying what the page holds. */
   description?: string
+  /** Small facts after the title (under it on a phone). */
+  meta?: ReactNode
   /** Buttons on the right of the title. */
   actions?: ReactNode
   /** Buttons on the description's line, which is cut to leave them room. */
@@ -27,6 +29,7 @@ interface SettingsSubpageProps {
 export function SettingsSubpage({
   title,
   description,
+  meta,
   actions,
   descriptionActions,
   footer,
@@ -41,6 +44,7 @@ export function SettingsSubpage({
       <PageHeader
         title={title}
         description={description}
+        meta={meta}
         actions={actions}
         descriptionActions={descriptionActions}
       />

@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
 import { TemplateThumbnail } from './TemplateThumbnail'
+import { MovingBackgroundDownloadButton } from '../moving-backgrounds/components/MovingBackgroundDownloadButton'
+import { MovingBackgroundStatus } from '../moving-backgrounds/components/MovingBackgroundStatus'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
 import type { SlideTemplateWithUsage } from '../types'
 import { templateDisplayName } from '../utils/templateDisplayName'
 import { usageNames } from '../utils/usageNames'
@@ -24,8 +27,10 @@ export function TemplateCard({
   onDelete,
 }: TemplateCardProps) {
   const { t } = useTranslation('presentation')
+  const name = templateDisplayName(template, t)
   const bundled = !!template.bundledKey
   const users = usageNames(template.usage)
+  const movingBackground = movingBackgroundOf(template)
 
   return (
     <div
@@ -36,7 +41,8 @@ export function TemplateCard({
       <button
         type="button"
         onClick={onEdit}
-        title={t('templates.actions.edit')}
+        aria-label={`${t('templates.actions.edit')} — ${name}`}
+        data-tooltip={t('templates.actions.edit')}
         className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <TemplateThumbnail template={template} />
@@ -47,7 +53,7 @@ export function TemplateCard({
             data-testid="template-card-name"
             className="truncate text-sm font-medium text-fg"
           >
-            {templateDisplayName(template, t)}
+            {name}
           </h3>
           {bundled && (
             <span className="flex-none rounded-full bg-field px-2 py-0.5 text-xs text-fg-label">
@@ -60,6 +66,7 @@ export function TemplateCard({
             ? t('templates.usedBy', { names: users })
             : t('templates.unused')}
         </p>
+        <MovingBackgroundStatus name={movingBackground} />
       </div>
       <div className="mt-auto flex flex-wrap gap-1">
         <Button variant="secondary" size="sm" onClick={onEdit}>
@@ -70,18 +77,17 @@ export function TemplateCard({
           variant="ghost"
           size="sm"
           onClick={onDuplicate}
-          title={t('templates.actions.duplicate')}
           aria-label={t('templates.actions.duplicate')}
         >
           <CopyPlus size={14} strokeWidth={1.75} />
         </Button>
+        <MovingBackgroundDownloadButton name={movingBackground} />
         {!bundled && (
           <>
             <Button
               variant="ghost"
               size="sm"
               onClick={onRename}
-              title={t('templates.actions.rename')}
               aria-label={t('templates.actions.rename')}
             >
               <Pencil size={14} strokeWidth={1.75} />
@@ -90,7 +96,6 @@ export function TemplateCard({
               variant="ghost"
               size="sm"
               onClick={onDelete}
-              title={t('templates.actions.delete')}
               aria-label={t('templates.actions.delete')}
               className="hover:text-danger!"
             >

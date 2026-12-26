@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSubpage } from '~/features/settings'
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { useOBSConnection, useOBSScenes } from '../../hooks'
 import { SceneSettingsItem } from '../SceneSettingsItem'
 
@@ -78,14 +79,14 @@ export function ScenesSettingsPage() {
           size="sm"
           onClick={() => syncScenesAsync()}
           disabled={isSyncing || !isOBSConnected}
-          title={!isOBSConnected ? t('obs.disconnected') : undefined}
+          data-tooltip={!isOBSConnected ? t('obs.disconnected') : undefined}
         >
           <RefreshCw
             size={14}
             strokeWidth={1.75}
             className={isSyncing ? 'animate-spin' : ''}
           />
-          {t('scenes.syncFromOBS')}
+          <span className={PHONE_BAR_LABEL}>{t('scenes.syncFromOBS')}</span>
         </Button>
       }
     >
@@ -138,6 +139,7 @@ export function ScenesSettingsPage() {
                   setShowAddForm(false)
                   setNewSceneName('')
                 }}
+                aria-label={t('common:buttons.cancel')}
                 className="flex h-9 touch:h-11 touch:w-11 w-9 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
               >
                 <X size={16} strokeWidth={1.5} />

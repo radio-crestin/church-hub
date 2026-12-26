@@ -125,6 +125,37 @@ export function TextStyleControls({ style, onChange }: TextStyleControlsProps) {
           label={t('screens.textStyle.shadow')}
         />
       </div>
+      {style.underline && (
+        <div className="space-y-2">
+          <Label className={labelClass}>
+            {t('screens.textStyle.underlineColor')}
+          </Label>
+          <Checkbox
+            checked={!style.underlineColor}
+            onCheckedChange={(checked) =>
+              onChange({ underlineColor: checked ? undefined : style.color })
+            }
+            label={t('screens.textStyle.underlineColorAuto')}
+          />
+          {style.underlineColor && (
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={style.underlineColor}
+                onChange={(e) => onChange({ underlineColor: e.target.value })}
+                aria-label={t('screens.textStyle.underlineColor')}
+                data-testid="screen-editor-underline-color"
+                className="h-8 w-10 cursor-pointer rounded-lg"
+              />
+              <Input
+                value={style.underlineColor}
+                onChange={(e) => onChange({ underlineColor: e.target.value })}
+                className="h-8 flex-1"
+              />
+            </div>
+          )}
+        </div>
+      )}
       <div>
         <Label className={labelClass}>
           {t('screens.textStyle.horizontalAlignment')}

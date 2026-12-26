@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceUnreachable'
 import type { SyncStatus } from '~/features/sync'
 import { formatRelativeTime } from '~/features/sync/utils/formatRelativeTime'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import { DetailRow } from './DetailRow'
 
 /** When the church last synced here, what still waits to go up, and the last error. */
@@ -17,7 +18,7 @@ export function SyncStateRows({ status }: { status: SyncStatus }) {
         {lastSyncAt ? (
           <time
             dateTime={new Date(lastSyncAt).toISOString()}
-            title={new Date(lastSyncAt).toLocaleString(i18n.language)}
+            data-tooltip={new Date(lastSyncAt).toLocaleString(i18n.language)}
           >
             {formatRelativeTime(lastSyncAt, i18n.language)}
           </time>
@@ -36,7 +37,7 @@ export function SyncStateRows({ status }: { status: SyncStatus }) {
         <DetailRow label={t(`${key}.lastError`)} testId="cloud-details-error">
           {isServiceUnreachable(lastError)
             ? t('common:errors.serviceUnreachable')
-            : lastError}
+            : heavyJobErrorText(lastError)}
         </DetailRow>
       )}
     </>

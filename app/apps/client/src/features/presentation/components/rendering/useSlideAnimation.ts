@@ -7,6 +7,8 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 
+import { isTextEffect } from './text-effects/isTextEffect'
+import type { TextEntrance } from './text-effects/useTextEffect'
 import { getAnimationStyles } from './utils/getAnimationStyles'
 import { type LayerTypewriter, layerTypewriter } from './utils/layerTypewriter'
 import type { AnimationType } from '../../types'
@@ -64,6 +66,8 @@ export interface SlideLayer<T> {
   rejectMorph?: () => void
   /** Set while the layer types its text in (see layerTypewriter) */
   typewriter: LayerTypewriter<T> | null
+  /** The text effect the layer comes in with, played as it is first drawn */
+  entrance: TextEntrance | null
 }
 
 interface Morph<T> {
@@ -87,9 +91,9 @@ const ANIMATED_PROPERTIES = ['opacity', 'transform', 'filter']
 
 /** The CSS transition for one animation, with its own duration and easing. */
 function toCssTransition(config: SlideAnimationConfig): string {
-  // A typewriter changes no style: a transition would only slow the box down
-  // when the screen resizes as it types.
-  if (config.type === 'typewriter') return 'none'
+  // A typewriter and a text effect change no style of the box: a transition
+  // would only slow it down when the screen resizes meanwhile.
+  if (config.type === 'typewriter' || isTextEffect(config.type)) return 'none'
   const duration = config.duration ?? DEFAULT_ANIMATION_DURATION
   const easing = config.easing ?? 'ease-out'
   return ANIMATED_PROPERTIES.map(
@@ -213,7 +217,8 @@ export function useSlideAnimation<T>({
       const enterType = enterConfig.type ?? 'fade'
       const enterDuration = enterConfig.duration ?? DEFAULT_ANIMATION_DURATION
 
-      if (enterType === 'none') {
+      // A text effect runs by itself from the layer's first draw (entrance)
+      if (enterType === 'none' || isTextEffect(enterType)) {
         setPhase('visible')
       } else {
         setPhase('mounting')
@@ -310,6 +315,9 @@ export function useSlideAnimation<T>({
       if (!hasAnimatedIn.current) {
         hasAnimatedIn.current = true
         const enterConfig = getEnterAnimation(false)
+        // A text effect plays on a layer newly drawn: shown again while it was
+        // still leaving, the old one makes room for it
+        if (isTextEffect(enterConfig.type)) layerIdRef.current++
         startEnterAnimation(enterConfig)
       } else {
         setPhase('visible')
@@ -413,7 +421,10 @@ export function useSlideAnimation<T>({
 
       case 'exiting':
         // Transitioning to START styles
-        return { ...exitStyles.start, transition: exitTransition }
+        return {
+          ...(exitStyles.exit ?? exitStyles.start),
+          transition: exitTransition,
+        }
 
       default:
         return { opacity: 1 }
@@ -432,12 +443,13 @@ export function useSlideAnimation<T>({
     isBecomingVisible ||
     (phase !== 'exiting' && cachedKeyRef.current === contentKey)
 
+  const enter = isBecomingVisible
+    ? getEnterAnimation(false)
+    : morph
+      ? getEnterAnimation(true)
+      : (currentEnterConfig ?? getEnterAnimation(false))
   const typewriter = layerTypewriter({
-    enter: isBecomingVisible
-      ? getEnterAnimation(false)
-      : morph
-        ? getEnterAnimation(true)
-        : (currentEnterConfig ?? getEnterAnimation(false)),
+    enter,
     entering: isBecomingVisible || phase === 'mounting' || phase === 'entering',
     morphed: morph !== null && phase === 'visible',
     replaces: replacedContentRef.current,
@@ -450,12 +462,13 @@ export function useSlideAnimation<T>({
       id: leaving.id,
       content: leaving.content,
       style: {
-        ...leavingStyles.start,
+        ...(leavingStyles.exit ?? leavingStyles.start),
         transition: toCssTransition(leaving.config),
       },
       leaving: true,
       morph: null,
       typewriter: null,
+      entrance: null,
     })
   }
   if (shouldRender) {
@@ -467,6 +480,13 @@ export function useSlideAnimation<T>({
       morph: morph?.count ?? null,
       rejectMorph,
       typewriter,
+      entrance: isTextEffect(enter.type)
+        ? {
+            type: enter.type,
+            durationMs: enter.duration ?? DEFAULT_ANIMATION_DURATION,
+            replacing: leaving !== null,
+          }
+        : null,
     })
   }
   return layers

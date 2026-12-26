@@ -16,6 +16,9 @@ The cache rules (in the private infrastructure repository) make `/assets/`, `/la
 | `/cdn/…` segments, snapshots, media, shards | `public, max-age=31536000, s-maxage=86400, immutable` | `src/cdn/cdnCacheControl.ts` |
 | `/cdn/…/head.json`, `media/index.json` | `public, max-age=0, s-maxage=5, must-revalidate` | same |
 | `/cdn/libraries/` catalog, featured, manifests | `public, max-age=60` | same |
+| `/sync/read/…/head.json`, `media/index.json`, `bibles/index.json` (a joined device's own address) | `private, no-cache` | `src/routes/deviceRead.ts` |
+| `/sync/read/…` snapshots, segments | `no-store`: cut to the device's rights of now, which the name doesn't say | same |
+| `/sync/read/…` media and Bible files | `private, max-age=31536000, immutable` | same |
 | `/sync/openapi.json`, `/sync/docs` | `public, max-age=300` | `src/node/defaultCacheControl.ts` |
 | a shared song (`/sync/song-links/…`), a church's public page | `public, max-age=60` (their own) | their routes |
 | everything else, every error | `no-store` | `defaultCacheControl` |
@@ -34,6 +37,6 @@ On top of that, reads (GET, HEAD) carry an ETag and answer 304 while it matches,
 
 ## Client queries (TanStack Query)
 - Defaults (`provider/QueryClientProvider.tsx`): no refetch on window focus, a 10-minute `gcTime`.
-- The websocket keeps songs and programs fresh (`song_updated`, `sync_applied`, and `refreshLibraryAfterGap` after it was down). So the song lists are kept a minute (`useSongsInfinite`) and the alphabetical list five.
+- The websocket keeps songs and programs fresh (`song_updated`, `songs_changed` for a job's many, `sync_applied`, and `refreshLibraryAfterGap` after it was down). So the song lists are kept a minute (`useSongsInfinite`) and the alphabetical list five.
 - The presentation state arrives over the websocket (`setQueryData`).
 - A query whose data changes elsewhere without a websocket event keeps `staleTime: 0`, or names its own.

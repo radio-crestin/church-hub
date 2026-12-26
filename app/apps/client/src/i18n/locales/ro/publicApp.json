@@ -17,14 +17,10 @@
     "offline": {
       "title": "Church Hub Cloud nu răspunde",
       "body": "Verifică conexiunea la internet și încearcă din nou."
-    },
-    "unreachable": {
-      "title": "Calculatorul bisericii nu răspunde",
-      "body": "Pornește calculatorul bisericii și deschide Church Hub. Verifică dacă „Acces de oriunde” e activat în Setări › Telefoane, apoi încearcă din nou."
     }
   },
   "appJoin": {
-    "connecting": "Se conectează la calculatorul bisericii…",
+    "connecting": "Te conectăm la biserică…",
     "switch": {
       "title": "Te conectezi la {{church}}?",
       "titleUnnamed": "Te conectezi la această biserică?",

@@ -1,10 +1,21 @@
 import { type ReactNode, useContext } from 'react'
 import { createPortal } from 'react-dom'
 
-import { ControlBarSlotContext } from './controlBarSlotContext'
+import {
+  ControlBarSlotContext,
+  type ControlBarSlots,
+} from './controlBarSlotContext'
 
-/** Draws a view's tools in the control bar, left of its own buttons, so they take no row of the view's height. */
-export function ControlBarPortal({ children }: { children: ReactNode }) {
-  const slot = useContext(ControlBarSlotContext)
+interface ControlBarPortalProps {
+  place?: keyof ControlBarSlots
+  children: ReactNode
+}
+
+/** Draws a view's own controls in the control bar, so they take no row of the view's height. */
+export function ControlBarPortal({
+  place = 'tools',
+  children,
+}: ControlBarPortalProps) {
+  const slot = useContext(ControlBarSlotContext)[place]
   return slot ? createPortal(children, slot) : null
 }

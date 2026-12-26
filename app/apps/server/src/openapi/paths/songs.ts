@@ -332,6 +332,47 @@ export const songsPaths = {
       },
     },
   },
+  '/api/songs/export': {
+    get: {
+      tags: ['Songs'],
+      summary: 'Get songs with their slides, for an export',
+      description:
+        'Every song by title, or a category’s, with its slides as stored. A whole library is read in a process of its own, so it takes a few seconds and holds up nothing else. Requires `songs.view`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'categoryId',
+          in: 'query',
+          description: 'Only this category; every song when left out',
+          schema: { type: 'integer' },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'The songs',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/SongWithSlides' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '503': {
+          description:
+            '`heavy_job_stopped`: it stopped before its end; it can be tried again',
+        },
+      },
+    },
+  },
   '/api/songs': {
     get: {
       tags: ['Songs'],
@@ -488,7 +529,8 @@ export const songsPaths = {
     post: {
       tags: ['Songs'],
       summary: 'Batch import songs',
-      description: 'Import multiple songs at once',
+      description:
+        'Import multiple songs at once. Requires `songs.create`; `overwriteDuplicates` also requires `songs.edit`.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       requestBody: {
         required: true,
@@ -540,6 +582,7 @@ export const songsPaths = {
         },
         '400': { $ref: '#/components/responses/BadRequest' },
         '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
       },
     },
   },
