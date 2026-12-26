@@ -88,6 +88,9 @@ test.describe('The live bar on a phone', () => {
 
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'ro')
+    // An unread notification from an earlier spec pops up for 12 seconds over
+    // the lines above the tab bar, and a tap there would open that instead.
+    expect((await request.post('/api/notifications/read')).ok()).toBe(true)
     songId = await createSong(request)
     await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
