@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { UpdaterManifest } from '../../../releases/types'
+import { readWithin } from '../readWithin'
 import type { ReleaseSettings } from '../releaseSettings'
 import { downloadFile } from './downloadFile'
 import type { PublishedFile } from './publishedRelease'
@@ -25,7 +26,7 @@ export async function readManifest(
 ): Promise<UpdaterManifest> {
   if (file.size > MAX_BYTES) throw new Error(`${tag}'s latest.json is ${file.size} bytes`)
   const body = await downloadFile(settings, tag, file)
-  const bytes = new Uint8Array(await new Response(body).arrayBuffer())
+  const bytes = await readWithin(new Response(body), MAX_BYTES)
   if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) {
     throw new Error(`${tag}'s latest.json is not the published file: its SHA-256 differs`)
   }

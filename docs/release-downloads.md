@@ -30,7 +30,7 @@ A thread of the backend (`src/node/releases/startReleasesWorker.ts`) does one th
 
 Those four hosts, written exactly so, are all it needs on the internet. A redirect to any other is refused before it is asked, and the log names it.
 
-- **Whole or not at all**: a file is streamed into the bucket in 8 MB parts and is kept only if its size and its SHA-256 are GitHub's. A version is recorded once all its files are there, and `latest.json` changes only then. Until that moment people get the version before it.
+- **Whole or not at all**: a file is streamed into the bucket in 8 MB parts and is kept only if its size and its SHA-256 are GitHub's. A version is recorded once all its files are there, and `latest.json` changes only then. Until that moment people get the version before it. A version withdrawn on GitHub (made a pre-release again, or deleted) is offered no more at the next look; if the one before it isn't whole here either, `latest.json` is not found and the updater asks GitHub.
 - **The record**: `releases/state.json` in the bucket says what every address answers. It is written after the files it names, so a list never points to a file that isn't there.
 - **Trouble**: a file that fails is tried again after 5 minutes, then after ever longer, up to 6 hours. One version's trouble doesn't hold the others. Past GitHub's request limit it waits until GitHub says. Each failure is one log line starting with `[releases]`.
 

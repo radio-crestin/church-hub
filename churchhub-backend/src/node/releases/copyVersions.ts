@@ -75,6 +75,9 @@ function withVersions(
     })
     .sort((a, b) => b.tag.localeCompare(a.tag, 'en', { numeric: true }))
   // Copied in this round: its files may have been replaced (signed) since the last.
-  const isWhole = Boolean(copied.get(latest)?.updater)
-  return { ...state, latest: isWhole ? latest : state.latest, releases }
+  if (copied.get(latest)?.updater) return { ...state, latest, releases }
+  // The one offered until now, unless it was withdrawn since: then none is,
+  // and the updater asks GitHub.
+  const isStillOut = kept.some(({ release }) => release.tag === state.latest && !release.prerelease)
+  return { ...state, latest: isStillOut ? state.latest : null, releases }
 }

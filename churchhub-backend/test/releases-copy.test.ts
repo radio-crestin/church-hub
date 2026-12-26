@@ -6,6 +6,7 @@ import { FileCopier } from '../src/node/releases/FileCopier'
 import { GithubLimitError } from '../src/node/releases/github/readGithub'
 import { readReleaseSettings, type ReleaseSettings } from '../src/node/releases/releaseSettings'
 import { createReleaseStore, type ReleaseStore } from '../src/node/releases/releaseStore'
+import { readSiteSongs } from '../src/node/releases/songSite/readSiteSongs'
 import { tidyFiles } from '../src/node/releases/tidyFiles'
 import type { ReleaseState } from '../src/releases/types'
 import cdn from '../src/routes/cdn'
@@ -125,6 +126,23 @@ describe('a version', () => {
     expect(state().latest).toBe('v1.1.0')
   })
 
+  test('withdrawn after it was offered is offered no more, though the one before is not whole', async () => {
+    github.publish('1.0.0')
+    await copy()
+    github.publish('1.1.0')
+    await copy()
+    expect(state().latest).toBe('v1.1.0')
+
+    // 1.1.0 back to a pre-release, and 1.0.0's file can't be read any more.
+    github.latest = 'v1.0.0'
+    github.releases.find((candidate) => candidate.tag === 'v1.1.0')!.prerelease = true
+    github.releases.find((candidate) => candidate.tag === 'v1.0.0')!.files.delete('latest.json')
+    await copy()
+    expect(state().latest).toBeNull()
+    const answer = await cdn.request('https://hub.test/cdn/releases/latest.json', {}, env)
+    expect(answer.status).toBe(404)
+  })
+
   test('promoted with files replaced since (signed) is offered only with the new ones', async () => {
     github.publish('1.0.0')
     const next = github.publish('1.1.0', { prerelease: true, files: { 'app.dmg': 'unsigned' } })
@@ -232,6 +250,60 @@ describe('what it asks', () => {
   test("only Church Hub's own hub copies anything", () => {
     expect(readReleaseSettings({ PUBLIC_BASE_URL: 'https://hub.example.org/api' })).toBeNull()
     expect(readReleaseSettings({})).toBeNull()
+  })
+})
+
+describe('the song site', () => {
+  const API = 'https://songs.test/api.php'
+  const answers = (body: () => BodyInit) => {
+    let asked = 0
+    globalThis.fetch = (async () => {
+      asked++
+      return new Response(body())
+    }) as unknown as typeof fetch
+    return () => asked
+  }
+
+  test('with more pages than it can have is asked for the first only', async () => {
+    for (const total_pagini of [100_000, 'many']) {
+      const asked = answers(() =>
+        JSON.stringify({ paginatie: { total_pagini, total_rezultate: 1 }, rezultate: {} })
+      )
+      await expect(readSiteSongs(API)).rejects.toThrow(`the site says it has ${Number(total_pagini)} pages`)
+      expect(asked()).toBe(1)
+    }
+  })
+
+  test('with an answer that never ends is left once it is too long, and for good when its time is over', async () => {
+    const time = new AbortController()
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    const limits: number[] = []
+    const timeouts = spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms)
+      return limits.length === 1 ? time.signal : timeout(ms)
+    })
+    // Its time is over while it waits to ask again.
+    const warnings = spyOn(console, 'warn').mockImplementation(() => time.abort())
+    let sent = 0
+    answers(
+      () =>
+        new ReadableStream({
+          pull(controller) {
+            sent++
+            controller.enqueue(new Uint8Array(1024 * 1024))
+          },
+        })
+    )
+    try {
+      await expect(readSiteSongs(API)).rejects.toThrow()
+      expect(warnings.mock.calls.flat().join()).toContain('the answer is longer than')
+      expect(warnings).toHaveBeenCalledTimes(1)
+      expect(sent).toBeLessThan(70)
+      expect(limits[0]).toBe(10 * 60 * 1000)
+    } finally {
+      timeouts.mockRestore()
+      warnings.mockRestore()
+    }
   })
 })
 

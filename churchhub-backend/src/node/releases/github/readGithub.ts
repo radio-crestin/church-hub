@@ -1,6 +1,9 @@
 import { fetchWithin } from '../fetchWithin'
+import { readWithin } from '../readWithin'
 
 const TIMEOUT_MS = 60_000
+/** The list of 100 releases is about 2 MB. */
+const MAX_BYTES = 16 * 1024 * 1024
 /** When GitHub doesn't say when its limit resets. */
 const DEFAULT_WAIT_MS = 60 * 60 * 1000
 
@@ -17,7 +20,7 @@ export async function readGithub<T>(url: string): Promise<T> {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'church-hub-backend' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (response.ok) return (await response.json()) as T
+  if (response.ok) return JSON.parse(new TextDecoder().decode(await readWithin(response, MAX_BYTES))) as T
   await response.body?.cancel()
   if (response.status === 403 || response.status === 429) {
     const resetsAt = Number(response.headers.get('x-ratelimit-reset')) * 1000
