@@ -205,13 +205,13 @@ export function signOutFakeCodex(out: boolean) {
   else rmSync(CODEX_SIGNED_OUT, { force: true })
 }
 
-/** Writes an agent's config as if Church Hub were registered in it by hand. */
-export function writeFakeAgentConfig(program: Program) {
+/** Writes an agent's config as if Church Hub were registered in it by hand, after the person's own lines (`own`). */
+export function writeFakeAgentConfig(program: Program, own = '') {
   const { file, body } = CONFIGS[program]
   // The folders playwright.config.ts gives CLAUDE_CONFIG_DIR and CODEX_HOME.
   const dir = join(TEST_AGENTS_DIR, program)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, file), `${body}\n`)
+  writeFileSync(join(dir, file), `${own}${body}\n`)
 }
 
 /** No agent installed or connected: the stand-ins, their logs and configs gone. */

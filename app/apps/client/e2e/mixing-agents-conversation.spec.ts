@@ -322,6 +322,32 @@ test.describe('Mixing › Agents: a conversation', () => {
     await expect(end).toHaveText(/^Done in \d+ seconds?$/)
   })
 
+  for (const agent of ['claude-code', 'codex'] as const) {
+    test(`${agent} asks before it adds a Python package by name, each time, and Deny leaves it out`, async ({
+      page,
+    }) => {
+      await startAgent(page, agent)
+      await write(page, 'install some-package')
+      const ask = page.getByTestId('mixing-conversation-ask').last()
+      await expect(ask).toHaveAttribute('data-status', 'pending')
+      await expect(ask).toContainText(/python.install/i)
+      await expect(ask).toContainText('some-package')
+      // Always would cover any package from then on.
+      await expect(
+        page.getByTestId('mixing-conversation-allow-always'),
+      ).toHaveCount(0)
+      await page.getByTestId('mixing-conversation-deny').click()
+      await expect(ask).toHaveAttribute('data-status', 'denied')
+      await expect(page.getByText("Then I won't install it.")).toBeVisible()
+
+      await write(page, 'install other-package')
+      await expect(ask).toContainText('other-package')
+      await page.getByTestId('mixing-conversation-allow').click()
+      await expect(ask).toHaveAttribute('data-status', 'allowed')
+      await expect(page.getByText('It is being installed.')).toBeVisible()
+    })
+  }
+
   test('Codex resumes in its permission mode, and one not signed in ends its turn instead of working on', async ({
     page,
     request,

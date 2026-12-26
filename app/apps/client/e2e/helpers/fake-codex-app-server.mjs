@@ -3,6 +3,8 @@
 // `codex-threads.jsonl` beside it (the permission mode goes with the thread)
 // and answers each turn from a word in it:
 // - "ask": a command that needs approval (item/commandExecution/requestApproval);
+// - "install <package>": Church Hub's python_install, after a question
+//   (mcpServer/elicitation/request) where the overrides say that tool asks;
 // - "review": as a Mix review would, through the Church Hub MCP server its
 //   `-c mcp_servers…` overrides name (with only that one server, it says
 //   "strict"): pans channel 5, or proposes it where that is refused;
@@ -111,6 +113,41 @@ async function hear(captureId) {
     : `proposal_save failed: ${await proposed.text()}`
 }
 
+/** python_install, asked about first as Codex 0.180.0 does when its approval_mode is `prompt`. */
+async function install(name, turnId) {
+  if (
+    !/python_install\s*=\s*\{\s*approval_mode\s*=\s*'prompt'/.test(
+      overrides.join('\n'),
+    )
+  )
+    return 'It is being installed.'
+  const requestId = 900 + n++
+  const result = await new Promise((resolve) => {
+    waiting.set(requestId, resolve)
+    out({
+      id: requestId,
+      method: 'mcpServer/elicitation/request',
+      params: {
+        threadId,
+        turnId,
+        serverName: 'church-hub',
+        environmentId: null,
+        mode: 'form',
+        message:
+          'Allow the church-hub MCP server to run tool "python_install"?',
+        requestedSchema: { type: 'object', properties: {} },
+        _meta: {
+          codex_approval_kind: 'mcp_tool_call',
+          tool_params: { packages: [name] },
+        },
+      },
+    })
+  })
+  return result?.action === 'accept'
+    ? 'It is being installed.'
+    : "Then I won't install it."
+}
+
 async function turn(text, turnId) {
   notify('turn/started', { threadId, turn: { id: turnId } })
   // "review" first: a Mix review's prompt also asks with ask_user.
@@ -124,7 +161,7 @@ async function turn(text, turnId) {
     }
     notify('item/started', { threadId, turnId, item })
     const requestId = 900 + n++
-    const decision = await new Promise((resolve) => {
+    const { decision } = await new Promise((resolve) => {
       waiting.set(requestId, resolve)
       out({
         id: requestId,
@@ -144,11 +181,14 @@ async function turn(text, turnId) {
     })
   } else {
     const hearing = /\bhear (cap-[\w-]+)/.exec(text)
-    const reply = hearing
-      ? await hear(hearing[1])
-      : /\breview\b/.test(text)
-        ? await review()
-        : null
+    const adding = /\binstall (\S+)/.exec(text)
+    const reply = adding
+      ? await install(adding[1], turnId)
+      : hearing
+        ? await hear(hearing[1])
+        : /\breview\b/.test(text)
+          ? await review()
+          : null
     const itemId = id('msg')
     notify('item/started', {
       threadId,
@@ -179,7 +219,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return
   const message = JSON.parse(line)
   if (message.method === undefined && waiting.has(message.id)) {
-    waiting.get(message.id)(message.result?.decision)
+    waiting.get(message.id)(message.result ?? {})
     waiting.delete(message.id)
     return
   }

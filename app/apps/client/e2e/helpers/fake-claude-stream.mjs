@@ -5,6 +5,8 @@
 // - "ask": runs Bash after a permission prompt (can_use_tool), then says
 //   whether it was allowed and what "Allow always" gave it ("ask long": a
 //   command too long for one line);
+// - "install <package>": Church Hub's python_install, after a prompt where the
+//   `--settings` it was started with say that tool asks;
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
@@ -290,6 +292,37 @@ async function answer(text, content) {
       interrupted = resolve
     })
     done('error_during_execution')
+    return
+  }
+  const install = /\binstall (\S+)/.exec(text)
+  if (install) {
+    const name = 'mcp__church-hub__python_install'
+    const input = { packages: [install[1]] }
+    const settings = flag('--settings')
+    const asks =
+      settings !== undefined &&
+      JSON.parse(readFileSync(settings, 'utf8')).permissions.ask.includes(name)
+    toolUse('tool-10', name, input)
+    const reply = asks
+      ? await ask({
+          subtype: 'can_use_tool',
+          tool_name: name,
+          input,
+          tool_use_id: 'tool-10',
+          permission_suggestions: [
+            {
+              type: 'addRules',
+              rules: [{ toolName: name }],
+              behavior: 'allow',
+              destination: 'localSettings',
+            },
+          ],
+        })
+      : { behavior: 'allow' }
+    const allowed = reply.behavior === 'allow'
+    toolResult('tool-10', allowed ? 'installing' : reply.message, !allowed)
+    say(allowed ? 'It is being installed.' : "Then I won't install it.")
+    done()
     return
   }
   if (/\bask\b/.test(text)) {

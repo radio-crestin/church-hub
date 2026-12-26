@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import {
@@ -5,6 +6,7 @@ import {
   fakeCodexThreads,
   installFakeAgent,
   removeFakeAgents,
+  writeFakeAgentConfig,
 } from './helpers/fake-agents'
 
 /**
@@ -70,7 +72,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     }
     const claude = await start('claude-code')
     expect(await lastCall('claude', 1)).toMatch(
-      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor --mcp-config /,
+      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor,mcp__church-hub__python_install --mcp-config /,
     )
     const codex = await start('codex')
     expect(await lastCall('codex', 1)).toMatch(
@@ -87,9 +89,11 @@ test.describe('Terminals: the agents start in their permission modes', () => {
       /^--dangerously-skip-permissions --mcp-config /,
     )
     await restart(codex)
-    expect(await lastCall('codex', 2)).toMatch(
-      /^-c approval_policy='on-request' -c sandbox_mode='read-only' -c /,
-    )
+    // Codex asks before every command by itself in a folder it doesn't trust.
+    const asks = await lastCall('codex', 2)
+    expect(asks).toMatch(/^-c sandbox_mode='danger-full-access' -c /)
+    expect(asks).toContain("trust_level = 'untrusted'")
+    expect(asks).toContain("python_install = { approval_mode = 'prompt' }")
     // The mode is the administrator's call: a terminal can't choose its own.
     const asked = await request.post('/api/mixing/terminals', {
       data: { agent: 'claude-code', mode: 'terminal', permissions: 'full' },
@@ -97,6 +101,43 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     expect(asked.status(), await asked.text()).toBe(201)
     expect(await lastCall('claude', 3)).toMatch(
       /^--dangerously-skip-permissions --mcp-config /,
+    )
+  })
+
+  test('asking first: Claude Code gets the list of what asks, and a Codex whose own config says when to ask keeps to that, held back', async ({
+    request,
+  }) => {
+    await closeAll(request)
+    await setModes(request, DEFAULT_MODES)
+    const start = async (agent: string) => {
+      const res = await request.post('/api/mixing/terminals', {
+        data: { agent, mode: 'terminal' },
+      })
+      expect(res.status(), await res.text()).toBe(201)
+    }
+    const claudeCalls = fakeAgentCalls('claude').length
+    await start('claude-code')
+    const settings =
+      /^--permission-mode default --settings (.+?church-hub\.ask\.json) --mcp-config /.exec(
+        await lastCall('claude', claudeCalls + 1),
+      )?.[1]
+    expect(JSON.parse(readFileSync(settings as string, 'utf8'))).toEqual({
+      permissions: { ask: ['mcp__church-hub__python_install'] },
+    })
+
+    writeFakeAgentConfig('codex', "approval_policy = 'never'\n")
+    const codexCalls = fakeAgentCalls('codex').length
+    await start('codex')
+    const codex = await lastCall('codex', codexCalls + 1)
+    expect(codex).toMatch(
+      /^-c approval_policy='on-request' -c sandbox_mode='read-only' -c /,
+    )
+    expect(codex).toContain("trust_level = 'trusted'")
+
+    await setModes(request, { claudeCode: 'ask', codex: 'off' })
+    await start('codex')
+    expect(await lastCall('codex', codexCalls + 2)).toContain(
+      "disabled_tools=['python_install']",
     )
   })
 
@@ -112,7 +153,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     expect(started.status(), await started.text()).toBe(201)
     expect((await started.json()).data.mode).toBe('conversation')
     expect(await lastCall('claude', claudeCalls + 1)).toMatch(
-      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor --mcp-config .* --session-id [0-9a-f-]{36} --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool stdio$/,
+      /^--permission-mode default --disallowedTools Bash,PowerShell,Monitor,mcp__church-hub__python_install --mcp-config .* --session-id [0-9a-f-]{36} --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool stdio$/,
     )
 
     const codexCalls = fakeAgentCalls('codex').length
