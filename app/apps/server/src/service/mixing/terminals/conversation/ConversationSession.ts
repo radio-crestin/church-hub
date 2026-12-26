@@ -7,7 +7,9 @@ import type {
   ConversationItem,
   QuestionContext,
 } from './types'
+import { isOwnTool, withMixerMark } from './withMixerMark'
 import { mixingLogger } from '../../logger'
+import { loadedMixingTools, loadMixingTools } from '../../mcp/loadMixingTools'
 import type { ShownUi } from '../../question-ui/types'
 import {
   CONVERSATION_LINE_MAX_BYTES,
@@ -95,6 +97,7 @@ export class ConversationSession {
     this.onChange = init.onChange
     this.items = [...init.history]
     this.items.forEach((item, i) => this.index.set(item.id, i))
+    void this.markHistory()
     this.protocol = init.protocol({
       upsert: (item) => this.upsert(item),
       append: (id, text) => this.append(id, text),
@@ -334,7 +337,8 @@ export class ConversationSession {
     return Boolean(this.viewers.get(viewerId)?.canInput) && !this.exited
   }
 
-  private upsert(item: ConversationItem): void {
+  private upsert(plain: ConversationItem): void {
+    const item = withMixerMark(plain, loadedMixingTools())
     const i = this.index.get(item.id)
     if (i === undefined) {
       this.index.set(item.id, this.items.length)
@@ -345,6 +349,17 @@ export class ConversationSession {
     this.broadcast({ t: 'item', item })
     // The app's notice follows what waits on the person.
     if (item.kind === 'question' || item.kind === 'ask') this.onChange()
+  }
+
+  /** What it held before Church Hub restarted: its tools' rows, marked once the tools are loaded, as its agent has them loaded anyway. */
+  private async markHistory(): Promise<void> {
+    const own = this.items.filter(isOwnTool)
+    if (own.length === 0) return
+    const tools = await loadMixingTools()
+    for (const item of own) {
+      const now = this.items[this.index.get(item.id) as number]
+      if (now && withMixerMark(now, tools) !== now) this.upsert(now)
+    }
   }
 
   /** More words of a text item: kept whole here, only the words sent. */

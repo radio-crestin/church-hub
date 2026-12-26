@@ -87,9 +87,16 @@ test.describe('Mixing › Agents: what the agent changed', () => {
     )
     await expect(rows(page).first()).toBeVisible()
 
-    // It only read the mixer: none, though others changed a lot.
+    // It only read the mixer: nothing to see under that step, and its own
+    // session says so, though others changed a lot.
     await ask(page, 'look at the mixer')
-    await seeChanges(page)
+    await expect(
+      page.getByTestId('mixing-conversation-tool').last(),
+    ).toHaveAttribute('data-status', 'done')
+    await expect(
+      page.getByTestId('mixing-conversation-open-changes'),
+    ).toHaveCount(0)
+    await scope(page, 'session').click()
     await expect(page.getByTestId('mixing-changes-empty')).toHaveText(
       "Claude hasn't changed anything on the mixer in this session.",
     )
@@ -130,7 +137,7 @@ test.describe('Mixing › Agents: what the agent changed', () => {
     await closeAll(request)
     await openClaude(page)
     await ask(page, 'look at the mixer')
-    await seeChanges(page)
+    await scope(page, 'session').click()
     await expect(page.getByTestId('mixing-changes-empty')).toBeVisible()
     await scope(page, 'agent').click()
     await expect(pane(page).getByTestId(id as string)).toBeVisible()

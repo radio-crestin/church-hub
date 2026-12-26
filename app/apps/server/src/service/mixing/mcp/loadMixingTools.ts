@@ -3,6 +3,7 @@ import type { MixingTool } from './types'
 import { takeTurns } from '../../../utils/takeTurns'
 
 let loaded: Promise<readonly MixingTool[]> | null = null
+let ready: readonly MixingTool[] = []
 
 /**
  * Every mixing tool, loaded on first use. Their 1,500 modules build some
@@ -15,6 +16,9 @@ export function loadMixingTools(): Promise<readonly MixingTool[]> {
   return loaded
 }
 
+/** The tools as far as they are loaded: all of them once any has run, none before. */
+export const loadedMixingTools = () => ready
+
 async function loadInTurns(): Promise<MixingTool[]> {
   const turns = takeTurns()
   const tools: MixingTool[] = []
@@ -22,5 +26,6 @@ async function loadInTurns(): Promise<MixingTool[]> {
     tools.push(...(await load()))
     await turns.give()
   }
+  ready = tools
   return tools
 }

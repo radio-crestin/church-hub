@@ -14,14 +14,14 @@ type ToolItem = Extract<ConversationItem, { kind: 'tool' }>
 
 interface ToolRowProps {
   item: ToolItem
-  /** Opens what agents changed on the mixer, for Church Hub's own tools. */
+  /** Opens what agents changed on the mixer, for the tools that can. */
   onOpenChanges: () => void
 }
 
 /**
  * A tool the agent ran, folded to one line (its name, its command or file,
- * whether it ran); opened, its result. A mixing tool that ran links to the
- * changes agents made.
+ * whether it ran); opened, its result. A tool that can write to the mixer
+ * links, once it ran, to the changes agents made.
  */
 export function ToolRow({ item, onOpenChanges }: ToolRowProps) {
   const { t } = useTranslation('mixing')
@@ -79,7 +79,7 @@ export function ToolRow({ item, onOpenChanges }: ToolRowProps) {
           {item.output || t('terminals.conversation.noOutput')}
         </pre>
       )}
-      {name.mixing && item.status === 'done' && (
+      {item.writesMixer && item.status === 'done' && (
         <button
           type="button"
           onClick={onOpenChanges}
