@@ -54,9 +54,9 @@ async function forward(
   const headers = [...answer.headers].filter(
     ([name]) => !HOP_HEADERS.includes(name),
   )
-  res
-    .writeHead(answer.status, Object.fromEntries(headers))
-    .end(Buffer.from(await answer.arrayBuffer()))
+  const body = Buffer.from(await answer.arrayBuffer())
+  res.writeHead(answer.status, Object.fromEntries(headers)).end(body)
+  return body.length
 }
 
 /**
@@ -68,6 +68,12 @@ async function forward(
  */
 export class LandingServer {
   url = ''
+  /**
+   * Every file it sent, uncompressed, headers left out: what a browser
+   * downloaded, whichever of its pages, frames or workers asked, and
+   * nothing it took from its cache.
+   */
+  readonly sent: { path: string; bytes: number }[] = []
   private server: Server | undefined
   private dist: string | undefined
 
@@ -124,9 +130,12 @@ export class LandingServer {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
         res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
+        this.sent.push({ path, bytes: body.length })
       } catch {
-        if (this.upstream) await forward(req, res, this.upstream)
-        else res.writeHead(404, headers).end()
+        if (this.upstream) {
+          const bytes = await forward(req, res, this.upstream)
+          this.sent.push({ path, bytes })
+        } else res.writeHead(404, headers).end()
       }
     })
     const port = await freePort()
