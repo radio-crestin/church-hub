@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { cameToItsEnd, testsPerFile } from '../scripts/e2e-shard/testsPerFile'
 import { missingTests } from '../scripts/full-run/missingTests'
 import { nextLaneCount } from '../scripts/full-run/nextLaneCount'
 import { takePart } from '../scripts/full-run/takePart'
@@ -89,5 +90,31 @@ test.describe('the full run', () => {
       { file: 'cut-short.spec.ts', ran: 4, expected: 5 },
       { file: 'never-ran.spec.ts', ran: 0, expected: 2 },
     ])
+  })
+  test('a test cut off or never started didn’t report; one skipped on purpose did', () => {
+    const ended = (...statuses: string[]) => ({
+      results: statuses.map((status) => ({ status })),
+    })
+    const report = {
+      suites: [
+        {
+          file: 'a.spec.ts',
+          specs: [{ tests: [ended('passed'), ended('skipped')] }],
+          suites: [
+            {
+              file: 'a.spec.ts',
+              specs: [
+                {
+                  tests: [ended('failed', 'failed'), ended('failed', 'passed')],
+                },
+                { tests: [ended('interrupted'), ended()] },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    expect(testsPerFile(report).get('a.spec.ts')).toBe(6)
+    expect(testsPerFile(report, cameToItsEnd).get('a.spec.ts')).toBe(4)
   })
 })

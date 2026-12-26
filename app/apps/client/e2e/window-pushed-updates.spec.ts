@@ -22,6 +22,11 @@ import {
  * preview shows a still of a video background instead of playing it.
  */
 
+/**
+ * Longer than the 10 s between two reads of what is live and its highlights,
+ * when polled. The slower polls (backend 15 s, OBS scenes 30 s,
+ * notifications 60 s) show here only when one falls due.
+ */
 const QUIET_MS = 12_000
 const PHONE = { width: 390, height: 844 }
 // Below lg, where the song page shows its compact stage (a phone shows only
@@ -140,7 +145,6 @@ test.describe('Windows get pushed updates', () => {
     highlightsAfterGap.stop()
     await page.waitForLoadState('networkidle')
     const afterReconnect = countRequests(page, POLLED)
-    // Nothing may be asked: longer than the poll's interval.
     await page.waitForTimeout(QUIET_MS)
     afterReconnect.stop()
     expect(afterReconnect.seen, 'requests once it is back').toEqual([])

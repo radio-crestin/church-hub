@@ -12,10 +12,17 @@ export interface E2eBuild {
   inputs: string[]
 }
 
-/** The client's own sources, the server code its in-browser server bundles, the shared packages. */
+/**
+ * The client's own sources, the server code its in-browser server bundles,
+ * the landing's installer texts, the app's version and the backgrounds it
+ * ships, the shared packages.
+ */
 const CLIENT_INPUTS = [
   'app/apps/client',
   'app/apps/server/src',
+  'app/apps/landing',
+  'app/tauri/tauri.conf.json',
+  'app/tauri/resources',
   'app/packages',
   'app/package.json',
   'app/bun.lock',
@@ -58,7 +65,7 @@ export const E2E_BUILDS = {
       LANDING_OUT_DIR: builtFor('landing'),
       LANDING_RELEASES_FILE: `${CLIENT_DIR}e2e/fixtures/landing-releases.json`,
     },
-    inputs: ['app/apps/landing', LANDING_RELEASES, ...CLIENT_INPUTS],
+    inputs: [LANDING_RELEASES, ...CLIENT_INPUTS],
   },
 } satisfies Record<string, E2eBuild>
 

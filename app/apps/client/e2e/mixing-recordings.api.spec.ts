@@ -221,7 +221,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(pauseNote?.text).toBe('Paused')
     expect(pauseNote?.pausedForMs).toBeGreaterThanOrEqual(300)
 
-    // The pause lasts at least this long: its length is checked.
+    // Some audio after the pause, for the note to land in.
     await wait(300)
     // A note and a mixer change at the same moment of the audio.
     ;[note] = await Promise.all([

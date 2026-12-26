@@ -1,10 +1,11 @@
-import { spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { E2E_BUILDS } from '../scripts/test-run/e2eBuilds'
 
 /**
  * A task runs `bun run test:affected`: the specs its changes touch, the @smoke
@@ -106,5 +107,38 @@ test.describe('test:affected', () => {
       stamp,
     )
     expect(buildStamp({ VITE_DEBUG: 'true-for-this-test' })).not.toBe(stamp)
+  })
+
+  test('every file the client reads from outside its folder redoes its build', () => {
+    const sources = execFileSync(
+      'git',
+      ['ls-files', '--', 'src', ':(glob)*.ts'],
+      { cwd: CLIENT, encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter((file) => /\.tsx?$/.test(file) && file !== 'playwright.config.ts')
+    const outside = new Set(
+      sources.flatMap((file) =>
+        [
+          ...readFileSync(join(CLIENT, file), 'utf8').matchAll(
+            /(?:\bfrom |\bimport[ (]|new URL\(\s*)['"](\.\.?\/[^'"]+)['"]/g,
+          ),
+        ]
+          .map(([, path]) =>
+            posix.join('app/apps/client', posix.dirname(file), path as string),
+          )
+          .filter((path) => !path.startsWith('app/apps/client/')),
+      ),
+    )
+    expect(outside.size).toBeGreaterThan(0)
+    const { inputs } = E2E_BUILDS.client
+    expect(
+      [...outside].filter(
+        (path) =>
+          !inputs.some(
+            (input) => path === input || path.startsWith(`${input}/`),
+          ),
+      ),
+    ).toEqual([])
   })
 })

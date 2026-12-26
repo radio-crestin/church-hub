@@ -9,10 +9,17 @@ const NOT_INPUTS =
   /^app\/apps\/client\/(e2e|scripts|dist[^/]*|test-results|playwright-report)\/|^app\/apps\/client\/e2e-/
 /** Build settings that change nothing in a browser (it talks to its page's own origin, config.ts). */
 const PORT_SETTINGS = new Set(['VITE_API_PORT', 'VITE_SERVER_PORT'])
+/** The settings Vite reads for a build (vite.config.ts): git ignores them, so it never lists them. */
+const ENV_FILES = [
+  '.env',
+  '.env.local',
+  '.env.production',
+  '.env.production.local',
+]
 
 /**
  * A hash of everything a build is made of: every input file's content
- * (tracked, changed or new), its command and the VITE_* settings.
+ * (tracked, changed or new), its command, the VITE_* settings and the .env files.
  */
 export function e2eBuildStamp({ args, env, inputs }: E2eBuild): string {
   const files = execFileSync(
@@ -35,6 +42,10 @@ export function e2eBuildStamp({ args, env, inputs }: E2eBuild): string {
     // A tracked file deleted in the worktree is still listed.
     const path = `${REPO_ROOT}${file}`
     hasher.update(existsSync(path) ? readFileSync(path) : 'deleted')
+  }
+  for (const name of ENV_FILES) {
+    const path = `${REPO_ROOT}app/${name}`
+    if (existsSync(path)) hasher.update(name).update(readFileSync(path))
   }
   for (const [name, value] of Object.entries({
     ...process.env,

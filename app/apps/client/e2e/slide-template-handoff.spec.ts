@@ -58,11 +58,25 @@ async function redTemplate(request: APIRequestContext): Promise<number> {
   return copy.id
 }
 
-/** Waits until the slide that came last has finished coming in. */
-async function atRest(page: Page): Promise<void> {
+/**
+ * Waits until the slide showing `text` has finished coming in: fully opaque
+ * (its fade starts two frames after it is drawn), and nothing still moving.
+ */
+async function atRest(page: Page, text: string): Promise<void> {
+  const slide = page
+    .locator(ROOT)
+    .locator('[data-style-anchor]', { hasText: text })
+    .last()
   await expect
-    .poll(() => page.evaluate(() => document.getAnimations().length))
-    .toBe(0)
+    .poll(() =>
+      slide.evaluate((anchor) => {
+        let opacity = 1
+        for (let el: Element | null = anchor; el; el = el.parentElement)
+          opacity *= Number(getComputedStyle(el).opacity)
+        return { opacity, moving: document.getAnimations().length }
+      }),
+    )
+    .toEqual({ opacity: 1, moving: 0 })
 }
 
 function readingBody(templateId: number) {
@@ -142,7 +156,7 @@ test.describe('A slide in another template replaces the slide', () => {
       data: { songId, slideIndex: 0 },
     })
     await expect(page.locator(ROOT).getByText(lyric).last()).toBeVisible()
-    await atRest(page)
+    await atRest(page, lyric)
 
     // The song leaves in the screen's template: no red under it.
     const toReading = await sampleTransition(page, {
@@ -155,12 +169,14 @@ test.describe('A slide in another template replaces the slide', () => {
     const song = (f: TransitionFrame) => f.texts[0]
     const reading = (f: TransitionFrame) => f.texts[1]
     const red = (f: TransitionFrame) => backgroundOpacity(f, RED)
-    for (const frame of toReading.filter((f) => song(f) > 0.02)) {
+    const songFrames = toReading.filter((f) => song(f) > 0.02)
+    expect(songFrames, 'the song was seen leaving').not.toHaveLength(0)
+    for (const frame of songFrames) {
       expect(red(frame), `red under the song at ${frame.ms} ms`).toBe(0)
     }
     expectNoOverlap(toReading, song, (f) => Math.max(reading(f), red(f)))
     expect(red(toReading[toReading.length - 1])).toBe(1)
-    await atRest(page)
+    await atRest(page, READING)
 
     // The reading leaves in its own template: red until it is gone.
     const toSong = await sampleTransition(page, {
@@ -172,7 +188,9 @@ test.describe('A slide in another template replaces the slide', () => {
     })
     const leavingReading = (f: TransitionFrame) => f.texts[0]
     const newSong = (f: TransitionFrame) => f.texts[1]
-    for (const frame of toSong.filter((f) => leavingReading(f) > 0.02)) {
+    const readingFrames = toSong.filter((f) => leavingReading(f) > 0.02)
+    expect(readingFrames, 'the reading was seen leaving').not.toHaveLength(0)
+    for (const frame of readingFrames) {
       expect(
         red(frame),
         `the reading lost its theme at ${frame.ms} ms`,

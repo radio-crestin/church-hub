@@ -56,6 +56,9 @@ function middleGap(frames: Frame[]): number {
   return gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!
 }
 
+/** How long the frames went on, from the first to the last. */
+const spanMs = (frames: Frame[]) => frames.at(-1)!.at - frames[0]!.at
+
 type LevelsPayload = {
   levels: Record<string, number | number[]>
   gr: Record<string, { gate?: number; comp?: number }>
@@ -392,6 +395,8 @@ test.describe('Mixing meters', () => {
       for (const type of ['mixing_meters', 'mixing_rta']) {
         const frames = came.filter((frame) => frame.type === type)
         expect(middleGap(frames), type).toBeLessThan(75)
+        // They went on to the end, but for a stall of the machine.
+        expect(spanMs(frames), type).toBeGreaterThan(tookMs / 2)
         expect(frames.length, type).toBeLessThanOrEqual(mostFrames(tookMs))
       }
     } finally {

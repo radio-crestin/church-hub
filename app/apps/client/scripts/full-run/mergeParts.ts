@@ -4,14 +4,14 @@ import { createRequire } from 'node:module'
 
 import { missingTests } from './missingTests'
 import { PARTS_DIR } from './partsDir'
-import { testsPerFile } from '../e2e-shard/testsPerFile'
+import { cameToItsEnd, testsPerFile } from '../e2e-shard/testsPerFile'
 import { CLIENT_DIR } from '../test-run/repoPaths'
 
 /**
  * Joins the parts' results into one run's: the failures and the totals on
  * stdout, e2e-junit.xml and e2e-report.json. Returns whether every listed
- * test is in it, naming the files that lack some: a part that died early
- * must never look like a shorter suite.
+ * test came to its end, naming the files where some didn't: a part that died
+ * early must never look like a shorter suite.
  */
 export function mergeParts(listed: ReadonlyMap<string, number>): boolean {
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
@@ -42,7 +42,7 @@ export function mergeParts(listed: ReadonlyMap<string, number>): boolean {
   }
   const missing = missingTests(
     listed,
-    testsPerFile(JSON.parse(readFileSync(report, 'utf8'))),
+    testsPerFile(JSON.parse(readFileSync(report, 'utf8')), cameToItsEnd),
   )
   for (const { file, ran, expected } of missing)
     process.stdout.write(
