@@ -40,7 +40,7 @@ export function SongEditor({
 }: SongEditorProps) {
   const { t } = useTranslation(['songs', 'common'])
   const { showToast } = useToast()
-  const { song, draft, update, isLoading, isDirty, save, isSaving } =
+  const { song, draft, loads, update, isLoading, isDirty, save, isSaving } =
     useSongDraft(songId)
   const deleteSong = useDeleteSong()
   const [mode, setMode] = useState<SongEditorMode>(initialMode)
@@ -140,6 +140,7 @@ export function SongEditor({
         <SongEditorBody
           songId={songId}
           draft={draft}
+          loads={loads}
           onChange={update}
           mode={mode}
           onModeChange={setMode}

@@ -14,7 +14,7 @@ import {
   unfinishedBibleIds,
 } from '../../../../../server/src/db/migrations/seed-bibles'
 import { isServiceUnreachable } from '../../../../../server/src/service/backend'
-import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/deleteTranslationInSlices'
+import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/delete/deleteTranslationInSlices'
 import { parseHolyBibleXml } from '../../../../../server/src/service/bible/import-holy-bible-xml'
 import { resetVerseSearchState } from '../../../../../server/src/service/bible/text-search/verseSearchState'
 import {

@@ -37,6 +37,6 @@ On top of that, reads (GET, HEAD) carry an ETag and answer 304 while it matches,
 
 ## Client queries (TanStack Query)
 - Defaults (`provider/QueryClientProvider.tsx`): no refetch on window focus, a 10-minute `gcTime`.
-- The websocket keeps songs and programs fresh (`song_updated`, `sync_applied`, and `refreshLibraryAfterGap` after it was down). So the song lists are kept a minute (`useSongsInfinite`) and the alphabetical list five.
+- The websocket keeps songs and programs fresh (`song_updated`, `songs_changed` for a job's many, `sync_applied`, and `refreshLibraryAfterGap` after it was down). So the song lists are kept a minute (`useSongsInfinite`) and the alphabetical list five.
 - The presentation state arrives over the websocket (`setQueryData`).
 - A query whose data changes elsewhere without a websocket event keeps `staleTime: 0`, or names its own.

@@ -1,4 +1,5 @@
 import type { BackupJob } from './types'
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
 import {
   deleteNotificationsWithPrefix,
@@ -15,7 +16,7 @@ const logger = createLogger('backup')
  * One that fails again for the same reason (it is tried every 15 minutes,
  * for hours when the church's internet is down) leaves the first notice.
  */
-export function recordBackupOutcome(job: BackupJob): void {
+export async function recordBackupOutcome(job: BackupJob): Promise<void> {
   const { kind, target, scheduled, status } = job
   const { error, errorDetails, audioFailed } = job
   const prefix = `backup:${kind}:${target}:`
@@ -28,20 +29,22 @@ export function recordBackupOutcome(job: BackupJob): void {
       last?.status === 'failed' &&
       last.error === error
     if (toldAlready) return
-    deleteNotificationsWithPrefix(prefix)
-    upsertNotification({
-      id: `${prefix}${job.startedAt}`,
-      kind: 'backup',
-      data: {
-        kind,
-        target,
-        scheduled,
-        status,
-        error,
-        errorDetails,
-        audioFailed,
-      },
-      read: scheduled && status === 'done' && !audioFailed,
+    await saveInBackground(() => {
+      deleteNotificationsWithPrefix(prefix)
+      upsertNotification({
+        id: `${prefix}${job.startedAt}`,
+        kind: 'backup',
+        data: {
+          kind,
+          target,
+          scheduled,
+          status,
+          error,
+          errorDetails,
+          audioFailed,
+        },
+        read: scheduled && status === 'done' && !audioFailed,
+      })
     })
   } catch (failure) {
     // The backup stands (or failed) whatever the list says.

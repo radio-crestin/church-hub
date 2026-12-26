@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { getYouTubeService, youtubeApiFetch } from './client'
 import { getDatabase } from '../../../db'
 import { broadcastHistory } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import type { BroadcastInfo, PastBroadcast, UpcomingBroadcast } from '../types'
 
 // YouTube API response types for direct fetch calls
@@ -212,13 +213,15 @@ export async function endBroadcast(broadcastId: string): Promise<void> {
   }
 
   const db = getDatabase()
-  await db
-    .update(broadcastHistory)
-    .set({
-      status: 'ended',
-      endTime: new Date(),
-    })
-    .where(eq(broadcastHistory.broadcastId, broadcastId))
+  await saveInBackground(() =>
+    db
+      .update(broadcastHistory)
+      .set({
+        status: 'ended',
+        endTime: new Date(),
+      })
+      .where(eq(broadcastHistory.broadcastId, broadcastId)),
+  )
 }
 
 export async function deleteUpcomingBroadcasts(): Promise<void> {
@@ -237,10 +240,12 @@ export async function deleteUpcomingBroadcasts(): Promise<void> {
       try {
         await youtube.liveBroadcasts.delete({ id: broadcast.id! })
 
-        await db
-          .update(broadcastHistory)
-          .set({ status: 'deleted' })
-          .where(eq(broadcastHistory.broadcastId, broadcast.id!))
+        await saveInBackground(() =>
+          db
+            .update(broadcastHistory)
+            .set({ status: 'deleted' })
+            .where(eq(broadcastHistory.broadcastId, broadcast.id!)),
+        )
       } catch {
         // Failed to delete broadcast, continue with next
       }
@@ -265,10 +270,12 @@ export async function deleteUpcomingBroadcasts(): Promise<void> {
           { method: 'DELETE' },
         )
 
-        await db
-          .update(broadcastHistory)
-          .set({ status: 'deleted' })
-          .where(eq(broadcastHistory.broadcastId, broadcast.id))
+        await saveInBackground(() =>
+          db
+            .update(broadcastHistory)
+            .set({ status: 'deleted' })
+            .where(eq(broadcastHistory.broadcastId, broadcast.id)),
+        )
       } catch {
         // Failed to delete broadcast, continue with next
       }

@@ -4,8 +4,8 @@ import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import { type S3StorageInput, toS3StorageView } from '../service/s3-storage'
 import {
-  buildBundleFiles,
   cancelSongUpdates,
+  checkSongSources,
   deleteLinkSource,
   deletePublication,
   deleteShare,
@@ -26,7 +26,7 @@ import {
   readSourceSongs,
   recountSourceSongs,
   resolveChangedSongs,
-  runSongUpdatesInWorker,
+  runSongFilesTask,
   SONG_BUNDLE_EXTENSION,
   saveShare,
   setAutoUpdateSongs,
@@ -39,7 +39,6 @@ import {
   upsertLinkSource,
   upsertPublication,
   upsertS3Storage,
-  zipBundleFiles,
 } from '../service/song-sources'
 import { getCategoryById } from '../service/songs'
 import { churchPageUrl } from '../service/sync/cloud/church-profile/churchPageUrl'
@@ -53,6 +52,14 @@ const logger = createLogger('song-sources')
 
 /** Songs read in full by one request: an import reads its own a batch at a time. */
 const MAX_SONGS_READ = 500
+
+/**
+ * A quick sync answers once it is done; a long one goes on, and the page
+ * follows its progress in the updates' state.
+ */
+const ANSWER_WITHIN_MS = 5000
+const doneOrLater = (sync: Promise<unknown>) =>
+  Promise.race([sync, Bun.sleep(ANSWER_WITHIN_MS)])
 
 const SOURCE_SONGS_PATH = /^\/api\/song-sources\/([\w-]+)\/songs$/
 const SOURCE_ARCHIVE_PATH = /^\/api\/song-sources\/([\w-]+)\/archive$/
@@ -82,20 +89,20 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * sources published to their S3 bucket.
  *
  * - GET    /api/song-sources                     every source (songs.view)
- * - POST   /api/song-sources                     add a source from a link `{ url }` (songs.create)
- * - DELETE /api/song-sources/:id                 remove a source added from a link (songs.create)
+ * - POST   /api/song-sources                     add a source from a link `{ url }` (songs.create and songs.edit: its next versions change the library's songs)
+ * - DELETE /api/song-sources/:id                 remove a source added from a link (songs.edit)
  * - GET    /api/song-sources/:id/songs           a shared folder's OpenSong files (songs.create)
  * - GET    /api/song-sources/:id/archive         a song file source's .chsongs (songs.create)
  * - GET    /api/song-sources/:id/checksum        what changes when the source's songs do (songs.view)
  * - GET    /api/song-sources/:id/lacking         the songs its last check found the library lacks (songs.create)
  * - POST   /api/song-sources/:id/lacking         some of them in full, with their lyrics `{ ids }` (songs.create)
  * - GET    /api/song-sources/:id/changed         library songs its last check found changed, both versions (songs.create)
- * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.create)
+ * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.edit)
  * - POST   /api/song-sources/:id/recount         count its waiting songs again, after an import (songs.create)
  * - GET    /api/song-sources/updates             each source's last check for new songs (songs.view)
  * - POST   /api/song-sources/updates/run         check the sources now `{ force?, sourceIds? }` (songs.create)
  * - POST   /api/song-sources/updates/cancel      stop the running check (songs.create)
- * - POST   /api/song-sources/updates/sync        sync the songs waiting for approval (songs.create)
+ * - POST   /api/song-sources/updates/sync        sync the songs waiting for approval (songs.create; the changed ones only with songs.edit)
  * - PUT    /api/song-sources/updates/settings    sync without approval `{ autoUpdate }` (settings.edit)
  * - PUT    /api/song-sources/:id/sync            sync this source at all `{ enabled }`; on by default (settings.edit)
  * - GET    /api/song-sources/export?categoryId=&format=chsongs|zip  a category as a song bundle (songs.view)
@@ -191,7 +198,7 @@ export async function handleSongSourceRoutes(
       force: boolean
       sourceIds: string[]
     }>()
-    void runSongUpdatesInWorker({ force, sourceIds })
+    void checkSongSources({ force, sourceIds })
     return respond(202, { data: getSongUpdatesState() })
   }
 
@@ -211,7 +218,7 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    await syncPendingSongs()
+    await doneOrLater(syncPendingSongs(deny('songs.edit') === null))
     return respond(200, { data: getSongUpdatesState() })
   }
 
@@ -276,7 +283,7 @@ export async function handleSongSourceRoutes(
     }
   }
   if (req.method === 'POST' && changedId) {
-    const denied = deny('songs.create')
+    const denied = deny('songs.edit')
     if (denied) return denied
     const { songIds, action } = await readJson<{
       songIds: number[]
@@ -291,12 +298,11 @@ export async function handleSongSourceRoutes(
     if (getSongUpdatesState().running) {
       return respond(409, { error: 'The song sources are being checked' })
     }
-    try {
-      resolveChangedSongs(changedId, songIds, action)
-      return respond(200, { data: getSongUpdatesState() })
-    } catch (error) {
-      return respond(404, { error: errorMessage(error) })
+    if (!listSongSources().some((source) => source.id === changedId)) {
+      return respond(404, { error: 'Unknown song source' })
     }
+    await doneOrLater(resolveChangedSongs(changedId, songIds, action))
+    return respond(200, { data: getSongUpdatesState() })
   }
 
   const recountId = pathname.match(SOURCE_RECOUNT_PATH)?.[1]
@@ -312,7 +318,7 @@ export async function handleSongSourceRoutes(
   }
 
   if (req.method === 'POST' && pathname === '/api/song-sources') {
-    const denied = deny('songs.create')
+    const denied = deny('songs.create') ?? deny('songs.edit')
     if (denied) return denied
     const { url: link } = await readJson<{ url: string }>()
     if (!link) return respond(400, { error: 'url is required' })
@@ -329,11 +335,11 @@ export async function handleSongSourceRoutes(
     const categoryId = Number(url.searchParams.get('categoryId'))
     const categoryName = getCategoryById(categoryId)?.name
     if (!categoryName) return respond(404, { error: 'Category not found' })
-    const bundle = buildBundleFiles(categoryId, {
-      name: categoryName,
+    const file = await runSongFilesTask({
+      type: 'export',
+      categoryId,
       categoryName,
     })
-    const file = await zipBundleFiles(bundle)
     return handleCors(
       req,
       new Response(file.slice(), {
@@ -526,7 +532,7 @@ export async function handleSongSourceRoutes(
 
   const sourceId = pathname.match(SOURCE_PATH)?.[1]
   if (req.method === 'DELETE' && sourceId) {
-    const denied = deny('songs.create')
+    const denied = deny('songs.edit')
     if (denied) return denied
     deleteLinkSource(sourceId)
     return respond(200, { data: listSongSources() })

@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { stopMusic } from './helpers/stop-music'
 import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
@@ -17,6 +18,8 @@ test.beforeAll(async () => {
   stopFakeAudio = await startFakeAudioServer()
 })
 test.afterAll(() => stopFakeAudio?.())
+// Left playing, its bar stands over the pages of the specs after this one.
+test.afterEach(({ page }) => stopMusic(page))
 
 async function statePolls(page: Page): Promise<number> {
   const response = await page.request.get(

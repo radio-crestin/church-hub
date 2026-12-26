@@ -7,6 +7,7 @@ import {
   upsertChatCloudState,
   upsertPendingChatClears,
 } from './chatCloudState'
+import { setChatCloudStatus } from './chatCloudStatus'
 import { CHAT_CLOUD_PUSH_BATCH } from './constants'
 import {
   listUnsentChatMessages,
@@ -14,6 +15,7 @@ import {
 } from './listUnsentChatMessages'
 import type { ChatCryptoKeys } from './loadChatCryptoKeys'
 import { getRawDatabase } from '../../db'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { findChatRoom } from '../chat'
 import type { CloudIdentity } from '../sync/cloud/cloudIdentityStore'
@@ -22,12 +24,14 @@ import { getUserUuid } from '../users/getUserUuid'
 const logger = createLogger('chat-cloud')
 
 /** The message's id in the log, given (and kept) before its first send, so a resend is one message. */
-function cloudIdOf(message: UnsentChatMessage): string {
+async function cloudIdOf(message: UnsentChatMessage): Promise<string> {
   if (message.cloudId) return message.cloudId
   const cloudId = crypto.randomUUID()
-  getRawDatabase()
-    .query('UPDATE chat_messages SET cloud_id = ? WHERE id = ?')
-    .run(cloudId, message.id)
+  await saveInBackground(() =>
+    getRawDatabase()
+      .query('UPDATE chat_messages SET cloud_id = ? WHERE id = ?')
+      .run(cloudId, message.id),
+  )
   return cloudId
 }
 
@@ -71,10 +75,12 @@ export async function pushChatMessages(
         state.roomClears[clear.room] ?? 0,
       )
     }
-    upsertChatCloudState(state)
-    upsertPendingChatClears((clears) =>
-      clears.filter((pending) => pending.messageId !== clear.messageId),
-    )
+    await saveInBackground(() => {
+      upsertChatCloudState(state)
+      upsertPendingChatClears((clears) =>
+        clears.filter((pending) => pending.messageId !== clear.messageId),
+      )
+    })
   }
   for (;;) {
     const batch = listUnsentChatMessages(CHAT_CLOUD_PUSH_BATCH)
@@ -83,18 +89,21 @@ export async function pushChatMessages(
       const outcome = await appendToChatLog(
         identity,
         keys,
-        cloudIdOf(message),
+        await cloudIdOf(message),
         payloadOf(message),
       )
       if (!outcome.ok && outcome.reason !== 'refused') return outcome
+      if (outcome.ok) setChatCloudStatus('on')
       // Refused for good: kept here only (seq 0 never matches a log's).
       if (!outcome.ok)
         logger.warning(
           `The chat log refused message ${message.id} (HTTP ${outcome.status})`,
         )
-      getRawDatabase()
-        .query('UPDATE chat_messages SET cloud_seq = ? WHERE id = ?')
-        .run(outcome.ok ? outcome.seq : 0, message.id)
+      await saveInBackground(() =>
+        getRawDatabase()
+          .query('UPDATE chat_messages SET cloud_seq = ? WHERE id = ?')
+          .run(outcome.ok ? outcome.seq : 0, message.id),
+      )
     }
   }
 }

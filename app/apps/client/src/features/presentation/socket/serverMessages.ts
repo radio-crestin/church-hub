@@ -144,7 +144,12 @@ interface ScreenSizesMessage {
   payload: Record<number, ScreenSize>
 }
 
-/** A Drive sync cycle applied changes made on another device. */
+/** An import, a song source's sync or a restore changed many songs. */
+interface SongsChangedMessage {
+  type: 'songs_changed'
+}
+
+/** A sync cycle applied changes made on another device. */
 interface SyncAppliedMessage {
   type: 'sync_applied'
   payload: {
@@ -204,6 +209,7 @@ export type ServerMessageData =
   | MusicVolumeMessage
   | SidebarNavigationMessage
   | ScreenSizesMessage
+  | SongsChangedMessage
   | SyncAppliedMessage
   | CloudAccountChangedMessage
   | BackendStatusMessage

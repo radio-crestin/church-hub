@@ -6,7 +6,7 @@ import {
 } from '../../db/migrations/seed-bibles'
 import { createLogger } from '../../utils/logger'
 import { broadcastSettingsUpdated } from '../../websocket'
-import { deleteTranslationInSlices } from '../bible/deleteTranslationInSlices'
+import { deleteTranslationInSlices } from '../bible/delete/deleteTranslationInSlices'
 import { getSetting, upsertSetting } from '../settings'
 import { readGzip } from '../sync/cloud/readGzip'
 

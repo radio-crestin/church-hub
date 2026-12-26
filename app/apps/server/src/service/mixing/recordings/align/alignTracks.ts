@@ -5,7 +5,7 @@ import { applyTracked } from '../../changes/applyTracked'
 import { MixingInputError } from '../../console/mixingErrors'
 import { englishText } from '../../planText/englishText'
 import type { MixWriter } from '../../tools/types'
-import { runAnalysisJob } from '../analysis/runAnalysisJob'
+import { runAnalysis } from '../analysis/runAnalysis'
 import { getRecording } from '../getRecording'
 import { trackPath } from '../recordingPaths'
 
@@ -24,7 +24,7 @@ export interface AlignTracksInput {
 const DEFAULT_WINDOW_MS = 5000
 
 /**
- * Time and polarity between two tracks of one source, read in the analysis worker (a finished recording: allowed
+ * Time and polarity between two tracks of one source, read in the analysis helper (a finished recording: allowed
  * during a service), with the console values that line them up. With `apply` and the user's agreement those are
  * written as one change set, undone like any other.
  */
@@ -46,7 +46,7 @@ export async function alignTracks(
   const fromMs = input.fromMs ?? 0
   const toMs = input.toMs ?? fromMs + DEFAULT_WINDOW_MS
   if (toMs <= fromMs) throw new MixingInputError('toMs must be after fromMs')
-  const result = await runAnalysisJob(
+  const result = await runAnalysis(
     {
       kind: 'align',
       pathA: trackPath(recording, a),

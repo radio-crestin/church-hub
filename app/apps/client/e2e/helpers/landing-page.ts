@@ -1,18 +1,13 @@
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from 'node:http'
+import { createServer, type Server } from 'node:http'
 import { extname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fileInside } from './file-inside'
+import { forwardRequest } from './forward-request'
 import { freePort } from './free-port'
 import { makeTempDir, removeTempDir } from './temp-dir'
-import { urlOnHost } from './url-on-host'
 import { securityHeaders } from '../../../landing/deploy/securityHeaders'
 
 const LANDING_DIR = fileURLToPath(new URL('../../../landing', import.meta.url))
@@ -36,29 +31,6 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 }
 
-/** Headers fetch has already undone (it decompresses) or the hop owns. */
-const HOP_HEADERS = [
-  'connection',
-  'content-encoding',
-  'content-length',
-  'transfer-encoding',
-]
-
-/** Answers with what `upstream` answers for the same path, as the hub's proxy does. */
-async function forward(
-  req: IncomingMessage,
-  res: ServerResponse,
-  upstream: string,
-) {
-  const answer = await fetch(urlOnHost(upstream, req.url))
-  const headers = [...answer.headers].filter(
-    ([name]) => !HOP_HEADERS.includes(name),
-  )
-  res
-    .writeHead(answer.status, Object.fromEntries(headers))
-    .end(Buffer.from(await answer.arrayBuffer()))
-}
-
 /**
  * The landing page (app/apps/landing) as the host serves it: `bun run
  * build` into a folder of its own, static files, `/` and `/en/` their
@@ -68,6 +40,12 @@ async function forward(
  */
 export class LandingServer {
   url = ''
+  /**
+   * Every file it sent, uncompressed, headers left out: what a browser
+   * downloaded, whichever of its pages, frames or workers asked, and
+   * nothing it took from its cache.
+   */
+  readonly sent: { path: string; bytes: number }[] = []
   private server: Server | undefined
   private dist: string | undefined
 
@@ -124,9 +102,12 @@ export class LandingServer {
         const body = await readFile(file)
         const type = TYPES[extname(file)] ?? 'application/octet-stream'
         res.writeHead(200, { ...headers, 'Content-Type': type }).end(body)
+        this.sent.push({ path, bytes: body.length })
       } catch {
-        if (this.upstream) await forward(req, res, this.upstream)
-        else res.writeHead(404, headers).end()
+        if (this.upstream) {
+          const bytes = await forwardRequest(this.upstream, req, res)
+          this.sent.push({ path, bytes })
+        } else res.writeHead(404, headers).end()
       }
     })
     const port = await freePort()

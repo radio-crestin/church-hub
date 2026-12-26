@@ -181,7 +181,7 @@ export type MixingView =
 export type StreamPlace = 'broadcast'
 
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
-export type { SetupSection } from './components/setup/setupSections'
+export type { SetupSection } from './components/setup/setupSectionKeys'
 
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'

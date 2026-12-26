@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../../db'
 import { obsConfig } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import {
   openSecret,
   requireSameDestination,
@@ -28,15 +29,17 @@ export async function getOBSConfig(): Promise<OBSConfig> {
   const [existing] = await db.select().from(obsConfig).limit(1)
   if (existing) return toOBSConfig(existing)
 
-  const [created] = await db
-    .insert(obsConfig)
-    .values({
-      host: '127.0.0.1',
-      port: 4455,
-      password: '',
-      autoConnect: false,
-    })
-    .returning()
+  const [created] = await saveInBackground(() =>
+    db
+      .insert(obsConfig)
+      .values({
+        host: '127.0.0.1',
+        port: 4455,
+        password: '',
+        autoConnect: false,
+      })
+      .returning(),
+  )
   if (!created) throw new Error('Failed to create the OBS config row')
   return toOBSConfig(created)
 }
@@ -55,19 +58,23 @@ export async function updateOBSConfig(
     )
   }
 
-  const [updated] = await db
-    .update(obsConfig)
-    .set({
-      ...(data.host !== undefined && { host: data.host }),
-      ...(data.port !== undefined && { port: data.port }),
-      ...(data.password !== undefined && {
-        password: sealSecret(data.password, secretPlaces.obsPassword),
-      }),
-      ...(data.autoConnect !== undefined && { autoConnect: data.autoConnect }),
-      updatedAt: new Date(),
-    })
-    .where(eq(obsConfig.id, current.id!))
-    .returning()
+  const [updated] = await saveInBackground(() =>
+    db
+      .update(obsConfig)
+      .set({
+        ...(data.host !== undefined && { host: data.host }),
+        ...(data.port !== undefined && { port: data.port }),
+        ...(data.password !== undefined && {
+          password: sealSecret(data.password, secretPlaces.obsPassword),
+        }),
+        ...(data.autoConnect !== undefined && {
+          autoConnect: data.autoConnect,
+        }),
+        updatedAt: new Date(),
+      })
+      .where(eq(obsConfig.id, current.id!))
+      .returning(),
+  )
   if (!updated) throw new Error(`OBS config ${current.id} not found`)
   return toOBSConfig(updated)
 }

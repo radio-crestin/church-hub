@@ -1,4 +1,5 @@
 export { demoScreenUrl, isDemoPage, isDemoScreenPage } from './demoPaths'
 export { demoHistory } from './service/demoRoute'
+export { whenVisitorReachesForDemo } from './service/whenVisitorReachesForDemo'
 export { canAutoFocus } from './utils/canAutoFocus'
 export { isSimulatedInDemo } from './utils/isSimulatedInDemo'

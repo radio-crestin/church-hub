@@ -46,6 +46,19 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /startup|boot-server|request-origins|api-auth-guards|http-caching|sidecar|route-permissions/,
     smoke: true,
   },
+  // Whatever runs beside the slides, and how its saves take turns with them.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/heavy-work\/|db\/(checkpoint\/|write(Turns|Soon)\.ts)|(service|db)\/.*Job\.ts$)/,
+    specs: /slides-under-heavy-work/,
+    addsToNames: true,
+  },
+  // The copy of a song the screens show, when the song changes behind them.
+  {
+    files: /^app\/apps\/server\/src\/service\/presented-song\//,
+    specs:
+      /song-changed-|cloud-sync\.api|song-updates\.api|live-presentation-sync|song-stage-external-edit|chord-versions/,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,
@@ -148,7 +161,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|song-preview-without-clock|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files:
@@ -200,6 +213,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // The pinned preview on a tablet, and the menus opened from it.
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/menu\/|features\/workspace\/(components\/WorkspaceTabs|hooks\/useIsStuck)|features\/presentation\/components\/PhoneStage)/,
+    specs: /^chord-versions/,
+  },
   {
     files:
       /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,

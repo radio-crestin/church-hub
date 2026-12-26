@@ -120,14 +120,6 @@ export interface OperationResult {
   error?: string
 }
 
-export interface ImportResult {
-  success: boolean
-  translation?: BibleTranslation
-  error?: string
-  booksImported?: number
-  versesImported?: number
-}
-
 // ============================================================================
 // Parsed Types (for XML parsing)
 // ============================================================================

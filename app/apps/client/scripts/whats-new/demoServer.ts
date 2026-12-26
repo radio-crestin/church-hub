@@ -3,6 +3,7 @@ import { createWriteStream, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { serveMovingBackgrounds } from './serveMovingBackgrounds'
 import { freePort } from '../../e2e/helpers/free-port'
 
 const APP_DIR = join(import.meta.dirname, '../../../..')
@@ -37,6 +38,7 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
     stdio: 'ignore',
   })
   process.once('exit', () => audio.kill())
+  const backgrounds = await serveMovingBackgrounds(await freePort())
   const server = spawn('bun', ['run', 'apps/server/src/index.ts'], {
     cwd: APP_DIR,
     env: {
@@ -52,6 +54,7 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
       CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
       CHURCH_HUB_SYNC_URL: NOWHERE,
       CHURCH_HUB_BACKEND_URL: NOWHERE,
+      CHURCH_HUB_THEME_BACKGROUNDS_URL: backgrounds.url,
       CHURCH_HUB_TEST_FAKE_AUDIO: 'true',
       CHURCH_HUB_AUDIO_SERVER_PORT: String(audioPort),
       CHURCH_HUB_EXIT_WITH_PARENT: 'true',
@@ -67,6 +70,7 @@ export async function startDemoServer(logFile: string): Promise<DemoServer> {
     await exited
     clearTimeout(timer)
     audio.kill()
+    backgrounds.stop()
     rmSync(dataDir, { recursive: true, force: true })
   }
 

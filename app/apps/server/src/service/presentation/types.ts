@@ -152,6 +152,10 @@ export interface NextItemPreview {
  */
 export interface TemporarySongContent {
   songId: number
+  /** The song on every device and after a restore, where its id may differ. */
+  songUuid?: string | null
+  /** When it was last saved, in seconds: which of two devices' words are newer. */
+  songUpdatedAt?: number
   title: string
   /** The title without its leading number: "La masa Ta noi azi venim" */
   displayTitle?: string
@@ -173,7 +177,10 @@ export interface TemporarySongContent {
   scheduleItemIndex?: number // Index in flatItems for navigation
   /** Who presented the song: their chord version pick is what screens show. */
   presenterUserId?: number
-  /** The chord version on screen; null/absent = the song's default chords. */
+  /**
+   * The chord version on screen; null/absent = the song's default chords, -1 =
+   * one picked on another device (CHORDS_FROM_ELSEWHERE).
+   */
   chordVersionId?: number | null
 }
 

@@ -23,6 +23,8 @@ interface SongSlidesEditorProps {
   title: string
   keyLine: string | null
   songId: number | null
+  /** Another number: the slides were read again, saved on another device. */
+  loads: number
   background: ScreenBackgroundConfig | null
 }
 
@@ -37,6 +39,7 @@ export function SongSlidesEditor({
   title,
   keyLine,
   songId,
+  loads,
   background,
 }: SongSlidesEditorProps) {
   const { t } = useTranslation('songs')
@@ -82,7 +85,7 @@ export function SongSlidesEditor({
       keyLine={keyLine}
       songId={songId}
       background={background}
-      textVersion={textVersion}
+      textVersion={textVersion + loads}
       onActiveSlideChange={setActiveSlideIndex}
       onSlidesChange={onSlidesChange}
       canvasToolbar={

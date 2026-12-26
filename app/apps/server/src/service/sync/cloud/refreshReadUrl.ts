@@ -1,5 +1,6 @@
 import { type CloudIdentity, updateCloudIdentity } from './cloudIdentityStore'
 import { serviceError, syncServiceRequest } from './syncServiceRequest'
+import { saveInBackground } from '../../../db/writeTurns'
 import { rotateChatKey } from '../../chat-keys/rotateChatKey'
 
 /**
@@ -28,7 +29,7 @@ export async function refreshReadUrl(identity: CloudIdentity): Promise<string> {
     if (readUrl !== identity.readUrl) identity.headEtag = null
     const moved = identity.readUrl !== '' && readUrl !== identity.readUrl
     identity.readUrl = readUrl
-    if (moved) rotateChatKey()
+    if (moved) await saveInBackground(rotateChatKey)
   }
   return readUrl
 }
