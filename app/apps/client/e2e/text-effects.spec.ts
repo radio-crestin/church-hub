@@ -225,41 +225,41 @@ async function leftToTheProcessor(page: Page, change: () => Promise<void>) {
 
 /** Waits until `lines` stand on the screen as a plain slide does. */
 async function expectAtRest(page: Page, root: string, lines: string[]) {
+  // The app may still be on its loading page, with nothing to look into yet
+  await expect(page.locator(root)).toBeAttached()
   await expect
-    .poll(
-      () =>
-        page.evaluate((root) => {
-          const area = document.querySelector(root) as HTMLElement
-          const texts = [
-            ...area.querySelectorAll<HTMLElement>('[data-style-anchor]'),
-          ].filter((text) => text.textContent)
-          const [text] = texts
-          const units = [
-            ...(text?.querySelectorAll<HTMLElement>(
-              '[data-line], [data-token]',
-            ) ?? []),
-          ]
-          const opacityOf = (element: HTMLElement) => {
-            let opacity = 1
-            for (let el: Element | null = element; el; el = el.parentElement) {
-              opacity *= Number(getComputedStyle(el).opacity)
-            }
-            return opacity
+    .poll(() =>
+      page.evaluate((root) => {
+        const area = document.querySelector(root) as HTMLElement
+        const texts = [
+          ...area.querySelectorAll<HTMLElement>('[data-style-anchor]'),
+        ].filter((text) => text.textContent)
+        const [text] = texts
+        const units = [
+          ...(text?.querySelectorAll<HTMLElement>(
+            '[data-line], [data-token]',
+          ) ?? []),
+        ]
+        const opacityOf = (element: HTMLElement) => {
+          let opacity = 1
+          for (let el: Element | null = element; el; el = el.parentElement) {
+            opacity *= Number(getComputedStyle(el).opacity)
           }
-          return {
-            text: texts.map(({ innerText }) =>
-              innerText.split('\n').filter((line) => line.trim()),
-            ),
-            moving: area
-              .getAnimations({ subtree: true })
-              .filter(({ playState }) => playState === 'running').length,
-            overlays: area.querySelectorAll('[data-text-effect]').length,
-            faded: units.filter((unit) => opacityOf(unit) < 1).length,
-            left: units.filter(({ style }) => style.willChange).length,
-            box: text?.parentElement?.style.overflow,
-          }
-        }, root),
-      { timeout: 10_000 },
+          return opacity
+        }
+        return {
+          text: texts.map(({ innerText }) =>
+            innerText.split('\n').filter((line) => line.trim()),
+          ),
+          moving: area
+            .getAnimations({ subtree: true })
+            .filter(({ playState }) => playState === 'running').length,
+          overlays: area.querySelectorAll('[data-text-effect]').length,
+          faded: units.filter((unit) => opacityOf(unit) < 1).length,
+          left: units.filter(({ style }) => style.willChange).length,
+          box: text?.parentElement?.style.overflow,
+        }
+      }, root),
     )
     .toEqual({
       text: [lines],
