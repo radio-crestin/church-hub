@@ -32,7 +32,17 @@ export function updateStreamSourceConfig(
   const next = parseStreamSourceConfig({
     ...current,
     ...update,
-    camera: { ...current.camera, ...update.camera },
+    camera: {
+      ...current.camera,
+      // Another device without its name: the old one's is not its own.
+      ...(update.camera?.videoDevice !== undefined && {
+        videoDeviceName: null,
+      }),
+      ...(update.camera?.audioDevice !== undefined && {
+        audioDeviceName: null,
+      }),
+      ...update.camera,
+    },
   })
   const saved = upsertSetting('app_settings', {
     key: STREAM_SOURCE_SETTING,

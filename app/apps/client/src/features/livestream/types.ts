@@ -161,6 +161,8 @@ export interface StreamStartProgress {
   error?: string
   /** A refused start: OBS sends somewhere the source does not. */
   errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
+  /** A failed start: what is wrong with the camera or the microphone. */
+  problem?: StreamProblem
   updatedAt: number
 }
 
@@ -174,8 +176,11 @@ export type StreamSource = 'obs-direct' | 'obs-relay' | 'camera'
 
 export interface CameraSettings {
   videoDevice: string | null
+  /** Its name when it was picked, for when it is unplugged. */
+  videoDeviceName: string | null
   /** null: the first microphone; `none`: silence. */
   audioDevice: string | null
+  audioDeviceName: string | null
   resolution: '720p' | '1080p'
   fps: 25 | 30
   videoBitrateKbps: number
@@ -231,6 +236,15 @@ export interface ObsRelaySetup {
   canRestore: boolean
 }
 
+/** Why a relay or camera stream didn't start or stopped. */
+export interface StreamProblem {
+  kind: 'capture'
+  device: 'camera' | 'microphone'
+  reason: 'busy' | 'missing' | 'denied' | 'silent' | 'failed' | 'none'
+  name: string | null
+  usedBy: 'OBS' | null
+}
+
 export interface StreamEngineStatus {
   running: boolean
   source: StreamSource | null
@@ -239,6 +253,8 @@ export interface StreamEngineStatus {
   youtube: boolean
   fps: number | null
   restarts: number
+  /** FFmpeg's own words: never shown, `problem` is. */
   error: string | null
+  problem: StreamProblem | null
   configuredSource: StreamSource
 }
