@@ -7,13 +7,19 @@ import { broadcastNotificationsChanged } from '../../websocket'
  * Adds a notification, or updates the details of the one with its id; an
  * existing one keeps its date and stays read once read.
  */
-export function upsertNotification({ id, kind, data }: NotificationInput) {
+export function upsertNotification({
+  id,
+  kind,
+  data,
+  read = false,
+}: NotificationInput) {
+  const now = Date.now()
   getRawDatabase()
     .query(
-      `INSERT INTO notifications (id, kind, data, created_at) VALUES (?, ?, ?, ?)
+      `INSERT INTO notifications (id, kind, data, created_at, read_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, data = excluded.data`,
     )
-    .run(id, kind, JSON.stringify(data), Date.now())
+    .run(id, kind, JSON.stringify(data), now, read ? now : null)
   broadcastNotificationsChanged()
 }
 

@@ -103,7 +103,7 @@ button.text-link{justify-self:start;padding:0;border:0;background:none;text-deco
 .detail .message:not(:empty){margin-top:4px}
 .list-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px}
 .list-foot .hint{flex:1}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .stat{display:grid;gap:2px;align-content:space-between;padding:12px 16px;background:var(--panel);color:inherit;text-decoration:none}
 .stat:hover{background:var(--hover)}
 .stat:focus-visible{outline-offset:-2px}
@@ -158,6 +158,17 @@ const curation = `
 .block{display:grid;gap:8px}
 `
 
+const feedback = `
+.fb-message{color:var(--fg);white-space:pre-line;overflow-wrap:anywhere}
+.fb-notes{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.picture{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--field);cursor:zoom-in}
+.picture img{display:block;width:100%;height:auto}
+.picture-dialog{width:fit-content;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);padding:0;border:0;border-radius:12px;background:var(--panel);cursor:zoom-out}
+.picture-dialog::backdrop{background:var(--scrim)}
+.picture-dialog img{display:block;max-width:100%;max-height:calc(100vh - 32px)}
+.picture-dialog .btn{position:absolute;top:8px;right:8px}
+`
+
 const phones = `
 @media (max-width:899px){
   .shell{grid-template-columns:minmax(0,1fr)}
@@ -175,9 +186,15 @@ const phones = `
   .search{max-width:none;flex-basis:100%}
   .toolbar .hint{margin-left:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:last-child:nth-child(odd){grid-column:span 2}
   .opt{display:none}
   .data td.nowrap{white-space:normal}
   .phone-only{display:block!important}
+  /* A row whose cells need a phone's whole width, one under another. */
+  .stacks thead{display:none}
+  .stacks tr{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .stacks tr:last-child{border-bottom:0}
+  .stacks td{padding:0;border:0;text-align:left}
   .title-block{display:grid;justify-content:start;gap:0}
   .title-block h1{font-size:16px;line-height:22px}
   .who{max-width:none}
@@ -189,4 +206,4 @@ const phones = `
  * The admin page's styles: DESIGN.md's tokens (pageTokens) in both themes,
  * following the system's colour scheme, and the panel's few components.
  */
-export const adminStyles = tokens + base + controls + shell + panels + tables + curation + phones
+export const adminStyles = tokens + base + controls + shell + panels + tables + curation + feedback + phones

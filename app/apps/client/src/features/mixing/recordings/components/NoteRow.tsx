@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Flag, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,7 +15,7 @@ interface NoteRowProps {
   onDelete: () => void
 }
 
-/** One note: its time (click to go there), its track, who wrote it and the text, edited and deleted in place. */
+/** One note, or a marker put in Changes while it recorded, with its name: its time (click to go there), its track, who wrote it and the text, edited and deleted in place. */
 export function NoteRow({
   note,
   trackName,
@@ -32,7 +32,9 @@ export function NoteRow({
       : t(`recordings.notes.by.${note.by}`)
   const save = () => {
     const clean = editing?.trim()
-    if (clean && clean !== note.text) onSave(clean)
+    // Only a marker may have no note: its name is still there.
+    if (clean === undefined || clean === note.text) return setEditing(null)
+    if (clean || note.marker) onSave(clean)
     setEditing(null)
   }
   return (
@@ -41,7 +43,7 @@ export function NoteRow({
       className="flex min-h-10 items-center gap-3 px-3 py-1 text-sm max-md:min-h-11"
     >
       {note.atMs === null ? (
-        <span className="w-24 shrink-0 text-xs leading-tight text-fg-hint">
+        <span className="w-24 shrink-0 text-xs leading-tight max-md:w-12 text-fg-hint">
           {t('recordings.notes.wholeTake')}
         </span>
       ) : (
@@ -51,7 +53,7 @@ export function NoteRow({
           aria-label={t('recordings.notes.goTo', {
             time: formatDuration(note.atMs),
           })}
-          className="w-24 shrink-0 self-stretch rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
+          className="w-24 shrink-0 self-stretch max-md:w-12 rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
         >
           {formatDuration(note.atMs)}
         </button>
@@ -59,22 +61,37 @@ export function NoteRow({
       <span className="w-28 shrink-0 truncate text-xs text-fg-hint max-md:hidden">
         {trackName ?? t('recordings.notes.allTracks')}
       </span>
-      {editing !== null ? (
-        <input
-          autoFocus
-          value={editing}
-          aria-label={t('recordings.notes.edit')}
-          onChange={(e) => setEditing(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') save()
-            if (e.key === 'Escape') setEditing(null)
-          }}
-          className="h-8 min-w-0 flex-1 rounded-lg bg-field px-2 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:h-11 max-md:text-base"
-        />
-      ) : (
-        <span className="min-w-0 flex-1 text-fg-body">{note.text}</span>
-      )}
+      {/* On a phone a marker's note goes under its name. */}
+      <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3">
+        {note.marker && (
+          <span className="flex min-w-0 items-center gap-1.5 text-fg md:max-w-[40%] md:shrink-0">
+            <Flag
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-4 w-4 shrink-0 text-fg-label"
+            />
+            <span className="truncate">
+              {note.marker.name || t('changes.marker')}
+            </span>
+          </span>
+        )}
+        {editing !== null ? (
+          <input
+            autoFocus
+            value={editing}
+            aria-label={t('recordings.notes.edit')}
+            onChange={(e) => setEditing(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') save()
+              if (e.key === 'Escape') setEditing(null)
+            }}
+            className="h-8 w-full min-w-0 rounded-lg md:flex-1 bg-field px-2 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:h-11 max-md:text-base"
+          />
+        ) : (
+          <span className="min-w-0 text-fg-body md:flex-1">{note.text}</span>
+        )}
+      </div>
       <span className="shrink-0 text-xs text-fg-hint max-sm:hidden">
         {author}
       </span>

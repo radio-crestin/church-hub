@@ -47,7 +47,7 @@ export function BackendStatusIndicator({
         type="button"
         data-testid="backend-status-indicator"
         aria-expanded={anchor !== null}
-        title={isCollapsed ? label : undefined}
+        data-tooltip={isCollapsed ? label : undefined}
         aria-label={label}
         onClick={toggle}
         className={`flex w-full h-9 max-md:h-11 items-center gap-3 rounded-lg px-3 md:px-2.5 text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors ${isCollapsed ? 'md:justify-center' : ''}`}

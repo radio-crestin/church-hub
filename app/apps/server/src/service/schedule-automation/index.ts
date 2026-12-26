@@ -1,4 +1,5 @@
-export { cueMusicForStep } from './musicCue'
+export { followStartDays, startDaysChanged } from './followStartDays'
+export { cueMusicForStep, endPresentationMusic } from './musicCue'
 export { presentStepAt } from './presentStepAt'
 export { repickSchedule } from './repickSchedule'
 export {
@@ -8,4 +9,5 @@ export {
 } from './scheduleAutomation'
 export { startAppStartSchedule } from './startAppStartSchedule'
 export { stepBackground } from './stepBackground'
+export { stepCountdown } from './stepCountdown'
 export type { ScheduleAutomationState } from './types'

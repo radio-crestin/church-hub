@@ -9,7 +9,7 @@ related_targets: []
 
 Scope: the public landing page of Church Hub, Romanian at `/`, English at `/en/`. Visitor mode: Persuade.
 Audience: a pastor or volunteer of a Romanian church looking for free presentation software. Job: understand what Church Hub does in seconds, trust it from real screenshots, then download the installer for this exact computer (system and chip), check the code on GitHub, or sign in to the web app.
-Proof: real screenshots from a running build (bundled song library and Bibles, demo program), the latest GitHub release (version, date, size, per-system assets), the public repository. No invented testimonials, counts or press.
+Proof: real screenshots from a running build (bundled song library and Bibles, demo program), the latest release on the hub (version, date, size, per-system assets), the public repository. No invented testimonials, counts or press.
 Constraints: static output, small JS, strict CSP (own scripts + hashed inline), RO + EN strings in the client's i18n files, tokens from DESIGN.md, phones from 360px, both themes follow the system; automatic language by navigator.languages, an explicit choice remembered; crawlers never redirected.
 Unattended run (2026-12 redesign, user brief: "wow software startup product, easy to understand, clear call to action to download for the architecture, GitHub button, automatic language"): run by a subagent with no question tool; the dealt lead was built code-led, no image generation.
 

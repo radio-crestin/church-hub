@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 import { pickPath } from '~/utils/pickPath'
 
 export interface ImportOptions {
@@ -65,6 +66,7 @@ export function useDatabaseImport() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sourcePath, options }),
+            timeout: HEAVY_JOB_TIMEOUT_MS,
           },
         )
 

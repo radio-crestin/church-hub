@@ -15,6 +15,7 @@ import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia, SaveBackgroundMediaInput } from './types'
 import { upsertMediaName } from './upsertMediaName'
 import { writeLimitedStreamToFile } from './writeLimitedStreamToFile'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('background-media')
@@ -79,7 +80,9 @@ export async function saveBackgroundMedia(
   await rename(tempPath, finalPath)
   const { mtimeMs } = await stat(finalPath)
   const originalName = sanitizeMediaName(input.originalName)
-  if (originalName) upsertMediaName(id, originalName)
+  if (originalName) {
+    await saveInBackground(() => upsertMediaName(id, originalName))
+  }
 
   logger.info(`Saved background ${type.kind} ${id} (${size} bytes, ${name})`)
   return {

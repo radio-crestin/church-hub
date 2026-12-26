@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { getApiUrl } from '~/config'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import type { BatchImportInput, BatchImportResult } from '../types'
 
 const BATCH_SIZE = 500 // Increased from 200 for better performance (fewer HTTP requests)
@@ -49,6 +50,9 @@ export function useBatchImportSongs() {
             songs: batch.map((song) => ({
               title: song.title,
               alternateTitles: song.alternateTitles,
+              sourceId: song.sourceId,
+              sourceSongId: song.sourceSongId,
+              tagNames: song.tagNames,
               categoryId: input.categoryId,
               sourceFilename: song.sourceFilename,
               slides: song.slides,
@@ -72,7 +76,9 @@ export function useBatchImportSongs() {
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}))
           throw new Error(
-            errorData.error || `Batch import failed: ${response.statusText}`,
+            heavyJobErrorText(
+              errorData.error || `Batch import failed: ${response.statusText}`,
+            ),
           )
         }
 

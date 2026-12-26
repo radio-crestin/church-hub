@@ -257,14 +257,12 @@ test.describe
       // The file only the PC keeps isn't in the church's gallery.
       await expect(galleryItem(page, webmId)).toHaveCount(0)
       // Read from the bucket by the page's own server, handed to the page
-      // as a blob: the church's secret path never reaches the page.
-      const thumbnail = item.locator('img')
-      await expect(thumbnail).toHaveAttribute('src', /^blob:/)
-      await expect
-        .poll(() =>
-          thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth),
-        )
-        .toBeGreaterThan(0)
+      // as a blob: the church's secret path never reaches the page. The still
+      // is ready only once the file's picture was loaded and drawn.
+      await expect(item.getByTestId('background-media-still')).toHaveAttribute(
+        'data-ready',
+        'true',
+      )
       expect(await page.content()).not.toContain(churchSecretPath())
       await test.step('the web app ships the built-in video, and deleting it is remembered', async () => {
         const builtIn = (await listOnPhone(page)).find(

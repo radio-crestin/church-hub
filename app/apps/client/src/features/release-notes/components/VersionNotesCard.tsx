@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ChangeCategoryList } from './ChangeCategoryList'
+import { writtenLanguage } from '../service/writtenLanguage'
 import type { ChangeEntry, VersionNotes } from '../types'
 
 /**
@@ -46,7 +47,7 @@ function toEntry(message: string): ChangeEntry {
  * version has them, else its commits.
  */
 function listedChanges(notes: VersionNotes, language: string) {
-  const written = notes.written?.[language.startsWith('ro') ? 'ro' : 'en']
+  const written = notes.written?.[writtenLanguage(language)]
   if (!written) return notes
   return {
     features: written.features.map(toEntry),

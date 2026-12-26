@@ -1,10 +1,9 @@
 import type { KeyChange } from './types'
-import { broadcastSongUpdated } from '../../websocket'
+import { announceSavedSong } from '../presented-song/announceSavedSong'
 import { ProposalError } from '../proposals'
 import { resolveSongEditor } from '../song-history/resolveSongEditor'
 import { saveSongWithHistory } from '../song-history/saveSongWithHistory'
 import { getSongById } from '../songs'
-import { updateSearchIndex } from '../songs/search'
 
 /**
  * Sets an approved key on its song, in the song's history as the
@@ -22,6 +21,5 @@ export function applyKeyChange(
     resolveSongEditor(approverId),
   )
   if (!saved) throw new Error('Could not save the key')
-  updateSearchIndex(saved.id)
-  broadcastSongUpdated(saved.id)
+  announceSavedSong(saved.id)
 }

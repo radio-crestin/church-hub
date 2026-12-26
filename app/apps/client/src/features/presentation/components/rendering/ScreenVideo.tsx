@@ -62,7 +62,9 @@ export function ScreenVideo({
   }, [src, withSound])
 
   if (unavailable || (src && failed === src)) {
-    return <MediaUnavailable kind="video" />
+    return (
+      <MediaUnavailable kind="video" problem={unavailable ?? 'unsupported'} />
+    )
   }
   if (!src) return null
   return (

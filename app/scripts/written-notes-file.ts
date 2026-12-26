@@ -8,17 +8,14 @@ import type { WrittenNotes } from '../apps/client/src/features/release-notes/typ
  * The plain-language notes of each version, by version, in English and
  * Romanian: written by the agent cutting the release (the release-notes
  * skill), required by scripts/release.sh, bundled by generate-changelog.ts.
+ * The e2e suite reads one of its own (CHURCH_HUB_WRITTEN_NOTES_FILE).
  */
-export const WRITTEN_NOTES_FILE = join(
-  import.meta.dir,
-  '..',
-  'apps',
-  'client',
-  'src',
-  'features',
-  'release-notes',
-  'written-notes.json',
-)
+export const WRITTEN_NOTES_FILE =
+  process.env.CHURCH_HUB_WRITTEN_NOTES_FILE ??
+  join(
+    import.meta.dir,
+    '../apps/client/src/features/release-notes/written-notes.json',
+  )
 
 /** Every version's notes; throws on an entry the app could not show. */
 export function readWrittenNotes(): Record<string, WrittenNotes> {

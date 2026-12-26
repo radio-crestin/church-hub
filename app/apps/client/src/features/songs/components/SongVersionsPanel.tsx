@@ -67,7 +67,7 @@ function VersionRowInfo({
         ) : null}
         {isPrimary ? (
           <span
-            title={t('versions.primary')}
+            data-tooltip={t('versions.primary')}
             className="inline-flex shrink-0 items-center gap-1 text-xs text-fg-label"
           >
             <Crown size={12} strokeWidth={2} />
@@ -271,7 +271,7 @@ function SuggestionsSection({
                     type="button"
                     onClick={() => handleAccept(s.songId, s.title)}
                     disabled={linkMutation.isPending || isAccepting}
-                    title={t('versions.suggestionAccept')}
+                    aria-label={t('versions.suggestionAccept')}
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
                   >
                     <Check size={16} strokeWidth={1.5} />
@@ -279,7 +279,7 @@ function SuggestionsSection({
                   <button
                     type="button"
                     onClick={() => handleDismiss(s.songId)}
-                    title={t('versions.suggestionDismiss')}
+                    aria-label={t('versions.suggestionDismiss')}
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
                   >
                     <X size={16} strokeWidth={1.5} />
@@ -458,7 +458,6 @@ export function SongVersionsPanel({
               <button
                 type="button"
                 onClick={onShowSameTheme}
-                title={t('sameTheme.title')}
                 aria-label={t('sameTheme.title')}
                 data-testid="versions-same-theme"
                 className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
@@ -545,7 +544,7 @@ export function SongVersionsPanel({
                         <Link
                           to="/songs/$songId"
                           params={{ songId: String(member.songId) }}
-                          title={t('versions.open')}
+                          data-tooltip={t('versions.open')}
                           aria-label={member.title}
                           className="absolute inset-0 rounded-lg"
                         />
@@ -576,7 +575,7 @@ export function SongVersionsPanel({
                               })
                             }
                             disabled={setPrimary.isPending}
-                            title={t('versions.setAsPrimary')}
+                            aria-label={t('versions.setAsPrimary')}
                             className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
                           >
                             <Crown size={16} strokeWidth={1.5} />
@@ -591,7 +590,7 @@ export function SongVersionsPanel({
                               }
                             }}
                             disabled={unlink.isPending}
-                            title={t('versions.unlink')}
+                            aria-label={t('versions.unlink')}
                             className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
                           >
                             <Unlink size={16} strokeWidth={1.5} />

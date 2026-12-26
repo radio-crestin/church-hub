@@ -1,7 +1,8 @@
 import { getRecordingAnalysis } from './getRecordingAnalysis'
-import { runAnalysisJob } from './runAnalysisJob'
+import { runAnalysis } from './runAnalysis'
 import { trackFiles } from './trackFiles'
 import { upsertRecordingAnalysis } from './upsertRecordingAnalysis'
+import { saveInBackground } from '../../../../db/writeTurns'
 import type { Recording } from '../types'
 
 /** The peaks a finished recording's waveform is read at once; fewer are taken from them. */
@@ -21,13 +22,15 @@ export function finishedRecordingPeaks(recording: Recording): Promise<Peaks> {
   if (cached) return Promise.resolve(cached)
   const running = reading.get(recording.id)
   if (running) return running
-  const read = runAnalysisJob({
+  const read = runAnalysis({
     kind: 'peaks',
     tracks: trackFiles(recording),
     bins: PEAK_BINS,
   })
-    .then((peaks) => {
-      upsertRecordingAnalysis(recording.id, key, peaks)
+    .then(async (peaks) => {
+      await saveInBackground(() =>
+        upsertRecordingAnalysis(recording.id, key, peaks),
+      )
       return peaks
     })
     .finally(() => reading.delete(recording.id))

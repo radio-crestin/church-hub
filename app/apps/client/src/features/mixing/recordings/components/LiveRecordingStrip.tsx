@@ -90,7 +90,7 @@ export function LiveRecordingStrip({
               size="sm"
               variant="secondary"
               disabled={busy}
-              title={t('recordings.live.stopHint')}
+              data-tooltip={t('recordings.live.stopHint')}
               {...stopInfo}
               data-testid="mixing-recordings-live-stop"
               onClick={() => stop.mutate({ recordingId: recording.id })}

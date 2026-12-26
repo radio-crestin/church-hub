@@ -8,6 +8,8 @@ interface ChatGroupSwitcherProps {
   rooms: ChatRoom[]
   activeId: number
   onSelect: (roomId: number) => void
+  /** The page's title in a phone's top bar, rather than a field. */
+  asTitle?: boolean
 }
 
 /**
@@ -18,6 +20,7 @@ export function ChatGroupSwitcher({
   rooms,
   activeId,
   onSelect,
+  asTitle = false,
 }: ChatGroupSwitcherProps) {
   const { t } = useTranslation('chat')
   const options = rooms.map((room) => ({
@@ -41,8 +44,8 @@ export function ChatGroupSwitcher({
         onChange={onSelect}
         options={options}
         aria-label={t('rooms.label')}
-        size="lg"
-        className="min-w-0 flex-1"
+        size={asTitle ? 'title' : 'lg'}
+        className={asTitle ? 'min-w-0' : 'min-w-0 flex-1'}
         testId="chat-group-switcher"
       />
       <CountBadge

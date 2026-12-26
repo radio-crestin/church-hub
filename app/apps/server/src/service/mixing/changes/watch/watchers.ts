@@ -95,7 +95,7 @@ export function timelinesChanged(): void {
 /**
  * Watches the console's own moves for `seconds` (at most an hour) on
  * behalf of `holder` (an agent run): renew it to keep watching. CH-259:
- * nobody watching, nothing is logged or streamed but the locks.
+ * nobody watching, nothing is logged or streamed.
  */
 export function holdWatchLease(holder: string, seconds: number): WatchLease {
   if (holder.length > MAX_HOLDER) {

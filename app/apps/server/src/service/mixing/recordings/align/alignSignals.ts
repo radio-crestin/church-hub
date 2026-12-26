@@ -3,7 +3,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 
 /**
  * Lines up `b` against `a` (same rate) by normalised cross-correlation within ±maxLagMs: the lag where they match
- * best, and its sign (negative: one is upside down). Runs in the analysis worker: seconds of audio at every lag is
+ * best, and its sign (negative: one is upside down). Runs in the analysis helper: seconds of audio at every lag is
  * a lot of CPU for the server's own thread.
  */
 export function alignSignals(

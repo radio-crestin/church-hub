@@ -332,6 +332,7 @@ export function InsertSlideModal({
                 : t('insertSlide.title')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={handleClose}
             disabled={isPending}
@@ -395,6 +396,7 @@ export function InsertSlideModal({
                 <button
                   type="button"
                   onClick={() => editor?.chain().focus().toggleBold().run()}
+                  aria-label={t('deckEditor.design.bold')}
                   className={`px-2 py-1 rounded text-sm font-bold ${
                     editor?.isActive('bold')
                       ? 'bg-selected text-fg'
@@ -406,6 +408,7 @@ export function InsertSlideModal({
                 <button
                   type="button"
                   onClick={() => editor?.chain().focus().toggleItalic().run()}
+                  aria-label={t('deckEditor.design.italic')}
                   className={`px-2 py-1 rounded text-sm italic ${
                     editor?.isActive('italic')
                       ? 'bg-selected text-fg'
@@ -420,6 +423,7 @@ export function InsertSlideModal({
                   onClick={() =>
                     editor?.chain().focus().toggleHeading({ level: 1 }).run()
                   }
+                  data-tooltip={t('insertSlide.largeHeading')}
                   className={`px-2 py-1 rounded text-sm ${
                     editor?.isActive('heading', { level: 1 })
                       ? 'bg-selected text-fg'
@@ -433,6 +437,7 @@ export function InsertSlideModal({
                   onClick={() =>
                     editor?.chain().focus().toggleHeading({ level: 2 }).run()
                   }
+                  data-tooltip={t('insertSlide.smallHeading')}
                   className={`px-2 py-1 rounded text-sm ${
                     editor?.isActive('heading', { level: 2 })
                       ? 'bg-selected text-fg'

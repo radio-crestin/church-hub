@@ -41,6 +41,7 @@ export async function registerChurch(
     schemaVersion: 1,
     id: churchId,
     pathSecret: randomId(32),
+    ownReadAddresses: true,
     seq: 0,
     snapshot: null,
     segments: [],

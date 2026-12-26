@@ -10,4 +10,5 @@ export const NOTIFICATION_PERMISSION: Record<NotificationKind, Permission> = {
   'songs-synced': 'songs.create',
   'songs-pending': 'songs.create',
   'app-update': 'settings.edit',
+  backup: 'settings.edit',
 }

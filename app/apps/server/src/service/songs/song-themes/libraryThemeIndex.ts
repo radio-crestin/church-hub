@@ -1,5 +1,6 @@
 import { PLAIN_WORDS, THEMES_OF_STEM, type ThemeId } from './themeLexicon'
 import { themeStem } from './themeStem'
+import { type Turns, takeTurns } from '../../../utils/takeTurns'
 import {
   getLibraryVersionIndex,
   type LibraryVersionIndex,
@@ -35,23 +36,45 @@ export interface LibraryThemeIndex {
   songThemes: Array<ThemeId[] | null>
 }
 
-let cached: { index: LibraryThemeIndex; generation: number } | null = null
+let cached: { index: Promise<LibraryThemeIndex>; generation: number } | null =
+  null
 
-/** The theme index for the library as it is now, rebuilt after any change. */
-export function getLibraryThemeIndex(): LibraryThemeIndex {
+/**
+ * The theme index for the library as it is now, built again after any
+ * change: in short turns, as a large library takes most of a second.
+ */
+export function getLibraryThemeIndex(): Promise<LibraryThemeIndex> {
   const versions = getLibraryVersionIndex()
   const generation = libraryIndexGeneration()
   if (cached?.generation !== generation) {
-    cached = { index: buildThemeIndex(versions), generation }
+    cached = { index: buildThemeIndex(versions, takeTurns()), generation }
   }
   return cached.index
 }
 
-function buildThemeIndex(versions: LibraryVersionIndex): LibraryThemeIndex {
+/** Array.map, giving way to other work on the way. */
+async function mapInTurns<T, R>(
+  items: readonly T[],
+  turns: Turns,
+  change: (item: T, index: number) => R,
+): Promise<R[]> {
+  const changed: R[] = []
+  for (const [index, item] of items.entries()) {
+    if (turns.over()) await turns.give()
+    changed.push(change(item, index))
+  }
+  return changed
+}
+
+async function buildThemeIndex(
+  versions: LibraryVersionIndex,
+  turns: Turns,
+): Promise<LibraryThemeIndex> {
   const stemIds = new Map<string, number>()
   const stemNames: string[] = []
   const stemOfWord = new Int32Array(versions.wordIds.size)
-  for (const [word, id] of versions.wordIds) {
+  for (const [word, id] of [...versions.wordIds]) {
+    if (turns.over()) await turns.give()
     const stem = themeStem(word)
     let stemId = stemIds.get(stem)
     if (stemId === undefined) {
@@ -66,7 +89,8 @@ function buildThemeIndex(versions: LibraryVersionIndex): LibraryThemeIndex {
     { length: stemIds.size },
     () => [],
   )
-  const allStems = versions.songs.map((song, place) => {
+  const songs = [...versions.songs]
+  const allStems = await mapInTurns(songs, turns, (song, place) => {
     if (!song) return null
     const stems = new Set<number>()
     for (const id of [...song.title.ids, ...song.lyrics.ids]) {
@@ -89,7 +113,7 @@ function buildThemeIndex(versions: LibraryVersionIndex): LibraryThemeIndex {
   })
 
   const norm = new Float64Array(versions.songs.length)
-  const songStems = allStems.map((stems, place) => {
+  const songStems = await mapInTurns(allStems, turns, (stems, place) => {
     if (!stems) return null
     const kept = [...stems].filter((stem) => (weight[stem] ?? 0) > 0)
     norm[place] = Math.sqrt(
@@ -97,7 +121,7 @@ function buildThemeIndex(versions: LibraryVersionIndex): LibraryThemeIndex {
     )
     return Int32Array.from(kept)
   })
-  const songThemes = versions.songs.map((song, place) => {
+  const songThemes = await mapInTurns(songs, turns, (song, place) => {
     const stems = allStems[place]
     if (!song || !stems) return null
     const titleStems = new Set([...song.title.ids].map((id) => stemOfWord[id]))

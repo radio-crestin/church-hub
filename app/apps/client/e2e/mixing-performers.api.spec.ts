@@ -5,7 +5,10 @@ import {
   test,
 } from '@playwright/test'
 
-import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * Performers, bands and their songs, and the stage (CH-291), through the
@@ -39,6 +42,9 @@ const unique = () => `${Date.now()}-${Math.round(Math.random() * 1e6)}`
 
 // Each test makes what it needs and takes it away: none waits on another.
 test.describe('Mixing: performers, bands, songs and the stage', () => {
+  // Left connected, its channel names would move the next spec's import.
+  test.afterAll(({ request }) => resetPracticeMixer(request))
+
   test('a band plays a library song and a sound-only one; the library gives the key and tempo', async ({
     request,
   }) => {

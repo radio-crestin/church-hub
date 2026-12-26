@@ -42,11 +42,12 @@ export class HlsRig {
     }
   }
 
-  async start(): Promise<void> {
+  /** `env`: more of the server's settings, e.g. a hub of the spec's own. */
+  async start(env: Record<string, string> = {}): Promise<void> {
     await this.s3.start()
     this.youtube = await startMockYouTubeApi()
     this.obs = await startMockObs()
-    await this.server.start(this.env)
+    await this.server.start({ ...this.env, ...env })
     this.api = await this.server.adminRequest()
     const tokens = await connectYouTube(this.api, {
       accessToken: 'e2e-access',

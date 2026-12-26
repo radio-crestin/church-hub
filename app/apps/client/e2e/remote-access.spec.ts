@@ -7,7 +7,7 @@ import {
 
 import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
-import { openPairedPhone } from './helpers/paired-phone'
+import { openPairedPhone, openPhoneApp } from './helpers/paired-phone'
 import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { TURN_ENV, turnServersOf } from './helpers/turn-relay'
@@ -114,6 +114,63 @@ test.describe('Remote access', () => {
       })
       await phone.close()
     } finally {
+      await page.request.delete(`/api/users/${data.user.id}`)
+    }
+  })
+
+  test('a phone paired when the room was still kept as `secret` reaches the computer, its storage taking the new name or not', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(90_000)
+    const { relay, secret: room } = await setRemoteAccess(page.request, true)
+    const name = `Older phone ${Date.now()}`
+    const created = await page.request.post('/api/users', {
+      data: { name, permissions: ['songs.view'] },
+    })
+    const { data } = await created.json()
+    const { phone, app } = await openPhoneApp(browser, {})
+    const kept = () =>
+      app.evaluate(() =>
+        JSON.parse(localStorage.getItem('church-hub-remote-pairing') ?? 'null'),
+      )
+    const old = { relay, secret: room }
+    try {
+      await app.evaluate(
+        ([computer, token, pairing]) => {
+          localStorage.setItem('church-hub-api-url', computer)
+          localStorage.setItem('church-hub-user-auth', token)
+          localStorage.setItem('church-hub-remote-pairing', pairing)
+          localStorage.setItem('e2e-storage-full', 'yes')
+        },
+        [UNREACHABLE_COMPUTER, data.token as string, JSON.stringify(old)],
+      )
+      await app.addInitScript(() => {
+        if (!localStorage.getItem('e2e-storage-full')) return
+        const setItem = Storage.prototype.setItem
+        Storage.prototype.setItem = function (key, value) {
+          if (key === 'church-hub-remote-pairing') {
+            throw new DOMException('full', 'QuotaExceededError')
+          }
+          setItem.call(this, key, value)
+        }
+      })
+
+      // Storage full: connected all the same, what it kept untouched.
+      await app.reload()
+      await expectTunnelAs(app, name)
+      expect(await kept()).toEqual(old)
+
+      // Room again: rewritten once, the room the same, and still connected.
+      await app.evaluate(() => localStorage.removeItem('e2e-storage-full'))
+      await app.reload()
+      await expectTunnelAs(app, name)
+      expect(await kept()).toEqual({ relay, room })
+      await app.reload()
+      await expectTunnelAs(app, name)
+      expect(await kept()).toEqual({ relay, room })
+    } finally {
+      await phone.close()
       await page.request.delete(`/api/users/${data.user.id}`)
     }
   })

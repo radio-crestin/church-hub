@@ -43,6 +43,8 @@
     "anonymous": "When you agree to share usage data, your device gets a random ID. If you turn sharing off, we remove that ID immediately. If you turn it back on, your device gets a new one. Each installation also has its own ID. We don’t link these IDs to your name, email address, computer name, or account. We don’t create personal profiles, store your IP address, or use it to find your location. Before sending data, we remove names, email addresses, passwords, keys, sign-in links, tokens, folder paths, and all web and IP addresses, including local ones.",
     "neverTitle": "What is never collected",
     "never": "We never collect the text on buttons or pages, song lyrics, Bible verses, presentations or their contents, or anything you type. We also exclude file and folder names, people’s names, email addresses, passwords, your IP address, and addresses on your network.",
+    "feedbackTitle": "When you send feedback",
+    "feedback": "Only when you press Send in Feedback, and even with usage data turned off: your message, the picture of the page with your drawing and notes, your email if you typed it, the page’s address in the app, the window’s size, and the system’s and app’s versions. They go to Church Hub’s own service, where only Church Hub’s administrators can open them. Nothing is published. They are deleted after a year, or sooner if you ask.",
     "offTitle": "How to stop it",
     "off": "You can change your choice for this device above. On the church computer, your choice in the main window also applies to projection windows, the server, and the desktop app. Turn off “Allow anonymous usage data” to stop sharing on all devices. Changes take effect immediately in all open windows and on all connected devices."
   },

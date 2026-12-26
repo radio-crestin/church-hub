@@ -35,11 +35,11 @@ export async function aiBibleSearch(
   // Bible FTS doesn't handle OR queries as well, so we search each term separately
   const allResults = new Map<
     number,
-    ReturnType<typeof searchVersesByText>[number]
+    Awaited<ReturnType<typeof searchVersesByText>>[number]
   >()
 
   // Search with original query first
-  const originalResults = searchVersesByText({
+  const originalResults = await searchVersesByText({
     query,
     translationId,
     limit: 50,
@@ -52,7 +52,7 @@ export async function aiBibleSearch(
   for (const term of terms) {
     if (allResults.size >= 150) break // Cap at 150 candidates
 
-    const termResults = searchVersesByText({
+    const termResults = await searchVersesByText({
       query: term,
       translationId,
       limit: 30,

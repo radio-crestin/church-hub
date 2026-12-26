@@ -7,6 +7,8 @@ export type ChatMessageInput = Omit<
   'id' | 'createdAt' | 'proposalId'
 > & {
   proposalId?: string | null
+  /** The device it was sent from; null: unknown (a card, a guest, an older page). */
+  senderDevice?: string | null
   /** A message read from the cloud log: when it was sent, and its id and seq there. */
   fromCloud?: { createdAt: number; cloudId: string; cloudSeq: number }
 }
@@ -17,6 +19,7 @@ export type ChatMessageInput = Omit<
  */
 export function upsertChatMessage({
   proposalId = null,
+  senderDevice = null,
   fromCloud,
   ...input
 }: ChatMessageInput): ChatMessage {
@@ -25,8 +28,8 @@ export function upsertChatMessage({
     .query(
       `INSERT INTO chat_messages
          (room_id, sender_id, sender_name, guest, text, created_at, proposal_id,
-          cloud_id, cloud_seq)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          sender_device, cloud_id, cloud_seq)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       input.roomId,
@@ -36,6 +39,7 @@ export function upsertChatMessage({
       input.text,
       createdAt,
       proposalId,
+      senderDevice,
       fromCloud?.cloudId ?? null,
       fromCloud?.cloudSeq ?? null,
     )

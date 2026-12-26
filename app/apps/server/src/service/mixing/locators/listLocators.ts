@@ -1,5 +1,6 @@
 import { asc } from 'drizzle-orm'
 
+import { toLocator } from './toLocator'
 import type { MixLocator } from './types'
 import { getDatabase } from '../../../db'
 import { mixingLocators } from '../../../db/schema'
@@ -10,5 +11,5 @@ export function listLocators(): MixLocator[] {
     .from(mixingLocators)
     .orderBy(asc(mixingLocators.at))
     .all()
-    .map((row) => ({ id: row.id, name: row.name, at: row.at.getTime() }))
+    .map(toLocator)
 }

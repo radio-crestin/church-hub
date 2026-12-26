@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 import { renderTracks } from './renderTracks'
 import type { RenderTrack } from './types'
+import { saveInBackground } from '../../../../db/writeTurns'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import { text } from '../../planText/planText'
@@ -28,19 +29,22 @@ export async function runImport(
   const dir = recordingDir(recording.id)
   const gone = () => signal.aborted
   const imported = recording.imported as ImportedFrom
-  const save = (changes: Partial<Recording>) => {
-    upsertRecording({
-      ...recording,
-      ...changes,
-      updatedAt: new Date().toISOString(),
+  const save = (changes: Partial<Recording>) =>
+    saveInBackground(() => {
+      // Deleted while it waited: it stays deleted.
+      if (gone()) return
+      upsertRecording({
+        ...recording,
+        ...changes,
+        updatedAt: new Date().toISOString(),
+      })
+      emitMixingEvent({ type: 'recordings' })
     })
-    emitMixingEvent({ type: 'recordings' })
-  }
   let saved = Date.now()
   const progress = (done: number) => {
     if (Date.now() - saved < PROGRESS_MS || gone()) return
     saved = Date.now()
-    save({
+    void save({
       imported: { ...imported, progress: Math.round(done * 1000) / 1000 },
     })
   }
@@ -62,7 +66,7 @@ export async function runImport(
       })
     }
     if (gone()) return
-    save({ status: 'done', imported: { ...imported, progress: 1 } })
+    await save({ status: 'done', imported: { ...imported, progress: 1 } })
     mixingLogger.info('Import done', {
       id: recording.id,
       tracks: recording.tracks.length,
@@ -73,7 +77,7 @@ export async function runImport(
       id: recording.id,
       error: String(error),
     })
-    save({
+    await save({
       status: 'interrupted',
       error: text('recordingError.importFailed', {
         detail: rawText((error as Error).message),

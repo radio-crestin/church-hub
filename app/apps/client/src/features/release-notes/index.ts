@@ -5,13 +5,12 @@ export {
 } from './components'
 export { RELEASE_NOTES_QUERY_KEY, useReleaseNotes } from './hooks'
 export {
-  backOffGithub,
   compareVersions,
-  fetchGithubReleaseNotes,
   getBundledReleaseNotes,
   getReleaseNotes,
-  isGithubBackingOff,
   mergeReleaseNotes,
   parseReleaseBody,
+  readHubReleases,
 } from './service'
 export type { ChangeCategory, ChangeEntry, VersionNotes } from './types'
+export { useWhatsNew, WhatsNewWindow } from './whats-new'

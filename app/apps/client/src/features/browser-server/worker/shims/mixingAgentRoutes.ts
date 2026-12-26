@@ -10,3 +10,7 @@ export async function handleMixingAgentRoutes(): Promise<Response | null> {
 }
 
 export const mixingAgentsPaths = {}
+
+export async function describeMixingTools(): Promise<Record<string, object>> {
+  return {}
+}

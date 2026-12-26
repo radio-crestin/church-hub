@@ -1,4 +1,5 @@
 import { deleteExpiredProposals } from './deleteExpiredProposals'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 import { deleteOldProgramProposals } from '../program-proposals/deleteOldProgramProposals'
 
@@ -18,6 +19,7 @@ function cleanUp(): void {
  * than 30 days, at start and then hourly.
  */
 export function startProposalCleanup(): void {
-  cleanUp()
-  setInterval(cleanUp, HOURLY_MS)
+  const run = () => void saveInBackground(cleanUp)
+  run()
+  setInterval(run, HOURLY_MS)
 }

@@ -1,14 +1,11 @@
 import {
   bundleFilesToSongs,
-  type CantariCrestineResponse,
   openSongBundleZip,
-  parseCantariCrestineSongs,
   type SongBundleFile,
   type SourceSong,
 } from '@church-hub/song-formats'
 
 import { downloadSongFile } from '../downloadSongFile'
-import { fetchLink } from '../links/fetchLink'
 import { readBundleFolder } from '../links/readBundleFolder'
 import type { SongSource } from '../types'
 
@@ -22,18 +19,6 @@ export interface SourceSongReader {
   ids: string[]
   /** These songs, in the order given (an id with no song is left out). */
   read: (ids: readonly string[]) => Promise<SourceSong[]>
-}
-
-function fromSongs(songs: SourceSong[]): SourceSongReader {
-  const byId = new Map(songs.map((song) => [song.id, song]))
-  return {
-    ids: songs.map((song) => song.id),
-    read: async (ids) =>
-      ids.flatMap((id) => {
-        const song = byId.get(id)
-        return song ? [song] : []
-      }),
-  }
 }
 
 function fromFiles(
@@ -51,17 +36,11 @@ function fromFiles(
   }
 }
 
-/** Downloads a source and opens its songs for reading. */
+/** Downloads a source in one piece and opens its songs for reading (see readSourceParts for the others). */
 export async function openSourceSongs(
   source: SongSource,
 ): Promise<SourceSongReader> {
   switch (source.format) {
-    case 'cantaricrestine-api': {
-      const body = new TextDecoder().decode(await fetchLink(source.url))
-      return fromSongs(
-        parseCantariCrestineSongs(JSON.parse(body) as CantariCrestineResponse),
-      )
-    }
     case 'song-bundle-file': {
       const bundle = await openSongBundleZip(await downloadSongFile(source))
       const pathOf = new Map(bundle.entries.map(({ id, path }) => [id, path]))
@@ -80,6 +59,8 @@ export async function openSourceSongs(
     }
     case 'song-bundle-folder':
       return fromFiles(await readBundleFolder(source.url), true)
+    default:
+      throw new Error(`${source.name} is read part by part`)
   }
 }
 
@@ -87,15 +68,18 @@ export async function openSourceSongs(
 const SONGS_PER_BATCH = 250
 
 /**
- * A source's songs, a batch at a time. Each batch done, the garbage it left
- * is collected in the background: left to itself, the collector let a
- * source's batches pile up to about 100 MB more.
+ * A source's songs, a batch at a time. Each batch done, the
+ * garbage it left is collected in the background: left to itself, the
+ * collector let a source's batches pile up to about 100 MB more. Then `rest`:
+ * a check in the background leaves the computer to others.
  */
 export async function* sourceSongBatches(
   reader: SourceSongReader,
+  rest: () => Promise<void>,
 ): AsyncGenerator<SourceSong[]> {
   for (let i = 0; i < reader.ids.length; i += SONGS_PER_BATCH) {
     yield await reader.read(reader.ids.slice(i, i + SONGS_PER_BATCH))
     Bun.gc(false)
+    await rest()
   }
 }

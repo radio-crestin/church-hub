@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isTunnelAddress } from '~/service/api-url'
 import { getLastAppliedUpdatedAt } from '../hooks/usePresentationControls'
 import { usePresentationState } from '../hooks/usePresentationState'
 import { useSocketDebugInfo } from '../socket/socketStore'
@@ -39,6 +40,9 @@ export function WebSocketDebugPanel() {
     })
   }
 
+  const address =
+    debugInfo.url && !isTunnelAddress(debugInfo.url) ? debugInfo.url : '-'
+
   const formatTimestamp = (timestamp: number | null) => {
     if (!timestamp) return '-'
     return timestamp.toString()
@@ -67,9 +71,7 @@ export function WebSocketDebugPanel() {
 
         <div className="flex justify-between gap-4">
           <span className="text-fg-hint">{t('diagnostics.address')}</span>
-          <span className="text-right truncate max-w-[180px]">
-            {debugInfo.url || '-'}
-          </span>
+          <span className="text-right truncate max-w-[180px]">{address}</span>
         </div>
 
         <div className="flex justify-between gap-4">

@@ -30,7 +30,7 @@ export interface InstallResult {
   error?: string
 }
 
-// A dropped connection or a hiccup on GitHub's CDN should not leave the
+// A dropped connection or a hiccup on the server should not leave the
 // operator staring at an error they then fix by pressing the same button
 // again. Three attempts, with a short pause between them.
 const MAX_ATTEMPTS = 3

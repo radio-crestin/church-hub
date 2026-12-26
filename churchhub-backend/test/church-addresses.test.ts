@@ -4,10 +4,12 @@ import { pcNameSlug } from '../src/churchProfile/pcNameSlug'
 import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
 import { commitChanges } from '../src/sync/commitChanges'
+import { hashToken } from '../src/sync/hashToken'
 import { createOwnerTicket } from '../src/sync/owner/ownerTicket'
 import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import { readChurch } from '../src/sync/state/readChurch'
+import { updateChurch } from '../src/sync/state/updateChurch'
 import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
 import { memoryKv } from './support/memoryKv'
@@ -147,7 +149,7 @@ test('a new device’s token is 128 bits, answered with the church’s address a
 })
 
 test('a short join link’s address and token find the church, its device and where it is read', async () => {
-  const { churchId, serverToken, readUrl } = await churchOn('iosif-laptop.local')
+  const { churchId, serverToken } = await churchOn('iosif-laptop.local')
   const phone = await phoneOf(churchId, serverToken, ['songs.view'])
   // The address its link names was given when the link was made (POST …/devices).
   await deviceOf(churchId, serverToken)
@@ -155,7 +157,9 @@ test('a short join link’s address and token find the church, its device and wh
   expect(joined.status).toBe(200)
   expect(await joined.json()).toMatchObject({
     churchId,
-    readUrl,
+    readUrl: expect.stringMatching(
+      new RegExp(`^https://[^/]+/sync/read/${churchId}/${phone.deviceId}/[0-9a-f]{64}$`)
+    ),
     deviceId: phone.deviceId,
     userId: 'singer',
     church: { name: null, slug: 'iosif-laptop' },
@@ -198,4 +202,49 @@ test('the PC says where it answers; its devices read it instead of their link’
   // Remote access turned off: the devices hear so.
   expect((await put(serverToken, { room: null })).status).toBe(200)
   expect((await deviceOf(churchId, phone.token)).pc).toBeNull()
+})
+
+test('a phone that knows only its token finds its church, whatever another church says', async () => {
+  const { churchId, serverToken } = await churchOn('iosif-laptop.local')
+  const phone = await phoneOf(churchId, serverToken, ['songs.view'])
+  const other = await churchOn('alt-pc.local')
+  const say = (id: string, token: string, room: string | null) =>
+    call(
+      `/sync/churches/${id}/pc-room`,
+      bearer(token, { method: 'PUT', body: JSON.stringify({ room, relayUrl: 'https://relay.test' }) })
+    )
+  const find = (token: string) => call('/sync/device', bearer(token))
+  const itself = {
+    churchId,
+    readUrl: expect.stringContaining(`/sync/read/${churchId}/${phone.deviceId}/`),
+    deviceId: phone.deviceId,
+    userId: 'singer',
+  }
+
+  const found = await find(phone.token)
+  expect(found.status).toBe(200)
+  expect(await found.json()).toMatchObject(itself)
+  expect((await find('chs_wrong')).status).toBe(401)
+  expect((await call('/sync/device')).status).toBe(401)
+
+  // Made before devices were marked: found once its PC said its room again.
+  const store = createSyncStore(env)
+  await store.states.delete(`device-churches/${await hashToken(phone.token, SYNC_SECRET)}.json`)
+  await updateChurch(store, churchId, async ({ devicesMarked, ...before }) => ({ next: before, result: null }))
+  expect((await find(phone.token)).status).toBe(401)
+  await say(churchId, serverToken, ROOM)
+  expect(await (await find(phone.token)).json()).toMatchObject({ ...itself, pc: { room: ROOM } })
+
+  // Another church that says the same room takes nobody's phone.
+  expect((await say(other.churchId, other.serverToken, ROOM)).status).toBe(200)
+  expect(await (await find(phone.token)).json()).toMatchObject(itself)
+
+  // Remote access off: still its church, opened from the cloud.
+  await say(churchId, serverToken, null)
+  expect((await find(phone.token)).status).toBe(200)
+
+  // Taken back, the invite finds nothing any more.
+  const revoked = await call(`/sync/churches/${churchId}/devices/${phone.deviceId}`, bearer(serverToken, { method: 'DELETE' }))
+  expect(revoked.status).toBe(200)
+  expect((await find(phone.token)).status).toBe(401)
 })

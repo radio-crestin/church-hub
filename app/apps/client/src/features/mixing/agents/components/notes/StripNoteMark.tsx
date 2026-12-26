@@ -17,7 +17,7 @@ export function StripNoteMark({ stripKey }: StripNoteMarkProps) {
     <span
       role="img"
       aria-label={t('agents.notes.mark', { count })}
-      title={t('agents.notes.mark', { count })}
+      data-tooltip={t('agents.notes.mark', { count })}
       data-testid={`mixing-note-mark-${stripKey}`}
       className="flex shrink-0 items-center gap-0.5 text-[11px] tabular-nums text-fg-hint"
     >

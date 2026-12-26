@@ -10,7 +10,7 @@ interface AutomationChange {
 /**
  * Writes one follow step as one change group. The default mix and its
  * overrides are what the user saved (`userRule`): the protected-strip and
- * step limits don't apply; the operator's locks and the rate limit do.
+ * step limits don't apply; the rate limit does.
  */
 export const applyAutomation = (change: AutomationChange) =>
   applyTracked({ ...change, source: 'automation', userRule: true })

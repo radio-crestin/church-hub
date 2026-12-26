@@ -10,7 +10,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * Applying and undoing a console setup (CH-291) on the practice mixer's demo
  * band, each test with a plan of its own: two Applies at once write it once
  * and Undo still finds the console as it was; apply backs the whole console
- * up, locks nothing from automation and saves the named snapshot; a plan the
+ * up and saves the named snapshot; a plan the
  * console moved away from is refused; only a room's newest setups are kept.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
@@ -61,12 +61,10 @@ test.describe('Mixing: applying and undoing a console setup', () => {
   test.beforeEach(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -106,7 +104,7 @@ test.describe('Mixing: applying and undoing a console setup', () => {
     expect(again.status()).toBe(400)
   })
 
-  test('apply backs the console up, locks nothing and saves the named snapshot', async ({
+  test('apply backs the console up and saves the named snapshot', async ({
     request,
   }) => {
     const { setupId } = await plan(request)
@@ -135,18 +133,12 @@ test.describe('Mixing: applying and undoing a console setup', () => {
       name: sceneName,
     })
 
-    // A layout isn't a move to hold: automation and playbooks may still set its parameters.
-    const locks = await request.get('/api/mixing/locks')
-    expect((await locks.json()).data).toEqual([])
-
     const undone = await tool<{ backupId: number }>(
       request,
       'console_setup_undo',
       { setupId },
     )
     expect(undone.backupId).toBeGreaterThan(applied.backupId)
-    const after = await request.get('/api/mixing/locks')
-    expect((await after.json()).data).toEqual([])
   })
 
   test('a plan the console moved away from is refused: plan again', async ({

@@ -43,7 +43,6 @@ export function TextTransformMenu({
         onMouseDown={(event) => event.preventDefault()}
         onClick={toggle}
         disabled={disabled}
-        title={t('stageEditor.style.changeCase')}
         aria-label={t('stageEditor.style.changeCase')}
         className="flex items-center justify-center rounded-md border border-line p-1.5 text-fg-label transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
       >

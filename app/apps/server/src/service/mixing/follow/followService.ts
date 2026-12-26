@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 
 import { applyAutomation } from './applyAutomation'
 import { activeLayers, effectiveMix } from './effectiveMix'
+import { followedValues } from './followedValues'
 import { isFollowing } from './followingSwitch'
 import { mixDifferences } from './mixDifferences'
+import { rememberFollowed } from './rememberFollowed'
 import { getServiceMoment } from './serviceMoment'
 import type { EffectiveMixValue } from './types'
 import { mixValueKey } from '../changes/mixValueKey'
@@ -38,8 +40,12 @@ function fitsConsole(kind: ConsoleKind, { value }: EffectiveMixValue) {
 }
 
 async function followOnce(reason: string): Promise<void> {
+  if (!isFollowing()) {
+    followedValues.clear()
+    return
+  }
   const { state, console } = getMixingStatus()
-  if (!isFollowing() || state !== 'connected' || !console) return
+  if (state !== 'connected' || !console) return
   const layers = activeLayers(getServiceMoment())
   const defaultKeys = new Set(
     layers
@@ -52,12 +58,16 @@ async function followOnce(reason: string): Promise<void> {
     ),
   )
   const changes = await mixDifferences(effective, defaultKeys)
-  if (changes.length === 0) return
+  if (changes.length === 0) {
+    rememberFollowed(effective, changes, null)
+    return
+  }
   const result = await applyAutomation({
     changes,
     reason,
     groupId: randomUUID(),
   })
+  rememberFollowed(effective, changes, result)
   mixingLogger.info('Following the service', {
     reason,
     applied: result.applied.length,
@@ -85,8 +95,8 @@ async function drain(): Promise<void> {
 
 /**
  * Brings the console to the effective mix of where the service is now
- * (default ← OBS scene ← song), writing only what differs, as one
- * change group. Nothing while paused or with no mixer connected. Calls made
+ * (default ← OBS scene ← song), writing only what this moment changes and
+ * the console doesn't have yet, as one change group. Nothing while paused or with no mixer connected. Calls made
  * while one runs fold into one more run, with the latest reason.
  */
 export function followService(reason: string): Promise<void> {

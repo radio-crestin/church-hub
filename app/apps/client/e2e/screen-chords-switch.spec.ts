@@ -29,6 +29,7 @@ interface Screen {
   isActive: boolean
   openOnStartup: boolean
   showChords: boolean
+  monitorNames: string[]
   templateId: number
   contentConfigs: { song: SongLayout }
   nextSlideConfig: { enabled: boolean }
@@ -108,15 +109,22 @@ test.describe('The default Chords screen and the chords migration', () => {
     expect(templates.map((t) => t.bundledKey)).toContain('chords')
   })
 
-  test("an upgrade moves a template's chords to its screens, converts the chord size and adds the Chords screen once", async () => {
+  test("an upgrade moves a template's chords to its screens, converts the chord size, adds the Chords screen once and keeps each screen's monitor", async () => {
     const main = (await screenNamed(api, 'Main'))!
     const stage = (await screenNamed(api, 'Stage'))!
     const lyricsSize = main.contentConfigs.song.mainText.style.maxFontSize
     const chordPx = Math.round(0.6 * lyricsSize * 0.7)
 
     // The database as the version before: chords on Main's template, a size
-    // too big on Stage's, no switch on the screens and no Chords screen.
+    // too big on Stage's, no switch on the screens and no Chords screen, and
+    // one monitor for each screen instead of a list (CH-385).
     await restart((db) => {
+      db.exec('ALTER TABLE screens ADD COLUMN monitor_name TEXT')
+      db.exec('ALTER TABLE screens DROP COLUMN monitor_names')
+      db.prepare('UPDATE screens SET monitor_name = ? WHERE id = ?').run(
+        'HDMI-1',
+        main.id,
+      )
       const setSong = (templateId: number, changes: Partial<SongLayout>) => {
         const row = db
           .prepare('SELECT layouts FROM slide_templates WHERE id = ?')
@@ -144,12 +152,14 @@ test.describe('The default Chords screen and the chords migration', () => {
     expect(server.log).toContain('Chords on 1 screen(s)')
     const mainAfter = await readScreen(api, main.id)
     expect(mainAfter.showChords).toBe(true)
+    expect(mainAfter.monitorNames).toEqual(['HDMI-1'])
     expect(mainAfter.contentConfigs.song).not.toHaveProperty('displayChords')
     expect(mainAfter.contentConfigs.song).not.toHaveProperty('chordFontSize')
     expect(mainAfter.contentConfigs.song.chordScale).toBe(0.7)
 
     const stageAfter = await readScreen(api, stage.id)
     expect(stageAfter.showChords).toBe(false)
+    expect(stageAfter.monitorNames, 'none chosen: automatic').toEqual([])
     expect(stageAfter.contentConfigs.song).not.toHaveProperty('displayChords')
     // Kept between 0.4 and 1 of the lyrics.
     expect(stageAfter.contentConfigs.song.chordScale).toBe(1)
@@ -193,6 +203,9 @@ test.describe('The Show chords switch', () => {
     const card = page.locator(
       `[data-testid="screen-card"][data-screen-id="${screenId}"]`,
     )
+    const openMoreOptions = () =>
+      card.getByText(label('settings', 'sections.screens.groups.more')).click()
+    await openMoreOptions()
     const toggle = card.getByTestId('screen-show-chords')
     await expect(toggle).toHaveAttribute('aria-checked', 'false', {
       timeout: 10000,
@@ -206,6 +219,7 @@ test.describe('The Show chords switch', () => {
     await expect.poll(showsChords).toBe(true)
 
     await page.reload()
+    await openMoreOptions()
     await expect(toggle).toHaveAttribute('aria-checked', 'true', {
       timeout: 10000,
     })

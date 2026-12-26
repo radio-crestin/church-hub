@@ -13,7 +13,7 @@ export function OpenProposalButton({ target }: { target: ProposalTarget }) {
     <button
       type="button"
       className={`${QUIET_ACTION} gap-1`}
-      title={t(
+      data-tooltip={t(
         target.kind === 'song' ? 'actions.openSong' : 'actions.openPassage',
       )}
       onClick={() => open(target)}

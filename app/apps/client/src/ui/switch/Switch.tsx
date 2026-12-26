@@ -6,6 +6,7 @@ interface SwitchProps {
   disabled?: boolean
   className?: string
   id?: string
+  'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
   'data-testid'?: string
@@ -19,6 +20,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
       disabled,
       className = '',
       id,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       ...ariaAndTestProps
     },
     ref,
@@ -32,6 +35,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         role="switch"
         aria-checked={checked}
         id={inputId}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         {...ariaAndTestProps}
         disabled={disabled}
         onClick={() => onCheckedChange?.(!checked)}

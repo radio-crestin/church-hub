@@ -50,7 +50,7 @@ export function FollowChip({
         follow: label,
         state,
       })}
-      title={state}
+      data-tooltip={state}
       data-testid={testId}
       data-follow={follow}
       className="flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-field px-1.5 text-[11px] font-medium text-fg-label pointer-coarse:h-11 enabled:hover:bg-hover enabled:hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed"

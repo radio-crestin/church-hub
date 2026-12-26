@@ -17,7 +17,7 @@ export const FONTS = {
 
 export const COLORS = {
   text: '#ffffff',
-  /** Warm gold for references, the song key and "Amin": hierarchy at a glance. */
+  /** Warm gold for references, the song's key and title and "Amin": hierarchy at a glance. */
   accent: '#f4c86a',
   /** Secondary labels (who reads, next slide). */
   muted: '#cbd3de',

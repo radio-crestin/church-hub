@@ -1,3 +1,5 @@
+import { nextTurn } from './nextTurn'
+
 /**
  * Page requests go before background database work (a sync applying a
  * library, a seed): work done in slices yields between them, and waits
@@ -59,7 +61,7 @@ const untilQuiet = () => lastAnswered + QUIET_MS - performance.now()
  * chain may follow), at most MAX_WAIT_MS.
  */
 export async function yieldToRequests(): Promise<void> {
-  await wait(0)
+  await nextTurn()
   const deadline = performance.now() + MAX_WAIT_MS
   for (;;) {
     const left = deadline - performance.now()
@@ -71,7 +73,7 @@ export async function yieldToRequests(): Promise<void> {
 }
 
 /** How long a slice of background work runs before it yields. */
-const SLICE_MS = 120
+const SLICE_MS = 40
 
 /**
  * Runs `each` over `items` in slices of about SLICE_MS, each slice through
@@ -81,12 +83,12 @@ const SLICE_MS = 120
 export async function inSlices<T>(
   items: readonly T[],
   each: (item: T) => void,
-  slice: (run: () => void) => void = (run) => run(),
+  slice: (run: () => void) => void | Promise<void> = (run) => run(),
 ): Promise<void> {
   let next = 0
   while (next < items.length) {
     if (next > 0) await yieldToRequests()
-    slice(() => {
+    await slice(() => {
       const until = performance.now() + SLICE_MS
       do each(items[next++] as T)
       while (next < items.length && performance.now() < until)

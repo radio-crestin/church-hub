@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { isPublicKey } from '../src/cdn/isPublicKey'
 import app from '../src/index'
 import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
 import { churchPrefix } from '../src/sync/churchPrefix'
 import { commitChanges } from '../src/sync/commitChanges'
 import { MAX_PENDING_UPLOADS } from '../src/sync/media/putMediaItem'
+import { stagedMediaKey } from '../src/sync/media/stagedMediaKey'
 import {
   FORGET_DELETED_AFTER_SECONDS,
   PURGE_AFTER_SECONDS,
@@ -145,6 +147,54 @@ test('a member uploads straight to the bucket: listed once checked, each content
   expect(again.media?.id).toBe(answer.media?.id)
 })
 
+test('an upload tells its sender nothing of the church’s secret path, and no reader finds it before it is checked', async () => {
+  const { store, churchId, editor } = await church()
+  const secret = (await readChurch(store, churchId))?.state.pathSecret ?? ''
+  const bytes = jpeg(400, 30)
+  const asked = await (await put(churchId, editor, describeFile(bytes))).text()
+  expect(secret).not.toBe('')
+  expect(asked).not.toContain(secret)
+
+  const { upload: signed } = JSON.parse(asked) as Answer
+  await fetch(signed?.url ?? '', { method: 'PUT', headers: signed?.headers, body: bytes })
+  const waiting = stagedMediaKey(churchId, sha256(bytes))
+  expect(harness.s3.keys()).toContain(waiting)
+  expect(isPublicKey(waiting)).toBe(false)
+
+  // Checked: moved into the church's media, whole and with its headers.
+  const listed = await (await put(churchId, editor, describeFile(bytes))).text()
+  expect(listed).not.toContain(secret)
+  const key = `sync/${churchPrefix(churchId, secret)}/media/${sha256(bytes)}`
+  expect(harness.s3.objects.get(key)).toEqual(bytes)
+  expect(harness.s3.headers.get(key)).toMatchObject({ type: 'image/jpeg', disposition: 'attachment' })
+  expect(harness.s3.keys()).not.toContain(waiting)
+})
+
+test('a listed file uploaded again before its URL expires leaves nothing behind', async () => {
+  const { churchId, editor } = await church()
+  const bytes = jpeg(400, 31)
+  const { upload: signed } = (await (await put(churchId, editor, describeFile(bytes))).json()) as Answer
+  const send = () =>
+    fetch(signed?.url ?? '', { method: 'PUT', headers: signed?.headers, body: bytes })
+  await send()
+  const { media } = (await (await put(churchId, editor, describeFile(bytes))).json()) as Answer
+  await send()
+  const waiting = stagedMediaKey(churchId, sha256(bytes))
+  expect(harness.s3.keys()).toContain(waiting)
+
+  const realNow = Date.now
+  Date.now = () => realNow() + (15 * 60 + PURGE_UNLISTED_AFTER_SECONDS + 60) * 1000
+  try {
+    await put(churchId, editor, describeFile(jpeg(100, 32)))
+  } finally {
+    Date.now = realNow
+  }
+  expect(harness.s3.keys()).not.toContain(waiting)
+  const index = await mediaIndex(churchId)
+  expect(index.media[media?.id ?? '']).toBeDefined()
+  expect(harness.s3.keys().some((key) => key.startsWith('churches/') && key.endsWith(sha256(bytes)))).toBe(true)
+})
+
 test('the presigned upload takes only the file it was signed for', async () => {
   const { churchId, editor } = await church()
   const bytes = jpeg(1000)
@@ -212,11 +262,10 @@ test('no device reads or writes another church’s media', async () => {
   expect((await call(`${items(b.churchId)}/${media?.id}`, withToken('DELETE', a.editor))).status).toBe(401)
   expect((await mediaIndex(b.churchId)).media[media?.id ?? '']).toBeDefined()
 
-  // A's upload of the same content goes under A's prefix only.
+  // A's upload of the same content goes to A's own place only.
   const ofA = (await (await put(a.churchId, a.editor, describeFile(bytes))).json()) as Answer
-  const stateA = (await readChurch(createSyncStore(env), a.churchId))?.state
   expect(new URL(ofA.upload?.url ?? '').pathname).toBe(
-    `/sync/${churchPrefix(a.churchId, stateA?.pathSecret ?? '')}/media/${sha256(bytes)}`
+    `/sync/${stagedMediaKey(a.churchId, sha256(bytes))}`
   )
   // A hash that is a path is refused.
   expect((await put(a.churchId, a.editor, { hash: '../x', size: 1, type: 'image/jpeg' })).status).toBe(400)
@@ -388,12 +437,11 @@ test('a hash is one file: another size or type for it is refused, never charged 
 })
 
 test('bytes that are not the hash they were signed for are deleted and refused', async () => {
-  const { store, churchId, editor } = await church()
+  const { churchId, editor } = await church()
   const signedFor = jpeg(500, 15)
   expect((await put(churchId, editor, describeFile(signedFor))).status).toBe(200)
   // A store that ignores the signed checksum took other bytes of that length.
-  const state = (await readChurch(store, churchId))?.state
-  const key = `sync/${churchPrefix(churchId, state?.pathSecret ?? '')}/media/${sha256(signedFor)}`
+  const key = `sync/${stagedMediaKey(churchId, sha256(signedFor))}`
   harness.s3.objects.set(key, jpeg(500, 16))
   harness.s3.headers.set(key, { type: 'image/jpeg', disposition: 'attachment' })
 

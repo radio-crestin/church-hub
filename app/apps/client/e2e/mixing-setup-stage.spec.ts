@@ -241,7 +241,7 @@ test.describe('Mixing setup: stage', () => {
       const description = header.locator('p')
       await expect(header.getByTestId(button)).toBeVisible()
       const text = await description.innerText()
-      await expect(description).toHaveAttribute('title', text)
+      await expect(description).toHaveAttribute('data-tooltip', text)
       const line = await description.boundingBox()
       const add = await header.getByTestId(button).boundingBox()
       if (!line || !add) throw new Error(`${section}: nothing drawn`)
@@ -260,7 +260,7 @@ test.describe('Mixing setup: stage', () => {
         .getByTestId('mixing-setup-devices')
         .getByTestId('page-header')
         .locator('p'),
-    ).not.toHaveAttribute('title', /./)
+    ).not.toHaveAttribute('data-tooltip', /./)
   })
 
   test('on a phone the description sits above the buttons and every item opens', async ({
@@ -272,10 +272,8 @@ test.describe('Mixing setup: stage', () => {
     const { keys } = await sharedChannel(request, created)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/mixing?view=settings&section=stage')
-    const header = page
-      .getByTestId('mixing-setup-stage')
-      .getByTestId('page-header')
-    const line = await header.locator('p').boundingBox()
+    const about = page.getByTestId('mixing-setup-stage').locator('p').first()
+    const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-stage-add-mic').boundingBox()
     if (!line || !add) throw new Error('nothing drawn')
     expect(add.y).toBeGreaterThanOrEqual(line.y + line.height)

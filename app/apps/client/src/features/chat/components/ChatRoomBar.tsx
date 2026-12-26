@@ -19,9 +19,10 @@ interface ChatRoomBarProps {
 
 /**
  * Over the conversation: the open group, then this device's notifications
- * and, for who manages the chat, the group's actions. On a phone the group
+ * and, for who manages the chat, the group's actions. On a tablet the group
  * is a switcher, and a new group and the notifications fold into the ⋯ menu;
- * a wider screen lists the groups beside it (ChatGroupList).
+ * a wider screen lists the groups beside it (ChatGroupList), and a phone has
+ * all this in the page's top bar (ChatPhoneHeader).
  */
 export function ChatRoomBar({
   room,

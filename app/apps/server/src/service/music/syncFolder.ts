@@ -4,9 +4,11 @@ import { eq, inArray } from 'drizzle-orm'
 
 import { extractAudioMetadata } from './extractAudioMetadata'
 import type { AudioFormat, SyncResult } from './types'
-import { SUPPORTED_AUDIO_FORMATS } from './types'
+import { AUDIO_FORMATS } from './types'
 import { getDatabase } from '../../db'
+import { saveInPieces } from '../../db/saveInPieces'
 import { musicFiles, musicFolders } from '../../db/schema'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('music/sync')
@@ -15,10 +17,7 @@ const logger = createLogger('music/sync')
 const METADATA_CONCURRENCY = 10
 
 function getAudioFormat(filename: string): AudioFormat | null {
-  const ext = extname(filename).toLowerCase().slice(1)
-  return SUPPORTED_AUDIO_FORMATS.includes(ext as AudioFormat)
-    ? (ext as AudioFormat)
-    : null
+  return AUDIO_FORMATS[extname(filename).toLowerCase().slice(1)] ?? null
 }
 
 async function collectAudioFiles(
@@ -114,15 +113,14 @@ export async function syncFolder(folderId: number): Promise<SyncResult> {
 
     const dbFilePaths = new Map(dbFiles.map((f) => [f.path, f]))
 
-    // Batch delete removed files in a single query
     const removedFileIds = dbFiles
       .filter((dbFile) => !existingFilePaths.has(dbFile.path))
       .map((dbFile) => dbFile.id)
 
-    if (removedFileIds.length > 0) {
-      db.delete(musicFiles).where(inArray(musicFiles.id, removedFileIds)).run()
-      result.filesRemoved = removedFileIds.length
-    }
+    await saveInPieces(removedFileIds, (ids) =>
+      db.delete(musicFiles).where(inArray(musicFiles.id, ids)).run(),
+    )
+    result.filesRemoved = removedFileIds.length
 
     const now = new Date()
 
@@ -174,12 +172,27 @@ export async function syncFolder(folderId: number): Promise<SyncResult> {
 
     const processedFiles: ProcessedFile[] = []
 
+    const describeFile = (f: ProcessedFile) => ({
+      title:
+        f.metadata.title ??
+        basename(f.audioFile.path, extname(f.audioFile.path)),
+      artist: f.metadata.artist,
+      album: f.metadata.album,
+      genre: f.metadata.genre,
+      year: f.metadata.year,
+      trackNumber: f.metadata.trackNumber,
+      duration: f.metadata.duration,
+      fileSize: f.fileStat.size,
+      lastModified: f.fileStat.mtime,
+      updatedAt: now,
+    })
+
     await processWithConcurrency(
       filesToProcess,
       async ({ audioFile, existingFile, isNew }) => {
         try {
           const [metadata, fileStat] = await Promise.all([
-            extractAudioMetadata(audioFile.path),
+            extractAudioMetadata(audioFile.path, audioFile.format),
             stat(audioFile.path),
           ])
 
@@ -197,66 +210,50 @@ export async function syncFolder(folderId: number): Promise<SyncResult> {
       METADATA_CONCURRENCY,
     )
 
-    // Batch insert new files
     const newFiles = processedFiles.filter((f) => f.isNew)
-    if (newFiles.length > 0) {
-      const insertValues = newFiles.map((f) => ({
-        folderId,
-        path: f.audioFile.path,
-        filename: basename(f.audioFile.path),
-        title:
-          f.metadata.title ??
-          basename(f.audioFile.path, extname(f.audioFile.path)),
-        artist: f.metadata.artist,
-        album: f.metadata.album,
-        genre: f.metadata.genre,
-        year: f.metadata.year,
-        trackNumber: f.metadata.trackNumber,
-        duration: f.metadata.duration,
-        format: f.audioFile.format,
-        fileSize: f.fileStat.size,
-        lastModified: f.fileStat.mtime,
-        createdAt: now,
-        updatedAt: now,
-      }))
+    await saveInPieces(newFiles, (files) =>
+      db
+        .insert(musicFiles)
+        .values(
+          files.map((f) => ({
+            folderId,
+            path: f.audioFile.path,
+            filename: basename(f.audioFile.path),
+            format: f.audioFile.format,
+            createdAt: now,
+            ...describeFile(f),
+          })),
+        )
+        .run(),
+    )
+    result.filesAdded = newFiles.length
 
-      db.insert(musicFiles).values(insertValues).run()
-      result.filesAdded = newFiles.length
-    }
-
-    // Update modified files individually (updates with different values can't be batched easily)
     const updatedFiles = processedFiles.filter(
       (f) => !f.isNew && f.existingFile,
     )
-    for (const f of updatedFiles) {
-      db.update(musicFiles)
-        .set({
-          title:
-            f.metadata.title ??
-            basename(f.audioFile.path, extname(f.audioFile.path)),
-          artist: f.metadata.artist,
-          album: f.metadata.album,
-          genre: f.metadata.genre,
-          year: f.metadata.year,
-          trackNumber: f.metadata.trackNumber,
-          duration: f.metadata.duration,
-          fileSize: f.fileStat.size,
-          lastModified: f.fileStat.mtime,
-          updatedAt: now,
-        })
-        .where(eq(musicFiles.id, f.existingFile!.id))
-        .run()
-    }
+    await saveInPieces(updatedFiles, (files) =>
+      db.transaction((tx) => {
+        for (const f of files) {
+          tx.update(musicFiles)
+            .set(describeFile(f))
+            .where(eq(musicFiles.id, f.existingFile!.id))
+            .run()
+        }
+      }),
+    )
     result.filesUpdated = updatedFiles.length
 
-    db.update(musicFolders)
-      .set({
-        lastSyncAt: now,
-        fileCount: audioFiles.length,
-        updatedAt: now,
-      })
-      .where(eq(musicFolders.id, folderId))
-      .run()
+    await saveInBackground(() =>
+      db
+        .update(musicFolders)
+        .set({
+          lastSyncAt: now,
+          fileCount: audioFiles.length,
+          updatedAt: now,
+        })
+        .where(eq(musicFolders.id, folderId))
+        .run(),
+    )
 
     result.success = true
     logger.info(

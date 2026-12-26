@@ -53,7 +53,6 @@ test.describe('Mixing: Host FX in Changes', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
     await tool(request, 'host_fx_routing_apply', SLOT)
     await tool(request, 'host_fx_add', {
@@ -65,7 +64,6 @@ test.describe('Mixing: Host FX in Changes', () => {
 
   test.afterAll(async ({ request }) => {
     await removeAll(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('a parameter set through the tool shows on the virtual mixer, and its Undo puts the old value back', async ({
@@ -87,7 +85,9 @@ test.describe('Mixing: Host FX in Changes', () => {
     await expect(row).toContainText('Changes Chain · Vocal Plate · Decay', {
       timeout: 15_000,
     })
-    await expect(row).toContainText(`${was} s → 3.2 s`)
+    await expect(row).toContainText(`${was} → 3.2 s`)
+    // Opened, the line says on which mixer.
+    await page.getByTestId(`mixing-change-${changeId}-select`).click()
     const group = page.getByTestId('mixing-change-group').filter({ has: row })
     await expect(group.getByTestId('mixer-tag')).toHaveAttribute(
       'data-mixer',
@@ -115,6 +115,7 @@ test.describe('Mixing: Host FX in Changes', () => {
       timeout: 15_000,
     })
     await expect(row).toContainText('Pornit → Ocolit')
+    await page.getByTestId(`mixing-change-${changeId}-select`).click()
     await expect(
       page
         .getByTestId('mixing-change-group')

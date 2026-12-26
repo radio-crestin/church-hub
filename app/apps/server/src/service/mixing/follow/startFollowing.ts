@@ -1,4 +1,5 @@
 import { followBaseline } from './followBaseline'
+import { followedValues } from './followedValues'
 import { followService } from './followService'
 import { mixesChanged } from './mixesChanged'
 import { updateServiceMoment } from './serviceMoment'
@@ -38,6 +39,7 @@ export function startFollowing(): void {
       void followService('The mixer connected')
     } else if (event.status.state === 'disconnected') {
       followBaseline.clear()
+      followedValues.clear()
     }
   })
 }

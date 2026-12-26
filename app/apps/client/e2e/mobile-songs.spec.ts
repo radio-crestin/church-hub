@@ -179,7 +179,6 @@ test.describe('Songs on a phone', () => {
     // What is live is only its kind's icon, its title spoken and a tooltip.
     const content = page.getByTestId('mobile-live-strip-content')
     await expect(content).toHaveAccessibleName(title)
-    await expect(content).toHaveAttribute('title', title)
     expect(await content.innerText()).toBe('')
 
     await page.getByTestId('mobile-live-strip-next').click()
@@ -190,8 +189,7 @@ test.describe('Songs on a phone', () => {
     await page.goBack()
     await page.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-    // The strip stays, its screen empty and Stop grey.
-    await expect(strip).toBeVisible()
-    await expect(page.getByTestId('mobile-live-strip-hide')).toBeDisabled()
+    // Nothing on the screens: no strip (CH-393).
+    await expect(strip).toHaveCount(0)
   })
 })

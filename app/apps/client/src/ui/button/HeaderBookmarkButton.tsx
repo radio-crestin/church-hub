@@ -27,7 +27,6 @@ export function HeaderBookmarkButton({
       disabled={disabled}
       aria-pressed={isBookmarked}
       aria-label={label}
-      title={label}
       data-testid={testId}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors enabled:hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
         isBookmarked ? 'text-bookmark' : 'text-fg-label enabled:hover:text-fg'

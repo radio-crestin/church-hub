@@ -212,6 +212,7 @@
     }
   },
   "libraryLoading": {
+    "stuck": "Se așteaptă internetul…",
     "title": "Se sincronizează cântările bisericii…",
     "hint": "Cântările apar aici pe măsură ce se sincronizează. Poți folosi aplicația între timp.",
     "more": "Sincronizare în curs…",

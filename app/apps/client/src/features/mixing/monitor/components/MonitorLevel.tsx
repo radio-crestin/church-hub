@@ -52,7 +52,6 @@ export function MonitorLevel({ peakDb, clipped }: MonitorLevelProps) {
       <button
         type="button"
         aria-label={t('monitor.clipLabel')}
-        title={t('monitor.clipLabel')}
         onClick={() => setHeld(false)}
         data-testid="monitor-clip"
         className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-md focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"

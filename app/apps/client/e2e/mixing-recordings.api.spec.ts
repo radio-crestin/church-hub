@@ -14,6 +14,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { clearNotifications } from './helpers/song-folder-source'
 
 /**
  * Multitrack recording and the virtual soundcheck on the practice mixer: its
@@ -141,6 +142,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    await clearNotifications(request)
     await request.post('/api/mixing/disconnect')
   })
 
@@ -304,6 +306,8 @@ test.describe('Mixing: recordings on the practice mixer', () => {
   test('a local backup copies the audio only when chosen', async ({
     request,
   }) => {
+    // Two backups of the whole test library (backup.api.spec.ts).
+    test.slow()
     const folder = mkdtempSync(join(tmpdir(), 'ch-rec-backup-'))
     try {
       await request.put('/api/backup/config', {

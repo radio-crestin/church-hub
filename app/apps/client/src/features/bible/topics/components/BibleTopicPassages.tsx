@@ -112,7 +112,6 @@ export function BibleTopicPassages({
           disabled={activeIndex <= 0}
           data-testid="bible-topic-previous"
           aria-label={t('topics.previous')}
-          title={t('topics.previous')}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-40"
         >
           <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -129,7 +128,6 @@ export function BibleTopicPassages({
           disabled={activeIndex >= passages.length - 1}
           data-testid="bible-topic-next"
           aria-label={t('topics.next')}
-          title={t('topics.next')}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-40"
         >
           <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
@@ -171,7 +169,7 @@ export function BibleTopicPassages({
                   <button
                     type="button"
                     onClick={() => onPresentVerse(first, sourceOf(passage))}
-                    title={t('topics.present')}
+                    data-tooltip={t('topics.present')}
                     className="min-w-0 flex-1 px-2.5 py-2 text-left rounded-l-lg"
                   >
                     <span
@@ -205,7 +203,6 @@ export function BibleTopicPassages({
                     onClick={() => onOpenVerse(first)}
                     data-testid="bible-topic-open"
                     aria-label={t('topics.openInBible')}
-                    title={t('topics.openInBible')}
                     className="m-1 p-1.5 rounded-md text-fg-hint hover:bg-hover hover:text-fg"
                   >
                     <BookOpen className="w-4 h-4" strokeWidth={1.5} />

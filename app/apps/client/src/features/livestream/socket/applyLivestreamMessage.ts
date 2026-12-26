@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { CHURCH_VIDEOS_KEY } from '~/features/church-videos/hooks/useChurchVideos'
 import { createLogger } from '~/utils/logger'
 import { updateLivestreamSocketState } from './livestreamSocketState'
 import type { LivestreamMessage } from './types'
-import { HLS_STATUS_KEY } from '../hls'
+import { HLS_STATUS_KEY, type HlsUploadStatus } from '../hls'
 
 const logger = createLogger('app:livestream:ws')
 
@@ -86,9 +87,16 @@ export function applyLivestreamMessage(
         queryKey: ['livestream', 'youtube', 'auth'],
       })
       return
-    case 'hls_status':
-      queryClient.setQueryData(HLS_STATUS_KEY, data.payload)
+    case 'hls_status': {
+      const before = queryClient.getQueryData<HlsUploadStatus>(HLS_STATUS_KEY)
+      const now = data.payload
+      queryClient.setQueryData(HLS_STATUS_KEY, now)
+      // A livestream began, ended or got its watch page: a video changed.
+      if (before?.state !== now.state || before.watchUrl !== now.watchUrl) {
+        void queryClient.invalidateQueries({ queryKey: CHURCH_VIDEOS_KEY })
+      }
       return
+    }
     case 'stream_start_progress': {
       const progress = data.payload
       logger.debug(`Stream start: ${progress.step} (${progress.progress}%)`)

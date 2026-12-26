@@ -95,6 +95,7 @@ export function MIDIDeviceSelector() {
           `}
           role="switch"
           aria-checked={midi.isEnabled}
+          aria-label={t('sections.shortcuts.midi.title')}
         >
           <span
             className={`

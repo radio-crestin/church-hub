@@ -2,6 +2,7 @@ import { AudioLines, FileMusic, Folder, FolderX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { AiMixingFound } from './AiMixingFound'
 import { FolderCrumbs } from './FolderCrumbs'
 import { planText } from '../../utils/planText'
 import type { BrowseEntry, BrowseResult } from '../types'
@@ -11,6 +12,8 @@ interface FolderBrowserProps {
   onOpen: (path: string) => void
   /** A session, or this folder as stems: read it for the mapping. */
   onPick: (path: string) => void
+  /** AI Mixing's recordings in this folder: list them. */
+  onAiMixing: (path: string) => void
 }
 
 const ICONS = {
@@ -25,7 +28,12 @@ const ICONS = {
  * places, the path as breadcrumbs, then the sessions, folders and audio
  * files in it.
  */
-export function FolderBrowser({ result, onOpen, onPick }: FolderBrowserProps) {
+export function FolderBrowser({
+  result,
+  onOpen,
+  onPick,
+  onAiMixing,
+}: FolderBrowserProps) {
   const { t } = useTranslation('mixing')
   const pick = (entry: BrowseEntry) =>
     entry.kind === 'folder'
@@ -52,6 +60,15 @@ export function FolderBrowser({ result, onOpen, onPick }: FolderBrowserProps) {
         ))}
       </div>
       <FolderCrumbs path={result.path} onOpen={onOpen} />
+      {result.aiMixingRecordings > 0 && (
+        <AiMixingFound
+          label={t('recordings.aiMixing.inFolder', {
+            count: result.aiMixingRecordings,
+          })}
+          onChoose={() => onAiMixing(result.path)}
+          testId="mixing-recordings-ai-mixing-folder"
+        />
+      )}
       {result.audioFiles > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-field px-3 py-2">
           <span className="min-w-0 flex-1 text-sm text-fg-body">

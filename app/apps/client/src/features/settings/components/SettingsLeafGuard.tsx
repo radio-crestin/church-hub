@@ -1,6 +1,7 @@
-import { Navigate, useLocation } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { type ReactNode, useEffect } from 'react'
 
+import { usePathname } from '~/hooks/usePathname'
 import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
 import {
   findItemById,
@@ -26,16 +27,23 @@ export function SettingsLeafGuard({
   children,
 }: SettingsLeafGuardProps) {
   const ctx = useSettingsVisibilityContext()
-  const { pathname } = useLocation()
+  const pathname = usePathname()
+  const navigate = useNavigate()
 
   const item = findItemById(itemId)
-  if (item && !isItemVisible(item, ctx)) {
-    return <Navigate to={getFirstVisibleLeaf(ctx)} replace />
-  }
   const subpage = item && findSubpageForPath(item, pathname)
-  if (item && subpage && !isItemVisible(subpage, ctx)) {
-    return <Navigate to={item.to} replace />
-  }
+  const redirect =
+    item && !isItemVisible(item, ctx)
+      ? getFirstVisibleLeaf(ctx)
+      : item && subpage && !isItemVisible(subpage, ctx)
+        ? item.to
+        : null
 
-  return <>{children}</>
+  // Once per address: `<Navigate>` goes again each time this is drawn, which
+  // the move itself causes, and the page never opened.
+  useEffect(() => {
+    if (redirect) void navigate({ to: redirect, replace: true })
+  }, [redirect, navigate])
+
+  return redirect ? null : <>{children}</>
 }

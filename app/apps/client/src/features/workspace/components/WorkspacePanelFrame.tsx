@@ -109,7 +109,6 @@ export function WorkspacePanelFrame({
           {...listeners}
           {...attributes}
           data-testid={`workspace-move-${panel.id}`}
-          title={t('workspace.movePanel', { panel: panel.title })}
           aria-label={t('workspace.movePanel', { panel: panel.title })}
           className="absolute top-1.5 left-1/2 z-20 hidden h-4 w-10 -translate-x-1/2 cursor-grab items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-indigo-700 active:cursor-grabbing lg:flex"
         >

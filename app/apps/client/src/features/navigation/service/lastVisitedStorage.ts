@@ -14,6 +14,8 @@ const STORAGE_KEY = 'church-hub-last-visited'
 export interface SongsLastVisited {
   songId?: number
   searchQuery?: string
+  /** The AI search whose results the song was opened from. */
+  aiSearchId?: number
   scrollPosition?: number
 }
 
@@ -26,6 +28,8 @@ export interface BibleLastVisited {
   bookName?: string
   chapter?: number
   verseIndex?: number
+  /** The search the chapter was opened from. */
+  searchQuery?: string
 }
 
 /**

@@ -1,8 +1,8 @@
 import type { AppendAudit } from '../../admin/openAuditLog'
 import { addDevice } from '../addDevice'
-import { churchPrefix } from '../churchPrefix'
 import { type DeviceAccount, deviceAccount } from '../deviceAccount'
 import type { OwnerIdentity } from '../owner/OwnerIdentity'
+import { deviceReadUrl } from '../read/deviceReadUrl'
 import type { ChurchState, SyncStore, UserRecord } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
 import { SyncError } from '../SyncError'
@@ -66,13 +66,14 @@ function whoOpens(
  * access), named after the admin, lasting ADMIN_DEVICE_TTL_SECONDS while
  * the account stays on the allowlist, marked for the sweep and written to
  * the admin audit log; the church sees it in its device list and revokes
- * it like any other. 403 not_member for anyone else.
+ * it like any other. 403 not_member for anyone else. `base`: publicBaseUrl.
  */
 export async function openMemberDevice(
   store: SyncStore,
   churchId: string,
   account: OwnerIdentity,
   admin: { audit: OpenAudit } | null,
+  base: string,
   timer: Pick<DebugTimer, 'mark'> = { mark: () => {} }
 ): Promise<MemberDevice> {
   const church = await readChurch(store, churchId)
@@ -107,7 +108,7 @@ export async function openMemberDevice(
     churchId,
     deviceId,
     token,
-    readUrl: store.bucket.publicUrl(churchPrefix(churchId, state.pathSecret)),
+    readUrl: await deviceReadUrl(store, state, { deviceId, isServer: false }, base),
     userId: user.id,
     userName: user.name,
     access,

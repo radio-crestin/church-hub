@@ -52,6 +52,16 @@ export const AUDIO_KINDS = new Set([
   'pipewire_audio_capture',
 ])
 
+/** Those that capture a sound card or a microphone, not what the computer itself plays. */
+export const LIVE_AUDIO_KINDS = new Set([
+  'coreaudio_input_capture',
+  'wasapi_input_capture',
+  'asio_input_capture',
+  'pulse_input_capture',
+  'alsa_input_capture',
+  'jack_output_capture',
+])
+
 /** Names for the audio kinds in messages. */
 export const KIND_NAMES: Record<string, string> = {
   wasapi_input_capture: 'WASAPI',

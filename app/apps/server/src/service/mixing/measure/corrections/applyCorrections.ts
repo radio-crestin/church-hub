@@ -88,6 +88,6 @@ export async function applyCorrections(
     manual,
     next: verified
       ? 'Re-measure with measure_speakers (kind "verification") at the same positions and compare; measure_undo_corrections puts the old values back.'
-      : 'Some values were not written (skipped: the operator holds them, a safety limit or the rate limit; failed: the console refused one): see skipped and failed.',
+      : 'Some values were not written (skipped: a safety limit or the rate limit; failed: the console refused one): see skipped and failed.',
   }
 }

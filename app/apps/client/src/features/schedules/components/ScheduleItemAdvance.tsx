@@ -68,7 +68,7 @@ export function ScheduleItemAdvance({
           else open()
         }}
         onDoubleClick={(e) => e.stopPropagation()}
-        title={t('automation.advance.title')}
+        data-tooltip={t('automation.advance.title')}
         data-testid="schedule-item-advance"
         data-custom={custom ? 'true' : undefined}
         className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs tabular-nums ${

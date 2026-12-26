@@ -83,6 +83,7 @@ export function SavedConsoleRow({
           variant="ghost"
           size="sm"
           aria-expanded={showBackups}
+          aria-label={t('scenes.backupsCount', { count: backupCount })}
           onClick={() => setShowBackups(!showBackups)}
           data-testid={`mixing-saved-console-${saved.id}-backups`}
           className="max-md:h-11"

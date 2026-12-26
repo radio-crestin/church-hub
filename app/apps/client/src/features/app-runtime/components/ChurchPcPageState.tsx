@@ -1,12 +1,8 @@
-import { Monitor, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { Monitor } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
+import { ReconnectToPc } from './ReconnectToPc'
 import { isGuestRuntime } from '../service/appRuntime'
-import { reconnectToChurchPc } from '../service/reconnectToChurchPc'
-
-type Attempt = 'idle' | 'connecting' | 'failed'
 
 interface ChurchPcPageStateProps {
   /** Why the page needs the church computer, in one sentence. */
@@ -19,13 +15,7 @@ interface ChurchPcPageStateProps {
  */
 export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
   const { t } = useTranslation('common')
-  const [attempt, setAttempt] = useState<Attempt>('idle')
   const isGuest = isGuestRuntime()
-
-  const reconnect = async () => {
-    setAttempt('connecting')
-    if (!(await reconnectToChurchPc())) setAttempt('failed')
-  }
 
   return (
     <div
@@ -39,27 +29,7 @@ export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
         <p className="text-sm text-fg-hint">
           {t(isGuest ? 'churchPc.guestHint' : 'churchPc.offHint')}
         </p>
-        {!isGuest && (
-          <Button
-            size="lg"
-            className="mt-2"
-            onClick={reconnect}
-            disabled={attempt === 'connecting'}
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${attempt === 'connecting' ? 'animate-spin motion-reduce:animate-none' : ''}`}
-              strokeWidth={1.5}
-            />
-            {t(
-              attempt === 'connecting'
-                ? 'churchPc.connecting'
-                : 'churchPc.reconnect',
-            )}
-          </Button>
-        )}
-        <p role="status" className="min-h-5 text-sm text-fg-hint">
-          {attempt === 'failed' ? t('churchPc.stillOff') : ''}
-        </p>
+        {!isGuest && <ReconnectToPc size="lg" className="mt-2" />}
       </div>
     </div>
   )

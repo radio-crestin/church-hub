@@ -92,6 +92,7 @@ function forgetWebhook(db: Database, rowid: number) {
 function forgetCloudChurch(db: Database) {
   db.run('DELETE FROM cloud_sync')
   db.run('DELETE FROM sync_versions')
+  db.run('DELETE FROM sync_edit_bases')
   db.run(
     "UPDATE sync_config SET transport = 'drive', sync_enabled = 0, last_error = NULL",
   )

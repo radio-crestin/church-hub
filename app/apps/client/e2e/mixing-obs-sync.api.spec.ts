@@ -5,13 +5,18 @@ import {
   test,
 } from '@playwright/test'
 
-import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+import {
+  type FakeObsSync,
+  PATTERN,
+  startFakeObsSync,
+} from './helpers/fake-obs-sync'
+import { savedInObs } from './helpers/mix-in-obs'
 
 /**
  * OBS camera sync (CH-296) end to end against a stand-in OBS whose cameras
- * are 120, 80 and 210 ms late and whose recordings are real clips: the
+ * are 120, 100 and 210 ms late and whose recordings are real clips: the
  * tools run on Livestream's one OBS connection, the test measures each
- * camera within a frame, apply lines them up (a second test reads 0),
+ * camera within a third of a frame, apply lines them up (a second test reads 0),
  * undo puts OBS back, profiles save and apply, and only mixing.control may
  * change anything. The phone's flash page is served by Church Hub itself.
  *
@@ -22,6 +27,8 @@ const SYNC_SCENE = 'Church Hub sync test'
 const SYNC_FILTER = 'Church Hub sync delay'
 /** One frame at the stand-in's 30 fps. */
 const FRAME_MS = 34
+/** How near a camera is measured: the flashes fall all over a frame, so nearer than one. */
+const NEAR_MS = 11
 
 let obs: FakeObsSync
 let savedObsConfig: { host: string; port: number }
@@ -63,6 +70,25 @@ const ownDelay = (name: string) =>
   )
 
 /** A whole test from Church Hub's own flash screen (obs_sync_signal); returns the measured run. */
+interface Measured {
+  status: string
+  error?: string
+  results: CameraResult[]
+  summary: string[]
+  other?: { name: string; problem?: string }
+  plan: { audio: { toMs: number }; other?: { name: string; toMs: number } }
+}
+
+/**
+ * The measurement once it says it ended, measured or failed. Till then FFmpeg records and reads its clip, for as long
+ * as the computer is busy: that is no part of the test's own time.
+ */
+function ended(request: APIRequestContext): Promise<Measured> {
+  const waitSeconds = 120
+  test.setTimeout(test.info().timeout + waitSeconds * 1000)
+  return call(request, 'obs_sync_status', { waitSeconds })
+}
+
 async function measure(request: APIRequestContext, start: object = {}) {
   const started = await call<{ status: string; page: { path: string } }>(
     request,
@@ -76,15 +102,29 @@ async function measure(request: APIRequestContext, start: object = {}) {
     { event: 'ready' },
   )
   expect(ready.go).toBe(true)
-  expect(ready.pattern.offsetsMs).toHaveLength(8)
+  expect(ready.pattern.offsetsMs, 'the stand-in flashes them').toEqual(
+    PATTERN.offsetsMs,
+  )
   await call(request, 'obs_sync_signal', { event: 'done' })
-  return call<{
-    status: string
-    error?: string
-    results: CameraResult[]
-    summary: string[]
-    plan: { audio: { toMs: number } }
-  }>(request, 'obs_sync_status', { waitSeconds: 60 })
+  return ended(request)
+}
+
+/** A test with two sounds: the flash screen changes OBS to the second one between its two rounds. */
+async function measureBoth(
+  request: APIRequestContext,
+  betweenRounds: () => void,
+) {
+  await call(request, 'obs_sync_start')
+  const { pattern } = await call<{
+    pattern: { offsetsMs: number[]; switchAtMs: number }
+  }>(request, 'obs_sync_signal', { event: 'ready' })
+  expect(pattern.offsetsMs).toHaveLength(16)
+  expect(pattern.switchAtMs).toBeGreaterThan(pattern.offsetsMs[7] ?? 0)
+  expect(pattern.switchAtMs).toBeLessThan(pattern.offsetsMs[8] ?? 0)
+  await call(request, 'obs_sync_signal', { event: 'switch' })
+  betweenRounds()
+  await call(request, 'obs_sync_signal', { event: 'done' })
+  return ended(request)
 }
 
 /** The app's socket, as a page has it: what Church Hub tells every screen. */
@@ -250,16 +290,19 @@ test.describe('OBS camera sync', () => {
     expect(again.status()).toBe(409)
     await call(request, 'obs_sync_cancel')
 
+    // Two frames from its place, as OBS may leave a sound whose offset is 0: it is measured where it belongs.
+    input('Mixer (X32 USB)').playsAtMs = 2 * FRAME_MS
     const run = await measure(request)
+    expect(input('Mixer (X32 USB)').syncOffsetMs).toBe(0)
     expect(run.status, run.error).toBe('measured')
     expect(Math.abs(delayOf(run.results, 'Stage wide') - 120)).toBeLessThan(
-      FRAME_MS,
+      NEAR_MS,
     )
-    expect(Math.abs(delayOf(run.results, 'Close-up') - 80)).toBeLessThan(
-      FRAME_MS,
+    expect(Math.abs(delayOf(run.results, 'Close-up') - 100)).toBeLessThan(
+      NEAR_MS,
     )
     expect(Math.abs(delayOf(run.results, 'Phone (NDI)') - 210)).toBeLessThan(
-      FRAME_MS,
+      NEAR_MS,
     )
     expect(run.summary[0]).toMatch(/picture \d+(\.\d)? ms after the sound/)
     // OBS is as it was.
@@ -285,7 +328,8 @@ test.describe('OBS camera sync', () => {
     expect(Math.abs(offset - 210)).toBeLessThan(FRAME_MS)
     expect(ownDelay('Phone (NDI)')).toBe(0)
     expect(Math.abs(ownDelay('Stage wide') - 90)).toBeLessThan(FRAME_MS * 2)
-    expect(Math.abs(ownDelay('Close-up') - 130)).toBeLessThan(FRAME_MS * 2)
+    expect(Math.abs(ownDelay('Close-up') - 110)).toBeLessThan(FRAME_MS * 2)
+    await savedInObs(obs)
 
     const second = await measure(request)
     expect(second.status, second.error).toBe('measured')
@@ -300,6 +344,88 @@ test.describe('OBS camera sync', () => {
     expect(
       input('Stage wide').filters.some((f) => f.filterName === SYNC_FILTER),
     ).toBe(false)
+    await savedInObs(obs)
+  })
+
+  test('a camera with a Render Delay of the user’s own: kept, and the sound waits for it', async ({
+    request,
+  }) => {
+    const { filters } = input('Stage wide')
+    filters.push({
+      filterName: 'My delay',
+      filterKind: 'gpu_delay',
+      filterEnabled: true,
+      filterSettings: { delay_ms: 300 },
+    })
+    expect((await measure(request)).status).toBe('measured')
+    await call(request, 'obs_sync_apply')
+    const second = await measure(request)
+    expect(second.status, second.error).toBe('measured')
+    for (const result of second.results) {
+      expect(Math.abs(result.delayMs), result.name).toBeLessThan(FRAME_MS)
+    }
+    expect(ownDelay('Stage wide')).toBe(0)
+    expect(filters.map((f) => f.filterSettings.delay_ms)).toEqual([300])
+
+    await call(request, 'obs_sync_undo')
+    filters.pop()
+  })
+
+  test('one test lines up the mixer’s sound by both its ways into OBS', async ({
+    request,
+  }) => {
+    const mix = 'Church Hub · Broadcast mix'
+    obs.inputs.push({
+      inputName: mix,
+      inputKind: 'ffmpeg_source',
+      settings: { is_local_file: false },
+      muted: false,
+      syncOffsetMs: 0,
+      filters: [],
+      audio: true,
+      mixer: true,
+      laterMs: 230,
+    })
+    obs.scenes
+      .get('Live')
+      ?.push({ sceneItemId: 900, sourceName: mix, enabled: true })
+    input('Mixer (X32 USB)').muted = true
+    try {
+      const first = await measureBoth(request, () => {
+        expect(input('Mixer (X32 USB)').muted).toBe(false)
+        expect(input(mix).muted).toBe(true)
+      })
+      expect(first.status, first.error).toBe('measured')
+      expect(first.other).toMatchObject({ name: 'Mixer (X32 USB)' })
+      expect(first.other?.problem).toBeUndefined()
+      expect(input('Mixer (X32 USB)').muted, 'OBS is put back').toBe(true)
+      expect(input(mix).muted, 'OBS is put back').toBe(false)
+
+      await call(request, 'obs_sync_apply')
+      expect(Math.abs(input(mix).syncOffsetMs - -20)).toBeLessThan(FRAME_MS)
+      expect(
+        Math.abs(input('Mixer (X32 USB)').syncOffsetMs - 210),
+      ).toBeLessThan(FRAME_MS)
+
+      const again = await measureBoth(request, () => undefined)
+      for (const result of again.results) {
+        expect(Math.abs(result.delayMs), result.name).toBeLessThan(FRAME_MS)
+      }
+      expect(
+        Math.abs(
+          (again.plan.other?.toMs ?? Number.NaN) -
+            input('Mixer (X32 USB)').syncOffsetMs,
+        ),
+      ).toBeLessThan(FRAME_MS)
+
+      await call(request, 'obs_sync_undo')
+      expect(input(mix).syncOffsetMs).toBe(0)
+      expect(input('Mixer (X32 USB)').syncOffsetMs).toBe(0)
+    } finally {
+      input('Mixer (X32 USB)').muted = false
+      obs.scenes.get('Live')?.pop()
+      obs.inputs.pop()
+    }
   })
 
   test('profiles: saved per scene, applied, deleted', async ({ request }) => {
@@ -402,11 +528,11 @@ test.describe('OBS camera sync', () => {
       expect(
         (await phone.post(`${started.page.path}done`, { data: {} })).ok(),
       ).toBe(true)
-      await call(request, 'obs_sync_status', { waitSeconds: 60 })
+      await ended(request)
       const state = await (await phone.get(`${started.page.path}state`)).json()
       expect(state.status).toBe('measured')
       expect(state.cameras[0].name).toBe('Close-up')
-      expect(Math.abs(state.cameras[0].delayMs - 80)).toBeLessThan(FRAME_MS)
+      expect(Math.abs(state.cameras[0].delayMs - 100)).toBeLessThan(FRAME_MS)
 
       const wrong = await phone.get('/obs-sync/not-the-token-at-all/')
       expect(wrong.status()).toBe(404)

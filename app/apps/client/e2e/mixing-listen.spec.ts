@@ -130,7 +130,7 @@ test.describe('Mixing: Listen on the strips', () => {
     const tag = mine.getByText('Ascultare', { exact: true })
     await expect(tag).toBeVisible()
     await expect(tag).toHaveAttribute(
-      'title',
+      'data-tooltip',
       'Cum se auzea Canalul 13 în căști, prin bucla de solo',
     )
     for (const recordingId of [unnamed, named]) {

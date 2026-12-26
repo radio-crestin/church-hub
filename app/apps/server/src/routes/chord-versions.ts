@@ -9,15 +9,12 @@ import {
   upsertChordChoice,
   upsertChordVersion,
 } from '../service/chord-versions'
-import { refreshPresentedSongSlides } from '../service/presentation'
+import { announceSavedSong } from '../service/presented-song/announceSavedSong'
+import { refreshPresentedSong } from '../service/presented-song/refreshPresentedSong'
 import { resolveSongEditor } from '../service/song-history'
-import { getSongById, updateSearchIndex } from '../service/songs'
+import { getSongById } from '../service/songs'
 import type { ChordMapping } from '../service/songs/types'
-import {
-  broadcastChordVersionsUpdated,
-  broadcastPresentationState,
-  broadcastSongUpdated,
-} from '../websocket'
+import { broadcastChordVersionsUpdated } from '../websocket'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -44,10 +41,10 @@ function parseName(name: unknown): string | { error: string } {
   return name.trim()
 }
 
-/** The live song shows its presenter's pick: redraw it after a change. */
-function refreshLiveChords(songId: number): void {
-  const state = refreshPresentedSongSlides(songId)
-  if (state) broadcastPresentationState(state)
+/** Every page reads them again, and the live song shows its presenter's pick. */
+function announceChordVersions(songId: number): void {
+  broadcastChordVersionsUpdated(songId)
+  refreshPresentedSong([songId], { savedHere: true })
 }
 
 /**
@@ -115,8 +112,7 @@ export async function handleChordVersionRoutes(
       chordsBySlideId: body.chordsBySlideId,
     })
     upsertChordChoice(userId, songId, id)
-    broadcastChordVersionsUpdated(songId)
-    refreshLiveChords(songId)
+    announceChordVersions(songId)
     return respond(201, { data: listChordVersions(songId, id)[0] })
   }
 
@@ -130,8 +126,7 @@ export async function handleChordVersionRoutes(
       return respond(404, { error: 'Chord version not found' })
     }
     upsertChordChoice(userId, songId, chosen)
-    broadcastChordVersionsUpdated(songId)
-    refreshLiveChords(songId)
+    announceChordVersions(songId)
     return respond(200, { data: { chordVersionId: chosen } })
   }
 
@@ -145,10 +140,8 @@ export async function handleChordVersionRoutes(
       return respond(403, { error: 'Missing permission: songs.edit' })
     }
     makeChordVersionDefault(songId, versionId, resolveSongEditor(userId))
-    updateSearchIndex(songId)
-    broadcastSongUpdated(songId)
+    announceSavedSong(songId)
     broadcastChordVersionsUpdated(songId)
-    refreshLiveChords(songId)
     return respond(200, { data: { songId } })
   }
 
@@ -174,8 +167,7 @@ export async function handleChordVersionRoutes(
       chordsBySlideId: body.chordsBySlideId,
     })
   }
-  broadcastChordVersionsUpdated(songId)
-  refreshLiveChords(songId)
+  announceChordVersions(songId)
   return respond(200, {
     data:
       req.method === 'DELETE'

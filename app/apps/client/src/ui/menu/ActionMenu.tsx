@@ -341,7 +341,6 @@ export function ActionMenu({
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         aria-label={label}
-        title={label}
         onClick={() => (isOpen ? close(false) : open(-1))}
         onKeyDown={handleTriggerKeyDown}
         className={

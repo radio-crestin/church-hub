@@ -197,7 +197,6 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
                 type="button"
                 data-testid="song-card-bookmark"
                 aria-label={bookmarkLabel}
-                title={bookmarkLabel}
                 aria-pressed={isBookmarked}
                 onClick={onToggleBookmark}
                 className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -219,7 +218,6 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
                 type="button"
                 data-testid="song-card-add-to-schedule"
                 aria-label={addToScheduleLabel}
-                title={addToScheduleLabel}
                 onClick={onAddToSchedule}
                 className="flex h-8 w-8 items-center justify-center rounded-md text-fg-hint transition-colors hover:bg-hover hover:text-fg"
               >

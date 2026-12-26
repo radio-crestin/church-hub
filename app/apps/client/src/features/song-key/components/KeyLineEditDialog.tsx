@@ -189,7 +189,7 @@ export const KeyLineEditDialog = forwardRef<
               <button
                 type="button"
                 onClick={openSong}
-                title={t('dialog.openSong')}
+                data-tooltip={t('dialog.openSong')}
                 data-testid="key-line-open-song"
                 className="group inline-flex max-w-full items-center gap-1.5 rounded text-left text-sm font-medium text-fg hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >

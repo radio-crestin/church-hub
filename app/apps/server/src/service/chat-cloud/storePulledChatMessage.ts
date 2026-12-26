@@ -38,6 +38,7 @@ export function storePulledChatMessage(
       (senderId !== null && getUserById(senderId)?.name) || payload.name,
     guest: logged.userId === null && payload.guest === true,
     text: payload.text,
+    senderDevice: payload.device ?? null,
     fromCloud: {
       createdAt: Math.min(payload.sentAt, logged.at),
       cloudId: logged.messageId,

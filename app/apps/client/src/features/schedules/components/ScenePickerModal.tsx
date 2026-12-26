@@ -48,6 +48,7 @@ export function ScenePickerModal({
             {t('scenePicker.title')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onClose}
             className="p-1 rounded hover:bg-hover"

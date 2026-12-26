@@ -3,26 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Label } from '~/ui/label/Label'
 import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
+import { animationOptions } from './animationOptions'
 import type { AnimationConfig } from '../../types'
+import { animationDurations } from '../../utils/animationDurations'
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
-import { TYPEWRITER_DURATION } from '../../utils/typewriterDuration'
-
-export const ANIMATION_TYPES = [
-  { value: 'none', labelKey: 'screens.animation.types.none' },
-  { value: 'fade', labelKey: 'screens.animation.types.fade' },
-  { value: 'slide-left', labelKey: 'screens.animation.types.slideLeft' },
-  { value: 'slide-right', labelKey: 'screens.animation.types.slideRight' },
-  { value: 'slide-up', labelKey: 'screens.animation.types.slideUp' },
-  { value: 'slide-down', labelKey: 'screens.animation.types.slideDown' },
-  { value: 'zoom', labelKey: 'screens.animation.types.zoom' },
-  { value: 'blur', labelKey: 'screens.animation.types.blur' },
-] as const
-
-/** Only how a text comes in can type it; it leaves like any other. */
-const TYPEWRITER_TYPE = {
-  value: 'typewriter',
-  labelKey: 'screens.animation.types.typewriter',
-} as const
+import { withAnimationType } from '../../utils/withAnimationType'
 
 /** The four transitions of an element, in the order they play. */
 const ANIMATION_KEYS = [
@@ -42,26 +27,6 @@ interface AnimationControlsProps {
 }
 
 /**
- * The animation as another type. Typing takes seconds where a fade takes a
- * fraction of one, so a switch to or from the typewriter starts from that
- * type's own duration.
- */
-function withType(
-  animation: AnimationConfig,
-  type: AnimationConfig['type'],
-  key: AnimationKey,
-): AnimationConfig {
-  const typing = type === 'typewriter'
-  if (typing === (animation.type === 'typewriter')) {
-    return { ...animation, type }
-  }
-  const duration = typing
-    ? TYPEWRITER_DURATION.default
-    : FACTORY_TRANSITIONS[key].duration
-  return { ...animation, type, duration }
-}
-
-/**
  * How an element appears, changes between slides and leaves. An element
  * saved without a transition shows the factory one, as the screen plays it.
  */
@@ -74,16 +39,14 @@ export function AnimationControls({
     ? ANIMATION_KEYS.filter(({ enters }) => enters)
     : ANIMATION_KEYS
   const { t } = useTranslation('presentation')
-  const optionsFor = (enters: boolean) =>
-    [...ANIMATION_TYPES, ...(enters ? [TYPEWRITER_TYPE] : [])].map(
-      ({ value, labelKey }) => ({ value, label: t(labelKey) }),
-    )
+  const entries = animationOptions(t, () => true)
+  const exits = animationOptions(t, ({ entersOnly }) => !entersOnly)
 
   return (
     <div className="space-y-4">
       {keys.map(({ key, described, enters }, index) => {
         const animation = config[key] ?? FACTORY_TRANSITIONS[key]
-        const types = animation.type === 'typewriter'
+        const { min, max, step } = animationDurations(animation.type)
         return (
           <div
             key={key}
@@ -100,17 +63,18 @@ export function AnimationControls({
             <Select
               value={animation.type}
               onChange={(value) =>
+                value &&
                 onChange(
                   key,
-                  withType(animation, value as AnimationConfig['type'], key),
+                  withAnimationType(animation, value, FACTORY_TRANSITIONS[key]),
                 )
               }
-              options={optionsFor(enters)}
+              options={enters ? entries : exits}
               className="w-full mb-2"
             />
             <Label className="text-xs text-fg-label">
               {t(
-                types
+                animation.type === 'typewriter'
                   ? 'screens.animation.typingMs'
                   : 'screens.animation.durationMs',
               )}
@@ -120,9 +84,9 @@ export function AnimationControls({
               onValueChange={([duration]) =>
                 onChange(key, { ...animation, duration })
               }
-              min={types ? TYPEWRITER_DURATION.min : 0}
-              max={types ? TYPEWRITER_DURATION.max : 1000}
-              step={types ? TYPEWRITER_DURATION.step : 50}
+              min={min}
+              max={max}
+              step={step}
             />
           </div>
         )

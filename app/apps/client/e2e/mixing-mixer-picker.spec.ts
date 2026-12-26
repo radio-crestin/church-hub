@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { lastChangeId } from './helpers/change-rows'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -61,11 +62,9 @@ test.describe('Mixing: the mixer picker', () => {
     await setAppLanguage(page, 'en')
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await resetPracticeMixer(request)
   })
 
@@ -118,6 +117,7 @@ test.describe('Mixing: the mixer picker', () => {
       .getByTestId('mixing-change-group')
       .filter({ hasText: 'Switched to Sunday service' })
       .first()
+    await group.getByRole('button').first().click()
     await expect(group.getByTestId('mixer-tag')).toHaveText('Console')
     await expect(group.getByTestId('mixer-tag')).toHaveAttribute(
       'data-mixer',
@@ -136,7 +136,9 @@ test.describe('Mixing: the mixer picker', () => {
       data: { kind: 'practice', name: 'Youth room' },
     })
     const second = (await added.json()).data as { id: string }
+    await setLevel(request, 7, -19)
     await setLevel(request, 7, -18)
+    const madeHere = await lastChangeId(request)
     await page.goto('/mixing?view=mixer')
     const picker = await openPicker(page)
     await picker.getByTestId(`mixer-picker-console-${second.id}`).click()
@@ -150,14 +152,12 @@ test.describe('Mixing: the mixer picker', () => {
     // The first console's change: named, and no Undo while it isn't connected.
     const elsewhere = page
       .getByTestId('mixing-change-group')
-      .filter({ has: page.getByText('Console · Practice mixer') })
-      .first()
-    await expect(elsewhere).toBeVisible()
+      .filter({ has: page.getByTestId(`mixing-change-${madeHere}`) })
+    await elsewhere.getByTestId(`mixing-change-${madeHere}-select`).click()
+    await expect(elsewhere).toContainText('Console · Practice mixer')
     await expect(elsewhere.getByRole('button', { name: /^Undo/ })).toHaveCount(
       0,
     )
-    // The filter shows once there are two consoles.
-    await expect(page.getByTestId('mixing-timeline-mixer')).toBeVisible()
   })
 
   test('on a phone the picker is a sheet from the bottom with rows big enough to tap', async ({

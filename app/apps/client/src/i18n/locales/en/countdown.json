@@ -1,0 +1,92 @@
+{
+  "settings": {
+    "label": "Countdown before the service",
+    "description": "Shows how long is left until the service starts, on every screen. While this is off, nothing about it shows in the app or on the screens.",
+    "searchWords": "timer count down"
+  },
+  "title": "Countdown",
+  "until": {
+    "time": "Until a time",
+    "minutes": "For some minutes"
+  },
+  "time": {
+    "label": "The service starts at",
+    "hint": "It always counts to this time, whenever it is shown.",
+    "passed": "{{time}} has already passed today, so the countdown would be over at once."
+  },
+  "minutes": {
+    "label": "Minutes",
+    "hint": "It starts counting when it is shown."
+  },
+  "words": {
+    "label": "Words above it",
+    "default": "The service starts in"
+  },
+  "atZero": {
+    "label": "When it reaches zero",
+    "message": "Show a message",
+    "continueSlide": "Go on to the next slide",
+    "continueOver": "Take the countdown away",
+    "clear": "Clear the screen",
+    "stay": "Keep 00:00 on the screen"
+  },
+  "message": {
+    "label": "Message",
+    "default": "Welcome! We are glad you are here."
+  },
+  "fadeMusic": "Fade the music out at zero",
+  "display": {
+    "label": "How it is shown",
+    "slide": "A slide of its own",
+    "over": "Over the next slides"
+  },
+  "size": "Size",
+  "place": {
+    "label": "Place",
+    "top-left": "Top left",
+    "top": "Top",
+    "top-right": "Top right",
+    "left": "Left",
+    "center": "Middle",
+    "right": "Right",
+    "bottom-left": "Bottom left",
+    "bottom": "Bottom",
+    "bottom-right": "Bottom right"
+  },
+  "preview": "What the screens will show",
+  "row": {
+    "time": "Countdown to {{time}}",
+    "minutes_one": "Countdown: {{count}} minute",
+    "minutes_other": "Countdown: {{count}} minutes",
+    "off": "Left out: the countdown is turned off in Settings",
+    "show": "Show the countdown",
+    "then": {
+      "message": "then “{{message}}”",
+      "continue": "then it goes on",
+      "clear": "then an empty screen",
+      "stay": "then 00:00 stays"
+    }
+  },
+  "add": "Add to presentation",
+  "live": {
+    "show": "Show countdown",
+    "until": "Until {{time}}",
+    "paused": "Paused",
+    "atZero": {
+      "message": "At zero: “{{message}}”",
+      "continueSlide": "At zero: the next slide",
+      "continueOver": "At zero: the countdown goes away",
+      "clear": "At zero: an empty screen",
+      "stay": "At zero: 00:00 stays"
+    },
+    "pause": "Pause",
+    "continue": "Continue",
+    "minus": "−1 min",
+    "plus": "+1 min",
+    "minusLabel": "One minute less",
+    "plusLabel": "One minute more",
+    "change": "Change",
+    "stop": "Stop",
+    "onlyNow": "This changes only the countdown on the screens now. The presentation keeps its own."
+  }
+}

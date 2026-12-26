@@ -6,6 +6,7 @@ import { isServiceUnreachable } from '~/features/backend-status/utils/isServiceU
 import { Switch } from '~/ui/switch/Switch'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import { SyncChangesList } from './SyncChangesList'
 import { SyncPendingList } from './SyncPendingList'
 import { useSyncConfig } from '../hooks/useSyncConfig'
@@ -150,7 +151,7 @@ export function SyncSettingsSection() {
               {t('sections.sync.status.lastError')}:{' '}
               {isServiceUnreachable(status.lastError)
                 ? t('common:errors.serviceUnreachable')
-                : status.lastError}
+                : heavyJobErrorText(status.lastError)}
             </p>
           )}
         </div>

@@ -99,7 +99,7 @@ export function BibleHistoryExportMenu({
         aria-expanded={open}
         data-testid="bible-history-export"
         className="flex h-8 items-center gap-0.5 px-2 rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-        title={t('history.export')}
+        aria-label={t('history.export')}
       >
         <Download className="w-4 h-4" strokeWidth={1.5} />
         <ChevronDown

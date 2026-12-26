@@ -1,4 +1,5 @@
 import { createDeviceToken } from './createDeviceToken'
+import { markDevice } from './deviceIndex'
 import { randomId } from './randomId'
 import type { ChurchState, SyncStore } from './state/ChurchState'
 import type { ChurchVersion } from './state/readChurch'
@@ -49,5 +50,7 @@ export async function addDevice(
     })
     return { next: church, result: deviceId }
   }, first)
+  // An admin's opening is a browser's, for hours: it keeps its church itself.
+  if (!input.admin) await markDevice(store, tokenHash, churchId)
   return { deviceId, token, state }
 }

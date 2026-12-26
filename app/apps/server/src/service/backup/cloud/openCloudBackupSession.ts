@@ -1,5 +1,6 @@
 import { cloudBackupFetch } from './cloudBackupFetch'
 import { keepServiceSession, type ServiceSession } from './cloudBackupSession'
+import { saveInBackground } from '../../../db/writeTurns'
 
 /**
  * Swaps a sign-in's grant and this server's verifier for a cloud backup
@@ -18,6 +19,6 @@ export async function openCloudBackupSession(
     '/backup/session',
     { body: { grant, verifier } },
   )
-  keepServiceSession(serviceUrl, session)
+  await saveInBackground(() => keepServiceSession(serviceUrl, session))
   return session.email
 }

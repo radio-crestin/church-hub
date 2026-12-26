@@ -1,15 +1,20 @@
-import { Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
+import { Loader2, Pause, Play, Repeat, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { SkipButton } from './SkipButton'
 
 interface PlayerControlsProps {
   isPlaying: boolean
+  /** The track's sound is being made ready; it starts by itself. */
+  isPreparing: boolean
   canPlayPrevious: boolean
   canPlayNext: boolean
   onPlayPause: () => void
   onPrevious: () => void
   onNext: () => void
+  /** Stop, where there is room for it; none without a track to stop. */
+  onStop?: () => void
   /** The repeat toggle, where there is room for it. */
   loop?: { isOn: boolean; onToggle: () => void }
   /** 44px buttons, for a thumb on a phone. */
@@ -18,11 +23,13 @@ interface PlayerControlsProps {
 
 export function PlayerControls({
   isPlaying,
+  isPreparing,
   canPlayPrevious,
   canPlayNext,
   onPlayPause,
   onPrevious,
   onNext,
+  onStop,
   loop,
   touch = false,
 }: PlayerControlsProps) {
@@ -32,43 +39,56 @@ export function PlayerControls({
 
   return (
     <div className="flex items-center justify-center gap-2">
-      <Button
-        variant="ghost"
-        size="icon"
+      <SkipButton
+        to="previous"
         className={skipSize}
-        onClick={onPrevious}
+        onSkip={onPrevious}
         disabled={!canPlayPrevious}
-        title={t('player.previous')}
-        data-testid="music-previous"
-      >
-        <SkipBack className="h-4 w-4" strokeWidth={1.5} />
-      </Button>
+        testId="music-previous"
+      />
 
       <Button
         size="icon"
         className={`${playSize} rounded-full`}
         onClick={onPlayPause}
-        title={isPlaying ? t('player.pause') : t('player.play')}
+        disabled={isPreparing}
+        aria-label={
+          isPreparing
+            ? t('player.preparing')
+            : isPlaying
+              ? t('player.pause')
+              : t('player.play')
+        }
         data-testid="music-play-pause"
       >
-        {isPlaying ? (
+        {isPreparing ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : isPlaying ? (
           <Pause className="h-5 w-5" />
         ) : (
           <Play className="h-5 w-5 ml-0.5" />
         )}
       </Button>
 
-      <Button
-        variant="ghost"
-        size="icon"
+      <SkipButton
+        to="next"
         className={skipSize}
-        onClick={onNext}
+        onSkip={onNext}
         disabled={!canPlayNext}
-        title={t('player.next')}
-        data-testid="music-next"
-      >
-        <SkipForward className="h-4 w-4" strokeWidth={1.5} />
-      </Button>
+        testId="music-next"
+      />
+      {onStop && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={`${skipSize} group-data-[stuck=true]/pinned:hidden`}
+          onClick={onStop}
+          aria-label={t('player.stop')}
+          data-testid="music-stop"
+        >
+          <Square className="h-4 w-4" strokeWidth={1.5} />
+        </Button>
+      )}
       {loop && (
         <Button
           variant="ghost"
@@ -77,7 +97,6 @@ export function PlayerControls({
           onClick={loop.onToggle}
           aria-pressed={loop.isOn}
           aria-label={t('player.loop')}
-          title={t('player.loop')}
           data-testid="music-loop"
         >
           <Repeat className="h-4 w-4" strokeWidth={1.5} />

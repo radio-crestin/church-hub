@@ -9,13 +9,14 @@ import { createHash } from 'node:crypto'
  * adds sources to connect-src, img-src, media-src and frame-src: the specs'
  * own services and the web app itself, which listen on plain http on this
  * machine (production's are https). `framedBy`: who may
- * show the page in a frame: nobody, or for the landing page's demo (`/demo`
- * and `/demo/screen`, docs/landing-demo.md) the hub's own pages.
+ * show the page in a frame: nobody; for the landing page's demo (`/demo`
+ * and `/demo/screen`, docs/landing-demo.md) the hub's own pages; for a
+ * livestream's player (`/embed/<id>`, docs/livestream-hub.md) any website.
  */
 export function securityHeaders(
   indexHtml: string,
   extraSources: string[] = [],
-  framedBy: "'none'" | "'self'" = "'none'",
+  framedBy: "'none'" | "'self'" | '*' = "'none'",
 ): Record<string, string> {
   const extra = extraSources.map((source) => ` ${source}`).join('')
   const hashes = [
@@ -33,13 +34,14 @@ export function securityHeaders(
   // connect-src https: a join link may name a self-hosted sync service and its
   // bucket, so the hosts are not known at build time. img-src and media-src
   // https: likewise for the backgrounds a church publishes to its bucket, which
-  // a shared screen's viewer draws (T-3028).
+  // a shared screen's viewer draws (T-3028). media-src data: hls.js opens its
+  // subtitle tracks on an empty `data:,WEBVTT` file.
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https:${extra}`,
-    `media-src 'self' blob: https:${extra}`,
+    `media-src 'self' data: blob: https:${extra}`,
     "font-src 'self' data:",
     `connect-src 'self' https:${extra}`,
     // frame-src https: a church's custom sidebar pages (a calendar, a

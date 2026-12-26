@@ -12,6 +12,7 @@ export interface BibleBookmarkStyleRange {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  underlineColor?: string
   fontScale?: number
 }
 

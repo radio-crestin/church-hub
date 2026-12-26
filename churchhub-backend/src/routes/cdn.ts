@@ -3,6 +3,7 @@ import type { Bindings } from '../types'
 import { isPublicKey } from '../cdn/isPublicKey'
 import { emptyAnswer, FORWARDED_HEADERS, PUBLIC_HEADERS, proxyBucketObject } from '../cdn/proxyBucketObject'
 import { requestLogger } from '../middleware/requestLogger'
+import { serveReleases } from '../releases/serveReleases'
 
 /**
  * GET|HEAD /cdn/<key>: the bucket's public objects on this service's own
@@ -10,6 +11,7 @@ import { requestLogger } from '../middleware/requestLogger'
  * The bucket is read anonymously, so only what it already serves to anyone
  * comes out, and only under the public prefixes (isPublicKey). Conditional
  * and range requests pass through; Cache-Control is set by the object's kind.
+ * `releases/…` answers from the hub's own record of what it copied.
  */
 const cdn = new Hono<{ Bindings: Bindings }>()
 cdn.use('*', requestLogger())
@@ -26,6 +28,7 @@ cdn.options('/cdn/*', (c) =>
 
 cdn.on(['GET', 'HEAD'], '/cdn/*', async (c) => {
   const key = new URL(c.req.url).pathname.slice('/cdn/'.length)
+  if (key.startsWith('releases/')) return serveReleases(c, key.slice('releases/'.length))
   if (!isPublicKey(key)) return emptyAnswer(404)
   return proxyBucketObject(c, key)
 })

@@ -19,6 +19,7 @@ import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 import { debugTimer } from '../utils/debugTimer'
+import { publicBaseUrl } from '../utils/publicBaseUrl'
 
 type MemberContext = Context<{ Bindings: Bindings }>
 
@@ -127,6 +128,7 @@ members.post('/sync/member/churches/:churchId/devices', async (c) => {
     c.req.param('churchId'),
     account,
     superAdmin ? { audit: adminAudit(c.env) } : null,
+    publicBaseUrl(c.env, c.req.url),
     timer
   )
   timer.done()
@@ -153,7 +155,9 @@ members.post('/sync/member/churches', async (c) => {
   if (!userName || userName.length > 80) {
     throw new SyncError(400, 'invalid_request', 'A userName of 1-80 characters is required')
   }
-  return c.json(await foundChurch(store, account, { profile, userName }, compactAfter(c.env)), 201)
+  const base = publicBaseUrl(c.env, c.req.url)
+  const founded = await foundChurch(store, account, { profile, userName }, compactAfter(c.env), base)
+  return c.json(founded, 201)
 })
 
 /** GET /sync/member/libraries: every shared song library, for a super admin only. */

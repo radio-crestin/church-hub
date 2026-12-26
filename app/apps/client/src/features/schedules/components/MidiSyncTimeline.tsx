@@ -49,7 +49,7 @@ export function MidiSyncTimeline({
             }`}
             style={{ left: percent(time) }}
           >
-            <span className="h-full w-0.5 bg-current" />
+            <span className="h-full w-0.5 shrink-0 bg-current" />
             <span className="absolute -top-0.5 left-1 text-xs font-semibold tabular-nums">
               {index + 1}
             </span>

@@ -66,7 +66,7 @@ export function PositionTools({
         size="sm"
         onClick={handlePaste}
         disabled={!copied || locked}
-        title={copied ? undefined : t('screens.position.nothingCopied')}
+        data-tooltip={copied ? undefined : t('screens.position.nothingCopied')}
         data-testid="screen-editor-paste-position"
       >
         <ClipboardPaste size={16} strokeWidth={1.5} className="mr-1.5" />
@@ -77,7 +77,7 @@ export function PositionTools({
         size="sm"
         onClick={() => onLockedChange(!locked)}
         aria-pressed={locked}
-        title={t(
+        data-tooltip={t(
           locked ? 'screens.position.unlockHint' : 'screens.position.lockHint',
         )}
         data-testid="screen-editor-lock-position"

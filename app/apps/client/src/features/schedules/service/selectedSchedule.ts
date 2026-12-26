@@ -1,4 +1,5 @@
-import { scopedKey } from '~/utils/storageScope'
+import { findLocalId } from '~/features/shared-links/service/findLocalId'
+import { churchScopedKey, scopedKey } from '~/utils/storageScope'
 
 /**
  * Remembers the operator's last picked program. Deliberately one key for every
@@ -57,4 +58,24 @@ export function subscribeSelectedScheduleId(onChange: () => void): () => void {
     window.removeEventListener(SELECTED_SCHEDULE_EVENT, onChange)
     window.removeEventListener('storage', onChange)
   }
+}
+
+/** The selected program by the church's uuid, which every database shares. */
+const SELECTED_PROGRAM_UUID_KEY = 'songPage.selectedScheduleUuid'
+
+/** Keeps which program is selected for a move to another server of the church. */
+export function keepSelectedProgram(uuid: string | undefined): void {
+  if (uuid)
+    localStorage.setItem(churchScopedKey(SELECTED_PROGRAM_UUID_KEY), uuid)
+}
+
+/**
+ * Selects the program selected on the church's other server (its computer,
+ * or this phone's own copy) on the one the page starts on now, where it has
+ * its own id; one this server doesn't have leaves its last selection.
+ */
+export async function adoptSelectedProgram(): Promise<void> {
+  const uuid = localStorage.getItem(churchScopedKey(SELECTED_PROGRAM_UUID_KEY))
+  const id = uuid && (await findLocalId('schedules', uuid))
+  if (id) writeSelectedScheduleId(id)
 }

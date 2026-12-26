@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 
+import { weekdayName } from '~/utils/weekdayName'
 import { describeTrigger } from './describeTrigger'
 import type { ScheduleAutomationSettings } from '../types'
 
@@ -10,6 +11,7 @@ import type { ScheduleAutomationSettings } from '../types'
 export function describeAutomation(
   automation: ScheduleAutomationSettings,
   t: TFunction<'schedules'>,
+  language: string,
 ): string[] {
   const parts: string[] = []
   if (automation.autoplaySeconds != null)
@@ -28,6 +30,15 @@ export function describeAutomation(
     )
   if (automation.startOnAppStart)
     parts.push(t('automation.summary.startOnAppStart'))
+  if (automation.startOnDays)
+    parts.push(
+      t('automation.summary.startOnDays', {
+        days: automation.startOnDays.days
+          .map((day) => weekdayName(day, language, 'short'))
+          .join(', '),
+        time: automation.startOnDays.from,
+      }),
+    )
   if (automation.startTrigger)
     parts.push(
       t('automation.summary.startTrigger', {

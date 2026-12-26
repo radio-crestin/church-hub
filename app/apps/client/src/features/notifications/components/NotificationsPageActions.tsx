@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ConfirmModal } from '~/ui/modal'
 
 interface NotificationsPageActionsProps {
@@ -29,24 +30,22 @@ export function NotificationsPageActions({
         data-testid="notifications-mark-all-read"
         disabled={!hasNew}
         onClick={onMarkAllRead}
-        title={t('markAllRead')}
         aria-label={t('markAllRead')}
         className="gap-2"
       >
         <CheckCheck size={16} strokeWidth={1.5} />
-        <span className="hidden sm:inline">{t('markAllRead')}</span>
+        <span className={PHONE_BAR_LABEL}>{t('markAllRead')}</span>
       </Button>
       <Button
         variant="secondary"
         data-testid="notifications-clear-all"
         disabled={isEmpty}
         onClick={() => setIsConfirming(true)}
-        title={t('clearAll')}
         aria-label={t('clearAll')}
         className="gap-2"
       >
         <Trash2 size={16} strokeWidth={1.5} />
-        <span className="hidden sm:inline">{t('clearAll')}</span>
+        <span className={PHONE_BAR_LABEL}>{t('clearAll')}</span>
       </Button>
       <ConfirmModal
         isOpen={isConfirming}

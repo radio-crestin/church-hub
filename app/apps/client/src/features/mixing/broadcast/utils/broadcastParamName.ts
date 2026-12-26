@@ -6,5 +6,8 @@ export function broadcastParamName(param: string, t: TFunction): string {
   if (send) return t('mixing:broadcast.strip.sendTo', { name: send[1] })
   const effectParam = /^param\/(.+)$/.exec(param)
   if (effectParam) return effectParam[1] ?? param
+  if (param.startsWith('card/')) {
+    return t('mixing:broadcast.changes.param.soundCard')
+  }
   return t(`mixing:broadcast.changes.param.${param}`, { defaultValue: param })
 }

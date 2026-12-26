@@ -12,7 +12,8 @@ export interface ConsoleAudioDevice {
   sampleRate?: number
 }
 
-function readAll(): Record<string, ConsoleAudioDevice> {
+/** Every console's saved sound card, by console id. */
+export function readConsoleAudioDevices(): Record<string, ConsoleAudioDevice> {
   const value = getSetting('app_settings', KEY)?.value
   return value ? (JSON.parse(value) as Record<string, ConsoleAudioDevice>) : {}
 }
@@ -21,17 +22,18 @@ function readAll(): Record<string, ConsoleAudioDevice> {
 export function getConsoleAudioDevice(
   consoleId: string,
 ): ConsoleAudioDevice | null {
-  return readAll()[consoleId] ?? null
+  return readConsoleAudioDevices()[consoleId] ?? null
 }
 
-/** Saves the sound card a console records from and plays through. */
+/** Saves the sound card a console records from and plays through; null: none, so its USB interface is found again. */
 export function upsertConsoleAudioDevice(
   consoleId: string,
-  device: ConsoleAudioDevice,
+  device: ConsoleAudioDevice | null,
 ): void {
+  const { [consoleId]: _, ...others } = readConsoleAudioDevices()
   const result = upsertSetting('app_settings', {
     key: KEY,
-    value: JSON.stringify({ ...readAll(), [consoleId]: device }),
+    value: JSON.stringify(device ? { ...others, [consoleId]: device } : others),
   })
   if (!result.success) {
     throw new Error(`Saving the sound card failed: ${result.error}`)

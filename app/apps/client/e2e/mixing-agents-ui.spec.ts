@@ -130,7 +130,6 @@ test.describe('Mixing: AI agents in the app', () => {
     await setAppLanguage(page, 'en')
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {

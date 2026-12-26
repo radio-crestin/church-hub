@@ -81,7 +81,9 @@ test(
     await chapter.locator('button[data-verse="4"]').click()
     await expect.poll(() => onScreen(request)).toBe('bible 2:4')
 
-    await page.getByTitle(/^(next verse|versetul următor)$/i).click()
+    await page
+      .locator('[data-tooltip="Next verse"], [data-tooltip="Versetul următor"]')
+      .click()
     await expect.poll(() => onScreen(request)).toBe('bible 2:5')
     await expect(
       page.locator('button.ring-live span.font-semibold').first(),

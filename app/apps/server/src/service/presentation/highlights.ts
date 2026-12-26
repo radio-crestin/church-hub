@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm'
-
+import {
+  changePresentationRow,
+  readPresentationRow,
+} from './state/presentationRow'
 import type { TextStyleRange } from './types'
-import { getDatabase } from '../../db'
-import { presentationState } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('highlights')
@@ -25,14 +25,7 @@ export function parseSlideHighlights(json: string | null): TextStyleRange[] {
  */
 export function getSlideHighlights(): TextStyleRange[] {
   try {
-    const db = getDatabase()
-    const record = db
-      .select({ slideHighlights: presentationState.slideHighlights })
-      .from(presentationState)
-      .where(eq(presentationState.id, 1))
-      .get()
-
-    return parseSlideHighlights(record?.slideHighlights ?? null)
+    return parseSlideHighlights(readPresentationRow()?.slideHighlights ?? null)
   } catch (error) {
     logger.error(`Failed to get slide highlights: ${error}`)
     return []
@@ -46,17 +39,13 @@ export function addSlideHighlight(range: TextStyleRange): TextStyleRange[] {
   try {
     logger.debug(`Adding slide highlight: ${range.id}`)
 
-    const db = getDatabase()
     const current = getSlideHighlights()
 
     // Add new highlight
     const updated = [...current, range]
     const json = JSON.stringify(updated)
 
-    db.update(presentationState)
-      .set({ slideHighlights: json })
-      .where(eq(presentationState.id, 1))
-      .run()
+    changePresentationRow({ slideHighlights: json })
 
     logger.info(`Added highlight ${range.id}, total: ${updated.length}`)
     return updated
@@ -73,7 +62,6 @@ export function removeSlideHighlight(id: string): TextStyleRange[] {
   try {
     logger.debug(`Removing slide highlight: ${id}`)
 
-    const db = getDatabase()
     const current = getSlideHighlights()
 
     // Filter out the highlight
@@ -86,10 +74,7 @@ export function removeSlideHighlight(id: string): TextStyleRange[] {
 
     const json = updated.length > 0 ? JSON.stringify(updated) : null
 
-    db.update(presentationState)
-      .set({ slideHighlights: json })
-      .where(eq(presentationState.id, 1))
-      .run()
+    changePresentationRow({ slideHighlights: json })
 
     logger.info(`Removed highlight ${id}, remaining: ${updated.length}`)
     return updated
@@ -106,12 +91,7 @@ export function clearSlideHighlights(): void {
   try {
     logger.debug('Clearing all slide highlights')
 
-    const db = getDatabase()
-
-    db.update(presentationState)
-      .set({ slideHighlights: null })
-      .where(eq(presentationState.id, 1))
-      .run()
+    changePresentationRow({ slideHighlights: null })
 
     logger.info('Cleared all highlights')
   } catch (error) {
@@ -129,13 +109,9 @@ export function setSlideHighlights(ranges: TextStyleRange[]): TextStyleRange[] {
   try {
     logger.debug(`Setting ${ranges.length} slide highlights`)
 
-    const db = getDatabase()
     const json = ranges.length > 0 ? JSON.stringify(ranges) : null
 
-    db.update(presentationState)
-      .set({ slideHighlights: json })
-      .where(eq(presentationState.id, 1))
-      .run()
+    changePresentationRow({ slideHighlights: json })
 
     logger.info(`Set ${ranges.length} highlights`)
     return ranges

@@ -54,7 +54,7 @@ export function RecordingRow({
             {/* A take in Church Hub's own name already says Listen: only a named one is tagged. */}
             {recording.listen?.named && (
               <span
-                title={t('recordings.row.listenHint', {
+                data-tooltip={t('recordings.row.listenHint', {
                   label: listenTargetLabel(recording.listen.target, t),
                 })}
                 className="shrink-0 rounded border border-line px-1.5 text-xs leading-5 text-fg-hint"
@@ -75,7 +75,7 @@ export function RecordingRow({
             {notes > 0 && (
               <span
                 className="inline-flex items-center gap-1"
-                title={t('recordings.row.notes', { count: notes })}
+                data-tooltip={t('recordings.row.notes', { count: notes })}
               >
                 <span aria-hidden="true">·</span>
                 <MessageSquare strokeWidth={2} className="h-3 w-3" />

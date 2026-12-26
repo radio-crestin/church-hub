@@ -22,6 +22,9 @@ export const LYRICS_MATCH_THRESHOLD = 0.7
  */
 export const MIN_LYRICS_CONTENT_WORDS = 4
 
+/** The most a pair can score whose titles are this alike: with the very same lyrics. */
+export const mostScore = (titleSim: number) => 0.6 * titleSim + 0.4
+
 /**
  * How likely two songs are versions of one another, 0–1:
  *  - titles sharing a distinctive word: 60% title Jaccard + 40% lyrics

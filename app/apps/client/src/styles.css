@@ -121,6 +121,67 @@ html.camera-live body > :not([data-camera-screen]) {
   }
 }
 
+/* The page's own buttons in a phone's top bar (PhoneTopBar): bare 44px squares
+   with a 22px icon; a filled one (the primary action, stop) 40px, as the bar
+   leaves it air, and always the last. Not a switch, nor what a dialog opened from the bar holds.
+   Unlayered, so it wins over the look the same button has on a computer. */
+.phone-bar-actions
+> :is(.bg-primary, .bg-danger-fill, :has(> :is(.bg-primary, .bg-danger-fill))) {
+  order: 1;
+}
+.phone-bar-actions
+  :is(button, a[href]):not([role="switch"], dialog *, [role="dialog"] *) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 10px;
+
+  & svg {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    stroke-width: 1.6;
+  }
+
+  &:not(.bg-primary, .bg-danger-fill) {
+    --tw-shadow: 0 0 #0000;
+    background: transparent;
+
+    &:not([aria-pressed="true"]) {
+      color: var(--color-fg);
+    }
+    &:is(:active, [aria-expanded="true"]) {
+      background: var(--color-hover);
+    }
+  }
+
+  &:is(.bg-primary, .bg-danger-fill) {
+    position: relative;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    margin: 0 2px;
+    padding: 0 10px;
+
+    /* It takes taps 44px around it. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+    }
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
 /* The top a page keeps clear: a phone's status bar, and the web app's
    "Open in the app" banner while it shows (features/app-banner sets
    --app-banner-height). The bottom: the home indicator, unless the on-screen

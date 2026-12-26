@@ -1,16 +1,13 @@
-import {
-  createRootRoute,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from '@tanstack/react-router'
+import { createRootRoute, Outlet, useNavigate } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
 import { isTauri } from '~/config'
+import { AfterUpdateHost } from '~/features/after-update'
 import { UsageDataPrompt } from '~/features/analytics'
 import { MobileConnectionGuard } from '~/features/api-url-config'
 import { isStandalonePage } from '~/features/app-links/service/isStandalonePage'
+import { PcGoneNotice } from '~/features/app-runtime'
 import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { CloudChatSync } from '~/features/chat-cloud'
@@ -36,8 +33,10 @@ import { WebSocketProvider } from '~/features/presentation/context'
 import {
   useAutoOpenScreens,
   useCloseScreensOnHide,
+  useFollowDisplays,
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
+import { QuickScreenEditHost } from '~/features/presentation/quick-screen-edit'
 import { ScreenShareProvider } from '~/features/presentation/screen-share'
 import { ProgramProposalsHost } from '~/features/program-proposals'
 import { ProposalsHost } from '~/features/proposals'
@@ -46,6 +45,7 @@ import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageG
 import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
+import { usePathname } from '~/hooks/usePathname'
 import { AppearanceFollowsUser } from '~/provider/AppearanceFollowsUser'
 import { I18nProvider } from '~/provider/i18n-provider'
 import { PermissionsProvider } from '~/provider/permissions-provider'
@@ -88,6 +88,12 @@ function AutoReopenScreensOnPresentation() {
  */
 function AutoCloseScreensOnHide() {
   useCloseScreensOnHide()
+  return null
+}
+
+/** Keeps the open screens on their displays as those come and go. */
+function ScreensFollowDisplays() {
+  useFollowDisplays()
   return null
 }
 
@@ -178,6 +184,7 @@ function MainLayout() {
                   <ServerChangedNotice />
                   <SocketFollowsSignIn />
                   <ServerTabAsleepNotice />
+                  <PcGoneNotice />
                   <LoginPairingPrompt />
                   <LoginGate>
                     <ScreenShareProvider>
@@ -192,6 +199,7 @@ function MainLayout() {
                               <AutoOpenScreens />
                               <AutoReopenScreensOnPresentation />
                               <AutoCloseScreensOnHide />
+                              <ScreensFollowDisplays />
                               <AutoOpenPageWindows />
                               <SidebarNavigationListener />
                               <GlobalAppShortcutManager />
@@ -206,9 +214,11 @@ function MainLayout() {
                                   </PcOnlyPageGate>
                                 </AppLayout>
                                 <UsageDataPrompt />
+                                <AfterUpdateHost />
                                 <DataNoticeBanner />
                                 <ProposalsHost />
                                 <ProgramProposalsHost />
+                                <QuickScreenEditHost />
                               </OnboardingGate>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>
@@ -230,28 +240,28 @@ function MainLayout() {
 }
 
 function RootComponent() {
-  const location = useLocation()
+  const pathname = usePathname()
 
   // A monitor badge is a plate with a number on it, up for three seconds.
   // It reads nothing and talks to nobody, so it gets no providers at all.
-  if (location.pathname.startsWith('/monitor-badge/')) {
+  if (pathname.startsWith('/monitor-badge/')) {
     return <Outlet />
   }
 
   // The phone test-signal page: whoever holds the phone at the mics opens
   // its link with no sign-in; it talks only to its own session.
-  if (isSignalPage(location.pathname)) {
+  if (isSignalPage(pathname)) {
     return <Outlet />
   }
 
   // A shared song or screen opened from its link in the phone app: the web
   // app's page as it is, with no church computer behind it.
-  if (isStandalonePage(location.pathname)) {
+  if (isStandalonePage(pathname)) {
     return <Outlet />
   }
 
   // Use minimal layout for screen routes (display windows)
-  if (location.pathname.startsWith('/screen/')) {
+  if (pathname.startsWith('/screen/')) {
     return <ScreenLayout />
   }
 

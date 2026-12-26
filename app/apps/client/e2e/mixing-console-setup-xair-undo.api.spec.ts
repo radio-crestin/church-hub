@@ -57,12 +57,10 @@ test.describe('Mixing: a console setup applied and undone on an X Air (XR18 emul
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
     expect(res.status(), await res.text()).toBe(200)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })

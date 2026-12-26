@@ -18,7 +18,10 @@ export type StreamSource = 'obs-direct' | 'obs-relay' | 'camera'
  * complete; the HLS uploader reads them from there.
  */
 export interface StreamSession {
-  /** Short unique id (8 hex characters). */
+  /**
+   * Unique id: 128 random bits, hex. Its folder's name carries it, so the
+   * address of one public video never leads to the church's others.
+   */
   id: string
   /** `2026-12-13_10-00_<id>`: the stream's local and S3 folder name. */
   folder: string
@@ -30,6 +33,12 @@ export interface StreamSession {
   broadcastId: string | null
   /** The public master playlist, once the HLS uploader serves this stream. */
   hlsUrl: string | null
+  /** Where anyone watches it on the hub, once it is published there. */
+  watchUrl: string | null
+  /** What keeps it off the hub: its bucket lists its files to anyone. */
+  watchProblem: 'lists_files' | null
+  /** A picture from the video, next to it in the bucket; null until there is one. */
+  posterUrl: string | null
   /** `<data>/streams/<folder>` (or CHURCH_HUB_STREAMS_DIR): its files here. */
   localDir: string
 }

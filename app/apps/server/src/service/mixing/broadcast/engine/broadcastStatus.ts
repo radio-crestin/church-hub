@@ -1,14 +1,26 @@
 import { broadcastRun } from './broadcastRun'
 import { callBroadcast } from './callBroadcast'
+import { readObsSound } from '../../obs/sound/store/readObsSound'
 import { feedStates } from '../output/feedStates'
 import { obsFeedStatus } from '../output/obsFeedStatus'
 import { renderState } from '../render/renderState'
 import { readBroadcast } from '../store/readBroadcast'
-import type { BroadcastStatus } from '../types'
+import type { BroadcastStatus, ObsFeedStatus } from '../types'
 
 type EngineStatus = Record<string, unknown> & { output?: unknown }
 
 const STOPPED: EngineStatus = { running: false, sampleRate: 0, latencyMs: 0 }
+
+/** OBS's feeds; the sources Church Hub hid there (AI Mixing's) aren't heard, so they aren't other audio. */
+function obsFeeds(): ObsFeedStatus | null {
+  const status = obsFeedStatus()
+  if (!status) return null
+  const hidden = new Set(readObsSound().hidden.map((item) => item.sourceName))
+  return {
+    ...status,
+    otherAudio: status.otherAudio.filter((name) => !hidden.has(name)),
+  }
+}
 
 /**
  * How the broadcast mix is: the running engine's status (health, loudness, channels, buses, inserts, content,
@@ -23,7 +35,7 @@ export async function broadcastStatus(): Promise<BroadcastStatus> {
     : STOPPED
   const output =
     engine.output && typeof engine.output === 'object'
-      ? { ...engine.output, feeds: feedStates(), obs: obsFeedStatus() }
+      ? { ...engine.output, feeds: feedStates(), obs: obsFeeds() }
       : null
   return {
     sampleRate: 0,

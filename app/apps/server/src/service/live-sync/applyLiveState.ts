@@ -3,14 +3,25 @@ import type { LiveState } from './types'
 import { createLogger } from '../../utils/logger'
 import { broadcastPresentationState } from '../../websocket'
 import { replacePresentationState } from '../presentation/replacePresentationState'
+import type { PresentationState } from '../presentation/types'
 
 const logger = createLogger('live-sync')
 
 let applying = false
 
-/** Whether the state being sent to the screens came from another device. */
+/** Whether the state being sent to the screens is not to go to the church. */
 export function isApplyingLiveState(): boolean {
   return applying
+}
+
+/** Sends a state to this device's screens and pages, and to no other device. */
+export function broadcastHereOnly(state: PresentationState): void {
+  applying = true
+  try {
+    broadcastPresentationState(state)
+  } finally {
+    applying = false
+  }
 }
 
 /**
@@ -19,13 +30,7 @@ export function isApplyingLiveState(): boolean {
  * change is. Its broadcast is not published back (isApplyingLiveState).
  */
 export function applyLiveState(state: LiveState): void {
-  const local = replacePresentationState(fromLiveState(state))
-  applying = true
-  try {
-    broadcastPresentationState(local)
-  } finally {
-    applying = false
-  }
+  broadcastHereOnly(replacePresentationState(fromLiveState(state)))
   logger.debug(
     `Applied a live state (${state.temporaryContent?.type ?? 'none'})`,
   )

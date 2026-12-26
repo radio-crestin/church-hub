@@ -45,10 +45,17 @@ async function createUser(
   return { id: data.user.id as number, token: data.token as string }
 }
 
-/** The hub's backend, answered by the test's sync service (its relay too). */
+/**
+ * The hub's backend, answered by the test's sync service (its relay too),
+ * but for its live stream: it never ends, which a routed answer can't pass
+ * on, and the phone looks for changes by itself without one.
+ */
 async function hubIsTheService(app: Page) {
   await app.context().route(`${HUB}/api/**`, async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/stream')) {
+      return route.abort('internetdisconnected')
+    }
     const response = await route.fetch({
       url: `${service.url}${url.pathname.replace(/^\/api/, '')}${url.search}`,
     })
@@ -86,6 +93,19 @@ async function pasteOnConnectScreen(app: Page, link: string) {
   await app.getByTestId('phone-start-connect').click()
   await app.locator('#api-url').fill(link)
   await app.getByRole('button', { name: 'Test connection' }).click()
+}
+
+/** The app runs on the church computer (a slow one: on its own copy first). */
+async function expectOnChurchPc(app: Page) {
+  await expect
+    .poll(
+      () =>
+        app
+          .evaluate(() => document.documentElement.dataset.appRuntime)
+          .catch(() => null),
+      { timeout: 60_000 },
+    )
+    .toBe('churchPc')
 }
 
 /** Who the app is signed in as on the computer it reaches. */
@@ -202,6 +222,7 @@ test.describe
             timeout: 60_000,
           })
           .toBe(inviteeName)
+        await expectOnChurchPc(app)
         expect(new URL(app.url()).hash).toBe('')
         await expect(app.getByTestId('phone-start')).toBeHidden()
 
@@ -231,10 +252,55 @@ test.describe
             timeout: 60_000,
           })
           .toBe(inviteeName)
+        await expectOnChurchPc(app)
         expect(new URL(app.url()).hash).toBe('')
         await expect(app.getByTestId('phone-start')).toBeHidden()
         await phone.close()
       })
+    })
+
+    test('a church that isn’t in the cloud, its computer off: the phone says it works only with the computer on, and opens by itself once it is', async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(browser, {}, baseURL)
+      await hubIsTheService(app)
+      let isPcOn = false
+      // The computer named another relay (the service's own address): at no
+      // start does the phone ask any but Church Hub's.
+      const relays = new Set<string>()
+      app.on('request', (sent) => {
+        const { origin, pathname } = new URL(sent.url())
+        if (pathname.includes('/signal/')) relays.add(origin)
+      })
+      // The relay hears nothing of the computer; the cloud has no library of it.
+      await phone.route(/\/signal\/[^/]+\/check$/, (route) =>
+        isPcOn ? route.fallback() : route.fulfill({ json: { active: false } }),
+      )
+      await phone.route('**/head.json', (route) =>
+        route.fulfill({ status: 404, body: '' }),
+      )
+
+      await tapAppLink(app, invite)
+      await expect(app.locator('#loading-message')).toHaveText(
+        'This church works only with its computer on',
+        { timeout: 15_000 },
+      )
+      await expect(app.locator('#loading-hint')).toContainText(
+        'Turn on the church computer',
+      )
+
+      await expect(app.locator('#loading-retry')).toBeVisible()
+
+      isPcOn = true
+      await expect
+        .poll(() => signedInAs(app, 'http://church-pc.invalid'), {
+          timeout: 60_000,
+        })
+        .toBe(inviteeName)
+      await expectOnChurchPc(app)
+      expect([...relays]).toEqual([HUB])
+      await phone.close()
     })
 
     test('signing out on the phone leaves the computer: it starts over on the Connect screen and doesn’t sign itself back in', async ({
@@ -279,7 +345,7 @@ test.describe
       await phone.close()
     })
 
-    test('joining is quick: the computer answers a phone’s offer at once, its poll held by the hub; its first reply on a new connection isn’t held up; each sign-in asks the hub about the device', async ({
+    test('joining is quick: the hub’s word is enough to join, and the computer answers the phone’s one offer at once, its poll held by the hub', async ({
       browser,
       baseURL,
     }) => {
@@ -296,26 +362,16 @@ test.describe
         .toBe(inviteeName)
       await phone.close()
 
-      // Two connections: the join's, then the app's own at its start. With
-      // the computer polling every 2 s, an answer took up to 2 s more.
-      expect(timeline.answers).toHaveLength(2)
-      for (const { offered, answered } of timeline.answers) {
-        expect(answered - offered).toBeLessThan(1500)
-      }
+      // One connection, the app's own at its start: the hub's word is enough
+      // to join. With the computer polling every 2 s, an answer took up to
+      // 2 s more.
+      expect(timeline.answers).toHaveLength(1)
+      const [{ offered, answered }] = timeline.answers
+      expect(answered - offered).toBeLessThan(1500)
       const log = service.log.slice(logBefore)
       expect(log).toMatch(heldOffersPoll)
-      // The join connects, signs in over the new connection, then reloads
-      // the app: the computer's first reply on it took a second more while
-      // its WebRTC stack reused a DTLS record number the phone dropped.
-      const joined = timeline.answers[0].answered
-      const reload = timeline.loads.find((at) => at > joined)
-      expect(reload).toBeDefined()
-      expect((reload ?? 0) - joined).toBeLessThan(800)
-      // Each of the two sign-ins (the join's, the app's at its start) asks
-      // the hub about the device.
-      expect(
-        (log.match(/GET \/sync\/churches\/:churchId\/device /g) ?? []).length,
-      ).toBe(2)
+      // The app, signed in, starts right after.
+      expect(timeline.loads.some((at) => at > answered)).toBe(false)
     })
 
     test('an invite that no longer works, or isn’t one, says so, by link or pasted; a web page’s address never passes for a church computer', async ({

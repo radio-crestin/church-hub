@@ -580,7 +580,40 @@ fn wait_for_exit(exited: &std::sync::atomic::AtomicBool, limit: Duration) -> boo
     exited.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
+/// Why the sidecar is stopped, as the line it is told (exitWithParent.ts):
+/// closed by the operator, it forgets the slide on the screens; otherwise the
+/// next start offers to put it back.
+#[derive(Clone, Copy)]
+pub enum StopReason {
+    Closed,
+    /// An update or a restart, of the server or of the computer.
+    ComingBack,
+}
+
+impl StopReason {
+    /// Why the app exits. Windows restarting (an update of its own, say)
+    /// closes the app too, and nobody chose that in the middle of a service.
+    pub fn of_exit() -> Self {
+        #[cfg(windows)]
+        {
+            use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SHUTTINGDOWN};
+            // SAFETY: reads one system value; it takes no pointer.
+            if unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
+                return Self::ComingBack;
+            }
+        }
+        Self::Closed
+    }
+
+    fn line(self) -> &'static str {
+        match self {
+            Self::Closed => "SIDECAR SHUTDOWN\n",
+            Self::ComingBack => "SIDECAR RESTART\n",
+        }
+    }
+}
+
+pub fn shutdown_server(app_handle: &AppHandle, reason: StopReason) -> Result<(), String> {
     println!("[sidecar] Shutting down server...");
     if let Some(app_state) = app_handle.try_state::<AppState>() {
         // Flag the deliberate stop BEFORE the kill so the process-event loop
@@ -594,7 +627,7 @@ pub fn shutdown_server(app_handle: &AppHandle) -> Result<(), String> {
             println!("[sidecar] Server is not running. Shutdown not needed.");
             return Ok(());
         };
-        server.write("SIDECAR SHUTDOWN\n".as_bytes()).ok();
+        server.write(reason.line().as_bytes()).ok();
         if wait_for_exit(&app_state.server_exited, SIDECAR_EXIT_WAIT) {
             println!("[sidecar] Server shut down by itself.");
             return Ok(());
@@ -623,7 +656,7 @@ pub async fn restart_server_async(app_handle: &AppHandle) -> Result<(), String> 
     };
 
     // Shutdown the server
-    shutdown_server(app_handle)?;
+    shutdown_server(app_handle, StopReason::ComingBack)?;
 
     // Wait a bit for cleanup using async sleep (doesn't block main thread)
     sleep(Duration::from_millis(500)).await;

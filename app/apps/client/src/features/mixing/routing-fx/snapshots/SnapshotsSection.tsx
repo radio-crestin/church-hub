@@ -158,7 +158,7 @@ function SnapshotSlots() {
                           fixed: true,
                         })
                       }
-                      title={t('routingFx.snapshots.saveInto', {
+                      data-tooltip={t('routingFx.snapshots.saveInto', {
                         slot: slot.slot,
                       })}
                       aria-label={t('routingFx.snapshots.saveInto', {

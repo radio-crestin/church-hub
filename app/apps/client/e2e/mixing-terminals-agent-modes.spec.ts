@@ -1,6 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { setAppLanguage } from './helpers/app-language'
 import {
   fakeAgentCalls,
   fakeCodexThreads,
@@ -14,9 +13,8 @@ import {
  * come right after the program's name; headless as a conversation, Claude
  * Code gets the same flags and its prompts on stdio, and Codex's app
  * server gets the mode with its thread. A restart takes the mode as it is
- * then, and the New session card says which mode applies. The stand-ins
- * (helpers/fake-agents.ts) record their arguments; the real programs never
- * run.
+ * then. The stand-ins (helpers/fake-agents.ts) record their arguments; the
+ * real programs never run.
  */
 
 const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
@@ -129,29 +127,5 @@ test.describe('Terminals: the agents start in their permission modes', () => {
         approvalPolicy: 'never',
         sandbox: 'danger-full-access',
       })
-  })
-
-  test('the New session card says which mode the agent starts in, and where it is changed', async ({
-    page,
-    request,
-  }) => {
-    await closeAll(request)
-    await setModes(request, { claudeCode: 'plan', codex: 'ask' })
-    await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=agents')
-    await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
-    await page.getByTestId('mixing-terminal-agent-claude-code').click()
-    await expect(page.getByTestId('mixing-terminal-mode-label')).toHaveText(
-      'Plan',
-    )
-    await page.getByTestId('mixing-terminal-agent-codex').click()
-    await expect(page.getByTestId('mixing-terminal-mode-label')).toHaveText(
-      'Ask for approval',
-    )
-    await page.getByTestId('mixing-terminal-agent-shell').click()
-    await expect(page.getByTestId('mixing-terminal-mode')).toHaveCount(0)
-    await page.getByTestId('mixing-terminal-agent-codex').click()
-    await page.getByTestId('mixing-terminal-mode-open').click()
-    await expect(page).toHaveURL(/\/settings\/mixing\/agents/)
   })
 })

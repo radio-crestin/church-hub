@@ -16,7 +16,7 @@ pub struct StartArgs {
     #[serde(default)]
     pub buffer_frames: Option<u32>,
     pub config: BroadcastConfig,
-    /// The bundled ffmpeg, for the feeds; none: no output.
+    /// The bundled ffmpeg, for the relay's feed; none: only OBS can be fed.
     #[serde(default)]
     pub ffmpeg_path: Option<PathBuf>,
     #[serde(default)]
@@ -137,10 +137,4 @@ pub enum OnAir {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OnAirArgs {
     pub on_air: OnAir,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct FeedDropArgs {
-    pub feed: String,
 }

@@ -191,7 +191,7 @@ pub struct ProfileRules {
     pub modes: BTreeMap<Mode, String>,
 }
 
-/// Where the finished mix goes: local SRT feeds OBS reads with a Media Source (`obs`), Church Hub's own stream
+/// Where the finished mix goes: a local feed OBS reads with a Media Source (`obs`), Church Hub's own stream
 /// engine (`relay`), or nowhere (`none`: meters and recordings only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -206,8 +206,9 @@ pub enum Target {
 #[serde(rename_all = "camelCase", default)]
 pub struct OutputConfig {
     pub target: Target,
-    /// The mix feed's local SRT port; the backup feed's is the next one (target obs).
+    /// The feed's port on this computer.
     pub port: u16,
+    /// Of the relay's AAC; OBS gets the sound uncompressed.
     pub bitrate_kbps: u32,
     /// The card's inputs carrying the backup (the console's main mix): one (mono) or two; none: no backup.
     pub backup: Vec<u16>,

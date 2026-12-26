@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 
 import { CLIENT_DIR } from './repoPaths'
+import { WORKERS_DECIDED } from '../../e2e/helpers/e2e-workers'
 
 export interface PlaywrightRun {
   /** Spec files relative to e2e/, or a `--test-list` file's lines. */
@@ -37,7 +38,7 @@ export function runPlaywright({
       env: {
         ...process.env,
         CI: '1',
-        SF_TEST_WORKERS: String(workers),
+        [WORKERS_DECIDED]: String(workers),
         TEST_PORT: String(testPort),
         PLAYWRIGHT_JUNIT_OUTPUT_NAME: `${CLIENT_DIR}e2e-junit.xml`,
         PLAYWRIGHT_JSON_OUTPUT_NAME: `${CLIENT_DIR}e2e-report.json`,

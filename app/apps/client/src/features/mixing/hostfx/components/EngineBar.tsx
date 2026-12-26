@@ -85,7 +85,7 @@ export function EngineBar({
           <Button
             size="sm"
             disabled={addBlocked !== null}
-            title={addBlocked ?? undefined}
+            data-tooltip={addBlocked ?? undefined}
             onClick={onAdd}
             data-testid="hostfx-add-slot"
             className="max-sm:h-11 max-sm:flex-1"

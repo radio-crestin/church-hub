@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useBackupJob } from '../progress'
 import {
   type BackupActionResult,
   deleteLocalBackup,
@@ -27,6 +28,7 @@ const LOCAL_LIST_KEY = ['backup', 'local', 'list']
  */
 export function useLocalBackup(enabled: boolean, browseDir?: string | null) {
   const queryClient = useQueryClient()
+  const { running, isRunning } = useBackupJob()
 
   const listQuery = useQuery<LocalBackupFile[]>({
     queryKey: [...LOCAL_LIST_KEY, browseDir ?? null],
@@ -79,11 +81,12 @@ export function useLocalBackup(enabled: boolean, browseDir?: string | null) {
     error: listQuery.error instanceof Error ? listQuery.error.message : null,
     refetch: listQuery.refetch,
     backupNow: backupNowMutation.mutateAsync,
-    isBackingUp: backupNowMutation.isPending,
+    isBackingUp: backupNowMutation.isPending || isRunning('backup', 'local'),
+    /** A backup or a restore of any kind is under way: one at a time. */
+    isBusy: running !== null,
     deleteBackup: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
     restore: restoreMutation.mutateAsync,
-    isRestoring: restoreMutation.isPending,
     setPath: setPathMutation.mutateAsync,
     isSettingPath: setPathMutation.isPending,
   }

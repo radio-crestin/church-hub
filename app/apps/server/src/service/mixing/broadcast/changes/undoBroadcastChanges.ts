@@ -12,7 +12,7 @@ import type {
 } from '../../changes/undo/types'
 import { MixingInputError } from '../../console/mixingErrors'
 import type { MixParamValue } from '../../types'
-import { readBroadcast } from '../store/readBroadcast'
+import { readBroadcastState } from '../store/readBroadcastState'
 
 const valueOf = (change: MixChange) => change.change as BroadcastValue
 
@@ -37,7 +37,7 @@ export function undoBroadcastChanges(
 ): Promise<UndoResult> {
   return inBroadcastTurn(async () => {
     const refused: UndoRefusal[] = []
-    const draft = structuredClone(readBroadcast())
+    const draft = structuredClone(readBroadcastState())
     const back: BroadcastValue[] = []
     const undoOf: number[] = []
     for (const change of [...changes].reverse()) {

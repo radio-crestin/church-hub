@@ -75,7 +75,7 @@ export function FontSizeField({
         inputMode="numeric"
         data-testid="slide-style-font-size"
         aria-label={t('stageEditor.style.fontSize')}
-        title={t('stageEditor.style.fontSize')}
+        data-tooltip={t('stageEditor.style.fontSize')}
         disabled={disabled}
         value={value}
         onChange={(event) => setDraft(event.target.value)}
@@ -108,7 +108,6 @@ export function FontSizeField({
         onClick={toggleMenu}
         disabled={disabled}
         aria-label={t('stageEditor.style.fontSizePresets')}
-        title={t('stageEditor.style.fontSizePresets')}
         className="-ml-6 flex h-6 w-5 items-center justify-center rounded text-fg-hint hover:bg-hover disabled:opacity-40"
       >
         <ChevronDown size={14} />

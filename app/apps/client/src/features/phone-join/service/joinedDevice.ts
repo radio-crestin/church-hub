@@ -1,10 +1,18 @@
 import { WEB_APP_API_ORIGIN } from '~/config'
+import type { ChurchBinding } from '~/features/public-app/service/churchBinding'
 
-/** The invite the phone joined its church with: its device token and the church's name. */
+/** The invite the phone joined its church with. */
 export interface JoinedDevice {
+  /** The invite's device token: the phone signs in with it. */
   token: string
   /** Absent: the church wasn't named yet. */
   churchName?: string
+  /**
+   * The church as Church Hub Cloud keeps it, so the phone runs it by itself
+   * with the computer off. Absent on a phone that joined before it could,
+   * until the cloud finds it (findJoinedChurch).
+   */
+  church?: ChurchBinding
 }
 
 const STORAGE_KEY = 'church-hub-joined-device'

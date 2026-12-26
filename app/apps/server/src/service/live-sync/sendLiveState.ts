@@ -1,4 +1,5 @@
 import type { PublishOutcome } from './createLivePublisher'
+import { withOwnClock } from './inOwnClock'
 import { liveRequest } from './liveRequest'
 import type { LiveTarget } from './liveUrl'
 import type { LiveLease, LiveState } from './types'
@@ -17,7 +18,7 @@ export async function sendLiveState(
       target,
       'PUT',
       '',
-      { id, state },
+      { id, state: withOwnClock(state) },
     )
     const { status, body } = answer
     if (status === 200) return { kind: 'accepted', seq: body.seq }

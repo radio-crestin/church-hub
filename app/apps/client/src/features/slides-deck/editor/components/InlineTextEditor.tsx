@@ -2,6 +2,7 @@ import { type Editor, EditorContent, useEditor } from '@tiptap/react'
 import { useEffect } from 'react'
 
 import { getFontFamilyStack } from '~/features/presentation/utils/getFontFamilyStack'
+import { UNDERLINE_CLASS } from '~/features/presentation/utils/underlineStyle'
 import type { DeckShapeElement, DeckTextElement } from '../../types'
 import { deckTextExtensions } from '../utils/deckTextExtensions'
 
@@ -38,8 +39,7 @@ export function InlineTextEditor({
     editorProps: {
       attributes: {
         'data-testid': 'deck-editor-text-input',
-        class:
-          'h-full outline-none [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_ul]:list-disc [&_ul]:pl-[1.2em]',
+        class: `h-full outline-none [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_ul]:list-disc [&_ul]:pl-[1.2em] ${UNDERLINE_CLASS}`,
       },
       handleKeyDown: (_view, event) => {
         if (event.key !== 'Escape') return false

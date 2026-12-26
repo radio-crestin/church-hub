@@ -12,7 +12,7 @@ const CENTRE = 0
 async function buildScene(
   obs: ObsRequester,
   cameras: string[],
-  mixerAudio: string,
+  sounds: string[],
   canvas: { width: number; height: number },
   restore: SceneRestore,
 ): Promise<void> {
@@ -45,16 +45,14 @@ async function buildScene(
     })
   }
   // An audio input that lives in a scene is only heard when its scene is on program: add it to ours.
-  if (!cameras.includes(mixerAudio)) {
+  for (const sound of sounds) {
+    if (cameras.includes(sound)) continue
     await obs
-      .request('CreateSceneItem', {
-        sceneName: SYNC_SCENE,
-        sourceName: mixerAudio,
-      })
+      .request('CreateSceneItem', { sceneName: SYNC_SCENE, sourceName: sound })
       .catch((error: unknown) =>
         // A global audio source (Settings › Audio) is heard without a scene.
         mixingLogger.debug('The mixer audio stays out of the test scene', {
-          input: mixerAudio,
+          input: sound,
           error: String(error),
         }),
       )
@@ -69,7 +67,7 @@ async function buildScene(
       // 604: an input without audio, nothing to mute.
       .catch(() => null)
     if (!mute) continue
-    const isMixer = inputName === mixerAudio
+    const isMixer = inputName === sounds[0]
     if (isMixer && mute.inputMuted) {
       await obs.request('SetInputMute', { inputName, inputMuted: false })
       restore.unmuted.push(inputName)
@@ -83,13 +81,13 @@ async function buildScene(
 
 /**
  * Puts every camera side by side in a scene of its own, on program, with
- * only the mixer audio unmuted, so one OBS recording holds what the stream
- * would get. Returns what to put back; on a failure it puts it back itself.
+ * only the first of `sounds` unmuted, so one OBS recording holds what the
+ * stream would get. Returns what to put back; on a failure it puts it back itself.
  */
 export async function prepareTestScene(
   obs: ObsRequester,
   cameras: string[],
-  mixerAudio: string,
+  sounds: string[],
   canvas: { width: number; height: number },
 ): Promise<SceneRestore> {
   const { currentProgramSceneName } = await obs.request<{
@@ -118,7 +116,7 @@ export async function prepareTestScene(
       }),
     )
   try {
-    await buildScene(obs, cameras, mixerAudio, canvas, restore)
+    await buildScene(obs, cameras, sounds, canvas, restore)
   } catch (error) {
     await restoreScene(obs, restore)
     throw error

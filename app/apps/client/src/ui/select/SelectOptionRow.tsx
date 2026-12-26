@@ -82,7 +82,7 @@ export function SelectOptionRow<T extends SelectValue>({
           tabIndex={-1}
           // Inside an option it is the pointer's way; the keyboard's is the Delete key.
           aria-hidden="true"
-          title={deleteLabel}
+          aria-label={deleteLabel}
           onClick={(event) => {
             event.stopPropagation()
             onDelete()

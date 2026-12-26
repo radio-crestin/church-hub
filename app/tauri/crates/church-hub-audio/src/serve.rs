@@ -250,7 +250,8 @@ mod tests {
                 "measure",
                 "listen",
                 "monitor",
-                "broadcast"
+                "broadcast",
+                "card"
             ])
         );
     }

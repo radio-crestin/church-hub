@@ -132,7 +132,6 @@ test.describe('Mixing: measurement-mic capture setups', () => {
       }
       await tool(request, 'capture_remove_setup', { setupId: setup.id })
     }
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
     await request.post('/api/mixing/disconnect')
     await emulator?.close()
@@ -396,8 +395,6 @@ test.describe('Mixing: measurement-mic capture setups', () => {
     const { token } = (
       await (await request.get('/api/mixing/agents/connection')).json()
     ).data as { token: string }
-    // The earlier tests' moves hold the strip against an agent: let it go.
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const agent = await playwrightRequest.newContext({
       baseURL,
       storageState: { cookies: [], origins: [] },

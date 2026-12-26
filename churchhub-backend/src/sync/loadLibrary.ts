@@ -24,12 +24,14 @@ async function readObject<T>(bucket: Bucket, key: string): Promise<T> {
 }
 
 /**
- * The church's whole library at its latest segment: the last snapshot, then
- * every segment after it, read with the service's own credentials.
+ * The church's whole library at its latest segment (or as it stood at
+ * `upTo`, not before the last snapshot): the last snapshot, then every
+ * segment after it, read with the service's own credentials.
  */
 export async function loadLibrary(
   bucket: Bucket,
-  church: ChurchState
+  church: ChurchState,
+  upTo = Infinity
 ): Promise<Snapshot> {
   const prefix = churchPrefix(church.id, church.pathSecret)
   const base = church.snapshot
@@ -55,7 +57,7 @@ export async function loadLibrary(
     versions: { ...(base?.versions ?? {}) },
   }
 
-  for (const log of church.segments) {
+  for (const log of church.segments.filter((ref) => ref.seq <= upTo)) {
     const segment = await readObject<Segment>(bucket, `${prefix}/${log.key}`)
     applySegment(state, segment)
   }

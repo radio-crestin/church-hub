@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import {
   clearSectionLastVisited,
   getSongsLastVisited,
+  type SongsLastVisited,
 } from '~/features/navigation'
 import { cacheQuery } from '~/features/navigation/service/cacheQuery'
 import { useLibraryLoadingKnown } from '~/features/sync'
@@ -30,7 +31,8 @@ const isSongsPath = (pathname: string) =>
 /**
  * What pressing Songs in the navigation (sidebar, phone tab, its shortcut)
  * does. From another page it reopens the song last open on Songs, never the
- * one on the screen. On Songs itself it goes back to the list, which is then
+ * one on the screen, with the search it was opened from behind it: Back goes
+ * there. On Songs itself it goes back to the list, which is then
  * the page Songs reopens.
  *
  * The returned function says whether it took the navigation over, so the
@@ -42,7 +44,7 @@ export function useOpenSongsSection() {
   const libraryLoading = useLibraryLoadingKnown()
 
   const reopenSong = useCallback(
-    async (songId: number, searchQuery?: string) => {
+    async (songId: number, { searchQuery, aiSearchId }: SongsLastVisited) => {
       const song = await lastSong(queryClient, songId)
       // A song still arriving with the church's library isn't gone yet.
       const isGone =
@@ -52,10 +54,12 @@ export function useOpenSongsSection() {
         navigate({ to: '/songs' })
         return
       }
+      const search = { q: searchQuery || undefined, aiSearchId }
       navigate({
         to: '/songs/$songId',
         params: { songId: String(songId) },
-        search: { q: searchQuery || undefined },
+        search,
+        state: { searchBehind: { to: '/songs', search } },
       })
     },
     [libraryLoading, navigate, queryClient],
@@ -69,7 +73,7 @@ export function useOpenSongsSection() {
       }
       const lastVisited = getSongsLastVisited()
       if (!lastVisited?.songId) return false
-      void reopenSong(lastVisited.songId, lastVisited.searchQuery)
+      void reopenSong(lastVisited.songId, lastVisited)
       return true
     },
     [reopenSong],

@@ -148,7 +148,6 @@ export function SongKeyPage() {
             size="icon"
             onClick={refresh}
             disabled={isRefreshing}
-            title={t('actions.refresh')}
             aria-label={t('actions.refresh')}
           >
             <RefreshCw
@@ -186,7 +185,7 @@ export function SongKeyPage() {
                 </div>
 
                 {/* Songs in group */}
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   {group.songs.map((song) => (
                     <button
                       key={song.id}

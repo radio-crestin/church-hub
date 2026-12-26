@@ -116,7 +116,7 @@ export function AddToLayer({
                 variant="secondary"
                 size="sm"
                 disabled={differences.length === 0}
-                title={
+                data-tooltip={
                   differences.length === 0
                     ? t('mixes.noDifferences')
                     : undefined

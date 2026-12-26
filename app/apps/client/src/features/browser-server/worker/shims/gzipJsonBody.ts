@@ -9,3 +9,5 @@ import { gzipJsonStream } from '../../../../../../server/src/service/sync/cloud/
 export async function gzipJsonBody(value: unknown): Promise<Blob> {
   return new Response(gzipJsonStream(value)).blob()
 }
+
+export const jsonBody = (value: unknown): string => JSON.stringify(value)

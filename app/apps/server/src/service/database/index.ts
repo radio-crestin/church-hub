@@ -4,10 +4,6 @@ export {
   type ImportOptions,
   type ImportResult,
   importDatabase,
-  selectiveImportDatabase,
 } from './database'
-export {
-  type FactoryResetOptions,
-  type FactoryResetResult,
-  performFactoryReset,
-} from './factory-reset'
+export { performFactoryReset } from './factory-reset/performFactoryReset'
+export { selectiveImportDatabase } from './selective-import/selectiveImportDatabase'

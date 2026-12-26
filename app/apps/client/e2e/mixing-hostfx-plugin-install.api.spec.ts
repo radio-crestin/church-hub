@@ -179,7 +179,6 @@ test.describe('Mixing: installing Host FX plug-ins from the app', () => {
   }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await upload(request, 'E2E Gain.vst3', Buffer.from('gain'))
     await tool(request, 'host_fx_routing_apply', SLOT)
     try {

@@ -62,9 +62,22 @@ const hlsStatus = {
     folder: {
       type: 'string',
       nullable: true,
-      example: '2026-12-13_10-00_ab12cd34',
+      example: '2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654',
     },
     hlsUrl: { type: 'string', format: 'uri', nullable: true },
+    watchUrl: {
+      type: 'string',
+      format: 'uri',
+      nullable: true,
+      description: 'Its watch page on the hub, once published there',
+    },
+    watchProblem: {
+      type: 'string',
+      enum: ['lists_files'],
+      nullable: true,
+      description:
+        'What keeps it off the hub. lists_files: anyone can list the bucket, so its address would lead to every other video; checked again while the stream runs',
+    },
     eventsUrl: {
       type: 'string',
       format: 'uri',
@@ -151,6 +164,16 @@ export const livestreamHlsPaths = {
             type: 'object',
             properties: {
               success: { type: 'boolean' },
+              watchPage: {
+                type: 'string',
+                enum: ['ready', 'not_public', 'no_cors', 'lists_files'],
+                description:
+                  'Whether the hub’s watch pages can play from the bucket: ready; its public URL answers nobody; its CORS rules refuse the hub; or anyone can list its files',
+              },
+              hubOrigin: {
+                type: 'string',
+                description: 'The site of those watch pages',
+              },
               error: { type: 'string' },
             },
           }),

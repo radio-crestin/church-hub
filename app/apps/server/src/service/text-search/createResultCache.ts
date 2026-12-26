@@ -1,6 +1,7 @@
 export interface ResultCache<Value> {
   get(key: string): Value | undefined
-  set(key: string, value: Value): void
+  /** Begins a search: keeps its results, unless the index changed meanwhile. */
+  begin(key: string): (value: Value) => void
   clear(): void
 }
 
@@ -13,7 +14,7 @@ export function createResultCache<Value>(
   maxSize: number,
   ttlMs: number,
 ): ResultCache<Value> {
-  const entries = new Map<string, { value: Value; storedAt: number }>()
+  let entries = new Map<string, { value: Value; storedAt: number }>()
   return {
     get(key) {
       const entry = entries.get(key)
@@ -23,16 +24,19 @@ export function createResultCache<Value>(
       entries.set(key, entry)
       return entry.value
     },
-    set(key, value) {
-      entries.delete(key)
-      if (entries.size >= maxSize) {
-        const oldest = entries.keys().next().value
-        if (oldest !== undefined) entries.delete(oldest)
+    begin(key) {
+      const current = entries
+      return (value) => {
+        current.delete(key)
+        if (current.size >= maxSize) {
+          const oldest = current.keys().next().value
+          if (oldest !== undefined) current.delete(oldest)
+        }
+        current.set(key, { value, storedAt: Date.now() })
       }
-      entries.set(key, { value, storedAt: Date.now() })
     },
     clear() {
-      entries.clear()
+      entries = new Map()
     },
   }
 }

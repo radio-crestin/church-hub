@@ -1,3 +1,4 @@
+import type { ShownCountdown } from '~/features/countdown/types'
 import type { DeckShownSlide } from '~/features/slides-deck/types'
 import type { SlideStyleOverride } from '~/features/songs/types'
 import type {
@@ -35,6 +36,8 @@ export interface ContentData {
   imageUrl?: string
   /** A presentation's looping background video (see `resolveScreenBackground`). */
   presentationBackground?: PresentationBackground | null
+  /** The countdown shown over it, or as the slide itself (CountdownOverlay). */
+  countdown?: ShownCountdown
   /** A Slides item's slide (DeckSlideRenderer). */
   deck?: DeckShownSlide
   /** A live link, shown as a full-screen QR code instead of the content. */

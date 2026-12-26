@@ -2,13 +2,12 @@ import type { LibrarySongInput } from '@church-hub/song-formats'
 
 import type { LibraryShare } from './types'
 import { getRawDatabase } from '../../../db'
+import { nextTurn } from '../../../utils/nextTurn'
 import { readCategorySongs } from '../bundle/readCategorySongs'
 import { songToOpenSong } from '../bundle/songToOpenSong'
 
 /** Songs read from the database at a time; the event loop gets a turn between. */
 const PAGE_SIZE = 500
-
-const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 /**
  * The ids of the songs a share publishes, each once: its categories' songs

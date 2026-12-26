@@ -9,6 +9,7 @@ import { getAppVersion } from './getAppVersion'
 import { type MigrationResult, runMigrations } from './migrations'
 import * as schema from './schema'
 import { Database } from 'bun:sqlite'
+import { noteUpdate } from '../service/after-update/noteUpdate'
 import { keepDataOnDowngrade, rememberAppVersion } from '../service/data-notice'
 import { loadDataKey } from '../service/secret-store'
 import {
@@ -138,6 +139,8 @@ function applyPragmas(sqlite: Database): void {
   sqlite.run('PRAGMA mmap_size = 0')
   // NORMAL sync is safe with WAL and faster than FULL
   sqlite.run('PRAGMA synchronous = NORMAL')
+  // Once copied into the database, the journal starts again this small
+  sqlite.run('PRAGMA journal_size_limit = 1048576')
   // Allow readers to proceed without acquiring shared locks, so SELECT
   // queries never block writes and long writes never block reads
   sqlite.run('PRAGMA read_uncommitted = ON')
@@ -150,6 +153,11 @@ function applyPragmas(sqlite: Database): void {
 function applyWorkerPragmas(sqlite: Database): void {
   // 8MB page cache
   sqlite.run('PRAGMA cache_size = -8192')
+  // What it writes stays in the journal: copying it into the database ends
+  // with a wait for the disk, and Windows lets nobody read the file
+  // meanwhile, so the server waited too, with the slides, up to two seconds
+  // on a slow disk. startCheckpoints copies it when no service is on
+  sqlite.run('PRAGMA wal_autocheckpoint = 0')
 }
 
 /**
@@ -184,7 +192,10 @@ export async function initializeDatabase(): Promise<InitializeResult> {
     // migrations touch it, then the versioned backup
     t = performance.now()
     const version = getAppVersion()
-    if (version) await keepDataOnDowngrade(DATABASE_PATH, version)
+    if (version) {
+      await keepDataOnDowngrade(DATABASE_PATH, version)
+      noteUpdate(version, existsSync(DATABASE_PATH))
+    }
     await createVersionBackup(DATABASE_PATH, version)
     logTiming('db_version_backup', t)
 
@@ -195,6 +206,10 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
     t = performance.now()
     applyPragmas(sqlite)
+    // Its journal is copied into the database by the helpers (startCheckpoints).
+    // By this connection only at 1 GB, should they never manage: the first
+    // save after a large import would copy all of it, with the slides waiting
+    sqlite.run('PRAGMA wal_autocheckpoint = 262144')
     logTiming('sqlite_pragma', t)
 
     // Initialize Drizzle ORM with schema
@@ -230,7 +245,7 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 
 /**
  * Opens the app database, already set up by the server's initializeDatabase,
- * from a worker thread: its own connection, no backup and no migrations.
+ * from a helper process (service/heavy-work): its own connection, no backup and no migrations.
  */
 export function connectDatabase(): void {
   sqlite = new Database(DATABASE_PATH)
@@ -251,6 +266,11 @@ export function getDatabase(): BunSQLiteDatabase<typeof schema> {
     )
   }
   return db
+}
+
+/** Whether there is a database now: none while another one takes its place. */
+export function isDatabaseOpen(): boolean {
+  return sqlite !== null
 }
 
 /**

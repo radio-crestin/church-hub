@@ -6,7 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
-import type { ChatMessage } from './helpers/chat-api'
+import { type ChatMessage, chatCall } from './helpers/chat-api'
 import { deviceChatKeys, pcChatKeys } from './helpers/chat-keys'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
@@ -23,7 +23,9 @@ import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
  * their browser write to each other through the church's chat log on the
  * backend, each message sealed on the device with the church's chat key,
  * so the bucket holds none of their words. A message written offline waits,
- * marked not sent yet, and goes once the device is back online. The PC,
+ * marked not sent yet, and goes once the device is back online. What A
+ * writes is told of and unread on A's own other device, with the PC off and
+ * on (CH-392). The PC,
  * on again, has every message; a device it removes can no longer read the
  * log, and what comes after is sealed with a key it never had. With the
  * switch off, Messages waits for the PC again.
@@ -44,6 +46,8 @@ const pcEnv = () => ({
 const GENERAL = 1
 
 type Member = 'a' | 'b'
+/** Each member's device, and A's second one. */
+type Device = Member | 'a2'
 
 /** The PC's messages in General. */
 async function pcMessages(api: APIRequestContext): Promise<string[]> {
@@ -90,16 +94,18 @@ test.describe
     test.setTimeout(300_000)
 
     const stamp = Date.now()
-    const links = { a: '', b: '' }
+    const links = { a: '', b: '', a2: '' }
+    let tokenOfA = ''
     const targets = {} as Record<Member, LiveTarget>
     const names = { a: `E2E Chat A ${stamp}`, b: `E2E Chat B ${stamp}` }
-    const pages = {} as Record<Member, Page>
-    const contexts = {} as Record<Member, BrowserContext>
+    const pages = {} as Record<Device, Page>
+    const contexts = {} as Record<Device, BrowserContext>
     const said = {
       pc: `From the PC ${stamp}`,
       a: `Hello from A ${stamp}`,
       b: `Reply from B ${stamp}`,
       offline: `Written offline ${stamp}`,
+      toMyself: `To my other device ${stamp}`,
       afterRemoval: `After B left ${stamp}`,
     }
     let churchId = ''
@@ -152,7 +158,12 @@ test.describe
           data: { name: names[member], permissions: ['chat.use'] },
         })
         expect(user.ok()).toBe(true)
-        const userId = (await user.json()).data.user.id
+        const { data } = await user.json()
+        const userId = data.user.id
+        if (member === 'a') {
+          tokenOfA = data.token
+          links.a2 = await mintDevice(api, userId, 'E2E chat a2')
+        }
         links[member] = await mintDevice(api, userId, `E2E chat ${member}`)
         // Asked now: once removed, its token can't ask which church it was.
         targets[member] = await joinTarget(service.url, links[member])
@@ -243,12 +254,70 @@ test.describe
       await expect(waiting.getByTestId('chat-message-pending')).toHaveCount(0)
     })
 
+    test('what A writes is told of and unread on A’s other device until opened there', async ({
+      browser,
+    }) => {
+      contexts.a2 = await browser.newContext()
+      pages.a2 = await contexts.a2.newPage()
+      const { a, a2 } = pages
+      await a2.goto(links.a2)
+      await waitForApp(a2)
+      // Someone who may only chat starts in Messages, which reads what is there.
+      await expect(message(a2, said.offline)).toBeVisible({ timeout: 30_000 })
+      const slug = new URL(a2.url()).pathname.split('/')[1]
+      await a2.goto(`${publicApp.url}/${slug}/notifications`)
+      await waitForApp(a2)
+      const badge = a2.getByTestId('sidebar-unread-chat')
+      await expect(a2.getByTestId('sidebar-link-chat')).toBeVisible()
+      await expect(badge).toHaveCount(0)
+
+      await send(a, said.toMyself)
+      await expect(
+        a2.getByText(new RegExp(`General · .*${said.toMyself}`)),
+      ).toBeVisible({ timeout: 30_000 })
+      await expect(badge).toHaveText('1')
+      await expect(
+        a.getByText(new RegExp(`General · .*${said.toMyself}`)),
+      ).toHaveCount(0)
+      await expect(a.getByTestId('sidebar-unread-chat')).toHaveCount(0)
+
+      await openChat(a2)
+      await expect(message(a2, said.toMyself)).toBeVisible({ timeout: 30_000 })
+      await expect(badge).toHaveCount(0)
+    })
+
     test('the PC, on again, has every message; a device it removes reads no more of the log', async () => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()
       await expect
         .poll(() => pcMessages(api), { timeout: 60_000 })
-        .toEqual(expect.arrayContaining(Object.values(said).slice(0, 4)))
+        .toEqual(expect.arrayContaining(Object.values(said).slice(0, 5)))
+
+      // It keeps which of A's devices sent what: the PC's and B's are unread
+      // on both, A's three only on the other one.
+      const unreadOn = async (device: 'a' | 'a2') => {
+        const id = await pages[device].evaluate(() =>
+          localStorage.getItem('church-hub:chat-device'),
+        )
+        const query = new URLSearchParams({
+          read: `${GENERAL}:0`,
+          device: id as string,
+        })
+        const res = await chatCall(
+          pc.baseURL,
+          tokenOfA,
+          'GET',
+          `/api/chat/rooms?${query}`,
+        )
+        expect(res.status).toBe(200)
+        const rooms = JSON.parse(res.body).data as {
+          id: number
+          unread: number
+        }[]
+        return rooms.find((room) => room.id === GENERAL)?.unread
+      }
+      expect(await unreadOn('a')).toBe(2)
+      expect(await unreadOn('a2')).toBe(5)
 
       expect((await readLog(targets.b)).status).toBe(200)
       const devices = (await (await api.get('/api/sync/cloud/devices')).json())

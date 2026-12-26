@@ -122,7 +122,7 @@ export function ScheduleSlideRow({
           {...attributes}
           {...listeners}
           data-testid="schedule-slide-drag-handle"
-          title={t('panel.dragToReorder')}
+          data-tooltip={t('panel.dragToReorder')}
           className="flex-shrink-0 p-1.5 cursor-grab active:cursor-grabbing rounded-l-lg hover:bg-hover"
         >
           <GripVertical size={14} className="text-fg-hint" strokeWidth={1.75} />
@@ -140,7 +140,7 @@ export function ScheduleSlideRow({
       <button
         type="button"
         onClick={onPresent}
-        title={t('panel.presentItem')}
+        data-tooltip={t('panel.presentItem')}
         data-testid="schedule-slide-present"
         className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 pl-1 pr-2 text-left"
       >
@@ -157,7 +157,7 @@ export function ScheduleSlideRow({
             onEdit()
           }}
           className="flex-shrink-0 p-1.5 text-fg-hint hover:text-fg rounded hover:bg-hover transition-colors"
-          title={t('contextMenu.edit')}
+          aria-label={t('contextMenu.edit')}
           data-testid="schedule-slide-edit"
         >
           <Pencil size={14} strokeWidth={1.75} />
@@ -172,7 +172,7 @@ export function ScheduleSlideRow({
             onRemove()
           }}
           className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg hover:bg-hover transition-colors"
-          title={t('panel.removeFromSchedule')}
+          aria-label={t('panel.removeFromSchedule')}
           data-testid="schedule-slide-remove"
         >
           <XIcon size={14} strokeWidth={1.75} />

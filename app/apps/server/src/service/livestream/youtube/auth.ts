@@ -4,6 +4,7 @@ import { getAuthenticatedClient, getOAuth2Client } from './client'
 import { readYouTubeAuth, sealYouTubeTokens } from './youtubeAuthStore'
 import { getDatabase } from '../../../db'
 import { youtubeAuth } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import type { YouTubeAuthStatus } from '../types'
 
 interface StoreTokensInput {
@@ -42,23 +43,27 @@ export async function storeTokens(
   const [existingAuth] = await db.select().from(youtubeAuth).limit(1)
 
   if (existingAuth) {
-    await db
-      .update(youtubeAuth)
-      .set({
+    await saveInBackground(() =>
+      db
+        .update(youtubeAuth)
+        .set({
+          ...sealYouTubeTokens(tokens),
+          expiresAt: tokens.expiresAt,
+          channelId,
+          channelName,
+          updatedAt: new Date(),
+        })
+        .where(eq(youtubeAuth.id, existingAuth.id)),
+    )
+  } else {
+    await saveInBackground(() =>
+      db.insert(youtubeAuth).values({
         ...sealYouTubeTokens(tokens),
         expiresAt: tokens.expiresAt,
         channelId,
         channelName,
-        updatedAt: new Date(),
-      })
-      .where(eq(youtubeAuth.id, existingAuth.id))
-  } else {
-    await db.insert(youtubeAuth).values({
-      ...sealYouTubeTokens(tokens),
-      expiresAt: tokens.expiresAt,
-      channelId,
-      channelName,
-    })
+      }),
+    )
   }
 
   const result: YouTubeAuthStatus = {

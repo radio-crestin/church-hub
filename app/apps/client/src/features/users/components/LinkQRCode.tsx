@@ -49,7 +49,6 @@ export function LinkQRCode({ url, testId = 'pairing-qr' }: LinkQRCodeProps) {
             type="button"
             onClick={copyUrl}
             className="rounded p-1 hover:bg-hover"
-            title={t('sections.users.actions.copyUrl')}
             aria-label={t('sections.users.actions.copyUrl')}
           >
             <Copy strokeWidth={1.5} size={16} className="text-fg-label" />

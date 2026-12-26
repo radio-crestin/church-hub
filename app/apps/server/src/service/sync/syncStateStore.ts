@@ -35,6 +35,13 @@ export function getSyncState(): SyncState {
   }
 }
 
+/** What the church's other devices call this one, on the versions it wrote. */
+export function updateDeviceName(name: string): void {
+  getRawDatabase()
+    .query('UPDATE sync_state SET device_name = ? WHERE id = 1')
+    .run(name)
+}
+
 /** Persists the Drive file id/version seen at the last successful sync. */
 export function updateRemoteFileRef(
   fileId: string | null,

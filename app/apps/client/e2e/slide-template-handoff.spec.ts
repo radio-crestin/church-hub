@@ -12,10 +12,12 @@ import {
  * slide fades out still drawn in its own template, then the new one fades in
  * in its own. The reading's template is red, so a red background under the
  * song, or a black one under the reading, means a slide was drawn in the
- * other one's template mid-transition.
+ * other one's template mid-transition. Between the two the screen is black:
+ * the page behind it is light in the light theme, a flash in a dark room.
  */
 
 const RED = 'rgb(255, 0, 0)'
+const BLACK = 'rgb(0, 0, 0)'
 const READING = 'Domnul este Păstorul meu: nu voi duce lipsă de nimic.'
 const ROOT = '[data-testid="screen-renderer-root"]'
 
@@ -89,6 +91,15 @@ function expectNoOverlap(
   }
 }
 
+/** The colours under the backgrounds while none of them covers the screen. */
+function seenBetween(frames: TransitionFrame[]) {
+  const between = frames.filter((frame) =>
+    frame.backgrounds.every((layer) => layer.opacity < 0.98),
+  )
+  expect(between.length).toBeGreaterThan(0)
+  return [...new Set(between.map((frame) => frame.behind))]
+}
+
 test.describe('A slide in another template replaces the slide', () => {
   let screenId: number | undefined
   let songId: number | undefined
@@ -119,7 +130,7 @@ test.describe('A slide in another template replaces the slide', () => {
     if (templateId) await request.delete(`/api/slide-templates/${templateId}`)
   })
 
-  test('a song, a reading in its own theme, and back: each fades out in its own template', async ({
+  test('a song, a reading in its own theme, and back: each fades out in its own template, through black', async ({
     page,
     request,
   }) => {
@@ -148,6 +159,7 @@ test.describe('A slide in another template replaces the slide', () => {
     }
     expectNoOverlap(toReading, song, (f) => Math.max(reading(f), red(f)))
     expect(red(toReading[toReading.length - 1])).toBe(1)
+    expect(seenBetween(toReading)).toEqual([BLACK])
     await page.waitForTimeout(800)
 
     // The reading leaves in its own template: red until it is gone.
@@ -168,5 +180,36 @@ test.describe('A slide in another template replaces the slide', () => {
     }
     expectNoOverlap(toSong, (f) => Math.max(leavingReading(f), red(f)), newSong)
     expect(red(toSong[toSong.length - 1])).toBe(0)
+    expect(seenBetween(toSong)).toEqual([BLACK])
+
+    // A see-through slide keeps showing what is behind the screen.
+    const { contentConfigs } = (
+      await (await request.get(`/api/screens/${screenId}`)).json()
+    ).data
+    for (const kind of ['song', 'song_first_slide', 'song_last_slide']) {
+      const saved = await request.put(
+        `/api/screens/${screenId}/config/${kind}`,
+        {
+          data: {
+            config: {
+              ...contentConfigs[kind],
+              background: { type: 'transparent', opacity: 1 },
+            },
+          },
+        },
+      )
+      expect(saved.ok()).toBe(true)
+    }
+    await expect(
+      page.locator(`${ROOT} [data-testid="screen-background"]`),
+    ).toHaveCount(0)
+    const fromSeeThrough = await sampleTransition(page, {
+      root: ROOT,
+      texts: [READING],
+      settledText: READING,
+      path: '/api/presentation/temporary-versete-tineri',
+      body: readingBody(templateId as number),
+    })
+    expect(fromSeeThrough.map((frame) => frame.behind)).not.toContain(BLACK)
   })
 })

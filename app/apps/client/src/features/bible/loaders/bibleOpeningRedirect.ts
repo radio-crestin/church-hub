@@ -1,4 +1,4 @@
-import { redirect } from '@tanstack/react-router'
+import { type HistoryState, redirect } from '@tanstack/react-router'
 
 import { getBibleLastVisited } from '~/features/navigation'
 import { cacheQuery } from '~/features/navigation/service/cacheQuery'
@@ -25,6 +25,15 @@ async function lastReadSearch() {
   )
 }
 
+/** Puts the Bible's search or book list behind the chapter being reopened. */
+export function reopeningState(): HistoryState {
+  const q = getBibleLastVisited()?.searchQuery
+  return {
+    searchBehind: { to: '/bible', search: q ? { q } : {} },
+    isReopened: true,
+  }
+}
+
 /**
  * Opened without a verse, the Bible goes to the chapter last read before it
  * renders, so its first frame is that chapter, not the book list. When the
@@ -32,5 +41,12 @@ async function lastReadSearch() {
  */
 export async function bibleOpeningRedirect(): Promise<void> {
   const search = await withinFirstScreenWait(lastReadSearch())
-  if (search) throw redirect({ to: '/bible', search, replace: true })
+  if (search) {
+    throw redirect({
+      to: '/bible',
+      search,
+      replace: true,
+      state: reopeningState(),
+    })
+  }
 }

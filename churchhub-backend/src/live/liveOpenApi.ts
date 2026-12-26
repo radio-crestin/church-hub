@@ -79,8 +79,9 @@ export const liveSchemas = {
       writer: { oneOf: [writer, { type: 'null' }] },
       updatedAt: { type: ['integer', 'null'] },
       lease: { oneOf: [{ $ref: '#/components/schemas/LiveLease' }, { type: 'null' }] },
+      now: { type: 'integer', description: 'The backend’s clock (epoch ms) as it answered' },
     },
-    required: ['seq', 'id', 'state', 'writer', 'updatedAt', 'lease'],
+    required: ['seq', 'id', 'state', 'writer', 'updatedAt', 'lease', 'now'],
   },
 }
 
@@ -166,7 +167,7 @@ export const liveOpenApiPaths = {
     get: {
       summary: 'Follow the live state',
       description:
-        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, `changes` (`{ seq, prevSeq, segment, deviceId }`) after each accepted POST /sync/churches/{churchId}/changes (`segment` null when the write moved the path: read from the start), and a `: ping` comment every 15 s. With `mesh=1` the stream is a mesh peer (a page or the PC running WebRTC): its hello also has `peers` (PeerInfo of the other mesh peers, the most recent first), `ticket` (its peer ticket, 10 min), `ticketKey` (the Ed25519 public key, raw 32 bytes base64url), `iceServers` (STUN only) and `now` (the backend’s clock, epoch ms), and it alone gets `peer-join` (PeerInfo), `peer-leave` (`{ peerId }`) and `signal` (`{ from: PeerInfo, data }`). Needs control_room.view. At most 200 streams per church and 4 per device (its next one closes its oldest); one mesh peer per device (its newer one closes the older), 30 per church with one place kept for the PC (too_many_peers); opens limited per address. The caller is checked again each time the church’s state is written, and every minute besides: the stream ends once the device is revoked or may no longer view.',
+        'Server-sent events, read with fetch (the Authorization header): `hello` first (a LiveSnapshot plus `peerId`, this connection’s random base64url id), then `state` (a LiveChange) for every accepted change in seq order, `lease` (`{ lease: LiveLease | null }`) when the PC takes, releases or loses it, `changes` (`{ seq, prevSeq, segment, deviceId }`) after each accepted POST /sync/churches/{churchId}/changes (`segment` null when the write moved the path: read from the start), and a `: ping` comment every 15 s. With `mesh=1` the stream is a mesh peer (a page or the PC running WebRTC): its hello also has `peers` (PeerInfo of the other mesh peers, the most recent first), `ticket` (its peer ticket, 10 min), `ticketKey` (the Ed25519 public key, raw 32 bytes base64url), and `iceServers` (STUN only), and it alone gets `peer-join` (PeerInfo), `peer-leave` (`{ peerId }`) and `signal` (`{ from: PeerInfo, data }`). Needs control_room.view. At most 200 streams per church and 4 per device (its next one closes its oldest); one mesh peer per device (its newer one closes the older), 30 per church with one place kept for the PC (too_many_peers); opens limited per address. The caller is checked again each time the church’s state is written, and every minute besides: the stream ends once the device is revoked or may no longer view.',
       security: [{ deviceToken: [] }],
       parameters: [
         churchId,

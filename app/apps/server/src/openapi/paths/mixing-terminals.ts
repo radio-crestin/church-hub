@@ -10,15 +10,11 @@ const terminal = {
   properties: {
     id: { type: 'string', example: 'tm1abcd' },
     agent: { type: 'string', enum: ['claude-code', 'codex', 'shell'] },
-    label: { type: 'string', example: 'Claude Code 1' },
+    label: { type: 'string', example: 'Claude' },
     sessionDir: {
       type: 'string',
       description:
-        "The session's own folder: the MCP config and the know-how commands.",
-    },
-    cwd: {
-      type: 'string',
-      description: "Where it runs: the session's folder or the one chosen.",
+        "The session's own folder, in Church Hub's data: the MCP config and the know-how commands. It runs there.",
     },
     createdAt: { type: 'integer' },
     cols: { type: 'integer' },
@@ -109,7 +105,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Start a terminal',
       description:
-        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there, or in `folder`. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. Claude Code and Codex start in the permission mode Settings › Mixing › AI agents sets (`GET/PUT /api/mixing/agents/permissions`), the same as when Church Hub connects them; restarting one takes the mode as it is then. A terminal runs a shell on this computer, so only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token may start one.",
+        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there. Church Hub chooses the folder: a request naming one (`folder`) is refused. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. Claude Code and Codex start in the permission mode Settings › Mixing › AI agents sets (`GET/PUT /api/mixing/agents/permissions`), the same as when Church Hub connects them; restarting one takes the mode as it is then. A terminal runs a shell on this computer, so only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token may start one.",
       security,
       requestBody: {
         required: true,
@@ -129,11 +125,6 @@ export const mixingTerminalsPaths = {
                   default: 'conversation',
                   description:
                     'How an agent is shown first; a shell is always a terminal. Claude Code gets its session id now, so both ways show one session.',
-                },
-                folder: {
-                  type: ['string', 'null'],
-                  description:
-                    "A folder to work in (a full path); null works in the session's own.",
                 },
                 cols: { type: 'integer', default: 100 },
                 rows: { type: 'integer', default: 30 },
@@ -162,7 +153,9 @@ export const mixingTerminalsPaths = {
       },
       responses: {
         '201': { description: 'It started', content: data(terminal) },
-        '400': error("The agent isn't installed, or the folder doesn't exist"),
+        '400': error(
+          "The agent isn't installed, or the request names a folder",
+        ),
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '409': error('Too many terminals run at once'),
       },

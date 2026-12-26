@@ -5,6 +5,7 @@ import { Slider } from '~/ui/slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
 import { AutomationTriggerRow } from './AutomationTriggerRow'
+import { StartOnDaysRow } from './StartOnDaysRow'
 import { useUpsertSchedule } from '../hooks'
 import type { Schedule, ScheduleAutomationSettings as Settings } from '../types'
 
@@ -21,8 +22,8 @@ interface ScheduleAutomationSettingsProps {
 
 /**
  * The automation settings, one under the other: autoplay (seconds per slide,
- * longer for more text), loop, the music volume, starting with Church Hub,
- * and what in OBS starts and stops it.
+ * longer for more text), loop, the music volume, starting with Church Hub
+ * or on set days, and what in OBS starts and stops it.
  * Each change is saved as it is made. An item's own time is set beside it in
  * the items list.
  */
@@ -151,6 +152,10 @@ export function ScheduleAutomationSettings({
         checked={automation.startOnAppStart}
         onCheckedChange={(startOnAppStart) => save({ startOnAppStart })}
         testId="automation-start-on-app-start"
+      />
+      <StartOnDaysRow
+        value={automation.startOnDays}
+        onChange={(startOnDays) => save({ startOnDays })}
       />
       <AutomationTriggerRow
         label={t('automation.trigger.start')}

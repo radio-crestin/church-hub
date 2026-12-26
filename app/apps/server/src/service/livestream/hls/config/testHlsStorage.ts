@@ -1,7 +1,9 @@
 import { getHlsConfig } from './getHlsConfig'
+import { hubOrigin, openStorageToHub } from './openStorageToHub'
 import { createLogger } from '../../../../utils/logger'
 import { toErrorMessage } from '../../../../utils/toErrorMessage'
 import {
+  type PublicReads,
   resolveS3Storage,
   type S3StorageInput,
   testS3Storage,
@@ -13,20 +15,28 @@ const logger = createLogger('hls-upload')
 /**
  * Tries the bucket a settings form describes (the saved secret stands in
  * for an empty one, for the same endpoint only): a tiny object written and
- * deleted. Throws when the form itself is wrong; a refusing bucket is a
- * result, with its answer.
+ * deleted, and whether the hub's watch pages can play from it
+ * (`watchPage`, for the site `hubOrigin`). Throws when the form itself is wrong; a refusing bucket is
+ * a result, with its answer.
  */
-export async function testHlsStorage(
-  input: S3StorageInput,
-): Promise<{ success: boolean; error?: string }> {
+export async function testHlsStorage(input: S3StorageInput): Promise<{
+  success: boolean
+  watchPage?: PublicReads
+  hubOrigin?: string
+  error?: string
+}> {
   const storage = resolveS3Storage(
     input,
     getHlsConfig(),
     secretPlaces.hlsSecretAccessKey,
   )
+  const origin = hubOrigin()
   try {
-    await testS3Storage(storage)
-    return { success: true }
+    const watchPage = await testS3Storage(storage, {
+      origin,
+      allow: () => openStorageToHub(storage),
+    })
+    return { success: true, watchPage, hubOrigin: origin }
   } catch (error) {
     logger.warning(`Connection test failed: ${error}`)
     return { success: false, error: toErrorMessage(error) }

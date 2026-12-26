@@ -179,11 +179,16 @@ export function CategoryManager() {
           message={t('sections.categories.modals.delete.message', {
             name: modal.category.name,
           })}
-          confirmLabel={t('sections.categories.modals.delete.confirm')}
+          confirmLabel={
+            deleteCategory.isPending
+              ? t('sections.categories.uncategorized.modals.deleteAll.deleting')
+              : t('sections.categories.modals.delete.confirm')
+          }
           cancelLabel={t('common:buttons.cancel', 'Cancel')}
           onConfirm={handleDelete}
           onCancel={() => setModal({ type: 'none' })}
           variant="danger"
+          isLoading={deleteCategory.isPending}
         />
       )}
 

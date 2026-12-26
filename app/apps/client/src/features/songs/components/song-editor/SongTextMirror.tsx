@@ -12,7 +12,7 @@ interface SongTextMirrorProps {
   /** A tap on a slide's label, to change it. */
   onLabelTap: (slide: number) => void
   activeSlide: number | null
-  /** The line the caret is on, kept in sight above the toolbar. */
+  /** The line the caret is on, kept in sight above the toolbar and the phone's keyboard (followKeyboard). */
   caretLine: number
   className: string
 }

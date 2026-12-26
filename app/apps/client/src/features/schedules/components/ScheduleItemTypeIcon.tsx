@@ -8,6 +8,7 @@ import {
   Megaphone,
   Music,
   Presentation,
+  Timer,
   User,
 } from 'lucide-react'
 
@@ -32,6 +33,9 @@ function describeKind(item: ScheduleItem) {
   }
   if (item.itemType === 'video') {
     return { Icon: Film }
+  }
+  if (item.itemType === 'countdown') {
+    return { Icon: Timer }
   }
   if (item.itemType === 'slides') {
     return { Icon: Presentation }

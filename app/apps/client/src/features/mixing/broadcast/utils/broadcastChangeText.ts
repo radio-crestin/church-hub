@@ -12,6 +12,11 @@ export interface BroadcastChangeText {
 
 /** Values Changes says in words, by parameter: dB, ms, a pan, a choice; a whole setup only as "earlier → new". */
 function valueText(param: string, value: MixParamValue | null, t: TFunction) {
+  if (param.startsWith('card/')) {
+    return value
+      ? (JSON.parse(String(value)) as { name: string }).name
+      : t('mixing:broadcast.changes.cardAuto')
+  }
   if (value === null) return t('mixing:changes.unknown')
   if (typeof value === 'boolean') {
     return t(value ? 'mixing:changes.on' : 'mixing:changes.off')
@@ -35,7 +40,7 @@ function valueText(param: string, value: MixParamValue | null, t: TFunction) {
 }
 
 /** The parameters whose values are a whole part of the setup (JSON): said by name only. */
-const WHOLE = new Set([
+export const WHOLE_PARAMS: ReadonlySet<string> = new Set([
   'config',
   'inserts',
   'profiles',
@@ -55,7 +60,7 @@ export function broadcastChangeText(
   t: TFunction,
 ): BroadcastChangeText {
   const name = broadcastParamName(param, t)
-  if (WHOLE.has(param)) {
+  if (WHOLE_PARAMS.has(param)) {
     return {
       param: name,
       before: t('mixing:broadcast.changes.earlier'),

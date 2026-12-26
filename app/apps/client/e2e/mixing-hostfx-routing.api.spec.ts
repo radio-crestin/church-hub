@@ -134,14 +134,12 @@ test.describe('Mixing: Host FX routing on the practice mixer (X32)', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
     original = await values(request, ROUTING)
   })
 
   test.afterAll(async ({ request }) => {
     await removeAll(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('plans an insert and a send in card blocks of 8, with passthrough', async () => {

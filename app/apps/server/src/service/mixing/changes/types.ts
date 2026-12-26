@@ -1,5 +1,5 @@
 import type { MixerRef, MixerTag } from '../mixers/types'
-import type { MixParam, MixParamValue, MixTarget, MixValue } from '../types'
+import type { MixParamValue, MixValue } from '../types'
 
 /**
  * Who writes through applyTracked: a person in Church Hub (`operator`), the
@@ -11,14 +11,12 @@ export type TrackedSource = 'operator' | 'automation' | 'undo' | 'ai'
 export type ChangeSource = TrackedSource | 'console'
 
 /**
- * Why a change was not written: the operator holds the parameter (`locked`),
- * it would mute or pull down the main or the preacher's channel (`protected`),
+ * Why a change was not written: it would mute or pull down the main or the preacher's channel (`protected`),
  * it moves a level too far at once (`step_too_large`), automation wrote it
  * too often (`rate_limited`), or it would feed the console's solo loop back
  * round or leave Listen deaf (`solo_loop`, whoever wrote it, unless confirmed).
  */
 export type SkipReason =
-  | 'locked'
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
@@ -42,12 +40,12 @@ export interface TrackedApply {
    * the mute rules moved from the livestream mixer): their intent, so the
    * protected-strip and step checks don't apply; they still apply to the
    * assistant and to heuristic automation.
-   * Locks and the rate limit still do.
+   * The rate limit still does.
    */
   userRule?: boolean
   /**
    * A person applied the agent's proposal: their decision, so the agent's
-   * pace (the rate limit) doesn't hold it back. Locks, protected strips and
+   * pace (the rate limit) doesn't hold it back. Protected strips and
    * the step limit still apply.
    */
   approved?: boolean
@@ -59,12 +57,6 @@ export interface TrackedApply {
   gesture?: { id: string; end: boolean }
   /** The person said the solo loop may change: what would break it is written all the same (and said). */
   confirmSoloLoop?: boolean
-  /**
-   * false: an operator's write that doesn't lock what it wrote from
-   * automation (a whole-console setup and its undo lay the console out; they
-   * aren't a move to hold).
-   */
-  lock?: false
   /** The mixer it is for (list_mixers): the chosen console when omitted; another console or the virtual mixer is refused. */
   mixer?: MixerRef
 }
@@ -116,14 +108,4 @@ export interface TrackedResult {
   failed: { change: MixValue; error: string } | null
   /** Only when the changes touched the solo loop. */
   soloLoop?: SoloLoopNotes
-}
-
-/** A parameter the operator moved: automation and the assistant leave it alone until it is resumed. */
-export interface MixLock {
-  /** `channel:3:level`, `send:1:5:on`, `main:on` (mixValueKey). */
-  key: string
-  target: MixTarget
-  param: MixParam
-  /** Unix time in ms. */
-  since: number
 }

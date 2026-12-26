@@ -18,7 +18,6 @@ export interface TerminalInfo {
   agent: TerminalAgent
   label: string
   sessionDir: string
-  cwd: string
   createdAt: number
   cols: number
   rows: number

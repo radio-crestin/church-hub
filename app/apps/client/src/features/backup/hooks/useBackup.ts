@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ensureBackendAnswers } from '~/features/backend-status'
 import { openAuthUrl } from '~/features/livestream/utils'
+import { useBackupJob } from '../progress'
 import {
   type BackupActionResult,
   type BackupFile,
@@ -30,6 +31,7 @@ const BACKUP_POLL_TIMEOUT_MS = 5 * 60_000
  */
 export function useBackup() {
   const queryClient = useQueryClient()
+  const { running, isRunning } = useBackupJob()
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
   // Set right after a backup; drives auto-polling of the list until the new
@@ -260,9 +262,10 @@ export function useBackup() {
     refetchBackups: listQuery.refetch,
     // actions
     backupNow: backupNowMutation.mutateAsync,
-    isBackingUp: backupNowMutation.isPending,
+    isBackingUp: backupNowMutation.isPending || isRunning('backup', 'drive'),
+    /** A backup or a restore of any kind is under way: one at a time. */
+    isBusy: running !== null,
     restore: restoreMutation.mutateAsync,
-    isRestoring: restoreMutation.isPending,
     deleteBackup: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
     updateConfig: updateConfigMutation.mutateAsync,

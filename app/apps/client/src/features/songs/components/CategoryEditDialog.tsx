@@ -101,6 +101,7 @@ export const CategoryEditDialog = forwardRef<CategoryEditDialogHandle>(
               {t('categoryDialog.title')}
             </h2>
             <button
+              aria-label={t('common:buttons.close')}
               onClick={handleClose}
               className="p-1.5 rounded-lg text-fg-hint hover:bg-hover transition-colors"
             >

@@ -20,7 +20,8 @@ interface UserCardProps {
   user: UserWithPermissions
   onEdit: (user: UserWithPermissions) => void
   onDelete: (user: UserWithPermissions) => void
-  onShowQR: (user: UserWithPermissions) => void
+  /** Missing where the church computer isn't there to give its address. */
+  onShowQR?: (user: UserWithPermissions) => void
   onRegenerateToken: (user: UserWithPermissions) => void
   onToggleActive: (user: UserWithPermissions) => void
 }
@@ -89,7 +90,7 @@ export function UserCard({
             {user.isSuperAdmin && (
               <span
                 className="inline-flex items-center gap-1 text-xs text-fg-label"
-                title={t('users:superAdmin')}
+                data-tooltip={t('users:superAdmin')}
               >
                 <ShieldCheck strokeWidth={2} size={12} />
                 {t('users:superAdmin')}
@@ -98,7 +99,7 @@ export function UserCard({
             {user.hasPassword && (
               <span
                 className="inline-flex items-center gap-1 text-xs text-fg-hint"
-                title={t('users:password.hasPassword')}
+                data-tooltip={t('users:password.hasPassword')}
               >
                 <Lock strokeWidth={2} size={12} />
                 {t('users:password.hasPassword')}
@@ -126,18 +127,22 @@ export function UserCard({
         <div
           className={`relative flex items-center gap-1 ${menuOpen ? 'z-30' : 'z-10'}`}
         >
-          {/* QR Code button - always visible */}
-          <button
-            onClick={() => onShowQR(user)}
-            className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-            title={t('sections.users.actions.showQRCode')}
-          >
-            <QrCode strokeWidth={1.5} size={16} />
-          </button>
+          {onShowQR && (
+            <button
+              onClick={() => onShowQR(user)}
+              className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
+              aria-label={t('sections.users.actions.showQRCode')}
+            >
+              <QrCode strokeWidth={1.5} size={16} />
+            </button>
+          )}
 
           {/* More options menu */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={t('common:options')}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
             data-testid="user-menu"
             className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
@@ -151,16 +156,18 @@ export function UserCard({
                 onClick={() => setMenuOpen(false)}
               />
               <div className="absolute right-0 top-full mt-1 w-48 bg-panel rounded-[10px] p-1 shadow-popover border border-line z-20">
-                <button
-                  onClick={() => {
-                    onShowQR(user)
-                    setMenuOpen(false)
-                  }}
-                  className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
-                >
-                  <QrCode strokeWidth={1.5} size={16} />
-                  {t('sections.users.actions.showQRCode')}
-                </button>
+                {onShowQR && (
+                  <button
+                    onClick={() => {
+                      onShowQR(user)
+                      setMenuOpen(false)
+                    }}
+                    className="w-full flex h-8 touch:h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-body hover:bg-hover"
+                  >
+                    <QrCode strokeWidth={1.5} size={16} />
+                    {t('sections.users.actions.showQRCode')}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     onEdit(user)

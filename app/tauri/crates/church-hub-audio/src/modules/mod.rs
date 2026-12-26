@@ -2,6 +2,7 @@
 
 mod acoustics;
 mod broadcast;
+mod card;
 mod devices;
 mod fx;
 mod listen;
@@ -25,5 +26,6 @@ pub fn all() -> Vec<Box<dyn Module>> {
         Box::new(listen::Listen::default()),
         Box::new(monitor::Monitor::default()),
         Box::<broadcast::Broadcast>::default(),
+        Box::<card::Card>::default(),
     ]
 }

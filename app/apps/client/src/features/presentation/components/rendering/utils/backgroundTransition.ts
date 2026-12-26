@@ -17,6 +17,8 @@ export function backgroundKey(background: ScreenBackgroundConfig | undefined) {
 export interface BackgroundTransition {
   /** The background to draw now */
   background: ScreenBackgroundConfig | undefined
+  /** The background of the content coming; `background` itself once it is here */
+  next: ScreenBackgroundConfig | undefined
   /** How a new background comes in: with the new text's entrance */
   enter: AnimationConfig
   /**
@@ -55,7 +57,7 @@ export function backgroundTransition({
     screen.contentConfigs[contentType],
     'animationIn',
   )
-  if (!leaving) return { background: next, enter, exit: null }
+  if (!leaving) return { background: next, next, enter, exit: null }
 
   const leavingScreen = leaving.screen ?? screen
   const shown = resolveScreenBackground({
@@ -70,5 +72,5 @@ export function backgroundTransition({
           leavingScreen.contentConfigs[leaving.contentType],
           'animationOut',
         )
-  return { background: shown, enter, exit }
+  return { background: shown, next, enter, exit }
 }

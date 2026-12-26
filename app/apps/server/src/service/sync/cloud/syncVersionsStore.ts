@@ -1,5 +1,6 @@
 import type { EntityVersion } from './types'
 import { getRawDatabase } from '../../../db'
+import { clearEditBases } from '../join-edits/editBases'
 import { dirtyKey } from '../mergeLibraries'
 
 /**
@@ -62,7 +63,18 @@ export function setSyncVersions(versions: Map<string, EntityVersion>): void {
   })()
 }
 
+/** Forgets the versions of `keys` (`entityType:uuid`). */
+export function forgetSyncVersions(keys: string[]): void {
+  getRawDatabase()
+    .query(
+      `DELETE FROM sync_versions
+        WHERE entity_type || ':' || entity_uuid IN (SELECT value FROM json_each(?))`,
+    )
+    .run(JSON.stringify(keys))
+}
+
 /** Forgets every version (the church was disconnected). */
 export function clearSyncVersions(): void {
   getRawDatabase().run('DELETE FROM sync_versions')
+  clearEditBases()
 }

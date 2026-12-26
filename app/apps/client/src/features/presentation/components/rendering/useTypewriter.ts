@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { TextLayerContent } from './TextLayer'
-import { useTypewriterEnabled } from './TypewriterContext'
+import { useTextMotion } from './TextMotionContext'
 import { changedSpans } from './utils/changedSpans'
 import type { LayerTypewriter } from './utils/layerTypewriter'
 import { msPerCharacter } from './utils/msPerCharacter'
@@ -43,7 +43,7 @@ export function useTypewriter({
   morph,
   typewriter,
 }: UseTypewriterOptions): TypewriterReveal | null {
-  const active = useTypewriterEnabled() && typewriter !== null
+  const active = useTextMotion() && typewriter !== null
   const key = morph ?? 'mount'
   const run = useRef<Run | null>(null)
   if (run.current?.key !== key) {

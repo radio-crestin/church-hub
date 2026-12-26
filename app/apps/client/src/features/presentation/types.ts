@@ -1,3 +1,4 @@
+import type { ShownCountdown } from '~/features/countdown/types'
 import type { DeckSlide } from '~/features/slides-deck/types'
 import type { ChordMapping, SlideStyleOverride } from '~/features/songs/types'
 
@@ -51,6 +52,8 @@ export interface TextStyleRange {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   /** Multiplier applied to this run's font size (per-slide styling). */
   fontScale?: number
 }
@@ -64,6 +67,8 @@ export interface AddHighlightInput {
   highlight?: string
   bold?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
 }
 
 // ============================================================================
@@ -144,6 +149,10 @@ export interface NextItemPreview {
  */
 export interface TemporarySongContent {
   songId: number
+  /** The song on every device and after a restore, where its id may differ. */
+  songUuid?: string | null
+  /** When it was last saved, in seconds. */
+  songUpdatedAt?: number
   title: string
   /** The title without its leading number: "La masa Ta noi azi venim" */
   displayTitle?: string
@@ -165,7 +174,10 @@ export interface TemporarySongContent {
   scheduleItemIndex?: number // Index in flatItems for navigation
   /** Who presented it: the screens show their chord version pick. */
   presenterUserId?: number
-  /** The chord version on screen; null/absent = the song's default chords. */
+  /**
+   * The chord version on screen; null/absent = the song's default chords, -1 =
+   * one picked on another device, whose chords came with the slides.
+   */
   chordVersionId?: number | null
 }
 
@@ -305,6 +317,11 @@ export type TemporaryContent = (
    * item set as their background (main and kiosk screens); absent otherwise.
    */
   presentationBackground?: PresentationBackground | null
+  /**
+   * The countdown shown with it (features/countdown): over an announcement
+   * slide without words it is a slide of its own; absent or null for none.
+   */
+  countdown?: ShownCountdown | null
 }
 
 /** A presentation's background video (`/api/media/backgrounds/<id>`). */
@@ -564,6 +581,8 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   underline: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   alignment: 'left' | 'center' | 'right' | 'justify'
   verticalAlignment: 'top' | 'middle' | 'bottom'
   lineHeight: number
@@ -572,6 +591,32 @@ export interface TextStyle {
   lineSeparator?: LineSeparatorType
   fitLineToWidth?: boolean
 }
+
+/**
+ * How a text comes in piece by piece: its lines, words or letters each move on
+ * their own (components/rendering/text-effects). Enter only; the duration is
+ * the whole text's, whatever its length.
+ */
+export type TextEffectType =
+  | 'line-by-line'
+  | 'alternate-sides'
+  | 'zoom-lines'
+  | 'stretch-lines'
+  | 'word-by-word'
+  | 'focus-words'
+  | 'light-sweep'
+  | 'rise-from-line'
+  | 'pop-words'
+  | 'bounce-words'
+  | 'swing-words'
+  | 'unfold-words'
+  | 'letter-by-letter'
+  | 'focus-letters'
+  | 'open-center'
+  | 'letter-wave'
+  | 'close-spacing'
+  | 'falling-letters'
+  | 'scattered-letters'
 
 /**
  * Animation types
@@ -585,6 +630,9 @@ export type AnimationType =
   | 'slide-down'
   | 'zoom'
   | 'blur'
+  /** The old slide moves up out of the way as the new one follows it. */
+  | 'scroll'
+  | TextEffectType
   /** Enter only: the words are typed in; its duration is the longest it may take. */
   | 'typewriter'
 
@@ -657,16 +705,10 @@ export interface ClockElementConfig {
   locked?: boolean
 }
 
-/**
- * A clock an operator-side preview shows in place of the screen's own one,
- * whatever the screen's clock settings say. It is never stored and never
- * reaches a projection: the Control Room uses it to keep a large clock in view
- * even where the operators have hidden the clock on the screen itself.
- */
-export interface ClockOverride {
-  fontFamily: string
-  /** In screen pixels, so it scales with the preview like every other element */
-  fontSize: number
+/** The size a screen is drawn at, in its page's pixels (useScreenSize). */
+export interface ScreenSize {
+  width: number
+  height: number
 }
 
 /**
@@ -908,10 +950,10 @@ export interface Screen {
   /** Draw a song's chords above its lyrics on this screen. */
   showChords: boolean
   /**
-   * Name of the monitor this screen projects onto, as the OS reports it, or
-   * null to open wherever the window lands.
+   * Names of the monitors this screen shows on, a window on each, as the OS
+   * reports them. Empty: one window, wherever it opens.
    */
-  monitorName: string | null
+  monitorNames: string[]
   /** The slide template this screen draws with. */
   templateId: number
   /** A running presentation restyles this screen with its own template. */
@@ -965,8 +1007,8 @@ export interface UpsertScreenInput {
   openOnStartup?: boolean
   /** Chords above the lyrics of songs on this screen. */
   showChords?: boolean
-  /** Monitor to project onto, or null to open wherever the window lands. */
-  monitorName?: string | null
+  /** Monitors to show on, a window on each; empty opens one wherever it lands. */
+  monitorNames?: string[]
   /** Draw with this template. */
   templateId?: number
   followsPresentation?: boolean

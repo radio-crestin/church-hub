@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { localizeChordName } from '../utils/localizeChordName'
@@ -354,7 +355,8 @@ export function ChordDiagram({ chord, onClose }: ChordDiagramProps) {
   const pianoNotes = PIANO_CHORDS[chord]
   const hasData = guitarFrets || pianoNotes
 
-  return (
+  // On the page itself: inside a shrunken preview it would be drawn as small
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50"
       onClick={onClose}
@@ -411,6 +413,7 @@ export function ChordDiagram({ chord, onClose }: ChordDiagramProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

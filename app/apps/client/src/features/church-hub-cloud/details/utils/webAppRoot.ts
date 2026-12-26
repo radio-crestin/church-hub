@@ -1,7 +1,5 @@
 import { isWebApp } from '~/config'
-
-/** Church Hub's public host, when nothing else says it. */
-const HUB_URL = 'https://hub.radiocrestin.ro'
+import { HUB_URL } from '~/features/public-app/service/currentBackendUrl'
 
 /**
  * The web app churches' pages are on (`<root>/<slug>`) and its sign-in

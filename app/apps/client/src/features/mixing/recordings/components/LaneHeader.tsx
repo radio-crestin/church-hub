@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 
-import { Tooltip } from '~/ui/tooltip'
 import { LaneToggle } from './LaneToggle'
 import { useInfo } from '../../hooks/useInfoLine'
 import type { LaneSettings, RecordingTrack } from '../types'
@@ -36,13 +35,12 @@ export function LaneHeader({
       <span className="w-5 shrink-0 text-xs text-fg-hint tabular-nums">
         {track.index}
       </span>
-      <Tooltip content={track.name} className="min-w-0 flex-1 max-md:hidden">
-        <span
-          className={`block truncate text-sm ${dimmed ? 'text-fg-hint' : 'text-fg-body'}`}
-        >
-          {track.name}
-        </span>
-      </Tooltip>
+      <span
+        data-tooltip={track.name}
+        className={`block min-w-0 flex-1 truncate text-sm max-md:hidden ${dimmed ? 'text-fg-hint' : 'text-fg-body'}`}
+      >
+        {track.name}
+      </span>
       <select
         aria-label={t('recordings.player.channelOf', { name: track.name })}
         value={lane.channel}

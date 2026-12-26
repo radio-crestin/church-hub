@@ -1,3 +1,5 @@
+import { isWebApp } from '~/config'
+import { HUB_URL } from '~/features/public-app/service/currentBackendUrl'
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import { canHostScreens, disconnectScreens, hostScreens } from './screenHost'
 import {
@@ -84,7 +86,7 @@ function phoneUrls(
   screenId: number,
   reach: Reach,
 ) {
-  const { origin } = window.location
+  const origin = isWebApp ? window.location.origin : HUB_URL
   return {
     id,
     internet: address

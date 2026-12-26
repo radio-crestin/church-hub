@@ -9,6 +9,7 @@ export interface UnsentChatMessage {
   guest: boolean
   text: string
   createdAt: number
+  senderDevice: string | null
   cloudId: string | null
 }
 
@@ -20,6 +21,7 @@ interface Row {
   guest: number
   text: string
   created_at: number
+  sender_device: string | null
   cloud_id: string | null
 }
 
@@ -34,7 +36,8 @@ export function listUnsentChatMessages(
 ): UnsentChatMessage[] {
   return getRawDatabase()
     .query<Row, [number, number]>(
-      `SELECT id, room_id, sender_id, sender_name, guest, text, created_at, cloud_id
+      `SELECT id, room_id, sender_id, sender_name, guest, text, created_at,
+              sender_device, cloud_id
          FROM chat_messages
         WHERE cloud_seq IS NULL AND proposal_id IS NULL AND created_at >= ?
         ORDER BY id LIMIT ?`,
@@ -48,6 +51,7 @@ export function listUnsentChatMessages(
       guest: row.guest === 1,
       text: row.text,
       createdAt: row.created_at,
+      senderDevice: row.sender_device,
       cloudId: row.cloud_id,
     }))
 }

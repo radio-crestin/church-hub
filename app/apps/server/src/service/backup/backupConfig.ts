@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 
 import { getDatabase } from '../../db'
 import { backupConfig } from '../../db/schema'
+import { saveInBackground } from '../../db/writeTurns'
 
 export interface BackupConfig {
   autoBackupEnabled: boolean
@@ -52,12 +53,18 @@ export async function getBackupConfig(): Promise<BackupConfig> {
 
 /**
  * Upserts the single-row backup configuration. Only provided fields change.
+ * Saved in its turn: a backup ends while other heavy jobs may write.
  */
 export async function upsertBackupConfig(
   patch: Partial<BackupConfig>,
 ): Promise<BackupConfig> {
+  await saveInBackground(() => writeBackupConfig(patch))
+  return getBackupConfig()
+}
+
+function writeBackupConfig(patch: Partial<BackupConfig>): void {
   const db = getDatabase()
-  const rows = await db.select().from(backupConfig).limit(1)
+  const existing = db.select().from(backupConfig).limit(1).get()
 
   const toDate = (value: number | null | undefined) =>
     value === undefined ? undefined : value === null ? null : new Date(value)
@@ -65,20 +72,21 @@ export async function upsertBackupConfig(
   const lastBackupAt = toDate(patch.lastBackupAt)
   const lastLocalBackupAt = toDate(patch.lastLocalBackupAt)
 
-  const existing = rows[0]
   if (!existing) {
-    await db.insert(backupConfig).values({
-      autoBackupEnabled:
-        patch.autoBackupEnabled ?? DEFAULT_CONFIG.autoBackupEnabled,
-      intervalHours: patch.intervalHours ?? DEFAULT_CONFIG.intervalHours,
-      maxBackups: patch.maxBackups ?? DEFAULT_CONFIG.maxBackups,
-      lastBackupAt: lastBackupAt ?? null,
-      localBackupPath: patch.localBackupPath ?? DEFAULT_CONFIG.localBackupPath,
-      lastLocalBackupAt: lastLocalBackupAt ?? null,
-    })
+    db.insert(backupConfig)
+      .values({
+        autoBackupEnabled:
+          patch.autoBackupEnabled ?? DEFAULT_CONFIG.autoBackupEnabled,
+        intervalHours: patch.intervalHours ?? DEFAULT_CONFIG.intervalHours,
+        maxBackups: patch.maxBackups ?? DEFAULT_CONFIG.maxBackups,
+        lastBackupAt: lastBackupAt ?? null,
+        localBackupPath:
+          patch.localBackupPath ?? DEFAULT_CONFIG.localBackupPath,
+        lastLocalBackupAt: lastLocalBackupAt ?? null,
+      })
+      .run()
   } else {
-    await db
-      .update(backupConfig)
+    db.update(backupConfig)
       .set({
         ...(patch.autoBackupEnabled !== undefined && {
           autoBackupEnabled: patch.autoBackupEnabled,
@@ -97,7 +105,6 @@ export async function upsertBackupConfig(
         updatedAt: new Date(),
       })
       .where(eq(backupConfig.id, existing.id))
+      .run()
   }
-
-  return getBackupConfig()
 }

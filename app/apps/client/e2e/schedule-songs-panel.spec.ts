@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { showSungMarks } from './helpers/show-sung-marks'
+
 /**
  * The Programe work on the song page:
  *  1. The per-schedule "already sung" marker (API contract + scoping).
@@ -36,6 +38,12 @@ async function createSchedule(
 }
 
 test.describe('Programe panel on the song page', () => {
+  let restoreSungMarks: () => Promise<void>
+  test.beforeEach(async ({ request }) => {
+    restoreSungMarks = await showSungMarks(request)
+  })
+  test.afterEach(() => restoreSungMarks())
+
   test("the Programe panel lists, searches and marks a program's songs and readings; the sung marker is per program", async ({
     page,
     request,

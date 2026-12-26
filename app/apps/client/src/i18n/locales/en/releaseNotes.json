@@ -10,5 +10,16 @@
     "features": "Features",
     "bugFixes": "Fixes",
     "changes": "Changes"
+  },
+  "whatsNew": {
+    "title": "What's new in Church Hub {{version}}",
+    "watch": "Watch the video",
+    "loadingVideo": "Loading the video",
+    "needsInternet": "The video needs internet.",
+    "tryAgain": "Try again",
+    "fullNotes": "Full release notes",
+    "done": "Got it",
+    "close": "Close",
+    "reopen": "See what's new"
   }
 }

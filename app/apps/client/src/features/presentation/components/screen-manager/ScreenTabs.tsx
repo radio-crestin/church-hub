@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Screen } from '../../types'
@@ -10,22 +11,31 @@ interface ScreenTabsProps {
 
 /**
  * One tab per screen, like the displays of a projection program: its name,
- * what it is, and a dot that is green while its window is open.
+ * what it is, and a dot that is green while its window is open. The chosen
+ * one is always in view: only its tab names the screen being set up (whole:
+ * a scroll stops on a whole pixel, which would shave a tab ending inside one).
  */
 export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
   const { t } = useTranslation(['settings', 'presentation'])
+  const selectedRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!selectedId) return
+    selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selectedId])
 
   return (
     <div
       role="tablist"
       aria-label={t('settings:sections.screens.title')}
-      className="flex gap-2 overflow-x-auto pb-1"
+      className="flex min-w-0 flex-1 scroll-px-px gap-2 overflow-x-auto pr-px pb-1"
     >
       {screens.map((screen) => {
         const selected = screen.id === selectedId
         return (
           <button
             key={screen.id}
+            ref={selected ? selectedRef : undefined}
             type="button"
             role="tab"
             aria-selected={selected}
@@ -42,7 +52,7 @@ export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                 screen.isActive ? 'bg-ok' : 'bg-fg-hint'
               }`}
-              title={
+              data-tooltip={
                 screen.isActive
                   ? t('settings:sections.screens.status.open')
                   : t('settings:sections.screens.status.closed')

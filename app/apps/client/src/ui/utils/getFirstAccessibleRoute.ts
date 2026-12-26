@@ -1,6 +1,7 @@
 import { BUILTIN_ITEMS } from '../../features/sidebar-config/constants'
 import { getCustomPagePermission } from '../../features/sidebar-config/service/sidebarConfig'
 import type { SidebarConfiguration } from '../../features/sidebar-config/types'
+import { isHiddenOnPhone } from '../../features/sidebar-config/utils/isHiddenOnPhone'
 import type { Permission } from '../../features/users/types'
 
 /**
@@ -18,7 +19,7 @@ export function getFirstAccessibleRoute(
 
   // In the sidebar's order, but for a page that only moved in the list
   const sortedItems = [...sidebarConfig.items]
-    .filter((item) => item.isVisible)
+    .filter((item) => item.isVisible && !isHiddenOnPhone(item))
     .sort((a, b) => (a.openOrder ?? a.order) - (b.openOrder ?? b.order))
 
   for (const item of sortedItems) {

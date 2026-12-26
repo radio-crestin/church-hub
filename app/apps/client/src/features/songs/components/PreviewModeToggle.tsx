@@ -46,7 +46,7 @@ export function PreviewModeToggle({
           role="radio"
           aria-checked={isActive}
           aria-label={label}
-          title={hint}
+          data-tooltip={hint}
           data-testid={`song-mode-${id}`}
           onClick={() => {
             if (!isActive) onTogglePreviewMode()

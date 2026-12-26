@@ -54,7 +54,6 @@ export function SongVersionsSheetHeader({
           type="button"
           onClick={onClose}
           aria-label={t('common:buttons.close')}
-          title={t('common:buttons.close')}
           data-testid="versions-close"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         >
@@ -80,7 +79,6 @@ export function SongVersionsSheetHeader({
               variant="secondary"
               size="lg"
               onClick={onShowSameTheme}
-              title={t('sameTheme.title')}
               aria-label={t('sameTheme.title')}
               data-testid="versions-same-theme"
               className={onAdd ? 'w-11 shrink-0 px-0' : 'flex-1 px-3'}

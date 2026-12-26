@@ -12,9 +12,15 @@ import { ChangeThrottle } from './ChangeThrottle'
 import { displayValue } from './displayValue'
 import { parameterName } from './parameterName'
 import { tokenIn } from './tokenIn'
-import type { MixerChange, SceneFamily, StoredChange } from './types'
+import type {
+  MixerChange,
+  SceneFamily,
+  StoredChange,
+  TimelineState,
+} from './types'
 import { upsertTimelineRow } from './upsertTimelineRow'
 import { valueToken } from './valueToken'
+import { saveInBackground } from '../../../../db/writeTurns'
 import {
   type ConsoleValueChange,
   onConsoleValue,
@@ -76,15 +82,15 @@ export class TimelineCapture {
     const lines = await driver.getSnapshotScn()
     if (this.ended) return
     this.scene = parseScene(lines)
-    upsertTimelineRow(this.recordingId, 0, {
-      kind: 'state',
-      data: {
-        family: this.family,
-        takenAt: new Date(started).toISOString(),
-        readMs: Date.now() - started,
-        lines: sceneToLines(this.scene),
-      },
-    })
+    const state: TimelineState = {
+      family: this.family,
+      takenAt: new Date(started).toISOString(),
+      readMs: Date.now() - started,
+      lines: sceneToLines(this.scene),
+    }
+    await saveInBackground(() =>
+      upsertTimelineRow(this.recordingId, 0, { kind: 'state', data: state }),
+    )
     const early = this.early
     this.early = []
     for (const observation of early) this.record(observation)
@@ -179,17 +185,17 @@ export class TimelineCapture {
       ...rest,
       oldDisplay: displayValue(change.old, change.address, this.schema),
     }
-    try {
+    saveInBackground(() => {
       const id = upsertTimelineRow(this.recordingId, t, {
         kind: 'change',
         data,
       })
       if (change.source === 'church-hub') this.ownRows.add(id)
-    } catch (error) {
+    }).catch((error: unknown) =>
       mixingLogger.warn('Could not save a mixer change', {
         recordingId: this.recordingId,
         error: String(error),
-      })
-    }
+      }),
+    )
   }
 }

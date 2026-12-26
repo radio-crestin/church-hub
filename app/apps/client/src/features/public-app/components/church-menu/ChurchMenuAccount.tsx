@@ -27,7 +27,7 @@ export function ChurchMenuAccount({ email }: { email: string }) {
     <div>
       <p
         className="break-all py-1 pl-12 pr-1.5 text-xs text-fg-hint"
-        title={t('churchMenu.signedInAs')}
+        data-tooltip={t('churchMenu.signedInAs')}
         data-testid="church-menu-email"
       >
         {email}

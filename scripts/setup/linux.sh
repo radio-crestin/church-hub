@@ -4,7 +4,7 @@
 # PipeWire, libclang and GBM for the screen capture), xdg-utils (the AppImage bundles xdg-open) and
 # patchelf (compile.ts sets the sidecar's RUNPATH, or the AppImage's own patchelf corrupts it), without which
 # the review build (app/scripts/review-build.ts) fails to compile or bundle the shell, and ImageMagick 7
-# with AVIF for the landing page's screenshots.
+# with AVIF for the landing page's screenshots, and ffmpeg and uv for a release's "What's new" videos.
 # Idempotent: only what isn't there yet, so a ready machine installs nothing. Never requires sudo:
 # gitleaks and the CodeQL bundle (release.sh's security check) go to ~/.local/bin, and libraries apt can't
 # install are reported as a warning.
@@ -73,6 +73,10 @@ install_codeql() {
 # Only the release's security check needs it, so a failed download warns instead of failing the setup.
 install_codeql || echo "warning: could not install the CodeQL bundle into ~/.local/share/codeql-bundle; scripts/security-check.sh will say how" >&2
 
+# uv, which runs the voices of a release's "What's new" videos, into ~/.local/bin.
+command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh ||
+  echo "warning: could not install uv into ~/.local/bin; make-videos.ts will ask for it" >&2
+
 # Playwright's system packages. Its dry run printed one apt command up to 1.64; from 1.65 it lists
 # "Missing system dependencies (N):" then one package per line and exits 1, or exits 0 when none is missing.
 version=$(grep -oE '"playwright@[0-9.]+"' app/bun.lock | head -1 | grep -oE '[0-9.]+[0-9]')
@@ -83,7 +87,9 @@ playwright=$(printf '%s\n' "$dry_run" | sed -n 's/.*--no-install-recommends \([^
 tauri="build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev libgbm-dev xdg-utils patchelf"
 # ImageMagick 7 (`magick`) with AVIF: the landing page's screenshots (app/apps/landing, `bun run images`).
 images="imagemagick libheif-plugin-aomenc"
-missing=$(for pkg in $playwright $tauri $images; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
+# A release's "What's new" videos (app/apps/client/scripts/whats-new), with uv for their voices.
+videos="ffmpeg"
+missing=$(for pkg in $playwright $tauri $images $videos; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
 [ -z "$missing" ] && exit 0
 # shellcheck disable=SC2086
 apt_install $missing ||

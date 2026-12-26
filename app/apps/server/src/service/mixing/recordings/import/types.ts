@@ -327,5 +327,7 @@ export interface BrowseResult {
   entries: BrowseEntry[]
   /** Audio files directly in this folder: it can be imported as stems. */
   audioFiles: number
+  /** AI Mixing's recordings in this folder (copied from another computer): they come as they were. */
+  aiMixingRecordings: number
   places: Array<{ name: string; path: string }>
 }

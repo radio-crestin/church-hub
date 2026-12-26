@@ -126,7 +126,6 @@ function Key({ label, text, icon: Icon, pressed, onPress }: KeyProps) {
     <button
       type="button"
       aria-label={label}
-      title={label}
       aria-pressed={pressed}
       // Taking focus would close the phone's keyboard.
       onPointerDown={(event) => event.preventDefault()}

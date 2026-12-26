@@ -2,15 +2,19 @@ import { Loader2, MonitorUp, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { ScreenLinkModal } from '~/features/screen-links'
 import { ShareDialog } from '~/features/shared-links'
 import { useSlideTemplate } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { templateDisplayName } from '~/features/slide-templates/utils/templateDisplayName'
 import { Button } from '~/ui/button/Button'
+import { FullWindowPage } from '~/ui/layout/FullWindowPage'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import { Select } from '~/ui/select'
 import { useToast } from '~/ui/toast/useToast'
+import { useOthersOnTheme } from './hooks/useOthersOnTheme'
+import { ScreenActionsMenu } from './ScreenActionsMenu'
 import { ScreenCard } from './ScreenCard'
 import { ScreenExportModal } from './ScreenExportModal'
 import { ScreenTabs } from './ScreenTabs'
@@ -22,18 +26,12 @@ import {
   useScreens,
   useUpsertScreen,
 } from '../../hooks'
-import type {
-  ContentType,
-  Screen,
-  ScreenType,
-  ScreenWithConfigs,
-} from '../../types'
-import {
-  closeDisplayWindow,
-  getFrontendUrl,
-} from '../../utils/openDisplayWindow'
+import type { Screen, ScreenType, ScreenWithConfigs } from '../../types'
+import { getFrontendUrl } from '../../utils/openDisplayWindow'
 import { resolvePreviewScreen } from '../../utils/resolvePreviewScreen'
+import { closeDisplayWindow } from '../../utils/screenWindows'
 import { ScreenEditor } from '../screen-editor'
+import { SharedThemeNotice } from '../screen-editor/SharedThemeNotice'
 
 interface ScreenManagerProps {
   /** The screen whose settings show; the first one when not given. */
@@ -84,10 +82,6 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   const [newScreenName, setNewScreenName] = useState('')
   const [newScreenType, setNewScreenType] = useState<ScreenType>('primary')
   const [editingScreenId, setEditingScreenId] = useState<number | null>(null)
-  // The slide the editor opens on (a slide picked from the screen's theme)
-  const [editingContentType, setEditingContentType] = useState<
-    ContentType | undefined
-  >()
   const [deleteConfirm, setDeleteConfirm] = useState<Screen | null>(null)
   const [exportScreen, setExportScreen] = useState<Screen | null>(null)
   const [linkScreen, setLinkScreen] = useState<Screen | null>(null)
@@ -96,6 +90,7 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Fetch full screen config when editing
   const { data: editingScreen } = useScreen(editingScreenId)
   const { data: editingTemplate } = useSlideTemplate(editingScreen?.templateId)
+  const othersOnTheme = useOthersOnTheme(editingScreen)
 
   const handleAddNew = () => {
     setNewScreenName('')
@@ -136,8 +131,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
         })
 
         showToast(t('settings:sections.screens.toast.saved'), 'success')
-      } catch {
+      } catch (error) {
         showToast(t('settings:sections.screens.toast.saveError'), 'error')
+        throw error // the editor keeps the changes as unsaved
       }
     },
     [batchUpdateConfig, showToast],
@@ -206,20 +202,23 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
   // Full-screen editor mode
   if (editingScreenId && editingScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-app">
+      <FullWindowPage>
         <ScreenEditor
           screen={editingScreen}
-          initialContentType={editingContentType}
+          previewOnScreenId={
+            editingTemplate?.bundledKey ? editingScreen.id : undefined
+          }
           title={
             editingTemplate
               ? templateDisplayName(editingTemplate, t)
               : editingScreen.name
           }
           backTo={editingScreen.name}
+          notice={<SharedThemeNotice names={othersOnTheme} />}
           onSave={handleSaveScreen}
           onClose={handleCloseEditor}
         />
-      </div>
+      </FullWindowPage>
     )
   }
 
@@ -235,7 +234,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
             className="gap-2"
           >
             <Plus size={16} strokeWidth={1.5} />
-            {t('settings:sections.screens.addScreen')}
+            <span className={PHONE_BAR_LABEL}>
+              {t('settings:sections.screens.addScreen')}
+            </span>
           </Button>
         }
       />
@@ -243,26 +244,29 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
       {/* Screens List */}
       {screens && selected ? (
         <div className="space-y-3">
-          <ScreenTabs
-            screens={screens}
-            selectedId={selected.id}
-            onSelect={onSelect}
-          />
+          <div className="flex items-center gap-2">
+            <ScreenTabs
+              screens={screens}
+              selectedId={selected.id}
+              onSelect={onSelect}
+            />
+            <ScreenActionsMenu
+              onExport={() => setExportScreen(selected)}
+              onCopyUrl={() => handleCopyUrl(selected)}
+              onShowElsewhere={() => setLinkScreen(selected)}
+              // The church PC shares screens: nothing else has one to send.
+              onShareLive={
+                hasPcTools() ? () => setShareScreen(selected) : undefined
+              }
+              onDuplicate={() => handleDuplicate(selected)}
+              onDelete={() => handleDelete(selected)}
+              isDuplicating={duplicateScreen.isPending}
+            />
+          </div>
           <ScreenCard
             key={selected.id}
             screen={selected}
-            onEdit={(contentType) => {
-              setEditingContentType(contentType)
-              setEditingScreenId(selected.id)
-            }}
-            onExport={() => setExportScreen(selected)}
-            onCopyUrl={() => handleCopyUrl(selected)}
-            onShowElsewhere={() => setLinkScreen(selected)}
-            // The church PC shares screens: the web app has none to send.
-            onShareLive={isWebApp ? undefined : () => setShareScreen(selected)}
-            onDuplicate={() => handleDuplicate(selected)}
-            onDelete={() => handleDelete(selected)}
-            isDuplicating={duplicateScreen.isPending}
+            onEditTheme={() => setEditingScreenId(selected.id)}
             isShownInPreviews={selected.id === previewScreenId}
           />
         </div>
@@ -392,12 +396,12 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
           screenName={linkScreen.name}
           onClose={() => setLinkScreen(null)}
           onShareLive={
-            isWebApp
-              ? undefined
-              : () => {
+            hasPcTools()
+              ? () => {
                   setLinkScreen(null)
                   setShareScreen(linkScreen)
                 }
+              : undefined
           }
         />
       )}

@@ -2,6 +2,7 @@ import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
+import { clearNotifications } from './helpers/song-folder-source'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
@@ -154,6 +155,7 @@ test.describe('Backup - local', () => {
 
   test.afterEach(async ({ request }) => {
     await request.put('/api/backup/config', { data: { localBackupPath: null } })
+    await clearNotifications(request)
     removeTempDir(folder)
   })
 

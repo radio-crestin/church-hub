@@ -1,5 +1,6 @@
 /**
- * The notifications history: the song sync's results and new app versions,
+ * The notifications history: the song sync's results, new app versions and
+ * how backups ended,
  * kept 60 days (older ones are deleted at start and daily).
  */
 const security = [{ bearerAuth: [] }, { cookieAuth: [] }]
@@ -43,12 +44,12 @@ const notification = {
     id: { type: 'string', example: 'songs-synced:1791280000000' },
     kind: {
       type: 'string',
-      enum: ['songs-synced', 'songs-pending', 'app-update'],
+      enum: ['songs-synced', 'songs-pending', 'app-update', 'backup'],
     },
     data: {
       type: 'object',
       description:
-        'songs-synced and songs-pending: `{ sources: [{ sourceId, name, added, updated }] }` (added and updated are song sets). app-update: `{ version }`.',
+        'songs-synced and songs-pending: `{ sources: [{ sourceId, name, added, updated }] }` (added and updated are song sets). app-update: `{ version }`. backup: `{ kind, target, scheduled, status, error, errorDetails, audioFailed }`, how the last backup or restore of that kind and target ended (as `GET /api/backup/job`).',
       properties: {
         version: { type: 'string' },
         sources: {

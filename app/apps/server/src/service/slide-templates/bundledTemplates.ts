@@ -1,6 +1,7 @@
 import { getChordsDesign } from './getChordsDesign'
 import { getFactoryDesign } from './getFactoryDesign'
 import { getPaletteDesign, type Palette } from './getPaletteDesign'
+import type { ThemeSeason } from './theme-backgrounds/movingBackgrounds'
 import type { TemplateDesign } from './types'
 import type { ScreenType } from '../presentation/types'
 
@@ -14,6 +15,8 @@ export interface BundledTemplate {
    * on it (strong contrast, a calm background).
    */
   forTopics?: true
+  /** The season its moving background is for: they are offered by it. */
+  season?: ThemeSeason
 }
 
 /**
@@ -35,6 +38,22 @@ function onMedia(
     italic: false,
     onMedia: true,
   })
+}
+
+/** White words on one of our moving backgrounds, dark enough for them as they are. */
+function onMovingBackground(
+  season: ThemeSeason,
+  background: string,
+  name: string,
+  accent: string,
+  fontFamily: Palette['fontFamily'],
+): BundledTemplate {
+  return {
+    key: `moving_${background.replaceAll('-', '_')}`,
+    season,
+    name,
+    design: () => onMedia(`${background}.mp4`, 1, accent, fontFamily),
+  }
 }
 
 export const BUNDLED_TEMPLATES: BundledTemplate[] = [
@@ -178,6 +197,103 @@ export const BUNDLED_TEMPLATES: BundledTemplate[] = [
     name: 'Blue particles · video',
     design: () => onMedia('blue-particles.mp4', 0.7, '#8FA5FF', 'Montserrat'),
   },
+  // Calm, abstract moving backgrounds for each church season: colour and soft
+  // light only (movingBackgrounds.ts). The accents are light enough for the
+  // brightest spot of their loop.
+  onMovingBackground(
+    'christmas',
+    'golden-lights',
+    'Golden lights',
+    '#FFE3A8',
+    'Montserrat',
+  ),
+  onMovingBackground(
+    'christmas',
+    'winter-night',
+    'Winter night',
+    '#CFE0FF',
+    'Lora',
+  ),
+  onMovingBackground(
+    'christmas',
+    'evergreen',
+    'Evergreen',
+    '#CDEFD6',
+    'Fira Sans',
+  ),
+  onMovingBackground(
+    'easter',
+    'first-light',
+    'First light',
+    '#D6F5FF',
+    'Montserrat',
+  ),
+  onMovingBackground(
+    'easter',
+    'fresh-morning',
+    'Fresh morning',
+    '#E3FBE6',
+    'Fira Sans',
+  ),
+  onMovingBackground(
+    'easter',
+    'spring-folds',
+    'Spring folds',
+    '#EDF8C8',
+    'Lora',
+  ),
+  onMovingBackground(
+    'pentecost',
+    'warm-glow',
+    'Warm glow',
+    '#FFE9C7',
+    'Montserrat',
+  ),
+  onMovingBackground(
+    'pentecost',
+    'flowing-red',
+    'Flowing red',
+    '#FFDCC8',
+    'Lora',
+  ),
+  onMovingBackground(
+    'pentecost',
+    'warm-wind',
+    'Warm wind',
+    '#FFE6CC',
+    'Fira Sans',
+  ),
+  onMovingBackground(
+    'harvest',
+    'honey-light',
+    'Honey light',
+    '#FFE9B0',
+    'Lora',
+  ),
+  onMovingBackground(
+    'harvest',
+    'golden-folds',
+    'Golden folds',
+    '#FFEBC2',
+    'Montserrat',
+  ),
+  onMovingBackground(
+    'harvest',
+    'amber-dusk',
+    'Amber dusk',
+    '#FFE4C4',
+    'Fira Sans',
+  ),
+  onMovingBackground('any', 'calm-blue', 'Calm blue', '#D3EAFF', 'Montserrat'),
+  onMovingBackground('any', 'soft-teal', 'Soft teal', '#CFF3EC', 'Fira Sans'),
+  onMovingBackground('any', 'quiet-violet', 'Quiet violet', '#E6DCFF', 'Lora'),
+  onMovingBackground(
+    'any',
+    'silver-silk',
+    'Silver silk',
+    '#E4EDF5',
+    'Montserrat',
+  ),
 ]
 
 /** The bundled design a new screen of this type starts from. */

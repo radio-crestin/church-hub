@@ -33,7 +33,7 @@ export const mixingWatchPaths = {
       tags: ['Mixing'],
       summary: 'Who watches the console',
       description:
-        'The console\'s own moves (the desk, another app) are logged and streamed only while a page has the Changes view open (`{ type: "mixing_watch", payload: { on: true } }` on the socket) or an agent holds a lease (CH-259); the operator\'s locks follow it always. When watching resumes, what changed meanwhile is logged at once (reason `while_away`). Needs `mixing.view`.',
+        'The console\'s own moves (the desk, another app) are logged and streamed only while a page has the Changes view open (`{ type: "mixing_watch", payload: { on: true } }` on the socket) or an agent holds a lease (CH-259). When watching resumes, what changed meanwhile is logged at once (reason `while_away`). Needs `mixing.view`.',
       security,
       responses: {
         '200': { description: 'Who watches', content: dataOf(watchStatus) },

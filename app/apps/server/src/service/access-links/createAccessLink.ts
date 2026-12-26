@@ -5,6 +5,7 @@ import { ACCESS_LINK_PREFIX } from './constants'
 import { describeAccessLink } from './describeAccessLink'
 import { hashAccessToken } from './hashAccessToken'
 import type { AccessLink, AccessLinkInfo, AccessLinkKind } from './types'
+import { saveInBackground } from '../../db/writeTurns'
 import { turnOnLanAccess } from '../lan-access'
 import { addCloudDevice } from '../sync/cloud/cloudDevices'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
@@ -51,7 +52,7 @@ export async function createAccessLink(
     tokenHash: hashAccessToken(minted.token),
     ...minted,
   }
-  addAccessLink(link)
+  await saveInBackground(() => addAccessLink(link))
   const described = describeAccessLink(
     link,
     user.name,

@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { formatRelativeTime } from '~/features/sync/utils/formatRelativeTime'
 import { Switch } from '~/ui/switch/Switch'
 import { RecoverTitlesButton } from './RecoverTitlesButton'
+import { SongSyncStopped } from './SongSyncStopped'
 import { useSongUpdates } from '../hooks/useSongUpdates'
 import { useSourceErrors } from '../hooks/useSourceErrors'
 
 /**
  * Settings card for the song sync: syncing new songs and updates without
- * asking (on by default), checking the sources now, why a source's last
- * check failed, and recovering the original titles. The checks run on the
- * server, in a worker thread, a bit after start and then daily.
+ * asking (on by default), checking the sources now, why a source's last check
+ * failed, and recovering the original titles. The checks run on the server,
+ * in a process of its own, a bit after start and then daily. Which sources sync
+ * is chosen in the list of libraries (SongLibraries).
  */
 export function DiscoverySyncSettings() {
   const { t, i18n } = useTranslation('songDiscovery')
@@ -70,6 +72,8 @@ export function DiscoverySyncSettings() {
               : null}
         </span>
       </div>
+
+      <SongSyncStopped />
 
       {errors.size > 0 && (
         <ul className="space-y-1">

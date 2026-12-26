@@ -1,15 +1,15 @@
-# The build and test machine: Tibi PC
+# Tibi PC and the church's real data
 
-Tibi PC is where Church Hub is built and tested, on a copy of the church's real data. Adunare PC is the church's live machine: read from it, change nothing there.
+Tibi PC is reserved for other projects: Church Hub uses it only when the user says so, and it may be switched off. Without it, test on made-up data at the church's size (the counts under "Last refresh"). It holds a copy of the church's real data; how to use it, once the user agrees, is below. Adunare PC is the church's live machine: read from it, change nothing there.
 
 | | Tibi PC | Adunare PC |
 |---|---|---|
 | Superfactory machine | `tibi-pc` (desktop-s0jh1kr-4b66dc) | `Adunare PC` (10-4-101-2-0f7409) |
-| Role | build and test; never shut it down unless the user asks | live services: projector, OBS, mixer |
+| Role | reserved for other projects; Church Hub only when the user says so; never shut it down unless the user asks | live services: projector, OBS, mixer |
 | Address | 10.10.30.242 | 10.4.101.2 (church network) |
 | Hardware | Windows 10, Gigabyte B550, NVIDIA GPU | Windows |
 
-Tibi PC already has the Windows toolchain: bun, Rust (`x86_64-pc-windows-msvc`), Visual Studio 2022 Build Tools (MSVC, Windows SDK), WebView2, ffmpeg. It also runs other projects (best-remote-desktop): leave their things alone.
+Tibi PC already has the Windows toolchain: bun, Rust (`x86_64-pc-windows-msvc`), Visual Studio 2022 Build Tools (MSVC, Windows SDK), WebView2, ffmpeg. Other projects (best-remote-desktop) run on it: leave their things alone.
 
 ## Where the data is
 

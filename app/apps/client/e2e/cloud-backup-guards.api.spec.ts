@@ -18,6 +18,12 @@ test.describe('Church Hub Cloud: local route guards', () => {
     })
   })
 
+  // The refused restore leaves a notice, which would pop up over the pages of
+  // the specs that follow on this server, twelve seconds on each.
+  test.afterEach(async ({ request }) => {
+    await request.delete('/api/notifications')
+  })
+
   test('the local cloud routes refuse another site, a body that isn’t JSON, a restore or delete-all without a fresh confirmation, and a sign-in this PC didn’t start', async ({
     request,
   }) => {

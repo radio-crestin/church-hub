@@ -313,6 +313,7 @@ export function SceneSettingsForm({
                     <button
                       type="button"
                       onClick={() => handleToggleContentType(value)}
+                      aria-label={t('common:buttons.remove')}
                       className="text-fg-hint hover:text-fg"
                     >
                       <X size={12} />
