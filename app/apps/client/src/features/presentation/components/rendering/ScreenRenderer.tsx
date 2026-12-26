@@ -7,7 +7,7 @@ import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
 import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
 import { ScreenContentLayers } from './ScreenContentLayers'
-import { TypewriterContext } from './TypewriterContext'
+import { TextMotionContext } from './TextMotionContext'
 import { backgroundTransition } from './utils/backgroundTransition'
 import { WatchScreenControls } from './WatchScreenControls'
 import { canAutoFocus } from '../../../demo'
@@ -747,7 +747,7 @@ export function ScreenRenderer({
               {!share?.shown && (
                 // The typewriter is part of what the congregation sees: the
                 // projection always plays it.
-                <TypewriterContext value>
+                <TextMotionContext value>
                   <ScreenContentLayers
                     leaving={leaving}
                     screen={screen}
@@ -762,7 +762,7 @@ export function ScreenRenderer({
                     styleRanges={styleRanges}
                     videoSound={leads && screen.type === 'primary'}
                   />
-                </TypewriterContext>
+                </TextMotionContext>
               )}
               {share && (
                 // Loads over the content, hidden, and replaces it with its

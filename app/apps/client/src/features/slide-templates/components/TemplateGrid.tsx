@@ -1,8 +1,12 @@
 import { Check, LayoutTemplate } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { TemplateGroup } from './TemplateGroup'
 import { TemplateThumbnail } from './TemplateThumbnail'
 import { useSlideTemplates } from '../hooks/useSlideTemplates'
+import { MovingBackgroundStatus } from '../moving-backgrounds/components/MovingBackgroundStatus'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
+import { groupTemplates } from '../utils/groupTemplates'
 import { templateDisplayName } from '../utils/templateDisplayName'
 
 interface TemplateGridProps {
@@ -23,7 +27,7 @@ function Choice({
 }: {
   selected: boolean
   label: string
-  detail?: string
+  detail?: React.ReactNode
   onClick: () => void
   children: React.ReactNode
   testId: string
@@ -40,7 +44,7 @@ function Choice({
     >
       {children}
       <span className="truncate text-sm font-medium text-fg">{label}</span>
-      {detail && <span className="-mt-1 text-xs text-fg-hint">{detail}</span>}
+      {detail}
       {selected && (
         <Check
           size={20}
@@ -52,7 +56,9 @@ function Choice({
   )
 }
 
-/** Every template drawn as it looks; a click chooses one. */
+const GRID_CLASS = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+
+/** Every template drawn as it looks, by kind and season; a click chooses one. */
 export function TemplateGrid({
   value,
   onChoose,
@@ -62,34 +68,44 @@ export function TemplateGrid({
   const { data: templates = [] } = useSlideTemplates()
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="space-y-6">
       {noneLabel && (
-        <Choice
-          selected={value === null}
-          label={noneLabel}
-          onClick={() => onChoose(null)}
-          testId="template-choice-none"
-        >
-          <span className="flex aspect-video items-center justify-center rounded-md bg-field">
-            <LayoutTemplate
-              size={24}
-              strokeWidth={1.5}
-              className="text-fg-hint"
-            />
-          </span>
-        </Choice>
+        <div className={GRID_CLASS}>
+          <Choice
+            selected={value === null}
+            label={noneLabel}
+            onClick={() => onChoose(null)}
+            testId="template-choice-none"
+          >
+            <span className="flex aspect-video items-center justify-center rounded-md bg-field">
+              <LayoutTemplate
+                size={24}
+                strokeWidth={1.5}
+                className="text-fg-hint"
+              />
+            </span>
+          </Choice>
+        </div>
       )}
-      {templates.map((template) => (
-        <Choice
-          key={template.id}
-          selected={template.id === value}
-          label={templateDisplayName(template, t)}
-          detail={template.bundledKey ? t('templates.bundledBadge') : undefined}
-          onClick={() => onChoose(template.id)}
-          testId={`template-choice-${template.id}`}
-        >
-          <TemplateThumbnail template={template} />
-        </Choice>
+      {groupTemplates(templates).map((group) => (
+        <TemplateGroup key={group.key} group={group.key}>
+          <div className={GRID_CLASS}>
+            {group.templates.map((template) => (
+              <Choice
+                key={template.id}
+                selected={template.id === value}
+                label={templateDisplayName(template, t)}
+                detail={
+                  <MovingBackgroundStatus name={movingBackgroundOf(template)} />
+                }
+                onClick={() => onChoose(template.id)}
+                testId={`template-choice-${template.id}`}
+              >
+                <TemplateThumbnail template={template} />
+              </Choice>
+            ))}
+          </div>
+        </TemplateGroup>
       ))}
     </div>
   )

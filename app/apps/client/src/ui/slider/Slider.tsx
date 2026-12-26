@@ -118,7 +118,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           />
         </div>
         {showValue && (
-          <span className="text-xs tabular-nums text-fg-hint w-12 text-right">
+          <span className="min-w-12 whitespace-nowrap text-right text-xs tabular-nums text-fg-hint">
             {formatValue ? formatValue(value[0]) : Math.round(value[0])}
           </span>
         )}

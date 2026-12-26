@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { LeavingLines } from './LeavingLines'
 import { SlideLines } from './SlideLines'
+import { type TextEntrance, useTextEffect } from './text-effects/useTextEffect'
 import { useLineMorph } from './useLineMorph'
 import type { SlideAnimationConfig } from './useSlideAnimation'
 import { useTypewriter } from './useTypewriter'
@@ -45,6 +46,8 @@ interface TextLayerProps {
   lineTransitions: { enter: SlideAnimationConfig; exit: SlideAnimationConfig }
   /** SlideLayer.typewriter: set while the text types itself in */
   typewriter?: LayerTypewriter<TextLayerContent> | null
+  /** SlideLayer.entrance: the text effect its first draw plays */
+  entrance?: TextEntrance | null
 }
 
 /**
@@ -63,6 +66,7 @@ export function TextLayer({
   split = null,
   lineTransitions,
   typewriter = null,
+  entrance = null,
 }: TextLayerProps) {
   const { text, style, width, height, left, top, contentScale, styleRanges } =
     content
@@ -80,6 +84,7 @@ export function TextLayer({
     () => splitSlideLines(text, styleRanges, split),
     [text, styleRanges, split],
   )
+  const effect = useTextEffect(textRef)
   const lineMorph = useLineMorph({
     lines,
     mode: split ?? 'words',
@@ -87,6 +92,8 @@ export function TextLayer({
     enter: lineTransitions.enter,
     exit: lineTransitions.exit,
     onReject: onMorphRejected,
+    entrance,
+    effect,
   })
   const reveal = useTypewriter({
     text,

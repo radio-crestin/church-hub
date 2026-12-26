@@ -73,6 +73,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // The themes, their photos and videos, and the seasons' moving backgrounds.
+  {
+    files:
+      /^app\/(apps\/(server\/src\/service|client\/src\/features)\/slide-templates\/|apps\/server\/src\/routes\/(slide-templates|theme-backgrounds)\.ts|assets\/moving-backgrounds\/|tauri\/resources\/theme-backgrounds\/)/,
+    specs:
+      /^(moving-backgrounds|themes|slide-templates|slide-template-handoff|theme-change-reaches-screen)\./,
+    addsToNames: true,
+  },
   // Two devices' edits of one song or program, joined.
   {
     files:
@@ -137,10 +145,17 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
+  // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
+  {
+    files:
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+    specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
+    addsToNames: true,
+  },
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|screen-settings|slide-line-morph|text-effects|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files:

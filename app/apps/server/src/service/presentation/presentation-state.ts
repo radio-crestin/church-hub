@@ -223,7 +223,9 @@ function parseTemporaryContent(json: string | null): TemporaryContent | null {
 /**
  * Converts database record to API format
  */
-function toPresentationState(record: PresentationRow): PresentationState {
+export function toPresentationState(
+  record: PresentationRow,
+): PresentationState {
   return {
     currentSongSlideId: record.currentSongSlideId,
     lastSongSlideId: record.lastSongSlideId,

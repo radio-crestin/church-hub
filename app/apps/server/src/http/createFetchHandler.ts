@@ -44,6 +44,7 @@ import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
+import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
@@ -4523,6 +4524,18 @@ export function createFetchHandler(): (
       },
     )
     if (galleryMediaResponse) return galleryMediaResponse
+
+    const interruptedSlideResponse = handleInterruptedSlideRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      (state) => {
+        broadcastPresentationState(state)
+        triggerSceneAutomation(state)
+      },
+    )
+    if (interruptedSlideResponse) return interruptedSlideResponse
 
     // ============================================================
     // Songs API Endpoints

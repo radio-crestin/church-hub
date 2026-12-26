@@ -13,9 +13,9 @@ export function animateOut(
   config: SlideAnimationConfig,
   fromOpacity: number,
 ): void {
-  const { start, end } = getAnimationStyles(config.type ?? 'fade')
+  const { start, end, exit } = getAnimationStyles(config.type ?? 'fade')
   const animation = element.animate(
-    [{ ...end, opacity: fromOpacity } as Keyframe, start as Keyframe],
+    [{ ...end, opacity: fromOpacity } as Keyframe, (exit ?? start) as Keyframe],
     {
       duration:
         config.duration ?? FACTORY_TRANSITIONS.slideTransitionOut.duration,

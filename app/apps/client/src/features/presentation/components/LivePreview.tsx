@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { isMobile } from '~/config'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PreviewNotes } from './PreviewNotes'
-import { TypewriterContext } from './rendering/TypewriterContext'
+import { TextMotionContext } from './rendering/TextMotionContext'
 import { ScreenPreview } from './ScreenPreview'
 import { TextStyleContextMenu } from './TextStyleContextMenu'
 import { usePresentationState } from '../hooks'
@@ -279,7 +279,7 @@ export function LivePreview({
           className="absolute inset-0"
           onContextMenu={handleContextMenu}
         >
-          <TypewriterContext value={!reducedMotion}>
+          <TextMotionContext value={!reducedMotion}>
             <ScreenPreview
               screen={screen}
               screenSize={screenSize}
@@ -296,7 +296,7 @@ export function LivePreview({
               playVideo={playVideo}
               crossfadeBackground
             />
-          </TypewriterContext>
+          </TextMotionContext>
           {contextMenu.visible && (
             <TextStyleContextMenu
               position={{ x: contextMenu.x, y: contextMenu.y }}

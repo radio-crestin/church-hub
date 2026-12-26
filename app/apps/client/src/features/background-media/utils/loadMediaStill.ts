@@ -1,14 +1,18 @@
+import { createLogger } from '~/utils/logger'
 import { captureImageStill } from './captureImageStill'
 import { captureVideoStill } from './captureVideoStill'
 import type { MediaStillPicture } from './getMediaStill'
 import { resolveMediaUrl } from './resolveMediaUrl'
 import { shrinkPhoto } from './shrinkPhoto'
+import { themeVideoStill } from './themeVideoStill'
 import {
   type BackgroundMediaKind,
   fetchMedia,
   MediaProblemError,
 } from '../service'
 import { reachedDirectly } from '../service/reachedDirectly'
+
+const logger = createLogger('app:background-media')
 
 /** A gallery file, whose still the church PC makes and keeps. */
 const GALLERY_FILE = /^\/api\/media\/backgrounds\/[^/]+$/
@@ -19,9 +23,9 @@ const FILE_MS = 60_000
 
 /**
  * A small still of a stored image or video. The church PC makes a gallery
- * file's; where it has none (no FFmpeg, a church PC from before them, the
- * server in this browser, a theme's own background) the page draws it from
- * the file. Throws a MediaProblemError saying why there is none.
+ * file's, and a theme's video ships with one; where there is none (no FFmpeg,
+ * a church PC from before them, the server in this browser, a theme's photo)
+ * the page draws it from the file. Throws a MediaProblemError saying why there is none.
  */
 export async function loadMediaStill(
   kind: BackgroundMediaKind,
@@ -34,6 +38,14 @@ export async function loadMediaStill(
     } catch (error) {
       const known = error instanceof MediaProblemError && error.problem
       if (known !== 'missing') throw error
+    }
+  }
+  const themeStill = kind === 'video' ? themeVideoStill(url) : null
+  if (themeStill) {
+    try {
+      return await loadMediaStill('image', themeStill)
+    } catch (error) {
+      logger.debug(`${url} has no still here, drawing it from the video`, error)
     }
   }
   const src = resolveMediaUrl(url)

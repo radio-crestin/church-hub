@@ -1,5 +1,5 @@
 import { Clapperboard, Image, Palette, Type } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BackgroundEditor } from '~/features/background-media'
@@ -7,14 +7,18 @@ import { Label } from '~/ui/label/Label'
 import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
+import { TransitionPreview } from './TransitionPreview'
 import {
   applyThemeDesign,
   readThemeDesign,
+  restoreTransitions,
   type ThemeDesignChange,
 } from './themeDesign'
 import type { AnimationType, ScreenWithConfigs } from '../../../types'
+import { animationDurations } from '../../../utils/animationDurations'
 import { FONT_FAMILY_OPTIONS } from '../../../utils/fontFamilyOptions'
-import { ANIMATION_TYPES } from '../AnimationControls'
+import { isTextEffect } from '../../rendering/text-effects/isTextEffect'
+import { animationOptions } from '../animationOptions'
 import { SettingsSection } from '../SettingsSection'
 
 interface DesignPanelProps {
@@ -56,6 +60,22 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
   const design = readThemeDesign(screen)
   const apply = (change: ThemeDesignChange) =>
     onChange((current) => applyThemeDesign(current, change))
+  // A text effect takes over how the texts come in and go: trying one and
+  // going back to a plain transition gives the theme its own timing again
+  const beforeEffect = useRef<ScreenWithConfigs | null>(null)
+  const chooseTransition = (transition: AnimationType) => {
+    const before = beforeEffect.current
+    if (isTextEffect(transition)) {
+      if (!isTextEffect(design.transition)) beforeEffect.current = screen
+    } else if (before && isTextEffect(design.transition)) {
+      beforeEffect.current = null
+      onChange((current) =>
+        applyThemeDesign(restoreTransitions(current, before), { transition }),
+      )
+      return
+    }
+    apply({ transition })
+  }
 
   const fonts = useMemo(
     () =>
@@ -66,10 +86,8 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
       ),
     [t],
   )
-  const transitions = ANIMATION_TYPES.map(({ value, labelKey }) => ({
-    value,
-    label: t(labelKey),
-  }))
+  // Typing has its own switch: it is for the verses, never the songs
+  const transitions = animationOptions(t, ({ value }) => value !== 'typewriter')
 
   return (
     <div data-testid="theme-design-panel">
@@ -145,11 +163,10 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
         icon={Clapperboard}
       >
         <div className="space-y-3">
+          <TransitionPreview screen={screen} design={design} />
           <Select
             value={design.transition}
-            onChange={(value) =>
-              value && apply({ transition: value as AnimationType })
-            }
+            onChange={(value) => value && chooseTransition(value)}
             options={transitions}
             testId="theme-design-transition"
           />
@@ -160,7 +177,7 @@ export function DesignPanel({ screen, onChange }: DesignPanelProps) {
             <Slider
               value={[design.transitionMs]}
               onValueChange={([transitionMs]) => apply({ transitionMs })}
-              min={0}
+              min={animationDurations(design.transition).min}
               max={2000}
               step={50}
               showValue
