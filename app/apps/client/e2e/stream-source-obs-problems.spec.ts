@@ -130,8 +130,8 @@ test('an OBS whose connection keeps breaking: the page says so', async () => {
         timeout: 30_000,
       })
       .toBe(restarts)
-    await expect(problem()).toHaveCount(0)
     if (restarts === 3) break
+    expect((await ok('get', '/source/status')).problem).toBeNull()
     await pushFromObs()
     await expect
       .poll(async () => (await ok('get', '/source/status')).receiving, {
