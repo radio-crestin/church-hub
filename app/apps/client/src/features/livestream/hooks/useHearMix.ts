@@ -34,6 +34,7 @@ export function useHearMix(switching: boolean) {
   >('broadcast', 'broadcast_enable', { timeoutMs: START_TIMEOUT_MS })
   const [notStarted, setNotStarted] = useState(false)
   const startedHere = useRef(false)
+  const left = useRef(false)
   const isSwitching = useRef(switching)
   isSwitching.current = switching
 
@@ -57,7 +58,7 @@ export function useHearMix(switching: boolean) {
     setNotStarted(false)
     if (!running) {
       try {
-        startedHere.current = !saved.data?.live.enabled
+        startedHere.current = saved.data?.live.enabled === false
         const { status: now } = await enable({ enabled: true })
         if (!now.running) throw new Error(now.problem ?? 'It did not start')
       } catch (error) {
@@ -67,6 +68,8 @@ export function useHearMix(switching: boolean) {
         return
       }
     }
+    // The page was left while it started: nothing would stop it here.
+    if (left.current) return
     play(MIX)
   }
 
@@ -76,7 +79,13 @@ export function useHearMix(switching: boolean) {
     if (wasListening.current && !listening) letGo()
     wasListening.current = listening !== null
   }, [listening, letGo])
-  useEffect(() => letGo, [letGo])
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+      letGo()
+    }
+  }, [letGo])
 
   return { player, listen, starting: isPending, notStarted, running }
 }
