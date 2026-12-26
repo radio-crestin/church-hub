@@ -55,7 +55,7 @@ export function OBSSoundSection() {
         sound={data}
         canSetup={canSetup}
         busy={busy}
-        onKeep={(source) => change.mutate({ source })}
+        onKeep={() => change.mutate({ source: null })}
       />
       {failed && (
         <p

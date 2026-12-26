@@ -123,7 +123,8 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
 - **During a service** nothing switches: a choice waits (`waiting`) and is made a minute after OBS stops streaming and
   recording (`applyWaiting`), so a stream cut off and started again counts as one service. With the console switched off
   by then it waits on until the console is back, and one that fails is tried again at the next looks (six in all, 20 s
-  apart). Nothing switches while a camera test runs, and none starts meanwhile.
+  apart). `obs_sound_set` with `source: null` (the page's "Don't change it") forgets it, also for an OBS that keeps its
+  own sound. Nothing switches while a camera test runs, and none starts meanwhile.
 - **To Church Hub:** the mix is enabled with `output.target: obs`; once OBS reads its feed, every live capture that can
   carry the service (the console's input, microphones, a camera's own sound) is **muted**, and AI Mixing's source (kind
   `ai_mixing_broadcast`) and its backup are **hidden** in every scene and group: its plug-in unmutes itself. Desktop

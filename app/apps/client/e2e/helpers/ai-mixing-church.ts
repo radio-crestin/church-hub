@@ -72,7 +72,10 @@ export async function aiMixingChurch() {
       return request
     },
     start: async () => {
-      await server.start({ CHURCH_HUB_USER_HOME: home })
+      await server.start({
+        CHURCH_HUB_USER_HOME: home,
+        CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
+      })
       request = await server.adminRequest()
     },
     tool: async <T>(name: string, data: object = {}, status = 200) => {

@@ -31,11 +31,11 @@ export function useObsSound(enabled: boolean) {
   // Only screens that ask hear of the mix: a service gone live, a switch made elsewhere.
   useMixingSubscription()
   const sound = useMixingTool<ObsSound>('broadcast', 'obs_sound', {}, enabled)
-  const change = useMixingToolAction<{ source: ObsSoundSource }, ObsSound>(
-    'broadcast',
-    'obs_sound_set',
-    { timeoutMs: SWITCH_TIMEOUT_MS },
-  )
+  const change = useMixingToolAction<
+    /** null: what waits for the service to end is forgotten. */
+    { source: ObsSoundSource | null },
+    ObsSound
+  >('broadcast', 'obs_sound_set', { timeoutMs: SWITCH_TIMEOUT_MS })
   const putBack = useMixingToolAction<object, ObsSound>(
     'broadcast',
     'obs_sound_put_back',

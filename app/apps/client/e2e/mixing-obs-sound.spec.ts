@@ -241,6 +241,8 @@ test.describe('Settings: whose sound OBS plays', () => {
     )
     await waiting.getByTestId('obs-sound-keep').click()
     await expect(waiting).toBeHidden()
+    await expectOwnSound(section, own)
+    expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
     church.obs.setStreaming(false)
     await page.context().close()
   })
