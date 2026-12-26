@@ -354,7 +354,7 @@ async function runOverSong(
   expect(run.ok(), await run.text()).toBeTruthy()
 }
 
-test('it and the clock of the screen never cover each other, in any corner', async ({
+test('it and the clock of the screen never cover each other, wherever it is put', async ({
   page,
   request,
 }) => {
@@ -362,12 +362,18 @@ test('it and the clock of the screen never cover each other, in any corner', asy
   await page.goto(`/screen/${screenId}`)
   await expect(timeOn(page)).toBeVisible()
 
-  const corners = ['bottom-right', 'top-right', 'top-left', 'bottom-left']
+  const looks = [
+    ...['bottom-right', 'top-right', 'top-left', 'bottom-left'].map(
+      (place) => ({ display: 'over', size: 9, place }),
+    ),
+    // The largest there is, as wide as the screen.
+    { display: 'slide', size: 60, place: 'top' },
+  ]
   // As the projector is, and in a window of another shape.
   for (const size of [page.viewportSize()!, { width: 900, height: 900 }]) {
     await page.setViewportSize(size)
-    for (const place of corners) {
-      const config = countdownConfig({ display: 'over', size: 9, place })
+    for (const look of looks) {
+      const config = countdownConfig(look)
       await request.patch('/api/countdown', { data: { config } })
       await expect
         .poll(
@@ -389,10 +395,13 @@ test('it and the clock of the screen never cover each other, in any corner', asy
                   continue
                 range.selectNodeContents(currentNode)
                 const clock = range.getBoundingClientRect()
+                const aside = plate.left + plate.right - innerWidth
                 return {
-                  corner: [
-                    plate.top + plate.bottom < innerHeight ? 'top' : 'bottom',
-                    plate.left + plate.right < innerWidth ? 'left' : 'right',
+                  place: [
+                    plate.top < innerHeight / 2 ? 'top' : 'bottom',
+                    ...(Math.abs(aside) < 2
+                      ? []
+                      : [aside < 0 ? 'left' : 'right']),
                   ].join('-'),
                   covered:
                     plate.left < clock.right &&
@@ -403,9 +412,9 @@ test('it and the clock of the screen never cover each other, in any corner', asy
               }
               return 'no clock'
             }),
-          { message: `${place} in ${size.width}×${size.height}` },
+          { message: `${look.place} in ${size.width}×${size.height}` },
         )
-        .toEqual({ corner: place, covered: false })
+        .toEqual({ place: look.place, covered: false })
     }
   }
 })
