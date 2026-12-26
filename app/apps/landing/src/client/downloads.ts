@@ -80,7 +80,7 @@ function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
       `[data-cta-menu-item="${platform}"]`,
     )) {
       item.toggleAttribute('data-current', choice?.platform === platform)
-      item.hidden = !installer
+      item.hidden = !isOffered(platform, downloads)
       if (!installer) continue
       item.href = installerHref(platform, installer)
       const version = item.querySelector('[data-cta-menu-version]')

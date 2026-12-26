@@ -4,6 +4,7 @@ import { type ReactNode, useId } from 'react'
 import { usePage } from './PageContext'
 import { installerVersion } from '../release/describeInstaller'
 import { installerHref } from '../release/installerHref'
+import { isOffered } from '../release/isOffered'
 import { PLATFORMS, type Platform } from '../release/pickDownloads'
 
 interface DownloadCtaProps {
@@ -13,7 +14,7 @@ interface DownloadCtaProps {
   children?: ReactNode
 }
 
-/** One installer of the menu: its system, version and size; the visitor's marked. */
+/** One installer of the menu: its system, version and size when known; the visitor's marked. */
 function DownloadMenuItem({ platform }: { platform: Platform }) {
   const { locale, strings, downloads } = usePage()
   const { download, systems } = strings
@@ -26,7 +27,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
       className="download-menu-item"
       data-cta-menu-item={platform}
       // A system the build's release lacks appears once a newer one has it.
-      hidden={!installer}
+      hidden={!isOffered(platform, downloads)}
     >
       <span className="download-menu-name">
         {systems[platform].label}
@@ -44,7 +45,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
   )
 }
 
-/** Every installer of the release. */
+/** Every installer of the release; every usual system while no version is known. */
 function DownloadMenu({ id }: { id: string }) {
   const { cta } = usePage().strings
   return (
