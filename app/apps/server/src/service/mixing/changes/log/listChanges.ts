@@ -4,6 +4,7 @@ import { type ChangeFilter, pageCondition } from './changeFilter'
 import { withUndone } from './withUndone'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { shortMixerChange } from '../../mixers/changes/shortMixerChange'
 import type { MixChange } from '../types'
 
 export interface ChangePage {
@@ -32,7 +33,7 @@ export function listChanges(query: ChangeQuery): ChangePage {
     .all()
   const page = rows.slice(0, query.limit)
   return {
-    changes: withUndone(page),
+    changes: withUndone(page).map(shortMixerChange),
     nextBefore: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
   }
 }

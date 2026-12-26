@@ -127,6 +127,8 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_list_sessions` | `listChangeGroups`: the log's change sets (an agent's session is its sets) |
 | `list_mixers` | `listMixers` (`mixers/`) |
 | `mixer_configuration_save` | `saveConfiguration` |
+| `mixer_configuration_update` | `renameConfiguration` |
+| `mixer_configuration_delete` | `deleteConfiguration` |
 | `mixer_configuration_apply` | `applyConfiguration` (`dryRun`) |
 | `osc_read_session` | `listChanges` + `netChanges` of one set or one agent |
 | `osc_backup_delete` | `deleteScene` |

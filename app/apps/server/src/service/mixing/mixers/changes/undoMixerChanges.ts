@@ -1,5 +1,6 @@
 import { applyMixerTracked } from './applyMixerTracked'
 import { readMixerValue } from './readMixerValue'
+import { shortMixerChange } from './shortMixerChange'
 import type { MixerValue, MixerWriter } from './types'
 import type { MixChange } from '../../changes/types'
 import type {
@@ -60,7 +61,7 @@ export async function undoMixerChanges(
       groupId,
       changes: [{ target, param, value, undoOf: change.id }],
     })
-    undone.push(...applied)
+    undone.push(...applied.map(shortMixerChange))
   }
   return { undone, refused, failed: null }
 }

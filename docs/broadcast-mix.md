@@ -37,7 +37,8 @@ its page.
   - **The relay** (`target: relay`): Church Hub's stream engine (the OBS relay or the camera stream) takes the mix
     feed as its sound in place of the source's own. It restarts only when the feed comes or goes. If the feed is down
     when the stream starts, it starts with the source's own sound and says so in the events.
-- **Monitoring.** `monitor.start {source: "broadcast"}` (the listeners' mix `broadcast`) plays the mix's monitor point on a phone or a computer
+- **Monitoring.** `monitor.start {source: "broadcast"}` (the listeners' mix `broadcast`; one group, effect or input with
+  `node`) plays the mix's monitor point on a phone or a computer
   ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears.
 - **Offline.** A multitrack recording can be played into the live mix in place of some channels (`broadcast_play`), or
   rendered through the mix faster than real time (`broadcast_render`). A render reports the loudness per part, the
@@ -71,12 +72,28 @@ In the code: `cards/` opens and watches them, `layout.rs` says which columns of 
 `run/inputs.rs` puts the block together on the mix thread. To try it with no hardware, use the test cards
 ([audio-process.md](audio-process.md#modules)).
 
-## The virtual mixer and the change log
+## Virtual mixers
 
-The broadcast mix lives on the **virtual mixer** (`{kind: 'virtual', id: 'virtual'}`), next to Host FX. Every write is
-logged in Changes with the value it replaced (target `{kind: 'broadcast', node, name?, insert?}`), so Undo and "Back to
-here" work as they do for the console. A virtual mixer configuration saves the mix's whole setup (section
-`broadcast`), but not its output, which stays this computer's.
+The mix lives on a **virtual mixer** (`mixers/virtual/`). One is there from the start (id `virtual`, next to Host FX),
+asleep: nothing runs until it is switched on. More can be made, each with its own name, channels, output and saved
+configurations; all are saved, **one plays at a time**.
+
+- **Where they are kept.** The list and which one plays: app setting `mixing_virtual_mixers`. Each one's setup:
+  `mixing_broadcast` for the one from the start, `mixing_broadcast:<id>` for the others.
+- **Which one a call means.** Every `broadcast_*` tool and route takes `mixer`; without it, the one that plays.
+- **Taking over.** Switching another one on switches the one that plays off, and carries its output over when the next
+  one goes nowhere by itself, so OBS and the stream go on with the new mix. Both are one change set. One that can't
+  start leaves the earlier one playing (`playInstead`).
+- **Making one** is one function, `createVirtualMixer`, behind one tool, `mixer_create`, which the button calls too
+  (`POST /api/mixing/tools/mixer_create`): a name and the inputs, of the console or of this computer's own cards (`mixer_inputs` lists them).
+  Without a console it runs on the first card it uses.
+
+## The change log
+
+Every write is logged in Changes with the value it replaced (target `{kind: 'broadcast', node, name?, insert?}`, or
+`{kind: 'mixer', mixer, id}` for a mixer made, renamed, removed or switched, and for a configuration saved, renamed or
+deleted), so Undo and "Back to here" work as they do for the console. A configuration saves the mix's whole setup
+(section `broadcast`), but not its output, which stays this computer's.
 
 While the mix is **on air** (a service is live, or the mix runs with an output), the assistant's and automation's
 writes are guarded:
@@ -132,7 +149,9 @@ computer AI Mixing is set up on. While the mix is still empty there, its page of
 
 *Settings › Livestream › OBS › Sound in OBS* is one choice of two:
 
-- **Church Hub's virtual mixer** (`church-hub`): this mix, with its own backup in the same feed.
+- **Church Hub's virtual mixer** (`church-hub`): this mix, with its own backup in the same feed. The page means the one
+  that plays; a mixer's own desk has the same step for any of them (**Use in OBS**, `obs_sound_set` with `mixer`), and
+  says which one OBS plays.
 - **Straight from the mixer** (`mixer`): OBS takes the console's USB input itself.
 
 Neither is chosen while OBS plays a sound of its own. One of those is AI Mixing's source, the older separate program's:
@@ -148,11 +167,12 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
 - **Who gets it by itself.** A new OBS (nothing in any scene, no console input, no AI Mixing) gets Church Hub's sound
   once it connects and the mix has channels (`firstObsSound`). One already in use keeps its sound until someone
   chooses; the page's dialog first says what is added, muted and hidden (`obs_sound`'s `own`).
-- `applyObsSound(source)` is the one place that switches. The new sound starts and OBS plays it, then the others stop:
+- `applyObsSound(source, writer, mixerId)` is the one place that switches. A mixer that takes over from another in OBS
+  uses the same Media Source. The new sound starts and OBS plays it, then the others stop:
   never both, never none. One that can't start (no console, no channels, no console input on OBS's computer, nothing
-  heard from it in 5 s) is taken back, and the refusal says why.
+  heard from it in 5 s, OBS doesn't read the mix within 15 s) is taken back, and the refusal says why.
 - **During a service** nothing switches: a choice waits (`waiting`) and is made a minute after OBS stops streaming and
-  recording (`applyWaiting`), so a stream cut off and started again counts as one service. With the console switched off
+  recording (`applyWaiting`; the mixer chosen is `waitingMixer`, and one removed by then is forgotten), so a stream cut off and started again counts as one service. With the console switched off
   by then it waits on until the console is back, and one that fails is tried again at the next looks (six in all, 20 s
   apart). `obs_sound_set` with `source: null` (the page's "Don't change it") forgets it, also for an OBS that keeps its
   own sound. Nothing switches while a camera test runs, and none starts meanwhile.
@@ -174,12 +194,13 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
 
 ## Tools
 
-The 30 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agents/tools`, each with a REST twin at
+The 33 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agents/tools`, each with a REST twin at
 `POST /api/mixing/tools/{name}`):
 
 - **The mix:**
   - `broadcast_status`, `broadcast_get`, `broadcast_apply`, `broadcast_enable`;
   - `broadcast_channel_set`, `broadcast_bus_set`;
+  - `broadcast_channel_add`, `broadcast_channel_rename`, `broadcast_channel_remove`;
   - `broadcast_effects`, `broadcast_insert_add`, `broadcast_insert_set`, `broadcast_insert_remove`,
     `broadcast_insert_params`.
 - **Profiles and the air:**

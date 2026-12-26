@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { runTool } from './helpers/mixing-tool'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -330,5 +331,69 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     expect(((await mixers(request)).at(-1) as Mixer).activeConfigId).toBe(0)
     await data(request.delete(`${base}/${saved.configuration.id}`))
     expect((await request.delete(`${base}/0`)).status()).toBe(400)
+  })
+
+  test('a configuration renamed, saved over or deleted by an agent is in Changes by name, and comes back whole with Undo', async ({
+    request,
+  }) => {
+    const desk = (await mixers(request)).find((m) => m.active) as Mixer
+    const named = async (mixer: string) =>
+      (await mixers(request))
+        .find((m) => m.id === mixer)
+        ?.configurations.map((c) => c.name)
+    const tool = <T>(name: string, input: object) =>
+      runTool<T>(request, `mixer_configuration_${name}`, input)
+    const lastChange = async () => {
+      const [last] = await changes(request, '')
+      return last as Change & { before: string; after: string }
+    }
+    const undo = ({ groupId }: Change) =>
+      data(
+        request.post(`/api/mixing/changes/groups/${groupId}/undo`, {
+          data: {},
+        }),
+      )
+
+    for (const mixer of [
+      { kind: desk.kind, id: desk.id },
+      { kind: 'virtual', id: 'virtual' },
+    ]) {
+      const before = await named(mixer.id)
+      const { configuration } = await tool<{ configuration: { id: number } }>(
+        'save',
+        { mixer, name: 'Morning' },
+      )
+      const configId = configuration.id
+      expect(await lastChange()).toMatchObject({
+        reason: 'configuration-saved:Morning',
+        mixer: { id: mixer.id },
+        before: '',
+        // Its name alone: the whole of it stays in the log.
+        after: '{"name":"Morning"}',
+      })
+
+      await tool('update', { mixer, configId, name: 'Evening' })
+      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Evening'])
+      const renamed = await lastChange()
+      expect(renamed.reason).toBe('configuration-renamed:Evening')
+      await undo(renamed)
+      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Morning'])
+
+      await tool('delete', { mixer, configId })
+      expect(await named(mixer.id)).toEqual(before)
+      const deleted = await lastChange()
+      expect(deleted.reason).toBe('configuration-deleted:Morning')
+      await undo(deleted)
+      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Morning'])
+      // It is the same one, with what it holds.
+      const preview = await data<{ planned: unknown[] }>(
+        request.post(
+          `/api/mixing/mixers/${mixer.id}/configurations/${configId}/apply`,
+          { data: { dryRun: true } },
+        ),
+      )
+      expect(preview.planned).toEqual([])
+      await tool('delete', { mixer, configId })
+    }
   })
 })

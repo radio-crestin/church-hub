@@ -57,6 +57,7 @@ export function mixInObs(obs: () => FakeObsSync) {
     // Down: whoever read it before is gone.
     await expect.poll(state, { timeout: 15_000 }).toMatch(/^(listening|down)$/)
     const { port } = (await feed(request)) as MixFeed
+    if (reader) await killAndWait([reader])
     reader = readFeed(port)
     await expect.poll(state, { timeout: 15_000 }).toBe('connected')
     const input = obs().inputs.find((i) => i.inputName === MIX)

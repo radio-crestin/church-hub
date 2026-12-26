@@ -70,6 +70,27 @@ const monitorStatus = {
         problem: { type: 'string' },
       },
     },
+    virtual: {
+      type: ['object', 'null'],
+      description:
+        "Church Hub's virtual mixer that plays, and the parts of it that can be heard alone; null: this computer has none.",
+      properties: {
+        id: { type: 'string', example: 'virtual' },
+        name: { type: ['string', 'null'] },
+        running: { type: 'boolean', description: 'Heard only while it runs' },
+        parts: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              mixKey: { type: 'string', example: 'broadcast:group:Speech' },
+              kind: { type: 'string', enum: ['group', 'fx', 'channel'] },
+              name: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
     streams: {
       type: 'array',
       description: 'The mixes streaming now, and how many listen.',
@@ -103,7 +124,7 @@ export const mixingMonitorPaths = {
       tags: ['Mixing'],
       summary: 'Monitor audio: listen to a mix (WebSocket)',
       description:
-        'Upgrades to a WebSocket that streams one mix live, from the console\'s USB or Church Hub\'s own broadcast mix: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, noSoloLoop, soloNotOnUsb, noMix, notOnUsb, mixOff (the broadcast mix isn\'t running), noAudioDevice, audioProcess, usbLost, released (Release took the mix off USB) or lost (the console lost the routing). It never streams from another sound card than the console\'s: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`.',
+        'Upgrades to a WebSocket that streams one mix live, from the console\'s USB or Church Hub\'s own virtual mixer, whole or one part of it (a group, an effect, or one input before its fader and mute): first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, noSoloLoop, soloNotOnUsb, noMix, notOnUsb, mixOff (the virtual mixer isn\'t running), noPart (it has no such group, effect or input), noAudioDevice, audioProcess, usbLost, released (Release took the mix off USB) or lost (the console lost the routing). It never streams from another sound card than the console\'s: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`; one input alone, `mixing.control`.',
       security,
       parameters: [
         {
@@ -111,7 +132,8 @@ export const mixingMonitorPaths = {
           in: 'query',
           required: true,
           schema: { type: 'string', example: 'bus-2' },
-          description: 'main, solo, broadcast or bus-N',
+          description:
+            'main, solo, bus-N, broadcast, or one part of it: broadcast:<group|fx|channel>:<name>',
         },
       ],
       responses: {
