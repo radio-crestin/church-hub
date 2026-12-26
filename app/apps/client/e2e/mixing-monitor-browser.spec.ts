@@ -126,7 +126,12 @@ test.describe('Mixing: Monitor audio in a browser', () => {
       window.AudioContext = class extends Original {
         constructor(options?: AudioContextOptions) {
           super(options)
-          if (w.blocked) void super.suspend()
+          if (!w.blocked) return
+          // It starts held back: no event ever says so.
+          this.addEventListener('statechange', (event) => {
+            if (w.blocked) event.stopImmediatePropagation()
+          })
+          void super.suspend()
         }
         override resume() {
           return w.blocked ? new Promise<void>(() => {}) : super.resume()

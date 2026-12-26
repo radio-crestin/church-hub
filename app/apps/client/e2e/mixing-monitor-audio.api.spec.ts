@@ -1,6 +1,9 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { lanBaseUrl } from './helpers/lan-address'
+import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { rawRequest } from './helpers/raw-request'
 
 /**
  * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
@@ -129,5 +132,36 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
       },
     ])
     expect((await streams(request)).streams).toEqual([])
+  })
+
+  test("another device's socket may sign in by `?token=`, on this route alone, with mixing.view", async ({
+    request,
+    baseURL,
+  }) => {
+    const stream = '/api/mixing/monitor/stream?mix=main'
+    /** As a device elsewhere, with nothing but the token in the address. */
+    const statusOf = async (path: string) =>
+      (await rawRequest(lanBaseUrl(), path)).status
+    const listener = await createUser(request, ['mixing.view'])
+    const outsider = await createUser(request, ['songs.view'])
+    try {
+      const token = await loginToken(baseURL as string, listener)
+      // Let in: all it lacks is the WebSocket itself.
+      expect(await statusOf(`${stream}&token=${token}`)).toBe(400)
+      expect(await statusOf(`/api/mixing/monitor?token=${token}`)).toBe(401)
+
+      expect(await statusOf(stream)).toBe(401)
+      expect(await statusOf(`${stream}&token=not-a-token`)).toBe(401)
+      const other = await loginToken(baseURL as string, outsider)
+      expect(await statusOf(`${stream}&token=${other}`)).toBe(403)
+
+      await request.put(`/api/users/${listener}`, {
+        data: { isActive: false },
+      })
+      expect(await statusOf(`${stream}&token=${token}`)).toBe(401)
+    } finally {
+      await request.delete(`/api/users/${listener}`)
+      await request.delete(`/api/users/${outsider}`)
+    }
   })
 })
