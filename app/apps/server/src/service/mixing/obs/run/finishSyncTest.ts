@@ -4,6 +4,8 @@ import { putBackObs } from './putBackObs'
 import { liveRun, patchRun } from './syncState'
 import { clearSyncTimer } from './syncTimer'
 import { mixingLogger } from '../../logger'
+import { seeCard } from '../hold/seeCard'
+import { stalled } from '../hold/surePlace'
 import { obsRequester } from '../obsRequester'
 import { measureClip } from '../sync/measureClip'
 import type { SyncRun } from '../types'
@@ -11,6 +13,14 @@ import type { SyncRun } from '../types'
 let finishing: Promise<void> | null = null
 
 const STOPPED = 'OBS_WEBSOCKET_OUTPUT_STOPPED'
+
+/** What the test heard of a sound on a computer that stalled is right only until OBS opens the card again. */
+async function noteUnsure({ audio, other }: SyncRun): Promise<void> {
+  await seeCard()
+  for (const sound of [audio, other]) {
+    if (sound && stalled(sound.name)) sound.unsure = Date.now()
+  }
+}
 
 /** Stops OBS's recording, puts OBS back and keeps the clip; returns where it is. */
 async function stopRecording(run: SyncRun): Promise<string> {
@@ -44,6 +54,7 @@ async function stopAndMeasure(): Promise<void> {
   clearSyncTimer()
   patchRun({ status: 'analyzing' })
   try {
+    await noteUnsure(run)
     const clip = await stopRecording(run)
     patchRun({ clip })
     const measured = await measureClip(clip, run)

@@ -7,6 +7,8 @@ import {
 } from '@playwright/test'
 
 import {
+  ANDROID_UA,
+  IPHONE_UA,
   openPhoneApp,
   type PhonePairing,
   tapAppLink,
@@ -23,6 +25,8 @@ import {
  */
 
 const HUB = 'https://hub.radiocrestin.ro'
+/** The same pages with the app's own scheme, as the web app's banner opens them. */
+const APP_HUB = 'churchhub://hub.radiocrestin.ro'
 /** The hub's backend: its sync service and relay (answered here). */
 const HUB_API = `${HUB}/api`
 const CHURCH = `${HUB}/biserica-test`
@@ -166,6 +170,34 @@ test.describe('Hub links open in the phone app', () => {
     expect(pageOf(app)).toBe('/songs')
     await phone.close()
   })
+
+  // The closed app tells its page the link it was started with in two ways:
+  // Android's deep-link plugin, and the iPhone app itself. The banner's link
+  // has the app's own scheme, whose host an older Android WebView can't read.
+  for (const [name, userAgent, start] of [
+    ['an iPhone', IPHONE_UA, HUB],
+    ['an iPhone, from the banner', IPHONE_UA, APP_HUB],
+    ['an Android phone', ANDROID_UA, HUB],
+    ['an Android phone, from the banner', ANDROID_UA, APP_HUB],
+  ]) {
+    test(`an invite that starts the closed app opens its page, on ${name}`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const { phone, app } = await openPhoneApp(
+        browser,
+        { openedWith: `${start}/join#c=not-a-church&ck=v1.keys`, userAgent },
+        baseURL,
+      )
+      await expect(app.getByTestId('session-notice')).toHaveAttribute(
+        'data-notice',
+        'joinFailed.invalid',
+      )
+      // The chat keys it brought are taken out of the address, for the join.
+      expect(new URL(app.url()).hash).toBe('#c=not-a-church')
+      await phone.close()
+    })
+  }
 
   test('a link leads the phone to Church Hub’s servers only', async ({
     browser,

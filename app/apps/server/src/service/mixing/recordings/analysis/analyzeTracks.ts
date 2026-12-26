@@ -7,17 +7,19 @@ import { mixWindows } from './mixWindows'
 import { trackFindings } from './trackFindings'
 import { trackLevels } from './trackLevels'
 import { trackSpectrum } from './trackSpectrum'
-import type { AnalysisJob, AnalyzedTracks } from './types'
+import type { AnalysisTask, AnalyzedTracks } from './types'
 
 /**
  * Every track's levels, tone and findings, the sections with signal (the loudest marked, each track's levels over
- * it) and the mix's loudness over time. Reads every sample: run it in the analysis worker.
+ * it) and the mix's loudness over time. Reads every sample: run it in the analysis helper, which hears `nextTrack` before each one.
  */
 export function analyzeTracks(
-  job: Extract<AnalysisJob, { kind: 'analyze' }>,
+  task: Extract<AnalysisTask, { kind: 'analyze' }>,
+  nextTrack: () => void,
 ): AnalyzedTracks {
-  const { fromMs, toMs, points } = job
-  const read = job.tracks.flatMap((track) => {
+  const { fromMs, toMs, points } = task
+  const read = task.tracks.flatMap((track) => {
+    nextTrack()
     const levels = trackLevels(track.path, fromMs, toMs)
     return levels ? [{ track, levels }] : []
   })
@@ -31,6 +33,7 @@ export function analyzeTracks(
   return {
     toMs: fromMs + mix.length * WINDOW_MS,
     tracks: read.map(({ track, levels }) => {
+      nextTrack()
       const { windows: _, peaks: __, ...rest } = levels
       const findings = trackFindings(rest)
       return {

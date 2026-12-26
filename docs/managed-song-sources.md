@@ -38,12 +38,13 @@ The release's `laudele-domnului` and `pe-drumul-credintei` files are old copies 
 - **Before the first release that has this source**, run its workflow once: until the release holds `cantari-crestine.json` and its files, the app shows the source with a download error in Settings and tries again later.
 
 ## How the app syncs the sources
-In a worker thread, one source at a time (`app/apps/server/src/service/song-sources/updates/`):
+In a process of its own ([heavy-work.md](heavy-work.md)), one source at a time (`app/apps/server/src/service/song-sources/updates/`):
 - **When**: half a minute after start, then daily (`scheduleSongUpdates.ts`). Never while something is on the projector or a stream or recording runs: it stops after the batch it is at and goes on 5 minutes later. Offline, or a source that can't be reached: again after an hour, then after ever longer, up to a day.
 - **How light**: after each batch it rests three times as long as the batch took, so it uses at most a quarter of one processor core. A sync the user asks for (*Check now*, *Check sources*) does not rest.
 - **What it downloads**: the index (about 9 KB), then only the files whose hash is not the one last checked. A file is checked against its SHA-256, compared with the library 250 songs at a time, and the new songs are written in bulk, 250 at a time. The files already checked are remembered next to the source's cache, so a sync that stopped (a restart, a lost connection) goes on from there.
 - **No doubles**: a source's song gets the same `uuid` in every library that adds it (`sourceSongUuid.ts`), so two computers that each add it have one song once they sync. A song edited in the library is never changed by the sync; its new version waits in Song discovery.
-- **Turning a source off**: Settings › Songs › Get songs, *Sources to sync*. Kept in the setting `song_sources_off` (the ids turned off, so a new source starts on), shared by the church's computers.
+- **The list of libraries**: Settings › Songs › Get songs, *Song libraries* (also in Song discovery): the built-in sources first, Resurse Creștine at the top, then those added by link, then the ones other churches list. Each shows its number of songs: as the last check counted them, until then the `songCount` in its config, which is what the backend's admins see too. Refresh it when a source has grown much.
+- **Turning a source off**: its switch in that list. Kept in the setting `song_sources_off` (the ids turned off, so a new source starts on), shared by the church's computers.
 - `CHURCH_HUB_SONG_UPDATES_AT_START`: `false` starts no sync on its own (the e2e server); a number is the delay in milliseconds before it starts and before it goes on (specs that watch it).
 
 ## How the app reads a `.chsongs` source
@@ -64,7 +65,7 @@ An unchanged run logs the checksum and skips the upload.
 ## Adding another managed source
 1. Write a build script that writes `<id>.chsongs` (with `assembleBundle` and `zipBundleFiles`, as the Resurse Creștine one does) and `<id>.chsongs.sha256` holding the bundle's checksum.
 2. Give it a workflow like `resurse-crestine-archive.yml`, with the same permissions, uploading to the `song-sources` release.
-3. Add its config in `app/apps/server/src/service/song-sources/built-in/`, with the release file as its `url`, and list it in `builtInSongSources.ts`.
+3. Add its config in `app/apps/server/src/service/song-sources/built-in/`, with the release file as its `url` and its number of songs as `songCount`, and list it in `built-in/index.ts`. A category for its songs goes in `src/db/fixtures/default-song-categories.json`: each installation gets a new one once, at its next start.
 
 ## As a shared library, featured and shipped offline (CH-177)
 The sources Church Hub manages are also published in the shared library format (`app/packages/song-formats/src/library`: a manifest and gzipped shards of about 500 songs) under `libraries/<sourceId>/` in the sync bucket, so every app reads them the way it reads a church's shared songs.

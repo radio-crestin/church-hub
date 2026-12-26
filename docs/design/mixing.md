@@ -38,6 +38,8 @@ The control bar is the top row, always visible. It holds, left to right:
 - **What to show or hide:** one icon button per section, pressed while it shows: in the Mixer view its mute groups and its Spill buttons, then the browser, Detail, Changes and the agent. One press hides a section, one press brings it back, and the device remembers it; the view takes the freed space. With everything hidden only the channels are left, and changes are still recorded. Hiding Spill ends a spill.
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
+On a phone the console (under the title "Mixing"), Undo and Redo are in the page's top bar, with what to show or hide and the agent at work under its ⋯ menu; the control bar has the views and the view's own tabs.
+
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
 - **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
@@ -145,7 +147,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
   - Clipping is `clip` red: a clipped strip's cap above its meter fills in `clip` and holds until clicked. The Mixing page never shows the projector's `live` red, so the two don't meet.
   - Gain reduction is a second thin bar that grows down from the top, in `clip` red, as a console shows it. Its shape, a bar from the top beside the meter, keeps it apart from the clip light's cap.
 - **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a ramp ordered by brightness, even steps in dB from -80 to -10 dBFS: from `bg-field` halfway to `meter` under the EQ curve (so the curve and its labels stay readable; the labels also sit on a halo of `bg-field`), and from `bg-field` through `meter` to `fg` at the loudest in the Analyser panel. No rainbow.
-- **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
+- **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate (the bars of the meters 30 times a second, and only when one moved: the consoles send 20 levels a second).
   - A page watches a meter set (`levels`, `rta`) while it is on screen, focused or not (like X AIR Edit, so an operator in OBS still sees them); it stops on hide or unmount, and the console stops streaming once nobody watches.
   - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram. Each has its own Spectrum / Spectrogram switch in its title row, remembered on the device.
   - The spectrogram is a console's waterfall, as X Air Edit's EQ shows it: frequency across, on the EQ curve's 20 Hz – 20 kHz log axis, and time down, the newest frame at the top. It keeps the last 6 seconds, a row per 50 ms of wall time whatever rate the frames come at, at the canvas's own pixel width (no stretched image) and in whole device pixels (no blur). It glides down between frames, so a frame shows the moment it arrives; after a pause of over half a second (a hidden tab, a lost console) it starts again rather than join the two.

@@ -291,16 +291,25 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
     })
 
     await test.step('Propose is the proposer’s big main action; the operator never sees it', async () => {
-      // On a phone, a filled primary square on the title's line: its icon
-      // shown, its word spoken, a full 44 px touch target.
+      // On a phone, a filled primary square at the end of the top bar: its
+      // icon shown, its word spoken, a full 44 px touch target around it.
       await page.goto(`/songs/${songId}`)
       const propose = page.getByTestId('propose-button')
       await expect(propose).toBeVisible({ timeout: 15000 })
       await expect(propose).toHaveAccessibleName('Propose')
       await expect(propose).toHaveClass(/bg-primary/)
+      const missed = await propose.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        const corners = [-21, 21].flatMap((dx) =>
+          [-21, 21].map((dy) => [dx, dy]),
+        )
+        return corners.filter(([dx, dy]) => {
+          const at = [x + width / 2 + dx, y + height / 2 + dy] as const
+          return !button.contains(document.elementFromPoint(...at))
+        })
+      })
+      expect(missed, 'taps 44 px around its middle that miss it').toEqual([])
       const box = await propose.boundingBox()
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360)
       await propose.click()
       await expect(page.getByTestId('propose-dialog')).toContainText(songTitle)

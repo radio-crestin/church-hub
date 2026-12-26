@@ -199,10 +199,8 @@ test.describe('Mixing setup: people and bands', () => {
     made.performerIds.push(performer.id)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/mixing?view=settings&section=people')
-    const header = page
-      .getByTestId('mixing-setup-people')
-      .getByTestId('page-header')
-    const line = await header.locator('p').boundingBox()
+    const about = page.getByTestId('mixing-setup-people').locator('p').first()
+    const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-people-add').boundingBox()
     if (!line || !add) throw new Error('nothing drawn')
     expect(add.y).toBeGreaterThanOrEqual(line.y + line.height)

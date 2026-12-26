@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ScreenEditor } from '~/features/presentation/components/screen-editor'
 import { toTemplateDesign } from '~/features/presentation/components/screen-editor/toTemplateDesign'
 import type { ScreenWithConfigs } from '~/features/presentation/types'
+import { FullWindowPage } from '~/ui/layout/FullWindowPage'
 import { useToast } from '~/ui/toast/useToast'
 import {
   useCreateSlideTemplate,
@@ -63,7 +64,7 @@ export function TemplateEditor({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-app">
+    <FullWindowPage>
       <ScreenEditor
         screen={screen}
         title={templateDisplayName(template, t)}
@@ -71,6 +72,6 @@ export function TemplateEditor({
         onSave={handleSave}
         onClose={onClose}
       />
-    </div>
+    </FullWindowPage>
   )
 }

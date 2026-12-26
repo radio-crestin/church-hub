@@ -8,11 +8,16 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isPhoneDemo, isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
+import { arrivedThroughHistory } from '~/features/history-navigation'
 import { useFocusSearchEvent } from '~/features/keyboard-shortcuts/utils'
-import { getSongsLastVisited } from '~/features/navigation'
+import {
+  clearSectionLastVisited,
+  getSongsLastVisited,
+} from '~/features/navigation'
 import {
   OpenOnScreenButton,
+  useOpenOnScreenItem,
   usePresentationState,
 } from '~/features/presentation'
 import {
@@ -31,6 +36,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { useSongsPhoneMenu } from '~/features/songs/hooks/useSongsPhoneMenu'
 import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
@@ -40,7 +46,9 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PermissionGate, useHasPermission } from '~/ui/PermissionGate'
@@ -68,6 +76,9 @@ interface SongsSearchParams {
   focus?: boolean
   aiSearchId?: number
 }
+
+/** A search's address, as the search history keeps it. */
+const searchPath = (query: string) => `/songs/?q=${encodeURIComponent(query)}`
 
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
@@ -134,11 +145,6 @@ function SongsPage() {
   )
   const [isLargeScreen, setIsLargeScreen] = useState(false)
 
-  // Build URL path for search history storage
-  const urlPath = useMemo(() => {
-    return searchQuery ? `/songs/?q=${encodeURIComponent(searchQuery)}` : null
-  }, [searchQuery])
-
   // Fetch search history by ID when aiSearchId is present
   const { data: searchHistoryData } = useSearchHistoryById(aiSearchId)
   const { data: bookmarks = [] } = useSongBookmarks()
@@ -156,17 +162,14 @@ function SongsPage() {
 
   // Handle when AI search is saved - update URL with the aiSearchId
   const handleAISearchSaved = useCallback(
-    (savedId: number) => {
+    (savedId: number, query: string) => {
       navigate({
         to: '/songs',
-        search: {
-          q: searchQuery || undefined,
-          aiSearchId: savedId,
-        },
+        search: { q: query, aiSearchId: savedId },
         replace: true,
       })
     },
-    [navigate, searchQuery],
+    [navigate],
   )
 
   // Listen for focus events from keyboard shortcuts when already on this route
@@ -218,30 +221,46 @@ function SongsPage() {
         search: {
           q: lastVisited.searchQuery || searchQuery || undefined,
           selectedSongId: lastVisited.songId,
+          aiSearchId: aiSearchId ?? lastVisited.aiSearchId,
         },
         replace: true,
       })
+      // Back from a song: the list is now the page Songs reopens.
+      if (arrivedThroughHistory()) clearSectionLastVisited('songs')
     }
-  }, [navigate, router, searchQuery, fromSong])
+  }, [navigate, router, searchQuery, fromSong, aiSearchId])
+
+  // The search last told, before the address (and this page) follows it: a
+  // song opened with Enter comes in the same moment.
+  const toldQueryRef = useRef(searchQuery)
+  useEffect(() => {
+    toldQueryRef.current = searchQuery
+  }, [searchQuery])
 
   const handleSongClick = (songId: number) => {
     navigate({
       to: '/songs/$songId',
       params: { songId: String(songId) },
       search: {
-        q: searchQuery || undefined,
+        q: toldQueryRef.current || undefined,
         aiSearchId: aiSearchId || undefined,
       },
     })
   }
 
   const handleSearchChange = (query: string) => {
+    // Already on its way elsewhere (its next page still loads), the search
+    // must not call it back.
+    if (router.latestLocation.pathname.replace(/\/$/, '') !== '/songs') return
+    toldQueryRef.current = query
     // Clear aiSearchId when search query changes
     navigate({
       to: '/songs',
       search: { q: query || undefined },
       replace: true,
     })
+    // Written now: a song opened in the same moment gets an entry of its own.
+    router.history.flush()
   }
 
   // Track screen size for responsive layout
@@ -377,7 +396,7 @@ function SongsPage() {
           focusTrigger={focusTrigger}
           initialAIResults={initialAIResults}
           aiSearchId={aiSearchId}
-          urlPath={urlPath ?? undefined}
+          searchPath={searchPath}
           onAISearchSaved={handleAISearchSaved}
           showRowActions
           onAddSongToSchedule={
@@ -433,6 +452,22 @@ function SongsPage() {
   ]
 
   const editLayoutAction = useEditLayoutAction('songs-list')
+  const isPhone = useIsPhone()
+  const onScreen = songOnScreen && {
+    itemLabel: songOnScreen.title,
+    onOpen: () => handleScheduleSongClick(songOnScreen.songId),
+    testId: 'songs-open-on-screen',
+  }
+  const phoneMenuItems = [
+    ...useOpenOnScreenItem(onScreen),
+    ...useSongsPhoneMenu(),
+  ]
+  const menuItems = isPhone
+    ? phoneMenuItems
+    : // Panels only form movable columns on a large screen.
+      isLargeScreen
+      ? [editLayoutAction]
+      : []
 
   return (
     <PagePermissionGuard permission="songs.view">
@@ -441,19 +476,12 @@ function SongsPage() {
           title={t('title')}
           actions={
             <>
-              {songOnScreen && (
-                <OpenOnScreenButton
-                  itemLabel={songOnScreen.title}
-                  onOpen={() => handleScheduleSongClick(songOnScreen.songId)}
-                  testId="songs-open-on-screen"
-                />
-              )}
+              {onScreen && !isPhone && <OpenOnScreenButton {...onScreen} />}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.
-                The sources are the church PC's: the web app has none, nor
-                the phone's demo church. */}
-              {!isWebApp && !isPhoneDemo() && (
+                The sources are the church PC's. */}
+              {hasPcTools() && (
                 <PermissionGate permission="songs.create">
                   <DiscoverButton />
                 </PermissionGate>
@@ -470,17 +498,15 @@ function SongsPage() {
                     })
                   }
                   aria-label={t('actions.create')}
+                  data-testid="songs-add"
                   className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
                 >
                   <Plus className="w-4 h-4" strokeWidth={1.5} />
-                  <span className="hidden sm:inline">
-                    {t('actions.create')}
-                  </span>
+                  <span className={PHONE_BAR_LABEL}>{t('actions.create')}</span>
                 </button>
               </PermissionGate>
-              {/* Panels only form movable columns on a large screen. */}
               <ActionMenu
-                items={isLargeScreen ? [editLayoutAction] : []}
+                items={menuItems}
                 label={tCommon('actionsMenu.trigger')}
                 testId="songs-actions-menu"
               />

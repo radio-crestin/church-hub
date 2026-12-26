@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 import { clickHeaderAction } from './helpers/actions-menu'
-import { pressNavigationShortcut } from './helpers/navigation-shortcut'
+import { pressKeyEchoedAsShortcut } from './helpers/navigation-shortcut'
+import { showSungMarks } from './helpers/show-sung-marks'
 
 /**
  * The Programe panel on the Songs and Bible pages runs a program the same way
@@ -121,6 +122,12 @@ async function expectLiveStep(
 }
 
 test.describe('Programe panel presents and advances the program', () => {
+  let restoreSungMarks: () => Promise<void>
+  test.beforeEach(async ({ request }) => {
+    restoreSungMarks = await showSungMarks(request)
+  })
+  test.afterEach(() => restoreSungMarks())
+
   test('the song page runs the whole program across item boundaries, and its Next and Prev buttons walk it', async ({
     page,
     request,
@@ -595,13 +602,15 @@ test.describe('Programe panel presents and advances the program', () => {
       // was stored with. Still one step each (regression: "Down" stored for
       // the arrow did not match the page's "ArrowDown" and moved two).
       for (let press = 0; press < 2; press++) {
-        await page.keyboard.press('PageDown')
-        await pressNavigationShortcut(page, 'next', 'PageDown')
+        await pressKeyEchoedAsShortcut(page, 'PageDown', 'next', 'PageDown')
       }
-      await page.keyboard.press('ArrowDown')
-      await pressNavigationShortcut(page, 'next', 'Down')
-      await page.keyboard.press('ControlOrMeta+ArrowRight')
-      await pressNavigationShortcut(page, 'next', 'CmdOrCtrl+Right')
+      await pressKeyEchoedAsShortcut(page, 'ArrowDown', 'next', 'Down')
+      await pressKeyEchoedAsShortcut(
+        page,
+        'ControlOrMeta+ArrowRight',
+        'next',
+        'CmdOrCtrl+Right',
+      )
 
       await expect
         .poll(() => readLiveStep(request), { timeout: 10000 })

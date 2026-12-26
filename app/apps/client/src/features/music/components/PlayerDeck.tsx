@@ -19,18 +19,20 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
   const { t } = useTranslation('music')
   const { state, currentTrack } = player
   const isPhone = useIsPhone()
+  const volume = (
+    <VolumeSlider
+      volume={state.volume / 100}
+      isMuted={state.isMuted}
+      onVolumeChange={player.setVolume}
+      onToggleMute={player.toggleMute}
+      touch={isPhone}
+    />
+  )
 
   return (
     <MusicSection
-      title={t('player.nowPlaying')}
-      actions={
-        <VolumeSlider
-          volume={state.volume / 100}
-          isMuted={state.isMuted}
-          onVolumeChange={player.setVolume}
-          onToggleMute={player.toggleMute}
-        />
-      }
+      title={t(state.isStopping ? 'player.stopping' : 'player.nowPlaying')}
+      actions={isPhone ? undefined : volume}
       className="flex-shrink-0 group-data-[stuck=true]/pinned:py-2"
       headerClassName="group-data-[stuck=true]/pinned:hidden"
       testId="music-now-playing"
@@ -53,11 +55,7 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
         </div>
 
         <div className="group-data-[stuck=true]/pinned:hidden">
-          <ProgressBar
-            currentTime={state.currentTime}
-            duration={state.duration}
-            onSeek={player.seek}
-          />
+          <ProgressBar duration={state.duration} onSeek={player.seek} />
         </div>
 
         <div className="flex justify-center shrink-0">
@@ -69,10 +67,14 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
             onPlayPause={player.togglePlayPause}
             onPrevious={player.previous}
             onNext={player.next}
+            onStop={player.currentTrack ? player.stop : undefined}
             loop={{ isOn: state.loop, onToggle: player.toggleLoop }}
           />
         </div>
       </div>
+      {isPhone && (
+        <div className="group-data-[stuck=true]/pinned:hidden">{volume}</div>
+      )}
       {currentTrack?.format === 'midi' && currentTrack.song && (
         <div className="mt-1 border-t border-line pt-1 group-data-[stuck=true]/pinned:hidden">
           <SwitchRow

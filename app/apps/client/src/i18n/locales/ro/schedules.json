@@ -1,4 +1,10 @@
 {
+  "settings": {
+    "sungMarks": {
+      "label": "Arată un cerc de bifat lângă fiecare element",
+      "description": "Bifează un element după ce a fost cântat sau citit. Ce ai bifat rămâne bifat și când cercurile sunt ascunse."
+    }
+  },
   "title": "Prezentări",
   "keyLine": {
     "missing": "Fără gamă"
@@ -341,6 +347,11 @@
     "musicVolumeDescription": "La pornirea prezentării, muzica se aude la volumul ales aici.",
     "startOnAppStart": "Pornește odată cu Church Hub",
     "startOnAppStartDescription": "O singură prezentare poate porni odată cu Church Hub. Dacă activezi setarea aici, se dezactivează pentru celelalte.",
+    "startOnDays": "Pornește în anumite zile",
+    "startOnDaysDescription": "Pornește singură la ora aleasă sau când pornești calculatorul mai târziu. Niciodată peste ce este deja pe ecrane.",
+    "startDays": "Zilele în care pornește",
+    "startFrom": "De la ora",
+    "startOnDaysHere": "Se alege separat pe fiecare calculator.",
     "run": "Pornește",
     "runDescription": "Pornește prezentarea de la primul slide.",
     "stop": "Oprește",
@@ -355,6 +366,7 @@
       "loop": "În buclă",
       "musicVolume": "Muzică la {{volume}}%",
       "startOnAppStart": "Pornește odată cu Church Hub",
+      "startOnDays": "Pornește {{days}} de la {{time}}",
       "autoplayByText": "Cel puțin {{seconds}} s pe slide, în funcție de lungimea textului",
       "duration": "Durata unei redări · {{duration}}",
       "startTrigger": "Pornește când {{when}}",
@@ -398,6 +410,8 @@
       "folder": "Folder",
       "tracks": "Alege piesele",
       "noFolders": "Adaugă un folder în pagina Muzică, apoi alege-l aici.",
+      "playlist": "Playlist",
+      "noPlaylists": "Creează un playlist în pagina Muzică, apoi alege-l aici.",
       "trackCount_one": "{{count}} piesă",
       "trackCount_few": "{{count}} piese",
       "trackCount_other": "{{count}} de piese",

@@ -24,6 +24,7 @@ export function stepText({ item, type, index }: ScheduleStep): string {
     }
     case 'scene':
     case 'video':
+    case 'countdown':
       return ''
   }
 }

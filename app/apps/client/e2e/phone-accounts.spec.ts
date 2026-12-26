@@ -11,7 +11,7 @@ import { openPhoneApp } from './helpers/paired-phone'
  */
 
 /** A computer that never answers: `.invalid` never resolves. */
-const STUCK = 'http://church-pc.invalid:3000'
+const STUCK = 'http://office-pc.invalid:3000'
 const NOWHERE = { relay: 'http://relay.invalid', room: 'no-room' }
 
 async function createUser(page: Page, name: string) {
@@ -68,7 +68,7 @@ test('stuck connecting: Change account opens the chooser, and Cancel goes back t
     await expect(card.getByTestId('connecting-change-account')).toBeVisible()
     // One account: the card names it; the chooser waits for Change account.
     await expect(card.getByTestId('connecting-account')).toContainText(
-      'church-pc.invalid:3000',
+      'office-pc.invalid:3000',
     )
     await expect(card.getByTestId('phone-accounts')).toHaveCount(0)
   })
@@ -77,22 +77,22 @@ test('stuck connecting: Change account opens the chooser, and Cancel goes back t
     await card.getByTestId('connecting-change-account').click()
     const stuck = card.getByTestId('phone-account-row')
     await expect(stuck).toHaveCount(1)
-    await expect(stuck).toContainText('church-pc.invalid:3000')
+    await expect(stuck).toContainText('office-pc.invalid:3000')
     await expect(stuck.getByRole('button').first()).toBeDisabled()
     await card.getByTestId('phone-account-add').click()
     await expect(app.locator('#api-url')).toBeVisible()
     // Back: the start screen keeps the account to open again.
     await app.getByTestId('phone-start-back').click()
-    await expect(row(app, 'church-pc.invalid:3000')).toBeVisible()
+    await expect(row(app, 'office-pc.invalid:3000')).toBeVisible()
   })
 
   await test.step('opened again, Cancel stops it for good', async () => {
-    await row(app, 'church-pc.invalid:3000').getByRole('button').first().click()
+    await row(app, 'office-pc.invalid:3000').getByRole('button').first().click()
     await expect(card.getByTestId('connecting-cancel')).toBeVisible()
     await expect.poll(() => attempts.length).toBeGreaterThan(0)
     await card.getByTestId('connecting-cancel').click()
     await expect(app.getByTestId('phone-start')).toBeVisible()
-    await expect(row(app, 'church-pc.invalid:3000')).toBeVisible()
+    await expect(row(app, 'office-pc.invalid:3000')).toBeVisible()
     // Longer than a retry's wait (10 s): no attempt, no reconnect loop.
     const tried = attempts.length
     await app.waitForTimeout(12_000)

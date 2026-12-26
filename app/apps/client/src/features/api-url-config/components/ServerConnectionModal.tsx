@@ -2,6 +2,7 @@ import { KeyRound, Loader2, Server, Wifi, WifiOff, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
 import { getStoredApiUrl, parseAuthUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -39,7 +40,8 @@ export function ServerConnectionModal({
   useEffect(() => {
     if (isOpen) {
       const storedUrl = getStoredApiUrl()
-      if (storedUrl) {
+      // An invite's address is the app's own: nothing to show or change.
+      if (storedUrl && !joinedDevice(storedUrl)) {
         setUrlState(storedUrl)
       }
     }

@@ -72,8 +72,8 @@
     "libraries": {
       "listed": "Public",
       "unlisted": "Link only",
-      "songs_one": "{{count}} song",
-      "songs_other": "{{count}} songs",
+      "songs_one": "{{count, number}} song",
+      "songs_other": "{{count, number}} songs",
       "updated": "updated on {{date}}",
       "none": "No church has shared a library yet."
     },

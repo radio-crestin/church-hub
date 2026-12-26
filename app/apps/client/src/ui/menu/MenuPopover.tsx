@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { useMenuArrowKeys } from '~/hooks/useMenuArrowKeys'
+import { followElement } from './followElement'
 import { type AnchoredMenuPlacement, placeMenuAtButton } from './placeMenu'
 
 interface MenuPopoverProps {
@@ -35,8 +36,8 @@ const UNPLACED = { top: 0, left: 0, opacity: 0 }
  * A button's menu, drawn over the page rather than inside the panel the
  * button is in, so no panel cuts it off. Focus moves into it, the arrows walk
  * it, and Escape or Tab puts focus back on the button; so does a choice made
- * from the keyboard. A press outside closes it, as does its button being
- * hidden or leaving the window.
+ * from the keyboard. It stays beside its button when that moves, and closes
+ * when it is hidden or leaves the window, or on a press outside.
  */
 export function MenuPopover({
   anchor,
@@ -98,18 +99,11 @@ export function MenuPopover({
       )
     }
     update()
-    const onScroll = (event: Event) => {
-      if (!panelRef.current?.contains(event.target as Node)) update()
-    }
     window.addEventListener('resize', update)
-    window.addEventListener('scroll', onScroll, true)
-    // A pinned stage hides its buttons as it shrinks, after the scroll.
-    const buttonSize = new ResizeObserver(update)
-    if (anchor.current) buttonSize.observe(anchor.current)
+    const unfollow = followElement(anchor, update)
     return () => {
-      buttonSize.disconnect()
+      unfollow()
       window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', onScroll, true)
     }
   }, [anchor, asSheet, prefer, align])
 

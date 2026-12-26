@@ -1,7 +1,7 @@
 import { fetcher } from '~/utils/fetcher'
 
 /** What the first start after an update may show (server service/after-update). */
-export type AfterUpdateNotice = 'cloud-backup'
+export type AfterUpdateNotice = 'whats-new' | 'cloud-backup'
 
 /** This computer's last update; null on an install that never had one. */
 export interface AfterUpdate {

@@ -9,7 +9,7 @@
 /// file dialog commands: only the app's own pages may open them (default.json,
 /// and file_dialogs/mod.rs for the windows on the app's server port); and the
 /// notification commands, the main window's alone
-/// (notifications.json).
+/// (notifications.json); and the phone apps' launch link (mobile.json).
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
     "get_pending_import",
@@ -40,6 +40,7 @@ const APP_COMMANDS: &[&str] = &[
     "notification_permission",
     "request_notification_permission",
     "show_notification",
+    "launch_link",
 ];
 
 fn main() {

@@ -2750,6 +2750,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-volume"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
 name = "tar"
 version = "0.4.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"

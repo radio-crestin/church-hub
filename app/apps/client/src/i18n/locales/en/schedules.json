@@ -1,4 +1,10 @@
 {
+  "settings": {
+    "sungMarks": {
+      "label": "Show a circle to tick beside each item",
+      "description": "Tick an item once it has been sung or read. What you ticked stays ticked while the circles are hidden."
+    }
+  },
   "title": "Presentations",
   "keyLine": {
     "missing": "No key"
@@ -324,6 +330,11 @@
     "musicVolumeDescription": "Set the music player to this volume when the presentation starts.",
     "startOnAppStart": "Start when Church Hub starts",
     "startOnAppStartDescription": "Only one presentation can start with Church Hub. Turning this on turns it off for the others.",
+    "startOnDays": "Start on set days",
+    "startOnDaysDescription": "Starts by itself at this time, or when the computer is turned on later. Never over something already on the screens.",
+    "startDays": "Days it starts on",
+    "startFrom": "From",
+    "startOnDaysHere": "Set separately on each computer.",
     "run": "Start",
     "runDescription": "Start this presentation from the first slide.",
     "stop": "Stop",
@@ -338,6 +349,7 @@
       "loop": "In a loop",
       "musicVolume": "Music at {{volume}}%",
       "startOnAppStart": "Starts with Church Hub",
+      "startOnDays": "Starts {{days}} from {{time}}",
       "autoplayByText": "{{seconds}} s or more per slide, depending on text length",
       "duration": "One run · {{duration}}",
       "startTrigger": "Starts when {{when}}",
@@ -381,6 +393,8 @@
       "folder": "Folder",
       "tracks": "Choose tracks",
       "noFolders": "Add a folder on the Music page to choose it here.",
+      "playlist": "Playlist",
+      "noPlaylists": "Create a playlist on the Music page to choose it here.",
       "trackCount_one": "{{count}} track",
       "trackCount_other": "{{count}} tracks",
       "searchTracks": "Search tracks",

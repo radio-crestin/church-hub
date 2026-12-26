@@ -2,6 +2,7 @@ import { Search, Sparkles } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PermissionGate } from '~/ui/PermissionGate'
 import { EmptyState, Page } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { useToast } from '~/ui/toast'
@@ -10,8 +11,9 @@ import { ChangedSongList } from './ChangedSongList'
 import { ChangedSongPanel } from './ChangedSongPanel'
 import { CollectionFilter } from './CollectionFilter'
 import { DiscoveryHeader } from './DiscoveryHeader'
-import { LibraryCatalog } from './LibraryCatalog'
 import { SongChecklist } from './SongChecklist'
+import { SongLibraries } from './SongLibraries'
+import { SongSyncStopped } from './SongSyncStopped'
 import { SourceChecklist } from './SourceChecklist'
 import { StagedSongPanel } from './StagedSongPanel'
 import {
@@ -181,6 +183,8 @@ export function SongDiscoveryScreen({
         onCheckAgain={checkAgain}
       />
 
+      <SongSyncStopped />
+
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <aside className="flex min-h-0 w-full flex-col gap-3 lg:w-96 lg:shrink-0">
           <div className="relative">
@@ -210,8 +214,10 @@ export function SongDiscoveryScreen({
             failed={lacking.failed}
             errors={errors}
           />
-          <AddSourceLink />
-          <LibraryCatalog sources={sources} />
+          <PermissionGate permission="songs.edit">
+            <AddSourceLink />
+          </PermissionGate>
+          <SongLibraries />
           {changed.items.length > 0 && (
             <ChangedSongList
               items={visibleChanged}

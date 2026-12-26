@@ -17,8 +17,6 @@ interface PhoneSlideControlsProps {
   canPrev: boolean
   canNext: boolean
   isNavigating: boolean
-  /** What this page shows is on the screens: the hide button hides it. */
-  isLive: boolean
   onHide: () => void
   isHiding: boolean
   /** A staged slide (the song's Preview mode) waits: the hide button shows it. */
@@ -35,7 +33,8 @@ interface PhoneSlideControlsProps {
 /**
  * A page's own hide (or show what waits), previous and next at the bottom of
  * a phone screen, in the shared live row (PhoneLiveBar), after the screen
- * and what is live. None for who may not present: the live strip shows what
+ * and what is live; gone while the screens show nothing and nothing waits.
+ * None for who may not present: the live strip shows what
  * is up for them.
  */
 export function PhoneSlideControls({
@@ -45,7 +44,6 @@ export function PhoneSlideControls({
   canPrev,
   canNext,
   isNavigating,
-  isLive,
   onHide,
   isHiding,
   project,
@@ -68,10 +66,7 @@ export function PhoneSlideControls({
           next: movesLive
             ? { go: live.goNext, can: true, busy: live.isMoving }
             : { go: onNext, can: canNext, busy: isNavigating },
-          visibility: {
-            hide: { onClick: onHide, can: isLive, busy: isHiding },
-            project,
-          },
+          visibility: { hide: { onClick: onHide, busy: isHiding }, project },
         }}
       />
     </PhoneBottomBar>

@@ -1,10 +1,10 @@
-import { useLocation } from '@tanstack/react-router'
 import { Link2, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DeviceAppearanceChoices } from '~/features/device-appearance'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
+import { usePathname } from '~/hooks/usePathname'
 import { ChurchMenuAccount } from './ChurchMenuAccount'
 import { ChurchMenuCurrent } from './ChurchMenuCurrent'
 import { ChurchMenuRow } from './ChurchMenuRow'
@@ -53,7 +53,7 @@ export function ChurchMenuPanel({
   onJoin,
 }: ChurchMenuPanelProps) {
   const { t } = useTranslation('sidebar')
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const [query, setQuery] = useState('')
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)

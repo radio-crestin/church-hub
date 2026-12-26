@@ -8,14 +8,16 @@ const SCRIPT = fileURLToPath(new URL('./fake-audio-server.ts', import.meta.url))
 /**
  * Starts the stand-in audio server where the test server looks for one (or
  * on `port`, for an extra server), so a click on a track really starts it.
+ * With `systemVolume`, the computer has a volume to follow, as on Windows.
  * Returns the function that stops it.
  */
 export async function startFakeAudioServer(
   port = FAKE_AUDIO_PORT,
+  { systemVolume = false }: { systemVolume?: boolean } = {},
 ): Promise<() => void> {
   const child = spawnTracked(
     process.platform === 'win32' ? 'bun.exe' : 'bun',
-    [SCRIPT, String(port)],
+    [SCRIPT, String(port), ...(systemVolume ? ['--system-volume'] : [])],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   )
   await new Promise<void>((resolve, reject) => {

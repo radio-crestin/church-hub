@@ -1,5 +1,6 @@
 import { type KeptSong, readKeptSongs } from './keptSongsStore'
 import { removeSourceCaches, writeSourceCache } from './sourceCacheFile'
+import type { SongUpdatesHooks } from './types'
 import { relinkSourceSongs } from '../../songs'
 import type { SongSource } from '../types'
 
@@ -8,8 +9,12 @@ import type { SongSource } from '../types'
  * songs they gave, and the versions the user turned down. Done at every
  * check; once taken over, there is nothing left to do.
  */
-export function adoptReplacedSources({ id, replaces = [] }: SongSource): void {
-  relinkSourceSongs(replaces, id)
+export async function adoptReplacedSources(
+  { id, replaces = [] }: SongSource,
+  write: SongUpdatesHooks['write'],
+): Promise<void> {
+  if (replaces.length === 0) return
+  await write(() => relinkSourceSongs(replaces, id))
   for (const oldId of replaces) {
     const kept: KeptSong[] = readKeptSongs(oldId)
     if (kept.length > 0) {

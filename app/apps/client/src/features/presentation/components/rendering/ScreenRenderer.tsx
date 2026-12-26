@@ -7,12 +7,13 @@ import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
 import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
 import { ScreenContentLayers } from './ScreenContentLayers'
-import { TypewriterContext } from './TypewriterContext'
+import { TextMotionContext } from './TextMotionContext'
 import { backgroundTransition } from './utils/backgroundTransition'
 import { WatchScreenControls } from './WatchScreenControls'
 import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
 import { useClearSlide, useNavigateTemporary } from '../../hooks'
+import { useLeadsScreen } from '../../hooks/useLeadsScreen'
 import { useReportScreenSize } from '../../hooks/useReportScreenSize'
 import { useScreen } from '../../hooks/useScreen'
 import { useScreenContent } from '../../hooks/useScreenContent'
@@ -129,8 +130,9 @@ export function ScreenRenderer({
     return () => resizeObserver.disconnect()
   }, [screen])
 
+  const leads = useLeadsScreen(screenId)
   useReportScreenSize(screenId, containerSize, {
-    enabled: !watchOnly && !isMobile(),
+    enabled: leads && !watchOnly && !isMobile(),
   })
 
   // Detect if we're in a native display window (only those can go fullscreen)
@@ -745,7 +747,7 @@ export function ScreenRenderer({
               {!share?.shown && (
                 // The typewriter is part of what the congregation sees: the
                 // projection always plays it.
-                <TypewriterContext value>
+                <TextMotionContext value>
                   <ScreenContentLayers
                     leaving={leaving}
                     screen={screen}
@@ -758,9 +760,9 @@ export function ScreenRenderer({
                     isVisible={isVisible}
                     nextSlideData={nextSlideData}
                     styleRanges={styleRanges}
-                    videoSound={screen.type === 'primary'}
+                    videoSound={leads && screen.type === 'primary'}
                   />
-                </TypewriterContext>
+                </TextMotionContext>
               )}
               {share && (
                 // Loads over the content, hidden, and replaces it with its

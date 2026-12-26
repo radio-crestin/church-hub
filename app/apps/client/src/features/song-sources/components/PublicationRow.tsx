@@ -2,6 +2,7 @@ import { AlertTriangle, Copy, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
+import { heavyJobErrorText } from '~/utils/heavyJobErrorText'
 import { dangerButton, secondaryButton } from './buttonStyles'
 import { SyncNowButton } from './SyncNowButton'
 import { useAnnounceSyncEnd } from '../hooks/useAnnounceSyncEnd'
@@ -65,7 +66,7 @@ export function PublicationRow({ publication }: { publication: Publication }) {
       {publication.lastError && !publication.syncing && (
         <p className="flex items-start gap-1.5 text-xs text-fg-body">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {publication.lastError}
+          {heavyJobErrorText(publication.lastError)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

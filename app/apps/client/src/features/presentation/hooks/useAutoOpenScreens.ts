@@ -2,10 +2,8 @@ import { useEffect, useRef } from 'react'
 
 import { useScreens } from './useScreens'
 import { createLogger } from '../../../utils/logger'
-import {
-  openAllActiveScreens,
-  opensDisplayWindows,
-} from '../utils/openDisplayWindow'
+import { opensDisplayWindows } from '../utils/openDisplayWindow'
+import { openAllActiveScreens } from '../utils/screenWindows'
 
 const logger = createLogger('app:screen')
 

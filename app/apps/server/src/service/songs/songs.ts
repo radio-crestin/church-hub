@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import { addTagsByName } from './addTagsByName'
 import { getCategoryById } from './categories'
@@ -83,7 +83,7 @@ function insertSlidesBulkAll(
 /**
  * Converts database song record to API format
  */
-function toSong(record: typeof songs.$inferSelect): Song {
+export function toSong(record: typeof songs.$inferSelect): Song {
   return {
     id: record.id,
     uuid: record.uuid,
@@ -367,59 +367,6 @@ export function getSongWithSlides(id: number): SongWithSlides | null {
 }
 
 /**
- * Gets all songs with their slides (raw content) and categories, plus the
- * expanded presentation order with chorus insertions
- * Optionally filters by category ID
- */
-export function getAllSongsWithSlides(
-  categoryId?: number | null,
-): SongWithSlides[] {
-  try {
-    logger.debug(`Getting all songs with slides, categoryId: ${categoryId}`)
-
-    const db = getDatabase()
-
-    let records: (typeof songs.$inferSelect)[]
-    if (categoryId !== null && categoryId !== undefined) {
-      records = db
-        .select()
-        .from(songs)
-        .where(eq(songs.categoryId, categoryId))
-        .orderBy(asc(songs.title))
-        .all()
-    } else {
-      records = db.select().from(songs).orderBy(asc(songs.title)).all()
-    }
-
-    const tagsBySongId = getTagsBySongIds(records.map((r) => r.id))
-
-    return records.map((record) => {
-      const song = toSong(record)
-      const slides = getSlidesBySongId(song.id)
-      const category = song.categoryId ? getCategoryById(song.categoryId) : null
-
-      // Slides are served RAW (see getSongWithSlides); exports append their
-      // own "Amin!" where needed.
-
-      // Generate expanded presentation order (C1 V1 C1 V2 C1 V3 C2...)
-      const expandedPresentationOrder =
-        generateExpandedPresentationOrder(slides)
-
-      return {
-        ...song,
-        presentationOrder: expandedPresentationOrder || song.presentationOrder,
-        slides,
-        category,
-        tags: tagsBySongId.get(song.id) ?? [],
-      }
-    })
-  } catch (error) {
-    logger.error(`Failed to get all songs with slides: ${error}`)
-    return []
-  }
-}
-
-/**
  * Creates or updates a song with optional slides.
  * Throws on failure so callers can surface the real error message.
  */
@@ -663,43 +610,6 @@ export function deleteSong(id: number): OperationResult {
 }
 
 /**
- * Deletes multiple songs by their IDs in a single query
- */
-export function deleteSongsByIds(
-  ids: number[],
-): OperationResult & { deletedCount: number } {
-  try {
-    if (ids.length === 0) {
-      return { success: true, deletedCount: 0 }
-    }
-
-    logger.debug(`Deleting ${ids.length} songs`)
-
-    const db = getDatabase()
-
-    // Snapshot membership BEFORE the delete; see `deleteSong` for why.
-    const affectedGroupIds = getGroupIdsForSongs(ids)
-    detachLibrarySongs(inArray(songs.id, ids))
-
-    // Slides are deleted automatically via CASCADE
-    const deletedCount = db
-      .delete(songs)
-      .where(inArray(songs.id, ids))
-      .returning({ id: songs.id })
-      .all().length
-
-    cleanupGroupsAfterSongDelete(affectedGroupIds)
-    if (deletedCount > 0) emitMixingEvent({ type: 'mixes' })
-
-    logger.info(`Songs deleted: ${deletedCount}`)
-    return { success: true, deletedCount }
-  } catch (error) {
-    logger.error(`Failed to delete songs: ${error}`)
-    return { success: false, error: String(error), deletedCount: 0 }
-  }
-}
-
-/**
  * Compares the slide content of an imported song against an existing song's slides.
  * Returns true if the content is identical (ignoring whitespace differences).
  */
@@ -732,13 +642,21 @@ export function compareSongContent(
   return true
 }
 
+/** Its title verbatim: numbers and punctuation stay. */
+const importedTitle = (song: BatchImportSongInput) =>
+  (song.title || '').trim() || 'Untitled Song'
+
+/** What an imported song's title is looked up by. */
+const titleKey = (song: BatchImportSongInput) =>
+  importedTitle(song).toLowerCase()
+
 /**
  * Batch imports multiple songs in a single transaction
  * Optimized for high performance with:
  * - Manual title-lookup map (no UNIQUE constraint on title)
  * - Bulk slide deletion in single query
  * - Bulk slide insertion in chunks
- * Uses raw SQL for performance
+ * Uses raw SQL for performance. Throws when the write fails: nothing was added.
  */
 export function batchImportSongs(
   songsInput: BatchImportSongInput[],
@@ -757,15 +675,10 @@ export function batchImportSongs(
   const totalStart = performance.now()
   logger.info(`Starting batch import of ${songsInput.length} songs`)
 
-  try {
-    // Use transaction for atomic batch insert
-    // IMMEDIATE: the song updates' worker writes too; a deferred
-    // transaction that read first fails at once ("database is locked")
-    // when another connection wrote meanwhile, instead of waiting its turn.
-    rawDb.exec('BEGIN IMMEDIATE')
-
-    // Title uniqueness is no longer enforced at the DB level. Preload existing
-    // titles (lower-cased) so we can decide insert / update / skip per row.
+  const importAll = rawDb.transaction(() => {
+    // Title uniqueness is no longer enforced at the DB level. Read the songs
+    // that have one of these titles (lower-cased) to decide insert / update /
+    // skip per row: every title of a large library took 65 ms, while saves wait.
     const existingByTitle = new Map<
       string,
       { id: number; lastManualEdit: number | null }
@@ -773,9 +686,13 @@ export function batchImportSongs(
     const existingLookupStart = performance.now()
     const existingRows = rawDb
       .query(
-        'SELECT id, LOWER(title) as lower_title, last_manual_edit FROM songs',
+        // From the titles' index, far smaller than the songs themselves.
+        `SELECT id, LOWER(title) as lower_title, last_manual_edit FROM songs
+         WHERE id IN (SELECT id FROM songs
+                      WHERE LOWER(title) IN (SELECT value FROM json_each(?)))
+         ORDER BY id`,
       )
-      .all() as {
+      .all(JSON.stringify(songsInput.map(titleKey))) as {
       id: number
       lower_title: string
       last_manual_edit: number | null
@@ -789,7 +706,7 @@ export function batchImportSongs(
       }
     }
     logger.info(
-      `[PERF] Preloaded ${existingByTitle.size} existing song titles in ${(performance.now() - existingLookupStart).toFixed(2)}ms`,
+      `[PERF] Read ${existingByTitle.size} songs with the same titles in ${(performance.now() - existingLookupStart).toFixed(2)}ms`,
     )
 
     const insertSongStmt = rawDb.query(`
@@ -843,9 +760,8 @@ export function batchImportSongs(
     for (const [i, input] of songsInput.entries()) {
       try {
         const categoryId = input.categoryId ?? defaultCategoryId ?? null
-        // Preserve title verbatim — do not strip numbers or punctuation.
-        const title = (input.title || '').trim() || 'Untitled Song'
-        const existing = existingByTitle.get(title.toLowerCase()) ?? null
+        const title = importedTitle(input)
+        const existing = existingByTitle.get(titleKey(input)) ?? null
 
         if (existing && skipManuallyEdited && existing.lastManualEdit) {
           skippedCount++
@@ -925,8 +841,8 @@ export function batchImportSongs(
           })
           // Track the new row so subsequent inputs in the same batch with the
           // same title still have an anchor for the identical-content check.
-          if (!existingByTitle.has(title.toLowerCase())) {
-            existingByTitle.set(title.toLowerCase(), {
+          if (!existingByTitle.has(titleKey(input))) {
+            existingByTitle.set(titleKey(input), {
               id: result.id,
               lastManualEdit: null,
             })
@@ -998,7 +914,6 @@ export function batchImportSongs(
 
     addTagsByName(tagged)
 
-    rawDb.exec('COMMIT')
     const totalTime = performance.now() - totalStart
     logger.info(
       `[PERF] Batch import total: ${totalTime.toFixed(2)}ms | Phase1: ${phase1Time.toFixed(0)}ms | Phase2: ${phase2Time.toFixed(0)}ms | Phase3: ${phase3Time.toFixed(0)}ms`,
@@ -1006,12 +921,11 @@ export function batchImportSongs(
     logger.info(
       `Batch import completed: ${successCount} success, ${failedCount} failed, ${skippedCount} skipped`,
     )
-  } catch (error) {
-    rawDb.exec('ROLLBACK')
-    const msg = error instanceof Error ? error.message : String(error)
-    logger.error(`Batch import transaction failed: ${msg}`)
-    errors.push(`Transaction failed: ${msg}`)
-  }
+  })
+  // IMMEDIATE: a heavy job's process writes too; a deferred transaction that
+  // read first fails at once ("database is locked") when another connection
+  // wrote meanwhile, instead of waiting its turn.
+  importAll.immediate()
 
   return { successCount, failedCount, skippedCount, songIds, errors }
 }

@@ -156,6 +156,12 @@
       "delay": "Întârziere",
       "easing": "Viteza animației",
       "leavesWithLyrics": "Dispare odată cu versurile.",
+      "groups": {
+        "slide": "Tot slide-ul",
+        "line": "Pe rânduri",
+        "word": "Pe cuvinte",
+        "letter": "Pe litere"
+      },
       "types": {
         "none": "Fără",
         "fade": "Estompare",
@@ -166,7 +172,27 @@
         "scale": "Redimensionare",
         "blur": "Neclaritate",
         "zoom": "Zoom",
-        "typewriter": "Mașină de scris"
+        "typewriter": "Mașină de scris",
+        "scroll": "Derulare în sus",
+        "lineByLine": "Rând cu rând",
+        "openCenter": "Deschidere din mijloc",
+        "zoomLines": "Zoom pe rânduri",
+        "stretchLines": "Întindere pe rânduri",
+        "alternateSides": "Din stânga și din dreapta",
+        "wordByWord": "Cuvânt cu cuvânt",
+        "focusWords": "Focalizare pe cuvinte",
+        "lightSweep": "Rază de lumină",
+        "riseFromLine": "Ridicare din rând",
+        "popWords": "Creștere pe cuvinte",
+        "unfoldWords": "Desfășurare pe cuvinte",
+        "swingWords": "Balans pe cuvinte",
+        "bounceWords": "Salt pe cuvinte",
+        "letterByLetter": "Literă cu literă",
+        "focusLetters": "Focalizare pe litere",
+        "letterWave": "Val de litere",
+        "closeSpacing": "Litere care se apropie",
+        "fallingLetters": "Litere care cad",
+        "scatteredLetters": "Litere împrăștiate"
       },
       "easings": {
         "linear": "Viteză constantă",
@@ -235,7 +261,15 @@
       "unavailable": {
         "image": "Imagine indisponibilă",
         "video": "Videoclip indisponibil",
-        "hint": "Pe calculatorul bisericii"
+        "hint": "Pe calculatorul bisericii",
+        "why": {
+          "offline": "Calculatorul bisericii nu răspunde. Verifică dacă e pornit și conectat la internet.",
+          "missing": "Calculatorul bisericii nu are acum acest fișier.",
+          "forbidden": "Contul tău nu are dreptul să vadă acest fișier.",
+          "broken": "Fișierul e deteriorat și nu poate fi citit.",
+          "unsupported": "Dispozitivul acesta nu poate reda formatul videoclipului. Pe ecrane s-ar putea să meargă.",
+          "too_large": "Fișierul e prea mare ca să-l deschizi pe telefon. Pe ecrane îl poți afișa."
+        }
       }
     },
     "general": {
@@ -325,7 +359,10 @@
       "disconnected": "{{name}} (neconectat)",
       "identify": "Identifică",
       "identifyTooltip": "Afișează un număr pe fiecare monitor, ca să le deosebești.",
-      "description": "Proiectorul sau televizorul pe care se deschide acest ecran."
+      "description": "Proiectorul sau televizorul pe care se deschide acest ecran. Bifează mai multe ca să apară pe toate.",
+      "several_one": "{{count}} monitor",
+      "several_few": "{{count}} monitoare",
+      "several_other": "{{count}} de monitoare"
     },
     "sections": {
       "position": "Poziție",
@@ -404,7 +441,6 @@
     "prev": "Anterior",
     "next": "Următor",
     "clear": "Golește slide-ul",
-    "show": "Afișează",
     "hide": "Ascunde",
     "screenHidden": "Ecranul este ascuns",
     "screenDisplayed": "Ecranul este vizibil",
@@ -523,9 +559,42 @@
       "video_ocean_horizon": "Orizont pe mare · video",
       "video_golden_clouds": "Nori aurii · video",
       "video_forest_light": "Lumină în pădure · video",
-      "video_blue_particles": "Particule albastre · video"
+      "video_blue_particles": "Particule albastre · video",
+      "moving_golden_lights": "Lumini aurii",
+      "moving_winter_night": "Noapte de iarnă",
+      "moving_evergreen": "Verde de brad",
+      "moving_first_light": "Prima lumină",
+      "moving_fresh_morning": "Dimineață senină",
+      "moving_spring_folds": "Falduri de primăvară",
+      "moving_warm_glow": "Lumină caldă",
+      "moving_flowing_red": "Valuri roșii",
+      "moving_warm_wind": "Adiere caldă",
+      "moving_honey_light": "Lumină de miere",
+      "moving_golden_folds": "Falduri aurii",
+      "moving_amber_dusk": "Amurg de chihlimbar",
+      "moving_calm_blue": "Albastru liniștit",
+      "moving_soft_teal": "Turcoaz blând",
+      "moving_quiet_violet": "Violet liniștit",
+      "moving_silver_silk": "Mătase argintie"
     },
     "bundledBadge": "Inclusă",
+    "groups": {
+      "own": "Temele tale",
+      "builtIn": "Teme incluse",
+      "christmas": "Crăciun",
+      "easter": "Paște",
+      "pentecost": "Rusalii",
+      "harvest": "Ziua recoltei",
+      "any": "Orice duminică"
+    },
+    "moving": {
+      "downloading": "Se descarcă {{percent}}%",
+      "ready": "Pe calculatorul bisericii",
+      "failed": "Nu s-a descărcat",
+      "download": "Descarcă",
+      "tryAgain": "Încearcă din nou",
+      "failedToast": "Fundalul în mișcare nu s-a putut descărca. Până atunci se vede o imagine fixă. Verifică internetul și încearcă din nou."
+    },
     "sample": {
       "reference": "Ioan 3:16",
       "verse": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu."
@@ -573,11 +642,6 @@
       "error": "Nu s-a putut actualiza tema. Încearcă din nou."
     },
     "screen": {
-      "description": "Alege o temă pentru toate slide-urile de pe acest ecran.",
-      "follows": {
-        "label": "Folosește temele prezentărilor",
-        "description": "Dacă o prezentare are propria temă, ecranul o folosește."
-      },
       "scenes": {
         "title": "Teme pentru scene OBS",
         "description": "Folosește altă temă cât timp o scenă OBS e live.",
@@ -607,6 +671,8 @@
       "background": "Fundal pentru toate slide-urile",
       "transition": "Tranziție între slide-uri",
       "duration": "Durată",
+      "playTransition": "Redă tranziția",
+      "playTransitionHint": "Apasă pe imagine ca să o vezi din nou.",
       "typewriter": "Mașină de scris",
       "typewriterDescription": "Versetele și anunțurile apar literă cu literă. Cântările își păstrează tranziția obișnuită, ca toți să poată începe să cânte împreună."
     },
@@ -652,6 +718,13 @@
     "readingRef": "Romani 8:28",
     "reading": "De altă parte, știm că toate lucrurile lucrează împreună spre binele celor ce iubesc pe Dumnezeu, și anume spre binele celor ce sunt chemați după planul Său."
   },
+  "interrupted": {
+    "label": "Slide-ul dinainte să se oprească Church Hub",
+    "place": "slide-ul {{current}} din {{total}}",
+    "shownAt": "Pe ecran de la {{time}}, până s-a oprit Church Hub",
+    "putBack": "Pune înapoi pe ecran",
+    "dismiss": "Închide"
+  },
   "openOnScreen": {
     "label": "Deschide ce e pe ecran: {{item}}"
   },
@@ -664,5 +737,11 @@
   "openScreen": {
     "label": "Deschide un ecran aici",
     "close": "Închide ecranul"
+  },
+  "screensProblem": {
+    "offline": "Calculatorul bisericii nu răspunde, așa că ecranele nu s-au schimbat. Verifică dacă e pornit și încearcă din nou.",
+    "missing": "Calculatorul bisericii nu mai are acest conținut, așa că nu-l poate afișa.",
+    "forbidden": "Contul tău nu are dreptul să schimbe ce e pe ecrane.",
+    "failed": "Ecranele nu s-au schimbat. Încearcă din nou."
   }
 }

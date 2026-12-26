@@ -39,6 +39,8 @@
     "videoDescription": "Play a video from the gallery in full screen.",
     "verses": "Verses by topic or book",
     "versesDescription": "Add all verses on a topic or random verses from a topic or Bible book.",
+    "countdown": "Countdown",
+    "countdownDescription": "The time left until the service starts.",
     "slides": "Slides",
     "slidesDescription": "Create slides with text, images, videos, and animations.",
     "importPptx": "Import PowerPoint file",
@@ -73,13 +75,15 @@
     "hideKey": "Hide key"
   },
   "errors": {
+    "pageNotFoundTitle": "Page not found",
     "pageNotFound": "This page doesn't exist.",
     "noPermission": "You don't have access to this page.",
     "noPermissionTitle": "Access denied",
     "contactAdmin": "If you think this is a mistake, contact your administrator.",
     "connectionLostTitle": "Connection lost",
     "connectionLost": "Church Hub couldn't connect. Check your network and try again.",
-    "serviceUnreachable": "Church Hub’s online service isn’t responding. Try again later."
+    "serviceUnreachable": "Church Hub’s online service isn’t responding. Try again later.",
+    "heavyJobStopped": "This stopped before it finished. The rest of Church Hub isn’t affected. Try again."
   },
   "theme": {
     "system": "Device theme",
@@ -97,7 +101,16 @@
     "updatedBadge": "Updated",
     "conflictBadge": "Replaced",
     "updatedTooltip": "Updated on another device",
-    "conflictTooltip": "A newer version from another device replaced your edit here."
+    "conflictTooltip": "A newer version from another device replaced your edit here.",
+    "twoVersionsBadge": "Two versions",
+    "twoVersionsTooltip": "Also changed on another device. Open it to choose the version you want.",
+    "otherVersion": {
+      "title": "Two versions are kept",
+      "body": "The same part was changed on two devices. You see: {{shown}}. The other: {{other}}.",
+      "show": "Show the other one",
+      "keep": "Keep this one",
+      "error": "That didn’t work. Try again."
+    }
   },
   "workspace": {
     "movePanel": "Drag “{{panel}}” to another panel’s edge.",
@@ -120,6 +133,14 @@
     "back": "Back",
     "to": "Back to {{name}}"
   },
+  "libraryArriving": {
+    "title": "Syncing church library…",
+    "hint": "It appears here as it syncs. You can keep using the app."
+  },
+  "libraryStuck": {
+    "title": "Can't sync right now",
+    "hint": "Check this device's internet connection. The app also tries again by itself."
+  },
   "churchPc": {
     "title": "This page runs on the church computer",
     "offHint": "Turn on the church computer and open Church Hub, then reconnect.",
@@ -127,7 +148,17 @@
     "reconnect": "Reconnect",
     "connecting": "Connecting…",
     "stillOff": "The church computer still isn't responding. Check that it's on and Church Hub is open.",
+    "off": {
+      "title": "Church computer is off",
+      "body": "You can keep working: your changes reach everyone. The projector, Mixer and music wait for the computer."
+    },
+    "gone": {
+      "title": "The church computer went off",
+      "body": "What you wrote here can be saved once the computer is on again.",
+      "goOn": "Continue without saving"
+    },
     "reasons": {
+      "present": "From the control room, you control the projector connected to the church computer.",
       "livestream": "From the livestream page, you control OBS and YouTube on the church computer.",
       "music": "Music from the church computer plays through its speakers.",
       "live_translation": "Live translation uses the audio coming into the church computer.",

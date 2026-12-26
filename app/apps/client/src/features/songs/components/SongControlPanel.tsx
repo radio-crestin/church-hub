@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { ChordVersionPicker } from '~/features/chord-versions'
 import {
   ContentTypeButton,
-  LiveBadge,
   LivePreview,
   useCanPresent,
   usePresentationState,
@@ -92,117 +91,95 @@ export function SongControlPanel({
       data-testid="song-control-panel"
       className="flex flex-col lg:h-full bg-panel rounded-xl border border-line overflow-hidden"
     >
-      {/* Header — two logical groups so the controls breathe instead of
-          crowding together:
-            • Status group:   content-type chip + clear-highlights · LIVE chip
-            • Controls group: Preview-mode toggle · primary action
-          On large screens both sit on one line separated by a divider; on
-          small screens they stack into two rows. The primary action is a
-          single slot: Afișează (project a staged slide), Ascunde (hide the live
-          one), or a disabled Afișează when Preview is off and nothing is live —
-          they're mutually exclusive, so only one ever shows. */}
+      {/* Header: what is on screen and clear-highlights on the left, the
+          Preview-mode toggle and the primary action on the right. The primary
+          action is a single slot: Afișează (project a staged slide), Ascunde
+          (hide the live one), or a disabled Afișează when Preview is off and
+          nothing is live — they're mutually exclusive, so only one ever shows. */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-3 p-2 lg:p-3 border-b border-line overflow-hidden">
-        {/* Status group */}
-        <div className="flex items-center gap-2 min-w-0 lg:flex-1">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            {state?.temporaryContent && (
-              <ContentTypeButton temporaryContent={state.temporaryContent} />
-            )}
-            {hasHighlights && (
+        <div className="flex items-center gap-2 min-h-8 min-w-0 lg:flex-1">
+          {state?.temporaryContent && (
+            <ContentTypeButton temporaryContent={state.temporaryContent} />
+          )}
+          {hasHighlights && (
+            <button
+              type="button"
+              onClick={() => clearHighlights.mutate()}
+              disabled={clearHighlights.isPending}
+              className="flex h-8 w-8 items-center justify-center text-fg-label rounded-lg hover:bg-hover hover:text-fg disabled:opacity-50 transition-colors shrink-0"
+              aria-label={t('bible:controls.clearHighlights')}
+            >
+              {clearHighlights.isPending ? (
+                <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
+              ) : (
+                <Eraser size={16} strokeWidth={1.5} />
+              )}
+            </button>
+          )}
+        </div>
+
+        {canPresent && (
+          <div className="flex items-center justify-between gap-3 lg:justify-end shrink-0">
+            {/* Live / preview: how a click on a verse behaves. */}
+            <PreviewModeToggle
+              previewMode={previewMode}
+              onTogglePreviewMode={onTogglePreviewMode}
+            />
+
+            {isLive ? (
               <button
                 type="button"
-                onClick={() => clearHighlights.mutate()}
-                disabled={clearHighlights.isPending}
-                className="flex h-8 w-8 items-center justify-center text-fg-label rounded-lg hover:bg-hover hover:text-fg disabled:opacity-50 transition-colors shrink-0"
-                aria-label={t('bible:controls.clearHighlights')}
+                onClick={onHide}
+                disabled={isHiding}
+                className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg disabled:opacity-50 transition-colors shrink-0"
+                data-tooltip={`${t('bible:controls.hide')} (Esc)`}
               >
-                {clearHighlights.isPending ? (
+                {isHiding ? (
                   <Loader2
                     size={16}
                     strokeWidth={1.5}
                     className="animate-spin"
                   />
                 ) : (
-                  <Eraser size={16} strokeWidth={1.5} />
+                  <EyeOff size={16} strokeWidth={1.5} />
                 )}
+                <span>{t('bible:controls.hide')}</span>
+                <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
               </button>
-            )}
-          </div>
-          <LiveBadge isLive={isLive} />
-        </div>
-
-        {canPresent && (
-          <>
-            {/* Divider between the two groups — large screens only, where both
-            groups share a single line. */}
-            <div
-              aria-hidden="true"
-              className="hidden lg:block w-px self-stretch bg-line"
-            />
-
-            {/* Controls group */}
-            <div className="flex items-center justify-between gap-3 lg:justify-end shrink-0">
-              {/* Live / preview: how a click on a verse behaves. */}
-              <PreviewModeToggle
-                previewMode={previewMode}
-                onTogglePreviewMode={onTogglePreviewMode}
-              />
-
-              {isLive ? (
+            ) : previewMode ? (
+              canProject ? (
                 <button
                   type="button"
-                  onClick={onHide}
-                  disabled={isHiding}
-                  className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg disabled:opacity-50 transition-colors shrink-0"
-                  data-tooltip={`${t('bible:controls.hide')} (Esc)`}
+                  data-testid="song-project-staged"
+                  onClick={onProject}
+                  disabled={isProjecting}
+                  className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg disabled:opacity-50 transition-colors shrink-0"
+                  data-tooltip={t('preview.projectHint')}
                 >
-                  {isHiding ? (
+                  {isProjecting ? (
                     <Loader2
                       size={16}
                       strokeWidth={1.5}
                       className="animate-spin"
                     />
                   ) : (
-                    <EyeOff size={16} strokeWidth={1.5} />
+                    <MonitorUp size={16} strokeWidth={1.5} />
                   )}
-                  <span>{t('bible:controls.hide')}</span>
-                  <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
+                  <span>{t('preview.project')}</span>
                 </button>
-              ) : previewMode ? (
-                canProject ? (
-                  <button
-                    type="button"
-                    data-testid="song-project-staged"
-                    onClick={onProject}
-                    disabled={isProjecting}
-                    className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg disabled:opacity-50 transition-colors shrink-0"
-                    data-tooltip={t('preview.projectHint')}
-                  >
-                    {isProjecting ? (
-                      <Loader2
-                        size={16}
-                        strokeWidth={1.5}
-                        className="animate-spin"
-                      />
-                    ) : (
-                      <MonitorUp size={16} strokeWidth={1.5} />
-                    )}
-                    <span>{t('preview.project')}</span>
-                  </button>
-                ) : null
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  data-tooltip={t('bible:controls.showHint')}
-                  className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg opacity-50 cursor-not-allowed shrink-0"
-                >
-                  <MonitorUp size={16} strokeWidth={1.5} />
-                  <span>{t('bible:controls.show')}</span>
-                </button>
-              )}
-            </div>
-          </>
+              ) : null
+            ) : (
+              <button
+                type="button"
+                disabled
+                data-tooltip={t('bible:controls.showHint')}
+                className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg opacity-50 cursor-not-allowed shrink-0"
+              >
+                <MonitorUp size={16} strokeWidth={1.5} />
+                <span>{t('bible:controls.show')}</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -230,6 +207,7 @@ export function SongControlPanel({
         <LivePreview
           previewContent={previewContent}
           hideBackground={hideBackground}
+          hideClock
         />
       </PreviewStage>
     </div>

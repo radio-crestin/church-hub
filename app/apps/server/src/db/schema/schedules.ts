@@ -10,7 +10,10 @@ import {
 
 import { bibleVerses } from './bible'
 import { songs } from './songs'
-import type { AutomationTrigger } from '../../service/schedules/types'
+import type {
+  AutomationTrigger,
+  StartOnDays,
+} from '../../service/schedules/types'
 
 export const schedules = sqliteTable(
   'schedules',
@@ -43,6 +46,9 @@ export const schedules = sqliteTable(
     stopTrigger: text('stop_trigger', {
       mode: 'json',
     }).$type<AutomationTrigger>(),
+    // Of this computer alone: another one the presentation syncs to doesn't
+    // start it too.
+    startOnDays: text('start_on_days', { mode: 'json' }).$type<StartOnDays>(),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -68,6 +74,7 @@ export const scheduleItems = sqliteTable(
         'music',
         'video',
         'verses',
+        'countdown',
         'slides',
         'schedule',
       ],

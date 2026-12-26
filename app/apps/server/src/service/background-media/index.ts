@@ -17,6 +17,7 @@ export { requestCloudMediaUpload } from './requestCloudMediaUpload'
 export { saveBackgroundMedia } from './saveBackgroundMedia'
 export { seedDefaultBackgroundMedia } from './seedDefaultBackgroundMedia'
 export { serveBackgroundMedia } from './serveBackgroundMedia'
+export { serveMediaStill } from './stills/serveMediaStill'
 export type {
   BackgroundMedia,
   BackgroundMediaKind,

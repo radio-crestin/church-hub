@@ -10,24 +10,19 @@ import {
   WatchAddress,
 } from '~/features/church-videos'
 import { usePermissions } from '~/provider/permissions-provider'
-import { HlsLivePanel } from './HlsLivePanel'
 import { useStreamSourceConfig } from '../../hooks'
 import { useHlsConfig } from '../hooks/useHlsConfig'
-import { useHlsStatus } from '../hooks/useHlsStatus'
+import { useLiveUpload } from '../hooks/useLiveUpload'
 
 /**
- * On the Live Stream page: where people watch the livestream. While it
- * runs, its address and how the upload keeps up; before, what is missing
- * for it to have one (the cloud, storage, the video itself), one step at a
- * time, then the last livestream's.
+ * On the Live Stream page between livestreams: what is missing for the next
+ * one to have a watch page (the cloud, storage, the video itself), one step
+ * at a time, then the last one's address. HlsLivePanel has the running one's.
  */
 export function WatchPageCard() {
-  const status = useHlsStatus()
-  if (status?.state === 'live' || status?.state === 'finishing') {
-    return <HlsLivePanel status={status} />
-  }
+  const isLive = useLiveUpload() !== null
   // The demo has no hub to show its livestream on.
-  if (getAppRuntime() === 'demo') return null
+  if (isLive || getAppRuntime() === 'demo') return null
   return <WatchPageSetup />
 }
 

@@ -17,7 +17,7 @@ type Phase = 'intro' | 'starting' | 'playing' | 'error'
 
 const logger = createLogger('mixing:obs-flash')
 
-const signal = <T,>(event: 'ready' | 'done' | 'cancel') =>
+const signal = <T,>(event: 'ready' | 'switch' | 'done' | 'cancel') =>
   callMixingTool<T>('obs_sync_signal', { event })
 
 /** Out of full screen, if the flash went into it; a refusal leaves only the overlay, which closes anyway. */
@@ -82,7 +82,16 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
         .catch((error) => logger.warn('Full screen was refused', error))
       const { pattern } = await signal<{ pattern: SyncPattern }>('ready')
       setPhase('playing')
-      await playSignal(ctx, pattern, setFrame, abort.current.signal)
+      await playSignal(
+        ctx,
+        pattern,
+        setFrame,
+        () =>
+          void signal('switch').catch((error) =>
+            logger.warn('OBS did not change to the other sound', error),
+          ),
+        abort.current.signal,
+      )
       void ctx.close()
       if (abort.current.signal.aborted) return
       await signal('done')

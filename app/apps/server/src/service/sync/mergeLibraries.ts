@@ -1,4 +1,5 @@
 import { LIBRARY_SCHEMA_VERSION, TOMBSTONE_RETENTION_DAYS } from './constants'
+import { joinEdits } from './join-edits/joinEdits'
 import {
   collectionOf,
   emptyLibrary,
@@ -24,12 +25,27 @@ const USAGE_FIELDS = new Set([
 
 function contentKey(item: LibraryAggregate): string {
   return JSON.stringify(item, (key, value) =>
-    USAGE_FIELDS.has(key) ? undefined : value,
+    USAGE_FIELDS.has(key) || (key === 'otherVersions' && !value.length)
+      ? undefined
+      : value,
   )
 }
 
 export function dirtyKey(entityType: string, uuid: string): string {
   return `${entityType}:${uuid}`
+}
+
+/** What tells an edit made on both sides from one made on one (cloud sync). */
+export interface BothSides {
+  /** How each song and program edited here was before (join-edits). */
+  bases: ReadonlyMap<string, LibraryAggregate>
+  /** The rows deleted here that another device changed since. */
+  editedRemotely: ReadonlySet<string>
+}
+
+const NOTHING_KNOWN: BothSides = {
+  bases: new Map(),
+  editedRemotely: new Set(),
 }
 
 /**
@@ -41,12 +57,17 @@ export function dirtyKey(entityType: string, uuid: string): string {
  * list of remote-driven changes to apply locally. `dirtyKeys` (unsynced local
  * edits, from sync_pending) only affects reporting: a remote win over a dirty
  * local row is flagged as a `conflict` instead of a plain `updated`.
+ *
+ * A song or program edited on both sides since `bases` (how each row edited
+ * here was before) keeps the edits of both (join-edits), and one edited on
+ * one side and deleted on the other stays.
  */
 export function mergeLibraries(
   local: LibraryFile,
   remote: LibraryFile | null,
   dirtyKeys: Set<string>,
   nowSeconds: number,
+  { bases, editedRemotely }: BothSides = NOTHING_KNOWN,
 ): MergeResult {
   if (remote && remote.schemaVersion > LIBRARY_SCHEMA_VERSION) {
     throw new Error(
@@ -106,7 +127,28 @@ export function mergeLibraries(
           : undefined
       const remoteDeadAt = remoteRow ? null : (remoteTomb?.deletedAt ?? null)
 
-      if (localRow && remoteRow) {
+      const base = dirtyKeys.has(key) ? bases.get(key) : undefined
+      const joined =
+        base && localRow && remoteRow
+          ? joinEdits(collection.entityType, base, localRow, remoteRow)
+          : null
+      if (joined && remoteRow) {
+        // Nothing here the remote row lacks: it is taken as any other.
+        const same = contentKey(joined.value) === contentKey(remoteRow)
+        const row = same ? remoteRow : joined.value
+        merged[collection.key].push(row as never)
+        applyOps.push({
+          entityType: collection.entityType,
+          op: 'upsert',
+          uuid,
+          data: row,
+          changeKind: joined.conflict ? 'two_versions' : 'updated',
+          title: collection.titleOf(row),
+          sourceDevice: remoteRow.modifiedByDevice ?? null,
+          silent: same,
+          joinedOn: same ? undefined : remoteRow,
+        })
+      } else if (localRow && remoteRow) {
         if (remoteRow.updatedAt > localRow.updatedAt) {
           merged[collection.key].push(remoteRow as never)
           const silent = contentKey(remoteRow) === contentKey(localRow)
@@ -129,7 +171,7 @@ export function mergeLibraries(
           merged[collection.key].push(localRow as never)
         }
       } else if (localRow && remoteDeadAt !== null) {
-        if (remoteDeadAt > localRow.updatedAt) {
+        if (remoteDeadAt > localRow.updatedAt && !base) {
           mergedTombs.set(key, {
             entityType: collection.entityType,
             uuid,
@@ -143,13 +185,21 @@ export function mergeLibraries(
             title: collection.titleOf(localRow),
           })
         } else {
-          // Local edit is newer than the remote deletion — resurrect for all.
-          merged[collection.key].push(localRow as never)
+          // Local edit is newer than the remote deletion, or was made without
+          // knowing of it — resurrect for all.
+          merged[collection.key].push({
+            ...localRow,
+            updatedAt: Math.max(localRow.updatedAt, remoteDeadAt + 1),
+          } as never)
         }
       } else if (localRow) {
         merged[collection.key].push(localRow as never)
       } else if (remoteRow) {
-        if (localDeadAt !== null && localDeadAt >= remoteRow.updatedAt) {
+        if (
+          localDeadAt !== null &&
+          localDeadAt >= remoteRow.updatedAt &&
+          !editedRemotely.has(key)
+        ) {
           // Local deletion is newer — propagate it instead of the row.
           mergedTombs.set(key, {
             entityType: collection.entityType,

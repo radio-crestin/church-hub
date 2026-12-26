@@ -9,6 +9,7 @@
     "allow-get-server-config",
     "allow-get-pending-import",
     "allow-clear-pending-import",
+    "allow-launch-link",
     "opener:default",
     "opener:allow-open-url",
     "fs:default",

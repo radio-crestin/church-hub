@@ -197,7 +197,7 @@ test.describe('Editing a screen from the preview', () => {
       modal(page).getByTestId('screen-editor-whole-screen-settings'),
     ).toHaveCount(0)
     // A built-in theme is copied for this screen: nobody else to warn about.
-    await expect(page.getByTestId('quick-screen-edit-shared')).toHaveCount(0)
+    await expect(page.getByTestId('shared-theme-notice')).toHaveCount(0)
 
     // The page's presenting keys stay out of it.
     for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', 'ArrowLeft']) {
@@ -241,10 +241,17 @@ test.describe('Editing a screen from the preview', () => {
     await page.keyboard.press('Escape')
     await expect(modal(page)).toHaveCount(0)
     expect(page.url()).toBe(url)
-    await expect(seen(page.getByTestId('live-preview'), CLOCK)).toBeVisible()
     await expect(clockOn(display)).toBeVisible()
     await expect(clockOn(otherDisplay)).toHaveCount(0)
     expect(await live(request)).toMatchObject({ isHidden: false, slide: 1 })
+
+    // The preview has the change too: the song page's leaves the clock out
+    // (CH-377), the Control Room's shows it.
+    const preview = page.getByTestId('live-preview')
+    await expect(seen(preview, 'Doi')).toBeVisible()
+    await expect(seen(preview, CLOCK)).toHaveCount(0)
+    await page.goto('/present')
+    await expect(seen(preview, CLOCK)).toBeVisible()
   })
 
   test('closing with unsaved changes asks first; discarding puts the screen back', async ({
@@ -306,7 +313,7 @@ test.describe('Editing a screen from the preview', () => {
     await expect(page.getByTestId('screen-editor-subtitle')).toHaveText(
       new RegExp(`^${shared.name} · (Bible verse|Verset biblic)$`),
     )
-    const warning = page.getByTestId('quick-screen-edit-shared')
+    const warning = page.getByTestId('shared-theme-notice')
     await expect(warning).toContainText(other.name)
     await expect(warning).not.toContainText(screen.name)
 

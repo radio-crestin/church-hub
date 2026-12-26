@@ -1,8 +1,9 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
 import { sidebarHeaderIconClass } from '~/ui/sidebar/sidebarHeaderIconClass'
 import { NotificationCorner } from './NotificationCorner'
 import { useNotificationHistory } from '../hooks/useNotificationHistory'
@@ -19,7 +20,7 @@ interface NotificationsBellProps {
  */
 export function NotificationsBell({ onClick }: NotificationsBellProps) {
   const { t } = useTranslation('sidebar')
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const { unreadCount } = useNotificationHistory()
   useRecordAppUpdate()
 

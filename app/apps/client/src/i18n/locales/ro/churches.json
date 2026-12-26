@@ -74,9 +74,9 @@
     "libraries": {
       "listed": "Publică",
       "unlisted": "Doar cu link",
-      "songs_one": "{{count}} cântare",
-      "songs_few": "{{count}} cântări",
-      "songs_other": "{{count}} de cântări",
+      "songs_one": "{{count, number}} cântare",
+      "songs_few": "{{count, number}} cântări",
+      "songs_other": "{{count, number}} de cântări",
       "updated": "actualizată la {{date}}",
       "none": "Nicio biserică nu a distribuit încă o bibliotecă."
     },

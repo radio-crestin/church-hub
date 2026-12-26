@@ -12,12 +12,14 @@ import {
   Music,
   Plus,
   Presentation,
+  Timer,
   X,
 } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { hasChurchPc } from '~/features/app-runtime'
+import { useCountdownSetting } from '~/features/countdown/hooks/useCountdownSetting'
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
@@ -40,7 +42,7 @@ interface AddScheduleItemModalProps {
   onAddBiblePassage: () => void
   onAddSlide: (template: SlideTemplate) => void
   onAddScene?: () => void
-  /** A music, video or verses item: its settings dialog. */
+  /** A music, video, verses or countdown item: its settings dialog. */
   onAddMedia?: (type: MediaItemType) => void
   /** A Slides item: added with one title slide. */
   onAddDeck?: () => void
@@ -87,13 +89,26 @@ const MEDIA_OPTIONS = [
     titleKey: 'addMenu.verses',
     descriptionKey: 'addMenu.versesDescription',
   },
+  {
+    key: 'countdown',
+    type: 'countdown',
+    icon: Timer,
+    titleKey: 'addMenu.countdown',
+    descriptionKey: 'addMenu.countdownDescription',
+  },
 ] satisfies (Omit<MenuOption, 'onSelect'> & { type: MediaItemType })[]
 
-/** Music plays from the church PC's folders: none to add with the PC off. */
-function availableMediaOptions() {
-  return hasChurchPc()
-    ? MEDIA_OPTIONS
-    : MEDIA_OPTIONS.filter((option) => option.type !== 'music')
+/**
+ * Music plays from the church PC's folders: none to add with the PC off. The
+ * countdown is offered once the church turned it on in Settings.
+ */
+function useMediaOptions() {
+  const { enabled: hasCountdown } = useCountdownSetting()
+  return MEDIA_OPTIONS.filter(
+    ({ type }) =>
+      (type !== 'music' || hasChurchPc()) &&
+      (type !== 'countdown' || hasCountdown),
+  )
 }
 
 /**
@@ -121,6 +136,7 @@ export function AddScheduleItemModal({
 }: AddScheduleItemModalProps) {
   const { t } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
+  const mediaOptions = useMediaOptions()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState<Step>('menu')
   // The song being previewed before the operator commits to adding it.
@@ -237,7 +253,7 @@ export function AddScheduleItemModal({
         ]
       : []),
     ...(onAddMedia
-      ? availableMediaOptions().map(
+      ? mediaOptions.map(
           (option): MenuOption => ({
             ...option,
             onSelect: () => handHandoff(() => onAddMedia(option.type)),

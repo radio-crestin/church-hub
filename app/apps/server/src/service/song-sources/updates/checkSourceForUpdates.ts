@@ -15,12 +15,14 @@ import {
   type KnownSimilar,
   knownSimilarOfPart,
   type LackingSong,
+  markPartChecked,
   newSongsOfPart,
   readCheckedParts,
   saveLackingSongs,
 } from './lackingSongsStore'
 import { sourceSongBatches } from './openSourceSongs'
 import { readSourceParts, type SourcePart } from './readSourceParts'
+import { songsToAdd } from './songsToAdd'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import { sourceSongFacts } from './sourceSongFacts'
 import { getAutoUpdateSongs, getOffSourceIds } from './sourceUpdatesStore'
@@ -47,14 +49,16 @@ export interface SourceCheck {
  * Library songs filed under their first line get back the name the source
  * knows them by, matched on the file they came from.
  */
-function recoverTitles(songs: SourceSong[]): void {
-  backfillAlternateTitles(
-    songs.flatMap(({ sourceFilename, parsed }) =>
-      sourceFilename && parsed.title
-        ? [{ sourceFilename, titles: [parsed.title] }]
-        : [],
-    ),
+async function recoverTitles(
+  songs: SourceSong[],
+  write: SongUpdatesHooks['write'],
+): Promise<void> {
+  const entries = songs.flatMap(({ sourceFilename, parsed }) =>
+    sourceFilename && parsed.title
+      ? [{ sourceFilename, titles: [parsed.title] }]
+      : [],
   )
+  if (entries.length > 0) await write(() => backfillAlternateTitles(entries))
 }
 
 /** Each song's verdict against the library: it has it, a version of it, or neither. */
@@ -93,6 +97,9 @@ async function matchSongs(
   return verdicts
 }
 
+/** Library songs linked to their source at a time: a short write. */
+const LINKS_PER_WRITE = 500
+
 /** What a part is compared with. */
 interface Comparison extends SongUpdatesHooks {
   matcher: ExactMatcher
@@ -104,13 +111,15 @@ interface Comparison extends SongUpdatesHooks {
  * Compares one part of a source with the library, a batch of songs at a
  * time: gives library songs back their source titles, links those that are
  * the source's, and keeps the songs the library lacks and those the source
- * changed. The songs read are let go batch by batch.
+ * changed. The songs read are let go batch by batch. Returns how many songs
+ * the part has.
  */
 async function comparePart(
   source: SongSource,
   part: SourcePart,
   comparison: Comparison,
-): Promise<void> {
+): Promise<number> {
+  comparison.expectLong()
   const reader = await part.open()
   const kept = keptLyricsBySong(source.id)
   const verdicts: DiscoveryMatchResult[] = []
@@ -118,7 +127,7 @@ async function comparePart(
 
   async function* lackingSongs(): AsyncGenerator<LackingSong[]> {
     for await (const songs of sourceSongBatches(reader, comparison.rest)) {
-      recoverTitles(songs)
+      await recoverTitles(songs, comparison.write)
       const byId = await matchSongs(songs, source.id, comparison)
       const batch = [...byId.values()]
       verdicts.push(...batch)
@@ -140,7 +149,10 @@ async function comparePart(
   await saveLackingSongs(source.id, part, lackingSongs())
 
   const found = findChangedSongs(source.id, facts, verdicts)
-  linkSourceSongs(source.id, found.links)
+  for (let i = 0; i < found.links.length; i += LINKS_PER_WRITE) {
+    const links = found.links.slice(i, i + LINKS_PER_WRITE)
+    await comparison.write(() => linkSourceSongs(source.id, links))
+  }
   const songs = new Map(
     (await reader.read(found.changed.map((c) => c.sourceSongId))).map(
       (song) => [song.id, song],
@@ -151,6 +163,9 @@ async function comparePart(
     return song ? [{ songId, song, edited }] : []
   })
   saveChangedSongsOfPart(source.id, part.name, changed)
+  // Last: a check stopped before this compares the part again.
+  markPartChecked(source.id, part)
+  return reader.ids.length
 }
 
 /**
@@ -176,15 +191,17 @@ export async function checkSourceForUpdates(
   force: boolean,
   hooks: SongUpdatesHooks,
 ): Promise<SourceCheck> {
-  adoptReplacedSources(source)
-  const { checksum, parts } = await readSourceParts(source)
+  await adoptReplacedSources(source, hooks.write)
+  hooks.expectLong()
+  const { checksum, parts, ...read } = await readSourceParts(source)
+  let songCount = read.songCount ?? previous?.songCount
   dropOtherParts(source.id, new Set(parts.map((part) => part.name)))
   const checked = readCheckedParts(source.id)
   const due = parts.filter(
     ({ name, hash }) => force || !hash || checked.get(name) !== hash,
   )
   const waiting =
-    !!previous?.newCount ||
+    songsToAdd(source).length > 0 ||
     readChangedSongs(source.id).some((song) => !song.edited)
   const synced: SyncedSongs = { added: [], updated: [] }
   if (previous && due.length === 0 && !(syncsOnItsOwn(source) && waiting)) {
@@ -193,6 +210,8 @@ export async function checkSourceForUpdates(
         ...previous,
         name: source.name,
         checksum,
+        songCount,
+        ...countWaitingSongs(source),
         checkedAt: Date.now(),
         error: undefined,
         httpStatus: undefined,
@@ -205,16 +224,18 @@ export async function checkSourceForUpdates(
   try {
     // What an earlier check left waiting, before syncing was on.
     if (syncsOnItsOwn(source)) {
-      await applySourcePending(source, synced, hooks.rest)
+      await applySourcePending(source, synced, hooks)
     }
     const matcher = createExactMatcher({ nameIsEnough: !source.catalogue })
     const fresh: string[] = []
     for (const [place, part] of due.entries()) {
-      await comparePart(source, part, {
+      const songsInPart = await comparePart(source, part, {
         ...hooks,
         matcher,
         known: force ? new Map() : knownSimilarOfPart(source.id, part.name),
       })
+      // A source in one piece doesn't say how many songs it has.
+      if (parts.length === 1) songCount = songsInPart
       fresh.push(...newSongsOfPart(source.id, part.name))
       const isLast = place === due.length - 1
       if (!isLast && fresh.length < SONGS_PER_WRITE) continue
@@ -222,7 +243,7 @@ export async function checkSourceForUpdates(
       // A full write now, the rest with the next parts' songs.
       const songs = fresh.splice(0, isLast ? fresh.length : SONGS_PER_WRITE)
       const before = synced.added.length
-      await applySourcePending(source, synced, hooks.rest, songs)
+      await applySourcePending(source, synced, hooks, { waiting: songs })
       matcher.learn(synced.added.slice(before).map((song) => song.id as number))
     }
   } catch (error) {
@@ -233,6 +254,7 @@ export async function checkSourceForUpdates(
       sourceId: source.id,
       name: source.name,
       checksum: stoppedBy ? (previous?.checksum ?? '') : checksum,
+      songCount,
       ...countWaitingSongs(source),
       imported: synced.added.length,
       updated: synced.updated.length,

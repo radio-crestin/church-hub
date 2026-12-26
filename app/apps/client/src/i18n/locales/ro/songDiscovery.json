@@ -50,6 +50,8 @@
   },
   "toolbar": {
     "importSelected": "Importă selecția ({{count}})",
+    "import": "Importă",
+    "apply": "Aplică",
     "importAll_one": "Importă {{count}} cântare",
     "importAll_few": "Importă toate cele {{count}} cântări",
     "importAll_other": "Importă toate cele {{count}} de cântări",
@@ -72,8 +74,6 @@
     "enableLabel": "Sincronizează automat cântările noi și actualizările",
     "checkNow": "Verifică acum",
     "enableHint": "Când sincronizarea automată e oprită, poți sincroniza totul din notificare sau poți verifica fiecare modificare la „Descarcă cântări”.",
-    "sourcesLabel": "Surse sincronizate",
-    "sourcesHint": "O sursă oprită nu mai este verificată și nu mai adaugă cântări. Cântările pe care le ai deja rămân.",
     "pendingCount_one": "{{count}} cântare de aprobat",
     "pendingCount_few": "{{count}} cântări de aprobat",
     "pendingCount_other": "{{count}} de cântări de aprobat"
@@ -82,7 +82,6 @@
     "openFailed": "Nu s-a putut deschide fișierul cu cântări. {{error}}"
   },
   "songSources": {
-    "builtIn": "Surse incluse",
     "links": {
       "title": "Surse adăugate prin link",
       "description": "Lipește un link primit către un fișier .chsongs sau manifest.json. Găsești cântările la „Descarcă cântări”.",
@@ -211,6 +210,8 @@
     "syncFailed": "Nu s-au putut sincroniza cântările. {{error}}",
     "checkingTitle": "Se verifică sursele…",
     "checkingDescription": "Cântările noi și actualizările vor apărea aici. Poți folosi aplicația în timp ce Church Hub verifică sursele.",
+    "syncingTitle": "Se sincronizează cântările…",
+    "syncingProgress": "Cântări sincronizate: {{done}} din {{total}}. Poți folosi aplicația în continuare.",
     "cancel": "Anulează"
   },
   "changed": {
@@ -235,16 +236,18 @@
     "done_other": "Ai recuperat titlurile originale pentru {{count}} de cântări",
     "failed": "Nu s-au putut recupera titlurile. {{error}}"
   },
-  "catalog": {
-    "title": "Biblioteci distribuite",
-    "loading": "Se încarcă catalogul…",
-    "failed": "Nu s-a putut încărca catalogul. Închide-l și deschide-l din nou.",
-    "empty": "Încă nu e nicio bibliotecă în catalogul public.",
-    "meta_one": "{{publisher}} · {{count}} cântare",
-    "meta_few": "{{publisher}} · {{count}} cântări",
-    "meta_other": "{{publisher}} · {{count}} de cântări",
+  "libraries": {
+    "title": "Biblioteci de cântări",
+    "hint": "Church Hub caută zilnic cântări noi în bibliotecile pornite. Dacă oprești una, nu mai adaugă cântări din ea; cele pe care le ai deja rămân.",
+    "included": "Inclusă în Church Hub",
+    "byLink": "Adăugată prin link",
+    "songs_one": "{{count, number}} cântare",
+    "songs_few": "{{count, number}} cântări",
+    "songs_other": "{{count, number}} de cântări",
     "add": "Adaugă",
-    "added": "Adăugată"
+    "loading": "Se încarcă bibliotecile altor biserici…",
+    "failed": "Nu s-au putut încărca bibliotecile altor biserici. Închide lista și deschide-o din nou.",
+    "empty": "Nicio altă biserică nu a distribuit încă o bibliotecă."
   },
   "openedFile": {
     "unavailable": "Fișierul de cântări nu mai este disponibil. Deschide-l din nou."
@@ -263,5 +266,9 @@
     "archive": "Fișierul de cântări este incomplet. Descarcă-l din nou.",
     "cloud": "Conectează-te mai întâi la Church Hub Cloud.",
     "exportRetry": "Verifică conexiunea și încearcă din nou."
+  },
+  "stopped": {
+    "title": "Sincronizarea cântărilor s-a oprit",
+    "text": "S-a oprit înainte să se termine. Cântările sincronizate până acum sunt salvate, iar restul aplicației nu e afectat."
   }
 }

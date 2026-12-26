@@ -1,0 +1,86 @@
+import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
+import { planText } from '~/features/mixing/utils/planText'
+import { Button } from '~/ui/button/Button'
+import type { ObsSound, ObsSoundSource } from '../../../hooks/useObsSound'
+
+interface ObsSoundNotesProps {
+  sound: ObsSound
+  canSetup: boolean
+  busy: boolean
+  onKeep: (source: ObsSoundSource) => void
+}
+
+/** What to know before changing OBS's sound: what waits, what stops it, what OBS plays by itself. */
+export function ObsSoundNotes({
+  sound: { source, obsConnected, live, waiting, problem, own },
+  canSetup,
+  busy,
+  onKeep,
+}: ObsSoundNotesProps) {
+  const { t } = useTranslation('livestream')
+  const { t: tMixing } = useTranslation('mixing')
+  const hint = !canSetup
+    ? 'needsSetup'
+    : !obsConnected
+      ? 'connectFirst'
+      : live && !waiting
+        ? 'live'
+        : null
+  const ownSound = own?.map(({ name }) => name).join(', ')
+  return (
+    <div className="mt-2 space-y-2 text-sm text-fg-body empty:hidden">
+      {waiting && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-field px-3 py-2"
+          data-testid="obs-sound-waiting"
+        >
+          <p>
+            {t('obsSettings.sound.waiting', {
+              name: t(`obsSettings.sound.${waiting}.title`),
+            })}
+          </p>
+          {source && canSetup && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => onKeep(source)}
+              data-testid="obs-sound-keep"
+            >
+              {t('obsSettings.sound.keep')}
+            </Button>
+          )}
+        </div>
+      )}
+      {ownSound && source !== 'church-hub' && (
+        <p data-testid="obs-sound-own">
+          {t('obsSettings.sound.own', { names: ownSound })}
+        </p>
+      )}
+      {problem && (
+        <p
+          className={source === 'church-hub' ? 'text-warning' : 'text-fg-hint'}
+          data-testid="obs-sound-problem"
+        >
+          {planText(problem, tMixing)}{' '}
+          {problem.key === 'obsSound.emptyMix' && (
+            <Link
+              to="/mixing"
+              search={{ view: 'stream', place: 'broadcast' }}
+              className="font-medium underline"
+            >
+              {t('obsSettings.sound.open')}
+            </Link>
+          )}
+        </p>
+      )}
+      {hint && (
+        <p className="text-xs text-fg-hint" data-testid="obs-sound-hint">
+          {t(`obsSettings.sound.${hint}`)}
+        </p>
+      )}
+    </div>
+  )
+}

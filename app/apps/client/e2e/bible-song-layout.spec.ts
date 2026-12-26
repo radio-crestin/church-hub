@@ -112,9 +112,9 @@ test.describe('The Bible keeps the song page layout', () => {
 
           const actions = await boxOf(page, 'bible-actions-menu')
           if (size.phone) {
-            // The menu first, then the way back, as on the song page.
-            const menu = await boxOf(page, 'phone-menu-button')
-            expect(menu.x).toBeLessThan(bibleBack.x)
+            // The way back is where the menu is on other pages: first.
+            await expect(page.getByTestId('phone-menu-button')).toHaveCount(0)
+            expect(bibleBack.x).toBeLessThan(12)
           }
           // The actions at the right of the same line, a phone's too.
           expect(actions.x).toBeGreaterThan(size.width / 2)

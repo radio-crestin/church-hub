@@ -2,10 +2,15 @@ import { Check, Music } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMusicFiles, useMusicFolders } from '~/features/music/hooks'
+import {
+  useMusicFiles,
+  useMusicFolders,
+  usePlaylists,
+} from '~/features/music/hooks'
 import { trackTitle } from '~/features/music/utils'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { ItemDialog } from './ItemDialog'
+import { MusicSourceList } from './MusicSourceList'
 import { SourceTabs } from './SourceTabs'
 import type { MusicItemConfig } from './types'
 
@@ -17,7 +22,7 @@ interface MusicItemDialogProps {
   onClose: () => void
 }
 
-/** A music item's settings: a folder or picked tracks, in order or shuffled. */
+/** A music item's settings: a folder, a playlist or picked tracks, in order or shuffled. */
 export function MusicItemDialog({
   initial,
   isSaving,
@@ -29,25 +34,31 @@ export function MusicItemDialog({
   const [folderId, setFolderId] = useState<number | null>(
     initial?.source === 'folder' ? initial.folderId : null,
   )
+  const [playlistId, setPlaylistId] = useState<number | null>(
+    initial?.source === 'playlist' ? initial.playlistId : null,
+  )
   const [fileIds, setFileIds] = useState<number[]>(
     initial?.source === 'tracks' ? initial.fileIds : [],
   )
   const [shuffle, setShuffle] = useState(initial?.shuffle ?? false)
   const [search, setSearch] = useState('')
   const { data: folders = [] } = useMusicFolders()
+  const { data: playlists = [] } = usePlaylists()
   const { data: files = [] } = useMusicFiles({
     search: search.trim() || undefined,
     enabled: source === 'tracks',
   })
 
-  const config: MusicItemConfig | null =
-    source === 'folder'
-      ? folderId === null
-        ? null
-        : { source, folderId, shuffle }
-      : fileIds.length === 0
-        ? null
-        : { source, fileIds, shuffle }
+  const config = ((): MusicItemConfig | null => {
+    switch (source) {
+      case 'folder':
+        return folderId === null ? null : { source, folderId, shuffle }
+      case 'playlist':
+        return playlistId === null ? null : { source, playlistId, shuffle }
+      case 'tracks':
+        return fileIds.length === 0 ? null : { source, fileIds, shuffle }
+    }
+  })()
 
   const toggleFile = (id: number) =>
     setFileIds((ids) =>
@@ -70,40 +81,33 @@ export function MusicItemDialog({
         onChange={setSource}
         options={[
           { value: 'folder', label: t('mediaItems.music.folder') },
+          { value: 'playlist', label: t('mediaItems.music.playlist') },
           { value: 'tracks', label: t('mediaItems.music.tracks') },
         ]}
       />
 
       {source === 'folder' ? (
-        folders.length === 0 ? (
-          <p className="text-sm text-fg-hint">
-            {t('mediaItems.music.noFolders')}
-          </p>
-        ) : (
-          <div className="space-y-1" role="radiogroup">
-            {folders.map((folder) => (
-              <button
-                key={folder.id}
-                type="button"
-                role="radio"
-                aria-checked={folder.id === folderId}
-                onClick={() => setFolderId(folder.id)}
-                className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm ${
-                  folder.id === folderId
-                    ? 'bg-selected text-fg'
-                    : 'text-fg-body hover:bg-hover'
-                }`}
-              >
-                <span className="truncate font-medium">{folder.name}</span>
-                <span className="shrink-0 text-xs text-fg-hint tabular-nums">
-                  {t('mediaItems.music.trackCount', {
-                    count: folder.fileCount,
-                  })}
-                </span>
-              </button>
-            ))}
-          </div>
-        )
+        <MusicSourceList
+          sources={folders.map(({ id, name, fileCount }) => ({
+            id,
+            name,
+            trackCount: fileCount,
+          }))}
+          chosen={folderId}
+          onChoose={setFolderId}
+          empty={t('mediaItems.music.noFolders')}
+        />
+      ) : source === 'playlist' ? (
+        <MusicSourceList
+          sources={playlists.map(({ id, name, itemCount }) => ({
+            id,
+            name,
+            trackCount: itemCount,
+          }))}
+          chosen={playlistId}
+          onChoose={setPlaylistId}
+          empty={t('mediaItems.music.noPlaylists')}
+        />
       ) : (
         <div className="space-y-2">
           <input

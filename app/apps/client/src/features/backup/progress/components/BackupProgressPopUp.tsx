@@ -1,7 +1,7 @@
-import { useLocation } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePathname } from '~/hooks/usePathname'
 import { BackupProgress } from './BackupProgress'
 import { useBackupJob } from '../hooks/useBackupJob'
 import { useReloadAfterRestore } from '../hooks/useReloadAfterRestore'
@@ -14,7 +14,7 @@ import { useReloadAfterRestore } from '../hooks/useReloadAfterRestore'
  */
 export function BackupProgressPopUp() {
   const { t } = useTranslation('notifications')
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   const { job, running } = useBackupJob()
   useReloadAfterRestore(job)
   const [closedId, setClosedId] = useState<string | null>(null)

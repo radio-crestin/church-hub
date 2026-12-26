@@ -59,9 +59,10 @@ const buildStamp = (env: Record<string, string>) =>
     env,
   )
 
-/** This suite's own count, which would answer for a run of its own. */
+/** This suite's own count and worker, which would answer for a run of its own. */
 const UNDECIDED = {
   [WORKERS_DECIDED]: '',
+  TEST_PARALLEL_INDEX: '',
   SF_TEST_WORKERS: '',
   E2E_WORKERS: '',
 }
@@ -84,6 +85,14 @@ test.describe('test:affected', () => {
     expect(specs).toContain(`${E2E}mobile-bible.spec.ts`)
     expect(specs).not.toContain(`${E2E}song-library-share.spec.ts`)
     expect(specs.length).toBeLessThan(30)
+  })
+
+  test("a page's loader brings in the page-speed spec beside its feature's own", () => {
+    const specs = affectedSpecs([
+      'app/apps/client/src/features/church-videos/loaders/warmVideosPage.ts',
+    ])
+    expect(specs).toContain(`${E2E}instant-pages.spec.ts`)
+    expect(specs).toContain(`${E2E}church-videos.spec.ts`)
   })
 
   test('a changed spec runs itself', () => {

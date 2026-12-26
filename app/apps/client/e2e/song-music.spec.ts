@@ -20,6 +20,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { startFakeAudioServer } from './helpers/fake-audio'
 import { buildHymnFile, buildMidiFile } from './helpers/midi-file'
 import { stopMusic } from './helpers/stop-music'
+import { FAKE_AUDIO_PORT } from '../playwright.config'
 
 /**
  * Music files and the songs they play (T-375): Church Hub suggests the pairs
@@ -172,6 +173,15 @@ const musicReaches = (page: Page, seconds: number) =>
       { timeout: 15_000, intervals: [200] },
     )
     .toBeGreaterThanOrEqual(seconds)
+
+/** What the audio server was asked with this command, each time. */
+async function audioCalls(request: APIRequestContext, path: string) {
+  const response = await request.get(
+    `http://127.0.0.1:${FAKE_AUDIO_PORT}/calls`,
+  )
+  const calls = (await response.json()) as { path: string; body: unknown }[]
+  return calls.filter((call) => call.path === path).map((call) => call.body)
+}
 
 /** What the screens show: the song's title and slide, and whether it is hidden. */
 async function onScreens(request: APIRequestContext) {
@@ -649,7 +659,7 @@ test('a tune plays again until the last verse, or just once', async ({
   request,
 }) => {
   // Two verses with their refrain, in real time, then one, twice.
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   const file = join(directory, '874cart.mid')
   writeFileSync(file, buildHymnFile([8, 8, 6, 6], 2))
   const title = '874 - Cu refren'
@@ -734,8 +744,58 @@ test('a tune plays again until the last verse, or just once', async ({
     })
     expect(seen).toEqual([0, 1])
   })
+  const player = page.getByTestId('music-now-playing')
+  const progress = page.getByTestId('music-progress')
+  await test.step('off, the next song follows its one verse', async () => {
+    await page.getByTestId('music-clear-queue').click()
+    await hymnRow.click()
+    await row(page, 871).click()
+    await expect(player).toContainText('871')
+    await hymnRow.click()
+    await expect(player).toContainText('874')
+    await expect(page.getByTestId('music-queue-item')).toHaveCount(2)
+    await progress.fill('6')
+    await expect(player).toContainText('871', { timeout: 10_000 })
+  })
+  await test.step('off, a stop just before the verse ends fades into no other verse', async () => {
+    await hymnRow.click()
+    await expect(player).toContainText('874')
+    await expect.poll(secondsLong).toBeLessThan(9)
+    await expect(page.getByTestId('music-play-pause')).toHaveAccessibleName(
+      'Pause',
+    )
+    const played = (await audioCalls(request, '/play')).length
+    // The verse ends at 8.2 s, before a fade of 3 s from here would.
+    await progress.fill('5.5')
+    await page.getByTestId('music-stop').click()
+    await expect
+      .poll(async () => (await audioCalls(request, '/stop')).slice(-2))
+      .toEqual([{ fadeSeconds: 3 }, {}])
+    await expect(page.getByTestId('music-stop')).toBeHidden()
+    expect(await audioCalls(request, '/play')).toHaveLength(played)
+  })
   // The switch is the server's: the other specs start with it on.
   await hymnRow.click()
   await repeats.click()
   await expect(repeats).toBeChecked()
+  await test.step('on, a stop in its middle fades, and Play goes on to its last verse', async () => {
+    await expect.poll(secondsLong).toBeGreaterThan(24)
+    const played = (await audioCalls(request, '/play')).length
+    await progress.fill('12')
+    await musicReaches(page, 12)
+    await page.getByTestId('music-stop').click()
+    await expect(page.getByTestId('music-now-playing-title')).toHaveText(
+      'Stopping…',
+    )
+    await page.getByTestId('music-play-pause').click()
+    await expect(page.getByTestId('music-now-playing-title')).toHaveText(
+      'Now playing',
+    )
+    await musicReaches(page, 13)
+    expect(await audioCalls(request, '/play')).toHaveLength(played)
+    // Past where one verse would end, up to the last one's end.
+    await progress.fill(String((await secondsLong()) - 2))
+    await musicReaches(page, 23)
+    await expect(player).toContainText('874')
+  })
 })

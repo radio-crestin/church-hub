@@ -1,8 +1,7 @@
 export { BUILT_IN_SONG_SOURCES } from './builtInSongSources'
-export { buildBundleFiles } from './bundle/buildBundleFiles'
 export { SONG_BUNDLE_EXTENSION } from './bundle/types'
-export { zipBundleFiles } from './bundle/zipBundleFiles'
 export { startFeaturedSourcesRefresh } from './featured'
+export { runSongFilesTask } from './files/runSongFilesTask'
 export { isProxyAllowedUrl } from './isProxyAllowedUrl'
 export { deleteLinkSource } from './links/deleteLinkSource'
 export { upsertLinkSource } from './links/upsertLinkSource'
@@ -52,17 +51,17 @@ export {
   readChangedForReview,
 } from './updates/readChangedForReview'
 export { recountSourceSongs } from './updates/recountSourceSongs'
-export { resolveChangedSongs } from './updates/resolveChangedSongs'
 export {
   startSongUpdates,
   syncSourceInBackground,
 } from './updates/scheduleSongUpdates'
 export {
   cancelSongUpdates,
-  runSongUpdatesInWorker,
+  checkSongSources,
+  resolveChangedSongs,
+  syncPendingSongs,
 } from './updates/songUpdatesRunner'
 export { setAutoUpdateSongs, setSourceOff } from './updates/sourceUpdatesStore'
-export { syncPendingSongs } from './updates/syncPendingSongs'
 export type {
   SongSyncData,
   SongUpdatesState,

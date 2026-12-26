@@ -1,8 +1,8 @@
-import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
-import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
+import { usePathname } from '~/hooks/usePathname'
 import { hideAllCustomPageWebviews } from '../service/webviewManager'
+import { hasPageWebviews } from '../utils/hasPageWebviews'
 
 /**
  * Extracts the page ID from a custom page path
@@ -18,14 +18,14 @@ function extractPageId(path: string): string | null {
  * This component should be mounted near the root of the app
  */
 export function WebviewRouteManager() {
-  const location = useLocation()
-  const [isInTauri] = useState(() => isTauri())
-  const previousPath = useRef<string>(location.pathname)
+  const pathname = usePathname()
+  const [hasWebviews] = useState(hasPageWebviews)
+  const previousPath = useRef<string>(pathname)
 
   useEffect(() => {
-    if (!isInTauri) return
+    if (!hasWebviews) return
 
-    const currentPath = location.pathname
+    const currentPath = pathname
     const previousPageId = extractPageId(previousPath.current)
     const currentPageId = extractPageId(currentPath)
 
@@ -45,7 +45,7 @@ export function WebviewRouteManager() {
     }
 
     previousPath.current = currentPath
-  }, [location.pathname, isInTauri])
+  }, [pathname, hasWebviews])
 
   // This component doesn't render anything
   return null

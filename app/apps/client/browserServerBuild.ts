@@ -54,13 +54,20 @@ const SHIMS: Record<string, string> = {
 /** The server files the browser replaces (paths under apps/server/src/). */
 const SERVER_FILE_SWAPS: Record<string, string> = {
   'db/connection.ts': shim('connection.ts'),
+  'db/writeSoon.ts': shim('writeSoon.ts'),
+  'service/heavy-work/runHeavyJob.ts': shim('runHeavyJob.ts'),
+  'service/heavy-work/request-body/withKeptBody.ts': shim('withKeptBody.ts'),
+  'service/songs/noticeSongsIndexed.ts': shim('noticeSongsIndexed.ts'),
   'service/analytics/analyticsConfig.ts': shim('analyticsConfig.ts'),
   'db/fixtures/readFixtureFile.ts': shim('readFixtureFile.ts'),
   'service/sync/cloud/getInstallation.ts': shim('installation.ts'),
   'service/sync/cloud/gzipJsonBody.ts': shim('gzipJsonBody.ts'),
+  'service/sync/cloud/round/roundLimits.ts': shim('roundLimits.ts'),
   'service/slide-templates/theme-backgrounds/serveThemeBackground.ts': shim(
     'serveThemeBackground.ts',
   ),
+  'service/slide-templates/theme-backgrounds/movingBackgroundDownloads.ts':
+    shim('movingBackgroundDownloads.ts'),
   'service/secret-store/sealSecret.ts': shim('sealSecret.ts'),
   'service/secret-store/openSecret.ts': shim('openSecret.ts'),
   'service/background-media/listLocalBackgroundMedia.ts': shim(
@@ -78,6 +85,8 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'service/cloud-media/pendingMediaDeletes.ts': shim('pendingMediaDeletes.ts'),
   'service/cloud-media/keepCloudMediaCopy.ts': shim('keepCloudMediaCopy.ts'),
   'service/background-media/serveMediaFile.ts': shim('serveMediaFile.ts'),
+  'service/background-media/stills/serveMediaStill.ts':
+    shim('serveMediaStill.ts'),
   'routes/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
   'openapi/paths/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
   'routes/mixing-hostfx-plugins.ts': shim('mixingHostFxPluginRoutes.ts'),

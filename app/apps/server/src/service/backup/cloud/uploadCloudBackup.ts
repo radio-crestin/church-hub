@@ -7,6 +7,7 @@ import { getAccountKey } from './getAccountKey'
 import type { ResourceBlob } from './resources/buildResourceBlobs'
 import { runCloudJob } from './runCloudJob'
 import { uploadBackupFiles } from './uploadBackupFiles'
+import { saveInBackground } from '../../../db/writeTurns'
 import { createLogger } from '../../../utils/logger'
 import { backupTempPath } from '../backupTempPath'
 import { runBackupTask } from '../worker/runBackupTask'
@@ -63,7 +64,9 @@ export function uploadCloudBackup({
         keyVersion,
         report,
       })
-      updateCloudBackupSchedule({ lastBackupAt: Date.now() })
+      await saveInBackground(() =>
+        updateCloudBackupSchedule({ lastBackupAt: Date.now() }),
+      )
       logger.info(
         `Cloud backup uploaded: ${userBytes} bytes of church data, ${backup.sentBlobs ?? 0} of ${blobs.length} resource blobs sent`,
       )

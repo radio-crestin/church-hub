@@ -17,6 +17,7 @@ export async function applySyncProfile(name: string): Promise<{
     obs,
     profile.audio.name,
     profile.cameras.map((c) => c.name),
+    profile.other?.name,
   )
   const applied = await applySyncSettings(obs, profile)
   recordSyncApplied(`the profile ${profile.name}`, before, applied)

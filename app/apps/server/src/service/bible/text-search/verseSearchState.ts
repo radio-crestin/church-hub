@@ -1,6 +1,9 @@
 import { getRawDatabase } from '../../../db'
 import { createResultCache } from '../../text-search/createResultCache'
-import { resetVocabulary } from '../../text-search/vocabularyStore'
+import {
+  isVocabularyLoaded,
+  renewVocabulary,
+} from '../../text-search/vocabularyStore'
 import type { BibleSearchResult } from '../types'
 
 export const VERSES_FTS_TABLE = 'bible_verses_fts'
@@ -37,9 +40,13 @@ export function translationRowidRange(translationId: number): RowidRange {
   return range
 }
 
-/** Forgets everything derived from the verse index, after it changed. */
+/**
+ * Forgets everything derived from the verse index, after it changed. The
+ * words are read again apart: searches meanwhile use those from before.
+ */
 export function resetVerseSearchState(): void {
   verseSearchCache.clear()
   translationRanges.clear()
-  resetVocabulary(VERSES_FTS_TABLE)
+  if (!isVocabularyLoaded(VERSES_FTS_TABLE)) return
+  void renewVocabulary(VERSES_FTS_TABLE).then(() => verseSearchCache.clear())
 }

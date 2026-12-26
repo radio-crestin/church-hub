@@ -6,40 +6,33 @@ import { leaveToApp } from '~/features/app-links/service/leaveToApp'
 import { startAppOn } from '~/features/app-links/service/startAppOn'
 import { ConnectingActions } from '~/features/phone-accounts'
 import { SessionNotice } from '~/features/public-app/components/SessionNotice'
+import type { ChurchBinding } from '~/features/public-app/service/churchBinding'
+import type { JoinFailure } from '~/features/public-app/service/openChurchSession'
 import { timeJoinStep } from '~/utils/timeJoinStep'
 import { SwitchChurchQuestion } from './SwitchChurchQuestion'
 import { connectPhoneToChurch } from '../service/connectPhoneToChurch'
-import {
-  type Invite,
-  type InviteFailure,
-  lookUpInvite,
-} from '../service/lookUpInvite'
+import { lookUpInvite } from '../service/lookUpInvite'
 import { pairedElsewhere } from '../service/pairedElsewhere'
 
 type JoinStep =
   | { step: 'working' }
-  | { step: 'asking'; invite: Invite }
-  | { step: 'failed'; reason: InviteFailure }
-
-/** Failures worth another try: the cloud or the computer may answer now. */
-const RETRIED: InviteFailure[] = ['offline', 'unreachable']
+  | { step: 'asking'; church: ChurchBinding }
+  | { step: 'failed'; reason: JoinFailure }
 
 /**
- * An invite opened in the phone app (`/join?church=<slug>#t=…`): the
- * phone connects to the invite's church computer, signed in as its user,
- * and the app starts there; connected to another one, it asks first.
+ * An invite opened in the phone app (`/join?church=<slug>#t=…`): once
+ * Church Hub Cloud accepts it, the phone joins the invite's church, signed
+ * in as its user, and the app starts there, with the church's computer on
+ * or off; connected to another church, it asks first.
  */
 export function AppJoinPage({ slug }: { slug: string | null }) {
   const { t } = useTranslation('publicApp')
   const [state, setState] = useState<JoinStep>({ step: 'working' })
 
-  const connect = useCallback(async (invite: Invite) => {
+  const connect = useCallback(async (church: ChurchBinding) => {
     setState({ step: 'working' })
-    const connected = await timeJoinStep('connected and signed in', () =>
-      connectPhoneToChurch(invite),
-    )
-    if (connected) startAppOn('/')
-    else setState({ step: 'failed', reason: 'unreachable' })
+    await connectPhoneToChurch(church)
+    startAppOn('/')
   }, [])
 
   useEffect(() => {
@@ -48,10 +41,10 @@ export function AppJoinPage({ slug }: { slug: string | null }) {
     ).then((found) => {
       if (found.kind === 'failed') {
         setState({ step: 'failed', reason: found.reason })
-      } else if (pairedElsewhere(found.invite.room)) {
-        setState({ step: 'asking', invite: found.invite })
+      } else if (pairedElsewhere(found.church)) {
+        setState({ step: 'asking', church: found.church })
       } else {
-        void connect(found.invite)
+        void connect(found.church)
       }
     })
   }, [slug, connect])
@@ -75,8 +68,8 @@ export function AppJoinPage({ slug }: { slug: string | null }) {
         )}
         {state.step === 'asking' && (
           <SwitchChurchQuestion
-            churchName={state.invite.churchName}
-            onConnect={() => void connect(state.invite)}
+            churchName={state.church.churchName}
+            onConnect={() => void connect(state.church)}
             onCancel={leaveToApp}
           />
         )}
@@ -84,7 +77,7 @@ export function AppJoinPage({ slug }: { slug: string | null }) {
           <SessionNotice
             notice={`joinFailed.${state.reason}`}
             onRetry={
-              RETRIED.includes(state.reason)
+              state.reason === 'offline'
                 ? () => window.location.reload()
                 : undefined
             }

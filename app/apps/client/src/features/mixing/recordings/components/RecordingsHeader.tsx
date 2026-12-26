@@ -30,7 +30,7 @@ export function RecordingsHeader({
   const { t } = useTranslation('mixing')
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline max-md:basis-28 gap-x-3 gap-y-0.5">
         <h2 className="text-lg font-semibold text-fg">
           {t('recordings.title')}
         </h2>

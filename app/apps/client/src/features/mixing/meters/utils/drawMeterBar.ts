@@ -2,6 +2,13 @@ import type { Ballistics } from './ballistics'
 import { meterColors } from './meterColors'
 import { HOT_DB, meterPosition } from './meterScale'
 
+/** What shows of a bar on a meter of this many pixels: the same, and it needs no drawing. */
+export function meterBarLook(bar: Ballistics, pixels: number): string {
+  const level = Math.round(pixels * meterPosition(bar.level))
+  const peak = Math.round(pixels * meterPosition(bar.peak))
+  return `${level} ${bar.peak > -90 ? peak : ''} ${bar.peak > HOT_DB}`
+}
+
 /**
  * One meter bar on a canvas: the level in `meter` green, in `meter-hot`
  * amber above -6 dBFS, on `bg-field`, and a peak tick in the colour of

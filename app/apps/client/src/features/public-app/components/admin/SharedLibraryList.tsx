@@ -5,7 +5,7 @@ import { useSharedLibraries } from '../../hooks/useSharedLibraries'
 import { ListMessage } from '../ListMessage'
 import { LoadMoreButton } from '../LoadMoreButton'
 
-/** Every shared song library on the service, for a Church Hub super admin, newest publish first. */
+/** Every shared song library, for a Church Hub super admin: Church Hub's own, then the churches', newest publish first. */
 export function SharedLibraryList() {
   const { t } = useTranslation('churches')
   const {
@@ -16,9 +16,13 @@ export function SharedLibraryList() {
     fetchNextPage,
     isFetchingNextPage,
   } = useSharedLibraries()
-  const libraries = (data?.pages.flatMap((page) => page.libraries) ?? []).sort(
-    (a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
-  )
+  const all = data?.pages.flatMap((page) => page.libraries) ?? []
+  const libraries = [
+    ...all.filter((library) => !library.churchId),
+    ...all
+      .filter((library) => library.churchId)
+      .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')),
+  ]
 
   if (isLoading) {
     return <div className="h-40 rounded-xl bg-field" aria-busy="true" />

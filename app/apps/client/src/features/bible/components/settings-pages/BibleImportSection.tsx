@@ -29,8 +29,8 @@ export function BibleImportSection() {
         abbreviation: suggestedName.substring(0, 10).toUpperCase(),
         language: 'ro',
       })
-    } catch {
-      setImportError(t('import.error'))
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : t('import.error'))
     }
 
     if (fileInputRef.current) {

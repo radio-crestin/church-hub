@@ -1,8 +1,8 @@
 import {
-  SETUP_SECTIONS,
+  SETUP_SECTION_KEYS,
   type SetupSection,
-} from '../components/setup/setupSections'
+} from '../components/setup/setupSectionKeys'
 
 export function isSetupSection(value: unknown): value is SetupSection {
-  return SETUP_SECTIONS.some((section) => section.key === value)
+  return SETUP_SECTION_KEYS.includes(value as SetupSection)
 }

@@ -1,11 +1,11 @@
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 import { SongEditorBody } from './song-editor/SongEditorBody'
+import { SongEditorHeader } from './song-editor/SongEditorHeader'
 import type { SongEditorMode } from './song-editor/SongEditorModeSwitch'
 import { UnsavedChangesModal } from './UnsavedChangesModal'
 import { useDeleteSong } from '../hooks/useDeleteSong'
@@ -40,7 +40,7 @@ export function SongEditor({
 }: SongEditorProps) {
   const { t } = useTranslation(['songs', 'common'])
   const { showToast } = useToast()
-  const { song, draft, update, isLoading, isDirty, save, isSaving } =
+  const { song, draft, loads, update, isLoading, isDirty, save, isSaving } =
     useSongDraft(songId)
   const deleteSong = useDeleteSong()
   const [mode, setMode] = useState<SongEditorMode>(initialMode)
@@ -118,55 +118,19 @@ export function SongEditor({
       data-testid="song-editor"
       className="flex h-full flex-col gap-3 lg:h-[calc(100vh-3rem)] lg:overflow-hidden"
     >
-      <header
-        data-testid="song-editor-header"
-        className="touch-targets sticky top-0 z-20 -mx-3 -mt-2 flex shrink-0 items-center gap-2 bg-app px-3 pb-2 pt-2 sm:-mx-4 sm:px-4 md:-mx-6 md:-mt-3 md:px-6 md:pt-3 lg:static lg:m-0 lg:p-0"
-      >
-        <PhoneMenuButton />
-        <h1
-          data-testid="song-editor-title"
-          className="min-w-0 flex-1 truncate text-xl font-bold text-fg lg:text-2xl"
-        >
-          {isLoading ? (
-            <span className="inline-block h-7 w-48 animate-pulse rounded bg-field" />
-          ) : (
-            draft.title ||
-            t(isNew ? 'actions.create' : 'editor.titlePlaceholder')
-          )}
-        </h1>
-        {!isNew && (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            disabled={deleteSong.isPending || isLoading}
-            data-testid="song-editor-delete"
-            aria-label={t('songs:actions.delete')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
-          >
-            <Trash2 size={16} strokeWidth={1.5} />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSaving}
-          data-testid="song-editor-cancel"
-          className="inline-flex h-8 shrink-0 items-center rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover disabled:opacity-50"
-        >
-          {t('common:buttons.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={isSaving}
-          data-testid="song-editor-save"
-          data-tooltip={`${t('common:buttons.save')} (Ctrl+S)`}
-          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
-        >
-          {isSaving && <Loader2 size={16} className="animate-spin" />}
-          {t('common:buttons.save')}
-        </button>
-      </header>
+      <SongEditorHeader
+        title={
+          isLoading
+            ? null
+            : draft.title ||
+              t(isNew ? 'actions.create' : 'editor.titlePlaceholder')
+        }
+        onDelete={isNew ? undefined : () => setConfirmDelete(true)}
+        canDelete={!deleteSong.isPending && !isLoading}
+        onCancel={onClose}
+        onSave={() => void handleSave()}
+        isSaving={isSaving}
+      />
 
       {isLoading ? (
         <div className="flex flex-1 items-center justify-center">
@@ -176,6 +140,7 @@ export function SongEditor({
         <SongEditorBody
           songId={songId}
           draft={draft}
+          loads={loads}
           onChange={update}
           mode={mode}
           onModeChange={setMode}

@@ -19,6 +19,8 @@ COPY churchhub-backend/src ./src
 # change here.
 COPY app/packages/song-formats/src /src/app/packages/song-formats/src
 COPY app/apps/client/src/i18n/locales /src/app/apps/client/src/i18n/locales
+# The song sources every app offers, for the admins' list of libraries.
+COPY app/apps/server/src/service/song-sources/built-in /src/app/apps/server/src/service/song-sources/built-in
 RUN npm run build:node
 
 # Distroless Node 24: no shell, no package manager, runs as nonroot (65532).

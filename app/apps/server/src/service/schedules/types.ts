@@ -18,6 +18,8 @@ export type ScheduleItemType =
   | 'music'
   | 'video'
   | 'verses'
+  /** A countdown to the service (service/countdown). */
+  | 'countdown'
   | 'slides'
   /** Another presentation, played in its place (`childScheduleId`). */
   | 'schedule'
@@ -90,6 +92,14 @@ export interface AutomationTrigger {
   sceneName: string | null
 }
 
+/** The days of the week, and from what time, a presentation starts by itself. */
+export interface StartOnDays {
+  /** 0 (Sunday) to 6 (Saturday); at least one. */
+  days: number[]
+  /** HH:MM, on this computer's clock. */
+  from: string
+}
+
 /**
  * How a presentation runs by itself (see service/schedule-automation).
  */
@@ -107,6 +117,11 @@ export interface ScheduleAutomationSettings {
   musicVolume: number | null
   /** Started by itself when Church Hub starts (one presentation at most). */
   startOnAppStart: boolean
+  /**
+   * Started by itself on these days, from this time (the computer turned on
+   * later: right away); null = never. Stays on this computer.
+   */
+  startOnDays: StartOnDays | null
   /** Started by itself when this happens in OBS; null = never. */
   startTrigger: AutomationTrigger | null
   /** Stopped (and taken off the screens) when this happens; null = never. */
@@ -227,6 +242,11 @@ export interface ScheduleItem {
    * `verseteTineriEntries`.
    */
   itemConfig: ItemConfig | null
+  /**
+   * Left out when the presentation is shown: a countdown while the church
+   * keeps the countdown off (service/countdown/isCountdownOn).
+   */
+  skipped: boolean
   /**
    * Every passage of a Versete Biblice slide that shows only some of them at
    * random (its `itemConfig.count`), for its editor; null otherwise.

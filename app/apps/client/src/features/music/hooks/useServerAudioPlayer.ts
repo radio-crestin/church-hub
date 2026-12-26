@@ -1,38 +1,20 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
-import type { QueueOrder, ServerPlayerState } from '../types'
+import {
+  EMPTY_PLAYER,
+  playerStateQuery,
+  withoutPlayingTime,
+} from './playerStateQuery'
+import type { MusicSettings, QueueOrder } from '../types'
 
-const defaultState: ServerPlayerState = {
-  isPlaying: false,
-  isPreparing: false,
-  currentTime: 0,
-  duration: 0,
-  volume: 0,
-  isMuted: false,
-  queueOrder: 'in_order',
-  loop: false,
-  repeatVerses: true,
-  startAtZeroVolume: false,
-  currentIndex: -1,
-  queueLength: 0,
-  currentTrack: null,
-  queue: [],
-  error: null,
-  updatedAt: 0,
-}
-
+/** The player and what it can be told; its playing time is `usePlayingTime`. */
 export function useServerAudioPlayer() {
   const { send, status } = useWebSocket()
-  const queryClient = useQueryClient()
-
-  const { data: state } = useQuery<ServerPlayerState>({
-    queryKey: ['music', 'playerState'],
-    queryFn: () => defaultState,
-    staleTime: Number.POSITIVE_INFINITY,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
+  const { data: state } = useQuery({
+    ...playerStateQuery,
+    select: withoutPlayingTime,
   })
 
   // Track if we've already requested state to avoid duplicate requests
@@ -43,21 +25,12 @@ export function useServerAudioPlayer() {
     if (
       status === 'connected' &&
       !hasRequestedState.current &&
-      state?.updatedAt === 0
+      state?.isReceived === false
     ) {
       hasRequestedState.current = true
       send({ type: 'music_get_state' })
     }
-  }, [status, state?.updatedAt, send])
-
-  // A track that starts was counted as played: refresh the lists' play
-  // counts and "last played".
-  const playingItemId = state?.currentTrack?.id
-  useEffect(() => {
-    if (playingItemId === undefined) return
-    queryClient.invalidateQueries({ queryKey: ['music', 'files'] })
-    queryClient.invalidateQueries({ queryKey: ['music', 'playlist'] })
-  }, [playingItemId, queryClient])
+  }, [status, state?.isReceived, send])
 
   const play = useCallback(() => {
     send({ type: 'music_play' })
@@ -165,6 +138,13 @@ export function useServerAudioPlayer() {
     [send],
   )
 
+  const setSettings = useCallback(
+    (settings: Partial<MusicSettings>) => {
+      send({ type: 'music_settings', payload: settings })
+    },
+    [send],
+  )
+
   const currentTrack = state?.currentTrack
     ? {
         queueId: String(state.currentTrack.id),
@@ -180,7 +160,7 @@ export function useServerAudioPlayer() {
       }
     : null
 
-  const shownState = state ?? defaultState
+  const shownState = state ?? EMPTY_PLAYER
 
   return {
     state: shownState,
@@ -208,6 +188,7 @@ export function useServerAudioPlayer() {
     toggleLoop,
     setRepeatVerses,
     setStartAtZeroVolume,
+    setSettings,
   }
 }
 

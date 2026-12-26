@@ -12,7 +12,7 @@ import {
 
 /**
  * Asks the server for every console parameter move (`params`), snapshot,
- * locator and broadcast mix change while a page that shows them is on screen (CH-259: pushed only
+ * locator, broadcast mix and OBS sync change while a page that shows them is on screen (CH-259: pushed only
  * while visible), and reads them again after a time away, since they
  * weren't sent.
  */
@@ -31,6 +31,7 @@ export function useMixingSubscription(): void {
         MIX_SCENES_QUERY_KEY,
         MIX_LOCATORS_QUERY_KEY,
         agentQueryKey('broadcast'),
+        agentQueryKey('obs_sync'),
       ]) {
         void queryClient.invalidateQueries({ queryKey })
       }

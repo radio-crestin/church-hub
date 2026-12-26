@@ -1,7 +1,8 @@
 import { SendHorizontal } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { holdUnsaved } from '~/features/app-runtime/service/unsavedText'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { CHAT_MESSAGE_MAX_LENGTH } from '../constants'
@@ -17,6 +18,10 @@ export function ChatComposer({ onSend, isSending }: ChatComposerProps) {
   const { t } = useTranslation('chat')
   const [text, setText] = useState('')
   const message = text.trim()
+  const isWriting = message !== ''
+
+  // Starting over on another server waits until it is sent (startOver).
+  useEffect(() => (isWriting ? holdUnsaved() : undefined), [isWriting])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -28,9 +33,6 @@ export function ChatComposer({ onSend, isSending }: ChatComposerProps) {
     <form
       onSubmit={submit}
       data-testid="chat-composer"
-      // While it is typed in, a phone's slide controls and live strip step
-      // aside (app-layout), leaving the room to the message.
-      data-message-input=""
       className="flex items-center gap-2"
     >
       <Input

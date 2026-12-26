@@ -97,10 +97,11 @@ test.describe('Mixing setup: equipment', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/mixing?view=settings&section=equipment')
-    const header = page
+    const about = page
       .getByTestId('mixing-setup-equipment')
-      .getByTestId('page-header')
-    const line = await header.locator('p').boundingBox()
+      .locator('p')
+      .first()
+    const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-equipment-add').boundingBox()
     if (!line || !add) throw new Error('nothing drawn')
     expect(add.y).toBeGreaterThanOrEqual(line.y + line.height)

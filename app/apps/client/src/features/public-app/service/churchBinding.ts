@@ -101,11 +101,17 @@ export function getChurchBinding(): ChurchBinding | null {
 export const bindingOfSlug = (slug: string) =>
   listChurchBindings().find((binding) => binding.slug === slug) ?? null
 
-/** Keeps a church's binding (a new one, or what changed in it). */
+/**
+ * Keeps a church's binding (a new one, or what changed in it). Joined as
+ * someone else, the one before leaves nothing of the chat to be sent as them.
+ */
 export function saveChurchBinding(binding: ChurchBinding) {
-  const others = listChurchBindings().filter(
-    (kept) => kept.churchId !== binding.churchId,
-  )
+  const bindings = listChurchBindings()
+  const others = bindings.filter((kept) => kept.churchId !== binding.churchId)
+  const before = bindings.find((kept) => kept.churchId === binding.churchId)
+  if (before?.userId && before.userId !== binding.userId) {
+    forgetCloudChat(binding.churchId)
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify([...others, binding]))
   // Joined again: its address opens the church, not the removal notice.
   keepRemovedChurches(otherRemovedChurches(binding.churchId))

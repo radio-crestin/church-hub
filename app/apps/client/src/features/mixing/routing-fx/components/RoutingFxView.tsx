@@ -9,7 +9,8 @@ import {
 } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
-import { EmptyState } from '~/ui/page'
+import { EmptyState, PageShellContext } from '~/ui/page'
+import { ROUTING_FX_PARTS } from './routingFxParts'
 import { ROUTING_FX_SECTIONS } from './routingFxSections'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixerTag } from '../../mixers/components/MixerTag'
@@ -28,10 +29,25 @@ export function RoutingFxView() {
   const { part } = useSearch({ from: '/mixing/' })
   const { isConnected, status } = useMixingConsole()
   const isWide = useMediaQuery('(min-width: 768px)')
-  const entry =
-    ROUTING_FX_SECTIONS.find((candidate) => candidate.key === part) ??
-    ROUTING_FX_SECTIONS[0]
-  const { Panel } = entry
+  const open = part ?? ROUTING_FX_PARTS[0]
+  const { Panel } = ROUTING_FX_SECTIONS[open]
+  const consoleTag = (
+    <MixerTag kind="console" name={status?.console?.name} showName />
+  )
+  // A phone's section is a page of its own: its top bar has the way back.
+  const shell = isWide
+    ? null
+    : {
+        back: (
+          <BackButton
+            destination={t('sidebar:mixingViews.console')}
+            onClick={() =>
+              navigate({ to: '/mixing', search: { view: 'console' } })
+            }
+            testId="mixing-routing-fx-back"
+          />
+        ),
+      }
 
   return (
     <SettingsShell
@@ -39,14 +55,14 @@ export function RoutingFxView() {
       titleAs="h2"
       rail={
         <nav aria-label={t('routingFx.label')} className="space-y-0.5 pt-1">
-          {ROUTING_FX_SECTIONS.map(({ key, icon }) => (
+          {ROUTING_FX_PARTS.map((key) => (
             <SettingsNavItem
               key={key}
-              icon={icon}
+              icon={ROUTING_FX_SECTIONS[key].icon}
               label={t(`routingFx.sections.${key}`)}
               to="/mixing"
               search={{ view: 'console', part: key }}
-              active={key === (part ?? (isWide ? entry.key : undefined))}
+              active={key === (part ?? (isWide ? open : undefined))}
               testId={`mixing-routing-fx-section-${key}`}
             />
           ))}
@@ -57,34 +73,25 @@ export function RoutingFxView() {
       railLabel={t('routingFx.label')}
       testId="mixing-routing-fx"
     >
-      <div className="mb-4 md:hidden">
-        <BackButton
-          destination={t('sidebar:mixingViews.console')}
-          onClick={() =>
-            navigate({ to: '/mixing', search: { view: 'console' } })
-          }
-          testId="mixing-routing-fx-back"
-          className="-ml-2"
-        />
-      </div>
-      <SettingsSubpage
-        title={t(`routingFx.sections.${entry.key}`)}
-        actions={
-          <MixerTag kind="console" name={status?.console?.name} showName />
-        }
-        testId={`mixing-routing-fx-${entry.key}`}
-      >
-        {isConnected ? (
-          <Panel />
-        ) : (
-          <EmptyState
-            icon={Unplug}
-            title={t('routingFx.offline')}
-            panel
-            testId="mixing-routing-fx-offline"
-          />
-        )}
-      </SettingsSubpage>
+      <PageShellContext.Provider value={shell}>
+        <SettingsSubpage
+          title={t(`routingFx.sections.${open}`)}
+          meta={!isWide && consoleTag}
+          actions={isWide && consoleTag}
+          testId={`mixing-routing-fx-${open}`}
+        >
+          {isConnected ? (
+            <Panel />
+          ) : (
+            <EmptyState
+              icon={Unplug}
+              title={t('routingFx.offline')}
+              panel
+              testId="mixing-routing-fx-offline"
+            />
+          )}
+        </SettingsSubpage>
+      </PageShellContext.Provider>
     </SettingsShell>
   )
 }
