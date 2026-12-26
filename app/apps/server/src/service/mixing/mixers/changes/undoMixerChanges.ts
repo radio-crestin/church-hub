@@ -21,12 +21,10 @@ function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
   }
   const now = readMixerValue(valueOf(change))
   if (now === null) return { changeId, reason: 'mixer_removed' }
-  // Added or removed: whether it is there now is what counts, whatever was set on it since (its removal keeps that).
-  const moved =
-    change.change.param === 'saved'
-      ? (now === '') !== (change.after === '')
-      : now !== change.after
-  return moved && !force ? { changeId, reason: 'changed_since' } : null
+  // One added and set up since goes with all of that: only when it is asked for again (`force`).
+  return now !== change.after && !force
+    ? { changeId, reason: 'changed_since' }
+    : null
 }
 
 /**

@@ -150,7 +150,12 @@ async function answer(
         (await answerMixingMoments(req, url, userId, checkPermission)) ??
         (await answerMixingWatch(req, url)) ??
         (await answerMixingRouting(req, url)) ??
-        (await answerMixingMeters(req, url, () => readJson(req))) ??
+        (await answerMixingMeters(
+          req,
+          url,
+          () => readJson(req),
+          checkPermission,
+        )) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(
           req,

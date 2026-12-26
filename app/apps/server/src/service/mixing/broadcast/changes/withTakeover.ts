@@ -6,7 +6,7 @@ import { readBroadcast } from '../store/readBroadcast'
 
 /**
  * One virtual mixer plays at a time: switching another on switches the one that plays off, and what listened to it
- * (OBS, the stream) hears the new one. Adds those changes to the caller's, so they are one group with one undo.
+ * (OBS, the stream) hears the new one; one that went nowhere leaves the new one its own output. Adds those changes to the caller's, so they are one group with one undo.
  */
 export function withTakeover(changes: BroadcastValue[]): BroadcastValue[] {
   const playing = playingMixerId()
@@ -30,7 +30,8 @@ export function withTakeover(changes: BroadcastValue[]): BroadcastValue[] {
     ...(sets(playing, ['enabled'])
       ? []
       : [{ target: broadcastTarget(playing), param: 'enabled', value: false }]),
-    ...(sets(next, ['output', 'config']) ||
+    ...(heard.target === 'none' ||
+    sets(next, ['output', 'config']) ||
     JSON.stringify(heard) === JSON.stringify(output)
       ? []
       : [

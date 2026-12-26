@@ -12,6 +12,8 @@ import { mixingLogger } from './logger'
 import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConnect'
 import { onMeterFrame } from './meters/consoleMeters'
 import { followConnection } from './meters/followConnection'
+import { onInputMeterFrame } from './mixers/inputs/meters/inputMeterFrames'
+import { watchInputEvents } from './mixers/inputs/meters/watchInputEvents'
 import { onMixingEvent } from './mixingEvents'
 import { watchPlaybookChecks } from './playbooks/checks/watchPlaybookChecks'
 import { stopSessionRuns } from './playbooks/runs/stopSessionRuns'
@@ -26,7 +28,7 @@ import { broadcastMixingChanged, broadcastMixingMeters } from '../../websocket'
  * At start-up, on the church computer and in the demo's browser server
  * alike: pages hear that the mixer changed and read it again through the
  * permission-checked API, and get the meters they watch, the console's and
- * the Host FX engine's; the mix follows the service (default mix and
+ * the Host FX engine's and this computer's sound inputs'; the mix follows the service (default mix and
  * overrides); watches for the operator's moves on the console, streams the
  * watched meters across reconnects, follows the recordings and playback the
  * audio process runs (marking those left running interrupted), ticks the
@@ -43,6 +45,7 @@ export async function startMixing(): Promise<void> {
   onBroadcastMeterFrame((frame) =>
     broadcastMixingMeters({ set: 'broadcast', frame }),
   )
+  onInputMeterFrame((frame) => broadcastMixingMeters({ set: 'inputs', frame }))
   startFollowing()
   watchOperator()
   followConnection()
@@ -56,6 +59,7 @@ export async function startMixing(): Promise<void> {
   runSlotsOnConnect()
   restoreRoutingOnConnect()
   watchBroadcastEvents()
+  watchInputEvents()
   broadcastOnConnect()
   bringAiMixingOnConnect()
   const saved = getSavedConsole()

@@ -17,8 +17,11 @@ export const deviceRemoveTool = defineTool({
   permission: 'mixing.setup',
   run: async ({ deviceId }, caller) => {
     const writer = mixerWriter(caller)
-    if (isVirtualMixer(deviceId)) await removeVirtualMixer(deviceId, writer)
-    else await trackConsoles(writer, () => removeConsole(deviceId))
+    if (isVirtualMixer(deviceId)) {
+      const { groupId } = await removeVirtualMixer(deviceId, writer)
+      return { removed: deviceId, groupId }
+    }
+    await trackConsoles(writer, () => removeConsole(deviceId))
     return { removed: deviceId }
   },
 })

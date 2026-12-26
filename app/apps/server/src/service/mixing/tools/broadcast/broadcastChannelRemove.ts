@@ -5,16 +5,13 @@ import { mixerArg } from './mixerArg'
 import { writeResult } from './writeResult'
 import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
-import type { BroadcastValue } from '../../broadcast/changes/types'
+import { channelPartChanges } from '../../broadcast/changes/channelPartChanges'
 import { nodeOf } from '../../broadcast/config/nodeOf'
 import { withoutChannel } from '../../broadcast/config/withoutChannel'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
-
-/** The parts of a setup that name channels: each its own change, and only when it changed. */
-const PARTS = ['channels', 'detect', 'profiles'] as const
 
 export const broadcastChannelRemoveTool = defineTool({
   name: 'broadcast_channel_remove',
@@ -33,21 +30,13 @@ export const broadcastChannelRemoveTool = defineTool({
     if (node !== 'channel') {
       throw new MixingInputError(`"${channel}" is not a channel`)
     }
-    const next = withoutChannel(config, name)
-    const target = broadcastTarget(mixerId)
-    const changes = PARTS.map(
-      (param): BroadcastValue => ({
-        target,
-        param,
-        value: JSON.stringify(next[param]),
-      }),
-    ).filter(
-      ({ value }, i) =>
-        value !== JSON.stringify(config[PARTS[i] ?? 'channels']),
-    )
     const result = await applyBroadcastTracked({
       ...broadcastWriter(caller, null),
-      changes,
+      changes: channelPartChanges(
+        broadcastTarget(mixerId),
+        config,
+        withoutChannel(config, name),
+      ),
     })
     return { ...writeResult(result), removed: name }
   },

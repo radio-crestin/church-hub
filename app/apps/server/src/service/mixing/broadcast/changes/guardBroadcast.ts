@@ -59,8 +59,8 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 /**
  * The assistant's and automation's changes to the mix that plays, while it is on air, held to the console's rules: the
  * master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
- * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"). Off air, for
- * a person or an undo, and in a switch of OBS's sound, nothing is skipped.
+ * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"), an agent's undo
+ * among them. Off air, for a person, and in a switch of OBS's sound, nothing is skipped; nor in an undo.
  */
 export function guardBroadcast(
   input: BroadcastApply,
@@ -68,8 +68,10 @@ export function guardBroadcast(
   states: MixStates,
 ): (SkipReason | null)[] {
   const guarded = input.source === 'ai' || input.source === 'automation'
-  if (!guarded || input.switchesObs || !onAirNow()) {
-    return input.changes.map(() => null)
+  const isAgentsUndo = input.source === 'undo' && Boolean(input.agent)
+  const none = input.changes.map(() => null)
+  if (!(guarded || isAgentsUndo) || input.switchesObs || !onAirNow()) {
+    return none
   }
   const playing = playingMixerId()
   const heard = (change: BroadcastValue) => targetMixerId(change) === playing
@@ -81,6 +83,7 @@ export function guardBroadcast(
       `On air: the operator applies this (${refused.target.label}, ${refused.param})`,
     )
   }
+  if (isAgentsUndo) return none
   const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
   const paced = input.approved !== true
   const aiTooSoon = paced && input.source === 'ai' && aiSetTooSoon()

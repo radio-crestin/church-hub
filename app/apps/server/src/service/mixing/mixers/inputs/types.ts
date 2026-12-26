@@ -19,4 +19,6 @@ export interface MixerInput {
   channels: MixerInputChannel[]
   /** The input the computer itself uses. */
   isDefault: boolean
+  /** It couldn't be opened to listen to it: another program has it, or this one may not use microphones. */
+  failed?: true
 }
