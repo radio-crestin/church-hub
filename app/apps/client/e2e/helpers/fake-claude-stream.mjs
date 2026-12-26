@@ -14,6 +14,8 @@
 //   it with proposal_save, saying in the evidence what Church Hub answered;
 // - "hear <captureId>": hears track 1 with audio_hear, then proposes a cut
 //   with what it heard as the evidence (or says it was refused);
+// - "listen to channel <n>": listens to it alone with audio_listen and says
+//   what the tool told it;
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user and a checklist, in its own Church Hub chat;
 // - "micui", "showui", "customui", "escapeui", "brokenui": asks with a
@@ -136,6 +138,17 @@ async function answer(text, content) {
     const [name, input] = uiCall
     const res = await callTool(name, input)
     say(`${name}: ${await res.text()}`)
+    done()
+    return
+  }
+  const listen = /\blisten to channel (\d+)/.exec(text)
+  if (listen) {
+    const input = { sources: [{ channel: Number(listen[1]) }], seconds: 2 }
+    toolUse('tool-9', 'mcp__church-hub__audio_listen', input)
+    const res = await callTool('audio_listen', input)
+    const body = await res.text()
+    toolResult('tool-9', body, !res.ok)
+    say(res.ok ? JSON.parse(body).data.listeningTo[0].what : body)
     done()
     return
   }

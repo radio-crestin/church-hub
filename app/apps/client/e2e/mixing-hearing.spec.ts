@@ -197,6 +197,24 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     expect(provider.requests).toHaveLength(0)
   })
 
+  test('an agent listens to a channel by itself, and the chat says to what, in plain words', async ({
+    page,
+    request,
+  }) => {
+    installFakeAgent('claude')
+    await startChat(request, 'claude-code', 'listen to channel 1')
+    await page.goto('/mixing?view=agents')
+    await expect(
+      page.getByTestId('mixing-conversation-notice').filter({
+        hasText:
+          /^Listening to Ch 1.* for 2 s\. The hall and the stream hear no difference\.$/,
+      }),
+    ).toBeVisible()
+    await expect(page.getByTestId('mixing-conversation')).toContainText(
+      /Ch 1 .*on its own, after its processing, before the fader/,
+    )
+  })
+
   test("turned off, or where Codex can't listen, nothing is sent and the agent is told to measure; what OpenAI refuses is said as it is", async ({
     request,
   }) => {
