@@ -5,6 +5,7 @@ import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
 import type { ServerPlayerState } from '~/features/music/types'
+import type { MovingBackgroundState } from '~/features/slide-templates/moving-backgrounds/service/movingBackgrounds'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { SongShowState } from '~/features/song-music/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
@@ -229,6 +230,7 @@ export type ServerMessageData =
   /** A ping's answer, with the church computer's clock (serverClock.ts). */
   | PongMessage
   | { type: 'backup_job'; payload: BackupJob }
+  | { type: 'moving_background'; payload: MovingBackgroundState }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }

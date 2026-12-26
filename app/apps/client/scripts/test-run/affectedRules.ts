@@ -66,6 +66,14 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
     unit: UNIT_SUITES.serverSync,
   },
+  // The themes, their photos and videos, and the seasons' moving backgrounds.
+  {
+    files:
+      /^app\/(apps\/(server\/src\/service|client\/src\/features)\/slide-templates\/|apps\/server\/src\/routes\/(slide-templates|theme-backgrounds)\.ts|assets\/moving-backgrounds\/|tauri\/resources\/theme-backgrounds\/)/,
+    specs:
+      /^(moving-backgrounds|themes|slide-templates|slide-template-handoff|theme-change-reaches-screen)\./,
+    addsToNames: true,
+  },
   // Two devices' edits of one song or program, joined.
   {
     files:

@@ -1,3 +1,4 @@
+import type { ThemeSeason } from './theme-backgrounds/movingBackgrounds'
 import type {
   ContentType,
   NextSlideSectionConfig,
@@ -24,6 +25,8 @@ export interface SlideTemplate extends TemplateDesign {
   name: string
   /** Set on the designs that ship with the app: read-only. */
   bundledKey: string | null
+  /** The church season its moving background is for; null: not one of those. */
+  season: ThemeSeason | null
   /** The presentation whose own theme this is; null: shared. */
   scheduleId: number | null
   sortOrder: number

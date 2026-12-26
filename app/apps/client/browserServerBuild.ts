@@ -61,6 +61,8 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'service/slide-templates/theme-backgrounds/serveThemeBackground.ts': shim(
     'serveThemeBackground.ts',
   ),
+  'service/slide-templates/theme-backgrounds/movingBackgroundDownloads.ts':
+    shim('movingBackgroundDownloads.ts'),
   'service/secret-store/sealSecret.ts': shim('sealSecret.ts'),
   'service/secret-store/openSecret.ts': shim('openSecret.ts'),
   'service/background-media/listLocalBackgroundMedia.ts': shim(
