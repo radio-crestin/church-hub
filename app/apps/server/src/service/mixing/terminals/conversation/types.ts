@@ -131,6 +131,7 @@ export type NoticeKey =
   | 'codexNoThread'
   | 'codexFailed'
   | 'audioSent'
+  | 'listening'
 
 /** What a viewer answers to an `ask` or `question` item. */
 export type ConversationAnswer =

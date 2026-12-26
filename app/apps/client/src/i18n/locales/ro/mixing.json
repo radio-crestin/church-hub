@@ -2070,7 +2070,8 @@
       "soloLoop": "bucla de solo",
       "recordingHolder": "înregistrarea „{{name}}”",
       "playbackHolder": "redarea",
-      "listeningHolder": "captura pentru analiza mixului"
+      "listeningHolder": "captura pentru analiza mixului",
+      "virtualMixer": "mixerul virtual"
     },
     "value": {
       "tap": {
@@ -2712,7 +2713,8 @@
         "codexRefused": "Codex a refuzat mesajul.",
         "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
         "codexFailed": "Codex a întâmpinat o eroare.",
-        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator."
+        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator.",
+        "listening": "Ascultă {{what}}, {{seconds}} s. În sală și pe stream nu se aude nicio diferență."
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la pagina Mixer. Trageți sau lipiți fișiere ca să i le dați.",

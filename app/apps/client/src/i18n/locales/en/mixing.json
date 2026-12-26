@@ -2026,7 +2026,8 @@
       "soloLoop": "the solo loop",
       "recordingHolder": "the recording \"{{name}}\"",
       "playbackHolder": "the playback",
-      "listeningHolder": "the capture for the mix analysis"
+      "listeningHolder": "the capture for the mix analysis",
+      "virtualMixer": "the virtual mixer"
     },
     "value": {
       "tap": {
@@ -2651,7 +2652,8 @@
         "codexRefused": "Codex refused the message.",
         "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
         "codexFailed": "Codex ran into an error.",
-        "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer."
+        "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer.",
+        "listening": "Listening to {{what}} for {{seconds}} s. The hall and the stream hear no difference."
       },
       "emptyTitle": "Write to {{agent}}",
       "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",

@@ -164,7 +164,8 @@ export async function applyTracked(
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
-  if (guarded) countAutomationWrites(keys, input.source === 'ai')
+  if (guarded && !input.unpaced)
+    countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.
   const quietMove = gestureMoved && !gesture?.end && loggedSkipped.length === 0
   if (

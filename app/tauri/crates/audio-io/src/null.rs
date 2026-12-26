@@ -39,12 +39,7 @@ impl NullRunner {
                 while !stopping.load(Ordering::Relaxed) {
                     let started = Instant::now();
                     if band {
-                        for c in 0..driver.input.channels {
-                            for (f, s) in driver.input.channel_mut(c, frames).iter_mut().enumerate()
-                            {
-                                *s = crate::practice::sample(c, position + f as u64, sample_rate);
-                            }
-                        }
+                        crate::practice::fill(&mut driver.input, frames, position, sample_rate);
                     } else {
                         driver.input.clear(frames);
                     }

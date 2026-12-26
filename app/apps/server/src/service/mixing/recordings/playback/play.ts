@@ -4,6 +4,7 @@ import type { PlaybackState } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 import type { ToolCaller } from '../../mcp/types'
 import { putBackLeftoverRouting } from '../../measure/routing/putBackLeftoverRouting'
+import { endListening } from '../../mixAnalysis/listen/endListening'
 import { claimRouting } from '../../routing/claimRouting'
 import { releaseRouting } from '../../routing/releaseRouting'
 import { currentConsole } from '../currentConsole'
@@ -21,6 +22,8 @@ export async function play(
   if (options.tracks.length === 0)
     throw new MixingInputError('No track to play.')
   const { session, key } = currentConsole()
+  // An agent's listen gives way: a person never waits for one.
+  await endListening()
   claimRouting(key, { ...PLAYBACK_OWNER, name: options.title })
   try {
     await putBackLeftoverRouting()
