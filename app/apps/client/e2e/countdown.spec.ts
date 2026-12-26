@@ -225,8 +225,14 @@ test('added to a presentation over its next slides, their words keep clear of it
     'We start in',
   )
 
-  // In each corner and in the middle, no word of the slide runs under it.
-  for (const place of ['bottom-right', 'top', 'left', 'center']) {
+  // In each corner and in the middle, no word of the slide runs under it; nor
+  // in a window of another shape than the screen's own.
+  const windows = [page.viewportSize()!, { width: 900, height: 900 }]
+  const places = ['bottom-right', 'top', 'left', 'center']
+  for (const [size, place] of windows.flatMap((size) =>
+    places.map((place) => [size, place] as const),
+  )) {
+    await page.setViewportSize(size)
     await request.patch('/api/countdown', {
       data: {
         config: countdownConfig({
@@ -271,7 +277,7 @@ test('added to a presentation over its next slides, their words keep clear of it
             }
             return { seen: seen > 0, under }
           }),
-        { message: place },
+        { message: `${place} in ${size.width}×${size.height}` },
       )
       .toEqual({ seen: true, under: 0 })
   }
@@ -288,6 +294,16 @@ test('the Control Room shows, pauses, moves, changes and stops it, without a pre
   // It opens on a time; on its own it has no next slides to stay over.
   await expect(dialog.getByTestId('countdown-time-field')).toHaveValue('10:00')
   await expect(dialog.getByTestId('countdown-display')).toHaveCount(0)
+
+  await test.step('the preview counts to a time ahead', async () => {
+    const ahead = new Date(Date.now() + 30 * MINUTE)
+    await dialog
+      .getByTestId('countdown-time-field')
+      .fill(ahead.toTimeString().slice(0, 5))
+    await expect(dialog.getByTestId('countdown-preview')).toContainText(
+      /(29:\d\d|30:00)$/,
+    )
+  })
 
   await test.step('a time just passed is warned about', async () => {
     const passed = new Date(Date.now() - 5 * MINUTE)

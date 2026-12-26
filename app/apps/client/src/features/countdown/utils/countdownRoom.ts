@@ -4,19 +4,38 @@ import { hasHours } from './formatTimeLeft'
 import { secondsLeft } from './secondsLeft'
 import type { ShownCountdown } from '../types'
 
+interface Size {
+  width: number
+  height: number
+}
+
 /**
  * What a slide's text boxes keep to while a countdown is shown over them: the
  * part it leaves free. As they are when there is none, or on its own slide.
+ * It stands where the `window` puts it (CountdownOverlay), and the boxes are
+ * the `screen`'s own, which may have another shape.
  */
 export function countdownRoom(
   countdown: ShownCountdown | undefined,
-  screen: { width: number; height: number },
+  window: Size,
+  screen: Size,
 ): (box: Box, align?: string) => Box {
-  if (countdown?.config.display !== 'over') return (box) => box
-  const { box: taken } = countdownLayout(
+  if (countdown?.config.display !== 'over' || !window.width || !window.height)
+    return (box) => box
+  const { box } = countdownLayout(
     countdown.config,
-    screen,
+    window,
     hasHours(secondsLeft(countdown)),
   )
+  const [across, down] = [
+    screen.width / window.width,
+    screen.height / window.height,
+  ]
+  const taken = {
+    x: box.x * across,
+    y: box.y * down,
+    width: box.width * across,
+    height: box.height * down,
+  }
   return (box, align) => clearOfBox(box, taken, align === 'center')
 }

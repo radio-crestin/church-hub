@@ -174,10 +174,11 @@ export function ScreenContent({
   const textScale = fitText ? Math.max(scaleX, scaleY) : fontScale
 
   // The slide's words keep clear of a countdown shown over them.
-  const clearOfCountdown = countdownRoom(contentData?.countdown, {
-    width: canvasWidth,
-    height: canvasHeight,
-  })
+  const clearOfCountdown = countdownRoom(
+    contentData?.countdown,
+    { width: containerWidth, height: containerHeight },
+    screen,
+  )
 
   // Helper to scale bounds
   const scaleBounds = (bounds: {

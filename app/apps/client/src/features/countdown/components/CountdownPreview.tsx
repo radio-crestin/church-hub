@@ -6,18 +6,35 @@ import {
   sampleContent,
   sampleContentData,
 } from '~/features/presentation/components/screen-editor/sampleContent'
-import type { CountdownConfig } from '../types'
+import { serverNow } from '~/features/presentation/socket/serverClock'
+import { goalMoment } from '../../../../../server/src/service/countdown/goalMoment'
+import type { CountdownConfig, ShownCountdown } from '../types'
 
 interface CountdownPreviewProps {
   config: CountdownConfig
 }
 
-/** A time that reads well while nothing counts yet: 09:42. */
+/** The time left of one whose time is not ahead (its day is to come): 09:42. */
 const SAMPLE_MS = (9 * 60 + 42) * 1000
+
+/** What the preview counts: what the screens would, shown now. */
+function previewCountdown(config: CountdownConfig): ShownCountdown {
+  const now = serverNow()
+  const endsAt = goalMoment(config, now)
+  const standsStill = endsAt > now ? null : SAMPLE_MS
+  return {
+    itemId: null,
+    config,
+    endsAt,
+    pausedMs:
+      config.until === 'minutes' ? config.minutes * 60_000 : standsStill,
+    ended: null,
+  }
+}
 
 /**
  * A countdown as the church's screen will show it, in its own design: alone,
- * or over a verse. Its time stands still.
+ * or over a verse.
  */
 export function CountdownPreview({ config }: CountdownPreviewProps) {
   const { t } = useTranslation('countdown')
@@ -43,16 +60,7 @@ export function CountdownPreview({ config }: CountdownPreviewProps) {
           contentType={contentType}
           contentData={{
             ...slide,
-            countdown: {
-              itemId: null,
-              config,
-              endsAt: 0,
-              pausedMs:
-                config.until === 'minutes'
-                  ? config.minutes * 60_000
-                  : SAMPLE_MS,
-              ended: null,
-            },
+            countdown: previewCountdown(config),
           }}
           contentKey={`countdown-preview-${contentType}`}
           thumbnail
