@@ -53,6 +53,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /slides-under-heavy-work/,
     addsToNames: true,
   },
+  // The copy of a song the screens show, when the song changes behind them.
+  {
+    files: /^app\/apps\/server\/src\/service\/presented-song\//,
+    specs:
+      /song-changed-|cloud-sync\.api|song-updates\.api|live-presentation-sync|song-stage-external-edit|chord-versions/,
+  },
   {
     files: /^app\/apps\/server\/src\/websocket\//,
     specs: /socket|live-presentation-sync|presentation-controls/,

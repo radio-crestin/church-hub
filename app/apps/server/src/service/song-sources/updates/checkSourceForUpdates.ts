@@ -243,7 +243,7 @@ export async function checkSourceForUpdates(
       // A full write now, the rest with the next parts' songs.
       const songs = fresh.splice(0, isLast ? fresh.length : SONGS_PER_WRITE)
       const before = synced.added.length
-      await applySourcePending(source, synced, hooks, songs)
+      await applySourcePending(source, synced, hooks, { waiting: songs })
       matcher.learn(synced.added.slice(before).map((song) => song.id as number))
     }
   } catch (error) {

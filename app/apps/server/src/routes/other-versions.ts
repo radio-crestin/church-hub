@@ -1,8 +1,7 @@
 import { requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
-import { refreshPresentedSongSlides } from '../service/presentation'
+import { announceSavedSong } from '../service/presented-song/announceSavedSong'
 import { updateScheduleSearchIndex } from '../service/schedules/search'
-import { updateSearchIndex } from '../service/songs'
 import {
   dropOtherVersion,
   showOtherVersion,
@@ -10,11 +9,7 @@ import {
   type VersionedType,
 } from '../service/sync/join-edits'
 import type { Permission } from '../service/users'
-import {
-  broadcastPresentationState,
-  broadcastScheduleChanged,
-  broadcastSongUpdated,
-} from '../websocket'
+import { broadcastScheduleChanged } from '../websocket'
 
 const PATH =
   /^\/api\/(songs|schedules)\/(\d+)\/other-versions\/([0-9a-f-]{36})$/
@@ -26,15 +21,9 @@ const EDIT_RIGHT: Record<VersionedType, Permission> = {
 
 /** Every page (and the projector) shows the version just chosen. */
 function announce(type: VersionedType, id: number): void {
-  if (type === 'schedule') {
-    updateScheduleSearchIndex(id)
-    broadcastScheduleChanged(id)
-    return
-  }
-  updateSearchIndex(id)
-  broadcastSongUpdated(id)
-  const presented = refreshPresentedSongSlides(id)
-  if (presented) broadcastPresentationState(presented)
+  if (type === 'song') return announceSavedSong(id)
+  updateScheduleSearchIndex(id)
+  broadcastScheduleChanged(id)
 }
 
 /**

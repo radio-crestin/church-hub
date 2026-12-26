@@ -1,3 +1,4 @@
+import { CHORDS_FROM_ELSEWHERE } from './chordsFromElsewhere'
 import {
   scheduleUuidOf,
   slideRefOf,
@@ -38,6 +39,7 @@ function portableContent(
     refs.songUuid = songUuidOf(song.songId) ?? undefined
     data.songId = 0
     data.slides = placeholderIds(song.slides, 'id')
+    if (song.chordVersionId) data.chordVersionId = CHORDS_FROM_ELSEWHERE
   }
   if (content.type === 'bible') {
     const bible = content.data

@@ -12,7 +12,8 @@ interface ScreenTabsProps {
 /**
  * One tab per screen, like the displays of a projection program: its name,
  * what it is, and a dot that is green while its window is open. The chosen
- * one is always in view: only its tab names the screen being set up.
+ * one is always in view: only its tab names the screen being set up (whole:
+ * a scroll stops on a whole pixel, which would shave a tab ending inside one).
  */
 export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
   const { t } = useTranslation(['settings', 'presentation'])
@@ -27,7 +28,7 @@ export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
     <div
       role="tablist"
       aria-label={t('settings:sections.screens.title')}
-      className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1"
+      className="flex min-w-0 flex-1 scroll-px-px gap-2 overflow-x-auto pr-px pb-1"
     >
       {screens.map((screen) => {
         const selected = screen.id === selectedId

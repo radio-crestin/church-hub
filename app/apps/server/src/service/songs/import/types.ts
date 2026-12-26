@@ -11,4 +11,6 @@ export interface SongsImportRequest {
 
 export interface SongsImportTask {
   body: KeptBody
+  /** Its sender may edit songs, not only add them. */
+  mayOverwrite: boolean
 }

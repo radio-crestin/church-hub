@@ -16,6 +16,8 @@ interface SyncJobOptions {
   signal?: AbortSignal
   onAsk?: (question: any) => unknown
   onCommitted?: (notice: ChangeNotice) => void
+  /** Hears the songs it wrote or removed, a piece at a time. */
+  onSongs?: (songIds: number[]) => void
 }
 
 /**
@@ -25,14 +27,15 @@ interface SyncJobOptions {
 export async function runSyncJob<Result>(
   job: 'cloud-sync-round' | 'drive-sync',
   task: unknown,
-  { signal, onAsk, onCommitted }: SyncJobOptions = {},
+  { signal, onAsk, onCommitted, onSongs }: SyncJobOptions = {},
 ): Promise<Result> {
   const chatKeys = readChatKeyRing().length
   const songs = new Set<number>()
   const onTell: HeavyJobOptions['onTell'] = (message) => {
     const news = message as SyncNews
-    if (news.type === 'committed') onCommitted?.(news.notice)
-    else for (const id of news.songIds) songs.add(id)
+    if (news.type === 'committed') return onCommitted?.(news.notice)
+    for (const id of news.songIds) songs.add(id)
+    onSongs?.(news.songIds)
   }
   try {
     return await runHeavyJob<Result>(job, task, { signal, onAsk, onTell })
