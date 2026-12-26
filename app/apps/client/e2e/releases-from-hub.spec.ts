@@ -60,6 +60,18 @@ test.describe.configure({ mode: 'serial' })
 test.setTimeout(300_000)
 test.use({ actionTimeout: 30_000 })
 
+/** The church computer's app, at this version, on a network without GitHub. */
+const start = (version: string) =>
+  server.start({
+    APP_VERSION: version,
+    CHURCH_HUB_BACKEND_URL: hub.url,
+    CHURCH_HUB_RELEASE_DOWNLOADS_URL: `${hub.url}/cdn/releases`,
+    CHURCH_HUB_SONG_SOURCES_RELEASE_URL: `${hub.url}/cdn/releases/song-sources`,
+    CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
+    CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
+    HTTPS_PROXY: network.url,
+  })
+
 test.beforeAll(async () => {
   test.setTimeout(300_000)
   songs = await resurseCrestineFile('from-the-hub', ['first line'])
@@ -98,15 +110,10 @@ test.beforeAll(async () => {
     },
   )
   await hub.start(s3.endpoint)
-  await server.start({
-    APP_VERSION: '99.0.0',
-    CHURCH_HUB_BACKEND_URL: hub.url,
-    CHURCH_HUB_RELEASE_DOWNLOADS_URL: `${hub.url}/cdn/releases`,
-    CHURCH_HUB_SONG_SOURCES_RELEASE_URL: `${hub.url}/cdn/releases/song-sources`,
-    CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
-    CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
-    HTTPS_PROXY: network.url,
-  })
+  // Updated to it from an older version, so it has something new to show.
+  await start('98.0.0')
+  await server.stop()
+  await start('99.0.0')
   api = await server.adminRequest({ showsUpdate: true })
   // Answered: the cloud's sign-in, which comes first, has its own spec.
   await api.delete('/api/after-update/cloud-backup')
