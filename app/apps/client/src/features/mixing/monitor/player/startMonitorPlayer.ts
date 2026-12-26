@@ -1,8 +1,8 @@
 import { OpusDecoder } from 'opus-decoder'
 
 import { createLogger } from '~/utils/logger'
-// A file of its own (never inlined as a data: URL, which the desktop app's CSP refuses for scripts).
-import workletUrl from './monitor-worklet.js?url&no-inline'
+import { openMonitorOutput } from './openMonitorOutput'
+import type { JitterReport, MonitorOutput } from './types'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import {
   type BinarySocket,
@@ -14,8 +14,6 @@ import type { MonitorStats } from '../types'
 
 const logger = createLogger('mixing:monitor')
 
-/** How much the jitter buffer holds to begin with: Wi-Fi's usual bursts; it grows after a dropout. */
-const START_TARGET_MS = 60
 /** Reconnects wait 0.5 s, then twice as long each time, up to 8 s; after 8 in a row (about 40 s) it stops. */
 const RETRY_FIRST_MS = 500
 const RETRY_MOST_MS = 8000
@@ -23,7 +21,14 @@ const RETRY_MOST_TRIES = 8
 /** Packets held while the decoder loads (1 s of the server's 10 ms frames); later ones are dropped. */
 const EARLY_MOST = 100
 /** The server's codes that may clear by themselves (the audio process or the USB device coming back); any other ends it. */
-const RETRY_CODES = new Set(['audioProcess', 'usbLost', 'noAudioDevice'])
+const RETRY_CODES = new Set([
+  'audioProcess',
+  'usbLost',
+  'noAudioDevice',
+  'cardNotOpened',
+])
+/** Audio not running this long after the tap is held back: a browser that blocks it says nothing, its `resume()` just waits. */
+const HELD_BACK_MS = 1000
 
 interface StreamStart {
   type: 'start'
@@ -39,15 +44,11 @@ interface StreamError {
   message: string
 }
 
-interface WorkletStats extends Omit<MonitorStats, 'delayMs'> {
-  bufferMs: number
-}
-
 export interface MonitorPlayerEvents {
   onPlaying: (start: { label: string; channels: number }) => void
   /** The stream dropped and is coming back by itself; `code`: the server's reason, when it gave one. */
   onReconnecting: (code?: string) => void
-  /** False: the device suspended the audio (a call, the lock screen); `resume()` from a tap. */
+  /** False: the browser holds the audio back, or the device suspended it (a call, the lock screen); `resume()` from a tap. */
   onRunning: (running: boolean) => void
   onStats: (stats: MonitorStats) => void
   /** It stopped for good, `code` says why (`monitor.player.<code>`). */
@@ -63,7 +64,7 @@ export interface MonitorPlayer {
 
 /**
  * Plays a mix live: its socket's Opus packets decoded here (libopus in
- * WebAssembly) and played through the jitter buffer on the audio thread.
+ * WebAssembly) and played through the jitter buffer.
  * Call it from the tap that starts listening: browsers start audio only
  * from a person's gesture. A dropped stream reconnects with the same
  * (unlocked) audio context until `stop()` or a refusal retrying won't
@@ -96,14 +97,14 @@ export function startMonitorPlayer(
   gain.connect(context.destination)
   let socket: BinarySocket | null = null
   let decoder: OpusDecoder | null = null
-  let node: AudioWorkletNode | null = null
+  let output: MonitorOutput | null = null
   let channels = 0
-  let workletLoaded: Promise<void> | null = null
   let starting = Promise.resolve()
   let retry: ReturnType<typeof setTimeout> | null = null
   let retryMs = RETRY_FIRST_MS
   let tries = 0
   let stopped = false
+  let hasPlayed = false
   const early: Uint8Array[] = []
 
   const running = () => context.state === 'running'
@@ -124,8 +125,8 @@ export function startMonitorPlayer(
     document.removeEventListener('visibilitychange', onVisibility)
     context.onstatechange = null
     socket?.close()
-    if (node) node.port.onmessage = null
-    node?.disconnect()
+    clearTimeout(heldBack)
+    output?.close()
     decoder?.free()
     void context.close()
   }
@@ -138,52 +139,55 @@ export function startMonitorPlayer(
   const play = (packet: Uint8Array) => {
     // Suspended: it is live, so nothing is kept for later.
     if (!running()) return
-    if (!decoder || !node) {
+    if (!decoder || !output) {
       if (early.length < EARLY_MOST) early.push(packet)
       return
     }
     const { channelData, samplesDecoded } = decoder.decodeFrame(packet)
     if (samplesDecoded === 0) return
-    // Each channel is its own copy (not the decoder's memory): moved, not copied, to the audio thread.
-    node.port.postMessage(channelData, [
-      ...new Set(channelData.map((channel) => channel.buffer)),
-    ])
+    // Each channel is its own copy, not the decoder's memory: the output may keep it.
+    output.push(channelData)
   }
-  const report = ({ data }: MessageEvent<WorkletStats>) => {
-    const { bufferMs, ...rest } = data
+  const report = ({ bufferMs, ...rest }: JitterReport) => {
     const outputMs = (context.outputLatency + context.baseLatency) * 1000
     events.onStats({
       ...rest,
       delayMs: Math.round(
-        bufferMs + (Number.isFinite(outputMs) ? outputMs : 0),
+        bufferMs +
+          (output?.delayMs ?? 0) +
+          (Number.isFinite(outputMs) ? outputMs : 0),
       ),
     })
   }
-  /** The decoder and the worklet for `count` channels (the worklet's module loads once). */
+  /** The decoder and the output for `count` channels. */
   const setUp = async (count: number) => {
-    node?.disconnect()
+    output?.close()
     decoder?.free()
-    node = null
+    output = null
     decoder = null
-    workletLoaded ??= context.audioWorklet.addModule(workletUrl)
-    await workletLoaded
     const opus = new OpusDecoder({ channels: count })
-    await opus.ready
-    if (stopped) return opus.free()
-    const player = new AudioWorkletNode(context, 'monitor-player', {
-      outputChannelCount: [2],
-      processorOptions: { channels: count, targetMs: START_TARGET_MS },
-    })
-    player.port.onmessage = report
-    player.connect(gain)
+    const [opened] = await Promise.all([
+      openMonitorOutput({
+        context,
+        channels: count,
+        destination: gain,
+        onReport: report,
+      }),
+      opus.ready,
+    ])
+    if (stopped) {
+      opened.close()
+      return opus.free()
+    }
     decoder = opus
-    node = player
+    output = opened
     channels = count
   }
   const begin = async (start: StreamStart) => {
-    if (start.channels === channels && node) node.port.postMessage('reset')
+    if (start.channels === channels && output) output.reset()
     else await setUp(start.channels)
     if (stopped) return
+    hasPlayed = true
     retryMs = RETRY_FIRST_MS
     tries = 0
     for (const packet of early.splice(0)) play(packet)
@@ -192,18 +196,20 @@ export function startMonitorPlayer(
 
   /**
    * The stream dropped: back in a while, unless the server's `code` won't
-   * change by retrying, or it hasn't come back after `RETRY_MOST_TRIES`
-   * (the screen stays on while it tries).
+   * change by retrying, it never played (whoever just tapped is told why
+   * at once), or it hasn't come back after `RETRY_MOST_TRIES` (the screen
+   * stays on while it tries).
    */
   const dropped = (code?: string) => {
     if (stopped) return
     socket?.close()
     socket = null
-    if (code !== undefined && !RETRY_CODES.has(code)) return fail(code)
+    if (code !== undefined && (!hasPlayed || !RETRY_CODES.has(code)))
+      return fail(code)
     tries += 1
-    if (tries > RETRY_MOST_TRIES) return fail('stopped')
+    if (tries > RETRY_MOST_TRIES) return fail(code ?? 'stopped')
     early.length = 0
-    node?.port.postMessage('reset')
+    output?.reset()
     events.onReconnecting(code)
     retry = setTimeout(connect, retryMs)
     retryMs = Math.min(retryMs * 2, RETRY_MOST_MS)
@@ -252,7 +258,7 @@ export function startMonitorPlayer(
   context.onstatechange = () => {
     if (stopped) return
     // Back from a suspension: what the ring held is stale.
-    if (running()) node?.port.postMessage('reset')
+    if (running()) output?.reset()
     else resume()
     events.onRunning(running())
   }
@@ -260,9 +266,7 @@ export function startMonitorPlayer(
   context
     .resume()
     .catch((error: unknown) => logger.debug('Audio not started', error))
-    .finally(() => {
-      if (!stopped) events.onRunning(running())
-    })
+  const heldBack = setTimeout(() => events.onRunning(running()), HELD_BACK_MS)
   connect()
   return {
     setVolume: (next) =>
