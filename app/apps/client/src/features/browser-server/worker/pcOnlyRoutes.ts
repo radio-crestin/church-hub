@@ -87,6 +87,20 @@ export function needsChurchPc(pathname: string): boolean {
   )
 }
 
+/**
+ * The same in the phone app, whose screens are the church PC's: what it
+ * shows here would light up on the phone and never on the projector.
+ */
+export function needsChurchPcOnPhone(
+  pathname: string,
+  method: string,
+): boolean {
+  return (
+    needsChurchPc(pathname) ||
+    (method !== 'GET' && underAny(pathname, ['/api/presentation']))
+  )
+}
+
 function simulatedInDemo(pathname: string, method: string): boolean {
   if (underAny(pathname, DEMO_PC_ONLY_PREFIXES)) return false
   if (underAny(pathname, DEMO_READ_ONLY_PREFIXES)) return method === 'GET'

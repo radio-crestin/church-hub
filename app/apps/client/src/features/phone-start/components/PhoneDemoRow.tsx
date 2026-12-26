@@ -15,7 +15,7 @@ export function PhoneDemoRow({ isCollapsed }: { isCollapsed: boolean }) {
       type="button"
       onClick={leavePhoneDemo}
       aria-label={`${title} · ${leave}`}
-      title={isCollapsed ? leave : undefined}
+      data-tooltip={isCollapsed ? leave : undefined}
       data-testid="phone-mode-row"
       className={`flex min-h-12 w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left ring-1 ring-inset ring-line-strong hover:bg-hover focus-visible:outline-none focus-visible:ring-focus md:min-h-13 ${
         isCollapsed ? 'md:justify-center' : ''

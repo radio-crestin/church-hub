@@ -17,7 +17,8 @@
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@church-hub/song-formats/*": ["../app/packages/song-formats/src/*"],
-      "@church-hub/locales/*": ["../app/apps/client/src/i18n/locales/*"]
+      "@church-hub/locales/*": ["../app/apps/client/src/i18n/locales/*"],
+      "@church-hub/built-in-song-sources": ["../app/apps/server/src/service/song-sources/built-in/index.ts"]
     }
   },
   "include": ["src/**/*"],

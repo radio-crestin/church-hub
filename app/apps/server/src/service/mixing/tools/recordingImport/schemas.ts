@@ -20,3 +20,10 @@ export const routingFromArg = z
   .describe(
     "Map tracks recorded from the console's USB with the USB routing saved with this recording (routingThen.recordingId) instead of the console's now",
   )
+
+export const aiMixingFolderArg = z
+  .string()
+  .optional()
+  .describe(
+    "A folder with AI Mixing's recordings copied from another computer: its recordings folder, the one around it, or one recording's (default: AI Mixing's own on this computer)",
+  )

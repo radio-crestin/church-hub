@@ -4,6 +4,7 @@ import { copyThumbnail } from './copy-thumbnail'
 import { refreshTitleDate } from './refresh-title-date'
 import { getDatabase } from '../../../db'
 import { broadcastHistory } from '../../../db/schema'
+import { saveInBackground } from '../../../db/writeTurns'
 import type { BroadcastInfo, YouTubeConfig } from '../types'
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
@@ -141,13 +142,15 @@ export async function createBroadcast(): Promise<BroadcastInfo> {
   }
 
   const url = `https://youtu.be/${broadcastId}`
-  await getDatabase().insert(broadcastHistory).values({
-    broadcastId,
-    title,
-    scheduledStartTime: now,
-    url,
-    status: 'scheduled',
-  })
+  await saveInBackground(() =>
+    getDatabase().insert(broadcastHistory).values({
+      broadcastId,
+      title,
+      scheduledStartTime: now,
+      url,
+      status: 'scheduled',
+    }),
+  )
 
   return {
     broadcastId,

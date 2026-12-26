@@ -28,6 +28,7 @@ export function addRecordingNote(
     by: input.by,
     agent: caller.kind === 'agent' ? caller.agent : null,
     pausedForMs: null,
+    marker: null,
     createdAt: new Date().toISOString(),
     editedAt: null,
   }

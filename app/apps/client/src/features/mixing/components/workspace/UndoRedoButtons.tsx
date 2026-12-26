@@ -6,9 +6,7 @@ import { BarIconButton } from './BarIconButton'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { useUndoRedo } from '../../hooks/useUndoRedo'
 import type { MixChange } from '../../types'
-import { mixValueText } from '../../utils/mixValueText'
-import { paramLabel } from '../../utils/paramLabel'
-import { targetLabel } from '../../utils/targetLabel'
+import { writtenBackText } from '../../utils/writtenBackText'
 
 interface UndoRedoButtonsProps {
   history: ReturnType<typeof useUndoRedo>
@@ -18,18 +16,12 @@ interface UndoRedoButtonsProps {
 export function UndoRedoButtons({ history }: UndoRedoButtonsProps) {
   const { t } = useTranslation('mixing')
   const { mix, canControl } = useMixingConsole()
-  // What it writes back: "Lead Vox · Fader, back to -10.0 dB".
   const what = (change: MixChange | null) =>
-    change
-      ? t('bar.backTo', {
-          what: `${targetLabel(change.change.target, mix, t)} · ${paramLabel(change.change.param, t)}`,
-          value: mixValueText(change.change.param, change.before, t),
-        })
-      : ''
+    change ? writtenBackText(change, mix, t) : ''
   const shortcut = (keys: string) => formatShortcutForDisplay(keys)
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center md:gap-0.5">
       <BarIconButton
         label={
           history.undo

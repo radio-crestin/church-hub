@@ -1,4 +1,4 @@
-import { createUnframer, sendFramed } from './framing'
+import { createUnframer, framed, sendFramed } from './framing'
 import type { ComputerMessage, PhoneMessage } from './tunnelProtocol'
 import { log } from '../../utils/fileLogger'
 import { createLogger } from '../../utils/logger'
@@ -12,11 +12,17 @@ const logger = {
 const timing = createLogger('timing:tunnel')
 
 /**
- * The largest body a tunnel carries: it travels whole, as base64 JSON, so
- * a bigger file (a long video) is refused (413) and the phone shows it as
- * unavailable rather than stalling the channel.
+ * The largest body sent whole, as base64 JSON, to a phone app from before
+ * responses came in parts (tunnelProtocol's `stream`): it is told a bigger
+ * file (a long video) is unavailable (413).
  */
 export const TUNNEL_MAX_BODY_BYTES = 64 * 1024 * 1024
+
+/** A response up to this size goes whole: parts would only add messages. */
+const STREAM_FROM_BYTES = 64 * 1024
+
+/** Raw bytes of one `http-data`: as text it fits one data channel message. */
+const DATA_BYTES = 8_700
 
 /** Headers the tunnel sets itself, never the phone's. */
 const DROPPED_HEADERS = new Set(['host', 'connection', 'content-length'])
@@ -54,12 +60,19 @@ const fromBase64 = (base64: string) =>
  * server. On the PC, a phone's WebRTC tunnel on the remote-access listener
  * (requests from elsewhere, never this machine: remoteAccessTarget); in a
  * browser, the page's requests on the server running in its worker.
+ *
+ * `drained` resolves once the channel has room again: a large body waits for
+ * it between messages, so whatever else is said (a slide, a click) goes
+ * between them rather than after a whole video.
  */
 export function createTunnelSession(
   sendText: (text: string) => void,
   target: TunnelTarget,
+  drained: () => Promise<void> = async () => {},
 ) {
   const { origin } = target
+  /** Requests under way, to stop when the phone cancels or goes. */
+  const requests = new Map<number, AbortController>()
   const sockets = new Map<number, TunnelSocket>()
   const send = (message: ComputerMessage) => sendFramed(sendText, message)
 
@@ -70,8 +83,51 @@ export function createTunnelSession(
     return url.origin === origin ? url : null
   }
 
+  /** Large whole answers go one after the other: a phone holds only so many. */
+  let wholeAnswers = Promise.resolve()
+  const sendWhole = (message: ComputerMessage & { body: string }) => {
+    if (message.body.length <= STREAM_FROM_BYTES) return send(message)
+    wholeAnswers = wholeAnswers.then(async () => {
+      for (const text of framed(message)) {
+        await drained()
+        sendText(text)
+      }
+    })
+  }
+
+  /** Sends a response in parts, as fast as the channel takes them. */
+  const sendInParts = async (
+    id: number,
+    response: Response,
+    headers: Array<[string, string]>,
+    { signal }: AbortController,
+  ) => {
+    send({ type: 'http-head', id, status: response.status, headers })
+    const reader = response.body?.getReader()
+    try {
+      for (;;) {
+        const read = await reader?.read()
+        if (!read || read.done) break
+        for (let at = 0; at < read.value.length; at += DATA_BYTES) {
+          await drained()
+          if (signal.aborted) return
+          const part = read.value.subarray(at, at + DATA_BYTES)
+          send({ type: 'http-data', id, data: toBase64(part) })
+        }
+      }
+      send({ type: 'http-end', id })
+    } catch (error) {
+      if (signal.aborted) return
+      logger.warn('Tunneled response broke off', { error: String(error) })
+      send({ type: 'http-end', id, failed: true })
+    } finally {
+      await reader?.cancel().catch(() => {})
+    }
+  }
+
   const forwardHttp = async (
     message: Extract<PhoneMessage, { type: 'http' }>,
+    abort: AbortController,
   ) => {
     const url = toServerUrl(message.path)
     if (!url) {
@@ -87,27 +143,47 @@ export function createTunnelSession(
       headers,
       body: message.body ? fromBase64(message.body) : undefined,
       redirect: 'manual',
+      signal: abort.signal,
     })
-    const length = Number(response.headers.get('Content-Length'))
-    if (length > TUNNEL_MAX_BODY_BYTES) {
-      await response.body?.cancel()
-      send({ type: 'http', id: message.id, status: 413, headers: [], body: '' })
-      return
-    }
     const responseHeaders: Array<[string, string]> = []
     response.headers.forEach((value, name) =>
       responseHeaders.push([name, value]),
     )
-    send({
-      type: 'http',
-      id: message.id,
-      status: response.status,
-      headers: responseHeaders,
-      body: toBase64(new Uint8Array(await response.arrayBuffer())),
-    })
+    const length = Number(response.headers.get('Content-Length'))
+    if (message.stream && response.body && !(length <= STREAM_FROM_BYTES)) {
+      await sendInParts(message.id, response, responseHeaders, abort)
+    } else if (!message.stream && length > TUNNEL_MAX_BODY_BYTES) {
+      await response.body?.cancel()
+      send({ type: 'http', id: message.id, status: 413, headers: [], body: '' })
+      return
+    } else {
+      sendWhole({
+        type: 'http',
+        id: message.id,
+        status: response.status,
+        headers: responseHeaders,
+        body: toBase64(new Uint8Array(await response.arrayBuffer())),
+      })
+    }
     timing.debug(
       `${message.method} ${url.pathname} ${response.status} in ${Math.round(performance.now() - start)} ms`,
     )
+  }
+
+  const answerHttp = async (
+    message: Extract<PhoneMessage, { type: 'http' }>,
+  ) => {
+    const abort = new AbortController()
+    requests.set(message.id, abort)
+    try {
+      await forwardHttp(message, abort)
+    } catch (error) {
+      if (abort.signal.aborted) return
+      logger.warn('Tunneled request failed', { error: String(error) })
+      send({ type: 'http', id: message.id, status: 502, headers: [], body: '' })
+    } finally {
+      requests.delete(message.id)
+    }
   }
 
   const openSocket = (id: number, path: string) => {
@@ -141,16 +217,10 @@ export function createTunnelSession(
     const message = raw as PhoneMessage
     switch (message.type) {
       case 'http':
-        forwardHttp(message).catch((error) => {
-          logger.warn('Tunneled request failed', { error: String(error) })
-          send({
-            type: 'http',
-            id: message.id,
-            status: 502,
-            headers: [],
-            body: '',
-          })
-        })
+        void answerHttp(message)
+        break
+      case 'http-cancel':
+        requests.get(message.id)?.abort()
         break
       case 'ws-open':
         openSocket(message.id, message.path)
@@ -167,6 +237,7 @@ export function createTunnelSession(
   return {
     receive,
     close: () => {
+      for (const request of requests.values()) request.abort()
       for (const socket of sockets.values()) socket.close()
       sockets.clear()
     },

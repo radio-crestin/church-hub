@@ -55,6 +55,14 @@ export async function setHidden(page: Page, hidden: boolean): Promise<void> {
   }, hidden)
 }
 
+/** Puts the PC's window behind another app's: still visible, without the focus. */
+export async function setBehind(page: Page, behind: boolean): Promise<void> {
+  await page.evaluate((behind) => {
+    document.hasFocus = () => !behind
+    window.dispatchEvent(new Event(behind ? 'blur' : 'focus'))
+  }, behind)
+}
+
 /**
  * Runs `load` (a navigation) and waits until the page's socket is greeted:
  * from then on every `chat_changed` ping reaches it. The app may open its

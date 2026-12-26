@@ -11,7 +11,11 @@ import type {
   ScreenWithConfigs,
   TemporaryContent,
 } from '~/features/presentation'
-import { ScreenPreview, usePresentationContent } from '~/features/presentation'
+import {
+  ScreenPreview,
+  usePresentationContent,
+  useScreenSize,
+} from '~/features/presentation'
 
 interface StageCanvasProps {
   /**
@@ -91,8 +95,8 @@ export function StageCanvas({
 }: StageCanvasProps) {
   const { t } = useTranslation('songs')
 
-  const { contentType, contentData, contentKey, isVisible } =
-    usePresentationContent({ screen, includeNextSlide: false, previewContent })
+  const { contentType, contentData, contentKey, isVisible, nextSlideData } =
+    usePresentationContent({ screen, previewContent })
 
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -198,9 +202,13 @@ export function StageCanvas({
   // nav row + this frame's padding/border. It is the same whether or not the
   // slide is being edited, so opening the editor never resizes the stage.
   const reservePx = fitReservePx + (header ? HEADER_RESERVE_PX : 0)
+  // The slide in the screen's own proportions, as it is projected.
+  const size = useScreenSize(screen) ?? screen
+  const ratio = size.width / size.height
   const boxStyle: React.CSSProperties = {
+    aspectRatio: `${size.width} / ${size.height}`,
     maxHeight: `calc(100cqh - ${reservePx}px)`,
-    width: `min(calc(100cqw - 24px), calc((100cqh - ${reservePx}px) * 16 / 9))`,
+    width: `min(calc(100cqw - 24px), calc((100cqh - ${reservePx}px) * ${ratio}))`,
   }
 
   return (
@@ -233,7 +241,7 @@ export function StageCanvas({
           {/* Outer frame: reserves the padding + border ring at all times (so
               toggling edit never reflows the slide) and only colours the frame
               while editing. It hugs the black box (content width, centred) so the edit border sits uniformly around the canvas,
-              and the box sizes to the largest 16:9 that fits within the enclosing
+              and the box sizes to the largest of the screen's proportions that fits within the enclosing
               size container minus the reserved footer space. */}
           <div
             ref={stageRef}
@@ -247,16 +255,18 @@ export function StageCanvas({
             <div
               style={boxStyle}
               data-testid="slide-canvas-box"
-              className={`relative aspect-video rounded-lg overflow-hidden shadow-lg bg-black ${
+              className={`relative rounded-lg overflow-hidden shadow-lg bg-black ${
                 showEditor ? '' : 'select-none'
               }`}
             >
               <ScreenPreview
                 screen={screen}
+                screenSize={size}
                 contentType={contentType}
                 contentData={contentData}
                 contentKey={contentKey}
                 isVisible={isVisible}
+                nextSlideData={nextSlideData}
                 editableMainText={showEditor}
                 editPlaceholder={t('stageEditor.emptySlidePlaceholder')}
                 onMainTextEdit={onEditText}

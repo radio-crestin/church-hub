@@ -7,11 +7,10 @@ export function useDeleteCategory() {
 
   return useMutation({
     mutationFn: deleteCategory,
-    onSuccess: (success) => {
-      if (success) {
-        queryClient.invalidateQueries({ queryKey: ['categories'] })
-        queryClient.invalidateQueries({ queryKey: ['songs'] })
-      }
+    // Stopped half way too: some of its songs may be gone.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['songs'] })
     },
   })
 }

@@ -384,6 +384,49 @@ test('deleting a room revokes its guest links', async ({ request }) => {
   expect((await asGuest(token, 'GET', '/api/chat/guest/room')).status).toBe(401)
 })
 
+test('what someone sent from one device is unread on their other one, never on that one', async ({
+  request,
+  baseURL,
+}) => {
+  const base = baseURL as string
+  const room = await ownRoom(request, 'E2E Unread devices')
+  const { token } = await addChatUser(request, ['chat.use'], createdUsers)
+  const send = (body: { text: string; device?: string }) =>
+    chatCall(base, token, 'POST', `/api/chat/rooms/${room.id}/messages`, body)
+  const seenFrom = async (device?: string) => {
+    const query = new URLSearchParams({ read: `${room.id}:0` })
+    if (device) query.set('device', device)
+    const res = await chatCall(base, token, 'GET', `/api/chat/rooms?${query}`)
+    expect(res.status).toBe(200)
+    const listed = (
+      JSON.parse(res.body).data as (ChatRoom & {
+        unread: number
+        last: { own: boolean }
+      })[]
+    ).find((one) => one.id === room.id)
+    return { unread: listed?.unread, own: listed?.last.own }
+  }
+
+  // A page from before devices had ids: theirs everywhere, as it was.
+  expect((await send({ text: 'From an old page' })).status).toBe(201)
+  expect(await seenFrom('phone')).toEqual({ unread: 0, own: true })
+  expect((await send({ text: 'On my way', device: 'phone' })).status).toBe(201)
+  expect(await seenFrom('phone')).toEqual({ unread: 0, own: true })
+  expect(await seenFrom('pc')).toEqual({ unread: 1, own: false })
+  expect(await seenFrom()).toEqual({ unread: 0, own: true })
+
+  for (const bad of ['a b', 'x'.repeat(65)]) {
+    expect((await send({ text: 'Bad', device: bad })).status, bad).toBe(400)
+    const listed = await chatCall(
+      base,
+      token,
+      'GET',
+      `/api/chat/rooms?device=${encodeURIComponent(bad)}`,
+    )
+    expect(listed.status, bad).toBe(400)
+  }
+})
+
 test('the rooms list counts what the reader hasn’t read, never their own', async ({
   request,
   baseURL,

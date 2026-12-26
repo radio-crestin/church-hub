@@ -34,3 +34,7 @@ setup:
 # bun.lock: its typecheck and tests need them), then every browser the Playwright projects use
 # (app/apps/client/playwright.config.ts: chromium, webkit), into the shared per-user cache (a no-op when present).
 install: cd app && bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
+# A release's full tests: every check and test the project has, in one command
+# (app/scripts/full-tests.ts).
+tests:
+  full: bun run test:full

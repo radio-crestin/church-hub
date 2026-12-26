@@ -79,6 +79,7 @@ export function VideoItemDialog({
               type="button"
               role="radio"
               aria-checked={video.id === mediaId}
+              aria-label={video.name ?? t('mediaItems.video.title')}
               data-testid="video-item-option"
               data-media-id={video.id}
               onClick={() => setMediaId(video.id)}

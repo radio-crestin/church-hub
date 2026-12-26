@@ -179,7 +179,7 @@ export const musicPaths = {
         queryParameter(
           'search',
           'string',
-          'Matches title, artist, album or filename',
+          'Matches title, artist, album, filename or the linked song’s title',
         ),
         queryParameter('artist', 'string', 'Artist contains this text'),
         queryParameter('album', 'string', 'Album contains this text'),

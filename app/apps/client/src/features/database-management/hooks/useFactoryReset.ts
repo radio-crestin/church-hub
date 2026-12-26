@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { fetcher } from '~/utils/fetcher'
+import { HEAVY_JOB_TIMEOUT_MS } from '~/utils/heavyJobTimeout'
 
 interface FactoryResetResult {
   success: boolean
@@ -32,6 +33,7 @@ export function useFactoryReset() {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          timeout: HEAVY_JOB_TIMEOUT_MS,
         },
       )
 

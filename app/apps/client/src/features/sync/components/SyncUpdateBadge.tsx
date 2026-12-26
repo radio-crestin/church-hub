@@ -7,28 +7,38 @@ interface SyncUpdateBadgeProps {
   changeKind: SyncChangeKind
 }
 
+const WARNINGS = {
+  conflict: 'conflict',
+  two_versions: 'twoVersions',
+} as const
+
 /**
  * Small list-row label for entities changed on another device. `conflict`
- * (a local unsynced edit was overwritten by a newer remote version) gets a
- * warning colour; every other kind reads as a plain "Updated" hint.
+ * (a local unsynced edit was overwritten by a newer remote version) and
+ * `two_versions` (both are kept, to choose from) get a warning colour;
+ * every other kind reads as a plain "Updated" hint.
  */
 export function SyncUpdateBadge({ changeKind }: SyncUpdateBadgeProps) {
   const { t } = useTranslation('common')
-  const isConflict = changeKind === 'conflict'
+  const label =
+    changeKind === 'conflict' || changeKind === 'two_versions'
+      ? WARNINGS[changeKind]
+      : 'updated'
+  const isWarning = label !== 'updated'
 
   return (
     <span
-      title={t(isConflict ? 'sync.conflictTooltip' : 'sync.updatedTooltip')}
+      data-tooltip={t(`sync.${label}Tooltip`)}
       className={`inline-flex items-center gap-1 text-xs font-medium ${
-        isConflict ? 'text-warning' : 'text-fg-hint'
+        isWarning ? 'text-warning' : 'text-fg-hint'
       }`}
     >
-      {isConflict ? (
+      {isWarning ? (
         <AlertTriangle strokeWidth={2} className="w-3 h-3" />
       ) : (
         <RefreshCw strokeWidth={2} className="w-3 h-3" />
       )}
-      {t(isConflict ? 'sync.conflictBadge' : 'sync.updatedBadge')}
+      {t(`sync.${label}Badge`)}
     </span>
   )
 }

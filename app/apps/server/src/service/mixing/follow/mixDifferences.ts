@@ -1,4 +1,5 @@
 import { followBaseline } from './followBaseline'
+import { followedStamp, followedValues } from './followedValues'
 import type { EffectiveMixValue } from './types'
 import { mixValueKey } from '../changes/mixValueKey'
 import { readMixValues } from '../console/readMixValues'
@@ -46,8 +47,8 @@ function rememberBefore(
 }
 
 /**
- * The changes that bring the console to the effective mix: only what differs
- * from what it has now. A value only an override sets is remembered as it
+ * The changes that bring the console to the effective mix: only what this
+ * moment changes (followedValues) and differs from what it has now. A value only an override sets is remembered as it
  * was before (followBaseline), and written back once no layer sets it.
  */
 export async function mixDifferences(
@@ -55,7 +56,9 @@ export async function mixDifferences(
   defaultKeys: Set<string>,
 ): Promise<MixValue[]> {
   const restore = takeRestorations(effective, defaultKeys)
-  const entries = [...effective.values()]
+  const entries = [...effective].flatMap(([key, entry]) =>
+    followedValues.get(key) === followedStamp(entry) ? [] : [entry],
+  )
   const wanted = [...entries.map((entry) => entry.value), ...restore]
   const current = await readMixValues(wanted)
   entries.forEach((entry, i) =>

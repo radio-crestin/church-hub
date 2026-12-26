@@ -255,7 +255,11 @@ test('a super admin lists every shared library, listed or not, with its church',
 
   const listed = await body<{ libraries: unknown[]; nextCursor: string | null }>(as(ADMIN, '/sync/member/libraries'))
   expect(listed.nextCursor).toBeNull()
+  const ours = { publisher: 'Church Hub', listed: true, updatedAt: null, churchId: null, churchName: null }
   expect(listed.libraries).toEqual([
+    { sourceId: 'resurse-crestine', name: 'Resurse Creștine', songCount: 25967, ...ours },
+    { sourceId: 'bcev-baicoi', name: 'BCEV Băicoi', songCount: 2198, ...ours },
+    { sourceId: 'cantari-crestine', name: 'Cântări Creștine', songCount: 31410, ...ours },
     { sourceId: 'church-hub', name: 'Church Hub Library', publisher: 'Church Hub', listed: true, songCount: 3, updatedAt: null, churchId: null, churchName: null },
     { sourceId: unlisted, name: 'Cântări de seară', publisher: null, listed: false, songCount: 12, updatedAt: '2026-12-01T10:00:00.000Z', churchId, churchName: 'Biserica Harul' },
   ])

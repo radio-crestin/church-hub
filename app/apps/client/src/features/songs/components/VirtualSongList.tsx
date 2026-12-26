@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
-import { useListScrollElement } from '../hooks/useListScrollElement'
+import { useListScrollElement } from '~/ui/scroll/useListScrollElement'
 
 const ESTIMATED_SONG_HEIGHT = 88
 // How many rows from the end trigger a load — mirrors the old 200px rootMargin

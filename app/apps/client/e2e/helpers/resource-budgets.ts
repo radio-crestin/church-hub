@@ -176,13 +176,19 @@ export const RELAY_BUDGET = { idleRequestsPerMin: 4, answerMs: 1500 }
 
 /**
  * The landing page on a wide screen, for a visitor who only reads it
- * (CH-266): MB over the wire in its first 30 s, its demo ready, and CPU %
- * of a core its tab spends once settled. Before, the framed demo filled in
- * its whole library at once: 13.4-14.2 MB, then 105-115 % for about a
- * minute. Now that waits until the visitor reaches for the app: 5.45 MB,
- * then 2.5 % (shared VM).
+ * (CH-266): MB its host sends in its first 30 s (uncompressed), its demo
+ * ready, and CPU % of a core its tab spends once settled. Before, the framed
+ * demo filled in its whole library at once: 13.4-14.2 MB, then 105-115 % for
+ * about a minute; then it loaded every page of the app ahead: 8.9 MB. Now
+ * both wait until the visitor reaches for the app: 6.9 MB, then 2.5 %.
+ * `appCoreMb`: the code every page of the app starts with (the `router`
+ * chunk). With all of Mixing's screens in it: 0.98 MB; without: 0.69 MB.
  */
-export const LANDING_BUDGET = { firstLoadMb: 8, settledCpuPercent: 15 }
+export const LANDING_BUDGET = {
+  firstLoadMb: 8,
+  settledCpuPercent: 15,
+  appCoreMb: 0.8,
+}
 
 /** The opt-in soak (E2E_SOAK_MINUTES): RSS may not grow more than this. */
 export const SOAK_RSS_GROWTH_MB = 40

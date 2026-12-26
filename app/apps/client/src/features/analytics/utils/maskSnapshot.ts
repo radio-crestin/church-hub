@@ -18,6 +18,7 @@ import {
 /** Attributes people read: their text could be a name or an email. */
 const TEXT_ATTRIBUTES = new Set([
   'title',
+  'data-tooltip',
   'alt',
   'placeholder',
   'label',

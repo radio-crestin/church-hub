@@ -14,7 +14,7 @@ export async function beginTimeline(
   recordingId: string,
   positionMs: PositionMs,
 ): Promise<void> {
-  endTimeline(recordingId)
+  void endTimeline(recordingId)
   const session = connectedSession()
   const capture = new TimelineCapture(
     recordingId,

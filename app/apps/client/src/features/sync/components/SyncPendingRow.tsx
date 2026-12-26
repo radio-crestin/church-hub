@@ -46,7 +46,7 @@ export function SyncPendingRow({ entry }: { entry: SyncPendingEntry }) {
   return (
     <li className="flex items-center gap-2 py-1.5">
       <span
-        title={t(`sections.sync.changes.entity.${entry.entityType}`)}
+        data-tooltip={t(`sections.sync.changes.entity.${entry.entityType}`)}
         className="flex-shrink-0 text-fg-label"
       >
         <Icon strokeWidth={1.5} className="h-4 w-4" />

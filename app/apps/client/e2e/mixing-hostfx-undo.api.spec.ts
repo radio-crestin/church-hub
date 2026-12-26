@@ -123,7 +123,6 @@ test.describe('Mixing: Host FX changes are logged and undone', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeRouting(request)
     await tool(request, 'host_fx_routing_apply', SLOT)
     await tool(request, 'host_fx_add', {
@@ -135,7 +134,6 @@ test.describe('Mixing: Host FX changes are logged and undone', () => {
 
   test.afterAll(async ({ request }) => {
     await removeRouting(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('a parameter set by the tool is in Changes on the virtual mixer, and Undo reads back the old value', async ({

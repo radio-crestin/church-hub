@@ -71,10 +71,10 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   if (!TERMINAL_AGENTS.includes(agent)) {
     throw new TerminalError(`agent is one of ${TERMINAL_AGENTS.join(', ')}`)
   }
-  const folder =
-    typeof body.folder === 'string' && body.folder.trim()
-      ? body.folder.trim()
-      : null
+  // An older client sends null, which chooses nothing.
+  if (body.folder != null) {
+    throw new TerminalError("A terminal always works in Church Hub's folder")
+  }
   const mode = body.mode ?? 'conversation'
   if (!SESSION_MODES.includes(mode as SessionMode)) {
     throw new TerminalError(`mode is one of ${SESSION_MODES.join(', ')}`)
@@ -95,7 +95,6 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   return spawnTerminal(
     {
       agent,
-      folder,
       mode: mode as SessionMode,
       cols: size(body.cols, 100),
       rows: size(body.rows, 30),

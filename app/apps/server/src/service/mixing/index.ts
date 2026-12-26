@@ -4,8 +4,6 @@ export {
   setPreacherChannel,
 } from './changes/guard/preacherChannel'
 export * as safetyLimits from './changes/guard/safetyLimits'
-export { listLocks } from './changes/locks/listLocks'
-export { resumeLocks } from './changes/locks/resumeLocks'
 export type { ChangeFilter } from './changes/log/changeFilter'
 export { getAppliedGroup } from './changes/log/getAppliedGroup'
 export { getChange } from './changes/log/getChange'

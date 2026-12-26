@@ -1,5 +1,7 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
+import { asciiJson } from './asciiJson'
+import { channelDrained } from './channelDrained'
 import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
@@ -52,9 +54,13 @@ export async function answerTunnelOffer(
 
   pc.onDataChannel.subscribe((channel) => {
     channels.add(channel)
-    const session = createTunnelSession((text) => {
-      if (channel.readyState === 'open') channel.send(text)
-    }, remoteAccessTarget())
+    const session = createTunnelSession(
+      (text) => {
+        if (channel.readyState === 'open') channel.send(asciiJson(text))
+      },
+      remoteAccessTarget(),
+      channelDrained(channel),
+    )
     logger.info('Phone connected over the tunnel')
     channel.onMessage.subscribe((data) => {
       const text =

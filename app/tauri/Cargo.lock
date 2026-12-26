@@ -704,6 +704,7 @@ dependencies = [
  "rodio",
  "serde",
  "serde_json",
+ "system-volume",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
@@ -714,6 +715,7 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-http",
  "tauri-plugin-keep-screen-on",
+ "tauri-plugin-keyboard-inset",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
  "tauri-plugin-os",
@@ -5652,6 +5654,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-volume"
+version = "0.1.0"
+dependencies = [
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "tao"
 version = "0.37.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5995,6 +6004,14 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "tauri-plugin-keyboard-inset"
+version = "0.1.0"
+dependencies = [
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

@@ -2,10 +2,12 @@ import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
   Cable,
+  CalendarDays,
   Clapperboard,
   Cloud,
   CloudUpload,
   DownloadCloud,
+  Headphones,
   Info,
   Keyboard,
   Link2,
@@ -65,6 +67,14 @@ export interface SettingsStatus {
 }
 
 /**
+ * A setting the search finds: its visible label's `namespace:key`, with its
+ * `searchWordsKey` (as on an item) when people also look for it by other words.
+ */
+export type SearchableSetting =
+  | string
+  | { labelKey: string; searchWordsKey: string }
+
+/**
  * A page under a settings item, with its own URL below the item's (e.g.
  * `/settings/livestream/youtube`). The sidebar lists an item's subpages under
  * it while it or one of them is open; the item's own page is their overview
@@ -87,7 +97,7 @@ export interface SettingsSubpageDef {
    */
   useStatus?: () => SettingsStatus | undefined
   /** As on an item: the settings on it, for the search. */
-  settings?: string[]
+  settings?: SearchableSetting[]
   /** As on an item: shown only to whom it returns true for. */
   visible?: (ctx: SettingsVisibilityContext) => boolean
   /** As on an item: the web app hides it. */
@@ -122,7 +132,7 @@ export interface SettingsNavItemDef {
    * The settings shown on this page, as `namespace:key` i18n keys of their
    * visible labels: what the settings search finds and highlights.
    */
-  settings?: string[]
+  settings?: SearchableSetting[]
   /** Pages under this one; its own page is then their overview. */
   subpages?: SettingsSubpageDef[]
 }
@@ -241,6 +251,36 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         visible: canEdit,
         subpages: BIBLE_SETTINGS_SUBPAGES,
       },
+      {
+        id: 'presentations',
+        labelKey: 'nav.items.presentations',
+        icon: CalendarDays,
+        to: '/settings/presentations',
+        visible: canEdit,
+        settings: [
+          'schedules:settings.sungMarks.label',
+          {
+            labelKey: 'countdown:settings.label',
+            searchWordsKey: 'countdown:settings.searchWords',
+          },
+        ],
+      },
+      {
+        id: 'music',
+        labelKey: 'nav.items.music',
+        icon: Headphones,
+        to: '/settings/music',
+        // The church computer's player.
+        pcOnly: true,
+        visible: (ctx) => ctx.hasPermission('music.use'),
+        searchWordsKey: 'music:settings.searchWords',
+        settings: [
+          'music:settings.stopFade',
+          'music:settings.zeroAfterStop',
+          'music:player.startAtZeroVolume',
+          'music:settings.syncWindows',
+        ],
+      },
     ],
   },
   {
@@ -254,10 +294,13 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         to: '/settings/screens',
         visible: canEdit,
         settings: [
+          'settings:sections.screens.groups.theme',
           'settings:sections.screens.idle.clock.label',
           'settings:sections.screens.closeOnEscape.label',
           'settings:sections.screens.openOnStartup.label',
           'presentation:screens.monitor.label',
+          'settings:sections.screens.showChords.label',
+          'settings:sections.screens.followsPresentation.label',
           'settings:sections.screens.previewScreen.label',
           'settings:sections.screens.fullscreen.label',
           'settings:sections.screens.alwaysOnTop.label',
@@ -345,6 +388,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
               'livestream:obsSettings.connection.title',
               'livestream:obsSettings.access.title',
               'livestream:obsSettings.steps.title',
+              'livestream:obsSettings.sound.title',
             ],
           },
           {

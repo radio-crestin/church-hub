@@ -7,16 +7,16 @@ import { isMobile } from '~/config'
 import { createLogger } from '~/utils/logger'
 import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
 import { ScreenContentLayers } from './ScreenContentLayers'
-import { TypewriterContext } from './TypewriterContext'
+import { TextMotionContext } from './TextMotionContext'
 import { backgroundTransition } from './utils/backgroundTransition'
 import { WatchScreenControls } from './WatchScreenControls'
-import { getNextVerse } from '../../../bible/service/bible'
 import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
-import { useOBSScenes } from '../../../livestream/hooks'
 import { useClearSlide, useNavigateTemporary } from '../../hooks'
-import { usePresentationContent } from '../../hooks/usePresentationContent'
+import { useLeadsScreen } from '../../hooks/useLeadsScreen'
+import { useReportScreenSize } from '../../hooks/useReportScreenSize'
 import { useScreen } from '../../hooks/useScreen'
+import { useScreenContent } from '../../hooks/useScreenContent'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
 import { ScreenShareView } from '../../screen-share'
 import { useServerAway } from '../../socket/useServerAway'
@@ -67,14 +67,6 @@ export function ScreenRenderer({
   const clearSlide = useClearSlide()
   const navigateTemporary = useNavigateTemporary()
   const { data: slideHighlights } = useSlideHighlights()
-  const { currentScene } = useOBSScenes()
-
-  // Memoize getNextVerse callback to prevent infinite re-renders
-  // The dependency array is empty because getNextVerse is a stable import
-  const memoizedGetNextVerse = useCallback(async (verseId: number) => {
-    const result = await getNextVerse(verseId)
-    return result
-  }, [])
 
   // Use shared presentation content hook
   const {
@@ -89,11 +81,7 @@ export function ScreenRenderer({
     leaving,
     share,
     presentationState,
-  } = usePresentationContent({
-    screen: ownScreen,
-    obsSceneName: currentScene?.obsSceneName,
-    getNextVerse: memoizedGetNextVerse,
-  })
+  } = useScreenContent({ screen: ownScreen })
 
   // Determine if current screen is being viewed in kiosk mode context
   const isKioskModeScreen =
@@ -141,6 +129,11 @@ export function ScreenRenderer({
 
     return () => resizeObserver.disconnect()
   }, [screen])
+
+  const leads = useLeadsScreen(screenId)
+  useReportScreenSize(screenId, containerSize, {
+    enabled: leads && !watchOnly && !isMobile(),
+  })
 
   // Detect if we're in a native display window (only those can go fullscreen)
   useEffect(() => {
@@ -716,7 +709,7 @@ export function ScreenRenderer({
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}
                 className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                title={t('displayControls.exitKiosk')}
+                aria-label={t('displayControls.exitKiosk')}
               >
                 <Minimize size={20} />
               </button>
@@ -727,7 +720,7 @@ export function ScreenRenderer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                  title={
+                  aria-label={
                     isFullscreen
                       ? t('displayControls.exitFull')
                       : t('displayControls.enterFull')
@@ -754,7 +747,7 @@ export function ScreenRenderer({
               {!share?.shown && (
                 // The typewriter is part of what the congregation sees: the
                 // projection always plays it.
-                <TypewriterContext value>
+                <TextMotionContext value>
                   <ScreenContentLayers
                     leaving={leaving}
                     screen={screen}
@@ -767,9 +760,9 @@ export function ScreenRenderer({
                     isVisible={isVisible}
                     nextSlideData={nextSlideData}
                     styleRanges={styleRanges}
-                    videoSound={screen.type === 'primary'}
+                    videoSound={leads && screen.type === 'primary'}
                   />
-                </TypewriterContext>
+                </TextMotionContext>
               )}
               {share && (
                 // Loads over the content, hidden, and replaces it with its

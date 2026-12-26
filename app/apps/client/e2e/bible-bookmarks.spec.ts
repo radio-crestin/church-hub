@@ -227,6 +227,12 @@ test.describe('Bible bookmarks', () => {
             styleRanges: [
               { id: 'h', ...at('Dumnezeu'), highlight: '#FFFF00' },
               { id: 'u', ...at('lumea'), underline: true },
+              {
+                id: 'c',
+                ...at('atât'),
+                underline: true,
+                underlineColor: '#ff453a',
+              },
               { id: 'b', ...at('singurul'), bold: true },
             ],
           },
@@ -240,6 +246,9 @@ test.describe('Bible bookmarks', () => {
         expect(exported).toMatch(/^## Ioan 3:16 - \S+$/m)
         expect(exported).toContain('<mark>Dumnezeu</mark> <u>lumea</u>')
         expect(exported).toContain('**singurul**')
+        expect(exported).toContain(
+          '<u style="text-decoration-color: #FF453A">atât</u>',
+        )
 
         const before = (
           await (await request.get('/api/bible-bookmarks')).json()

@@ -1,4 +1,5 @@
 import { readAccessLinks, removeAccessLinks } from './accessLinkStore'
+import { saveInBackground } from '../../db/writeTurns'
 import { rotateChatKey } from '../chat-keys'
 import { revokeCloudDevice } from '../sync/cloud/cloudDevices'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
@@ -14,7 +15,9 @@ export async function deleteAccessLink(id: string): Promise<boolean> {
   if (link.deviceId && (await getCloudIdentity())) {
     await revokeCloudDevice(link.deviceId)
   }
-  removeAccessLinks([id])
-  rotateChatKey()
+  await saveInBackground(() => {
+    removeAccessLinks([id])
+    rotateChatKey()
+  })
   return true
 }

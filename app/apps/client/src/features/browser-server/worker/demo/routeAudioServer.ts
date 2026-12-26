@@ -1,5 +1,5 @@
 import { answerAudioRequest } from './demoAudioServer'
-import { AUDIO_SERVER_URL } from '../../../../../../server/src/service/music-player/mpv-player'
+import { AUDIO_SERVER_URL } from '../../../../../../server/src/service/music-player/audioServerUrl'
 
 const urlOf = (input: RequestInfo | URL) =>
   input instanceof Request ? input.url : String(input)

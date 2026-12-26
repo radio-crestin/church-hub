@@ -309,7 +309,7 @@ impl Broadcast {
         Ok(json!({ "latencyMs": latency_ms, "rebuilt": false }))
     }
 
-    /// Starts the feeds when there is somewhere to send them: an ffmpeg, a target and a port.
+    /// Starts the feed when there is somewhere to send the mix: a target and a port.
     fn start_output(&mut self, ctx: &mut Ctx) {
         let Some(run) = self.running.as_ref() else {
             return;
@@ -319,15 +319,15 @@ impl Broadcast {
         let (latency, out) = (model.latency.clone(), model.out.clone());
         drop(model);
         let wanted = config.target != config::Target::None && config.port != 0;
-        let Some(ffmpeg) = run.ffmpeg.clone().filter(|_| wanted) else {
+        if !wanted {
             return;
-        };
+        }
         let start = output::Start {
             device: &run.device,
             rate: run.rate,
             config: &config,
             target_lufs,
-            ffmpeg,
+            ffmpeg: run.ffmpeg.clone(),
             hand: run.hand,
             latency,
             out,
@@ -338,10 +338,7 @@ impl Broadcast {
         match started {
             Ok((output, queue)) => {
                 let _ = model.commands.send(Command::Output(Some(queue)));
-                model.event(
-                    "output",
-                    format!("Feeding the mix on SRT port {}", config.port),
-                );
+                model.event("output", format!("Feeding the mix on port {}", config.port));
                 drop(model);
                 run.output = Some(output);
             }
@@ -363,7 +360,7 @@ impl Broadcast {
         }
     }
 
-    /// A new output setup: the feeds start again on it (a caller reconnects by itself).
+    /// A new output setup: the feed starts again on it (a caller reconnects by itself).
     fn restart_output(&mut self, ctx: &mut Ctx, next: (config::OutputConfig, f32)) {
         self.stop_output(ctx);
         if let Some(run) = self.running.as_ref() {
@@ -565,15 +562,13 @@ impl Module for Broadcast {
             "solo" => self.solo(args(raw)?),
             "onAir" => self.on_air(args(raw)?),
             "testFeedDrop" => {
-                let FeedDropArgs { feed } = args(raw)?;
                 if !test_hooks() {
                     return Err(Failure::unknown_action("broadcast.testFeedDrop"));
                 }
-                let run = self.running()?;
-                let dropped = run.output.as_ref().is_some_and(|o| o.drop_feed(&feed));
-                if !dropped {
-                    return Err(Failure::bad_request(format!("No feed {feed}")));
-                }
+                let Some(output) = self.running()?.output.as_ref() else {
+                    return Err(Failure::bad_request("No feed to drop"));
+                };
+                output.drop_feed();
                 Ok(json!({}))
             }
             "status" => {

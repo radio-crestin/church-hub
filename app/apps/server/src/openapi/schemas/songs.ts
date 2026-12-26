@@ -127,6 +127,7 @@ export const songSchemas = {
             type: 'array',
             items: { $ref: '#/components/schemas/SongSlide' },
           },
+          otherVersions: { $ref: '#/components/schemas/OtherVersions' },
           category: {
             oneOf: [
               { $ref: '#/components/schemas/SongCategory' },
@@ -263,6 +264,23 @@ export const songSchemas = {
       hymnNumber: { type: 'string', nullable: true },
       keyLine: { type: 'string', nullable: true },
       presentationOrder: { type: 'string', nullable: true },
+      sourceId: {
+        type: 'string',
+        nullable: true,
+        description:
+          'The song source a new song comes from, exactly as the source has it: it then follows the source',
+      },
+      sourceSongId: {
+        type: 'string',
+        nullable: true,
+        description: 'Its id there',
+      },
+      tagNames: {
+        type: 'array',
+        items: { type: 'string' },
+        description:
+          'Tags a new song gets, by name; one the library lacks is created',
+      },
       slides: {
         type: 'array',
         items: {

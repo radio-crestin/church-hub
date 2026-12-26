@@ -15,7 +15,7 @@ import { SERVER_PORT } from '../playwright.config'
 /**
  * One backend for every feature (docs/backend-endpoint.md): a server pointed
  * at a self-hosted backend with CHURCH_HUB_BACKEND_URL sends Google sign-in,
- * cloud sync, the signaling relay and listener links there, and nowhere
+ * cloud sync, the signaling relay, listener links and feedback there, and nowhere
  * else, under the base's path prefix (the hub's backend is
  * https://hub.radiocrestin.ro/api). With nothing set, every link is on the
  * hub.
@@ -63,7 +63,7 @@ const dataOf = async (response: APIResponse) => {
 }
 
 test.describe('The backend set on this machine', () => {
-  test('Google sign-ins, cloud sync, remote access and the listener link all use the backend set on this machine', async () => {
+  test('Google sign-ins, cloud sync, remote access, the listener link and feedback all use the backend set on this machine', async () => {
     await test.step('Google sign-in for YouTube, Drive and the cloud owner opens there', async () => {
       const youtube = await dataOf(
         await api.post('/api/livestream/youtube/sign-in', {
@@ -132,6 +132,14 @@ test.describe('The backend set on this machine', () => {
       const reset = await api.post('/api/live-translation/stream-secret/reset')
       const renewed = await reset.json()
       expect(renewed.link).toBe(`${base}/listen/${renewed.secret}`)
+    })
+    await test.step('feedback goes there, and what it answers comes back', async () => {
+      const res = await api.post('/api/feedback', {
+        data: { message: 'e2e feedback' },
+      })
+      expect(res.status()).toBe(200)
+      expect(await res.json()).toEqual({ success: true, offers: [] })
+      expect(backend.requests).toContain('POST /api/feedback')
     })
   })
 })

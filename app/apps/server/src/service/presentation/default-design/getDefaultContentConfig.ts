@@ -44,7 +44,7 @@ function referenceStyle(layout: ScreenLayout) {
 }
 
 /**
- * The song's title in a corner. Off until a screen turns it on; it lives in
+ * The song's title at the bottom. Off until a screen turns it on; it lives in
  * the `song` layout only and shows on every slide of the song (T-029).
  */
 function songTitle(layout: ScreenLayout) {
@@ -54,7 +54,8 @@ function songTitle(layout: ScreenLayout) {
     {
       fontFamily: FONTS.title,
       bold: true,
-      color: COLORS.muted,
+      // The Bible reference's colour, as on the song key.
+      color: COLORS.accent,
       // A long title shrinks (and at worst wraps) to stay inside its corner.
       autoScale: true,
       minFontSize: 14,

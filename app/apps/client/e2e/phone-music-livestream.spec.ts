@@ -80,14 +80,14 @@ test.describe('Music on a phone is a remote for the church computer', () => {
       .toMatchObject({ is_playing: true })
     expect((await audioState(page)).current_file).toMatch(/amazing-grace/)
     const playPause = page.getByTestId('music-play-pause')
-    await expect(playPause).toHaveAttribute('title', 'Pause')
+    await expect(playPause).toHaveAccessibleName('Pause')
 
     // Paused from the phone, it pauses there.
     await playPause.tap()
     await expect
       .poll(async () => (await audioState(page)).is_playing)
       .toBe(false)
-    await expect(playPause).toHaveAttribute('title', 'Play')
+    await expect(playPause).toHaveAccessibleName('Play')
 
     // The volume set on the phone is the computer's.
     const volume = page

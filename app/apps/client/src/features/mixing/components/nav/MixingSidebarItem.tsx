@@ -1,27 +1,24 @@
 import { useTranslation } from 'react-i18next'
 
-import { SidebarItemWithSubmenu } from '~/ui/sidebar/sidebar-item-with-submenu'
-import type { SidebarItemWithSubmenuProps } from '~/ui/sidebar/sidebar-submenu-types'
-import { MixingSidebarViews } from './MixingSidebarViews'
+import {
+  SidebarItemWithSubmenu,
+  type SidebarItemWithSubmenuProps,
+} from '~/ui/sidebar/sidebar-item-with-submenu'
 import { useCurrentMixingView } from '../../hooks/useCurrentMixingView'
 
 type MixingSidebarItemProps = Omit<
   SidebarItemWithSubmenuProps,
-  'submenuLabel' | 'hasCurrentRow' | 'renderRows'
+  'submenuLabel' | 'hasCurrentRow'
 >
 
-/** Mixing in the sidebar, its views in a submenu under it: one place to switch them. */
+/** Mixing in the sidebar, with the arrow that opens its views (`MixingSidebarSubmenu`). */
 export function MixingSidebarItem(props: MixingSidebarItemProps) {
   const { t } = useTranslation('sidebar')
-  const current = useCurrentMixingView()
   return (
     <SidebarItemWithSubmenu
       {...props}
       submenuLabel={t('mixingViews.label')}
-      hasCurrentRow={current !== null}
-      renderRows={(onNavigate) => (
-        <MixingSidebarViews onNavigate={onNavigate} />
-      )}
+      hasCurrentRow={useCurrentMixingView() !== null}
     />
   )
 }

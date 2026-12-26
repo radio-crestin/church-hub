@@ -1,7 +1,7 @@
 import { downsamplePeaks } from './downsamplePeaks'
 import { finishedRecordingPeaks } from './finishedRecordingPeaks'
 import { isFinished } from './isFinished'
-import { runAnalysisJob } from './runAnalysisJob'
+import { runAnalysis } from './runAnalysis'
 import { trackFiles } from './trackFiles'
 import { getRecording } from '../getRecording'
 
@@ -16,7 +16,7 @@ export async function recordingPeaks(
 ): Promise<Record<number, number[]>> {
   const recording = getRecording(id)
   if (!isFinished(recording)) {
-    return runAnalysisJob(
+    return runAnalysis(
       { kind: 'peaks', tracks: trackFiles(recording), bins },
       signal,
     )

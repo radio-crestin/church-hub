@@ -118,7 +118,6 @@ test.describe('Mixing: the Changes area as agent tools', () => {
     mkdirSync(join(TEST_USER_HOME, 'Downloads'), { recursive: true })
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {

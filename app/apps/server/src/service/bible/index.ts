@@ -8,12 +8,9 @@ export {
   getChaptersForBook,
   getNextBook,
 } from './books'
-// Import operations (OSIS format only)
-export {
-  detectBibleFormat,
-  importBibleTranslation,
-  parseBibleXml,
-} from './import'
+// Import operations
+export { deleteBible } from './delete/deleteBible'
+export { importBibleFromRequest } from './import/importBible'
 // OSIS parser
 export { parseOsisXml } from './import-osis'
 // Search operations
@@ -23,7 +20,6 @@ export {
   rebuildSearchIndex,
   searchBible,
   searchByReference,
-  updateSearchIndex,
   warmupSearchIndex,
 } from './search'
 // Seed operations
@@ -34,7 +30,6 @@ export {
 export { searchVersesByText } from './text-search/searchVersesByText'
 // Translation operations
 export {
-  deleteTranslation,
   getAllTranslations,
   getDefaultTranslation,
   getTranslationByAbbreviation,
@@ -51,7 +46,6 @@ export type {
   BibleVerseRecord,
   CreateTranslationInput,
   GetVersesInput,
-  ImportResult,
   OperationResult,
   ParsedBible,
   ParsedBook,

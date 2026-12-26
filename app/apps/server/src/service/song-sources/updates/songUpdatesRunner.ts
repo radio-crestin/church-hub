@@ -1,41 +1,36 @@
-import { isOnline } from './isOnline'
-import { getAutoUpdateSongs } from './sourceUpdatesStore'
-import { isCompiledSidecar } from '../../../utils/isCompiledSidecar'
+import type {
+  SongSyncProgress,
+  SongUpdatesNews,
+  SongUpdatesOutcome,
+  SongUpdatesRun,
+  SongUpdatesTask,
+} from './types'
 import { createLogger } from '../../../utils/logger'
-import {
-  builtLibraryVersionIndex,
-  clearSearchCache,
-  refreshLibrarySong,
-} from '../../songs'
+import { broadcastNotificationsChanged } from '../../../websocket'
+import { runHeavyJob } from '../../heavy-work/runHeavyJob'
+import { serviceInProgress } from '../../heavy-work/serviceInProgress'
+import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
+import { type DiscoveryCandidateInput, matchVersionsInTurns } from '../../songs'
 
 const logger = createLogger('song-updates')
 
-/** A bit after start, so opening the app comes first. */
-const START_DELAY_MS = 30_000
-const DAILY_MS = 24 * 60 * 60 * 1000
-/** How long a worker in a long SQLite step may take to let go of the database. */
-const RELEASE_TIMEOUT_MS = 30_000
+type RunOptions = Partial<SongUpdatesRun>
 
 interface Run {
-  done: Promise<void>
-  /** Stops the worker; what it saved so far stays. */
-  stop: () => void
-  /** Stops it once it has closed its database connection. */
-  release: () => Promise<void>
-  options: RunOptions
-}
-
-interface RunOptions {
-  force?: boolean
-  /** Only these sources; every source when left out. */
-  sourceIds?: string[]
+  type: SongUpdatesTask['type']
+  done: Promise<SongUpdatesOutcome>
+  /** Stops the job; what it saved so far stays. */
+  stop: AbortController
+  /** Nobody waits for it: it rests, and gives way to a service. */
+  background: boolean
+  progress: SongSyncProgress | null
 }
 
 let current: Run | null = null
-/** What was asked for while a run ran or a restore paused them: it runs right after. */
+/** What was asked for while a run ran: it runs right after. */
 let queued: RunOptions | null = null
-/** Restores under way: no check runs while one swaps the database. */
-let pauses = 0
+/** What the last run did, when it stopped before its end. */
+let stopped: SongUpdatesTask['type'] | null = null
 
 /** Two requests as one: forced if either is, every source if either asks. */
 function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
@@ -45,164 +40,114 @@ function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
       a.sourceIds && b.sourceIds
         ? [...new Set([...a.sourceIds, ...b.sourceIds])]
         : undefined,
+    background: a.background && b.background,
   }
 }
+
+/** What GET /api/song-sources/updates tells of the run. */
+export const songUpdatesRunState = () => ({
+  running: current !== null,
+  syncing: current !== null && current.type !== 'check',
+  progress: current?.progress ?? null,
+  stopped,
+})
+
+type Task = SongUpdatesTask extends infer T
+  ? T extends SongUpdatesTask
+    ? Omit<T, 'notificationId'>
+    : never
+  : never
 
 /**
- * The worker's file. In the compiled sidecar every worker is an entrypoint
- * of its own (scripts/workerEntrypoints.ts), found by its path from src/;
- * from source, it is the file next to this one.
+ * Runs the song sync's heavy job (songUpdatesJob), one at a time. It never
+ * rejects: a run that hung or crashed again and again ended as 'failed', and
+ * its page says so until the next one.
  */
-function workerSpecifier(): string | URL {
-  return isCompiledSidecar()
-    ? './service/song-sources/updates/songUpdatesWorker.ts'
-    : new URL('./songUpdatesWorker.ts', import.meta.url)
-}
-
-export function isSongUpdatesRunning(): boolean {
-  return current !== null
-}
-
-/**
- * Runs the song updates in a worker thread (see songUpdatesWorker.ts), one
- * run at a time: what is asked for while one runs (a link just added, say)
- * runs right after it, all such requests as one.
- */
-export function runSongUpdatesInWorker(
-  options: RunOptions = {},
-): Promise<void> {
-  if (current || pauses > 0) {
-    queued = queued ? mergeRuns(queued, options) : options
-    return current?.done ?? Promise.resolve()
+function start(task: Task, background = false): Run {
+  const run: Run = {
+    type: task.type,
+    done: Promise.resolve('done'),
+    stop: new AbortController(),
+    background,
+    progress: null,
   }
-  const worker = new Worker(workerSpecifier())
-  let releasing = false
-  let stop = () => {}
-  const done = new Promise<void>((resolve) => {
-    stop = () => {
-      worker.terminate()
-      // Songs added from the worker: searches must see them.
-      clearSearchCache()
-      current = null
-      resolve()
-      runQueued()
+  current = run
+  stopped = null
+  const hear = (news: SongUpdatesNews) => {
+    if (news.type === 'progress') {
+      run.progress = { done: news.done, total: news.total }
+      return
     }
-    worker.onmessage = (event: MessageEvent) => {
-      if (releasing) return
-      const message = event.data
-      if (message?.type === 'library-index-wanted') {
-        // A copy of the server's (or none yet: the worker builds its own).
-        worker.postMessage({
-          type: 'library-index',
-          index: builtLibraryVersionIndex(),
-        })
-        return
-      }
-      if (message?.type === 'library-changed') {
-        // The songs the worker added or updated, now in the server's index.
-        for (const songId of message.songIds as number[]) {
-          refreshLibrarySong(songId)
-        }
-        return
-      }
-      if (message?.type === 'failed') {
-        logger.error(`Song updates failed: ${message.error}`)
-      }
-      stop()
-    }
-    worker.onerror = (event) => {
-      logger.error(`Song updates worker: ${event.message}`)
-      stop()
-    }
-  })
-  const release = async () => {
-    releasing = true
-    // A worker that fails meanwhile is stopped by onerror: done.
-    await Promise.race([closedDatabase(worker), done])
-    stop()
+    announceWrittenSongs(news.songIds)
+    broadcastNotificationsChanged()
   }
-  current = { done, stop, release, options }
-  worker.postMessage({
-    type: 'run',
-    force: options.force ?? false,
-    autoUpdate: getAutoUpdateSongs(),
-    sourceIds: options.sourceIds,
-  })
-  return done
-}
-
-function runQueued(): void {
-  const next = queued
-  queued = null
-  if (next) void runSongUpdatesInWorker(next)
-}
-
-/** Asks the worker to close its database connection, and waits for it to say so. */
-function closedDatabase(worker: Worker): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      logger.warning('Song updates worker did not close its database in time')
-      resolve()
-    }, RELEASE_TIMEOUT_MS)
-    worker.addEventListener('message', (event: MessageEvent) => {
-      if (event.data?.type !== 'closed') return
-      clearTimeout(timer)
-      resolve()
+  run.done = runHeavyJob<SongUpdatesOutcome>(
+    'song-updates',
+    { ...task, notificationId: `songs-synced:${Date.now()}` },
+    {
+      signal: run.stop.signal,
+      onTell: (news) => hear(news as SongUpdatesNews),
+      onAsk: (songs) =>
+        matchVersionsInTurns(songs as DiscoveryCandidateInput[]),
+      onRest: () => ({
+        background: run.background,
+        serviceInProgress: run.background && serviceInProgress(),
+      }),
+    },
+  )
+    .catch((error): SongUpdatesOutcome => {
+      if (run.stop.signal.aborted) return 'done'
+      logger.error(`The song sync stopped before its end: ${error}`)
+      stopped = task.type
+      return 'failed'
     })
-    worker.postMessage({ type: 'close' })
-  })
+    .finally(() => {
+      current = null
+      broadcastNotificationsChanged()
+      const next = queued
+      queued = null
+      if (next) void checkSongSources(next)
+    })
+  return run
 }
 
 /**
- * Stops the song updates while `replace` swaps the database file (a
- * restore): the worker's own connection would otherwise keep the old file
- * and its WAL open, so the new one fails to open (disk I/O error, a locked
- * file on Windows) or the worker writes into it half-swapped. The check
- * stopped, and any asked for meanwhile, runs again once it is done.
+ * Checks the song sources in a process of its own, one run at a time: what
+ * is asked for while one runs (a link just added, say) runs right after it,
+ * all such requests as one. Tells how it ended.
  */
-export async function withSongUpdatesPaused<T>(
-  replace: () => Promise<T>,
-): Promise<T> {
-  pauses++
-  const stopped = current
-  try {
-    if (stopped) {
-      logger.info('Song updates stopped for a database restore')
-      queued = queued ? mergeRuns(queued, stopped.options) : stopped.options
-      await stopped.release()
-    }
-    return await replace()
-  } finally {
-    pauses--
-    if (pauses === 0) runQueued()
+export function checkSongSources(
+  options: RunOptions = {},
+): Promise<SongUpdatesOutcome> {
+  if (current) {
+    queued = queued ? mergeRuns(queued, options) : options
+    // Someone waits for it now: the run in their way no longer rests.
+    if (!options.background) current.background = false
+    return current.done
   }
+  const { force = false, sourceIds, background = false } = options
+  return start({ type: 'check', force, sourceIds, background }, background).done
 }
+
+/** Syncs every song waiting for the user's approval; without `withChanged`, only the new ones. */
+export const syncPendingSongs = (
+  withChanged: boolean,
+): Promise<SongUpdatesOutcome> =>
+  start({ type: 'sync-waiting', withChanged }).done
+
+/** Updates or keeps some library songs a source changed. */
+export const resolveChangedSongs = (
+  sourceId: string,
+  songIds: number[],
+  action: 'update' | 'keep',
+): Promise<SongUpdatesOutcome> =>
+  start({ type: 'resolve-changed', sourceId, songIds, action }).done
 
 /** Stops the running check, and the one asked for after it; false when none runs. */
 export function cancelSongUpdates(): boolean {
   if (!current) return false
   logger.info('Song updates cancelled by the user')
   queued = null
-  current.stop()
+  current.stop.abort()
   return true
-}
-
-/** A scheduled check starts only online; offline it quietly waits for the next. */
-async function runScheduled(): Promise<void> {
-  if (!(await isOnline())) {
-    logger.info('No internet connection: the song sources are checked later')
-    return
-  }
-  await runSongUpdatesInWorker()
-}
-
-/**
- * Checks the song sources a bit after start, then daily. Off when
- * CHURCH_HUB_SONG_UPDATES_AT_START is "false" (the e2e server: tests start
- * the runs they need).
- */
-export function startSongUpdates(): void {
-  if (process.env.CHURCH_HUB_SONG_UPDATES_AT_START === 'false') return
-  setTimeout(() => void runScheduled(), START_DELAY_MS)
-  setInterval(() => void runScheduled(), DAILY_MS)
 }

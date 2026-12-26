@@ -6,6 +6,7 @@ use super::super::graph::probe::Probe;
 use super::super::graph::Graph;
 use super::super::node::Node;
 use super::super::offline::playback::Playback;
+use super::super::output::mix_queue::MixBlock;
 
 pub enum Command {
     /// A new graph takes over between two blocks (a structural change); the old one comes back as garbage.
@@ -23,7 +24,7 @@ pub enum Command {
     Play(Box<Playback>),
     PlayStop,
     /// Where the finished blocks go (the output thread's queue), or nowhere.
-    Output(Option<rtrb::Producer<f32>>),
+    Output(Option<rtrb::Producer<MixBlock>>),
 }
 
 /// Held only so they're dropped here, off the mix thread.
@@ -32,5 +33,5 @@ pub enum Garbage {
     Graph(Box<Graph>),
     Probe(Box<Probe>),
     Playback(Box<Playback>),
-    Output(rtrb::Producer<f32>),
+    Output(rtrb::Producer<MixBlock>),
 }

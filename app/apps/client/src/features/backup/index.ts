@@ -3,7 +3,9 @@ export {
   CLOUD_BACKUP_RETENTION_DAYS,
   FREE_CLOUD_BACKUP_GB,
 } from './cloud/cloudBackupPlan'
+export { CloudBackupOffer } from './cloud/components/CloudBackupOffer'
 export { CloudBackupPanel } from './cloud/components/CloudBackupPanel'
+export { useCloudBackupOffer } from './cloud/hooks/useCloudBackupOffer'
 export {
   cloudBackupQueryKey,
   useCloudBackupStatus,

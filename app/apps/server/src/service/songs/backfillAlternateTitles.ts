@@ -49,11 +49,7 @@ export function backfillAlternateTitles(
   const changedIds: number[] = []
   let matched = 0
 
-  // IMMEDIATE: the song updates' worker writes too; a deferred
-  // transaction that read first fails at once ("database is locked")
-  // when another connection wrote meanwhile, instead of waiting its turn.
-  db.run('BEGIN IMMEDIATE')
-  try {
+  db.transaction(() => {
     for (const entry of entries) {
       const filename = entry.sourceFilename?.trim()
       if (!filename) continue
@@ -82,19 +78,10 @@ export function backfillAlternateTitles(
         changedIds.push(row.id)
       }
     }
-    db.run('COMMIT')
-  } catch (error) {
-    db.run('ROLLBACK')
-    throw error
-  }
+    if (changedIds.length > 0) batchUpdateSearchIndex(changedIds)
+  }).immediate()
 
-  // Outside the transaction: the index is rebuilt from the rows that were just
-  // committed, and it keeps its own.
-  if (changedIds.length > 0) {
-    batchUpdateSearchIndex(changedIds)
-  }
-
-  logger.info(
+  logger.debug(
     `Alternate titles backfill: ${matched} file(s) matched, ${changedIds.length} song(s) updated`,
   )
   return { matched, updated: changedIds.length }

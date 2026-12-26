@@ -1,19 +1,9 @@
-import bcevBaicoi from './built-in/bcev-baicoi.json'
-import laudeleDomnului from './built-in/laudele-domnului.json'
-import peDrumulCredintei from './built-in/pe-drumul-credintei.json'
-import resurseCrestine from './built-in/resurse-crestine.json'
-import type { SongSource, SongSourceConfig } from './types'
+import { BUILT_IN_SONG_SOURCE_CONFIGS } from './built-in'
+import type { SongSource } from './types'
+import { HUB_URL } from '../backend/hubUrl'
 
-const CONFIGS = [
-  resurseCrestine,
-  bcevBaicoi,
-  laudeleDomnului,
-  peDrumulCredintei,
-] as SongSourceConfig[]
-
-/** Our `song-sources` GitHub release, where the song files are published. */
-const SONG_SOURCES_RELEASE =
-  'https://github.com/radio-crestin/church-hub/releases/download/song-sources'
+/** The hub's copy of our `song-sources` release, where the song files are. */
+const SONG_SOURCES_RELEASE = `${HUB_URL}/cdn/releases/song-sources`
 
 /**
  * A file of our release, from CHURCH_HUB_SONG_SOURCES_RELEASE_URL instead
@@ -25,13 +15,10 @@ function fromOurRelease(url: string): string {
   return `${base.replace(/\/+$/, '')}${url.slice(SONG_SOURCES_RELEASE.length)}`
 }
 
-/**
- * The song sources shipped with the app, one config file each in
- * `built-in/`. Adding a source = add its JSON file and list it here.
- * Imported (not read from disk) so the compiled sidecar embeds them.
- */
-export const BUILT_IN_SONG_SOURCES: SongSource[] = CONFIGS.map((config) => ({
-  ...config,
-  url: fromOurRelease(config.url),
-  origin: 'built-in',
-}))
+/** The song sources shipped with the app (see `built-in/`). */
+export const BUILT_IN_SONG_SOURCES: SongSource[] =
+  BUILT_IN_SONG_SOURCE_CONFIGS.map((config) => ({
+    ...config,
+    url: fromOurRelease(config.url),
+    origin: 'built-in',
+  }))

@@ -36,11 +36,12 @@ export interface LinkResponse {
 /**
  * One GET of a link, no redirects followed. The connection goes only to an
  * address vetted by vettedLookup; an IP-literal host (which skips DNS) is
- * checked here.
+ * checked here. `ownConnection`: a new one, not one kept from an earlier GET.
  */
 export function requestOnce(
   url: URL,
   limits: LinkLimits = SONG_SOURCE_LIMITS,
+  { ownConnection = false } = {},
 ): Promise<LinkResponse> {
   const host = url.hostname.replace(/^\[|\]$/g, '')
   if (isIP(host) && isBlockedAddress(host)) {
@@ -56,7 +57,11 @@ export function requestOnce(
       req.destroy()
       reject(new Error(message))
     }
-    const req = client.get(url, { lookup: vettedLookup }, (res) => {
+    const options = {
+      lookup: vettedLookup,
+      ...(ownConnection && { agent: false }),
+    }
+    const req = client.get(url, options, (res) => {
       const chunks: Buffer[] = []
       let size = 0
       res.on('data', (chunk: Buffer) => {

@@ -1,3 +1,4 @@
+import type { OtherVersion } from './join-edits/otherVersion'
 import type { SyncUpdateEntry } from './updatesFeed'
 import type { SyncEntityType } from '../../db/schema/sync'
 import type { ScheduleItemType } from '../schedules/types'
@@ -22,8 +23,16 @@ export interface DeviceAttributed {
   modifiedByDevice?: string | null
 }
 
+/**
+ * Versions kept with a row whose same part two devices changed
+ * (join-edits). Absent from rows an older version wrote: left as they are.
+ */
+export interface KeepsOtherVersions {
+  otherVersions?: OtherVersion[]
+}
+
 /** Serialized song aggregate (song row + slides), keyed by uuid. */
-export interface LibrarySong extends DeviceAttributed {
+export interface LibrarySong extends DeviceAttributed, KeepsOtherVersions {
   uuid: string
   title: string
   categoryUuid: string | null
@@ -121,7 +130,7 @@ export interface LibraryScheduleItem {
 }
 
 /** Serialized schedule aggregate (schedule row + items + nested verses). */
-export interface LibrarySchedule extends DeviceAttributed {
+export interface LibrarySchedule extends DeviceAttributed, KeepsOtherVersions {
   uuid: string
   title: string
   description: string | null
@@ -309,6 +318,11 @@ export interface ApplyOp {
    * differ: the write is applied but no feed entry / badge is created.
    */
   silent?: boolean
+  /**
+   * `data` joins this device's unsent edits with the remote row, this one
+   * (join-edits): it is written here and stays queued, to be sent on it.
+   */
+  joinedOn?: LibraryAggregate
 }
 
 export interface MergeResult {

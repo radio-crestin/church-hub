@@ -81,6 +81,8 @@ test.describe('OBS camera sync page', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=stream')
     const place = page.getByTestId('mixing-place-cameras')
+    const matched = place.getByTestId('obs-sound-sync')
+    const before = await matched.innerText()
     await place.getByTestId('obs-sync-measure-all').click()
 
     const run = place.getByTestId('obs-sync-run')
@@ -114,9 +116,45 @@ test.describe('OBS camera sync page', () => {
     await result.getByTestId('obs-sync-apply').click()
     await expect(result).toContainText('Applied to OBS')
     await expect.poll(offset).toBeGreaterThan(150)
+    await expect(matched).toContainText('Sound and cameras match.')
 
     await place.getByTestId('obs-sync-undo').click()
     await expect.poll(offset).toBe(0)
+    await expect(matched).toHaveText(before)
+  })
+
+  test('a page that was hidden meanwhile shows what is so now', async ({
+    page,
+    request,
+  }) => {
+    const tool = async (name: string, data: object = {}) => {
+      const res = await request.post(`/api/mixing/tools/${name}`, { data })
+      expect(res.ok(), await res.text()).toBe(true)
+    }
+    const hide = (hidden: boolean) =>
+      page.evaluate(
+        (state) => {
+          Object.defineProperty(document, 'visibilityState', {
+            configurable: true,
+            get: () => state,
+          })
+          document.dispatchEvent(new Event('visibilitychange'))
+        },
+        hidden ? 'hidden' : 'visible',
+      )
+    await setAppLanguage(page, 'en')
+    await page.goto('/settings/livestream/obs')
+    const line = page.getByTestId('obs-sound-sync')
+    const before = await line.innerText()
+    await hide(true)
+    await tool('obs_sync_profile_save', { name: 'Hidden' })
+    await tool('obs_sync_profile_apply', { name: 'Hidden' })
+    await expect(line).toHaveText(before)
+    await hide(false)
+    await expect(line).toContainText('Sound and cameras match.')
+    await tool('obs_sync_undo')
+    await expect(line).toHaveText(before)
+    await tool('obs_sync_profile_delete', { name: 'Hidden' })
   })
 
   test('a scene’s settings are saved and shown in its row', async ({

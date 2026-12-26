@@ -42,7 +42,8 @@ import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
  * the whole log: what comes after is sealed with a key it never had.
  * With the PC off, a member's message shows under the name the PC lists
  * them by, names no room of its own, and holds no more than the app sends
- * (CH-269); a device the church removes keeps none of its chat.
+ * (CH-269); a device the church removes keeps none of its chat, and one
+ * joined as someone else sends nothing the one before them left (CH-403).
  * (A public invite carrying no key: chat-key-join.spec.ts.)
  */
 
@@ -757,6 +758,50 @@ test.describe
         pc.log.match(new RegExp(UNREADABLE, 'g'))?.length,
       ).toBeGreaterThanOrEqual(2)
       await back.dispose()
+    })
+    test('someone else joining on the same device opens the church as themselves, and doesn’t send the message the one before them left waiting', async ({
+      browser,
+    }) => {
+      const api = await pc.adminRequest()
+      const linkOf = async (name: string) => {
+        const user = await api.post('/api/users', {
+          data: { name: `${name} ${stamp}`, permissions: ['chat.use'] },
+        })
+        const { id } = (await user.json()).data.user
+        return mintDevice(api, id, name)
+      }
+      const [first, second] = [await linkOf('First'), await linkOf('Second')]
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      const send = async (text: string) => {
+        await page.getByTestId('chat-input').fill(text)
+        await page.getByTestId('chat-send').click()
+        await expect(message(page, text)).toBeVisible()
+      }
+
+      await openChat(page, first, [])
+      await page.route(`${messagesUrl(churchId)}`, (route) =>
+        route.request().method() === 'POST' ? route.abort() : route.continue(),
+      )
+      const left = `Left waiting ${stamp}`
+      await send(left)
+
+      await openChat(page, second, [])
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      const own = `From the second ${stamp}`
+      await send(own)
+      const onPc = async () =>
+        (
+          (await (await api.get(`/api/chat/rooms/${GENERAL}/messages`)).json())
+            .data as ChatMessage[]
+        ).map((one) => `${one.senderName}: ${one.text}`)
+      await expect
+        .poll(onPc, { timeout: 60_000 })
+        .toContain(`Second ${stamp}: ${own}`)
+      expect((await onPc()).join('\n')).not.toContain(left)
+      await expect(message(page, left)).toHaveCount(0)
+      await context.close()
+      await api.dispose()
     })
     test('a device the church removes keeps none of its chat: no key, no message waiting', async ({
       browser,

@@ -27,7 +27,6 @@ export async function replaceSession(
     agent: old.agent,
     label: old.label,
     sessionDir: old.sessionDir,
-    cwd: old.cwd,
     mode,
     agentSessionId: old.agentSessionId,
     history: old instanceof ConversationSession ? old.history() : [],

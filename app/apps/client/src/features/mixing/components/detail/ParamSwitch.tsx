@@ -37,7 +37,7 @@ export function ParamSwitch({
       type="button"
       aria-pressed={isOn}
       aria-label={name}
-      title={name}
+      data-tooltip={name}
       disabled={disabled || info.readonly}
       onClick={() => onWrite(info, !isOn)}
       data-testid={paramTestId(info, mixTargetKey(info.target))}

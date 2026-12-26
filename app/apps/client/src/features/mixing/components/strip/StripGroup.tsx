@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ChannelStrip, type StripSize } from './ChannelStrip'
-import { useMixingSafety } from '../../hooks/useMixingSafety'
 import { useMixSelection } from '../../hooks/useMixSelection'
 import type { MixStrip, MixValue } from '../../types'
 import { mixTargetKey } from '../../utils/mixValueKey'
@@ -40,7 +39,6 @@ export function StripGroup({
     false,
   )
   const { selectedKey, select } = useMixSelection()
-  const { data: safety } = useMixingSafety()
   const isFolded = foldKey !== undefined && folded
 
   if (isFolded) {
@@ -99,10 +97,6 @@ export function StripGroup({
             strip={strip}
             size={size}
             selected={selectedKey === mixTargetKey(stripTarget(strip))}
-            isPreacher={
-              strip.kind === 'channel' &&
-              strip.number === safety?.preacherChannel
-            }
             disabled={disabled}
             onSelect={select}
             onWrite={onWrite}

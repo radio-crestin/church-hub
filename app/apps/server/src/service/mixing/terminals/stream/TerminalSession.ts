@@ -28,7 +28,6 @@ export interface TerminalSessionInit {
   agent: TerminalAgent
   label: string
   sessionDir: string
-  cwd: string
   plan: LaunchPlan
   /** The agent's own session, kept for a conversation that takes its place. */
   agentSessionId: string | null
@@ -50,7 +49,6 @@ export class TerminalSession {
   readonly agent: TerminalAgent
   readonly label: string
   readonly sessionDir: string
-  readonly cwd: string
   readonly plan: LaunchPlan
   readonly agentSessionId: string | null
   readonly createdAt = Date.now()
@@ -71,7 +69,6 @@ export class TerminalSession {
     this.agent = init.agent
     this.label = init.label
     this.sessionDir = init.sessionDir
-    this.cwd = init.cwd
     this.plan = init.plan
     this.agentSessionId = init.agentSessionId
     this.cols = init.cols
@@ -83,7 +80,7 @@ export class TerminalSession {
   start(): void {
     try {
       this.proc = Bun.spawn([this.plan.command, ...this.plan.args], {
-        cwd: this.cwd,
+        cwd: this.sessionDir,
         env: this.plan.env,
         terminal: {
           cols: this.cols,
@@ -115,7 +112,6 @@ export class TerminalSession {
       agent: this.agent,
       label: this.label,
       sessionDir: this.sessionDir,
-      cwd: this.cwd,
       createdAt: this.createdAt,
       cols: this.cols,
       rows: this.rows,

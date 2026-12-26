@@ -18,7 +18,7 @@ export const Route = createFileRoute('/schedules/$scheduleId_/slides/$itemId')({
   }),
 })
 
-/** A program item's slides in the editor; the program by its id or the church's uuid. */
+/** A program item's slides in the editor; the program by its id or the church's uuid, the item as useDeckAddress names it. */
 function DeckEditorRoute() {
   const navigate = useNavigate()
   const { scheduleId, itemId } = Route.useParams()
@@ -32,7 +32,7 @@ function DeckEditorRoute() {
         {(id) => (
           <DeckEditorPage
             scheduleId={id}
-            itemId={Number(itemId)}
+            itemName={itemId}
             slideIndex={slide ?? 0}
             onBack={back}
           />

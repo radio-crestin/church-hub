@@ -251,7 +251,7 @@ export function DatabaseManager() {
                 onClick={copyPath}
                 disabled={isLoading || !databaseInfo?.path}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
-                title={t('sections.database.copyPath')}
+                aria-label={t('sections.database.copyPath')}
               >
                 <Copy strokeWidth={1.5} className="w-4 h-4" />
               </button>
@@ -261,7 +261,7 @@ export function DatabaseManager() {
                   onClick={openInFileExplorer}
                   disabled={isLoading || !databaseInfo?.path}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
-                  title={t('sections.database.openFolder')}
+                  aria-label={t('sections.database.openFolder')}
                 >
                   <FolderOpen strokeWidth={1.5} className="w-4 h-4" />
                 </button>

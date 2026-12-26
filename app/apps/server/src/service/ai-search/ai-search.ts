@@ -2,6 +2,7 @@ import { getAISearchConfig, isAISearchEnabled } from './config'
 import { generateSearchTerms } from './query-generator'
 import { analyzeAndScoreResults } from './result-analyzer'
 import type { AISearchInput, AISearchResponse } from './types'
+import type { SongSearchResult } from '../songs'
 import { searchSongs } from '../songs/song-search/searchSongs'
 
 /**
@@ -35,7 +36,7 @@ export async function aiSearchSongs(
   // Step 2-3: Search the original query, then each AI term on its own (a
   // song needs every word of a query, so the terms cannot be run as one),
   // merging up to 150 candidates for AI analysis.
-  const ftsResults = searchEachQuery([query, ...terms], categoryIds)
+  const ftsResults = await searchEachQuery([query, ...terms], categoryIds)
 
   // Step 4: Optionally use AI to analyze content and score relevance
   // Skip if analyzeResults is false (default) - only query expansion is used
@@ -61,14 +62,15 @@ export async function aiSearchSongs(
 const MAX_CANDIDATES = 150
 
 /** Every query searched in turn, the songs merged in order of first find. */
-function searchEachQuery(
+async function searchEachQuery(
   queries: string[],
   categoryIds: number[] | undefined,
-): ReturnType<typeof searchSongs> {
-  const found = new Map<number, ReturnType<typeof searchSongs>[number]>()
+): Promise<SongSearchResult[]> {
+  const found = new Map<number, SongSearchResult>()
   for (const query of queries) {
     if (found.size >= MAX_CANDIDATES) break
-    for (const song of searchSongs(query, categoryIds, MAX_CANDIDATES)) {
+    const songs = await searchSongs(query, categoryIds, MAX_CANDIDATES)
+    for (const song of songs) {
       if (!found.has(song.id)) found.set(song.id, song)
     }
   }

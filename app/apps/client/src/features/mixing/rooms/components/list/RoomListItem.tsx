@@ -37,7 +37,7 @@ export function RoomListItem({ room, selected, onSelect }: RoomListItemProps) {
           className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
           role="img"
           aria-label={t('rooms.list.active')}
-          title={t('rooms.list.active')}
+          data-tooltip={t('rooms.list.active')}
         />
       )}
     </button>

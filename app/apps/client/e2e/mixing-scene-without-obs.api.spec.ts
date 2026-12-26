@@ -94,7 +94,6 @@ test.describe('Mixing scenes without OBS', () => {
         ]),
       },
     })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {

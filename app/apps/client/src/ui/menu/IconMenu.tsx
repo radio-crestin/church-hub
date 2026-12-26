@@ -58,7 +58,6 @@ export function IconMenu({
         data-testid={testId}
         data-value={value}
         aria-label={label}
-        title={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}

@@ -20,6 +20,8 @@ interface BibleVerseFixture {
 }
 
 interface BibleBookFixture {
+  /** The book's row where it comes from (a church's own Bible), kept when free. */
+  id?: number
   bookCode: string
   bookName: string
   bookOrder: number
@@ -27,7 +29,9 @@ interface BibleBookFixture {
   verses: BibleVerseFixture[]
 }
 
-interface BibleTranslationFixture {
+export interface BibleTranslationFixture {
+  /** The translation's row where it comes from (a church's own Bible), kept when free. */
+  id?: number
   name: string
   abbreviation: string
   language: string
@@ -40,16 +44,18 @@ function bibleInserts(db: Database) {
   // Created at 0 until its last book is in (unfinished).
   const insertTranslation = db.prepare(
     `INSERT INTO bible_translations
-      (name, abbreviation, language, source_filename, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, unixepoch())`,
+      (id, name, abbreviation, language, source_filename, created_at, updated_at)
+      VALUES ((SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM bible_translations WHERE id = ?1)),
+              ?2, ?3, ?4, ?5, ?6, unixepoch())`,
   )
   const finishTranslation = db.prepare(
     'UPDATE bible_translations SET created_at = unixepoch() WHERE id = ?',
   )
   const insertBook = db.prepare(
     `INSERT INTO bible_books
-      (translation_id, book_code, book_name, book_order, chapter_count, created_at)
-      VALUES (?, ?, ?, ?, ?, unixepoch())`,
+      (id, translation_id, book_code, book_name, book_order, chapter_count, created_at)
+      VALUES ((SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM bible_books WHERE id = ?1)),
+              ?2, ?3, ?4, ?5, ?6, unixepoch())`,
   )
   const insertVerse = db.prepare(
     `INSERT INTO bible_verses
@@ -80,6 +86,7 @@ function bibleInserts(db: Database) {
         return null
       }
       const tResult = insertTranslation.run(
+        translation.id ?? null,
         translation.name,
         translation.abbreviation,
         translation.language,
@@ -97,6 +104,7 @@ function bibleInserts(db: Database) {
     /** A book's row; its verses go in after (verses). */
     book(translationId: number, book: BibleBookFixture): number {
       const bResult = insertBook.run(
+        book.id ?? null,
         translationId,
         book.bookCode,
         book.bookName,
@@ -260,14 +268,16 @@ export function unfinishedBibleIds(db: Database): number[] {
  * whose Bible downloads after it opened): a few hundred verses per transaction,
  * each indexed for search as it goes in, yielding to requests between them.
  * Every translation missing is put in first, unfinished until its last book
- * is in: a seed cut short always leaves one to find.
+ * is in: a seed cut short always leaves one to find. `translations`: others
+ * than the fixture's (a church's own, takeCloudBibles).
  */
 export async function seedBibleTranslationsInSlices(
   db: Database,
+  translations = fixtureTranslations(),
 ): Promise<void> {
   const insert = bibleInserts(db)
   const started = db.transaction(() =>
-    fixtureTranslations().map(
+    translations.map(
       (translation) =>
         [
           translation,

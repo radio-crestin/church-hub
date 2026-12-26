@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { setChatLogEnabled } from '../chat/setChatLogEnabled'
+import { finishStorageRequest } from '../churchVideos/listStorageRequests'
 import { readJsonBody } from '../sync/readJsonBody'
 import { createSyncStore } from '../sync/state/createSyncStore'
 import { SyncError } from '../sync/SyncError'
@@ -21,6 +22,16 @@ adminChurches.put('/:churchId/chat-log', async (c) => {
   const { before, after } = await setChatLogEnabled(createSyncStore(c.env), churchId, body.enabled)
   c.set('audit', { target: churchId, before: { chatLog: before }, after: { chatLog: after } })
   return c.json({ churchId, chatLog: after })
+})
+
+/** PUT …/:churchId/storage-request { done: true }: the church has its storage; its request leaves the list. */
+adminChurches.put('/:churchId/storage-request', async (c) => {
+  const churchId = c.req.param('churchId')
+  const body = (await readJsonBody(c, 1024)) as { done?: unknown } | null
+  if (body?.done !== true) throw new SyncError(400, 'invalid_request', 'done must be true')
+  const { doneAt } = await finishStorageRequest(createSyncStore(c.env), churchId)
+  c.set('audit', { target: churchId, before: { storageRequest: 'waiting' }, after: { storageRequest: 'done' } })
+  return c.json({ churchId, doneAt })
 })
 
 export default adminChurches

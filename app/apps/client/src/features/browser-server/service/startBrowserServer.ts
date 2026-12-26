@@ -15,6 +15,7 @@ import type {
   MeshReceiveMessage,
   MeshSendMessage,
   PrefetchMessage,
+  SendUnsentMessage,
   ShownMessage,
   StartMessage,
   StopMessage,
@@ -97,6 +98,8 @@ export interface BrowserServer {
     onSend: (listener: (message: MeshSendMessage['message']) => void) => void
     receive: (received: Omit<MeshReceiveMessage, 'type'>) => void
   }
+  /** Sends the church the edits made here and not sent yet; false: some stay. */
+  sendUnsent: () => Promise<boolean>
   /**
    * Stops the server, its database's files let go for another tab, then
    * ends the worker; its tunnel closes.
@@ -107,17 +110,43 @@ export interface BrowserServer {
 /** How long a stopping worker gets to let its database go. */
 const STOP_MS = 8000
 
-/** Asks the worker to let its database go, then ends it. */
-function stopWorker(worker: Worker): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, STOP_MS)
-    worker.addEventListener('message', (event: MessageEvent<BootMessage>) => {
-      if (event.data.type !== 'stopped') return
+/** How long the edits not sent yet get to go up. */
+const SEND_MS = 30_000
+
+/** The worker's next answer of this kind; null when none came within `ms`. */
+function nextAnswer<T extends BootMessage['type']>(
+  worker: Worker,
+  type: T,
+  ms: number,
+): Promise<Extract<BootMessage, { type: T }> | null> {
+  return new Promise((resolve) => {
+    const settle = (answer: Extract<BootMessage, { type: T }> | null) => {
       clearTimeout(timer)
-      resolve()
-    })
-    worker.postMessage({ type: 'stop' } satisfies StopMessage)
-  }).finally(() => worker.terminate())
+      worker.removeEventListener('message', hear)
+      resolve(answer)
+    }
+    const hear = ({ data }: MessageEvent<BootMessage>) => {
+      if (data.type === type) {
+        settle(data as Extract<BootMessage, { type: T }>)
+      }
+    }
+    const timer = setTimeout(() => settle(null), ms)
+    worker.addEventListener('message', hear)
+  })
+}
+
+/** Asks the worker to let its database go, then ends it. */
+async function stopWorker(worker: Worker): Promise<void> {
+  const stopped = nextAnswer(worker, 'stopped', STOP_MS)
+  worker.postMessage({ type: 'stop' } satisfies StopMessage)
+  await stopped
+  worker.terminate()
+}
+
+async function sendUnsent(worker: Worker): Promise<boolean> {
+  const sent = nextAnswer(worker, 'sent', SEND_MS)
+  worker.postMessage({ type: 'sendUnsent' } satisfies SendUnsentMessage)
+  return (await sent)?.done ?? false
 }
 
 /**
@@ -199,6 +228,7 @@ export function startBrowserServer(
                 ...received,
               } satisfies MeshReceiveMessage),
           },
+          sendUnsent: () => sendUnsent(worker),
           stop: () => stopWorker(worker).then(() => tunnel.close()),
         })
       }

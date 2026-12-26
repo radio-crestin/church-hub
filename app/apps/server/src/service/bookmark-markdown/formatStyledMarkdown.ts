@@ -1,4 +1,5 @@
 import { escapeMarkdown } from './escapeMarkdown'
+import { normalizeColor } from './normalizeColor'
 import { normalizeHighlightColor } from './normalizeHighlightColor'
 import { DEFAULT_HIGHLIGHT_COLOR, type MarkdownStyleRange } from './types'
 
@@ -11,7 +12,8 @@ interface SegmentStyle {
   highlight: string
   bold: boolean
   italic: boolean
-  underline: boolean
+  /** The line's colour, `true` for the text's own, `false` for no line */
+  underline: string | boolean
 }
 
 const UNSTYLED: SegmentStyle = {
@@ -25,7 +27,8 @@ const UNSTYLED: SegmentStyle = {
  * Writes plain text and its style ranges as standard Markdown (CommonMark
  * plus its inline HTML): `**bold**`, `*italic*`, `<u>underline</u>`,
  * `<mark>highlight</mark>` (with `style="background-color: …"` for a colour
- * other than the default).
+ * other than the default, and `<u style="text-decoration-color: …">` for a
+ * line that isn't in the text's colour).
  *
  * Ranges may overlap; the text is cut wherever a range starts or ends and the
  * markers are always properly nested, so every reader sees the same words
@@ -134,7 +137,8 @@ function styleOver(
       style.highlight = normalizeHighlightColor(range.highlight)
     if (range.bold) style.bold = true
     if (range.italic) style.italic = true
-    if (range.underline) style.underline = true
+    if (range.underline)
+      style.underline = normalizeColor(range.underlineColor ?? '') ?? true
   }
   return style
 }
@@ -170,7 +174,9 @@ function openMarker(layer: Layer, style: SegmentStyle): string {
     case 'italic':
       return '*'
     case 'underline':
-      return '<u>'
+      return style.underline === true
+        ? '<u>'
+        : `<u style="text-decoration-color: ${style.underline}">`
   }
 }
 

@@ -1,11 +1,15 @@
 import { targetPart } from './targetPart'
 import type { MixParamValue, MixValue } from '../../types'
-import type { BroadcastConfig, BroadcastSaved, Strip } from '../types'
+import type { BroadcastConfig, BroadcastState, Strip } from '../types'
 
 const json = (value: unknown) => JSON.stringify(value)
 
-/** The mix's own values: its whole setup, its live state, its profiles, rules and output. */
-function mixValue(saved: BroadcastSaved, param: string): MixParamValue | null {
+/** The mix's own values: its whole setup, its live state, its profiles, rules and output, and its sound card's. */
+function mixValue(saved: BroadcastState, param: string): MixParamValue | null {
+  if (param.startsWith('card/')) {
+    const device = saved.card.consoles[param.slice(5)]
+    return device ? json(device) : ''
+  }
   switch (param) {
     case 'config':
       return json(saved.config)
@@ -15,6 +19,8 @@ function mixValue(saved: BroadcastSaved, param: string): MixParamValue | null {
       return saved.live.onAir
     case 'manualProfile':
       return saved.live.manualProfile ?? 'auto'
+    case 'bufferFrames':
+      return saved.card.bufferFrames
     case 'profiles':
     case 'rules':
     case 'detect':
@@ -47,7 +53,7 @@ function stripValue(
  * is gone, or the parameter isn't one it has.
  */
 export function readBroadcastValue(
-  saved: BroadcastSaved,
+  saved: BroadcastState,
   {
     target,
     param,

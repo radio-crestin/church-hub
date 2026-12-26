@@ -22,12 +22,15 @@ export function useFinishOnboarding() {
       if (features && config) {
         const savedMenu = await updateConfig.mutateAsync({
           ...config,
-          items: config.items.map((item) =>
-            item.type === 'builtin' &&
-            ONBOARDING_FEATURES.includes(item.builtinId)
-              ? { ...item, isVisible: features.has(item.builtinId) }
-              : item,
-          ),
+          items: config.items.map((item) => {
+            if (item.type !== 'builtin') return item
+            // The livestreams' videos come and go with the Live Stream page.
+            const offered =
+              item.builtinId === 'videos' ? 'livestream' : item.builtinId
+            return ONBOARDING_FEATURES.includes(offered)
+              ? { ...item, isVisible: features.has(offered) }
+              : item
+          }),
         })
         if (!savedMenu) throw new Error('Could not save the side menu')
       }

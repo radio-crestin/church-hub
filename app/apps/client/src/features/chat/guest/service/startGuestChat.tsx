@@ -7,6 +7,7 @@ import {
   hideLoadingScreen,
   updateLoadingMessage,
 } from '~/features/startup/loadingScreen'
+import { installTooltips } from '~/ui/tooltip'
 import type { GuestChatLink } from './chatLinkUrl'
 import { createGuestI18n } from './createGuestI18n'
 import { reachGuestServer } from './reachGuestServer'
@@ -25,6 +26,7 @@ export async function startGuestChat(link: GuestChatLink): Promise<void> {
   hideLoadingScreen()
   const root = document.getElementById('app')
   if (!root) return
+  installTooltips()
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <I18nextProvider i18n={i18n}>

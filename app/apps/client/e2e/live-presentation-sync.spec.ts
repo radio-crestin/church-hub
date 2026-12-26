@@ -365,6 +365,42 @@ test.describe
           .poll(() => liveView(page))
           .toEqual({ title: songTitle, slide: 3 })
       }
+      await test.step('the PC crashes and is back at once: its own slide is offered (T-406), never shown again by itself', async () => {
+        const move = (direction: 'next' | 'prev') =>
+          api.post('/api/presentation/navigate-temporary', {
+            data: { direction, requestTimestamp: Date.now() },
+          })
+        const onBackend = async () => {
+          const { state } = await liveSnapshot(request, service.url, links.b)
+          const data = state?.temporaryContent?.data
+          return data ? (data as { currentSlideIndex: number }) : null
+        }
+        await move('prev')
+        await expect.poll(onBackend).toMatchObject({ currentSlideIndex: 2 })
+        await pc.crash()
+        await pc.start(pcEnv())
+        // The PC has the live state again: its empty screens are the church's.
+        await expect.poll(onBackend, { timeout: 60_000 }).toBeNull()
+        const state = await api.get('/api/presentation/state')
+        expect((await state.json()).data.temporaryContent).toBeNull()
+        const offer = await api.get('/api/presentation/interrupted')
+        expect((await offer.json()).data.content.data).toMatchObject({
+          title: songTitle,
+          currentSlideIndex: 2,
+        })
+
+        const resumed = await api.post('/api/presentation/interrupted/resume')
+        expect(resumed.ok()).toBe(true)
+        await move('next')
+        for (const page of [pages.a, pages.b]) {
+          await expect
+            .poll(() => onThePc(page), { timeout: 120_000 })
+            .toBe(true)
+          await expect
+            .poll(() => liveView(page))
+            .toEqual({ title: songTitle, slide: 3 })
+        }
+      })
       await api.dispose()
       await test.step('the PC off again, a browser presents again', async () => {
         await pc.stop()

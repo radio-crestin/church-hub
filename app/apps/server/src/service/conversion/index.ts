@@ -1,5 +1,1 @@
-export {
-  type ParsedPptResult,
-  type ParsedPptSlide,
-  parsePptFile,
-} from './parsePpt'
+export { convertPpt } from './convertPpt'

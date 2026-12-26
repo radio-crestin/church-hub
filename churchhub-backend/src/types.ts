@@ -27,6 +27,8 @@ export interface Bindings {
   SHARED_SCREENS_HUB?: SharedScreenHub
   /** Abuse guard for the shared screens: viewers per IP, writes per channel. */
   SHARED_SCREENS_RATE_LIMITER?: RateLimit
+  /** Abuse guard for the churches' videos: calls per IP that read a whole list (routes/churchVideos.ts). */
+  VIDEO_LISTS_RATE_LIMITER?: RateLimit
   /**
    * The churches' live presentation state (routes/live.ts), fanned out
    * through the shared screens' hub. Only the Node runtime has one (one per
@@ -231,6 +233,9 @@ export interface Bindings {
   /** Per-IP and per-account abuse guards (optional bindings). */
   BACKUP_RATE_LIMITER?: RateLimit
   BACKUP_ACCOUNT_RATE_LIMITER?: RateLimit
+  /** Per-IP limits of POST /feedback, a minute and a day; without both it answers 503. */
+  FEEDBACK_RATE_LIMITER?: RateLimit
+  FEEDBACK_DAILY_RATE_LIMITER?: RateLimit
 }
 
 export interface OAuthState {

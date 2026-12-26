@@ -21,7 +21,7 @@ export function InstallerNoteLine({ installer, text }: InstallerNoteLineProps) {
         <>
           {' '}
           <a
-            href={installerHref(intel)}
+            href={installerHref('macos-x64', intel)}
             className="rounded text-fg-label underline underline-offset-2 hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >
             {text.cta.notes.macIntelLink}

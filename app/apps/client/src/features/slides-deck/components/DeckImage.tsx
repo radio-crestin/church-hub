@@ -17,7 +17,7 @@ export function DeckImage({ mediaId, fit, crop }: DeckImageProps) {
   if (unavailable || (src && failed === src)) {
     return (
       <div className="relative h-full w-full">
-        <MediaUnavailable kind="image" />
+        <MediaUnavailable kind="image" problem={unavailable ?? 'broken'} />
       </div>
     )
   }

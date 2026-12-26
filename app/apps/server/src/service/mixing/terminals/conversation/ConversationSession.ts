@@ -34,7 +34,6 @@ export interface ConversationSessionInit {
   agent: TerminalAgent
   label: string
   sessionDir: string
-  cwd: string
   plan: LaunchPlan
   /** The agent's own session (Claude Code's id, Codex's thread); null until Codex starts one. */
   agentSessionId: string | null
@@ -64,7 +63,6 @@ export class ConversationSession {
   readonly agent: TerminalAgent
   readonly label: string
   readonly sessionDir: string
-  readonly cwd: string
   readonly plan: LaunchPlan
   readonly createdAt = Date.now()
   agentSessionId: string | null
@@ -88,7 +86,6 @@ export class ConversationSession {
     this.agent = init.agent
     this.label = init.label
     this.sessionDir = init.sessionDir
-    this.cwd = init.cwd
     this.plan = init.plan
     this.agentSessionId = init.agentSessionId
     this.cols = init.cols
@@ -115,7 +112,7 @@ export class ConversationSession {
   start(): void {
     try {
       this.proc = Bun.spawn([this.plan.command, ...this.plan.args], {
-        cwd: this.cwd,
+        cwd: this.sessionDir,
         env: this.plan.env,
         stdin: 'pipe',
         stdout: 'pipe',
@@ -151,7 +148,6 @@ export class ConversationSession {
       agent: this.agent,
       label: this.label,
       sessionDir: this.sessionDir,
-      cwd: this.cwd,
       createdAt: this.createdAt,
       cols: this.cols,
       rows: this.rows,

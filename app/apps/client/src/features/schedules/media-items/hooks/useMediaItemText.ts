@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
 import { useBibleTopics } from '~/features/bible/topics'
+import { useCountdownText } from '~/features/countdown/hooks/useCountdownText'
+import type { CountdownConfig } from '~/features/countdown/types'
 import type { SlideDeck } from '~/features/slides-deck/types'
 import { deckFirstText } from '~/features/slides-deck/utils/deckFirstText'
 import type { ScheduleItem } from '../../types'
@@ -18,12 +20,13 @@ export interface MediaItemText {
 }
 
 /**
- * How a music, video, verses, Slides or presentation item reads in a presentation's lists;
+ * How a music, video, verses, countdown, Slides or presentation item reads in a presentation's lists;
  * null for other items. One place, so the presentation page and the
  * Prezentări panel describe them the same way.
  */
 export function useMediaItemText(item: ScheduleItem): MediaItemText | null {
   const { t, i18n } = useTranslation('schedules')
+  const countdownText = useCountdownText()
   const isTopic =
     item.itemType === 'verses' &&
     (item.itemConfig as VersesItemConfig | null)?.source === 'topic'
@@ -31,9 +34,10 @@ export function useMediaItemText(item: ScheduleItem): MediaItemText | null {
 
   if (item.itemType === 'music') {
     const config = item.itemConfig as MusicItemConfig | null
+    const musicFrom = item.music?.folderName ?? item.music?.playlistName
     return {
-      title: item.music?.folderName
-        ? t('mediaItems.music.folderTitle', { name: item.music.folderName })
+      title: musicFrom
+        ? t('mediaItems.music.folderTitle', { name: musicFrom })
         : t('mediaItems.music.title'),
       detail: [
         t('mediaItems.music.trackCount', {
@@ -63,6 +67,10 @@ export function useMediaItemText(item: ScheduleItem): MediaItemText | null {
         .filter(Boolean)
         .join(' · '),
     }
+  }
+
+  if (item.itemType === 'countdown') {
+    return countdownText(item.itemConfig as CountdownConfig, item.skipped)
   }
 
   if (item.itemType === 'slides') {

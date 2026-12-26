@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { isWebApp } from '~/config'
+import { hasPcTools } from '~/features/app-runtime'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
@@ -11,8 +11,10 @@ import {
   runSongUpdates,
   type SongUpdatesState,
   setAutoUpdateSongs,
+  setSourceSync,
   syncPendingSongs,
 } from '../service/songUpdatesApi'
+import { untilSynced } from '../service/untilSynced'
 
 export const SONG_UPDATES_QUERY_KEY = ['song-updates'] as const
 
@@ -22,7 +24,7 @@ const IDLE_POLL_MS = 5 * 60_000
 
 /**
  * The server's song updates: each source's waiting songs and what the sync
- * did. The heavy work is the server's, in a worker thread; this only reads
+ * did. The heavy work is the server's, in a process of its own; this only reads
  * the result and asks for a check, a cancel or a sync.
  */
 export function useSongUpdates() {
@@ -31,9 +33,9 @@ export function useSongUpdates() {
   const query = useQuery<SongUpdatesState>({
     queryKey: SONG_UPDATES_QUERY_KEY,
     queryFn: getSongUpdates,
-    // The church PC checks the sources: the web app has no updates to read.
+    // The church PC checks the sources: without its app there are no updates.
     // Only who may run a check or a sync reads them (as the server says).
-    enabled: !isWebApp && hasPermission('songs.create'),
+    enabled: hasPcTools() && hasPermission('songs.create'),
     refetchInterval: (q) =>
       q.state.data?.running ? RUNNING_POLL_MS : IDLE_POLL_MS,
   })
@@ -48,12 +50,19 @@ export function useSongUpdates() {
     mutationFn: cancelSongUpdates,
     onSuccess: setState,
   })
+  const showState = (state: SongUpdatesState) =>
+    queryClient.setQueryData(SONG_UPDATES_QUERY_KEY, state)
   const sync = useMutation({
-    mutationFn: syncPendingSongs,
+    mutationFn: () => untilSynced(syncPendingSongs(), showState),
     onSuccess: setState,
   })
   const autoUpdate = useMutation({
     mutationFn: setAutoUpdateSongs,
+    onSuccess: setState,
+  })
+  const sourceSync = useMutation({
+    mutationFn: (source: { id: string; enabled: boolean }) =>
+      setSourceSync(source.id, source.enabled),
     onSuccess: setState,
   })
   const recount = useMutation({
@@ -66,7 +75,11 @@ export function useSongUpdates() {
       sourceId: string
       songIds: number[]
       action: 'update' | 'keep'
-    }) => resolveChangedSongs(choice.sourceId, choice.songIds, choice.action),
+    }) =>
+      untilSynced(
+        resolveChangedSongs(choice.sourceId, choice.songIds, choice.action),
+        showState,
+      ),
     onSuccess: (state, choice) => {
       setState(state)
       if (choice.action === 'update') {
@@ -75,13 +88,17 @@ export function useSongUpdates() {
     },
   })
 
-  const sources = query.data?.sources ?? []
+  const off = new Set(query.data?.offSourceIds)
+  const sources = (query.data?.sources ?? []).filter(
+    (source) => !off.has(source.sourceId),
+  )
   return {
     state: query.data,
     isRunning: query.data?.running ?? false,
-    /** New songs and updates waiting for the user's approval. */
+    /** New songs waiting for the user's approval, and updates if they may edit songs. */
     pendingCount: sources.reduce(
-      (sum, s) => sum + s.newCount + s.changedCount,
+      (sum, s) =>
+        sum + s.newCount + (hasPermission('songs.edit') ? s.changedCount : 0),
       0,
     ),
     checkNow: (options: { force?: boolean; sourceIds?: string[] } = {}) =>
@@ -90,6 +107,10 @@ export function useSongUpdates() {
     syncPending: () => sync.mutateAsync(),
     isSyncing: sync.isPending,
     setAutoUpdate: autoUpdate.mutate,
+    /** Whether a source syncs: every one does until turned off. */
+    isSourceOn: (sourceId: string) => !off.has(sourceId),
+    setSourceOn: (id: string, enabled: boolean) =>
+      sourceSync.mutate({ id, enabled }),
     recount: (sourceId: string) => recount.mutate(sourceId),
     /** Updates or keeps some library songs a source changed. */
     resolveChanged: resolve.mutateAsync,

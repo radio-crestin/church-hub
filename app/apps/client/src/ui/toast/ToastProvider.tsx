@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type ToastType = 'success' | 'error' | 'info'
 
@@ -37,6 +38,7 @@ interface ToastProviderProps {
 }
 
 export function ToastProvider({ children }: ToastProviderProps) {
+  const { t } = useTranslation()
   const [toasts, setToasts] = useState<Toast[]>([])
   // A counter, not Date.now(): toasts raised in the same millisecond (one per
   // file of a multi-file upload) must not share a key or expire together.
@@ -99,6 +101,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
+              aria-label={t('common:buttons.close')}
               className="hover:opacity-70 transition-opacity"
             >
               <X strokeWidth={1.5} className="w-4 h-4" />

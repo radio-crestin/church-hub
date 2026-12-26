@@ -12,6 +12,8 @@ export const SYNCED_SETTING_KEYS = [
   'bible_reading_speed',
   // Screen links (hashes only): the PC honours a phone's when it is back.
   'screen_links',
+  // The song sources turned off: off on every computer that syncs them.
+  'song_sources_off',
 ] as const
 
 const SETTING_KEYS_SQL = SYNCED_SETTING_KEYS.map((key) => `'${key}'`).join(', ')

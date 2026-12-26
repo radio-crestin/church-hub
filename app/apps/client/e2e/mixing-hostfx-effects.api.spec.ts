@@ -90,14 +90,12 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeRouting(request)
   })
 
   test.afterAll(async ({ request }) => {
     await removeRouting(request)
     await tool(request, 'host_fx_settings', { pluginsAllowed: false })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('lists the built-in effects and finds one for a situation', async () => {
@@ -291,7 +289,6 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
         data: { kind: 'practice' },
       })
       expect((await back.json()).data.state).toBe('connected')
-      await request.post('/api/mixing/locks/resume', { data: { all: true } })
       await emulator.close()
     }
     // Back on the practice mixer, its saved chain runs again by itself.

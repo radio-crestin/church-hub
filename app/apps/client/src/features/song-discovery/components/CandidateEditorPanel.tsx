@@ -6,12 +6,15 @@ import {
   type SongMetadata,
 } from '~/features/songs/components/SongDetailsSection'
 import { SongTextEditor } from '~/features/songs/components/song-editor/SongTextEditor'
+import type { SongVersionSuggestion } from '~/features/songs/types'
 import { SimilarInLibraryPanel } from './SimilarInLibraryPanel'
-import type { CandidateDraft, StagingItem } from '../types'
+import type { CandidateDraft } from '../types'
 import { slidesToLines } from '../utils/lyricsDiff'
 
 interface CandidateEditorPanelProps {
-  item: StagingItem
+  tempId: string
+  draft: CandidateDraft
+  similar: SongVersionSuggestion[]
   onDraftChange: (tempId: string, draft: CandidateDraft) => void
 }
 
@@ -23,14 +26,15 @@ interface CandidateEditorPanelProps {
  * operator sees potential duplicates while editing.
  */
 export function CandidateEditorPanel({
-  item,
+  tempId,
+  draft,
+  similar,
   onDraftChange,
 }: CandidateEditorPanelProps) {
   const { t } = useTranslation('songDiscovery')
-  const { draft } = item
 
   const patch = (changes: Partial<CandidateDraft>) => {
-    onDraftChange(item.tempId, { ...draft, ...changes })
+    onDraftChange(tempId, { ...draft, ...changes })
   }
 
   // The candidate's current (edited) lyric lines, for the similar-songs diff.
@@ -42,7 +46,7 @@ export function CandidateEditorPanel({
   return (
     <div className="space-y-4">
       <SimilarInLibraryPanel
-        similar={item.similar}
+        similar={similar}
         candidateLines={candidateLines}
       />
 
@@ -52,7 +56,7 @@ export function CandidateEditorPanel({
         tagIds={[]}
         metadata={draft.metadata}
         isNew
-        idPrefix={`discovery-${item.tempId}-`}
+        idPrefix={`discovery-${tempId}-`}
         onTitleChange={(title) => patch({ title })}
         onCategoryChange={(categoryId) => patch({ categoryId })}
         onTagsChange={() => {
@@ -66,7 +70,7 @@ export function CandidateEditorPanel({
       <div className="h-[60vh]">
         <SongTextEditor
           // Each candidate's text is its own.
-          key={item.tempId}
+          key={tempId}
           songId={null}
           slides={draft.slides}
           onSlidesChange={(slides) => patch({ slides })}

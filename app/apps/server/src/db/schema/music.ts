@@ -45,7 +45,7 @@ export const musicFiles = sqliteTable(
     trackNumber: integer('track_number'),
     duration: real('duration'),
     format: text('format', {
-      enum: ['mp3', 'wav', 'ogg', 'm4a', 'flac'],
+      enum: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'midi'],
     }).notNull(),
     fileSize: integer('file_size'),
     lastModified: integer('last_modified', { mode: 'timestamp' }),

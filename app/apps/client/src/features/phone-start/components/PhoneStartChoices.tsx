@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AccountChooser, usePhoneAccounts } from '~/features/phone-accounts'
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
+import { ChurchRemovedNotice } from './ChurchRemovedNotice'
 import { InstallOnComputerNote } from './InstallOnComputerNote'
 import { StartChoice } from './StartChoice'
 
@@ -58,6 +59,8 @@ export function PhoneStartChoices({
             </p>
           </div>
         </div>
+
+        <ChurchRemovedNotice />
 
         {choosing ? (
           <AccountChooser {...chooser} />

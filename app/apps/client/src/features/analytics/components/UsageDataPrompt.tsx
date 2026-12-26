@@ -3,21 +3,18 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { useAnalyticsConsent } from '../hooks/useAnalyticsConsent'
-import { canAskForUsageData } from '../services/canAskForUsageData'
+import { useAsksForUsageData } from '../hooks/useAsksForUsageData'
 
 /**
  * Asks once per device whether it may share anonymous usage data; nothing is
  * sent from it before a yes. Only while the installation allows usage data,
- * and only in a window that asks (canAskForUsageData).
+ * and only in a window that asks (useAsksForUsageData).
  */
 export function UsageDataPrompt() {
   const { t } = useTranslation('privacy')
   const titleId = useId()
-  const { enabled, answer, isLoading, isSaving, setAnswer } =
-    useAnalyticsConsent()
-  if (isLoading || !enabled || answer !== null || !canAskForUsageData()) {
-    return null
-  }
+  const { isSaving, setAnswer } = useAnalyticsConsent()
+  if (!useAsksForUsageData()) return null
 
   return (
     <section

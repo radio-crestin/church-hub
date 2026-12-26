@@ -37,7 +37,7 @@ export function ScheduleRunButton({
       onClick={toggle}
       disabled={isPending}
       aria-label={label}
-      title={description}
+      data-tooltip={description}
       data-testid="schedule-run-button"
       data-running={isRunning ? 'true' : 'false'}
       className={`flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${

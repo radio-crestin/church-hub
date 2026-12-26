@@ -2,6 +2,7 @@ import { gunzipSync } from 'node:zlib'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
+import { presentedSlides, shownSlide } from './helpers/presented-song'
 import { SYNC_BUCKET, SyncService } from './helpers/sync-service'
 import { SECRET_SETTINGS } from '../../server/src/service/secret-store/secretSettingFields'
 
@@ -332,6 +333,100 @@ test.describe
       expect(stale.body.conflicts).toEqual([
         { type: 'song', uuid: songUuid, version: accepted.body.seq },
       ])
+    })
+
+    test('a song on the screens takes the phone’s edits at once, still on its slide', async ({
+      request,
+    }) => {
+      const words = ['Întâi', 'Al doilea', 'Al treilea']
+      const title = `E2E On Screen ${Date.now()}`
+      const created = await request.post('/api/songs', {
+        data: {
+          title,
+          slides: words.map((word, sortOrder) => ({
+            content: `<p>${word}</p>`,
+            label: `V${sortOrder + 1}`,
+            sortOrder,
+          })),
+        },
+      })
+      const id = (await created.json()).data.id as number
+      const published = async () =>
+        (await publishedChanges(readUrl))
+          .flat()
+          .filter((change) => change.data?.title === title)
+          .at(-1)
+      await syncUntil(request, async () => (await published()) !== undefined)
+
+      interface Slide {
+        content: string
+        sortOrder: number
+      }
+      /** The phone saves the song with these slides; its new version. */
+      const phoneSaves = async (
+        from: Change,
+        change: (s: Slide[]) => Slide[],
+      ) => {
+        const { slides } = from.data as unknown as { slides: Slide[] }
+        const data = {
+          ...from.data,
+          slides: change(slides).map((slide, sortOrder) => ({
+            ...slide,
+            sortOrder,
+          })),
+          updatedAt: (from.data?.updatedAt ?? 0) + 5,
+        } as Change['data']
+        const saved = await phoneWrite(churchId, phone.token, [
+          {
+            type: 'song',
+            uuid: from.uuid,
+            op: 'upsert',
+            baseVersion: from.version,
+            data,
+          },
+        ])
+        expect(saved.status, JSON.stringify(saved.body)).toBe(200)
+        return { ...from, version: saved.body.seq as number, data }
+      }
+
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: id, slideIndex: 1 },
+      })
+      try {
+        const corrected = await phoneSaves(
+          (await published()) as Change,
+          (slides) =>
+            slides.map((slide, at) =>
+              at === 1
+                ? { ...slide, content: '<p>Al doilea, corectat</p>' }
+                : slide,
+            ),
+        )
+        await syncUntil(
+          request,
+          async () =>
+            (await shownSlide(request)) === '<p>Al doilea, corectat</p>',
+        )
+
+        // A verse more before it: the screens stay on the words they show.
+        await phoneSaves(corrected, ([first, ...rest]) => [
+          { ...first, content: '<p>Un vers nou</p>' },
+          first,
+          ...rest,
+        ])
+        await syncUntil(
+          request,
+          async () => (await presentedSlides(request)).length === 4,
+        )
+        expect(await shownSlide(request)).toBe('<p>Al doilea, corectat</p>')
+        await request.post('/api/presentation/navigate-temporary', {
+          data: { direction: 'next', requestTimestamp: Date.now() },
+        })
+        expect(await shownSlide(request)).toBe('<p>Al treilea</p>')
+      } finally {
+        await request.post('/api/presentation/clear-temporary')
+        await request.delete(`/api/songs/${id}`)
+      }
     })
 
     test('a change that can’t be applied whole is left out, and the rest still applies', async ({

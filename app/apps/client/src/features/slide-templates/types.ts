@@ -9,12 +9,22 @@ export type TemplateLayouts = {
   [K in keyof ContentConfigMap]: ContentConfigMap[K]
 }
 
+/** When a moving background is meant to be sung over; `any`: every Sunday. */
+export type ThemeSeason =
+  | 'christmas'
+  | 'easter'
+  | 'pentecost'
+  | 'harvest'
+  | 'any'
+
 /** A slide template (CH-184): how every kind of slide looks. */
 export interface SlideTemplate {
   id: number
   name: string
   /** Set on the designs that ship with the app: read-only. */
   bundledKey: string | null
+  /** The church season its moving background is for; null: not one of those. */
+  season: ThemeSeason | null
   /** The presentation whose own theme this is; null: a shared theme. */
   scheduleId: number | null
   /** The design canvas in px. */

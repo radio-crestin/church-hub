@@ -7,6 +7,8 @@ import type { RequestContext } from '../../../middleware/types'
  */
 export interface OwnerSession {
   ticket: string
+  /** The sync service that signed it, the only one it is sent to. */
+  serviceUrl: string
   email: string
   /** Unix seconds. */
   expiresAt: number

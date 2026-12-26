@@ -2,6 +2,7 @@ import { Bell } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BackupProgress, useBackupJob } from '~/features/backup/progress'
 import { SongCheckingNotification } from '~/features/song-discovery/components/SongCheckingNotification'
 import { EmptyState, Page, PageHeader, PagePanel } from '~/ui/page'
 import { NotificationItem } from './NotificationItem'
@@ -19,6 +20,8 @@ export function NotificationsPage() {
   const { t, i18n } = useTranslation('notifications')
   const { notifications, isLoading, markAllRead, markRead, remove, removeAll } =
     useNotificationHistory()
+
+  const { running } = useBackupJob()
 
   // Shown here, so they need not pop up later; still unread until clicked.
   useEffect(() => {
@@ -44,6 +47,7 @@ export function NotificationsPage() {
         }
       />
       <PagePanel testId="notifications-panel">
+        {running && <BackupProgress job={running} />}
         <SongCheckingNotification />
 
         {!isLoading && notifications.length === 0 && (

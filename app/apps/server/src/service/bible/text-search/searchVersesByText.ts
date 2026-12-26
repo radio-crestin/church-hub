@@ -6,6 +6,7 @@ import {
 } from './verseSearchState'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { type Turns, takeTurns } from '../../../utils/takeTurns'
 import { collectCandidates } from '../../text-search/collectCandidates'
 import { foldSearchText } from '../../text-search/foldSearchText'
 import { highlightText } from '../../text-search/highlightText'
@@ -14,6 +15,7 @@ import {
   CANDIDATES_PER_TIER,
   MAX_RANKED_MATCHES,
 } from '../../text-search/rankingLimits'
+import type { TextMatchScore } from '../../text-search/types'
 import type { BibleSearchResult, SearchVersesInput } from '../types'
 import { formatReference } from '../verses'
 
@@ -37,9 +39,10 @@ interface VerseRow {
  * Finds verses by any part of their text, typos and missing diacritics
  * included, with the closest match first (see `prepareTextQuery`).
  */
-export function searchVersesByText(
+export async function searchVersesByText(
   input: SearchVersesInput,
-): BibleSearchResult[] {
+): Promise<BibleSearchResult[]> {
+  const turns = takeTurns()
   const startTime = performance.now()
   const { query, translationId, limit: rawLimit = 30 } = input
   const limit = Math.min(Math.max(1, rawLimit), 100)
@@ -48,20 +51,26 @@ export function searchVersesByText(
   const cacheKey = `${foldSearchText(query.trimStart())}|${translationId ?? 'all'}|${limit}`
   const cached = verseSearchCache.get(cacheKey)
   if (cached) return cached
+  const keep = verseSearchCache.begin(cacheKey)
 
   const textQuery = prepareTextQuery(query, VERSES_FTS_TABLE)
   const range = translationId
     ? translationRowidRange(translationId)
     : ALL_ROWIDS
-  const candidates = collectCandidates(
+  const candidates = await collectCandidates(
     textQuery.tiers,
     limit,
-    (expression) => fetchVerses(expression, range, translationId),
+    (expression) => fetchVerses(expression, range, translationId, turns),
     (row) => row.id,
+    turns,
   )
 
-  const results = candidates
-    .map((row) => ({ row, match: textQuery.score(row.text) }))
+  const matched: { row: VerseRow; match: TextMatchScore }[] = []
+  for (const row of candidates) {
+    await turns.give()
+    matched.push({ row, match: textQuery.score(row.text) })
+  }
+  const results = matched
     .sort(
       (a, b) =>
         a.match.matchClass - b.match.matchClass ||
@@ -82,7 +91,7 @@ export function searchVersesByText(
       highlightedText: highlightText(row.text, match.matchedForms, query),
     }))
 
-  verseSearchCache.set(cacheKey, results)
+  keep(results)
   logger.debug(
     `"${query}" → ${results.length} verses from ${candidates.length} candidates in ${(performance.now() - startTime).toFixed(1)}ms`,
   )
@@ -94,11 +103,12 @@ export function searchVersesByText(
  * stretch, best BM25 first unless the match is too broad to rank cheaply
  * (see `MAX_RANKED_MATCHES`), then in Bible order.
  */
-function fetchVerses(
+async function fetchVerses(
   expression: string,
   range: RowidRange,
   translationId: number | undefined,
-): VerseRow[] {
+  turns: Turns,
+): Promise<VerseRow[]> {
   const db = getRawDatabase()
   const matches =
     db
@@ -108,6 +118,7 @@ function fetchVerses(
       )
       .get(expression, range.from, range.to)?.n ?? 0
   if (matches === 0) return []
+  await turns.give()
   const order = matches <= MAX_RANKED_MATCHES ? 'ORDER BY rank' : ''
   return db
     .query<VerseRow, [string, number, number]>(

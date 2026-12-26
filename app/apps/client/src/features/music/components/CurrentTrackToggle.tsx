@@ -44,7 +44,6 @@ export function CurrentTrackToggle({
         e.stopPropagation()
         onToggle()
       }}
-      title={label}
       aria-label={label}
       data-testid="music-current-toggle"
       data-state={isPlaying ? 'playing' : 'paused'}

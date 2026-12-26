@@ -10,6 +10,9 @@ import apple from './routes/apple'
 import auth from './routes/auth'
 import backup from './routes/backup'
 import churchProfile from './routes/churchProfile'
+import churchVideos from './routes/churchVideos'
+import deviceRead from './routes/deviceRead'
+import feedback from './routes/feedback'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import chat from './routes/chat'
@@ -27,6 +30,9 @@ import { notFound, onError } from './appHandlers'
 import syncOwner from './routes/syncOwner'
 
 const app = new Hono<{ Bindings: Bindings }>()
+
+// Read from any origin and by any page of the app: its own headers, no CORS list
+app.route('/', deviceRead)
 
 // Apply security headers
 for (const middleware of createSecurityMiddleware()) {
@@ -55,9 +61,11 @@ app.route('/', screenLinks)
 app.route('/', live)
 app.route('/', chat)
 app.route('/', churchProfile)
+app.route('/', churchVideos)
 app.route('/', members)
 app.route('/', memberSession)
 app.route('/', backup)
+app.route('/', feedback)
 
 app.notFound(notFound)
 app.onError(onError)

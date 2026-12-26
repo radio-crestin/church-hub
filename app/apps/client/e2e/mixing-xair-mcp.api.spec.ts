@@ -78,7 +78,6 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
     expect(res.status()).toBe(200)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {

@@ -40,7 +40,7 @@ function* jsonPieces(value: unknown): Generator<string> {
  * It is compressed as it is written, a piece at a time (jsonPieces), so
  * only the compressed bytes are ever held whole.
  */
-export async function gzipJson(value: unknown): Promise<Uint8Array> {
+export async function gzipJson(value: unknown): Promise<Uint8Array<ArrayBuffer>> {
   const gzip = new CompressionStream('gzip')
   const compressed = new Response(gzip.readable).arrayBuffer()
   const writer = gzip.writable.getWriter()

@@ -84,11 +84,12 @@ export function ConfirmModal({
           <p className="text-sm text-fg-label">{message}</p>
           {children}
         </div>
-        <div className="flex justify-end gap-2">
+        {/* Long words on a phone: a row for each button, never cut. */}
+        <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="h-9 px-4 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="min-h-9 max-sm:grow px-4 py-1.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
           >
             {cancelLabel ?? t('common:buttons.cancel')}
           </button>
@@ -96,7 +97,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${confirmButtonClass}`}
+            className={`min-h-9 max-sm:grow px-4 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${confirmButtonClass}`}
           >
             {confirmLabel}
           </button>

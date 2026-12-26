@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PlayingBars } from './PlayingBars'
 import type { QueueItem } from '../types'
+import { trackTitle } from '../utils'
 
 interface NowPlayingProps {
   currentTrack: QueueItem | null
@@ -48,7 +49,7 @@ export function NowPlaying({ currentTrack, isPlaying }: NowPlayingProps) {
     )
   }
 
-  const displayTitle = currentTrack.title || currentTrack.filename
+  const displayTitle = trackTitle(currentTrack)
 
   return (
     <div className="flex items-center gap-3">

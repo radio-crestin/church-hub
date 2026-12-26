@@ -1,3 +1,4 @@
+import { CHORDS_FROM_ELSEWHERE } from './chordsFromElsewhere'
 import {
   scheduleUuidOf,
   slideRefOf,
@@ -38,6 +39,7 @@ function portableContent(
     refs.songUuid = songUuidOf(song.songId) ?? undefined
     data.songId = 0
     data.slides = placeholderIds(song.slides, 'id')
+    if (song.chordVersionId) data.chordVersionId = CHORDS_FROM_ELSEWHERE
   }
   if (content.type === 'bible') {
     const bible = content.data
@@ -78,7 +80,14 @@ function portableContent(
     })
   }
   if (content.type === 'deck_slide') data.itemId = 0
-  return { ...content, data } as unknown as TemporaryContent
+  return {
+    ...content,
+    data,
+    // Its item is a row of this device: found again by its step (fromLiveState).
+    ...(content.countdown && {
+      countdown: { ...content.countdown, itemId: null },
+    }),
+  } as unknown as TemporaryContent
 }
 
 /**

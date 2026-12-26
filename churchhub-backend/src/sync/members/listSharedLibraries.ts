@@ -1,3 +1,4 @@
+import { BUILT_IN_SONG_SOURCE_CONFIGS } from '@church-hub/built-in-song-sources'
 import { churchOfLibrary } from '../../library/churchOfLibrary'
 import { readManifest } from '../../library/readManifest'
 import { mapWithLimit } from '../../utils/mapWithLimit'
@@ -24,19 +25,37 @@ export interface SharedLibrary {
   churchName: string | null
 }
 
+/** Church Hub's own library, not published here: as the apps ship it. */
+const builtInLibrary = (sourceId: string): SharedLibrary | null => {
+  const source = BUILT_IN_SONG_SOURCE_CONFIGS.find(({ id }) => id === sourceId)
+  if (!source) return null
+  return {
+    sourceId,
+    name: source.name,
+    publisher: 'Church Hub',
+    listed: true,
+    songCount: source.songCount ?? 0,
+    updatedAt: null,
+    churchId: null,
+    churchName: null,
+  }
+}
+
 /**
- * Every published shared library (listed and unlisted), a page at a time
- * in id order: its manifest, and the church it belongs to (each church's
- * state read once per page).
+ * Every shared library: first the ones Church Hub offers every app (as
+ * published here, else as the apps ship them), then the published ones
+ * (listed and unlisted), a page at a time in id order: its manifest, and the
+ * church it belongs to (each church's state read once per page).
  */
 export async function listSharedLibraries(
   store: SyncStore,
   cursor: string | null
 ): Promise<{ libraries: SharedLibrary[]; nextCursor: string | null }> {
+  const builtInIds = BUILT_IN_SONG_SOURCE_CONFIGS.map(({ id }) => id)
   const ids = (await store.bucket.list(LIBRARIES_PREFIX))
     .filter((key) => key.endsWith(MANIFEST_SUFFIX))
     .map((key) => key.slice(LIBRARIES_PREFIX.length, -MANIFEST_SUFFIX.length))
-    .filter((id) => !id.includes('/'))
+    .filter((id) => !id.includes('/') && !builtInIds.includes(id))
     .sort()
   const start = cursor ? ids.findIndex((id) => id > cursor) : 0
   const from = start === -1 ? ids.length : start
@@ -55,12 +74,12 @@ export async function listSharedLibraries(
     }
     return churchNames.get(churchId) as Promise<string | null>
   }
-  const libraries = await mapWithLimit(page, READS_IN_FLIGHT, async (sourceId) => {
+  const libraries = await mapWithLimit(cursor ? page : [...builtInIds, ...page], READS_IN_FLIGHT, async (sourceId) => {
     const [found, churchId] = await Promise.all([
       readManifest(store.bucket, sourceId),
       churchOfLibrary(store, sourceId),
     ])
-    if (!found) return null
+    if (!found) return builtInLibrary(sourceId)
     const { manifest } = found
     return {
       sourceId,

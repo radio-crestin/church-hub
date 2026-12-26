@@ -1,22 +1,40 @@
 import { basename } from 'node:path'
 
+import { AUDIO_SERVER_URL } from './audioServerUrl'
+import { latestOnly } from './latestOnly'
 import {
   getNowPlayingQueue,
   getQueueItemAtIndex,
   getQueueLength,
   insertIntoNowPlaying,
 } from './now-playing'
+import {
+  aimAtPassEnd,
+  followPassEnd,
+  getLastPass,
+  setPlayedParts,
+} from './playOnce'
 import { orderUpcoming } from './queue-order'
 import {
+  followSystemVolume,
+  readSystemVolume,
+  setSystemVolume,
+  unfollowSystemVolume,
+} from './systemVolume'
+import { type Playable, prepareNext, toPlayable } from './toPlayable'
+import {
   type CurrentTrack,
+  MAX_STOP_FADE_SECONDS,
   type MusicPlayerCommand,
   type MusicPlayerState,
+  type MusicSettings,
   type NowPlayingItem,
   PLAY_FAILED,
   QUEUE_ORDERS,
   type QueueItemSummary,
   type QueueOrder,
 } from './types'
+import { writeSoon } from '../../db/writeSoon'
 import { recordPlay } from '../music/recordPlay'
 import { getSetting, upsertSetting } from '../settings'
 
@@ -27,19 +45,23 @@ const SETTING_VOLUME = 'music_player_volume'
 const SETTING_QUEUE_ORDER = 'music_player_queue_order'
 const SETTING_CURRENT_INDEX = 'music_player_current_index'
 const SETTING_LOOP = 'music_player_loop'
+const SETTING_REPEAT_VERSES = 'music_player_repeat_verses'
 const SETTING_START_AT_ZERO_VOLUME = 'music_player_start_at_zero_volume'
-
-// Audio server URL (Tauri's embedded rodio audio server; the e2e suite points
-// it at a stand-in)
-const AUDIO_SERVER_PORT = Number(
-  process.env.CHURCH_HUB_AUDIO_SERVER_PORT ?? 3199,
-)
-export const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
+const SETTING_STOP_FADE_SECONDS = 'music_player_stop_fade_seconds'
+const SETTING_ZERO_VOLUME_AFTER_STOP = 'music_player_zero_volume_after_stop'
+const SETTING_SYNC_SYSTEM_VOLUME = 'music_player_sync_system_volume'
 
 const DEFAULT_VOLUME = 50
+const DEFAULT_STOP_FADE_SECONDS = 3
+/** A moving volume is saved, with the whole state sent, once it rests. */
+const VOLUME_RESTS_MS = 300
+/** A fade this much longer than asked: the audio server went away. */
+const STOP_OVERDUE_MS = 3000
 
 interface AudioServerState {
   is_playing: boolean
+  /** Stopped, and still fading out. */
+  is_stopping: boolean
   current_time: number
   duration: number
   volume: number
@@ -48,6 +70,10 @@ interface AudioServerState {
 }
 
 let stateCallback: ((state: MusicPlayerState) => void) | null = null
+let volumeCallback: ((volume: number) => void) | null = null
+let volumeRests: ReturnType<typeof setTimeout> | null = null
+/** The stop whose fade is running: what follows it, and when it is overdue. */
+let stopping: { pressed: boolean; overdueAt: number } | null = null
 let statePollingInterval: ReturnType<typeof setInterval> | null = null
 /** Polls go on until then even when not playing, to see a command land. */
 let pollUntil = 0
@@ -59,22 +85,42 @@ let audioServerAvailable = false
  * before one cannot undo it (show a track just started as stopped).
  */
 let commandCount = 0
+/**
+ * Counts what was asked to play, stop or pause: a track still being prepared
+ * starts only while it is the last of them.
+ */
+let startCount = 0
+/** When `currentTime` was read, for the position between two polls. */
+let timeReadAt = 0
 
 let playerState: MusicPlayerState = {
   isPlaying: false,
+  isPreparing: false,
+  isStopping: false,
   currentTime: 0,
   duration: 0,
   volume: DEFAULT_VOLUME,
   isMuted: false,
   queueOrder: 'in_order',
   loop: false,
+  repeatVerses: true,
   startAtZeroVolume: false,
+  stopFadeSeconds: DEFAULT_STOP_FADE_SECONDS,
+  zeroVolumeAfterStop: false,
+  syncSystemVolume: false,
+  canSyncSystemVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
   queue: [],
   error: null,
+  playCountedAt: 0,
   updatedAt: Date.now(),
+}
+
+/** Playing, or stopped and still fading out: its time goes on. */
+function isHeard(): boolean {
+  return playerState.isPlaying || playerState.isStopping
 }
 
 /** Whether the partial state differs from the player's (by value). */
@@ -93,12 +139,14 @@ function changesState(partial: Partial<MusicPlayerState>): boolean {
  * changed: an idle player sends nothing.
  */
 function updateState(partial: Partial<MusicPlayerState>): void {
+  if (partial.currentTime !== undefined) timeReadAt = Date.now()
   if (!changesState(partial)) return
   playerState = {
     ...playerState,
     ...partial,
     updatedAt: Date.now(),
   }
+  followPassEnd(isHeard() ? getPlaybackSeconds() : null, endAfterPass)
   stateCallback?.(playerState)
   followPlayback()
 }
@@ -126,7 +174,12 @@ async function audioRequest(
   }
 }
 
+/** Saves the player's settings a moment later: a volume drag is one save. */
 function persistPlayerSettings(): void {
+  writeSoon('music-player-settings', savePlayerSettings)
+}
+
+function savePlayerSettings(): void {
   upsertSetting('app_settings', {
     key: SETTING_VOLUME,
     value: String(playerState.volume),
@@ -144,16 +197,33 @@ function persistPlayerSettings(): void {
     value: String(playerState.loop),
   })
   upsertSetting('app_settings', {
+    key: SETTING_REPEAT_VERSES,
+    value: String(playerState.repeatVerses),
+  })
+  upsertSetting('app_settings', {
     key: SETTING_START_AT_ZERO_VOLUME,
     value: String(playerState.startAtZeroVolume),
   })
+  upsertSetting('app_settings', {
+    key: SETTING_STOP_FADE_SECONDS,
+    value: String(playerState.stopFadeSeconds),
+  })
+  upsertSetting('app_settings', {
+    key: SETTING_ZERO_VOLUME_AFTER_STOP,
+    value: String(playerState.zeroVolumeAfterStop),
+  })
+  upsertSetting('app_settings', {
+    key: SETTING_SYNC_SYSTEM_VOLUME,
+    value: String(playerState.syncSystemVolume),
+  })
 }
 
-function loadPersistedSettings(): {
+function loadPersistedSettings(): MusicSettings & {
   volume: number
   queueOrder: QueueOrder
   currentIndex: number
   loop: boolean
+  repeatVerses: boolean
   startAtZeroVolume: boolean
 } {
   const volumeSetting = getSetting('app_settings', SETTING_VOLUME)
@@ -176,8 +246,67 @@ function loadPersistedSettings(): {
     queueOrder,
     currentIndex,
     loop: isOn(SETTING_LOOP),
+    // On until someone turns it off.
+    repeatVerses:
+      getSetting('app_settings', SETTING_REPEAT_VERSES)?.value !== 'false',
     startAtZeroVolume: isOn(SETTING_START_AT_ZERO_VOLUME),
+    stopFadeSeconds: toStopFadeSeconds(
+      getSetting('app_settings', SETTING_STOP_FADE_SECONDS)?.value,
+    ),
+    zeroVolumeAfterStop: isOn(SETTING_ZERO_VOLUME_AFTER_STOP),
+    syncSystemVolume: isOn(SETTING_SYNC_SYSTEM_VOLUME),
   }
+}
+
+function toStopFadeSeconds(value: unknown): number {
+  const seconds = Number(value ?? DEFAULT_STOP_FADE_SECONDS)
+  if (!Number.isFinite(seconds)) return DEFAULT_STOP_FADE_SECONDS
+  return Math.min(MAX_STOP_FADE_SECONDS, Math.max(0, seconds))
+}
+
+/** Whether the computer does the loudness, at the music's own volume. */
+function followsSystem(): boolean {
+  return playerState.syncSystemVolume && playerState.canSyncSystemVolume
+}
+
+/**
+ * How loud the audio server plays: full while the computer's own volume does
+ * the loudness, so nothing is turned down twice.
+ */
+function playerLevel(): number {
+  return followsSystem() ? 100 : playerState.volume
+}
+
+const sendPlayerLevel = latestOnly((level: number) =>
+  audioRequest('POST', '/volume', { level }),
+)
+
+/**
+ * Shows a volume on every page. While it moves only the volume itself goes
+ * out: the whole state, with its queue, once it rests.
+ */
+function showVolume(volume: number): void {
+  if (volume === playerState.volume) return
+  playerState = { ...playerState, volume, updatedAt: Date.now() }
+  volumeCallback?.(volume)
+  if (volumeRests) clearTimeout(volumeRests)
+  volumeRests = setTimeout(settleVolume, VOLUME_RESTS_MS)
+}
+
+function settleVolume(): void {
+  if (!volumeRests) return
+  clearTimeout(volumeRests)
+  volumeRests = null
+  persistPlayerSettings()
+  stateCallback?.(playerState)
+}
+
+async function setVolume(level: number): Promise<void> {
+  // The state first: a state poll that answers meanwhile puts it back on
+  // the audio server (keepAudioServerVolume), never the old one.
+  showVolume(Math.round(Math.min(100, Math.max(0, level))))
+  if (followsSystem()) await setSystemVolume(playerState.volume)
+  else await sendPlayerLevel(playerState.volume)
 }
 
 /**
@@ -185,7 +314,13 @@ function loadPersistedSettings(): {
  * and for a moment after each command; an idle player polls nothing.
  */
 function followPlayback(): void {
-  if (playerState.isPlaying || Date.now() < pollUntil) startStatePolling()
+  if (needsPolling()) startStatePolling()
+}
+
+function needsPolling(): boolean {
+  return (
+    playerState.isPlaying || playerState.isStopping || Date.now() < pollUntil
+  )
 }
 
 /** Polls a moment from now on, to see a command land on the audio server. */
@@ -202,10 +337,11 @@ function startStatePolling(): void {
 
   statePollingInterval = setInterval(async () => {
     if (!audioServerAvailable) return
-    if (!playerState.isPlaying && Date.now() >= pollUntil) {
+    if (!needsPolling()) {
       stopStatePolling()
       return
     }
+    if (stopping && Date.now() > stopping.overdueAt) await finishStop()
 
     try {
       const commandsBefore = commandCount
@@ -216,13 +352,23 @@ function startStatePolling(): void {
 
       if (!result || commandsBefore !== commandCount) return
 
+      if (playerState.isStopping) {
+        if (result.is_stopping)
+          updateState({ currentTime: result.current_time })
+        else await finishStop()
+        return
+      }
+
       const wasPlaying = playerState.isPlaying
       const isNowPlaying = result.is_playing
 
       updateState({
         isPlaying: isNowPlaying,
         currentTime: result.current_time,
-        duration: result.duration > 0 ? result.duration : playerState.duration,
+        duration:
+          result.duration > 0
+            ? (getLastPass()?.stopsAt ?? result.duration)
+            : playerState.duration,
       })
       await keepAudioServerVolume(result)
 
@@ -256,8 +402,8 @@ function startStatePolling(): void {
  * that reports another, e.g. one that restarted at its default, gets it back.
  */
 async function keepAudioServerVolume(result: AudioServerState): Promise<void> {
-  if (Math.round(result.volume) !== playerState.volume) {
-    await audioRequest('POST', '/volume', { level: playerState.volume })
+  if (Math.round(result.volume) !== playerLevel()) {
+    await sendPlayerLevel(playerLevel())
   }
   if (result.is_muted !== playerState.isMuted) {
     await audioRequest('POST', '/mute', { muted: playerState.isMuted })
@@ -323,7 +469,11 @@ function restorePlayerState(): void {
     volume: persisted.startAtZeroVolume ? 0 : persisted.volume,
     queueOrder: persisted.queueOrder,
     loop: persisted.loop,
+    repeatVerses: persisted.repeatVerses,
     startAtZeroVolume: persisted.startAtZeroVolume,
+    stopFadeSeconds: persisted.stopFadeSeconds,
+    zeroVolumeAfterStop: persisted.zeroVolumeAfterStop,
+    syncSystemVolume: persisted.syncSystemVolume,
   })
   refreshQueueState()
 
@@ -344,11 +494,40 @@ function restorePlayerState(): void {
 async function connectAudioServer(): Promise<void> {
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Audio server connected')
-  await audioRequest('POST', '/volume', { level: playerState.volume })
+  await connectSystemVolume()
+  await sendPlayerLevel(playerLevel())
   // Read the audio server's state once (it may already be playing)
   followCommand()
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Music player initialized')
+}
+
+/**
+ * Whether the computer's volume can be followed here. Where it is, the music
+ * takes it over, unless it is to start at zero.
+ */
+async function connectSystemVolume(): Promise<void> {
+  const { supported, level } = await readSystemVolume()
+  updateState({ canSyncSystemVolume: supported })
+  if (!followsSystem()) return
+  if (playerState.startAtZeroVolume) await setSystemVolume(playerState.volume)
+  else if (level !== null) showVolume(level)
+  followSystemVolume(showVolume)
+}
+
+/** The music's volume and the computer's as one, or each its own again. */
+async function setSyncSystemVolume(enabled: boolean): Promise<void> {
+  if (enabled === playerState.syncSystemVolume) return
+  updateState({ syncSystemVolume: enabled })
+  if (!playerState.canSyncSystemVolume) return
+  if (enabled) {
+    // The computer first, so the music at full level is never too loud.
+    await setSystemVolume(playerState.volume)
+    followSystemVolume(showVolume)
+  } else {
+    unfollowSystemVolume()
+  }
+  await sendPlayerLevel(playerLevel())
 }
 
 export function shutdownMusicPlayer(): void {
@@ -356,6 +535,8 @@ export function shutdownMusicPlayer(): void {
   console.log(LOG_PREFIX, 'Shutting down music player')
 
   stopStatePolling()
+  unfollowSystemVolume()
+  settleVolume()
 
   // Stop playback on the audio server
   audioRequest('POST', '/stop').catch(() => {
@@ -370,7 +551,23 @@ export function shutdownMusicPlayer(): void {
 
 async function seekTo(time: number): Promise<void> {
   await audioRequest('POST', '/seek', { time })
+  aimAtPassEnd(playerState.repeatVerses, time)
   updateState({ currentTime: time })
+}
+
+/**
+ * The tune played once and is not to start over: on to the next track, or
+ * the end of the stop that was fading it out.
+ */
+async function endAfterPass(): Promise<void> {
+  if (playerState.isStopping) {
+    await stop({ atOnce: true, pressed: false })
+    return
+  }
+  startCount += 1
+  const start = startCount
+  await audioRequest('POST', '/stop')
+  if (start === startCount) await playNext()
 }
 
 /**
@@ -442,6 +639,8 @@ function trackOf(item: NowPlayingItem): CurrentTrack {
     artist: item.file.artist ?? undefined,
     album: item.file.album ?? undefined,
     duration: item.file.duration ?? undefined,
+    format: item.file.format,
+    song: item.file.song,
   }
 }
 
@@ -453,18 +652,59 @@ async function playAtIndex(index: number): Promise<void> {
     return
   }
 
+  stopping = null
   updateState({
+    isStopping: false,
     currentIndex: index,
     currentTrack: trackOf(item),
     queueLength: getQueueLength(),
+    // The slides that follow it start at its first (service/song-show).
+    currentTime: 0,
   })
 
   persistPlayerSettings()
 
-  await loadAndPlayFile(item.file.path)
+  if (!(await loadLibraryFile(item))) return
   followCommand()
-  recordPlay(item.fileId)
+  recordPlay(item.fileId, () => updateState({ playCountedAt: Date.now() }))
   refreshQueueState()
+  prepareNext(
+    getQueueItemAtIndex(index + 1) ??
+      (playerState.loop ? getQueueItemAtIndex(0) : null),
+  )
+}
+
+/**
+ * Plays a track of the library; a MIDI file's audio is made first, in
+ * silence. False when something else was asked for meanwhile.
+ */
+async function loadLibraryFile(item: NowPlayingItem): Promise<boolean> {
+  startCount += 1
+  const start = startCount
+  let playable: Playable | null = { path: item.file.path, parts: [] }
+  if (item.file.format === 'midi') {
+    playable = await prepareMidi(item)
+    if (start !== startCount) return false
+  }
+  updateState({ isPreparing: false })
+  setPlayedParts(playable?.parts ?? [])
+  aimAtPassEnd(playerState.repeatVerses, 0)
+  if (playable) await loadAndPlayFile(playable.path)
+  return true
+}
+
+/** A MIDI file's audio; null (PLAY_FAILED) when it has none. */
+async function prepareMidi(item: NowPlayingItem): Promise<Playable | null> {
+  updateState({ isPlaying: false, isPreparing: true, error: null })
+  await audioRequest('POST', '/stop')
+  try {
+    return await toPlayable(item.file)
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
+    console.error(LOG_PREFIX, `Cannot play ${item.file.path}:`, error)
+    updateState({ error: PLAY_FAILED })
+    return null
+  }
 }
 
 /**
@@ -494,7 +734,8 @@ async function resumeLoadedTrack(): Promise<boolean> {
   await audioRequest('POST', '/resume')
   const state = (await audioRequest('GET', '/state')) as AudioServerState | null
   if (!state?.is_playing) return false
-  updateState({ isPlaying: true })
+  stopping = null
+  updateState({ isPlaying: true, isStopping: false })
   return true
 }
 
@@ -532,7 +773,12 @@ export async function playAudioFile(
   title: string,
 ): Promise<boolean> {
   if (!(await ensureAudioServer('play_audio_file'))) return false
+  startCount += 1
+  stopping = null
+  setPlayedParts([])
   updateState({
+    isPreparing: false,
+    isStopping: false,
     currentIndex: -1,
     currentTrack: {
       id: -1,
@@ -540,12 +786,63 @@ export async function playAudioFile(
       path,
       filename: basename(path),
       title,
+      song: null,
     },
   })
   await loadAndPlayFile(path)
   followCommand()
   updateState({ isPlaying: true, currentTime: 0 })
   return true
+}
+
+/**
+ * Fades the music out, then stops it (finishStop). At once when it is asked
+ * to, when nothing is heard, and on a second stop during the fade.
+ */
+async function stop({
+  atOnce,
+  pressed,
+}: {
+  atOnce: boolean
+  pressed: boolean
+}): Promise<void> {
+  startCount += 1
+  const fades = playerState.isPlaying && !playerState.isStopping && !atOnce
+  const fadeSeconds = fades ? playerState.stopFadeSeconds : 0
+  if (fadeSeconds === 0) {
+    await audioRequest('POST', '/stop')
+    stopping = { pressed: pressed || stopping?.pressed === true, overdueAt: 0 }
+    await finishStop()
+    return
+  }
+  // Sent first: a poll from before it would show the fade as over already.
+  await audioRequest('POST', '/stop', { fadeSeconds })
+  stopping = {
+    pressed,
+    overdueAt: Date.now() + fadeSeconds * 1000 + STOP_OVERDUE_MS,
+  }
+  updateState({ isPlaying: false, isPreparing: false, isStopping: true })
+}
+
+/** The music has stopped: no track any more, and no volume if asked for. */
+async function finishStop(): Promise<void> {
+  const pressed = stopping?.pressed === true
+  stopping = null
+  updateState({
+    isPlaying: false,
+    isPreparing: false,
+    isStopping: false,
+    currentTime: 0,
+    currentTrack: null,
+    currentIndex: -1,
+  })
+  persistPlayerSettings()
+  if (pressed) await zeroVolumeIfAsked()
+}
+
+/** Settings > Music: the volume goes to 0 after Stop or Pause is pressed. */
+async function zeroVolumeIfAsked(): Promise<void> {
+  if (playerState.zeroVolumeAfterStop) await setVolume(0)
 }
 
 export async function executeCommand(
@@ -560,31 +857,27 @@ export async function executeCommand(
       break
 
     case 'pause':
+      // Already on its way to silence.
+      if (playerState.isStopping) break
+      startCount += 1
       await audioRequest('POST', '/pause')
-      updateState({ isPlaying: false })
+      updateState({ isPlaying: false, isPreparing: false })
+      await zeroVolumeIfAsked()
       break
 
     case 'stop':
-      await audioRequest('POST', '/stop')
-      updateState({
-        isPlaying: false,
-        currentTime: 0,
-        currentTrack: null,
-        currentIndex: -1,
+      await stop({
+        atOnce: command.atOnce === true,
+        pressed: command.pressed === true,
       })
-      persistPlayerSettings()
       break
 
     case 'seek':
       await seekTo(command.time)
       break
 
-    // The state first: a state poll that answers meanwhile puts it back on
-    // the audio server (keepAudioServerVolume), never the old one.
     case 'volume':
-      updateState({ volume: command.level })
-      persistPlayerSettings()
-      await audioRequest('POST', '/volume', { level: command.level })
+      await setVolume(command.level)
       break
 
     case 'mute':
@@ -627,12 +920,39 @@ export function setLoop(loop: boolean): void {
   persistPlayerSettings()
 }
 
+/** Whether a linked MIDI tune plays again until its song's last verse. */
+export function setRepeatVerses(repeat: boolean): void {
+  aimAtPassEnd(repeat, getPlaybackSeconds())
+  updateState({ repeatVerses: repeat })
+  persistPlayerSettings()
+  // Its length changes with it, playing or paused.
+  followCommand()
+}
+
 /**
  * Whether the volume starts at 0 each time Church Hub starts, instead of at
  * the last one set.
  */
 export function setStartAtZeroVolume(enabled: boolean): void {
   updateState({ startAtZeroVolume: enabled })
+  persistPlayerSettings()
+}
+
+/** Settings > Music: how the music stops, and whose volume it follows. */
+export async function setMusicSettings({
+  stopFadeSeconds,
+  zeroVolumeAfterStop,
+  syncSystemVolume,
+}: Partial<MusicSettings>): Promise<void> {
+  if (stopFadeSeconds !== undefined) {
+    updateState({ stopFadeSeconds: toStopFadeSeconds(stopFadeSeconds) })
+  }
+  if (zeroVolumeAfterStop !== undefined) {
+    updateState({ zeroVolumeAfterStop: zeroVolumeAfterStop === true })
+  }
+  if (syncSystemVolume !== undefined) {
+    await setSyncSystemVolume(syncSystemVolume === true)
+  }
   persistPlayerSettings()
 }
 
@@ -651,7 +971,21 @@ function getQueueSummary(): QueueItemSummary[] {
     title: item.file.title ?? undefined,
     artist: item.file.artist ?? undefined,
     duration: item.file.duration ?? undefined,
+    song: item.file.song,
   }))
+}
+
+/**
+ * Where the music is, in seconds. Between the state polls the position is
+ * carried on by the clock.
+ */
+export function getPlaybackSeconds(): number {
+  if (!isHeard()) return playerState.currentTime
+  return playerState.currentTime + (Date.now() - timeReadAt) / 1000
+}
+
+export function getCurrentTrack(): CurrentTrack | null {
+  return playerState.currentTrack
 }
 
 export function getPlayerState(): MusicPlayerState {
@@ -667,6 +1001,10 @@ export function setStateCallback(
   callback: (state: MusicPlayerState) => void,
 ): void {
   stateCallback = callback
+}
+
+export function setVolumeCallback(callback: (volume: number) => void): void {
+  volumeCallback = callback
 }
 
 export function isPlayerAvailable(): boolean {
@@ -691,15 +1029,22 @@ export function getMpvStatus(): MpvStatus {
  */
 export function refreshQueueState(): void {
   const queue = getQueueSummary()
-  const currentId = playerState.currentTrack?.id
-  const currentIndex =
-    currentId === undefined
-      ? playerState.currentIndex
-      : queue.findIndex((item) => item.id === currentId)
+  const { currentTrack } = playerState
+  // A presentation's MIDI audio plays in place of the queue's track.
+  if (currentTrack && currentTrack.fileId < 0) {
+    updateState({ queueLength: queue.length, queue })
+    return
+  }
+  const currentIndex = currentTrack
+    ? queue.findIndex((item) => item.id === currentTrack.id)
+    : playerState.currentIndex
+  const queued = queue[currentIndex]
   updateState({
     queueLength: queue.length,
     queue,
     currentIndex,
-    ...(currentIndex === -1 && { currentTrack: null }),
+    // Its song may have been linked, changed or renamed meanwhile.
+    currentTrack:
+      currentTrack && queued ? { ...currentTrack, song: queued.song } : null,
   })
 }

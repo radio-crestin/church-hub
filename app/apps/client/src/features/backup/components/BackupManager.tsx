@@ -22,8 +22,8 @@ import { NotSavedInCloudNote } from '~/features/secret-store'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { BackupContentsModal } from './BackupContentsModal'
-import { BACKUP_CHECK_FAILED } from '../backupCheckFailed'
 import { useBackup } from '../hooks/useBackup'
+import { useUnlessTold } from '../progress'
 import type { BackupFile } from '../service'
 
 function formatBytes(bytes: number): string {
@@ -42,6 +42,7 @@ const MAX_RETAINED_BACKUPS = 50
 export function BackupManager() {
   const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
+  const unlessTold = useUnlessTold()
   const backup = useBackup()
   const [pendingRestore, setPendingRestore] = useState<BackupFile | null>(null)
   const [pendingDelete, setPendingDelete] = useState<BackupFile | null>(null)
@@ -58,38 +59,31 @@ export function BackupManager() {
 
   const handleBackupNow = useCallback(async () => {
     const result = await backup.backupNow()
-    if (result.success) {
-      showToast(t('sections.backup.toast.backupSuccess'), 'success')
-    } else if (result.requiresReconnect) {
-      showToast(t('sections.backup.toast.reconnectNeeded'), 'error')
-    } else if (result.error === 'insufficient_drive_space') {
-      showToast(t('sections.backup.toast.insufficientSpace'), 'error')
-    } else if (result.error === BACKUP_CHECK_FAILED) {
-      showToast(t('sections.backup.toast.checkFailed'), 'error')
-    } else {
+    if (result.success) return
+    await unlessTold('backup', 'drive', () =>
       showToast(
         t('sections.backup.toast.backupFailed', { error: result.error }),
         'error',
-      )
-    }
-  }, [backup, showToast, t])
+      ),
+    )
+  }, [backup, unlessTold, showToast, t])
 
   const handleRestoreConfirm = useCallback(async () => {
     if (!pendingRestore) return
-    const result = await backup.restore(pendingRestore.id)
+    // The notifications show how it goes, on this page or another.
     setPendingRestore(null)
+    const result = await backup.restore(pendingRestore.id)
     if (result.success) {
-      showToast(t('sections.backup.toast.restoreSuccess'), 'success')
-      setTimeout(() => window.location.reload(), 1000)
-    } else if (result.requiresReconnect) {
-      showToast(t('sections.backup.toast.reconnectNeeded'), 'error')
-    } else {
+      window.location.reload()
+      return
+    }
+    await unlessTold('restore', 'drive', () =>
       showToast(
         t('sections.backup.toast.restoreFailed', { error: result.error }),
         'error',
-      )
-    }
-  }, [pendingRestore, backup, showToast, t])
+      ),
+    )
+  }, [pendingRestore, backup, unlessTold, showToast, t])
 
   // Reveal the sign-in link (and best-effort auto-copy). We fetch the URL first,
   // which consumes the click's user-activation, so clipboard.writeText may be
@@ -240,7 +234,7 @@ export function BackupManager() {
                 type="button"
                 onClick={() => backup.connect()}
                 disabled={backup.isAuthenticating}
-                className="inline-flex h-8 touch:h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {backup.isAuthenticating && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -255,7 +249,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleShowLink}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 touch:min-h-11 text-xs text-fg-label hover:text-fg"
-                title={t('sections.backup.copyLinkHint')}
+                data-tooltip={t('sections.backup.copyLinkHint')}
               >
                 <Copy strokeWidth={1.75} className="h-3.5 w-3.5" />
                 {t('sections.backup.copyLink')}
@@ -402,7 +396,7 @@ export function BackupManager() {
                   <button
                     type="button"
                     onClick={handleBackupNow}
-                    disabled={backup.isBackingUp}
+                    disabled={backup.isBusy || backup.isBackingUp}
                     className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
                   >
                     {backup.isBackingUp ? (
@@ -431,6 +425,9 @@ export function BackupManager() {
                 </div>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={backup.autoBackupEnabled}
+                  aria-label={t('sections.backup.auto.title')}
                   onClick={handleToggleAuto}
                   disabled={backup.isUpdatingConfig}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
@@ -532,7 +529,7 @@ export function BackupManager() {
                   backup.isAwaitingBackup ||
                   backup.isBackingUp
                 }
-                title={t('sections.backup.list.refresh')}
+                aria-label={t('sections.backup.list.refresh')}
                 className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
               >
                 <RefreshCw
@@ -578,7 +575,7 @@ export function BackupManager() {
                       <button
                         type="button"
                         onClick={() => setInspecting(file)}
-                        title={t('sections.backup.list.inspect')}
+                        aria-label={t('sections.backup.list.inspect')}
                         className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                       >
                         <Eye strokeWidth={1.5} className="h-4 w-4" />
@@ -586,7 +583,7 @@ export function BackupManager() {
                       <button
                         type="button"
                         onClick={() => setPendingRestore(file)}
-                        disabled={backup.isRestoring}
+                        disabled={backup.isBusy}
                         className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
                       >
                         <CloudDownload strokeWidth={1.5} className="h-4 w-4" />
@@ -596,7 +593,7 @@ export function BackupManager() {
                         type="button"
                         onClick={() => setPendingDelete(file)}
                         disabled={backup.isDeleting}
-                        title={t('sections.backup.list.delete')}
+                        aria-label={t('sections.backup.list.delete')}
                         className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-live disabled:opacity-50"
                       >
                         <Trash2 strokeWidth={1.5} className="h-4 w-4" />
@@ -623,26 +620,10 @@ export function BackupManager() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
             className="absolute inset-0 bg-black/50"
-            onClick={
-              !backup.isRestoring ? () => setPendingRestore(null) : undefined
-            }
-            onKeyDown={(e) =>
-              e.key === 'Escape' &&
-              !backup.isRestoring &&
-              setPendingRestore(null)
-            }
+            onClick={() => setPendingRestore(null)}
+            onKeyDown={(e) => e.key === 'Escape' && setPendingRestore(null)}
           />
           <div className="relative mx-4 w-full max-w-md rounded-xl border border-line bg-panel shadow-popover p-6">
-            {backup.isRestoring && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-panel/80">
-                <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="h-8 w-8 animate-spin text-fg-hint" />
-                  <span className="text-sm font-medium text-fg-body">
-                    {t('sections.backup.restoreModal.restoring')}
-                  </span>
-                </div>
-              </div>
-            )}
             <div className="flex items-start gap-4">
               <AlertTriangle
                 strokeWidth={1.5}
@@ -672,7 +653,6 @@ export function BackupManager() {
               <button
                 type="button"
                 onClick={() => setPendingRestore(null)}
-                disabled={backup.isRestoring}
                 className="h-9 touch:h-11 rounded-lg bg-field px-3.5 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.restoreModal.cancel')}
@@ -680,12 +660,8 @@ export function BackupManager() {
               <button
                 type="button"
                 onClick={handleRestoreConfirm}
-                disabled={backup.isRestoring}
                 className="flex h-9 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
-                {backup.isRestoring && (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                )}
                 {t('sections.backup.restoreModal.confirm')}
               </button>
             </div>

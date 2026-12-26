@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { noteCloudTargetChange } from './cloud/cloudTargetChanges'
 import { getDatabase } from '../../db'
 import { syncConfig } from '../../db/schema'
+import { saveInBackground } from '../../db/writeTurns'
 
 export interface SyncConfig {
   syncEnabled: boolean
@@ -52,32 +53,36 @@ export async function upsertSyncConfig(
         : new Date(patch.lastSyncAt)
       : undefined
 
-  if (!current) {
-    await db.insert(syncConfig).values({
-      syncEnabled: patch.syncEnabled ?? DEFAULT_CONFIG.syncEnabled,
-      pollIntervalMinutes:
-        patch.pollIntervalMinutes ?? DEFAULT_CONFIG.pollIntervalMinutes,
-      lastSyncAt: lastSyncAt ?? null,
-      lastError: patch.lastError ?? null,
-      transport: patch.transport ?? DEFAULT_CONFIG.transport,
-    })
-  } else {
-    await db
-      .update(syncConfig)
-      .set({
-        ...(patch.syncEnabled !== undefined && {
-          syncEnabled: patch.syncEnabled,
-        }),
-        ...(patch.pollIntervalMinutes !== undefined && {
-          pollIntervalMinutes: patch.pollIntervalMinutes,
-        }),
-        ...(lastSyncAt !== undefined && { lastSyncAt }),
-        ...(patch.lastError !== undefined && { lastError: patch.lastError }),
-        ...(patch.transport !== undefined && { transport: patch.transport }),
-        updatedAt: new Date(),
-      })
-      .where(eq(syncConfig.id, current.id))
-  }
+  await saveInBackground(() => {
+    if (!current) {
+      db.insert(syncConfig)
+        .values({
+          syncEnabled: patch.syncEnabled ?? DEFAULT_CONFIG.syncEnabled,
+          pollIntervalMinutes:
+            patch.pollIntervalMinutes ?? DEFAULT_CONFIG.pollIntervalMinutes,
+          lastSyncAt: lastSyncAt ?? null,
+          lastError: patch.lastError ?? null,
+          transport: patch.transport ?? DEFAULT_CONFIG.transport,
+        })
+        .run()
+    } else {
+      db.update(syncConfig)
+        .set({
+          ...(patch.syncEnabled !== undefined && {
+            syncEnabled: patch.syncEnabled,
+          }),
+          ...(patch.pollIntervalMinutes !== undefined && {
+            pollIntervalMinutes: patch.pollIntervalMinutes,
+          }),
+          ...(lastSyncAt !== undefined && { lastSyncAt }),
+          ...(patch.lastError !== undefined && { lastError: patch.lastError }),
+          ...(patch.transport !== undefined && { transport: patch.transport }),
+          updatedAt: new Date(),
+        })
+        .where(eq(syncConfig.id, current.id))
+        .run()
+    }
+  })
 
   // Whether cloud sync runs decides what live sync follows.
   if (patch.syncEnabled !== undefined || patch.transport !== undefined) {

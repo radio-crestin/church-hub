@@ -34,7 +34,7 @@ export type LiveRecord =
   | { seq: 0; id: null; state: null; writer: null; updatedAt: null }
 
 /** What GET answers and the stream's `hello` carries. */
-export type LiveSnapshot = LiveRecord & { lease: LiveLease | null }
+export type LiveSnapshot = LiveRecord & { lease: LiveLease | null; now: number }
 
 /**
  * A mesh peer as the other peers see it: a stream opened with `?mesh=1`,

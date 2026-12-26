@@ -14,6 +14,8 @@ export interface TransitionFrame {
   texts: number[]
   /** Every background layer, bottom first */
   backgrounds: { color: string; opacity: number }[]
+  /** The colour under every background layer: what a fade between two shows */
+  behind: string
 }
 
 /**
@@ -46,6 +48,17 @@ export function sampleTransition(
           }
           return opacity
         }
+        const behind = () => {
+          const layer = surface()?.querySelector(
+            '[data-testid="screen-background-layer"]',
+          )
+          let under = layer?.previousElementSibling ?? layer?.parentElement
+          for (; under; under = under.parentElement) {
+            const color = getComputedStyle(under).backgroundColor
+            if (color !== 'rgba(0, 0, 0, 0)') return color
+          }
+          return 'none'
+        }
         const frames: TransitionFrame[] = []
         const start = performance.now()
         const sample = () => {
@@ -64,6 +77,7 @@ export function sampleTransition(
             ms: performance.now() - start,
             texts: texts.map(textOpacity),
             backgrounds,
+            behind: behind(),
           }
           frames.push(frame)
           if (textOpacity(settledText) >= 0.999 && backgrounds.length === 1) {

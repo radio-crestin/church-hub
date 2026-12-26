@@ -116,7 +116,7 @@ async function updateSchedule(req: Request): Promise<Response> {
  * callback, a navigation from Google, is bound instead to the nonce this PC
  * issued at its start:
  * GET    /api/backup/cloud/status                 signed in?, email, schedule
- * POST   /api/backup/cloud/sign-in                → { authUrl }
+ * POST   /api/backup/cloud/sign-in                { automatic? } → { authUrl }
  * GET    /api/backup/cloud/callback               the sign-in's return (HTML)
  * POST   /api/backup/cloud/confirmations          { action, backupId? } → { token }
  * POST   /api/backup/cloud/sign-out               { deleteBackups, confirmToken? }
@@ -140,7 +140,10 @@ export async function handleCloudBackupRoutes(
     return answer(getCloudBackupStatus)
   }
   if (pathname === '/api/backup/cloud/sign-in' && method === 'POST') {
-    return answer(startCloudBackupSignIn)
+    const body = (await req.json().catch(() => null)) as {
+      automatic?: unknown
+    } | null
+    return answer(() => startCloudBackupSignIn(body?.automatic === true))
   }
   if (pathname === '/api/backup/cloud/callback' && method === 'GET') {
     try {

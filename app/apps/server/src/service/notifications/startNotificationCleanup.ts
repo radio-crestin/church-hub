@@ -1,4 +1,5 @@
 import { deleteOldNotifications } from './deleteNotifications'
+import { saveInBackground } from '../../db/writeTurns'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('notifications')
@@ -13,6 +14,7 @@ function cleanUp(): void {
 
 /** Drops notifications older than 60 days, at start and then daily. */
 export function startNotificationCleanup(): void {
-  cleanUp()
-  setInterval(cleanUp, DAILY_MS)
+  const run = () => void saveInBackground(cleanUp)
+  run()
+  setInterval(run, DAILY_MS)
 }

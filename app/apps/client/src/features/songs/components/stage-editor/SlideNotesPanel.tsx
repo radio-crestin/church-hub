@@ -91,7 +91,7 @@ export function SlideNotesPanel({
       {!collapsed && (
         <div
           onMouseDown={handleDragStart}
-          title={t('stageEditor.notes.resize')}
+          data-tooltip={t('stageEditor.notes.resize')}
           className="group hidden h-2 shrink-0 cursor-row-resize items-center justify-center hover:bg-hover lg:flex"
         >
           <GripHorizontal

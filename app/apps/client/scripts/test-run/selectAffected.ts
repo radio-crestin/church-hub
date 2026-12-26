@@ -91,14 +91,17 @@ export function selectAffected(
     let ruled = file.startsWith(E2E_PREFIX)
     for (const rule of AFFECTED_RULES) {
       if (!rule.files.test(file)) continue
-      ruled = true
-      if (rule.specs) {
-        const pattern = rule.specs
-        claim(
-          specFiles.filter((spec) => pattern.test(spec.split('/').pop() ?? '')),
-          `rule ${rule.files.source.slice(0, 40)}… for ${file}`,
-        )
+      const pattern = rule.specs
+      const specs = pattern
+        ? specFiles.filter((spec) => pattern.test(spec.split('/').pop() ?? ''))
+        : []
+      const why = `rule ${rule.files.source.slice(0, 40)}… for ${file}`
+      if (rule.addsToNames) {
+        for (const spec of specs) add(spec, why)
+        continue
       }
+      ruled = true
+      claim(specs, why)
       if (rule.unit) {
         selection.unit.add(rule.unit)
         claimed = true

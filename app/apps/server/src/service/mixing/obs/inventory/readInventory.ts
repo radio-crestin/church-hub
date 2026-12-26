@@ -14,6 +14,7 @@ import { readSceneUse } from './readSceneUse'
 import { type InputSettings, readSettings } from './readSettings'
 import { deviceOf, toAudioInput } from './toAudioInput'
 import { unusedText } from './useText'
+import { OBS_FEED_NAMES } from '../../broadcast/output/obsFeedNames'
 import type { ObsRequester } from '../obsRequester'
 import { SYNC_SCENE } from '../sync/syncScene'
 import type {
@@ -114,7 +115,8 @@ export async function readInventory(obs: ObsRequester): Promise<ObsInventory> {
     const use = useOf(input.inputName)
     const entry = { name: input.inputName, kind: input.inputKind }
     const picture = CAMERA_KINDS.has(kind) || VIDEO_KINDS.has(kind)
-    if (audio && (AUDIO_KINDS.has(kind) || !picture)) {
+    const ours = OBS_FEED_NAMES.has(input.inputName)
+    if (audio && (AUDIO_KINDS.has(kind) || !picture || ours)) {
       audioInputs.push(toAudioInput(entry, use, audio, settings, false))
       continue
     }

@@ -7,8 +7,8 @@ interface HostFxDialogProps {
   /** One line under the title: what the dialog is about. */
   description?: ReactNode
   onClose: () => void
-  /** The buttons at the bottom, the primary one last. */
-  footer: ReactNode
+  /** The buttons at the bottom, the primary one last; none when there is nothing to confirm. */
+  footer?: ReactNode
   children: ReactNode
   testId: string
 }
@@ -72,9 +72,11 @@ export function HostFxDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin">
           {children}
         </div>
-        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
-          {footer}
-        </footer>
+        {footer && (
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
+            {footer}
+          </footer>
+        )}
       </div>
     </dialog>
   )

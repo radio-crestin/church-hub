@@ -4,6 +4,8 @@ import { isAbsolute, join } from 'node:path'
 import { getBackupConfig, upsertBackupConfig } from './backupConfig'
 import { buildBackupFileName, isBackupFile } from './constants'
 import { parseAppVersion } from './parseAppVersion'
+import { runBackupJob } from './progress/runBackupJob'
+import type { ReportBackupProgress } from './progress/types'
 import { saveBackupCopy } from './saveBackupCopy'
 import { createLogger } from '../../utils/logger'
 import { getBackupAudio } from '../mixing/recordings/backup/backupAudioSetting'
@@ -124,12 +126,40 @@ export async function pruneLocalBackups(): Promise<void> {
  * restores through the same path a Drive backup does. Independent of Drive:
  * this works with no Google account connected at all.
  */
-export async function runLocalBackup(): Promise<LocalBackupResult> {
+export async function runLocalBackup({
+  scheduled = false,
+}: {
+  scheduled?: boolean
+} = {}): Promise<LocalBackupResult> {
   const dir = await getLocalBackupDir()
   if (!dir) {
     return { success: false, error: 'no_local_path' }
   }
+  const withAudio = getBackupAudio()
+  return runBackupJob<LocalBackupResult>(
+    {
+      kind: 'backup',
+      target: 'local',
+      scheduled,
+      steps: {
+        copying: 40,
+        preparing: 30,
+        checking: 15,
+        saving: 15,
+        // Hours of recordings the first time, only the new ones after it.
+        ...(withAudio && { audio: 100 }),
+      },
+    },
+    (report) => writeLocalBackup(dir, withAudio, report),
+    () => ({ success: false, error: 'busy' }),
+  )
+}
 
+async function writeLocalBackup(
+  dir: string,
+  withAudio: boolean,
+  report: ReportBackupProgress,
+): Promise<LocalBackupResult> {
   const fileName = buildBackupFileName(process.env.APP_VERSION || 'dev')
   const destination = join(dir, fileName)
 
@@ -137,7 +167,7 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // Creates the folder tree if the operator picked one that doesn't exist
     // yet; a no-op when it does.
     await mkdir(dir, { recursive: true })
-    await saveBackupCopy(destination)
+    await saveBackupCopy(destination, report)
     await upsertBackupConfig({ lastLocalBackupAt: Date.now() })
     await pruneLocalBackups()
     logger.info(`Local backup written: ${destination}`)
@@ -146,9 +176,11 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // only when the operator chose it (Mixing › Recordings › Settings). The
     // database backup stands even when copying the audio fails: that is
     // logged and reported, and the next backup copies what is missing.
-    if (getBackupAudio()) {
+    if (withAudio) {
       try {
-        await backupRecordingAudio(dir)
+        await backupRecordingAudio(dir, (done, total) =>
+          report('audio', { done, total, inBytes: true }),
+        )
       } catch (error) {
         logger.error(`Recordings audio not backed up: ${String(error)}`)
         // Only an Error's message goes back to the operator: never the

@@ -59,6 +59,7 @@ export function UserQRModal({
             {t('sections.users.modals.qrCode.title')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             onClick={onClose}
             className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >

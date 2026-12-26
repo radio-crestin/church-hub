@@ -15,6 +15,7 @@ import {
 } from '~/features/release-notes'
 import { useAppUpdate } from '../hooks/useAppUpdate'
 import { useUpdateDownload } from '../hooks/useUpdateDownload'
+import { downloadPageUrl } from '../utils/downloadPageUrl'
 
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return '0 MB'
@@ -30,7 +31,7 @@ function formatBytes(bytes: number): string {
  * them dismiss it. The sidebar badge links here instead.
  */
 export function UpdatePanel() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { t: tNotes } = useTranslation('releaseNotes')
   const { updateInfo, isLoading, checkNow } = useAppUpdate()
 
@@ -63,8 +64,8 @@ export function UpdatePanel() {
 
   // The same structured notes the release-notes history renders, so a new
   // version reads exactly like every past one instead of raw markdown. The
-  // history comes from its own request to GitHub; when that one has not landed
-  // (or was rate-limited) the release notes the update check already fetched
+  // history comes from its own request to the hub; when that one has not landed
+  // (or failed) the release notes the update check already fetched
   // are parsed the same way, so the notes never fall back to "nothing here".
   const { data: notes } = useReleaseNotes()
   const versionNotes = useMemo(() => {
@@ -243,13 +244,13 @@ export function UpdatePanel() {
               )}
 
               <a
-                href={updateInfo?.releaseUrl}
+                href={downloadPageUrl(i18n.language)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-focus hover:underline"
               >
                 <ExternalLink size={12} strokeWidth={2} />
-                {t('sections.updates.available.openRelease')}
+                {t('sections.updates.available.openDownloads')}
               </a>
             </div>
           </VersionNotesCard>

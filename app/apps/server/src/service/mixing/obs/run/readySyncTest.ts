@@ -4,6 +4,7 @@ import { liveRun, patchRun } from './syncState'
 import { clearSyncTimer, scheduleSync } from './syncTimer'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { obsRequester } from '../obsRequester'
+import { retakeOffset } from '../sync/retakeOffset'
 import { patternDurationMs } from '../sync/syncPattern'
 import type { SyncPattern } from '../types'
 
@@ -34,6 +35,12 @@ export async function readySyncTest(
     10_000,
   )
   try {
+    // Measured where their offsets put them, not where a gap in their sound left them.
+    await Promise.all(
+      [run.audio, run.other].map(
+        (sound) => sound && retakeOffset(obs, sound.name),
+      ),
+    )
     await obs.request('StartRecord')
     if (run.restore) run.restore.recording = true
     await started

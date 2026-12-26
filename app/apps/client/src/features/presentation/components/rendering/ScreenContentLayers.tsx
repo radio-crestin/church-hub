@@ -1,3 +1,4 @@
+import { CountdownOverlay } from '~/features/countdown/components/CountdownOverlay'
 import { ScreenContent, type ScreenContentProps } from './ScreenContent'
 import type { ContentData, NextSlideData } from './types'
 import type { ShownContent } from '../../hooks/useContentTypeHandoff'
@@ -56,6 +57,15 @@ export function ScreenContentLayers({
       >
         <ScreenContent {...props} />
       </div>
+      {/* Above the layers: it stays put as one kind of slide follows another */}
+      <CountdownOverlay
+        countdown={props.contentData?.countdown}
+        screen={props.screen}
+        contentType={props.contentType}
+        containerWidth={props.containerWidth}
+        containerHeight={props.containerHeight}
+        isVisible={props.isVisible ?? true}
+      />
       {share && (
         <ScreenShareView
           key={share.session}

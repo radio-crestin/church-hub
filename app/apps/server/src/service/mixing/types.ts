@@ -170,8 +170,6 @@ export type MixingEvent =
   | { type: 'params'; targets: string[] }
   /** The change log grew, or a change was undone (service/mixing/changes). */
   | { type: 'changes' }
-  /** A parameter was locked by the operator, or resumed. */
-  | { type: 'locks' }
   /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Settings › Consoles). */

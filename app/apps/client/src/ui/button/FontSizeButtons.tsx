@@ -24,7 +24,6 @@ export function FontSizeButtons({
         type="button"
         onClick={fontScale.decrease}
         disabled={!fontScale.canDecrease}
-        title={t('fontSize.decrease')}
         aria-label={t('fontSize.decrease')}
         data-testid={`${testIdPrefix}-decrease`}
         className={BUTTON_CLASS}
@@ -35,7 +34,6 @@ export function FontSizeButtons({
         type="button"
         onClick={fontScale.increase}
         disabled={!fontScale.canIncrease}
-        title={t('fontSize.increase')}
         aria-label={t('fontSize.increase')}
         data-testid={`${testIdPrefix}-increase`}
         className={BUTTON_CLASS}

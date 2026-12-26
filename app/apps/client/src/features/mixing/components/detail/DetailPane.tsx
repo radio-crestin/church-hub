@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { StripClipboard } from './copy-strip/StripClipboard'
 import { DeviceChain } from './DeviceChain'
 import type { ParamWrite } from './paramWrite'
-import { StripMemory } from '../../agents/components/memory/StripMemory'
-import { StripNotes } from '../../agents/components/notes/StripNotes'
 import { MIX_PARAMS_QUERY_KEY } from '../../constants'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
@@ -92,41 +90,32 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
     <div
       data-testid="mixing-detail"
       data-target={blockKey}
-      className="flex h-full min-h-0 flex-col gap-3 p-3 @2xl:flex-row"
+      className="flex h-full min-h-0 flex-col gap-2 p-3"
     >
-      <div className="flex min-h-0 min-w-0 flex-col gap-2 @max-2xl:shrink-0 @2xl:flex-1">
-        {target.kind !== 'dca' && (
-          <StripClipboard target={target} name={name} disabled={disabled} />
-        )}
-        {params.isLoading ? (
-          <Message testId="mixing-detail-loading">
-            {t('detail.loading')}
-          </Message>
-        ) : params.isError ? (
-          <Message testId="mixing-detail-error">
-            {t('detail.unavailable')}
-          </Message>
-        ) : devices.length === 0 ? (
-          <Message testId="mixing-detail-no-processing">
-            {t('detail.noProcessing', { name })}
-          </Message>
-        ) : (
-          <MeterStripContext.Provider value={meterStrip}>
-            <DeviceChain
-              devices={devices}
-              disabled={disabled}
-              onWrite={onWrite}
-            />
-          </MeterStripContext.Provider>
-        )}
-        {/* An FX return brings an effect back: that effect, every setting. */}
-        <FxReturnRack strip={target} disabled={disabled} />
-      </div>
-      {/* What was heard on this strip, and what the console's memory says about it. */}
-      <aside className="flex shrink-0 flex-col gap-4 border-line @max-2xl:border-t @max-2xl:pt-3 @2xl:w-72 @2xl:overflow-y-auto @2xl:border-l @2xl:pl-3 scrollbar-thin">
-        <StripNotes stripKey={blockKey} name={name} />
-        <StripMemory name={name} />
-      </aside>
+      {target.kind !== 'dca' && (
+        <StripClipboard target={target} name={name} disabled={disabled} />
+      )}
+      {params.isLoading ? (
+        <Message testId="mixing-detail-loading">{t('detail.loading')}</Message>
+      ) : params.isError ? (
+        <Message testId="mixing-detail-error">
+          {t('detail.unavailable')}
+        </Message>
+      ) : devices.length === 0 ? (
+        <Message testId="mixing-detail-no-processing">
+          {t('detail.noProcessing', { name })}
+        </Message>
+      ) : (
+        <MeterStripContext.Provider value={meterStrip}>
+          <DeviceChain
+            devices={devices}
+            disabled={disabled}
+            onWrite={onWrite}
+          />
+        </MeterStripContext.Provider>
+      )}
+      {/* An FX return brings an effect back: that effect, every setting. */}
+      <FxReturnRack strip={target} disabled={disabled} />
     </div>
   )
 }

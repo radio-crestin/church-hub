@@ -5,7 +5,7 @@ import type { ApplyOp, LibraryAggregate, LibraryFile } from '../types'
 
 /**
  * The local changes to publish after a merge: every edited row that is still
- * this server's version (the remote one did not win it), and every local
+ * this server's version (the remote one did not win it) or joins both, and every local
  * deletion not yet published. Each carries the central version it was made
  * on, so the service can refuse it if someone changed the row since, and
  * its author, whose permissions the service checks it against. Roles and
@@ -20,7 +20,9 @@ export function buildPushChanges(
   authors: Map<string, string | null>,
 ): ChangeInput[] {
   const remoteWon = new Set(
-    applyOps.map((op) => dirtyKey(op.entityType, op.uuid)),
+    applyOps
+      .filter((op) => !op.joinedOn)
+      .map((op) => dirtyKey(op.entityType, op.uuid)),
   )
   const baseVersion = (key: string) => versions.get(key)?.version ?? 0
 

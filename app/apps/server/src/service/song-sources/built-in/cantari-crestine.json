@@ -1,0 +1,13 @@
+{
+  "id": "cantari-crestine",
+  "name": "Cântări Creștine",
+  "categoryName": "Cântări Creștine",
+  "format": "song-shards",
+  "url": "https://hub.radiocrestin.ro/cdn/releases/song-sources/cantari-crestine.json",
+  "songCount": 31410,
+  "homepage": "https://www.cantaricrestine.ro",
+  "license": "cantaricrestine.ro terms: free viewing, copying and distribution; no selling. Rebuilt daily from its API by Church Hub's hub.",
+  "terms": "free-no-selling",
+  "catalogue": true,
+  "replaces": ["laudele-domnului", "pe-drumul-credintei"]
+}

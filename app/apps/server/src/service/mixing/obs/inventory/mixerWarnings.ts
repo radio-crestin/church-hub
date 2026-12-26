@@ -8,7 +8,7 @@ export function mixerWarnings(
   scenes: string[],
 ): string[] {
   const used = audioInputs.filter(
-    (a) => a.looksLikeMixer && USED_RANKS.includes(useRank(a)),
+    (a) => a.looksLikeMixer && !a.muted && USED_RANKS.includes(useRank(a)),
   )
   if (used.length < 2) return []
   const list = used.map((a) => describeAudio(a, scenes)).join('; ')

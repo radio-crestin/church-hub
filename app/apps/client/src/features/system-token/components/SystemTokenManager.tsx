@@ -104,7 +104,7 @@ export function SystemTokenManager() {
                   type="button"
                   onClick={() => setShowToken(!showToken)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
-                  title={
+                  aria-label={
                     showToken
                       ? t('sections.systemToken.hide')
                       : t('sections.systemToken.show')
@@ -120,7 +120,7 @@ export function SystemTokenManager() {
                   type="button"
                   onClick={copyToken}
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
-                  title={t('sections.systemToken.copy')}
+                  aria-label={t('sections.systemToken.copy')}
                 >
                   <Copy strokeWidth={1.5} className="w-4 h-4" />
                 </button>

@@ -1,6 +1,11 @@
 import { useBlocker } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 
+import {
+  goesOnWithoutText,
+  holdUnsaved,
+} from '~/features/app-runtime/service/unsavedText'
+
 interface UseUnsavedChangesGuardOptions {
   isDirty: boolean
 }
@@ -26,10 +31,13 @@ export function useUnsavedChangesGuard({
     }
   }, [status, proceed])
 
+  // Starting over on another server waits for the changes (startOver).
+  useEffect(() => (isDirty ? holdUnsaved() : undefined), [isDirty])
+
   // Browser beforeunload handler for browser close/refresh
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) {
+      if (isDirty && !goesOnWithoutText()) {
         e.preventDefault()
         // Required for Chrome - setting returnValue shows native browser dialog
         e.returnValue = ''

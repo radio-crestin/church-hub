@@ -1,3 +1,4 @@
+import { SCREEN_VIEWERS } from './sendWhereHeld'
 import type { Permission } from '../service/users'
 
 /** The commands a page sends by name, and who may send each. */
@@ -7,6 +8,8 @@ const BY_TYPE: Record<string, readonly Permission[]> = {
   shortcut_recording_stop: ['settings.edit'],
   // A template's unsaved design, drawn on its screens: who edits screens.
   slide_template_preview: ['displays.edit'],
+  // How large a screen's window draws it: who may open one.
+  screen_size: SCREEN_VIEWERS,
 }
 
 /** The command families, by their prefix. */

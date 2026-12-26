@@ -7,7 +7,6 @@ export interface ChangeCheck {
   source: TrackedSource
   /** What the console has now for this parameter. */
   current: MixParamValue
-  locked: boolean
   tooManyWrites: boolean
   preacherChannel: number | null
   userRule: boolean
@@ -44,13 +43,12 @@ function stepTooLarge(check: ChangeCheck): boolean {
 
 /**
  * Why automation or the assistant may not write this change, or null when
- * it may: the operator holds it, it would mute or lower the main or the
+ * it may: it would mute or lower the main or the
  * preacher's channel, it moves a level too far at once, or the parameter was
  * written too often. The user's saved settings pass the protected and step
  * checks: they are the user's intent.
  */
 export function checkChange(check: ChangeCheck): SkipReason | null {
-  if (check.locked) return 'locked'
   if (!check.userRule && isProtected(check) && mutesOrLowers(check)) {
     return 'protected'
   }

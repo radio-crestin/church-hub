@@ -44,7 +44,7 @@ From `app/`:
 | `bun run build:apps` | Builds the client, compiles the server sidecar and bundles the song libraries |
 | `bun run tauri:build` | Builds the desktop app and its installer for this computer |
 
-Releases are built by `.github/workflows/build-release.yml`, which uploads each installer twice: with its version (`church-hub-macos-arm64-v-<x.y.z>.dmg`) and without it (`church-hub-macos-arm64.dmg`), the name the README's download links use through `/releases/latest/download/`. Those links follow the release marked Latest on GitHub (`scripts/release.sh promote`).
+Releases are built by `.github/workflows/build-release.yml`, which uploads each installer twice: with its version (`church-hub-macos-arm64-v-<x.y.z>.dmg`) and without it (`church-hub-macos-arm64.dmg`), a fixed name. The hub copies them and serves both ([auto-update.md](auto-update.md)): the README links to `https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-macos-arm64.dmg`, which follows the release marked Latest (`scripts/release.sh promote`).
 
 ## Logs
 

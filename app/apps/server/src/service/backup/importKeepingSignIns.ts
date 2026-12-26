@@ -74,10 +74,13 @@ function putBackSignIns(db: Database, signIns: SignIns): boolean {
  * none of its keys and ask to take them (ChatKeysConfirm), as if this PC
  * had been reinstalled.
  */
-export async function importKeepingSignIns(path: string) {
+export async function importKeepingSignIns(
+  path: string,
+  onCopied: (done: number, total: number) => void,
+) {
   const signIns = readSignIns(getRawDatabase())
   const chatKeys = readChatKeyRing()
-  const result = await importDatabase(path)
+  const result = await importDatabase(path, onCopied)
   if (!result.success) return result
   try {
     if (putBackSignIns(getRawDatabase(), signIns)) dismissResetFeature('users')

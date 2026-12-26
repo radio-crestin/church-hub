@@ -10,6 +10,7 @@ import type { BrowseEntry, BrowseResult } from './types'
 import { unsupportedReason } from './unsupportedReason'
 import { MixingInputError } from '../../console/mixingErrors'
 import { text } from '../../planText/planText'
+import { recordingFoldersIn } from '../aiMixing/recordingFoldersIn'
 
 const KIND_ORDER: Record<BrowseEntry['kind'], number> = {
   session: 0,
@@ -68,6 +69,7 @@ export function browseFolder(dir?: string): BrowseResult {
     path: folder,
     parent: parent === folder ? null : parent,
     entries,
+    aiMixingRecordings: recordingFoldersIn(folder).length,
     audioFiles: entries.filter((e) => e.kind === 'audio').length,
     places: browsePlaces(),
   }

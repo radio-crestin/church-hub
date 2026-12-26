@@ -19,6 +19,7 @@ const pcWindow: RequestContext = { authType: 'app' }
 
 const sessionOf = (signedInBy: number | null): OwnerSession => ({
   ticket: `cho_ticket-of-${signedInBy}`,
+  serviceUrl: 'https://service.example',
   email: 'owner@example.com',
   expiresAt: Math.floor(Date.now() / 1000) + 3600,
   signedInBy,

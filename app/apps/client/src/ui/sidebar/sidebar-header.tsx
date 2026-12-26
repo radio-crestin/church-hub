@@ -42,7 +42,7 @@ export function SidebarHeader({ isCollapsed, action }: SidebarHeaderProps) {
         <a
           href="/"
           aria-label={t('homePage')}
-          title={t('homePage')}
+          data-tooltip={t('homePage')}
           className={`-m-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-lg p-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
             isCollapsed ? 'md:flex-none' : ''
           }`}

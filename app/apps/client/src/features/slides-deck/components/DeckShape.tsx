@@ -1,3 +1,4 @@
+import { UNDERLINE_CLASS } from '~/features/presentation/utils/underlineStyle'
 import type { DeckShapeElement } from '../types'
 
 /** PowerPoint's default shape fill. */
@@ -43,7 +44,7 @@ export function DeckShape({ element }: { element: DeckShapeElement }) {
       </svg>
       {element.html ? (
         <div
-          className="absolute inset-0 flex flex-col justify-center text-center"
+          className={`absolute inset-0 flex flex-col justify-center text-center ${UNDERLINE_CLASS}`}
           style={{ color: '#ffffff', fontSize: 32 }}
           // Sanitized by the server when the deck was saved (sanitizeDeckHtml).
           dangerouslySetInnerHTML={{ __html: element.html }}

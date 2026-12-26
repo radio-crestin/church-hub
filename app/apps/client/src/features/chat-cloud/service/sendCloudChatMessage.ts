@@ -1,4 +1,5 @@
 import type { ChatMessage } from '~/features/chat/types'
+import { chatDeviceId } from '~/features/chat/utils/chatDeviceId'
 import { readCachedChatRooms } from './cachedChatRooms'
 import { upsertChatOutbox } from './chatOutbox'
 import {
@@ -32,6 +33,7 @@ export function sendCloudChatMessage(
       text,
       name: target.userName,
       sentAt: Date.now(),
+      device: chatDeviceId(),
     },
   ])
   cloudChatChanged()

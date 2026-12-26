@@ -1,7 +1,8 @@
 import { withoutTriggers } from './cloud/resources/withoutTriggers'
 import type { Database } from 'bun:sqlite'
 import { createLogger } from '../../utils/logger'
-import { SECRET_COLUMNS, stripSecrets } from '../secret-store/stored-secrets'
+import { SECRET_COLUMNS } from '../secret-store/stored-secrets/secretColumns'
+import { stripSecrets } from '../secret-store/stored-secrets/stripSecrets'
 
 const logger = createLogger('backup')
 

@@ -27,6 +27,70 @@ export const presentationPaths = {
       },
     },
   },
+  '/api/presentation/interrupted': {
+    get: {
+      tags: ['Presentation'],
+      summary: 'Get the slide a crash took off the screens',
+      description:
+        'What the screens showed when Church Hub stopped without being closed, for up to 3 hours; null when it was closed normally, once anything is shown again, or once it is dismissed. Needs control_room.control.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'The slide, or null',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    $ref: '#/components/schemas/InterruptedSlide',
+                    nullable: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+      },
+    },
+    delete: {
+      tags: ['Presentation'],
+      summary: 'Let the interrupted slide go',
+      description: 'No page offers it anymore. Needs control_room.control.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': { description: 'Dismissed (or none was waiting)' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+      },
+    },
+  },
+  '/api/presentation/interrupted/resume': {
+    post: {
+      tags: ['Presentation'],
+      summary: 'Put the interrupted slide back on the screens',
+      description:
+        'Shows it as it was, even if it was hidden; a video plays from its start. No music starts and the song is not counted again. Needs control_room.control.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Put back',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { $ref: '#/components/schemas/PresentationState' },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '404': { description: 'None waits to be put back' },
+      },
+    },
+  },
   '/api/presentation/state': {
     get: {
       tags: ['Presentation'],

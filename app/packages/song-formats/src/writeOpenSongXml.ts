@@ -1,4 +1,4 @@
-/** OpenSong's own elements, plus ours: church_hub_id, hymn_number, key_line, source_filename. */
+/** OpenSong's own elements, plus ours: church_hub_id, book, hymn_number, key_line, source_filename. */
 export type OpenSongField =
   | 'church_hub_id'
   | 'author'
@@ -9,6 +9,7 @@ export type OpenSongField =
   | 'timesig'
   | 'theme'
   | 'alttheme'
+  | 'book'
   | 'hymn_number'
   | 'key_line'
   | 'source_filename'
@@ -36,6 +37,7 @@ const FIELD_ORDER: OpenSongField[] = [
   'timesig',
   'theme',
   'alttheme',
+  'book',
   'hymn_number',
   'key_line',
   'source_filename',

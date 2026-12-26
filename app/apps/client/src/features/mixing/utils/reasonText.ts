@@ -6,7 +6,7 @@ import { formatClock } from './formatClock'
  * Why a change was made, as the operator reads it: a restore names its
  * snapshot, a console snapshot loaded its slot and name, a switch its
  * configuration, a return to a moment its time, changes found on the console
- * while nobody watched say so; anything else (a song, a scene) as it is.
+ * while nobody watched and an import from AI Mixing say so; anything else (a song, a scene) as it is.
  */
 export function reasonText(
   reason: string | null,
@@ -15,6 +15,7 @@ export function reasonText(
 ): string | null {
   if (reason === null) return null
   if (reason === 'while_away') return t('mixing:changes.reason.whileAway')
+  if (reason === 'import:ai-mixing') return t('mixing:changes.reason.aiMixing')
   if (reason.startsWith('restore:')) {
     const name = reason.slice('restore:'.length)
     return name

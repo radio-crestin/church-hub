@@ -38,7 +38,7 @@ function readSaved(path: string): FeaturedList | null {
 /**
  * The sources Church Hub offers: the last list read from the cloud, else
  * the one shipped with the installer, else none (the app's built-in list).
- * Read from the file each time: the song updates' worker thread shares it.
+ * Read from the file each time: the song updates' helper process shares it.
  */
 export function getFeaturedList(): FeaturedList | null {
   const bundled = getBundledLibrariesDir()

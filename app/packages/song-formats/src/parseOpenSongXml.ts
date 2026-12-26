@@ -116,6 +116,7 @@ function readMetadata(xml: string): OpenSongMetadata {
     timeSignature: field(xml, 'timesig'),
     theme: field(xml, 'theme'),
     altTheme: field(xml, 'alttheme'),
+    book: field(xml, 'book'),
     hymnNumber: field(xml, 'hymn_number'),
     keyLine: field(xml, 'key_line'),
     presentationOrder: field(xml, 'presentation'),

@@ -7,6 +7,8 @@ export interface OpenSongMetadata {
   timeSignature: string | null
   theme: string | null
   altTheme: string | null
+  /** The songbook it is in, as its source names it (Church Hub song files carry it). */
+  book: string | null
   hymnNumber: string | null
   keyLine: string | null
   presentationOrder: string | null

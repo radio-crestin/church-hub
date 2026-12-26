@@ -1,4 +1,5 @@
 export { isBackgroundVideo } from './isBackgroundVideo'
+export { isOverlayCountdown } from './isOverlayCountdown'
 export { forgetItemPicks } from './itemPicks'
 export { parseItemConfig } from './parseItemConfig'
 export { startMusicItems } from './startMusicItems'

@@ -89,7 +89,7 @@ export function ScheduleVerseRow({
           {...attributes}
           {...listeners}
           data-testid="schedule-verse-drag-handle"
-          title={t('panel.dragToReorder')}
+          data-tooltip={t('panel.dragToReorder')}
           className="flex-shrink-0 p-1.5 cursor-grab active:cursor-grabbing rounded-l-lg hover:bg-hover"
         >
           <GripVertical size={14} className="text-fg-hint" strokeWidth={1.75} />
@@ -108,7 +108,7 @@ export function ScheduleVerseRow({
       <button
         type="button"
         onClick={onPresent}
-        title={t('panel.presentItem')}
+        data-tooltip={t('panel.presentItem')}
         data-testid="schedule-verse-present"
         className="flex-1 min-w-0 text-left py-1.5 pr-1 pl-1"
       >
@@ -133,7 +133,7 @@ export function ScheduleVerseRow({
           onSelect()
         }}
         className="flex-shrink-0 p-1.5 text-fg-hint hover:text-fg-label rounded hover:bg-hover transition-colors"
-        title={t('panel.openPassage')}
+        aria-label={t('panel.openPassage')}
         data-testid="schedule-verse-open"
       >
         <ExternalLink size={14} strokeWidth={1.75} />
@@ -147,7 +147,7 @@ export function ScheduleVerseRow({
             onEdit()
           }}
           className="flex-shrink-0 p-1.5 text-fg-hint hover:text-fg rounded hover:bg-hover transition-colors"
-          title={t('contextMenu.edit')}
+          aria-label={t('contextMenu.edit')}
           data-testid="schedule-verse-edit"
         >
           <Pencil size={14} strokeWidth={1.75} />
@@ -162,7 +162,7 @@ export function ScheduleVerseRow({
             onRemove()
           }}
           className="flex-shrink-0 p-1.5 text-fg-hint hover:text-danger rounded-r-lg hover:bg-danger-tint transition-colors"
-          title={t('panel.removeFromSchedule')}
+          aria-label={t('panel.removeFromSchedule')}
           data-testid="schedule-verse-remove"
         >
           <XIcon size={14} strokeWidth={1.75} />

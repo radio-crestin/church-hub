@@ -2,6 +2,7 @@ import type { CloudIdentity } from './cloudIdentityStore'
 import type { ChangeNotice } from './committedChanges'
 import type { ObjectRef } from './objectRef'
 import { readGzip } from './readGzip'
+import { RoundTooLarge } from './round/RoundTooLarge'
 import type { Segment } from './types'
 import { createLogger } from '../../../utils/logger'
 
@@ -18,15 +19,17 @@ const logger = createLogger('sync')
 export async function readNoticedSegment(
   identity: CloudIdentity,
   notice: ChangeNotice | null,
+  maxBytes?: number,
 ): Promise<(ObjectRef & { segment: Segment }) | null> {
   const ref = notice?.segment
   const next = identity.seq + 1
   if (!ref || notice.prevSeq !== identity.seq || notice.seq !== next)
     return null
   if (ref.seq !== next) return null
-  const segment = await readGzip<Segment>(identity.readUrl, ref.key)
+  const segment = await readGzip<Segment>(identity.readUrl, ref.key, maxBytes)
     .then((read) => (read.seq === ref.seq ? read : null))
     .catch((error) => {
+      if (error instanceof RoundTooLarge) throw error
       logger.debug(`Announced segment not read: ${error}`)
       return null
     })

@@ -7,6 +7,22 @@ const errorResponse = (description: string) => ({
   },
 })
 
+const movingBackgroundState = {
+  type: 'object',
+  required: ['name', 'size', 'status', 'progress'],
+  properties: {
+    name: { type: 'string', example: 'golden-lights' },
+    size: { type: 'integer', description: 'In bytes', example: 3073339 },
+    status: {
+      type: 'string',
+      enum: ['online', 'downloading', 'ready', 'failed'],
+      description:
+        '`online`: not chosen yet; `ready`: on the church computer, played offline; `failed`: the last download did not finish, ask again',
+    },
+    progress: { type: 'number', description: '0 to 1', example: 0.62 },
+  },
+}
+
 const idParameter = {
   name: 'id',
   in: 'path',
@@ -306,12 +322,39 @@ export const backgroundMediaPaths = {
       },
     },
   },
+  '/api/media/backgrounds/{id}/still': {
+    get: {
+      tags: ['Background Media'],
+      summary: "Download a gallery file's small picture",
+      description:
+        'A WebP at most 640 pixels wide of the image, or of the first frame of a video or animation: what a thumbnail shows, so a page of hundreds never loads the files themselves. Drawn once by the bundled FFmpeg and kept beside the gallery. Requires `displays.view`, `songs.view` or `programs.view`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'The small picture',
+          content: {
+            'image/webp': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        '400': errorResponse('Malformed media id'),
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': errorResponse('Missing permission'),
+        '404': errorResponse(
+          'Neither this computer nor the church has the file (`code` media_unavailable), or no picture could be made of it now (`code` still_unavailable)',
+        ),
+        '422': errorResponse(
+          'The file is broken (`code` media_unreadable): not tried again',
+        ),
+      },
+    },
+  },
   '/api/media/theme-backgrounds/{file}': {
     get: {
       tags: ['Background Media'],
       summary: "Download a built-in theme's background",
       description:
-        'The photos and videos the built-in themes ship with (read-only, from the bundled resources), with HTTP Range support. `file` is a plain name such as `mountain-sunrise.jpg` or `clouds.mp4` (`<name>.poster.jpg` is the still of a video). Requires `displays.view`.',
+        'The photos and videos of the built-in themes (read-only), with HTTP Range support. `file` is a plain name such as `mountain-sunrise.jpg` or `golden-clouds.mp4` (`<name>.poster.jpg` is the still of a video). They ship with the app, except the moving backgrounds of the church seasons: the first time one is asked for it is downloaded, and until it is here the answer is 503 (show its still). Requires `displays.view`.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [
         {
@@ -322,7 +365,74 @@ export const backgroundMediaPaths = {
         },
         rangeParameter,
       ],
-      responses: fileResponses,
+      responses: {
+        ...fileResponses,
+        '503': errorResponse(
+          'A moving background that is not on the church computer yet: its download has started, ask again in a few seconds',
+        ),
+      },
+    },
+  },
+  '/api/media/theme-backgrounds': {
+    get: {
+      tags: ['Background Media'],
+      summary: 'Where the moving backgrounds are',
+      description:
+        "The church seasons' moving backgrounds and whether each is on the church computer. The websocket sends one as `moving_background` while it downloads. Empty from the web app's own server, which plays them from the hub. Requires `displays.view`.",
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'Every moving background',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: { type: 'array', items: movingBackgroundState },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': errorResponse('Missing `displays.view` permission'),
+      },
+    },
+  },
+  '/api/media/theme-backgrounds/{name}/download': {
+    post: {
+      tags: ['Background Media'],
+      summary: 'Download a moving background',
+      description:
+        'Downloads a moving background a church chose to the church computer (2 to 5 MB), or tries again one that failed. Answers once it is there, at once when it already is; the websocket sends `moving_background` meanwhile. Requires `displays.view`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      parameters: [
+        {
+          name: 'name',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', example: 'golden-lights' },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'It is on the church computer',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { data: movingBackgroundState },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': errorResponse('Missing `displays.view` permission'),
+        '404': errorResponse('No such moving background'),
+        '502': errorResponse(
+          'It could not be downloaded (no internet, or it arrived damaged): ask again',
+        ),
+      },
     },
   },
 }

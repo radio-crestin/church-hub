@@ -1,19 +1,19 @@
 /**
  * Writes the nginx security headers of the public web app
- * (securityHeaders.ts): its pages', and the landing page's demo's, which the
- * hub's own pages may frame. Run at image build time, after
- * `bun run build:public`:
+ * (securityHeaders.ts): its pages', the landing page's demo's, which the
+ * hub's own pages may frame, and a livestream's player's, which any website
+ * may. Run at image build time, after `bun run build:public`:
  *
- *   bun deploy/writeSecurityHeaders.ts dist-public/index.html <out.conf> <demo-out.conf>
+ *   bun deploy/writeSecurityHeaders.ts dist-public/index.html <out.conf> <demo-out.conf> <embed-out.conf>
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { securityHeaders } from './securityHeaders'
 
-const [htmlPath, outPath, demoOutPath] = process.argv.slice(2)
-if (!htmlPath || !outPath || !demoOutPath) {
+const [htmlPath, outPath, demoOutPath, embedOutPath] = process.argv.slice(2)
+if (!htmlPath || !outPath || !demoOutPath || !embedOutPath) {
   throw new Error(
-    'usage: writeSecurityHeaders.ts <index.html> <out.conf> <demo-out.conf>',
+    'usage: writeSecurityHeaders.ts <index.html> <out.conf> <demo-out.conf> <embed-out.conf>',
   )
 }
 
@@ -33,3 +33,4 @@ function write(path: string, headers: Record<string, string>): void {
 
 write(outPath, securityHeaders(indexHtml))
 write(demoOutPath, securityHeaders(indexHtml, [], "'self'"))
+write(embedOutPath, securityHeaders(indexHtml, [], '*'))

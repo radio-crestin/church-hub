@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-macos-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2f81f7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Apple Silicon)"></a>
-  <a href="https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-macos-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-2f81f7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Intel)"></a>
-  <a href="https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-windows-x64.exe"><img src="https://img.shields.io/badge/Windows-x64-2f81f7?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (x64)"></a>
+  <a href="https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-macos-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2f81f7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Apple Silicon)"></a>
+  <a href="https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-macos-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-2f81f7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS (Intel)"></a>
+  <a href="https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-windows-x64.exe"><img src="https://img.shields.io/badge/Windows-x64-2f81f7?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (x64)"></a>
 </p>
 
 <p align="center">
@@ -31,13 +31,13 @@ Free, for the church computer that drives the projector and the screens.
 
 | Platform | Installer |
 |---|---|
-| macOS, Apple Silicon (M1 and newer) | [church-hub-macos-arm64.dmg](https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-macos-arm64.dmg) |
-| macOS, Intel | [church-hub-macos-x64.dmg](https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-macos-x64.dmg) |
-| Windows, x64 | [church-hub-windows-x64.exe](https://github.com/radio-crestin/church-hub/releases/latest/download/church-hub-windows-x64.exe) |
+| macOS, Apple Silicon (M1 and newer) | [church-hub-macos-arm64.dmg](https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-macos-arm64.dmg) |
+| macOS, Intel | [church-hub-macos-x64.dmg](https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-macos-x64.dmg) |
+| Windows, x64 | [church-hub-windows-x64.exe](https://hub.radiocrestin.ro/cdn/releases/latest/church-hub-windows-x64.exe) |
 | macOS with Homebrew | `brew install --cask radio-crestin/tap/church-hub` |
 
 - **Phones, tablets and other computers** need nothing installed: scan the QR code in Settings › Phones and Church Hub opens in the browser, on the church Wi-Fi or, with Access from anywhere on, from anywhere.
-- The app updates itself. Every version and its notes: [Releases](https://github.com/radio-crestin/church-hub/releases).
+- The app updates itself, and shows each version's notes in Settings › About.
 
 ## Features
 
@@ -170,7 +170,7 @@ Back up to a folder or Google Drive and restore anywhere. Church Hub Cloud keeps
 </tr>
 </table>
 
-**Also:** a gallery of images and videos for backgrounds, a slide theme editor, MIDI controllers and keyboard shortcuts, kiosk screens, light and dark themes, in Romanian and English.
+**Also:** a gallery of images and videos for backgrounds, a slide theme editor, MIDI controllers and keyboard shortcuts, kiosk screens, light and dark themes, a Feedback button that sends us a marked-up picture of the page, in Romanian and English.
 
 ## Development
 

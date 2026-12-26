@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { homedir } from 'node:os'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
@@ -96,6 +97,33 @@ test.describe('Mixing terminals', () => {
     expect(resumed.output).not.toContain('ready-42')
     again.socket.close()
     resumed.socket.close()
+  })
+
+  test("a terminal runs in Church Hub's own folder, and a request naming another is refused", async ({
+    request,
+    baseURL,
+  }) => {
+    for (const folder of [homedir(), '/', '../..', '']) {
+      const refused = await request.post('/api/mixing/terminals', {
+        data: { agent: 'shell', folder },
+      })
+      expect(refused.status(), `folder "${folder}"`).toBe(400)
+    }
+    const list = await (await request.get('/api/mixing/terminals')).json()
+    expect(list.data.terminals).toEqual([])
+
+    const id = await startShell(request)
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+    // The last folder alone: a long path wraps.
+    viewer.type(
+      ON_WINDOWS
+        ? '"at[$(Split-Path -Leaf (Split-Path $PWD))]"\r'
+        : 'echo "at[$(basename "$(dirname "$PWD")")]"\r',
+    )
+    await expect.poll(() => viewer.output).toContain('at[agent-sessions]')
+    viewer.socket.close()
   })
 
   test('a resize reaches the program', async ({ request, baseURL }) => {

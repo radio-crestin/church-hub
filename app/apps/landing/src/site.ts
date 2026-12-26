@@ -6,7 +6,8 @@ export const ASSETS_DIR = 'landing'
 
 export const GITHUB_REPO = 'radio-crestin/church-hub'
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`
-export const RELEASES_URL = `${GITHUB_URL}/releases`
+/** The app's releases, from the hub's own copies (churchhub-backend/src/releases). */
+export const RELEASES_URL = `${SITE_URL}/cdn/releases`
 export const PRIVACY_URL = `${GITHUB_URL}/blob/main/docs/privacy-policy.md`
 export const ISSUES_URL = `${GITHUB_URL}/issues`
 

@@ -134,24 +134,6 @@
   display: inline-block;
 }
 
-.download-menu-separator {
-  height: 1px;
-  margin: 0.375rem 0.25rem;
-  background: var(--color-line);
-}
-
-.download-menu-releases {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--color-fg-label);
-}
-
-.download-menu-releases:hover {
-  color: var(--color-fg);
-}
-
 /* On phones the split button takes the width, and its menu the button's;
    the web app goes under all the download says about itself (its version
    line and a note, a phone's saying the installer is for the computer), as

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { getBackgroundMediaAccept } from '~/features/background-media/utils/getBackgroundMediaAccept'
 import { Button } from '~/ui/button/Button'
+import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import type { GalleryUploadProgress } from '../types'
 
 interface GalleryUploadButtonProps {
@@ -43,18 +44,25 @@ export function GalleryUploadButton({
         ) : (
           <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />
         )}
-        {!progress
-          ? t('upload.button')
-          : progress.sent == null
-            ? t('upload.progress', {
-                current: progress.current,
-                total: progress.total,
-              })
-            : t('upload.progressPercent', {
-                current: progress.current,
-                total: progress.total,
-                percent: Math.round(progress.sent * 100),
-              })}
+        <span className={PHONE_BAR_LABEL}>
+          {!progress
+            ? t('upload.button')
+            : progress.sent == null
+              ? t('upload.progress', {
+                  current: progress.current,
+                  total: progress.total,
+                })
+              : t('upload.progressPercent', {
+                  current: progress.current,
+                  total: progress.total,
+                  percent: Math.round(progress.sent * 100),
+                })}
+        </span>
+        {progress && (
+          <span aria-hidden className="px-1 tabular-nums md:hidden">
+            {progress.current}/{progress.total}
+          </span>
+        )}
       </Button>
       <input
         ref={inputRef}

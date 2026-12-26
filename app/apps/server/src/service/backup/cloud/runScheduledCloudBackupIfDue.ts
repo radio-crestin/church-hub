@@ -18,7 +18,7 @@ export async function runScheduledCloudBackupIfDue(): Promise<void> {
   if (Date.now() - (schedule.lastBackupAt ?? 0) < intervalMs) return
   try {
     logger.info('Running scheduled cloud backup...')
-    await uploadCloudBackup()
+    await uploadCloudBackup({ scheduled: true })
   } catch (error) {
     const code = logSafeError(error)
     logger.warning(`Scheduled cloud backup failed: ${code}`)

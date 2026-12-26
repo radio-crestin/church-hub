@@ -10,6 +10,8 @@ export interface LibraryLoading {
   church: boolean
   songs: boolean
   bible: boolean
+  /** The last try got nowhere (no internet): it is tried again by itself. */
+  isStuck: boolean
 }
 
 export async function getLibraryLoading(): Promise<LibraryLoading> {

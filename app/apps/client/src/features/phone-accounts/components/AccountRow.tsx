@@ -26,7 +26,10 @@ export function AccountRow({
   onSignOut,
 }: AccountRowProps) {
   const { t } = useTranslation('settings')
-  const { title, place } = accountLabels(account)
+  const { title, place } = accountLabels(
+    account,
+    t('sections.apiUrl.accounts.unnamedChurch'),
+  )
   const [confirming, setConfirming] = useState(false)
   // While it connects, that says more than how it signed in.
   const state = t(

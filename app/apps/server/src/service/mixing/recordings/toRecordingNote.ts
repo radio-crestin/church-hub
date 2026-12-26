@@ -13,6 +13,7 @@ export function toRecordingNote(
     by: row.by as NoteAuthor,
     agent: row.agentName,
     pausedForMs: row.pausedForMs,
+    marker: null,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
   }

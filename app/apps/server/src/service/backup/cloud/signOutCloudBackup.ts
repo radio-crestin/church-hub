@@ -2,6 +2,7 @@ import { CloudBackupError } from './CloudBackupError'
 import { cloudBackupRequest } from './cloudBackupRequest'
 import { updateCloudBackupSchedule } from './cloudBackupSchedule'
 import { forgetServiceSession } from './cloudBackupSession'
+import { saveInBackground } from '../../../db/writeTurns'
 
 /**
  * Signs this PC out of Church Hub Cloud backup. `deleteBackups` first
@@ -26,7 +27,9 @@ export async function signOutCloudBackup(deleteBackups: boolean) {
     const signedOut = error instanceof CloudBackupError && error.status === 401
     if (deleteBackups || !signedOut) throw error
   }
-  forgetServiceSession()
-  updateCloudBackupSchedule({ autoBackupEnabled: false })
+  await saveInBackground(() => {
+    forgetServiceSession()
+    updateCloudBackupSchedule({ autoBackupEnabled: false })
+  })
   return { signedOut: true, deletedBackups }
 }
