@@ -100,12 +100,12 @@ async function useEffect(
   screenId: number,
   type: TextEffectType,
   duration = DURATION,
-  slideType: AnimationType = type,
+  slideIn?: { type: AnimationType; duration: number },
 ) {
   const config = await songConfig(request, screenId)
   const enter = { type, duration, delay: 0, easing: 'ease-out' }
   config.mainText.animationIn = enter
-  config.mainText.slideTransitionIn = { ...enter, type: slideType }
+  config.mainText.slideTransitionIn = { ...enter, ...slideIn }
   for (const kind of ['song', 'song_first_slide', 'song_last_slide']) {
     const saved = await request.put(`/api/screens/${screenId}/config/${kind}`, {
       data: { config },
@@ -437,10 +437,19 @@ test.describe('Lyric animations', () => {
   }) => {
     const screenId = await newScreen(request, 'Litere')
     screens.push(screenId)
-    // Letters only as the song first appears; its slides then fade
-    await useEffect(request, screenId, 'falling-letters', 2000, 'fade')
-    await request.post('/api/presentation/stop')
+    // Letters only as the song first appears; its slides then fade. Far too
+    // slow to be over by itself when the next slide has come
+    await useEffect(request, screenId, 'falling-letters', 30_000, {
+      type: 'fade',
+      duration: 600,
+    })
+    // Seen once before, so its font is there: a new font lays the text out anew
+    await show(request, songId, 0)
     await page.goto(`/screen/${screenId}`)
+    await expect(page.locator('[data-token]').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await request.post('/api/presentation/stop')
+    await expect(page.locator('[data-token]')).toHaveCount(0)
     await show(request, songId, 1)
     const overlay = page.locator('[data-text-effect]')
     await expect(overlay).toHaveCount(1)
