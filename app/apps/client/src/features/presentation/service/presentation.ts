@@ -51,7 +51,7 @@ const ANSWER_MS = 8000
  * PresentError saying why they didn't change.
  */
 export async function changeScreens(
-  path: string,
+  path: `/api/${string}`,
   body?: object,
   method: 'POST' | 'PATCH' | 'DELETE' = 'POST',
 ): Promise<PresentationState> {
@@ -243,7 +243,7 @@ export async function navigateTemporary(input: {
  * (features/interrupted-slide). `missing` when none waits.
  */
 export function resumeInterruptedSlide(): Promise<PresentationState> {
-  return changeScreens('interrupted/resume')
+  return changeScreens('/api/presentation/interrupted/resume')
 }
 
 /**
