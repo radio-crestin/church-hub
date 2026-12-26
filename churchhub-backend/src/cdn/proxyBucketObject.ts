@@ -60,11 +60,14 @@ export async function proxyBucketObject(
 ): Promise<Response> {
   const { S3_ENDPOINT, S3_BUCKET } = c.env
   if (!S3_ENDPOINT || !S3_BUCKET) return emptyAnswer(404)
-  const headers = new Headers({ 'Accept-Encoding': 'identity' })
+  const headers = new Headers()
   for (const name of FORWARDED_HEADERS) {
     const value = c.req.header(name)
     if (value) headers.set(name, value)
   }
+  // With a Range, Node's fetch adds this itself: said twice, a signed
+  // request would no longer match its signature.
+  if (!headers.has('Range')) headers.set('Accept-Encoding', 'identity')
   const upstream = await bucketFetch(c.env, signed)(`${S3_ENDPOINT.replace(/\/+$/, '')}/${S3_BUCKET}/${key}`, {
     method: c.req.method,
     headers,

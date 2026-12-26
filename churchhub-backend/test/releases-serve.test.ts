@@ -155,6 +155,8 @@ describe('what the app and the website ask', () => {
     const part = await get(`files/${SETUP}/setup-v-1.0.0.exe`, { Range: 'bytes=1-2' })
     expect(part.status).toBe(206)
     expect(await part.text()).toBe('et')
+    // Node's fetch adds it to a range itself: here too, the signature would not match.
+    expect(asked.at(-1)?.headers.has('Accept-Encoding')).toBe(false)
   })
 })
 
