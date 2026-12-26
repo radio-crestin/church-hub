@@ -10,6 +10,8 @@ import { setAppLanguage } from './helpers/app-language'
 
 const stamp = Date.now()
 const title = `Adresa cautarii ${stamp}`
+/** Takes the caret to a field's end; a Mac's End key scrolls the page instead. */
+const FIELD_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End'
 
 async function createSong(request: APIRequestContext) {
   const created = await request.post('/api/songs', {
@@ -77,7 +79,7 @@ for (const way of ['a click', 'Enter'] as const) {
         await route.fallback()
       })
 
-      await search.press('End')
+      await search.press(FIELD_END)
       await page.keyboard.type(' x')
       if (way === 'Enter') {
         await page.keyboard.press('ArrowDown')

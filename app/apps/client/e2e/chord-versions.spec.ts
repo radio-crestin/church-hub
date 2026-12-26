@@ -736,4 +736,32 @@ test.describe("The chords' icon button", () => {
         .toMatch(/^(closed|beside it)$/)
     })
   }
+
+  test('on a tablet the page stays where it was scrolled to as the preview shrinks', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 700 })
+    await openSong(page, request)
+    const pinned = page.getByTestId('workspace-pinned')
+    await expect(pinned).toHaveAttribute('data-stuck', 'false')
+    await pinned.evaluate((element) => {
+      element.dataset.changes = '0'
+      new MutationObserver(() => {
+        element.dataset.changes = `${Number(element.dataset.changes) + 1}`
+      }).observe(element, { attributeFilter: ['data-stuck'] })
+    })
+    await page.mouse.move(400, 560)
+    // A short way: once the preview is small, little is left to scroll.
+    await page.mouse.wheel(0, 150)
+    const shareOfStage = async () => {
+      const stage = await page.getByTestId('song-phone-stage').boundingBox()
+      const preview = await page.getByTestId('live-preview').boundingBox()
+      return (preview?.width ?? 0) / (stage?.width ?? 1)
+    }
+    await expect.poll(shareOfStage).toBeLessThan(0.41)
+    await expect(pinned).toHaveAttribute('data-stuck', 'true')
+    // Not back and forth between large and small.
+    await expect(pinned).toHaveAttribute('data-changes', '1')
+  })
 })

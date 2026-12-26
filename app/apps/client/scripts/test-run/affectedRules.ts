@@ -207,6 +207,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  // The pinned preview on a tablet, and the menus opened from it.
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/menu\/|features\/workspace\/(components\/WorkspaceTabs|hooks\/useIsStuck)|features\/presentation\/components\/PhoneStage)/,
+    specs: /^chord-versions/,
+  },
   {
     files:
       /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,
