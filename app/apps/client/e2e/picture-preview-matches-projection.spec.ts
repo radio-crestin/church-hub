@@ -430,4 +430,102 @@ test.describe('The preview looks exactly like the projector', () => {
       }
     })
   }
+
+  test('a slide whose font comes late looks as it does with the font there', async ({
+    context,
+    page,
+    request,
+  }) => {
+    // Letters like ț and ă come in a font file of their own, asked for late.
+    const LATE_WORDS = 'Știință, țară, țâșnește, ățâță, își înalță'
+    const slides = ['Amin', Array(6).fill(LATE_WORDS).join(' ')].map(
+      (text, index) => ({
+        id: index + 1,
+        sortOrder: index,
+        content: `<p>${text}</p>`,
+        chords: null,
+      }),
+    )
+    let currentSlideIndex = 0
+    const shown = () => ({
+      type: 'song',
+      data: {
+        songId: PLAIN_SONG,
+        title: SONG_TITLE,
+        keyLine: null,
+        slides,
+        currentSlideIndex,
+        background: null,
+      },
+    })
+    await context.clock.setFixedTime(NOW)
+    const push = await servePresentation(context, shown)
+    let letFontIn = () => {}
+    const held = new Promise<void>((resolve) => {
+      letFontIn = resolve
+    })
+    await page.route(/fira-sans-latin-ext.*\.woff2/, async (route) => {
+      await held
+      await route.continue()
+    })
+
+    const { data: screens } = await (await request.get('/api/screens')).json()
+    const main = screens.find(
+      (screen: { type: string }) => screen.type === 'primary',
+    )
+    const size = { width: 1920, height: 1080 }
+    await page.setViewportSize(size)
+    await page.goto(`/screen/${main.id}`)
+    await expect(
+      page.getByText('Amin').filter({ visible: true }).first(),
+    ).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    const fontAsked = page.waitForRequest(/fira-sans-latin-ext.*\.woff2/)
+    currentSlideIndex = 1
+    push()
+    await expect(
+      page
+        .getByText(/țâșnește/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible()
+    await fontAsked
+    letFontIn()
+    await page.evaluate(() => document.fonts.ready)
+
+    const settled = async (): Promise<Picture> => {
+      let last = await page.screenshot({ scale: 'css' })
+      await expect
+        .poll(
+          async () => {
+            const now = await page.screenshot({ scale: 'css' })
+            const still = now.equals(last)
+            last = now
+            return still
+          },
+          { timeout: 15000, intervals: [250] },
+        )
+        .toBe(true)
+      return { png: last, area: { x: 0, y: 0, ...size } }
+    }
+    const late = await settled()
+    await page.reload()
+    await expect(
+      page
+        .getByText(/țâșnește/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const { differing, sheet } = await comparePictures(
+      page,
+      late,
+      await settled(),
+    )
+    await test
+      .info()
+      .attach('compared.png', { body: sheet, contentType: 'image/png' })
+    expect(differing).toBeLessThan(MAX_DIFFERING)
+  })
 })
