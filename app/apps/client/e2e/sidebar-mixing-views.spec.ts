@@ -63,10 +63,8 @@ test.describe('Sidebar: Mixing views', () => {
       'Rooms',
       'Stream',
       'Agents',
-      'Settings',
     ])
 
-    // Agents before the settings link, which leaves Mixing.
     for (const view of VIEWS) {
       await rowOf(page, view).click()
       if (view === 'mixer') await expect(page).not.toHaveURL(/view=/)
@@ -77,10 +75,6 @@ test.describe('Sidebar: Mixing views', () => {
         page.locator('[data-submenu-row][aria-current="page"]'),
       ).toHaveCount(1)
     }
-    // The last row opens Settings › Mixing.
-    await page.getByTestId('sidebar-mixing-settings').click()
-    await expect(page).toHaveURL(/\/settings\/mixing$/)
-    await expect(page.getByTestId('settings-overview')).toBeVisible()
   })
 
   for (const collapsed of [false, true]) {
@@ -181,7 +175,7 @@ test.describe('Sidebar: Mixing views', () => {
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/view=service/)
       await page.keyboard.press('End')
-      await expect(page.getByTestId('sidebar-mixing-settings')).toBeFocused()
+      await expect(rowOf(page, 'agents')).toBeFocused()
       await page.keyboard.press('ArrowLeft')
       await expect(toggle).toBeFocused()
       await page.keyboard.press('ArrowLeft')

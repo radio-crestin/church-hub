@@ -160,7 +160,7 @@ test.describe
       await expect(mute).toHaveAttribute('aria-pressed', String(!before.on))
 
       // Disconnected and connected again, the mixer has the scene it had.
-      await page.getByTestId('sidebar-mixing-settings').click()
+      await page.getByTestId('mixing-open-settings').click()
       await page.getByTestId('settings-overview-devices').click()
       await page.getByTestId('mixers-list').getByRole('link').click()
       const connection = page.getByTestId('mixer-connection')

@@ -12,7 +12,7 @@ test('the sidebar opens Songs, Bible, Programs and Settings', {
   }
 })
 
-test('the bell and the Settings gear stand side by side, each a full finger tall on a phone', async ({
+test('the bell is a full finger tall on a phone', async ({
   browser,
   storageState,
 }) => {
@@ -27,16 +27,12 @@ test('the bell and the Settings gear stand side by side, each a full finger tall
   await page.getByTestId('phone-menu-button').tap()
   await expect(page.getByTestId('main-sidebar')).toBeInViewport({ ratio: 1 })
   const bell = page.getByTestId('sidebar-notifications-bell')
-  const gear = page.getByTestId('sidebar-link-settings')
+  const box = await bell.boundingBox()
+  if (!box) throw new Error('The bell has no box')
 
-  const [left, right] = [await bell.boundingBox(), await gear.boundingBox()]
-  if (!left || !right) throw new Error('An icon has no box')
-  expect(right.x - (left.x + left.width)).toBeGreaterThanOrEqual(0)
-  expect(right.x - (left.x + left.width)).toBeLessThan(3)
-
-  // A tap 21px above or below an icon's middle is still that icon's.
-  const tapped = (box: typeof left, dy: number) =>
-    page.evaluate(
+  // A tap 21px above or below the bell's middle is still the bell's.
+  for (const dy of [-21, 0, 21]) {
+    const tapped = await page.evaluate(
       ([x, y]) =>
         document
           .elementFromPoint(x, y)
@@ -44,9 +40,7 @@ test('the bell and the Settings gear stand side by side, each a full finger tall
           ?.getAttribute('data-testid'),
       [box.x + box.width / 2, box.y + box.height / 2 + dy],
     )
-  for (const dy of [-21, 0, 21]) {
-    expect(await tapped(left, dy)).toBe('sidebar-notifications-bell')
-    expect(await tapped(right, dy)).toBe('sidebar-link-settings')
+    expect(tapped).toBe('sidebar-notifications-bell')
   }
   await context.close()
 })
