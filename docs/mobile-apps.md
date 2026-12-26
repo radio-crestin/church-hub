@@ -28,7 +28,7 @@ The app ships no song lyrics and no Bible text: the desktop and phone builds lea
 
 The phone app doesn't bundle the demo's songs, the themes' photos and videos or the built-in gallery files. Its demo server reads the public web app's copies on the hub, named by their content's hash, exactly as `build:public` publishes them (mode `link`):
 - the demo's songs, the landing page's four (`DEMO_SONGS`) as the song library holds them: `https://hub.radiocrestin.ro/assets/demo-songs/demo-songs-<hash>.json` (`demoSongsBuild.ts`), seeded as the demo starts, as the web demo seeds them from its worker's script. Without them the demo doesn't start: its loading page says so and the failure is reported;
-- the backgrounds: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…` (`themeBackgroundsBuild.ts`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop.
+- the backgrounds: `https://hub.radiocrestin.ro/assets/theme-backgrounds/<name>-<hash>.<ext>` and `…/assets/default-backgrounds/…` (`themeBackgroundsBuild.ts`). When a file can't be fetched (offline, or gone from the hub), the slide shows its plain background colour and the "unavailable" mark; nothing retries in a loop. The desktop app downloads the church seasons' moving backgrounds, which it doesn't bundle, from the same place (`movingBackgroundDownloads.ts`).
 
 A phone app built from a commit needs the hub to serve that commit's files: deploy the hub's web app before (or with) a phone build whose demo songs changed.
 

@@ -559,9 +559,42 @@
       "video_ocean_horizon": "Orizont pe mare · video",
       "video_golden_clouds": "Nori aurii · video",
       "video_forest_light": "Lumină în pădure · video",
-      "video_blue_particles": "Particule albastre · video"
+      "video_blue_particles": "Particule albastre · video",
+      "moving_golden_lights": "Lumini aurii",
+      "moving_winter_night": "Noapte de iarnă",
+      "moving_evergreen": "Verde de brad",
+      "moving_first_light": "Prima lumină",
+      "moving_fresh_morning": "Dimineață senină",
+      "moving_spring_folds": "Falduri de primăvară",
+      "moving_warm_glow": "Lumină caldă",
+      "moving_flowing_red": "Valuri roșii",
+      "moving_warm_wind": "Adiere caldă",
+      "moving_honey_light": "Lumină de miere",
+      "moving_golden_folds": "Falduri aurii",
+      "moving_amber_dusk": "Amurg de chihlimbar",
+      "moving_calm_blue": "Albastru liniștit",
+      "moving_soft_teal": "Turcoaz blând",
+      "moving_quiet_violet": "Violet liniștit",
+      "moving_silver_silk": "Mătase argintie"
     },
     "bundledBadge": "Inclusă",
+    "groups": {
+      "own": "Temele tale",
+      "builtIn": "Teme incluse",
+      "christmas": "Crăciun",
+      "easter": "Paște",
+      "pentecost": "Rusalii",
+      "harvest": "Ziua recoltei",
+      "any": "Orice duminică"
+    },
+    "moving": {
+      "downloading": "Se descarcă {{percent}}%",
+      "ready": "Pe calculatorul bisericii",
+      "failed": "Nu s-a descărcat",
+      "download": "Descarcă",
+      "tryAgain": "Încearcă din nou",
+      "failedToast": "Fundalul în mișcare nu s-a putut descărca. Până atunci se vede o imagine fixă. Verifică internetul și încearcă din nou."
+    },
     "sample": {
       "reference": "Ioan 3:16",
       "verse": "Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu."

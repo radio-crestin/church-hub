@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
 import { TemplateThumbnail } from './TemplateThumbnail'
+import { MovingBackgroundDownloadButton } from '../moving-backgrounds/components/MovingBackgroundDownloadButton'
+import { MovingBackgroundStatus } from '../moving-backgrounds/components/MovingBackgroundStatus'
+import { movingBackgroundOf } from '../moving-backgrounds/utils/movingBackgroundOf'
 import type { SlideTemplateWithUsage } from '../types'
 import { templateDisplayName } from '../utils/templateDisplayName'
 import { usageNames } from '../utils/usageNames'
@@ -27,6 +30,7 @@ export function TemplateCard({
   const name = templateDisplayName(template, t)
   const bundled = !!template.bundledKey
   const users = usageNames(template.usage)
+  const movingBackground = movingBackgroundOf(template)
 
   return (
     <div
@@ -62,6 +66,7 @@ export function TemplateCard({
             ? t('templates.usedBy', { names: users })
             : t('templates.unused')}
         </p>
+        <MovingBackgroundStatus name={movingBackground} />
       </div>
       <div className="mt-auto flex flex-wrap gap-1">
         <Button variant="secondary" size="sm" onClick={onEdit}>
@@ -76,6 +81,7 @@ export function TemplateCard({
         >
           <CopyPlus size={14} strokeWidth={1.75} />
         </Button>
+        <MovingBackgroundDownloadButton name={movingBackground} />
         {!bundled && (
           <>
             <Button
