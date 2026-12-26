@@ -8,7 +8,8 @@ import type { Mixer } from '../types'
 interface MixerPickerPanelProps {
   id: string
   mixers: Mixer[]
-  onAddConsole: () => void
+  /** Opens the Add window; none for who may not set the mixer up. */
+  onAdd: (() => void) | undefined
   onClose: () => void
 }
 
@@ -22,7 +23,7 @@ const SECTION_LABEL = 'px-2 pb-1 pt-2 text-xs font-medium text-fg-hint'
 export function MixerPickerPanel({
   id,
   mixers,
-  onAddConsole,
+  onAdd,
   onClose,
 }: MixerPickerPanelProps) {
   const { t } = useTranslation('mixing')
@@ -49,15 +50,17 @@ export function MixerPickerPanel({
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={onAddConsole}
-        data-testid="mixer-picker-add-console"
-        className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
-      >
-        <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-        {t('mixers.addConsole')}
-      </button>
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          data-testid="mixer-picker-add"
+          className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+        >
+          <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+          {t('mixersPage.addTitle')}
+        </button>
+      )}
       {virtual && (
         <section
           data-testid="mixer-picker-virtual"

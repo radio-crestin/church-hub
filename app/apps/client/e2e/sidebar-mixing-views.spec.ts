@@ -19,7 +19,6 @@ const VIEWS = [
   'recordings',
   'rooms',
   'stream',
-  'settings',
   'agents',
 ] as const
 
@@ -63,10 +62,11 @@ test.describe('Sidebar: Mixing views', () => {
       'Recordings',
       'Rooms',
       'Stream',
-      'Settings',
       'Agents',
+      'Settings',
     ])
 
+    // Agents before the settings link, which leaves Mixing.
     for (const view of VIEWS) {
       await rowOf(page, view).click()
       if (view === 'mixer') await expect(page).not.toHaveURL(/view=/)
@@ -77,14 +77,10 @@ test.describe('Sidebar: Mixing views', () => {
         page.locator('[data-submenu-row][aria-current="page"]'),
       ).toHaveCount(1)
     }
-    // A section open in Settings still marks Settings.
-    await rowOf(page, 'settings').click()
-    await page.getByTestId('mixing-setup-section-console-setup').click()
-    await expect(page).toHaveURL(/section=console-setup/)
-    await expect(rowOf(page, 'settings')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    // The last row opens Settings › Mixing.
+    await page.getByTestId('sidebar-mixing-settings').click()
+    await expect(page).toHaveURL(/\/settings\/mixing$/)
+    await expect(page.getByTestId('settings-overview')).toBeVisible()
   })
 
   for (const collapsed of [false, true]) {

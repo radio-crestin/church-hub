@@ -87,6 +87,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
       ...page('agents', Bot),
       // Connecting an agent hands it the agent token: Mixing setup.
       visible: canSetup,
+      pcOnly: true,
       useStatus: useAgentsSettingsStatus,
       settings: [
         'mixing:agents.connect.title',
@@ -100,6 +101,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     page('playbooks', ListChecks),
     {
       ...page('memory', Brain),
+      pcOnly: true,
       settings: [
         'mixing:agents.memory.scopes.device',
         'mixing:agents.memory.scopes.room',
@@ -109,6 +111,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
       ...page('analysis', Ear),
       // It chooses where the church's audio may go: Mixing setup.
       visible: canSetup,
+      pcOnly: true,
       useStatus: useHearingSettingsStatus,
       settings: [
         'mixing:agents.hearing.allow',

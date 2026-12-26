@@ -32,7 +32,10 @@ import {
 } from 'lucide-react'
 
 import { isWebApp } from '~/config'
-import { hasChurchPc } from '~/features/app-runtime/service/appRuntime'
+import {
+  hasChurchPc,
+  hasPcMedia,
+} from '~/features/app-runtime/service/appRuntime'
 import { BIBLE_SETTINGS_SUBPAGES } from '~/features/bible/components/settings-pages/bibleSettingsSubpages'
 import { DEVELOPER_SETTINGS_SUBPAGES } from '~/features/developer-tools/components/developerSettingsSubpages'
 import { useHlsSettingsStatus } from '~/features/livestream/hls'
@@ -107,6 +110,10 @@ export interface SettingsSubpageDef {
   visible?: (ctx: SettingsVisibilityContext) => boolean
   /** As on an item: the web app hides it. */
   desktopOnly?: boolean
+  /** As on an item: the web app hides it while the PC is off. */
+  pcOnly?: boolean
+  /** As on an item: the demo shows it all the same. */
+  inDemo?: boolean
 }
 
 export interface SettingsNavItemDef {
@@ -133,6 +140,8 @@ export interface SettingsNavItemDef {
    * connected to the PC, and hides them while the PC is off.
    */
   pcOnly?: boolean
+  /** With `pcOnly`: the demo simulates it, so it shows it too. */
+  inDemo?: boolean
   /**
    * Words people also look for it by that aren't in its label (a name it had
    * before), as a `namespace:key` i18n key: for the settings search only.
@@ -448,6 +457,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         icon: SlidersHorizontal,
         to: '/settings/mixing',
         pcOnly: true,
+        inDemo: true,
         // Who mixes sets it up too, without the app's other settings.
         opensWith: 'mixing.view',
         visible: (ctx) => ctx.hasPermission('mixing.view'),
@@ -559,11 +569,14 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
 
 /** Whether an item or a subpage is shown to the user `ctx` describes. */
 export function isItemVisible(
-  item: Pick<SettingsNavItemDef, 'visible' | 'desktopOnly' | 'pcOnly'>,
+  item: Pick<
+    SettingsNavItemDef,
+    'visible' | 'desktopOnly' | 'pcOnly' | 'inDemo'
+  >,
   ctx: SettingsVisibilityContext,
 ): boolean {
   if (isWebApp && item.desktopOnly) return false
-  if (item.pcOnly && !hasChurchPc()) return false
+  if (item.pcOnly && !(item.inDemo ? hasPcMedia() : hasChurchPc())) return false
   return item.visible ? item.visible(ctx) : true
 }
 

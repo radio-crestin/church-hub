@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -58,7 +59,7 @@ test.describe('Mixing: the solo loop card', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/settings/mixing/devices')
+    await openMixerSettings(page)
     const card = page.getByTestId('mixing-solo-loop')
     await expect(card).toContainText('Solo loop')
     await card.getByTestId('mixing-solo-loop-left').selectOption('31')

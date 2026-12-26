@@ -30,6 +30,10 @@ interface MixingSearch {
   place?: StreamPlace
 }
 
+/** A link from before Mixing's settings moved to Settings: its own Settings view, or the console's preferences (now on the mixer's page). */
+const isOldSettingsLink = (search: Record<string, unknown>) =>
+  search.view === 'settings' || search.part === 'preferences'
+
 export const Route = createFileRoute('/mixing/')({
   // An old link to Mixing's own settings opens their page in Settings.
   beforeLoad: ({ search }) => {
@@ -39,12 +43,18 @@ export const Route = createFileRoute('/mixing/')({
   // Each key is set, to undefined when it isn't valid: a key left out would
   // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    view:
-      isMixingView(search.view) || search.view === 'settings'
+    view: isOldSettingsLink(search)
+      ? 'settings'
+      : isMixingView(search.view)
         ? search.view
         : undefined,
     layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
-    section: search.view === 'settings' ? String(search.section) : undefined,
+    section:
+      search.part === 'preferences'
+        ? 'devices'
+        : isOldSettingsLink(search)
+          ? String(search.section ?? '')
+          : undefined,
     part: isRoutingFxPart(search.part) ? search.part : undefined,
     place:
       search.view === 'stream' && search.place === 'broadcast'

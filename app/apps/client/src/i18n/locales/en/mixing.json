@@ -3918,7 +3918,6 @@
     "notConnected": "That console isn’t connected. Pick it first.",
     "pickerLabel": "Mixers and configurations",
     "consoles": "Consoles",
-    "addConsole": "Add console",
     "virtualFedBy": "From {{name}} over USB, processed for the stream",
     "virtualNoConsole": "Fed by a console over USB: connect one first",
     "connected": "Connected",

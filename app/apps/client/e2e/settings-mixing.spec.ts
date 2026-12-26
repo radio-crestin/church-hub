@@ -6,13 +6,28 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Settings › Mixing (CH-270): Mixing's settings in Church Hub's Settings, as
- * Live Stream's are: an overview of its pages (Layout, AI agents, Agent
- * memory, Python), each found by the settings search; the layout this device
- * keeps; and the AI agents page with Claude Code, Codex and Claude Desktop,
+ * Live Stream's are: an overview of its pages in their groups, each found by
+ * the settings search; old links to where they were before; the layout this
+ * device keeps; and the AI agents page with Claude Code, Codex and Claude Desktop,
  * and the permission mode of the two Church Hub starts.
  *
  * The default `page` is the super admin (auth.setup.ts).
  */
+
+const PAGES = [
+  'devices',
+  'console-setup',
+  'recordings',
+  'effects',
+  'stage',
+  'people',
+  'equipment',
+  'agents',
+  'playbooks',
+  'memory',
+  'analysis',
+  'layout',
+]
 
 const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
 
@@ -26,12 +41,48 @@ test.describe('Settings › Mixing', () => {
     await request.put('/api/mixing/agents/permissions', { data: DEFAULT_MODES })
   })
 
+  test('an old link to Mixing’s own settings opens their page', async ({
+    page,
+  }) => {
+    for (const [old, now] of [
+      ['/mixing?view=settings', '/settings/mixing'],
+      ['/mixing?view=settings&section=devices', '/settings/mixing/devices'],
+      ['/mixing?view=settings&section=stage', '/settings/mixing/stage'],
+      ['/mixing?view=settings&section=nothing', '/settings/mixing'],
+      ['/mixing?view=console&part=preferences', '/settings/mixing/devices'],
+      ['/settings/mixing/python', '/settings/mixing/analysis'],
+      ['/settings/mixing/hearing', '/settings/mixing/analysis'],
+    ]) {
+      await page.goto(old)
+      await expect
+        .poll(() => new URL(page.url()).pathname + new URL(page.url()).search)
+        .toBe(now)
+    }
+    // Every page of it opens, with its name.
+    for (const id of PAGES) {
+      await page.goto(`/settings/mixing/${id}`)
+      await expect(page.getByTestId('page-header')).toHaveCount(1)
+      await expect(page).toHaveURL(new RegExp(`/settings/mixing/${id}$`))
+    }
+  })
+
   test('its pages are in the rail and on its overview, and the search finds them', async ({
     page,
   }) => {
     await page.goto('/settings/mixing')
     await expect(page.getByTestId('settings-overview')).toContainText('Mixing')
-    for (const id of ['layout', 'agents', 'memory', 'python']) {
+    for (const group of [
+      'Devices and recording',
+      'Band and stage',
+      'Agents',
+      'This device',
+    ])
+      await expect(
+        page
+          .getByTestId('settings-overview')
+          .getByRole('heading', { name: group, exact: true }),
+      ).toBeVisible()
+    for (const id of PAGES) {
       await expect(page.getByTestId(`settings-overview-${id}`)).toBeVisible()
       await expect(page.getByTestId(`settings-subpage-${id}`)).toBeVisible()
     }
@@ -41,7 +92,7 @@ test.describe('Settings › Mixing', () => {
     await expect(page.getByTestId('mixing-settings-agents')).toBeVisible()
     await page.getByTestId('settings-subpage-memory').click()
     await expect(page.getByTestId('mixing-memory')).toBeVisible()
-    await page.getByTestId('settings-subpage-python').click()
+    await page.getByTestId('settings-subpage-analysis').click()
     await expect(page.getByTestId('mixing-analysis-python')).toBeVisible()
     await page.getByTestId('settings-back').click()
     await expect(page).toHaveURL(/\/settings\/mixing$/)

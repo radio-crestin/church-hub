@@ -160,11 +160,14 @@ test.describe
       await expect(mute).toHaveAttribute('aria-pressed', String(!before.on))
 
       // Disconnected and connected again, the mixer has the scene it had.
-      await openMixingView(page, 'settings')
-      await page.getByTestId('mixing-disconnect').click()
-      await expect(badge).toHaveAttribute('data-state', 'disconnected')
-      await page.getByTestId('mixing-use-practice').click()
-      await expect(badge).toHaveAttribute('data-state', 'connected')
+      await page.getByTestId('sidebar-mixing-settings').click()
+      await page.getByTestId('settings-overview-devices').click()
+      await page.getByTestId('mixers-list').getByRole('link').click()
+      const connection = page.getByTestId('mixer-connection')
+      await page.getByTestId('mixer-connection-button').click()
+      await expect(connection).toContainText('Not in use')
+      await page.getByTestId('mixer-connection-button').click()
+      await expect(connection).toContainText('Connected')
       expect(await leadVox(page)).toMatchObject({
         on: before.on,
         level: expect.closeTo(lowered, 0),

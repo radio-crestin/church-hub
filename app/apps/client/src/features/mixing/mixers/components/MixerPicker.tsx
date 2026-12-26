@@ -19,7 +19,7 @@ export function MixerPicker() {
   const { t } = useTranslation('mixing')
   // On a phone, the line under the page's name.
   const inTopBar = useContext(InPhoneTopBarContext)
-  const { status } = useMixingConsole()
+  const { status, canSetup } = useMixingConsole()
   const { data: mixers } = useMixers()
   const addMixer = useAddMixer()
   const [isOpen, setIsOpen] = useState(false)
@@ -125,10 +125,14 @@ export function MixerPicker() {
         <MixerPickerPanel
           id={panelId}
           mixers={mixers ?? []}
-          onAddConsole={() => {
-            setIsOpen(false)
-            addMixer()
-          }}
+          onAdd={
+            canSetup
+              ? () => {
+                  setIsOpen(false)
+                  addMixer()
+                }
+              : undefined
+          }
           onClose={() => setIsOpen(false)}
         />
       )}

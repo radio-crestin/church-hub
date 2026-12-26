@@ -223,7 +223,7 @@ test.describe('Mixing › Agents', () => {
     await expect(tab(third)).toHaveAttribute('data-running', 'true')
   })
 
-  test('Agents sits in the top bar, and Settings no longer lists terminals', async ({
+  test('Agents is a view with its own New terminal, and the key 7 opens it', async ({
     page,
   }) => {
     await page.goto('/mixing')
@@ -233,13 +233,9 @@ test.describe('Mixing › Agents', () => {
     await expect(
       page.getByTestId('mixing-control-bar').getByTestId('mixing-terminal-new'),
     ).toBeVisible()
-    await openMixingView(page, 'settings')
-    await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
-    await expect(
-      page.getByTestId('mixing-setup-section-terminals'),
-    ).toHaveCount(0)
-    // The number keys reach it too.
-    await page.keyboard.press('8')
+    await openMixingView(page, 'mixer')
+    await expect(page).not.toHaveURL(/view=/)
+    await page.keyboard.press('7')
     await expect(page).toHaveURL(/view=agents/)
   })
 

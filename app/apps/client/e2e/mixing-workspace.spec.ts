@@ -159,46 +159,14 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-hostfx')).toBeVisible()
     await page.keyboard.press('7')
-    await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
+    await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
   })
 
-  test("Settings' sections hold the devices and playbooks, and lead to Mixing's settings", async ({
+  test('the layout chosen in Settings › Mixing is the one the views open with', async ({
     page,
   }) => {
-    // Loads a page ten times.
+    // Loads a page eight times.
     test.setTimeout(90_000)
-    await page.goto('/settings/mixing/devices')
-    const devices = page.getByTestId('mixing-setup-section-devices')
-    await expect(devices).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
-    await expect(page.getByTestId('mixing-phones')).toBeVisible()
-    // Each section says what it holds, in words, never a raw text key.
-    await expect(page.getByTestId('mixing-settings-devices')).toContainText(
-      'The mixer this computer uses',
-    )
-
-    // The preacher's channel is one row among the mixer's own settings.
-    await expect(
-      page.getByRole('combobox', { name: 'Preacher’s channel' }),
-    ).toBeVisible()
-    await page.getByTestId('mixing-setup-section-playbooks').click()
-    await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
-    // The terminals are a view of their own now (Mixing › Agents).
-    await expect(
-      page.getByTestId('mixing-setup-section-terminals'),
-    ).toHaveCount(0)
-    // No section is centred: it starts beside the rail.
-    const nav = await devices.boundingBox()
-    const panel = await page.getByTestId('mixing-setup-playbooks').boundingBox()
-    if (!nav || !panel) throw new Error('Settings has no size')
-    expect(panel.x - (nav.x + nav.width)).toBeLessThan(48)
-
-    // This device's Mixing settings live in Settings › Mixing.
-    await page.getByTestId('mixing-setup-settings-link').click()
-    await expect(page).toHaveURL(/\/settings\/mixing$/)
-    await page.getByTestId('settings-overview-layout').click()
-    await expect(page).toHaveURL(/\/settings\/mixing\/layout$/)
-
     // Layout: the info line, kept after a reload.
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-info-line')).toBeVisible()
@@ -713,43 +681,6 @@ test.describe('Mixing workspace', () => {
     await expect(eqSwitch).toHaveAttribute('aria-pressed', String(wasOn))
   })
 
-  test('Settings › Mixing › Devices lists the practice mixer, renames it and forgets it', async ({
-    page,
-    request,
-  }) => {
-    try {
-      await page.goto('/settings/mixing/devices')
-      const card = page.getByTestId('mixing-saved-consoles')
-      const row = card.locator(
-        '[data-testid^="mixing-saved-console-"][data-active="true"]',
-      )
-      await expect(row).toContainText('Practice mixer')
-      await expect(row).toContainText('Connected')
-
-      await row.getByRole('button', { name: 'Rename Practice mixer' }).click()
-      const name = row.getByRole('textbox', { name: 'Console name' })
-      await name.fill('Rehearsal desk')
-      await name.press('Enter')
-      await expect(row).toContainText('Rehearsal desk')
-      await expect(page.getByTestId('mixing-console-badge')).toContainText(
-        'Rehearsal desk',
-      )
-
-      await row.getByRole('button', { name: 'Forget Rehearsal desk' }).click()
-      await page
-        .getByTestId('mixing-forget-console')
-        .getByRole('button', { name: 'Forget' })
-        .click()
-      await expect(card).not.toContainText('Rehearsal desk')
-      await expect(page.getByTestId('mixing-console-badge')).toHaveAttribute(
-        'data-state',
-        'disconnected',
-      )
-    } finally {
-      await usePracticeMixer(request)
-    }
-  })
-
   test('on a short laptop screen the strips keep their size above the Detail pane, and the page scrolls', async ({
     page,
   }) => {
@@ -810,17 +741,18 @@ test.describe('Mixing workspace', () => {
       if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
       expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
       expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
-      await page.getByTestId('mixing-view-settings').click()
-      await expect(page).toHaveURL(/view=settings/)
-      await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
-      // Settings is master-detail on a phone: the rail first, a section with a way back.
-      const devicesRow = page.getByTestId('mixing-setup-section-devices')
+      await page.getByTestId('mixing-view-agents').click()
+      await expect(page.getByTestId('mixing-view-agents')).toBeInViewport()
+      // Its settings are in the ⋯ menu: their list, then a page with a way back.
+      await page.getByTestId('mixing-actions-menu').click()
+      await page.getByTestId('mixing-open-settings').click()
+      const devicesRow = page.getByTestId('settings-overview-devices')
       expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(
         44,
       )
       await devicesRow.click()
       await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
-      await page.getByTestId('mixing-setup-back').click()
+      await page.getByTestId('settings-back').click()
       await expect(devicesRow).toBeVisible()
 
       // Mixing settings are as easy to tap: the strip sizes and each pane's switch.

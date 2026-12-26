@@ -254,10 +254,10 @@ test.describe('Mixing setup: stage', () => {
       expect(line.x + line.width, section).toBeLessThanOrEqual(add.x)
     }
     // A section with no add buttons keeps its description whole.
-    await page.goto('/settings/mixing/devices')
+    await page.goto('/settings/mixing/console-setup')
     await expect(
       page
-        .getByTestId('mixing-settings-devices')
+        .getByTestId('mixing-setup-console-setup')
         .getByTestId('page-header')
         .locator('p'),
     ).not.toHaveAttribute('data-tooltip', /./)

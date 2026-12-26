@@ -74,55 +74,6 @@ async function expectNoPageScroll(page: Page) {
   expect(extra).toBeLessThanOrEqual(1)
 }
 
-/**
- * Cards one under another leave a normal gap, ones side by side end level,
- * and none is taller than what it holds.
- */
-async function expectNoHoles(cards: Locator) {
-  const boxes = await cards.evaluateAll((all) =>
-    all.map((el) => {
-      const box = el.getBoundingClientRect()
-      // A closed dialog holds no room.
-      const held = [...el.children]
-        .map((child) => child.getBoundingClientRect())
-        .filter((child) => child.height > 0)
-      return {
-        name: el.getAttribute('data-testid'),
-        left: box.left,
-        right: box.right,
-        top: box.top,
-        bottom: box.bottom,
-        spare: box.bottom - Math.max(box.top, ...held.map((h) => h.bottom)),
-      }
-    }),
-  )
-  expect(boxes.length).toBeGreaterThan(3)
-  const left = Math.min(...boxes.map((b) => b.left))
-  const right = Math.max(...boxes.map((b) => b.right))
-  const rows: (typeof boxes)[] = []
-  for (const box of boxes) {
-    const row = rows.find((r) => Math.abs(r[0].top - box.top) <= 1)
-    if (row) row.push(box)
-    else rows.push([box])
-  }
-  let above: number | null = null
-  for (const row of rows) {
-    const name = row.map((b) => b.name).join(' + ')
-    for (const box of row) {
-      expect(Math.abs(box.bottom - row[0].bottom), name).toBeLessThanOrEqual(1)
-      expect(box.spare, `inside ${box.name}`).toBeLessThanOrEqual(24)
-    }
-    expect(Math.min(...row.map((b) => b.left)) - left, name).toBeLessThan(2)
-    expect(right - Math.max(...row.map((b) => b.right)), name).toBeLessThan(2)
-    if (above !== null) {
-      const gap = row[0].top - above
-      expect(gap, `above ${name}`).toBeGreaterThan(0)
-      expect(gap, `above ${name}`).toBeLessThanOrEqual(24)
-    }
-    above = row[0].bottom
-  }
-}
-
 /** Drags the divider left of the pane by `by` pixels. */
 async function dragDividerOf(page: Page, pane: Locator, by: number) {
   const beside = await boxOf(pane)
@@ -162,38 +113,6 @@ for (const { name, ...viewport } of SIZE_NAMES) {
           await expectNoPageScroll(page)
       })
     }
-
-    test('Settings › Mixing › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
-      page,
-    }) => {
-      await page.route('**/api/mixing/discover', (route) =>
-        route.fulfill({
-          json: {
-            data: [1, 2, 3, 4, 5].map((n) => ({
-              kind: 'x32',
-              host: `192.0.2.${n}`,
-              port: 10023,
-              model: 'X32',
-              name: `Mixer ${n}`,
-            })),
-          },
-        }),
-      )
-      await page.goto('/settings/mixing/devices')
-      const find = page.getByTestId('mixing-find-consoles')
-      await expect(find).toBeVisible()
-      const cards = page.locator(
-        '[data-testid="mixing-settings-devices"] .bg-panel:not(.bg-panel .bg-panel)',
-      )
-      await expect(
-        cards.filter({ has: page.getByRole('textbox') }),
-      ).toHaveCount(1)
-      await expectNoHoles(cards)
-
-      await page.getByTestId('mixing-search-network').click()
-      await expect(find.getByRole('listitem')).toHaveCount(5)
-      await expectNoHoles(cards)
-    })
 
     test('Routing and effects with no mixer fills its page', async ({
       page,
@@ -354,7 +273,7 @@ test('in a very short window the no-mixer button can still be reached', async ({
   await page.setViewportSize({ width: 1100, height: 320 })
   for (const view of ['mixer', 'service']) {
     await page.goto(`/mixing?view=${view}`)
-    const open = page.getByTestId('mixing-open-setup')
+    const open = page.getByTestId('mixing-add-mixer')
     await expect(open).toBeVisible()
     // By the wheel, as a user would: what can't scroll there stays cut off.
     // Clear of the corner where a notification may pop up.
@@ -364,7 +283,7 @@ test('in a very short window the no-mixer button can still be reached', async ({
       await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
     }).toPass({ timeout: 10_000 })
     await open.click()
-    await expect(page).toHaveURL(/view=settings/)
+    await expect(page.getByTestId('add-mixer-window')).toBeVisible()
   }
 })
 
