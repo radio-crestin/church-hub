@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createSyncGuard, type SyncGuardTiming } from '../src/node/createSyncGuard'
-import type { Bindings } from '../src/types'
+import type { Bindings, SyncReadiness } from '../src/types'
 
 const ENV = {
   SYNC_SECRET: 'secret',
@@ -49,6 +49,13 @@ function fakeBucket(mode: 'quoted' | 'bare' | 'ignores') {
 
 const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Waits for the guard to leave this state: how long a probe takes is the machine's load, not the guard's. */
+async function readinessAfter(bindingsFor: () => Bindings, state: SyncReadiness) {
+  const deadline = Date.now() + 4_000
+  while (bindingsFor().SYNC_READINESS === state && Date.now() < deadline) await settle(5)
+  return bindingsFor().SYNC_READINESS
+}
+
 /** Fast timings: retried at once, a short deadline, rechecked quickly. */
 const timing = (overrides: Partial<SyncGuardTiming> = {}): SyncGuardTiming => ({
   retryDelaysMs: [0, 0],
@@ -75,26 +82,23 @@ describe('createSyncGuard', () => {
     const bindingsFor = createSyncGuard(ENV)
     expect(bindingsFor().SYNC_SECRET).toBeUndefined()
     expect(bindingsFor().SYNC_READINESS).toBe('starting')
-    await settle()
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('enabled')
     expect(bindingsFor().SYNC_SECRET).toBe('secret')
-    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
   })
 
   test('withholds SYNC_SECRET when the bucket ignores them', async () => {
     fakeBucket('ignores')
     const bindingsFor = createSyncGuard(ENV, timing())
-    await settle()
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('disabled')
     expect(bindingsFor().SYNC_SECRET).toBeUndefined()
     expect(bindingsFor().S3_ENDPOINT).toBe('https://s3.example.com')
-    expect(bindingsFor().SYNC_READINESS).toBe('disabled')
   })
 
   test('enables sync on a store that matches If-Match only on the bare ETag', async () => {
     fakeBucket('bare')
     const env = { ...ENV, S3_ENDPOINT: 'https://bare-etag.example.com' } as Bindings
     const bindingsFor = createSyncGuard(env)
-    await settle()
-    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('enabled')
   })
 
   test('probes again after a failure and enables sync once one passes', async () => {
@@ -103,8 +107,7 @@ describe('createSyncGuard', () => {
     await settle()
     expect(bindingsFor().SYNC_READINESS).toBe('starting')
     fakeBucket('quoted')
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('enabled')
   })
 
   test('a bucket that never answers fails each probe at its deadline, then sync is disabled', async () => {
@@ -131,22 +134,16 @@ describe('createSyncGuard', () => {
   test('keeps probing once sync is disabled, and enables it when the bucket recovers', async () => {
     fakeBucket('ignores')
     const bindingsFor = createSyncGuard(ENV, timing({ recheckMs: 50 }))
-    await settle()
-    expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('disabled')
     fakeBucket('quoted')
-    await settle(150)
-    expect(bindingsFor().SYNC_READINESS).toBe('enabled')
+    expect(await readinessAfter(bindingsFor, 'disabled')).toBe('enabled')
     expect(bindingsFor().SYNC_SECRET).toBe('secret')
   })
 
   test('a store that fails a probe write gets it once: no client retries, no blind resend', async () => {
     const calls = failingBucket()
     const bindingsFor = createSyncGuard(ENV, timing({ retryDelaysMs: [] }))
-    const startedAt = Date.now()
-    while (bindingsFor().SYNC_READINESS === 'starting' && Date.now() - startedAt < 2_000) {
-      await settle()
-    }
-    expect(bindingsFor().SYNC_READINESS).toBe('disabled')
+    expect(await readinessAfter(bindingsFor, 'starting')).toBe('disabled')
     expect(calls.put).toBe(1)
   })
 

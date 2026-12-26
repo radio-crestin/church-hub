@@ -4,6 +4,7 @@ import { ChatNotifier } from '~/features/chat'
 import { InterruptedSlideBar } from '~/features/interrupted-slide'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
+import { NotificationCorner } from '~/features/notifications/components/NotificationCorner'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
   LiveProgramContext,
@@ -153,6 +154,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             </PhoneMenuContext.Provider>
           </div>
         </div>
+        <NotificationCorner />
         {/* All of the bottom stack steps aside while something is typed on the
             on-screen keyboard (followKeyboard), so the field alone sits on it. */}
         {/* A phone's music playing, on top of the bottom stack: the music

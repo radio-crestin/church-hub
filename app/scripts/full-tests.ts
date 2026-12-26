@@ -1,7 +1,7 @@
 /**
  * A release's full tests: every check and test the project has, in one
  * command. First what opens no browser, all at once (lint, the types of each
- * app and of the backend, the Rust crates' tests), each one's output printed
+ * app and of the backend, the tests of the Rust crates and of the desktop shell), each one's output printed
  * whole as it ends; then app's own test:full (the kept unit tests and the
  * whole e2e suite), run even when a check failed, so one run tells everything.
  *
@@ -24,7 +24,13 @@ for (const cwd of ['app', 'churchhub-backend']) {
   }
 }
 
-const CHECKS = [
+/** What an installer packs and a test copy hasn't: the desktop shell's tests need none of it. */
+const NOTHING_PACKED = JSON.stringify({
+  build: { frontendDist: null },
+  bundle: { externalBin: null, resources: null },
+})
+
+const CHECKS: { cwd: string; command: string[]; env?: object }[] = [
   { cwd: 'app', command: ['bun', 'run', 'lint'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/client'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/server'] },
@@ -34,12 +40,18 @@ const CHECKS = [
     cwd: 'app/tauri/crates',
     command: ['cargo', 'test', '--workspace', '--no-fail-fast'],
   },
+  {
+    cwd: 'app/tauri',
+    command: ['cargo', 'test', '--no-fail-fast'],
+    env: { TAURI_CONFIG: NOTHING_PACKED },
+  },
 ]
 
 const results = await Promise.all(
-  CHECKS.map(async ({ cwd, command }) => {
+  CHECKS.map(async ({ cwd, command, env }) => {
     const child = Bun.spawn(command, {
       cwd: `${REPO_ROOT}${cwd}`,
+      env: { ...process.env, ...env },
       stdout: 'pipe',
       stderr: 'pipe',
     })
