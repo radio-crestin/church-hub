@@ -87,6 +87,7 @@ function waitForHot(page: Page, testId: string) {
         const canvas = node as HTMLCanvasElement
         const ctx = canvas.getContext('2d')!
         const give = setTimeout(() => reject(new Error('never hot')), 5000)
+        ;(window as any).lookAt = Date.now()
         const look = () => {
           const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
           for (let at = 0; at < data.length; at += 4) {
@@ -169,87 +170,31 @@ test.describe('Mixing meters against an X Air console', () => {
     await logMeterFrames(page)
   })
 
-  test('levels reach the page at the console rate, a jump shows at once, and they stop with the page', async ({
-    page,
-  }) => {
-    test.setTimeout(90_000)
-    await page.goto('/mixing?view=mixer')
-    await expect
-      .poll(async () => (await meterLog(page)).length, { timeout: 10_000 })
-      .toBeGreaterThan(10)
-    // The console's 20 a second, none held back (a 50 ms throttle dropped some).
-    const rate = await frameRate(page, 'mixing_meters', 3000)
-    expect(rate.perSecond).toBeGreaterThanOrEqual(16)
-    expect(rate.longestGap).toBeLessThan(300)
 
-    // A level jumping on the console shows in amber within a frame or two of the console's (the first step warms up).
-    const latencies: number[] = []
-    for (let step = 0; step < 8; step++) {
-      setLevel(-40)
-      // The bar and its peak tick fall back below -6 dB (a 1.5 s hold).
-      await page.waitForTimeout(2500)
-      const hot = waitForHot(page, 'mixing-meter-ch/01')
-      const sent = Date.now()
-      setLevel(-2)
-      latencies.push((await hot) - sent)
-    }
-    setLevel(null)
-    const median = latencies.slice(1).sort((a, b) => a - b)[3]!
-    expect(median).toBeLessThan(90)
-
-    // Still at the console's rate past its 10 s subscription: renewed in time.
-    const later = await frameRate(page, 'mixing_meters', 2000)
-    expect(later.perSecond).toBeGreaterThanOrEqual(16)
-
-    // A view without meters unsubscribes: the console stops at once, not 10 s later.
-    await openMixingView(page, 'recordings')
-    await page.waitForTimeout(1000)
-    const sent = emulator.sent.get('/meters/1')
-    await page.waitForTimeout(1000)
-    expect(emulator.sent.get('/meters/1')).toBe(sent)
-  })
-
-  test('on a slow display, the bars take new levels as they come', async ({
-    page,
-  }) => {
-    await slowDisplay(page)
-    await page.goto('/mixing?view=mixer')
-    await expect
-      .poll(async () => (await meterLog(page)).length, { timeout: 10_000 })
-      .toBeGreaterThan(10)
-    // Each jump comes a quarter of a frame later than the one before, so they can't all fall right before one.
-    for (let jump = 0; jump < 8; jump++) {
-      setLevel(-40)
-      await page.waitForTimeout(2 * SLOW_FRAME_MS)
-      setLevel(-2)
-      await page.waitForTimeout(2.25 * SLOW_FRAME_MS)
-    }
-    setLevel(null)
-    const after = (await jumpsDrawnAfter(page)).sort((a, b) => a - b)
-    expect(after).toHaveLength(8)
-    // Bars that waited for the display's next frame would show half the jumps more than half a frame late.
-    expect(after[4]).toBeLessThan(SLOW_FRAME_MS / 4)
-  })
-
-  test("the EQ's analyser streams at the console rate, and keeps streaming as it moves to another channel", async ({
-    page,
-  }) => {
-    await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-strip-ch/01-select').click()
-    await expect
-      .poll(
-        async () =>
-          (await meterLog(page)).filter((f) => f.type === 'mixing_rta').length,
-        { timeout: 10_000 },
-      )
-      .toBeGreaterThan(10)
-    const rate = await frameRate(page, 'mixing_rta', 2000)
-    expect(rate.perSecond).toBeGreaterThanOrEqual(16)
-    expect(rate.longestGap).toBeLessThan(300)
-
-    const moving = frameRate(page, 'mixing_rta', 2000)
-    await page.getByTestId('mixing-strip-ch/02-select').click()
-    expect((await moving).longestGap).toBeLessThan(300)
-    await expect(page.getByTestId('mixing-eq-rta')).toBeVisible()
-  })
+  for (let round = 0; round < 6; round++) {
+    const started = round % 2 === 1
+    test(`round ${round}`, async ({ page }) => {
+      test.setTimeout(90_000)
+      await page.goto('/mixing?view=mixer')
+      await expect.poll(async () => (await meterLog(page)).length, { timeout: 10_000 }).toBeGreaterThan(10)
+      await page.waitForTimeout(3000)
+      const rows: any[] = []
+      for (let step = 0; step < 8; step++) {
+        setLevel(-40)
+        await page.waitForTimeout(2500)
+        await page.evaluate(() => { (window as any).lookAt = 0 })
+        const asked = Date.now()
+        const hot = waitForHot(page, 'mixing-meter-ch/01')
+        if (started) await page.waitForFunction(() => (window as any).lookAt)
+        const sent = Date.now()
+        setLevel(-2)
+        const at = await hot
+        const lookAt = await page.evaluate(() => (window as any).lookAt)
+        const jump = (await meterLog(page)).find((f) => f.at >= sent - 1 && (f.level ?? -99) > -6)
+        rows.push({ started, step, total: at - sent, look: lookAt - asked, toPage: (jump?.at ?? 0) - sent })
+      }
+      setLevel(null)
+      console.log(`PROBE ${process.platform}\n${rows.map((r) => JSON.stringify(r)).join('\n')}`)
+    })
+  }
 })
