@@ -96,6 +96,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const shows = async (state: string, name: string, moves: boolean) => {
       await expect(button).toHaveAttribute('data-state', state)
       await expect(button).toHaveAccessibleName(name)
+      // Off the button: under the mouse its red is the darker one.
+      await page.mouse.move(0, 0)
       await expect(button).toHaveCSS('background-color', STREAM_RED)
       const isMoving = moves && reducedMotion === 'no-preference'
       await expect.poll(async () => (await moving(page)) > 0).toBe(isMoving)
