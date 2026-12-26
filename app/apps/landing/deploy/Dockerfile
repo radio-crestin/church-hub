@@ -13,6 +13,8 @@ COPY app/apps/landing/package.json apps/landing/
 COPY app/apps/client/package.json apps/client/
 COPY app/apps/server/package.json apps/server/
 COPY app/packages packages
+# The patched dependencies package.json names (werift).
+COPY app/patches patches
 RUN bun install --frozen-lockfile --ignore-scripts
 # The landing reads the app's texts, logo, design tokens and icons.
 COPY app/apps/client/src apps/client/src

@@ -10,8 +10,12 @@ COPY app/package.json app/bun.lock app/bunfig.toml app/tsconfig.json ./
 COPY app/apps/client/package.json apps/client/
 COPY app/apps/server/package.json apps/server/
 COPY app/packages packages
+# The patched dependencies package.json names (werift).
+COPY app/patches patches
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY app/tauri/tauri.conf.json tauri/
+# ONNX Runtime's checksums, which the server's code reads (voiceIsolatorPackages.ts).
+COPY app/tauri/crates/hostfx/models/onnxruntime.json tauri/crates/hostfx/models/
 # The built-in themes' photos and videos, which the web app ships (themeBackgroundsBuild.ts).
 COPY app/tauri/resources/theme-backgrounds tauri/resources/theme-backgrounds
 # The seasons' moving backgrounds, which the church computers download from it.

@@ -4,7 +4,9 @@
 !app/bun.lock
 !app/bunfig.toml
 !app/tsconfig.json
+!app/patches
 !app/tauri/tauri.conf.json
+!app/tauri/crates/hostfx/models/onnxruntime.json
 !app/tauri/resources/theme-backgrounds
 !app/assets/moving-backgrounds
 !app/tauri/resources/default-backgrounds
