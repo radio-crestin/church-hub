@@ -78,6 +78,8 @@ export class FakeS3 {
   readonly redirects = new Map<string, string>()
   /** Paths never answered, like a stalled server. */
   readonly stalled = new Set<string>()
+  /** Paths whose next request finds its connection closed, as a server closes one left idle. */
+  readonly closedOnce = new Set<string>()
   /**
    * GETs of the paths it matches wait until release(): a download a spec
    * holds back while it looks at the app meanwhile.
@@ -399,6 +401,10 @@ export class FakeS3 {
       return
     }
     if (this.stalled.has(path)) return
+    if (this.closedOnce.delete(path)) {
+      req.socket.destroy()
+      return
+    }
     const status = this.statuses.get(path)
     if (status) {
       res.writeHead(status).end()

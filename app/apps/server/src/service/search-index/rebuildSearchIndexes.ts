@@ -5,8 +5,8 @@ import {
   VERSES_FTS_TABLE,
 } from '../bible/text-search/verseSearchState'
 import { runHeavyJob } from '../heavy-work/runHeavyJob'
+import { announceWrittenSongs } from '../presented-song/announceWrittenSongs'
 import { noticeSongIndexRebuilt } from '../songs/noticeSongIndexRebuilt'
-import { noticeSongsIndexed } from '../songs/noticeSongsIndexed'
 import { loadVocabularyInSlices } from '../text-search/vocabularyStore'
 
 const logger = createLogger('search-index')
@@ -38,9 +38,8 @@ export async function indexSavedRows(which: SearchIndexTask): Promise<void> {
 async function rebuild(which: SearchIndexTask): Promise<void> {
   await runHeavyJob('search-index', which)
   if (which.songs) {
-    void (which.songsChanged
-      ? noticeSongsIndexed('all')
-      : noticeSongIndexRebuilt())
+    if (which.songsChanged) announceWrittenSongs('all')
+    else void noticeSongIndexRebuilt()
   }
   if (which.bible || which.translationId !== undefined) {
     resetVerseSearchState()

@@ -310,7 +310,7 @@ export async function applyRemoteChanges(
     })
     // Emptied whether or not anyone hears: the next slice indexes its own.
     const songIds = [...sliceSongs.splice(0), ...removedSongs.splice(0)]
-    onSongs?.(songIds)
+    if (songIds.length > 0) onSongs?.(songIds)
   })
   // A large apply lets the work waiting run before its last step too.
   if (slices > 1) await yieldToRequests()

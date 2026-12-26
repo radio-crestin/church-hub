@@ -236,7 +236,6 @@ import {
   presentTemporaryScene,
   presentTemporarySong,
   presentTemporaryVerseteTineri,
-  refreshPresentedSongSlides,
   removeSlideHighlight,
   type ScreenGlobalSettings,
   setSlideHighlights,
@@ -256,6 +255,7 @@ import {
   READING_SPEED_SETTING_KEY,
   rescaleVerseLoop,
 } from '../service/presentation/verse-loop'
+import { announceSavedSong } from '../service/presented-song/announceSavedSong'
 import {
   getScheduleAutomationState,
   startDaysChanged,
@@ -359,7 +359,6 @@ import {
   type UpsertSongSlideInput,
   type UpsertTagInput,
   unlinkSong,
-  updateSearchIndex,
   updateSearchIndexByCategory,
   upsertCategory,
   upsertTag,
@@ -5054,17 +5053,7 @@ export function createFetchHandler(): (
           )
         }
 
-        // Update search index
-        updateSearchIndex(song.id)
-
-        // Broadcast song update to all connected clients
-        broadcastSongUpdated(song.id)
-
-        // If this song is currently being presented, refresh its slides
-        const refreshedState = refreshPresentedSongSlides(song.id)
-        if (refreshedState) {
-          broadcastPresentationState(refreshedState)
-        }
+        announceSavedSong(song.id)
 
         return handleCors(
           req,
@@ -5165,7 +5154,9 @@ export function createFetchHandler(): (
       if (permError) return permError
 
       try {
-        const result = await importSongs(req)
+        const result = await importSongs(req, {
+          mayOverwrite: checkPermission('songs.edit') === null,
+        })
         return handleCors(req, Response.json({ data: result }, { status: 201 }))
       } catch (error) {
         return handleCors(req, heavyJobFailureResponse(error))
@@ -5740,17 +5731,7 @@ export function createFetchHandler(): (
           )
         }
 
-        // Update search index for the song
-        updateSearchIndex(body.songId)
-
-        // Broadcast song update so LivePreview syncs in real-time
-        broadcastSongUpdated(body.songId)
-
-        // Refresh presented song slides if this song is currently being presented
-        const refreshedState = refreshPresentedSongSlides(body.songId)
-        if (refreshedState) {
-          broadcastPresentationState(refreshedState)
-        }
+        announceSavedSong(body.songId)
 
         return handleCors(
           req,
@@ -5794,14 +5775,7 @@ export function createFetchHandler(): (
         )
       }
 
-      // Broadcast song update so LivePreview syncs in real-time
-      if (slideToDelete) {
-        broadcastSongUpdated(slideToDelete.songId)
-        const refreshedState = refreshPresentedSongSlides(slideToDelete.songId)
-        if (refreshedState) {
-          broadcastPresentationState(refreshedState)
-        }
-      }
+      if (slideToDelete) announceSavedSong(slideToDelete.songId)
 
       return handleCors(
         req,
@@ -5832,8 +5806,7 @@ export function createFetchHandler(): (
         )
       }
 
-      // Update search index
-      updateSearchIndex(clonedSlide.songId)
+      announceSavedSong(clonedSlide.songId)
 
       return handleCors(
         req,
@@ -5878,12 +5851,7 @@ export function createFetchHandler(): (
           )
         }
 
-        // Broadcast song update so LivePreview syncs in real-time
-        broadcastSongUpdated(songId)
-        const refreshedState = refreshPresentedSongSlides(songId)
-        if (refreshedState) {
-          broadcastPresentationState(refreshedState)
-        }
+        announceSavedSong(songId)
 
         return handleCors(
           req,

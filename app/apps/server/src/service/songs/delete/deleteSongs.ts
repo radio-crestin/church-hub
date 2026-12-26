@@ -3,7 +3,7 @@ import type { SongsToDelete } from './types'
 import { getRawDatabase } from '../../../db'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
-import { noticeSongsIndexed } from '../noticeSongsIndexed'
+import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
 
 /** Up to this many are gone in a moment, without a helper to start. */
 const FEW_SONGS = 25
@@ -18,10 +18,12 @@ export async function deleteSongs(which: SongsToDelete): Promise<number> {
   if (songCount === 0) return 0
   let deleted = songCount
   if (songCount <= FEW_SONGS) {
-    getRawDatabase().transaction(() => deleteNextSongs(which, FEW_SONGS))()
+    announceWrittenSongs(
+      getRawDatabase().transaction(() => deleteNextSongs(which, FEW_SONGS))(),
+    )
   } else {
     deleted = await runHeavyJob<number>('songs-delete', which, {
-      onTell: (ids) => void noticeSongsIndexed(ids as number[]),
+      onTell: (ids) => announceWrittenSongs(ids as number[]),
     })
   }
   // Open Mixing pages re-read: bands' songs linked to them are sound-only

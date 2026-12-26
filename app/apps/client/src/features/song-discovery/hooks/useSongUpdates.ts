@@ -95,9 +95,10 @@ export function useSongUpdates() {
   return {
     state: query.data,
     isRunning: query.data?.running ?? false,
-    /** New songs and updates waiting for the user's approval. */
+    /** New songs waiting for the user's approval, and updates if they may edit songs. */
     pendingCount: sources.reduce(
-      (sum, s) => sum + s.newCount + s.changedCount,
+      (sum, s) =>
+        sum + s.newCount + (hasPermission('songs.edit') ? s.changedCount : 0),
       0,
     ),
     checkNow: (options: { force?: boolean; sourceIds?: string[] } = {}) =>

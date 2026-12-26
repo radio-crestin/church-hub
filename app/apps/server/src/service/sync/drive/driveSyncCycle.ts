@@ -3,6 +3,8 @@ import type { drive_v3 } from 'googleapis'
 import { findLibraryFile } from './driveLibraryFile'
 import type { DriveSyncResult } from './driveSyncJob'
 import { broadcastSyncApplied } from '../../../websocket'
+import { refreshPresentedSong } from '../../presented-song/refreshPresentedSong'
+import { tellPagesSongsChanged } from '../../presented-song/tellPagesSongsChanged'
 import { getPendingKeys } from '../getPendingKeys'
 import { recordSyncFailure } from '../recordSyncFailure'
 import { recordSyncSuccess } from '../recordSyncSuccess'
@@ -17,6 +19,7 @@ import type { SyncCycleResult } from '../types'
 export async function driveSyncCycle(
   drive: drive_v3.Drive,
 ): Promise<SyncCycleResult> {
+  let wroteSongs = false
   try {
     const state = getSyncState()
     const remoteRef = await findLibraryFile(drive)
@@ -30,11 +33,20 @@ export async function driveSyncCycle(
       return { success: true, skipped: 'no_changes' }
     }
 
-    const done = await runSyncJob<DriveSyncResult>('drive-sync', null)
+    const done = await runSyncJob<DriveSyncResult>('drive-sync', null, {
+      onSongs: (songIds) => {
+        wroteSongs = true
+        refreshPresentedSong(songIds)
+      },
+    })
     await recordSyncSuccess()
-    if (done.reported > 0) broadcastSyncApplied(done.reported)
+    if (done.reported > 0) {
+      refreshPresentedSong()
+      broadcastSyncApplied(done.reported)
+    }
     return { success: true, applied: done.applied, pushed: done.uploaded }
   } catch (error) {
+    if (wroteSongs) tellPagesSongsChanged()
     return { success: false, error: await recordSyncFailure(error) }
   }
 }
