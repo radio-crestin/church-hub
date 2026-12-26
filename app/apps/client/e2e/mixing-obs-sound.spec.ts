@@ -104,6 +104,8 @@ test.describe('Settings: whose sound OBS plays', () => {
   }) => {
     const page = await openPage(browser, 'en', VIRTUAL_MIXER)
     const copied = page.getByTestId('ai-mixing-copied')
+    // The app has started, and the server said what was copied.
+    await copied.waitFor()
     await expect(copied).toContainText(
       "AI Mixing's virtual mixer was copied into Church Hub on",
     )
