@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { AutomationsPage, OpenEditor } from '~/features/automations'
+import { warmAutomationsPage } from '~/features/automations/loaders/warmAutomationsPage'
 import { AUTOMATIONS_PERMISSION } from '~/features/sidebar-config/constants'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 
@@ -23,6 +24,7 @@ export const Route = createFileRoute('/automations/')({
     tab: search.tab === 'did' ? 'did' : undefined,
   }),
   component: AutomationsRoute,
+  loader: () => warmAutomationsPage(),
 })
 
 function AutomationsRoute() {

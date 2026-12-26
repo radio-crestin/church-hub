@@ -13,10 +13,7 @@ export function RichText({ text, dim = false }: RichTextProps) {
     <span className={dim ? 'text-fg-hint' : 'text-fg-label'}>
       {boldParts(text).map((part, index) =>
         part.bold ? (
-          <b
-            key={index}
-            className={`font-medium ${dim ? '' : 'text-fg'}`}
-          >
+          <b key={index} className={`font-medium ${dim ? '' : 'text-fg'}`}>
             {part.text}
           </b>
         ) : (
