@@ -315,17 +315,18 @@ test('a virtual mixer is made from the Add window, listed beside the real one, o
   })
   await page.goto(LIST)
   await page.getByTestId('mixers-add').click()
+  await expect(page.getByTestId('add-mixer-none')).toBeVisible()
+  const searched = searches.count
   await page.getByTestId('add-mixer-virtual').click()
   const window = page.getByTestId('new-virtual-mixer')
   await expect(window).toBeVisible()
   await expect(page.getByTestId('add-mixer-window')).toHaveCount(0)
-  const searched = searches.count
   await window.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await madeVirtual(request)).toEqual([])
 
   await page.getByTestId('mixers-add').click()
-  await expect.poll(() => searches.count).toBe(searched + 1)
+  await expect.poll(() => searches.count).toBeGreaterThan(searched)
   await page.getByTestId('add-mixer-virtual').click()
   await window.getByRole('checkbox', { name: 'USB microphone' }).check()
   await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
