@@ -7,6 +7,7 @@ import {
 } from 'react'
 
 import { useMixers } from './useMixers'
+import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import type { MixingView } from '../../types'
 import { openMixerSetting } from '../../utils/mixingSettings'
@@ -15,7 +16,7 @@ import type { Mixer } from '../types'
 interface OpenMixer {
   /** The mixer Mixing shows now: a virtual one, or else the chosen console; null with none. */
   mixer: Mixer | null
-  /** Shows a mixer. Only what is on screen changes: nothing is connected, written or played differently. */
+  /** Opens a mixer's desk, from any view. Only what is on screen changes: nothing is connected, written or played differently. */
   open: (mixer: Pick<Mixer, 'kind' | 'id'>) => void
 }
 
@@ -42,6 +43,7 @@ export function OpenMixerProvider({
   children,
 }: OpenMixerProviderProps) {
   const { data: mixers } = useMixers()
+  const { setTab } = useMixingPanes()
   const [last, setLast] = usePersistedStore(openMixerSetting)
 
   useEffect(() => {
@@ -59,11 +61,12 @@ export function OpenMixerProvider({
       open: ({ kind, id }) => {
         const next = kind === 'virtual' ? id : null
         setLast(next)
-        // The other views already show the console.
-        if (next !== null || view === 'mixer') onShow(next)
+        // On a phone the desk comes in front of the pane tab open before.
+        setTab('view')
+        onShow(next)
       },
     }),
-    [mixer, onShow, setLast, view],
+    [mixer, onShow, setLast, setTab],
   )
 
   return (

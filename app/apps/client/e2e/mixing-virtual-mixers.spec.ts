@@ -265,7 +265,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(desk.getByTestId('virtual-add-inputs-empty')).toBeEnabled()
   })
 
-  test('on a phone the window fits, and its buttons stay in reach', async ({
+  test('on a phone the window fits, its buttons stay in reach, and the new mixer opens in front', async ({
     browser,
   }) => {
     const phone = await browser.newContext({
@@ -278,6 +278,9 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await setAppLanguage(page, 'ro')
     // From the mixer's selector, whose bar keeps its own words on one line.
     await page.goto('/mixing?view=mixer')
+    // The pane tab open before hides the page: the new mixer must bring it back.
+    await page.getByTestId('workspace-tab-changes').click()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await page.getByTestId('mixing-console-badge').click()
     await page.getByTestId('mixer-picker-new-virtual').click()
     const window = page.getByTestId('new-virtual-mixer')
@@ -301,6 +304,14 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .locator('xpath=ancestor::label')
       .boundingBox()
     expect(row?.height).toBeGreaterThanOrEqual(44)
+
+    await window.getByTestId('new-virtual-mixer-name').fill('Tineret')
+    await window.getByTestId('new-virtual-mixer-create').click()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeHidden()
+    await expect(page.getByTestId('broadcast-view')).toBeVisible()
+    await expect(page.getByTestId('mixing-console-badge')).toContainText(
+      'Tineret',
+    )
     await phone.close()
   })
 })

@@ -245,6 +245,11 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
       await request.put(`${base}/0`, { data: { name: 'Mine' } }),
       await request.delete(`${base}/0`),
       await request.post(`${base}/0/save`, { data: {} }),
+      // Nor is another one named as it is, in either language: two would look the same.
+      await request.put(`${base}/${saved.configuration.id}`, {
+        data: { name: ' implicită ' },
+      }),
+      await request.post(base, { data: { name: 'Default' } }),
     ]) {
       expect(refused.status(), refused.url()).toBe(400)
     }

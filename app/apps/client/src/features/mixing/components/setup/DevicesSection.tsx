@@ -1,6 +1,7 @@
 import { ConnectByAddressCard } from './ConnectByAddressCard'
 import { CurrentConsoleCard } from './CurrentConsoleCard'
 import { FindConsolesCard } from './FindConsolesCard'
+import { FIND_MIXER_ID } from './findMixerId'
 import { PhonesCard } from './PhonesCard'
 import { PracticeMixerCard } from './PracticeMixerCard'
 import { PreacherChannelRow } from './PreacherChannelRow'
@@ -17,7 +18,10 @@ export function DevicesSection() {
       <SavedConsolesCard canSetup={canSetup} />
       <PreacherChannelRow canSetup={canSetup} />
       <SoloLoopCard canSetup={canSetup} />
-      <FindConsolesCard current={status?.console} canSetup={canSetup} />
+      {/* On a phone, clear of the top bar and the tabs. */}
+      <div id={FIND_MIXER_ID} className="scroll-mt-4 max-md:scroll-mt-32">
+        <FindConsolesCard current={status?.console} canSetup={canSetup} />
+      </div>
       <ConnectByAddressCard canSetup={canSetup} />
       <PracticeMixerCard
         isInUse={status?.console?.kind === 'practice'}

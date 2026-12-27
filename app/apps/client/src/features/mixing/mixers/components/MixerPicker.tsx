@@ -10,7 +10,6 @@ import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import { NewVirtualMixerDialog } from '../virtual/components/NewVirtualMixerDialog'
 import { NewVirtualMixerRow } from '../virtual/components/NewVirtualMixerRow'
-import { useOpenVirtualMixer } from '../virtual/hooks/useOpenVirtualMixer'
 import { mixerName } from '../virtual/utils/mixerName'
 
 /**
@@ -22,7 +21,7 @@ export function MixerPicker() {
   const { t } = useTranslation('mixing')
   const { status } = useMixingConsole()
   const { data: mixers = [] } = useMixers()
-  const { mixer } = useOpenMixer()
+  const { mixer, open } = useOpenMixer()
   const isVirtual = mixer?.kind === 'virtual'
   const connected = status?.console
   const consoleState = status?.state ?? 'disconnected'
@@ -36,7 +35,6 @@ export function MixerPicker() {
       ? consoleTitle(connected, t)
       : t('bar.noConsole')
   const [isMaking, setIsMaking] = useState(false)
-  const openVirtual = useOpenVirtualMixer()
 
   return (
     <>
@@ -92,7 +90,7 @@ export function MixerPicker() {
           onClose={() => setIsMaking(false)}
           onCreated={(id) => {
             setIsMaking(false)
-            openVirtual(id)
+            open({ kind: 'virtual', id })
           }}
         />
       )}

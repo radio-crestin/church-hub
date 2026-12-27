@@ -3963,6 +3963,7 @@
     "configurationLabel": "Configuration {{name}}. Choose another one",
     "configurationsOf": "Configurations of {{name}}",
     "default": "Default",
+    "namedDefault": "“Default” is taken: it is always in the list. Choose another name.",
     "newConfiguration": "New configuration",
     "deleteTitle": "Delete {{name}}?",
     "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",

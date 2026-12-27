@@ -4046,6 +4046,7 @@
     "configurationLabel": "Configurația {{name}}. Alege alta",
     "configurationsOf": "Configurații pentru {{name}}",
     "default": "Implicită",
+    "namedDefault": "„Implicită” există deja, mereu, în listă. Alege alt nume.",
     "newConfiguration": "Configurație nouă",
     "deleteTitle": "Ștergi {{name}}?",
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",

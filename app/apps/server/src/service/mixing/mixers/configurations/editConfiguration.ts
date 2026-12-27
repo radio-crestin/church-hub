@@ -3,6 +3,7 @@ import {
   upsertActiveConfiguration,
 } from './activeConfigurations'
 import { checkEditable } from './checkEditable'
+import { checkedName } from './checkedName'
 import { readConfigurationRow } from './configurationRow'
 import { findConfiguration } from './findConfiguration'
 import { findMixer } from './findMixer'
@@ -23,10 +24,11 @@ import {
 export function renameConfiguration(
   ref: MixerRef,
   configId: number,
-  name: string,
+  newName: string,
   writer: MixerWriter,
 ): MixerConfiguration {
   checkEditable(ref, configId)
+  const name = checkedName(newName)
   const before = readConfigurationRow(ref, configId)
   const renamed =
     ref.kind === 'virtual'
