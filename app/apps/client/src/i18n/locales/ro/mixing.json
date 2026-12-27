@@ -430,7 +430,9 @@
     "geqBand": "EQ grafic {{band}}",
     "console": {
       "chlink": "Legătura stereo, canalele {{pair}}",
-      "buslink": "Legătura stereo, busurile {{pair}}"
+      "buslink": "Legătura stereo, busurile {{pair}}",
+      "channelSolo": "Solo pe canalul {{channel}}",
+      "solo": "Solo"
     }
   },
   "detail": {

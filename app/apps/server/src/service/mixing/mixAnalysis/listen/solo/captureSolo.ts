@@ -94,7 +94,7 @@ export async function captureSolo(
       ...plan,
       sends: sends.map((send, i) => ({
         ...send,
-        label: sends.length > 1 ? `${label}, ${i ? 'right' : 'left'}` : label,
+        label: sends.length > 1 ? `${label} (${i ? 'right' : 'left'})` : label,
         point:
           channel === undefined
             ? 'mix'

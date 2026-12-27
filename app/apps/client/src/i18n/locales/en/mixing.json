@@ -424,7 +424,9 @@
     "geqBand": "Graphic EQ {{band}}",
     "console": {
       "chlink": "Ch {{pair}} stereo link",
-      "buslink": "Bus {{pair}} stereo link"
+      "buslink": "Bus {{pair}} stereo link",
+      "channelSolo": "Ch {{channel}} solo",
+      "solo": "Solo"
     }
   },
   "detail": {

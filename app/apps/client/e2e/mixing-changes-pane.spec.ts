@@ -349,6 +349,21 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(one.locator('..')).toContainText('Super Admin')
   })
 
+  test('a solo reads as one, by its channel, never as an address of the console', async ({
+    page,
+    request,
+  }) => {
+    for (const strip of ['ch/05', 'dca/3']) {
+      await data(request.post('/api/mixing/listen', { data: { strip } }))
+      await data(request.delete('/api/mixing/listen'))
+    }
+    await page.goto('/mixing?view=mixer')
+    const pane = page.getByTestId('mixing-pane-changes')
+    await expect(pane).toContainText('Ch 5 solo')
+    await expect(pane).toContainText(/Solo (Off|On)/)
+    await expect(pane).not.toContainText('solosw')
+  })
+
   test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
