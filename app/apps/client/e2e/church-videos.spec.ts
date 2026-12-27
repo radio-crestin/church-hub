@@ -535,20 +535,27 @@ test('a corrected public address of the bucket reaches the video’s page, once 
   const { right, other: corrected } = publicAddresses()
   const folder = before.hlsUrl.split('/').at(-2) as string
 
-  // One that opens nothing changes no page; one that lists the bucket waits.
+  const kept = async () =>
+    JSON.parse(
+      await readFile(join(rig.streamsDir, folder, 'video.json'), 'utf8'),
+    )
+
+  // One that opens nothing is tried, and moves nothing.
+  const { pathname } = new URL(before.hlsUrl.replace(`/${BUCKET}/`, '/'))
   await savePublicAddress(rig.s3.endpoint)
+  await expect
+    .poll(() => rig.s3.requests.some((asked) => asked.endsWith(` ${pathname}`)))
+    .toBe(true)
+  expect(await published()).toEqual(before)
+  expect((await kept()).video.hlsUrl).toBe(before.hlsUrl)
+
+  // One that lists the bucket waits.
   rig.s3.listsPublicly = ''
   await savePublicAddress(corrected)
-  await expect
-    .poll(async () =>
-      JSON.parse(
-        await readFile(join(rig.streamsDir, folder, 'video.json'), 'utf8'),
-      ),
-    )
-    .toMatchObject({
-      isPublished: false,
-      video: { hlsUrl: before.hlsUrl.replace(right, corrected) },
-    })
+  await expect.poll(kept).toMatchObject({
+    isPublished: false,
+    video: { hlsUrl: before.hlsUrl.replace(right, corrected) },
+  })
   expect(await published()).toEqual(before)
 
   rig.s3.listsPublicly = null
