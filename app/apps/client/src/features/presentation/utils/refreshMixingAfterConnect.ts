@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { MIXING_QUERY_KEY } from '../../mixing/constants'
+import { readAgain } from '../../mixing/utils/readAgain'
 
 /**
  * The socket's first connection: Mixing changes by the second (an agent's
@@ -10,5 +11,5 @@ import { MIXING_QUERY_KEY } from '../../mixing/constants'
  * rest (refreshLibraryAfterGap).
  */
 export function refreshMixingAfterConnect(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: MIXING_QUERY_KEY })
+  readAgain(queryClient, MIXING_QUERY_KEY)
 }

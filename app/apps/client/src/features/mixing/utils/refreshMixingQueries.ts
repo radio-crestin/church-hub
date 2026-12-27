@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { readAgain } from './readAgain'
 import { refreshDiffs } from './refreshDiffs'
 import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
@@ -36,7 +37,7 @@ export function refreshMixingQueries(
   { what, targets }: MixingChanged,
 ) {
   const refresh = (queryKey: readonly unknown[]) =>
-    void queryClient.invalidateQueries({ queryKey })
+    readAgain(queryClient, queryKey)
   switch (what) {
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
