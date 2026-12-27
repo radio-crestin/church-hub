@@ -125,6 +125,8 @@ pub fn run() {
 
     let mut context = tauri::generate_context!();
     review::apply(&mut context);
+    #[cfg(target_os = "linux")]
+    linux_desktop::video_plugins::set_path(&context.config().identifier);
 
     // PostHog, while the user shares anonymous usage data (posthog/mod.rs).
     posthog::start(&context.package_info().version.to_string());
@@ -357,6 +359,7 @@ pub fn run() {
         autostart::refresh_path(app.handle());
         #[cfg(target_os = "linux")]
         {
+            linux_desktop::video_plugins::list(&app.config().identifier);
             linux_desktop::menu_entry::write(app.handle());
             linux_desktop::system_keys::introduce_app();
             app.manage(linux_desktop::system_keys::SystemKeys::default());

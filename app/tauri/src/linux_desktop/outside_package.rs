@@ -11,6 +11,8 @@ use std::ffi::OsString;
 pub fn environment() -> Option<Vec<(OsString, OsString)>> {
     let package = std::env::var("APPDIR").ok().filter(|dir| !dir.is_empty())?;
     let kept = std::env::vars_os()
+        // The package's plug-ins (video_plugins.rs), whatever path they have.
+        .filter(|(name, _)| !name.to_string_lossy().starts_with("GST_"))
         .filter_map(|(name, value)| Some((name, without_package(value, &package)?)));
     Some(kept.collect())
 }
