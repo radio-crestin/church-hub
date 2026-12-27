@@ -68,6 +68,8 @@ nameE2eRunDir()
  */
 export const NO_SOUND_CARDS_ENV = {
   ALSA_CONFIG_PATH: join(ROOT_DIR, 'e2e/fixtures/alsa-no-devices.conf'),
+  // Linux's sound server, which the audio process asks before ALSA.
+  PULSE_SERVER: 'unix:/no-sound-server',
 }
 
 /** Everything one worker's test server is reached by. */
@@ -233,11 +235,13 @@ export default defineConfig({
     // cutting the lyrics off). The specs that hold the previews to the
     // projection run there too, and so does the app's one Select (WebKit drew
     // an unstyled <select> short), whose list and phone sheet it must draw.
-    // The song export makes its PDF in the page, so it runs there too.
+    // The song export makes its PDF in the page, so it runs there too. The
+    // Linux app draws with WebKit as well: what it gets wrong only there
+    // (linux-web-view).
     {
       name: 'webkit',
       testMatch:
-        /(preview-matches-projection|song-print-export|\/select)\.spec\.ts/,
+        /(preview-matches-projection|song-print-export|\/select|linux-web-view)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
