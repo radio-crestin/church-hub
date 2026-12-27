@@ -5,7 +5,7 @@ import { formatClock } from './formatClock'
 /**
  * Why a change was made, as the operator reads it: a restore names its
  * snapshot, a console snapshot loaded its slot and name, a switch its
- * configuration, a return to a moment its time, changes found on the console
+ * configuration, a mixer switched on, off or removed itself, a return to a moment its time, changes found on the console
  * while nobody watched and an import from AI Mixing say so; anything else (a song, a scene) as it is.
  */
 export function reasonText(
@@ -32,6 +32,13 @@ export function reasonText(
   if (reason.startsWith('configuration:')) {
     return t('mixing:changes.reason.configuration', {
       name: reason.slice('configuration:'.length),
+    })
+  }
+  const mixer = /^mixer-(on|off|removed):(.*)$/.exec(reason)
+  if (mixer) {
+    const [, what, name] = mixer
+    return t(`mixing:changes.reason.mixer.${what}`, {
+      name: name || t('mixing:mixers.virtual'),
     })
   }
   if (reason.startsWith('moment:')) {

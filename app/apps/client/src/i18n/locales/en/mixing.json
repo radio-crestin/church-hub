@@ -241,7 +241,12 @@
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
       "configuration": "Switched to {{name}}",
-      "aiMixing": "Copied from AI Mixing"
+      "aiMixing": "Copied from AI Mixing",
+      "mixer": {
+        "on": "{{name}} on",
+        "off": "{{name}} off",
+        "removed": "{{name}} removed"
+      }
     },
     "loadFailed": "Couldn't read the changes.",
     "otherMixer": "Not undone: it was made on another console. Connect that console first.",
@@ -4024,8 +4029,7 @@
       "open": "Open the desk",
       "running_one": "Running · {{count}} channel · {{latency}} ms",
       "running_other": "Running · {{count}} channels · {{latency}} ms",
-      "stopped": "Stopped: it starts again once the console's USB audio is here.",
-      "disabled": "Off: the stream hears the console's own mix."
+      "stopped": "On, but its sound input isn’t here. It starts by itself once it is."
     },
     "onAir": {
       "title": "On air",
@@ -4206,7 +4210,15 @@
         "channels": "Channels"
       },
       "cardAuto": "automatic"
-    }
+    },
+    "problem": {
+      "streamLost": "Its sound card is gone. The mix starts again once it is back.",
+      "mixFailed": "The mix stopped by itself. Church Hub starts it again.",
+      "processExited": "The mix stopped by itself. Church Hub starts it again."
+    },
+    "lostCard_one": "No sound comes from {{name}}: {{channels}} is silent until it is back.",
+    "lostCard_other": "No sound comes from {{name}}: {{channels}} are silent until it is back.",
+    "theConsole": "the console"
   },
   "shown": {
     "picture": "Picture only",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import type { BroadcastSaved, BroadcastStatus } from '../types'
+import { stoppedText } from '../utils/stoppedText'
 
 interface MixStoppedProps {
   saved: BroadcastSaved | undefined
@@ -16,12 +17,10 @@ export function MixStopped({ saved, status, mixerId }: MixStoppedProps) {
   const { data: mixers = [] } = useMixers()
   const other = mixers.find((m) => m.virtual?.enabled && m.id !== mixerId)
   const text = saved?.live.enabled
-    ? (status?.problem ?? t('broadcast.place.stopped'))
+    ? stoppedText(status, t)
     : other
       ? t('virtual.desk.otherPlays', { name: mixerName(other, t) })
-      : mixerId === 'virtual'
-        ? t('broadcast.place.disabled')
-        : t('virtual.desk.off')
+      : t('virtual.desk.off')
   return (
     <p
       className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-label"

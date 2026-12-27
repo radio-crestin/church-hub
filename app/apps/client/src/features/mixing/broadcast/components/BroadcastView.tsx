@@ -12,6 +12,7 @@ import { Button } from '~/ui/button'
 import { BroadcastDesk } from './BroadcastDesk'
 import { BroadcastSwitch } from './BroadcastSwitch'
 import { DeviceChain } from './DeviceChain'
+import { LostCards } from './LostCards'
 import { LoudnessPanel } from './LoudnessPanel'
 import { MixStopped } from './MixStopped'
 import { OnAirBar } from './OnAirBar'
@@ -125,6 +126,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
       {running && saved.data && status.data && (
         <>
           <OnAirBar saved={saved.data} status={status.data} />
+          <LostCards config={saved.data.config} status={status.data} />
           {/* On a phone the channels come first, on screen: the selected
               strip's chain follows the desk, then the loudness readout. */}
           <div className="max-md:order-2">

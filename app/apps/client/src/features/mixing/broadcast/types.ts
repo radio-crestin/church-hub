@@ -127,6 +127,8 @@ export interface OutputStatus {
 
 export interface ChannelStatus {
   name: string
+  /** Which of the mix's sound cards its input is on (BroadcastStatus.cards). */
+  card: number
   source: number
   follow: Follow
   consoleOpen: boolean
@@ -144,10 +146,18 @@ export interface InsertStatus {
   latencyMs: number
 }
 
+/** A sound card of the running mix, the one it runs on first. */
+export interface CardStatus {
+  /** `lost`: unplugged, or taken by another program; `missing`: not on this computer now. */
+  state: 'running' | 'lost' | 'missing'
+}
+
 export interface BroadcastStatus {
   enabled: boolean
   running: boolean
-  problem: string | null
+  /** Why it stopped by itself, while it is started again. */
+  problem: 'streamLost' | 'mixFailed' | 'processExited' | null
+  cards?: CardStatus[]
   targetLufs: number
   latencyMs: number
   loudness?: {

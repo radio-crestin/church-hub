@@ -7,14 +7,17 @@ import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTra
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
 import { broadcastStatus } from '../../broadcast/engine/broadcastStatus'
 import { defineTool } from '../../mcp/defineTool'
+import { mixerReason } from '../../mixers/changes/mixerReasons'
+import { findVirtualMixer } from '../../mixers/virtual/findVirtualMixer'
 import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 export const broadcastEnableTool = defineTool({
   name: 'broadcast_enable',
   description:
-    'Starts or stops the broadcast mix. Enabled, it runs while a console is connected (starting again with the app and ' +
-    "after the console comes back); off, nothing of it runs. It reads the console's USB inputs on this computer, so the " +
-    "hall's mix is never touched. On air, only a person stops it.",
+    "Switches a virtual mixer's mix on or off. One plays at a time: switching another on takes over, with the output " +
+    "that was playing. On, it starts again with the app; a mixer that takes only the console's inputs runs while the " +
+    "console is connected, one with inputs of this computer always. Off, nothing of it runs. The hall's mix is never " +
+    'touched. On air, only a person stops it.',
   input: z.object({ mixer: mixerArg, enabled: z.boolean() }),
   permission: 'mixing.control',
   run: async ({ mixer, enabled }, caller) => {
@@ -22,7 +25,7 @@ export const broadcastEnableTool = defineTool({
     const result = await applyBroadcastTracked({
       ...broadcastWriter(
         caller,
-        enabled ? 'Broadcast mix on' : 'Broadcast mix off',
+        mixerReason(enabled ? 'on' : 'off', findVirtualMixer(mixerId)),
       ),
       changes: [
         { target: broadcastTarget(mixerId), param: 'enabled', value: enabled },

@@ -243,7 +243,12 @@
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}",
       "configuration": "Trecut pe {{name}}",
-      "aiMixing": "Copiat din AI Mixing"
+      "aiMixing": "Copiat din AI Mixing",
+      "mixer": {
+        "on": "{{name}} pornit",
+        "off": "{{name}} oprit",
+        "removed": "{{name}} eliminat"
+      }
     },
     "loadFailed": "Nu s-au putut citi modificările.",
     "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea.",
@@ -4111,8 +4116,7 @@
       "running_one": "Pornit · {{count}} canal · {{latency}} ms",
       "running_few": "Pornit · {{count}} canale · {{latency}} ms",
       "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
-      "stopped": "Oprit: pornește din nou când sunetul USB al consolei e aici.",
-      "disabled": "Oprit: transmisiunea aude mixajul consolei."
+      "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
     "onAir": {
       "title": "În emisie",
@@ -4294,7 +4298,16 @@
         "channels": "Canale"
       },
       "cardAuto": "automat"
-    }
+    },
+    "problem": {
+      "streamLost": "Placa de sunet nu mai este conectată. Mixul pornește din nou când revine.",
+      "mixFailed": "Mixul s-a oprit singur. Church Hub îl pornește din nou.",
+      "processExited": "Mixul s-a oprit singur. Church Hub îl pornește din nou."
+    },
+    "lostCard_one": "Nu vine sunet de la {{name}}: {{channels}} nu se aude până revine.",
+    "lostCard_few": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
+    "lostCard_other": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
+    "theConsole": "consolă"
   },
   "shown": {
     "picture": "Doar imagine",
