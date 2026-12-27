@@ -467,11 +467,10 @@ pub fn standard_folders() -> Vec<(PathBuf, Format)> {
             folders.push((home.join(".vst3"), Format::Vst3));
             folders.push((home.join(".clap"), Format::Clap));
         }
-        for dir in ["/usr/lib/vst3", "/usr/local/lib/vst3"] {
-            folders.push((PathBuf::from(dir), Format::Vst3));
-        }
-        for dir in ["/usr/lib/clap", "/usr/local/lib/clap"] {
-            folders.push((PathBuf::from(dir), Format::Clap));
+        // The formats name /usr/lib and /usr/local/lib; Fedora and Debian also have a folder for 64-bit libraries.
+        for lib in ["/usr/lib", "/usr/local/lib", "/usr/lib64", "/usr/lib/x86_64-linux-gnu"] {
+            folders.push((Path::new(lib).join("vst3"), Format::Vst3));
+            folders.push((Path::new(lib).join("clap"), Format::Clap));
         }
     }
     if let Some(paths) = std::env::var_os("CLAP_PATH") {

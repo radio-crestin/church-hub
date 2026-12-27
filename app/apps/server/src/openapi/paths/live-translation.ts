@@ -6,6 +6,7 @@ const translationErrorCode = {
     'quota_exceeded',
     'network',
     'no_target_language',
+    'sound_card',
     'unknown',
   ],
   description:
@@ -13,6 +14,47 @@ const translationErrorCode = {
 }
 
 export const liveTranslationPaths = {
+  '/api/live-translation/devices': {
+    get: {
+      tags: ['Live Translation'],
+      summary: 'List the microphones and speakers of this computer',
+      description:
+        'Read again on every call, so one just plugged in is there. Empty when the sound cards could not be read.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'The sound cards',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  devices: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: {
+                          type: 'string',
+                          description:
+                            'What the settings keep as `inputDeviceId` or `outputDeviceId`',
+                        },
+                        name: { type: 'string' },
+                        inputChannels: { type: 'integer' },
+                        outputChannels: { type: 'integer' },
+                        isDefaultInput: { type: 'boolean' },
+                        isDefaultOutput: { type: 'boolean' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   '/api/live-translation/start': {
     post: {
       tags: ['Live Translation'],

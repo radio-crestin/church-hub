@@ -1,9 +1,9 @@
 //! Church Hub's sound card layer, used by the church-hub-audio process (the only one that opens audio devices).
 //!
-//! - `devices`: every host's devices (CoreAudio, WASAPI, ASIO with the `asio` feature, ALSA, which PipeWire serves
-//!   too), listed once and kept until refreshed, plus the silent `null` device; `practice`, the practice mixer's
-//!   card, opens by id without being listed; `test_cards`, cards made up for tests, only when the environment names
-//!   some.
+//! - `devices`: every host's devices (CoreAudio, WASAPI, ASIO with the `asio` feature, Linux's sound server or ALSA;
+//!   `card` says how each is opened), listed once and kept until refreshed, plus the silent `null` device;
+//!   `practice`, the practice mixer's card, opens by id without being listed; `test_cards`, cards made up for tests,
+//!   only when the environment names some.
 //! - `stream`: one realtime stream per device (input, output or full duplex on one clock) that runs a callback over
 //!   planar `f32` blocks (`block`), with its counters (`stats`).
 //! - `graph`: the nodes a stream runs (taps, effects), added and removed while it plays, lock-free.
@@ -19,6 +19,7 @@
 //! allocation.
 
 pub mod block;
+mod card;
 pub mod clock;
 pub mod clocked_tap;
 pub mod denormals;

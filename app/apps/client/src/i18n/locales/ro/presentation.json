@@ -491,6 +491,7 @@
         "empty": "Nu s-a găsit niciun ecran și nicio fereastră.",
         "error": "Nu s-au putut afișa ecranele și ferestrele. Reîncarcă lista ca să încerci din nou.",
         "noPreview": "Fără previzualizare",
+        "linuxHint": "Pe Linux, telefoanele și OBS primesc cel mult 10 imagini pe secundă: filmele se văd mai puțin fluid.",
         "permissionHint": "Dacă previzualizările nu apar pe macOS, acordă acces aplicației Church Hub în Setări sistem → Confidențialitate și securitate → Înregistrare ecran, apoi redeschide aplicația."
       }
     }

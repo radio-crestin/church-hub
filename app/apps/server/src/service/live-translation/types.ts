@@ -21,8 +21,8 @@ export interface LiveTranslationConfig {
   primaryTargetId?: string
   openaiApiKey?: string
   geminiApiKey?: string
-  inputDeviceId?: number
-  outputDeviceId?: number
+  inputDeviceId?: string
+  outputDeviceId?: string
   outputMode?: OutputMode
 }
 

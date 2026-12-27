@@ -3,7 +3,7 @@ export interface AudioDevice {
   /** Stable id to save and open by: `<host>:<device>`, or `null`. */
   id: string
   name: string
-  /** The host API it comes through: CoreAudio, WASAPI, ASIO, ALSA, Null. */
+  /** The host API it comes through: CoreAudio, WASAPI, ASIO, PulseAudio (PipeWire too), ALSA, Null. */
   host: string
   inputs: number
   outputs: number
