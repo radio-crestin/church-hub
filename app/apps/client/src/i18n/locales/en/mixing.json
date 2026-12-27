@@ -3109,6 +3109,8 @@
     "open": "Monitor audio: hear a mix on this device",
     "intro": "Hear a mix from the console on this phone or computer, in headphones.",
     "idle": "Pick a mix below to hear it here.",
+    "idleRouteFirst": "No mix is on the mixer's USB yet. Route one to USB below, then listen.",
+    "idleAskToRoute": "No mix can be heard yet: none is on the mixer's USB. Ask the sound team to route one to USB.",
     "connecting": "Connecting…",
     "listening": "Listening",
     "listen": "Listen",

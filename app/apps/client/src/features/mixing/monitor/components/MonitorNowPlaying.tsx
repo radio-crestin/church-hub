@@ -40,8 +40,11 @@ const codeKey = (code: string) =>
  */
 export function MonitorNowPlaying({
   player,
+  idleText,
 }: {
   player: MonitorPlayerControls
+  /** What to do to hear something, where it is shown while nothing plays. */
+  idleText?: string
 }) {
   const { t } = useTranslation('mixing')
   const { state, suspended, volume, subscribeStats } = player
@@ -84,7 +87,7 @@ export function MonitorNowPlaying({
                     ? t('monitor.player.reconnecting')
                     : state.kind === 'error'
                       ? t(codeKey(state.code))
-                      : t('monitor.idle')}
+                      : idleText}
               </p>
               {state.kind === 'reconnecting' && state.code && (
                 <p className="text-xs text-fg-hint">{t(codeKey(state.code))}</p>

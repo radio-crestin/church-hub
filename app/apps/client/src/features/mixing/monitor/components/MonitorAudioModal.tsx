@@ -45,6 +45,13 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const noMixer =
     status?.state === 'disconnected' || (errorStatus === 409 && !isFetching)
   const mixer = noMixer ? null : status?.console
+  const mixes = noMixer ? undefined : data?.mixes
+  const canHear =
+    mixes?.some((mix) => mix.usbChannels.length > 0) ||
+    (data?.solo && !data.solo.problem)
+  const idleText = canHear
+    ? t('monitor.idle')
+    : t(canControl ? 'monitor.idleRouteFirst' : 'monitor.idleAskToRoute')
   const listenersOf = (mixKey: string) =>
     data?.streams.find((s) => s.mixKey === mixKey)?.listeners ?? 0
   const toggle = (mixKey: string) =>
@@ -93,10 +100,11 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
       testId="monitor-modal"
     >
       <div className="flex flex-col gap-4">
-        {/* What plays, its volume and Stop stay in reach while the mixes scroll under them. */}
-        {(mixer || player.state.kind !== 'idle') && (
-          <div className="sticky -top-4 z-10 -mx-5 -my-4 bg-panel px-5 py-4">
-            <MonitorNowPlaying player={player} />
+        {/* What plays, its volume and Stop stay in reach while the mixes scroll under them; on a phone held sideways
+            they scroll too, or they'd cover every mix. */}
+        {(mixes || player.state.kind !== 'idle') && (
+          <div className="-top-4 z-10 -mx-5 -my-4 bg-panel px-5 py-4 [@media(min-height:35rem)]:sticky">
+            <MonitorNowPlaying player={player} idleText={idleText} />
           </div>
         )}
 
@@ -125,7 +133,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
           </p>
         )}
 
-        {!noMixer && data?.mixes && (
+        {data && mixes && (
           <section className="border-t border-line">
             <h2 className="sr-only">{t('monitor.mixes')}</h2>
             <ul className="divide-y divide-line">
@@ -144,7 +152,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
                   onListen={() => toggle('solo')}
                 />
               )}
-              {data.mixes.map((mix) => {
+              {mixes.map((mix) => {
                 const lost = data.routings.some(
                   (r) => r.mixKey === mix.mixKey && r.state === 'lost',
                 )

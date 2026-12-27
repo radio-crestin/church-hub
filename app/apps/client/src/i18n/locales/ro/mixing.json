@@ -3175,6 +3175,8 @@
     "open": "Monitor în căști: ascultă un mix pe acest dispozitiv",
     "intro": "Ascultă în căști, pe acest telefon sau calculator, un mix de la mixer.",
     "idle": "Alege mai jos un mix ca să-l asculți aici.",
+    "idleRouteFirst": "Niciun mix nu e încă pe USB-ul mixerului. Trimite unul pe USB mai jos, apoi ascultă-l.",
+    "idleAskToRoute": "Încă nu poți asculta niciun mix: niciunul nu e pe USB-ul mixerului. Roagă echipa de sunet să trimită unul pe USB.",
     "connecting": "Se conectează…",
     "listening": "Asculți",
     "listen": "Ascultă",
