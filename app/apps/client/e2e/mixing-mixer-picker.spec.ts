@@ -42,7 +42,20 @@ async function levelOf(request: APIRequestContext, number: number) {
   return channels[number - 1]?.level as number
 }
 
-/** The console in use: other specs leave theirs in the list. */
+/** Other specs leave their consoles: here the list is as short as a church's. */
+async function forgetConsoles(request: APIRequestContext) {
+  expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+  const res = await request.get('/api/mixing/consoles')
+  const { consoles } = (await res.json()).data as {
+    consoles: { id: string }[]
+  }
+  for (const { id } of consoles) {
+    const removed = await request.delete(`/api/mixing/consoles/${id}`)
+    expect(removed.ok()).toBe(true)
+  }
+}
+
+/** The console in use. */
 async function activeConsoleId(request: APIRequestContext): Promise<string> {
   const res = await request.get('/api/mixing/mixers')
   const { data } = (await res.json()) as {
@@ -98,6 +111,8 @@ function writesOf(page: Page): string[] {
 
 test.describe('Mixing: the mixer picker', () => {
   test.describe.configure({ mode: 'serial' })
+
+  test.beforeAll(({ request }) => forgetConsoles(request))
 
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
