@@ -67,7 +67,8 @@ async function saveNew(page: Page, name: string) {
 }
 
 /** The tools a page only reads with. */
-const READS = /\/(\w+_(get|status|effects)|meters\/ticket)$/
+const READS =
+  /\/(\w+_(get|status|effects)|obs_sound|broadcast_ai_mixing|meters\/ticket)$/
 
 /** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {

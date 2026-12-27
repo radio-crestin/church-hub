@@ -347,9 +347,11 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
   }) => {
     const desk = (await mixers(request)).find((m) => m.active) as Mixer
     const named = async (mixer: string) =>
-      (await mixers(request))
-        .find((m) => m.id === mixer)
-        ?.configurations.map((c) => c.name)
+      (
+        (await mixers(request)).find((m) => m.id === mixer) as Mixer
+      ).configurations
+        .map((c) => c.name)
+        .sort()
     const tool = <T>(name: string, input: object) =>
       runTool<T>(request, `mixer_configuration_${name}`, input)
     const lastChange = async () => {
@@ -382,18 +384,18 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
       })
 
       await tool('update', { mixer, configId, name: 'Evening' })
-      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Evening'])
+      expect(await named(mixer.id)).toEqual([...before, 'Evening'].sort())
       const renamed = await lastChange()
       expect(renamed.reason).toBe('configuration-renamed:Evening')
       await undo(renamed)
-      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Morning'])
+      expect(await named(mixer.id)).toEqual([...before, 'Morning'].sort())
 
       await tool('delete', { mixer, configId })
       expect(await named(mixer.id)).toEqual(before)
       const deleted = await lastChange()
       expect(deleted.reason).toBe('configuration-deleted:Morning')
       await undo(deleted)
-      expect(await named(mixer.id)).toEqual([...(before ?? []), 'Morning'])
+      expect(await named(mixer.id)).toEqual([...before, 'Morning'].sort())
       // It is the same one, with what it holds.
       const preview = await data<{ planned: unknown[] }>(
         request.post(

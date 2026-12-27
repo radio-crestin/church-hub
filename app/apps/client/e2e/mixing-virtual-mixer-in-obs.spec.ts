@@ -129,9 +129,13 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
   })
 
   test('another mixer’s desk says which one OBS plays; on a phone it fits', async ({
-    page,
+    browser,
   }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
+    const phone = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      hasTouch: true,
+    })
+    const page = await phone.newPage()
     const bar = await openDesk(page, 'virtual')
     await expect(bar.getByTestId('mixer-in-obs-state')).toHaveText(
       'OBS is playing Small hall.',
@@ -141,6 +145,7 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
     expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(375)
     const use = await bar.getByTestId('mixer-use-in-obs').boundingBox()
     expect(use?.height).toBeGreaterThanOrEqual(44)
+    await phone.close()
   })
 
   test('Put OBS back returns the sound it had', async ({ page, request }) => {
