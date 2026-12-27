@@ -25,8 +25,11 @@ export function AutomationRow({ item, context, onSwitch }: AutomationRowProps) {
   const { what, type, enabled, paused, lastRunAt, canChange, problems } = item
   const sentence = automationSentence(what, context)
 
+  // A mixer Church Hub no longer has goes unnamed: the problem below says it.
+  const mixerName =
+    what.kind === 'mixer' && (what.mixer ? what.mixer.name : t('row.anyMixer'))
   const facts = [
-    ...(what.kind === 'mixer' ? [what.mixer?.name ?? t('row.anyMixer')] : []),
+    ...(mixerName ? [mixerName] : []),
     !enabled
       ? t('row.off')
       : paused

@@ -19,7 +19,7 @@ export const streamSceneProvider: AutomationProvider = {
     const draft = (
       key: string,
       kind: 'streamStartScene' | 'streamStopScene',
-      scene: string | undefined,
+      scene: string | null | undefined,
     ): AutomationDraft[] =>
       scene
         ? [

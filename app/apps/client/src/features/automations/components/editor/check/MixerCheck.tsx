@@ -43,7 +43,7 @@ export function MixerCheck({ mixer, values }: MixerCheckProps) {
           />
           <TryButton
             mixer={mixer}
-            mixerName={preview.mixer.name}
+            mixerName={preview.mixer.name ?? t('row.anyMixer')}
             values={values}
           />
         </>

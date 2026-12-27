@@ -22,7 +22,7 @@ export function MixerChoice({ mixer, onChange }: MixerChoiceProps) {
         {consoles.map(({ kind, id, name, connected }) => (
           <Tile
             key={id}
-            label={name}
+            label={name ?? id}
             hint={t(connected ? 'editor.do.mixerOn' : 'editor.do.mixerOff')}
             chosen={mixer?.id === id}
             onClick={() => onChange({ kind, id })}

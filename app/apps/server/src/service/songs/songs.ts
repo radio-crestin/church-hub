@@ -25,6 +25,7 @@ import { visibleCategoryCondition } from './visibleCategoryCondition'
 import { getDatabase, getRawDatabase } from '../../db'
 import { songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
+import { automationsChanged } from '../automations/automationsChanged'
 import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 import { generateExpandedPresentationOrder } from '../presentation/expand-song-slides'
 

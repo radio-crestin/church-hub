@@ -5,6 +5,7 @@ import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
 import { saveInBackground } from '../../../db/writeTurns'
 import { broadcastOBSScenesChanged } from '../../../websocket'
+import { automationsChanged } from '../../automations/automationsChanged'
 import type { ContentType, OBSScene } from '../types'
 
 function parseShortcuts(shortcuts: string): string[] {
