@@ -2,6 +2,7 @@ export type UpdateErrorCode =
   | 'network'
   | 'http'
   | 'signature'
+  | 'folder'
   | 'install'
   | 'unknown'
 
@@ -31,6 +32,12 @@ export function classifyUpdateError(error: unknown): ClassifiedUpdateError {
 
   if (lower.includes('signature')) {
     return { code: 'signature', message, retryable: false }
+  }
+
+  // Linux: the app's file is in a folder this user can't write to
+  // (app/tauri/src/updater.rs, check_replaceable).
+  if (lower.includes('read-only folder')) {
+    return { code: 'folder', message, retryable: false }
   }
 
   // "Download request failed with status: 503 Service Unavailable"

@@ -1,13 +1,11 @@
 import { endMonitorStream } from './endMonitorStream'
-import { monitorChannels } from './monitorChannels'
 import { MonitorRefusal } from './monitorRefusal'
+import { monitorSource } from './monitorSource'
 import { monitorStreams } from './monitorStreams'
 import type { MonitorEnd, MonitorSink, MonitorStreamStart } from './types'
 import { watchMonitorEvents } from './watchMonitorEvents'
 import { watchMonitorLost } from './watchMonitorLost'
 import { audioRequest } from '../../audio/audioSidecarClient'
-import { MixingInputError } from '../../console/mixingErrors'
-import { loopAudioDevice } from '../../listen/loopAudioDevice'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 
@@ -20,7 +18,8 @@ interface Started {
 
 /**
  * A listener joins a mix's stream. The first one starts its encoder in the
- * audio process on the USB channels the mix is on now; the rest share it.
+ * audio process on the USB channels the mix is on now (or on Church Hub's
+ * broadcast mix); the rest share it.
  * The listener hears the stream's shape first, then its packets. Refused
  * (an error with its code, then closed) when the mix can't be heard. The
  * sound card is always the console's own (loopAudioDevice): a listener
@@ -46,16 +45,8 @@ export async function joinMonitorStream(
   watchMonitorEvents()
   watchMonitorLost()
   try {
-    const { label, channels } = await monitorChannels(mixKey)
-    const card = await loopAudioDevice().catch((error: unknown) => {
-      if (!(error instanceof MixingInputError)) throw error
-      throw new MonitorRefusal('noAudioDevice', error.message)
-    })
-    const started = await audioRequest<Started>('monitor.start', {
-      deviceId: card.device.id,
-      channels,
-      ...(card.sampleRate && { sampleRate: card.sampleRate }),
-    })
+    const { label, params } = await monitorSource(mixKey)
+    const started = await audioRequest<Started>('monitor.start', params)
     stream.audioId = started.id
     if (stream.listeners.size === 0) {
       // Everyone left while it started.
@@ -72,7 +63,7 @@ export async function joinMonitorStream(
     }
     for (const listener of stream.listeners)
       listener.send(JSON.stringify(stream.start))
-    mixingLogger.info('Monitor stream started', { mixKey, channels })
+    mixingLogger.info('Monitor stream started', { mixKey, ...params })
     emitMixingEvent({ type: 'monitor' })
   } catch (error) {
     const end: MonitorEnd =

@@ -7,6 +7,9 @@ use tauri_plugin_shell::process::CommandChild;
 pub struct AppState {
     pub server: Arc<Mutex<Option<CommandChild>>>,
     pub server_port: u16,
+    /// Where this copy's music player listens, which its server is told; None
+    /// when it couldn't listen anywhere.
+    pub music_port: Option<u16>,
     /// Set true while we intentionally stop/restart the sidecar so the
     /// process-event loop can tell a deliberate kill from an unexpected crash
     /// (only the latter is reported as an error).

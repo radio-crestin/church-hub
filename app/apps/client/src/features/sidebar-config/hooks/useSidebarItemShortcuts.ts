@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useShortcutPermissionCheck } from '~/features/keyboard-shortcuts/hooks/useShortcutPermissionCheck'
 import { useSidebarConfig } from './useSidebarConfig'
@@ -26,6 +27,7 @@ export interface SidebarShortcut {
 export function useSidebarItemShortcuts(): SidebarShortcut[] {
   const { config, isLoading } = useSidebarConfig()
   const canUse = useShortcutPermissionCheck()
+  const { t } = useTranslation()
 
   return useMemo(() => {
     if (isLoading || !config) {
@@ -47,7 +49,7 @@ export function useSidebarItemShortcuts(): SidebarShortcut[] {
         if (!definition || !canUse(definition.permission)) continue
 
         route = definition.to
-        displayName = builtinItem.builtinId
+        displayName = t(definition.labelKey)
       } else {
         const customItem = item as CustomPageMenuItem
         if (!canUse(getCustomPagePermission(customItem.id))) continue
@@ -91,5 +93,5 @@ export function useSidebarItemShortcuts(): SidebarShortcut[] {
     }
 
     return shortcuts
-  }, [config, isLoading, canUse])
+  }, [config, isLoading, canUse, t])
 }

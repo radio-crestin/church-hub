@@ -1,16 +1,31 @@
 import { useTranslation } from 'react-i18next'
 
 import { SettingsStatusDot } from '~/features/settings'
+import { Button } from '~/ui/button/Button'
 import type { HlsTestResult } from '../types'
 
-/** What the bucket's test found: a refusal, or whether watch pages can play from it. */
-export function StorageTestResult({ result }: { result: HlsTestResult }) {
+interface StorageTestResultProps {
+  result: HlsTestResult
+  /** Saves the form with the public address the test found to work. */
+  onUseAddress: (address: string) => void
+  isSaving: boolean
+}
+
+/**
+ * What the bucket's test found: a refusal, whether watch pages can play from
+ * it, or the public address it should have.
+ */
+export function StorageTestResult({
+  result,
+  onUseAddress,
+  isSaving,
+}: StorageTestResultProps) {
   const { t } = useTranslation('livestream')
-  const { success, error, watchPage, hubOrigin } = result
+  const { success, error, watchPage, hubOrigin, publicAddress } = result
   const ready = success && (!watchPage || watchPage === 'ready')
 
   return (
-    <p
+    <div
       role="status"
       data-testid="hls-test-result"
       data-watch-page={watchPage}
@@ -19,13 +34,28 @@ export function StorageTestResult({ result }: { result: HlsTestResult }) {
       <span className="flex h-5 items-center">
         <SettingsStatusDot tone={ready ? 'ok' : 'error'} />
       </span>
-      <span className="min-w-0 break-words">
-        {success
-          ? watchPage
-            ? t(`hls.storage.watchPage.${watchPage}`, { origin: hubOrigin })
-            : t('hls.storage.testOk')
-          : t('hls.storage.testFailed', { error })}
-      </span>
-    </p>
+      <div className="min-w-0 space-y-2">
+        <p className="[overflow-wrap:anywhere]">
+          {success
+            ? watchPage
+              ? t(`hls.storage.watchPage.${watchPage}`, {
+                  origin: hubOrigin,
+                  address: publicAddress,
+                })
+              : t('hls.storage.testOk')
+            : t('hls.storage.testFailed', { error })}
+        </p>
+        {publicAddress && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onUseAddress(publicAddress)}
+            disabled={isSaving}
+          >
+            {t('hls.storage.saveWithAddress')}
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }

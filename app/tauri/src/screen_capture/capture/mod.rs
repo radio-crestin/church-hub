@@ -4,16 +4,18 @@
 //!
 //! - macOS 12.3+: ScreenCaptureKit (IOSurface frames).
 //! - Windows 10 1903+: Windows.Graphics.Capture.
-//! - Linux on Wayland, whole screens: PipeWire through the desktop portal.
-//! - Everything else (X11, Wayland windows, older systems): polling
+//! - Linux on Wayland: PipeWire, of what the person chose when the desktop asked.
+//! - Everything else (X11, older systems): polling
 //!   screenshots with xcap, publishing only the frames that changed.
 
 pub mod end_signal;
 #[cfg(target_os = "macos")]
 pub mod macos_buffer;
+#[cfg(target_os = "linux")]
+mod pipewire_stream;
 mod poll;
 #[cfg(target_os = "linux")]
-mod portal;
+pub mod portal;
 #[cfg(target_os = "macos")]
 pub(crate) mod sck;
 #[cfg(windows)]
@@ -93,14 +95,8 @@ fn native(
         ),
     }
     #[cfg(target_os = "linux")]
-    if portal::available(source) {
-        match portal::start(source, hub.clone(), end.clone()) {
-            Ok(capture) => return Ok(Some(capture)),
-            Err(e) => log(
-                Level::Warning,
-                &format!("PipeWire capture failed, polling instead: {e}"),
-            ),
-        }
+    if source == SourceId::Desktop {
+        return portal::start(options.fps, hub.clone(), end.clone()).map(Some);
     }
     Ok(None)
 }
