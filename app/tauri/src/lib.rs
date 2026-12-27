@@ -10,6 +10,8 @@ pub mod review;
 pub mod audio;
 #[cfg(desktop)]
 mod autostart;
+#[cfg(desktop)]
+mod bring_forward;
 #[cfg(target_os = "linux")]
 mod linux_desktop;
 #[cfg(desktop)]
@@ -277,8 +279,7 @@ pub fn run() {
             // Opened again, the app that runs comes to the front (a plain
             // window lookup: with an in-app page open it holds two webviews).
             if let Some(window) = app.get_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
+                let _ = bring_forward::bring_forward(&window);
             }
         }));
         println!("[startup] plugin_single_instance: {:?}", t.elapsed());
@@ -601,6 +602,8 @@ pub fn run() {
         reset_zoom,
         restart_server,
         autostart::enable_autostart,
+        #[cfg(target_os = "linux")]
+        bring_forward::bring_window_forward,
         #[cfg(target_os = "linux")]
         linux_desktop::system_keys::hold_system_keys,
         updater::prepare_update_install,

@@ -9,6 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_utils::config::BackgroundThrottlingPolicy;
 use tokio::time::sleep;
 
+use crate::bring_forward::bring_forward;
 use crate::page_area::{page_area_in_window, PageArea};
 use crate::page_title::emit_page_title;
 
@@ -335,8 +336,7 @@ pub async fn create_native_page_window(
     // Check if window already exists
     if let Some(existing) = app.get_webview_window(&label) {
         println!("[webview] Window '{}' already exists, focusing", label);
-        let _ = existing.unminimize();
-        existing.set_focus().map_err(|e| format!("Failed to focus: {}", e))?;
+        bring_forward(&existing.as_ref().window()).map_err(|e| format!("Failed to focus: {}", e))?;
         return Ok(());
     }
 

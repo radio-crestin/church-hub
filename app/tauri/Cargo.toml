@@ -86,6 +86,7 @@ bytemuck = { version = "1.25.2", features = ["derive"] }
 # libc: the updater asks whether it may replace the AppImage (src/updater.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+gdkx11 = "0.18"
 libc = "0.2"
 # On a Wayland desktop: keys that work from any program (src/linux_desktop/
 # system_keys/), a shared screen or window and its stream (src/screen_capture/

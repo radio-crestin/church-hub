@@ -31,6 +31,7 @@ const APP_COMMANDS: &[&str] = &[
     "prepare_update_install",
     "abort_update_install",
     "take_update_outcome",
+    "bring_window_forward",
     "screen_capture_ask_desktop",
     "screen_capture_sources",
     "screen_capture_start",

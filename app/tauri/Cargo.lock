@@ -684,6 +684,7 @@ dependencies = [
  "dirs 5.0.1",
  "dispatch2",
  "futures-util",
+ "gdkx11",
  "gtk",
  "image",
  "libc",
