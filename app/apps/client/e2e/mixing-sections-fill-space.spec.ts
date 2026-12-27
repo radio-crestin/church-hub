@@ -316,7 +316,17 @@ test.describe('panes and lists', () => {
 
 test('the stream mix with no channels shows every fader, Master too, beside its message', async ({
   page,
+  request,
 }) => {
+  // Whatever channels an earlier spec left in the stream's mix.
+  const tool = (name: string, data: object = {}) =>
+    request.post(`/api/mixing/tools/${name}`, { data })
+  const { config } = (await (await tool('broadcast_get')).json()).data
+  const emptied = await tool('broadcast_apply', {
+    config: { ...config, channels: [] },
+    label: 'No channels',
+  })
+  expect(emptied.ok(), await emptied.text()).toBe(true)
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/mixing?mixer=virtual')
   const desk = page.getByRole('region', { name: 'Pupitrul transmisiunii' })

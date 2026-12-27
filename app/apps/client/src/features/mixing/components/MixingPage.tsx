@@ -106,6 +106,9 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
   return shares.map((share) => `${(share / total) * 100}%`)
 }
 
+/** The panes that act on the selected strip: closed, they give Settings their edge, its lists need the width. */
+const STRIP_PANES: ReadonlySet<MixingPane> = new Set(['browser', 'detail'])
+
 /**
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
  * view and the browser, Detail, Changes and agent panes as a Workspace, which
@@ -166,6 +169,7 @@ function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
+  const hasNoStrip = view === 'settings'
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips =
     showsDesk ||
@@ -234,17 +238,18 @@ function MixingWorkspace({
     title,
     defaultSize,
     available: open[id],
-    edgeTab: layout[id]
-      ? null
-      : {
-          tooltip: t('bar.pane', {
-            pane: t(`panes.${id}`),
-            key: formatShortcutForDisplay(
-              `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
-            ),
-          }),
-          onOpen: () => toggle(id, true),
-        },
+    edgeTab:
+      layout[id] || (hasNoStrip && !open[id] && STRIP_PANES.has(id))
+        ? null
+        : {
+            tooltip: t('bar.pane', {
+              pane: t(`panes.${id}`),
+              key: formatShortcutForDisplay(
+                `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
+              ),
+            }),
+            onOpen: () => toggle(id, true),
+          },
     render: () => (
       <WorkspacePane
         pane={id}

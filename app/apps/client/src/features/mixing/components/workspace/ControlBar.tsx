@@ -52,7 +52,11 @@ export function ControlBar({
         {!isPhone && (
           <>
             <MixerPicker />
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+            {/* Last with no mixer, which has no configurations to part from it. */}
+            <span
+              aria-hidden="true"
+              className="mx-1 h-5 w-px bg-line last:hidden"
+            />
           </>
         )}
         <ConfigurationPicker />
