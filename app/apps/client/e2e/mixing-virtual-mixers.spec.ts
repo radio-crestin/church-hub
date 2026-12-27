@@ -221,6 +221,22 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     )
   })
 
+  test('an empty mixer asks for this computer’s sounds, with no word of a console that isn’t there', async ({
+    page,
+    request,
+  }) => {
+    const { id } = await runTool<{ id: string }>(request, 'mixer_create', {
+      name: 'Empty',
+    })
+    await page.goto(`/mixing?view=mixer&mixer=${id}`)
+    const desk = page.getByTestId('broadcast-view')
+    await expect(desk).toContainText("No sounds yet: add this computer's.", {
+      timeout: 15_000,
+    })
+    await expect(desk).not.toContainText('console')
+    await expect(desk.getByTestId('virtual-add-inputs-empty')).toBeEnabled()
+  })
+
   test('on a phone the window fits, and its buttons stay in reach', async ({
     browser,
   }) => {
