@@ -105,33 +105,41 @@ function readingBody(templateId: number) {
 }
 
 /**
- * The page's timers of at least `ms` wait from now on, and `release` runs those due at once: how a busy computer
- * catches up after it stalled.
+ * The page's timers of `ms` to a second wait from now on, and `release` runs those due at once: how a busy computer
+ * catches up after it stalled. Longer ones (a request's time limit) aren't due yet.
  */
 async function holdTimers(page: Page) {
   await page.addInitScript(() => {
-    const real = window.setTimeout.bind(window)
-    const held: (() => void)[] = []
+    const realSet = window.setTimeout.bind(window)
+    const realClear = window.clearTimeout.bind(window)
+    const held = new Map<number | undefined, () => void>()
     const timers = { from: Number.POSITIVE_INFINITY, held }
     Object.assign(window, { heldTimers: timers })
     window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
-      if (ms < timers.from) return real(run, ms, ...rest)
-      held.push(run)
-      return real(() => {}, 0)
+      if (ms < timers.from || ms > 1000) return realSet(run, ms, ...rest)
+      const id = realSet(() => {}, 0)
+      held.set(id, run)
+      return id
     }) as typeof window.setTimeout
+    window.clearTimeout = (id) => {
+      held.delete(id)
+      realClear(id)
+    }
   })
-  type Held = { heldTimers: { from: number; held: (() => void)[] } }
+  type Held = { heldTimers: { from: number; held: Map<number, () => void> } }
   const hold = (ms: number) =>
     page.evaluate((from) => {
       ;(window as unknown as Held).heldTimers.from = from
     }, ms)
   const count = () =>
-    page.evaluate(() => (window as unknown as Held).heldTimers.held.length)
+    page.evaluate(() => (window as unknown as Held).heldTimers.held.size)
   const release = () =>
     page.evaluate(() => {
       const timers = (window as unknown as Held).heldTimers
       timers.from = Number.POSITIVE_INFINITY
-      for (const run of timers.held.splice(0)) run()
+      const due = [...timers.held.values()]
+      timers.held.clear()
+      for (const run of due) run()
     })
   return { hold, count, release }
 }
@@ -215,11 +223,19 @@ test.describe('A slide in another template replaces the slide', () => {
       has: page.locator('[data-style-anchor]', { hasText: lyric }),
     })
     await expect(leaving).toBeAttached()
+    // The reading's own template is there too: only then is the song a new kind of slide the moment it comes.
+    await expect(page.getByTestId('screen-background-behind')).toBeAttached()
     // The song again: the page is told, and that is held too.
     await timers.hold(0)
     const before = await timers.count()
     const told = (await socket).waitForEvent('framereceived', {
-      predicate: ({ payload }) => String(payload).includes(lyric),
+      predicate: ({ payload }) => {
+        const { type, payload: state } = JSON.parse(String(payload))
+        return (
+          type === 'presentation_state' &&
+          state.temporaryContent?.type === 'song'
+        )
+      },
     })
     await Promise.all([told, showSong()])
     await expect.poll(timers.count).toBeGreaterThan(before)
