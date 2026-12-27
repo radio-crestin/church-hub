@@ -26,16 +26,22 @@ function triggerKeys({ scope, key }: MixLayerRow): string {
   return JSON.stringify([scope === 'song' ? Number(key) : key])
 }
 
-/** The mixer's following, paused by its operator, becomes the mixer automations' pause. */
+/**
+ * The mixer's following, paused by its operator, becomes the mixer
+ * automations' pause. So does a value that can't be read (the settings API
+ * took any text for it): the mixes moved nothing with it, and an update never
+ * fails to start over it.
+ */
 function movePause(db: Database): void {
   const old = db
-    .query<{ value: string }, [string]>(
-      'SELECT value FROM app_settings WHERE key = ?',
+    .query<{ following: number | null }, [string]>(
+      `SELECT CASE WHEN json_valid(value)
+          THEN json_extract(value, '$.following') END AS following
+        FROM app_settings WHERE key = ?`,
     )
     .get(OLD_PAUSE_KEY)
   if (!old) return
-  const { following } = JSON.parse(old.value) as { following: boolean }
-  if (!following) {
+  if (!old.following) {
     db.run(
       `INSERT INTO app_settings (key, value, created_at, updated_at)
         VALUES (?, ?, unixepoch(), unixepoch()) ON CONFLICT (key) DO NOTHING`,

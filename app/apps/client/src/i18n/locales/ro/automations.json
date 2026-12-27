@@ -316,8 +316,8 @@
     }
   },
   "links": {
-    "offHere": "Oprit în Automatizări",
-    "pausedHere": "În pauză în Automatizări",
+    "offHere": "Oprit în Automatizări.",
+    "pausedHere": "În pauză în Automatizări.",
     "open": "Deschide Automatizări"
   },
   "errors": {

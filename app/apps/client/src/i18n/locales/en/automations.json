@@ -305,8 +305,8 @@
     }
   },
   "links": {
-    "offHere": "Off in Automations",
-    "pausedHere": "Paused in Automations",
+    "offHere": "Off in Automations.",
+    "pausedHere": "Paused in Automations.",
     "open": "Open Automations"
   },
   "errors": {

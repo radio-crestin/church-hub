@@ -28,8 +28,11 @@ const IN_SONG = [value(1, 'level', 0)]
 let server: ExtraServer
 let api: APIRequestContext
 
+const PAUSED = JSON.stringify({ following: false })
+const FOLLOWING = JSON.stringify({ following: true })
+
 /** v0.1.119: the mixes in `mix_layers`, the pause in `mixing_following`. */
-function toMixes(databasePath: string, { paused }: { paused: boolean }) {
+function toMixes(databasePath: string, following: string) {
   const db = new DatabaseSync(databasePath)
   try {
     db.exec(`
@@ -50,7 +53,7 @@ function toMixes(databasePath: string, { paused }: { paused: boolean }) {
     db.prepare(
       `INSERT INTO app_settings (key, value, created_at, updated_at)
         VALUES ('mixing_following', ?, unixepoch(), unixepoch())`,
-    ).run(JSON.stringify({ following: !paused }))
+    ).run(following)
   } finally {
     db.close()
   }
@@ -70,11 +73,11 @@ async function moved() {
     })
 }
 
-async function updateWith(paused: boolean) {
+async function updateWith(following: string) {
   server = new ExtraServer()
   await server.start()
   await server.stop()
-  toMixes(server.databasePath, { paused })
+  toMixes(server.databasePath, following)
   await server.start()
   api = await server.adminRequest()
 }
@@ -102,7 +105,7 @@ test.afterEach(async () => {
 })
 
 test('each mix becomes an automation that does the same, once', async () => {
-  await updateWith(false)
+  await updateWith(FOLLOWING)
   const same = { enabled: true, mixer: null, atEnd: 'restore' }
   const expected = [
     { ...same, trigger: { kind: 'always' }, values: NORMAL },
@@ -139,7 +142,7 @@ test('each mix becomes an automation that does the same, once', async () => {
 })
 
 test('paused stays paused: the mixer is left alone until a person resumes', async () => {
-  await updateWith(true)
+  await updateWith(PAUSED)
   expect(await moved()).toHaveLength(3)
   expect((await readAutomations(api)).paused).toEqual(['mixer'])
 
@@ -153,3 +156,11 @@ test('paused stays paused: the mixer is left alone until a person resumes', asyn
   await restart()
   expect((await readAutomations(api)).paused).toEqual(['mixer'])
 })
+
+for (const unreadable of ['x', 'null']) {
+  test(`a pause saved as ${unreadable} doesn’t stop the update: the mixes move, paused`, async () => {
+    await updateWith(unreadable)
+    expect(await moved()).toHaveLength(3)
+    expect((await readAutomations(api)).paused).toEqual(['mixer'])
+  })
+}

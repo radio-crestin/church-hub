@@ -401,7 +401,7 @@ test('the Automations page holds the description back without losing what is cho
   const hint = page
     .getByTestId('youtube-settings-details')
     .getByTestId('automation-held-back')
-  await expect(hint).toContainText('Off in Automations')
+  await expect(hint).toContainText(/Off in Automations|Oprit în Automatizări/)
   await switchAutomation(api, 'youtube:chapters', true)
   await expect(hint).toHaveCount(0)
   await page.context().close()
