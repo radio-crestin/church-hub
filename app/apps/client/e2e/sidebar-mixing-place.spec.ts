@@ -89,8 +89,8 @@ test.describe('Mixing’s place in the sidebar', () => {
     )
     await page.reload()
     await expect
-      .poll(() => pagesOf(page).then((p) => p.slice(-3)))
-      .toEqual([OWN_PAGE, 'mixing', 'settings'])
+      .poll(() => pagesOf(page).then((p) => p.slice(-4)))
+      .toEqual([OWN_PAGE, 'automations', 'mixing', 'settings'])
   })
 
   test('stays last when another page is moved by hand and the church then adds one', async ({
@@ -136,9 +136,10 @@ test.describe('Mixing’s place in the sidebar', () => {
       ]),
     )
     await page.goto('/songs')
+    // Automations, new in v0.1.120, comes in right above Mixing.
     await expect
-      .poll(() => pagesOf(page).then((p) => p.slice(-3)))
-      .toEqual([OWN_PAGE, 'mixing', 'settings'])
+      .poll(() => pagesOf(page).then((p) => p.slice(-4)))
+      .toEqual([OWN_PAGE, 'automations', 'mixing', 'settings'])
   })
 
   test('stays where someone put it by hand before the update', async ({

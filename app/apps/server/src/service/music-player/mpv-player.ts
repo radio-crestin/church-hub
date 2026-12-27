@@ -35,6 +35,8 @@ import {
   type QueueOrder,
 } from './types'
 import { writeSoon } from '../../db/writeSoon'
+import { readSwitchedOff } from '../automations/gate/switchedOff'
+import { MUSIC_FADE } from '../automations/providers/musicFadeKey'
 import { recordPlay } from '../music/recordPlay'
 import { getSetting, upsertSetting } from '../settings'
 
@@ -808,7 +810,10 @@ async function stop({
 }): Promise<void> {
   startCount += 1
   const fades = playerState.isPlaying && !playerState.isStopping && !atOnce
-  const fadeSeconds = fades ? playerState.stopFadeSeconds : 0
+  const fadeSeconds =
+    fades && !readSwitchedOff().has(MUSIC_FADE)
+      ? playerState.stopFadeSeconds
+      : 0
   if (fadeSeconds === 0) {
     await audioRequest('POST', '/stop')
     stopping = { pressed: pressed || stopping?.pressed === true, overdueAt: 0 }

@@ -221,6 +221,7 @@ export type ServerMessageData =
       type: 'mixing_changed'
       payload: { what: string; targets?: string[]; updatedAt: number }
     }
+  | { type: 'automations_changed'; payload: { updatedAt: number } }
   | { type: 'mixing_meters'; payload: LevelsFrame }
   | { type: 'mixing_rta'; payload: RtaFrame }
   | { type: 'mixing_recording_live'; payload: RecordingLiveFrame }

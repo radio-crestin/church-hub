@@ -7,12 +7,12 @@ import { usePathname } from '~/hooks/usePathname'
 import { PageHeader } from './page'
 import { getFirstAccessibleRoute } from './utils/getFirstAccessibleRoute'
 import { useSidebarConfig } from '../features/sidebar-config/hooks'
-import type { Permission } from '../features/users/types'
+import type { PagePermission } from '../features/users/types'
 import { useIsPhone } from '../hooks/useIsPhone'
 import { usePermissions } from '../provider/permissions-provider'
 
 interface PagePermissionGuardProps {
-  permission: Permission
+  permission: PagePermission
   children: ReactNode
 }
 

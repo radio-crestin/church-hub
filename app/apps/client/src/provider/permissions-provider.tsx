@@ -3,7 +3,11 @@ import { createContext, useContext, useEffect, useState } from 'react'
 
 import { rememberSignedInUser } from './signedInUser'
 import { getCurrentUser } from '../features/users/service'
-import type { CurrentUser, Permission } from '../features/users/types'
+import type {
+  CurrentUser,
+  PagePermission,
+  Permission,
+} from '../features/users/types'
 import { ALL_PERMISSIONS } from '../features/users/types'
 import { userHasPermission } from '../features/users/utils/userHasPermission'
 
@@ -12,7 +16,8 @@ const EVERY_PERMISSION: Permission[] = [...ALL_PERMISSIONS]
 
 interface PermissionsContextType {
   permissions: Permission[]
-  hasPermission: (permission: Permission | string) => boolean
+  /** Whether the user holds it, or any of several. */
+  hasPermission: (permission: PagePermission | string) => boolean
   hasAnyPermission: (permissions: (Permission | string)[]) => boolean
   hasAllPermissions: (permissions: (Permission | string)[]) => boolean
   isAdmin: boolean
@@ -82,7 +87,7 @@ export function PermissionsProvider({
   // App auth has all permissions
   const effectivePermissions = isApp ? EVERY_PERMISSION : permissions
 
-  const hasPermission = (permission: Permission | string): boolean =>
+  const hasPermission = (permission: PagePermission | string): boolean =>
     userHasPermission(currentUser, permission)
 
   const hasAnyPermission = (perms: (Permission | string)[]): boolean => {

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 
-import type { Permission } from '../users/types'
+import type { PagePermission } from '../users/types'
 
 /**
  * Available icon colors for sidebar items
@@ -33,6 +33,7 @@ export type BuiltInMenuItemId =
   | 'song_key'
   | 'live_translation'
   | 'chat'
+  | 'automations'
   | 'mixing'
   | 'kiosk'
   | 'settings'
@@ -161,7 +162,7 @@ export interface BuiltInItemDefinition {
   icon: LucideIcon
   labelKey: string
   to: string
-  permission: Permission
+  permission: PagePermission
   /**
    * Runs on the church PC (its OBS, speakers, audio input): the web app
    * shows it when connected to the PC, else what it needs (PcOnlyPageGate).
@@ -195,7 +196,7 @@ export interface ResolvedMenuItem {
   icon: LucideIcon
   label: string
   to: string
-  permission: Permission | null
+  permission: PagePermission | null
   isCustom: boolean
   /** Custom icon URL (base64 data URL) - for favicon display */
   customIconUrl?: string
