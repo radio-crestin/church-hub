@@ -144,6 +144,7 @@ test('a phone long in the background lets go of the computer and is back at once
       data: { songId: song.id, slideIndex: 0 },
     })
     await page.request.post('/api/presentation/clear-temporary')
+    // Nothing may come through while it sleeps.
     await page.waitForTimeout(5000)
     const later = await tunnels(app)
     test.info().annotations.push({

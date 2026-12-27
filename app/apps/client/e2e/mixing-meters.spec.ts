@@ -216,7 +216,6 @@ test.describe('Mixing meters', () => {
       await expect(page.getByTestId('mixing-clip-ch/13')).toHaveAttribute(
         'data-clipped',
         'true',
-        { timeout: 10_000 },
       )
       await setHidden(page, true)
     } finally {
@@ -295,9 +294,7 @@ test.describe('Mixing meters', () => {
     await expect
       .poll(() => asked, { message: 'the watch is asked again' })
       .toBeGreaterThan(1)
-    await expect
-      .poll(async () => (await streaming(request)).levels, { timeout: 10_000 })
-      .toBe(true)
+    await expect.poll(async () => (await streaming(request)).levels).toBe(true)
   })
 
   test('the Detail pane points the analyser only while something draws it', async ({
@@ -323,6 +320,7 @@ test.describe('Mixing meters', () => {
     await page.getByTestId('mixing-strip-ch/13-select').click()
     await expect(page.getByTestId('mixing-detail-error')).toBeVisible()
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
+    // Nothing may start: longer than pointing the analyser takes.
     await page.waitForTimeout(600)
     expect((await streaming(request)).rta).toBe(false)
   })
@@ -337,9 +335,7 @@ test.describe('Mixing meters', () => {
     await expect(light).toBeDisabled()
     try {
       await write(request, 'preamp/trim', 18)
-      await expect(light).toHaveAttribute('data-clipped', 'true', {
-        timeout: 10_000,
-      })
+      await expect(light).toHaveAttribute('data-clipped', 'true')
     } finally {
       await write(request, 'preamp/trim', 0)
     }
@@ -371,7 +367,7 @@ test.describe('Mixing meters', () => {
     await expect(page.getByTestId('mixing-comp-gr')).toBeVisible()
     // Gain reduction is drawn in red, as a console shows it.
     await expect
-      .poll(() => hueInk(page, 'mixing-comp-gr', 'red'), { timeout: 10_000 })
+      .poll(() => hueInk(page, 'mixing-comp-gr', 'red'))
       .toBeGreaterThan(0)
     await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
 

@@ -144,31 +144,21 @@ test.describe('OBS scene automation in a program', () => {
         .getByRole('button', { name: /^(Expand all|Extinde tot)$/ })
         .click()
       await page.getByTestId('schedule-sub-item-0').click()
-      await expect
-        .poll(() => readCurrentScene(request), { timeout: 10000 })
-        .toBe(songSceneName)
+      await expect.poll(() => readCurrentScene(request)).toBe(songSceneName)
 
       // Next walks the program the way the operator does: slide 2, the scene, song B.
       const next = page.getByRole('button', { name: /^(Next|Următor(ul)?)$/ })
       await next.click()
-      await expect
-        .poll(() => readLiveIndex(request), { timeout: 10000 })
-        .toBe(1)
+      await expect.poll(() => readLiveIndex(request)).toBe(1)
       await next.click()
-      await expect
-        .poll(() => readCurrentScene(request), { timeout: 10000 })
-        .toBe(soloName)
+      await expect.poll(() => readCurrentScene(request)).toBe(soloName)
 
       await next.click()
-      await expect
-        .poll(() => readCurrentScene(request), { timeout: 10000 })
-        .toBe(songSceneName)
+      await expect.poll(() => readCurrentScene(request)).toBe(songSceneName)
 
       // Stopping the program hands OBS back to the scene it was on before.
       await request.post('/api/presentation/stop')
-      await expect
-        .poll(() => readCurrentScene(request), { timeout: 10000 })
-        .toBe(cameraName)
+      await expect.poll(() => readCurrentScene(request)).toBe(cameraName)
     } finally {
       await request.post('/api/presentation/stop')
       await request.delete(`/api/schedules/${schedule.id}`)

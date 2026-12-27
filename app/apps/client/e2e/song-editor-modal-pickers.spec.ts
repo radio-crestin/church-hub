@@ -59,11 +59,11 @@ test.describe('Song editor modal pickers', () => {
       const row = page
         .getByTestId('bookmark-item')
         .filter({ hasText: `E2E Modal Marked ${uniq}` })
-      await expect(row).toBeVisible({ timeout: 10000 })
+      await expect(row).toBeVisible()
       await row.getByTestId('bookmark-song-edit').click()
 
       const modal = page.getByTestId('song-editor-modal')
-      await expect(modal).toBeVisible({ timeout: 10000 })
+      await expect(modal).toBeVisible()
 
       // Tags: the dropdown must be reachable, and picking an option must add a
       // chip rather than close the editor.
@@ -97,16 +97,13 @@ test.describe('Song editor modal pickers', () => {
       // Both choices reach the server.
       await modal.getByTestId('song-editor-modal-save').click()
       await expect
-        .poll(
-          async () => {
-            const song = await readSong(request, marked.id)
-            return {
-              categoryId: song.categoryId,
-              tags: song.tags.map((t) => t.name),
-            }
-          },
-          { timeout: 10000 },
-        )
+        .poll(async () => {
+          const song = await readSong(request, marked.id)
+          return {
+            categoryId: song.categoryId,
+            tags: song.tags.map((t) => t.name),
+          }
+        })
         .toEqual({ categoryId: category.id, tags: [tagName] })
     } finally {
       const bookmarks = (

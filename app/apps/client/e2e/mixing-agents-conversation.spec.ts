@@ -386,6 +386,7 @@ test.describe('Mixing › Agents: a conversation', () => {
       (t: { id: string }) => t.id,
     )
     expect(ids).not.toContain(other)
+    // A closed conversation starts no agent again: longer than a restart takes.
     await page.waitForTimeout(2500)
     expect(fakeAgentCalls('claude').length).toBe(before + 2)
   })

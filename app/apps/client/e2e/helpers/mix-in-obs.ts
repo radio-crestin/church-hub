@@ -71,9 +71,7 @@ export function mixInObs(obs: () => FakeObsSync) {
     if (reader) await killAndWait([reader])
     reader = null
     obs().setMediaCursor(() => null)
-    await expect
-      .poll(stateOf(request), { timeout: 10_000 })
-      .not.toBe('connected')
+    await expect.poll(stateOf(request)).not.toBe('connected')
   }
 
   return { play, stop }
@@ -136,7 +134,7 @@ export async function savedInObs(obs: FakeObsSync): Promise<void> {
       filters,
     }))
   await expect(() => expect(how(obs.saved())).toEqual(how(obs.inputs))).toPass({
-    timeout: 10_000,
+    timeout: 15_000,
   })
 }
 

@@ -1,4 +1,6 @@
-import { expect, type Page, test, type WebSocketRoute } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { holdSockets } from './helpers/hold-sockets'
 
 /**
  * A screen loads the presentation state over HTTP, then opens its WebSocket.
@@ -10,22 +12,6 @@ import { expect, type Page, test, type WebSocketRoute } from '@playwright/test'
 
 const FIRST_LYRIC = 'Late socket first slide'
 const SECOND_LYRIC = 'Late socket second slide'
-
-/** Holds the page's sockets unconnected to the server until `release`. */
-async function holdSockets(page: Page) {
-  const held: WebSocketRoute[] = []
-  let released = false
-  await page.routeWebSocket(/\/ws$/, (ws) => {
-    if (released) ws.connectToServer()
-    else held.push(ws)
-  })
-  return {
-    release() {
-      released = true
-      for (const ws of held) ws.connectToServer()
-    },
-  }
-}
 
 test('a screen whose socket opens late still shows the slide changed meanwhile', async ({
   page,

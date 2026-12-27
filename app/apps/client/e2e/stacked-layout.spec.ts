@@ -79,22 +79,20 @@ async function expectUnclippedStack(page: Page, panelIds: string[]) {
 
   // Content (lists, previews) settles a moment after the panels mount.
   await expect
-    .poll(
-      () =>
-        panels.evaluateAll((elements) =>
-          elements.flatMap((panel) =>
-            [panel, panel.firstElementChild]
-              .filter((element): element is Element => element !== null)
-              .filter(
-                (element) => element.scrollHeight > element.clientHeight + 1,
-              )
-              .map(
-                (element) =>
-                  `${(panel as HTMLElement).dataset.testid}: ${element.clientHeight} of ${element.scrollHeight}px`,
-              ),
-          ),
+    .poll(() =>
+      panels.evaluateAll((elements) =>
+        elements.flatMap((panel) =>
+          [panel, panel.firstElementChild]
+            .filter((element): element is Element => element !== null)
+            .filter(
+              (element) => element.scrollHeight > element.clientHeight + 1,
+            )
+            .map(
+              (element) =>
+                `${(panel as HTMLElement).dataset.testid}: ${element.clientHeight} of ${element.scrollHeight}px`,
+            ),
         ),
-      { timeout: 10000 },
+      ),
     )
     .toEqual([])
 }

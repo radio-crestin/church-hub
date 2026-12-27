@@ -79,6 +79,7 @@ test.describe
         expect((await request.get(`${MEDIA_API}/${media.id}`)).status()).toBe(
           404,
         )
+        // Looked at again and again: a sync could bring it back at any moment.
         await new Promise((resolve) => setTimeout(resolve, 250))
       }
       await request.post('/api/sync/now')

@@ -46,7 +46,7 @@ import {
   isPhoneDemo,
   needsApiUrlConfiguration,
 } from './config'
-import { trackPageView } from './features/analytics'
+import { followRoute, trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
 import {
   hideConnectingActions,
@@ -102,6 +102,7 @@ const router = createRouter({
 })
 
 followPageTrail(router)
+followRoute(() => router.state.matches.at(-1)?.routeId)
 keepSearchBehind(router)
 
 declare module '@tanstack/react-router' {
@@ -117,8 +118,7 @@ try {
   router.subscribe('onResolved', (event) => {
     const path = event.toLocation?.pathname
     if (path) captureActivity('navigate', { source: 'router', path })
-    const routeId = router.state.matches.at(-1)?.routeId
-    if (routeId) trackPageView(routeId, event.pathChanged)
+    trackPageView(event.pathChanged)
   })
 } catch {
   // Non-fatal — navigation logging is best-effort.
