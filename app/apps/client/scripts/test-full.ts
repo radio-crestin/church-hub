@@ -29,7 +29,7 @@ import { fullRunPort } from '../e2e/helpers/full-run-port'
 
 /** Specs that hold the app to milliseconds: beside others they'd time the machine. */
 const TIMED_SPECS =
-  /^(resource-budgets|relay-signalling-budget|mixing-meter-latency)\.spec\.ts$/
+  /^(resource-budgets|relay-signalling-budget|mixing-meter-latency|slides-under-heavy-work\.api)\.spec\.ts$/
 
 const args = process.argv.slice(2)
 const started = Date.now()
