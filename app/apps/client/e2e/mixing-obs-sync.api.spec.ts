@@ -446,7 +446,10 @@ test.describe('OBS camera sync', () => {
       request,
       'obs_sync_profile_list',
     )
-    expect(list.map((p) => p.name)).toEqual(['Intro', 'Sunday'])
+    // Another spec file's may be there too.
+    expect(list.map((p) => p.name)).toEqual(
+      expect.arrayContaining(['Intro', 'Sunday']),
+    )
 
     const put = await call<{
       before: { audio: { offsetMs: number } }

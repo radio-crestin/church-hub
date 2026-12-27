@@ -108,16 +108,10 @@ async function expectLiveStep(
   },
 ): Promise<void> {
   const { rowTestId, stepTestId, ...liveStep } = expected
-  await expect
-    .poll(() => readLiveStep(request), { timeout: 10000 })
-    .toEqual(liveStep)
-  await expect(panel.getByTestId(rowTestId).first()).toHaveClass(/ring-live/, {
-    timeout: 10000,
-  })
+  await expect.poll(() => readLiveStep(request)).toEqual(liveStep)
+  await expect(panel.getByTestId(rowTestId).first()).toHaveClass(/ring-live/)
   if (stepTestId) {
-    await expect(page.getByTestId(stepTestId)).toHaveClass(/ring-live/, {
-      timeout: 10000,
-    })
+    await expect(page.getByTestId(stepTestId)).toHaveClass(/ring-live/)
   }
 }
 
@@ -184,13 +178,11 @@ test.describe('Programe panel presents and advances the program', () => {
         await page.waitForLoadState('networkidle')
 
         const panel = page.getByTestId('schedule-songs-panel')
-        await expect(panel).toBeVisible({ timeout: 10000 })
+        await expect(panel).toBeVisible()
 
         // Every kind is listed, each as one compact row — the announcement rides
         // along even though it is neither a song nor a passage.
-        await expect(panel.getByTestId('schedule-song-item')).toBeVisible({
-          timeout: 10000,
-        })
+        await expect(panel.getByTestId('schedule-song-item')).toBeVisible()
         await expect(
           panel.getByTestId('schedule-versete-tineri-item'),
         ).toBeVisible()
@@ -235,7 +227,7 @@ test.describe('Programe panel presents and advances the program', () => {
         // The left rail has followed the projector out of the song: it now shows
         // the passage — and ONLY the passage — with the live verse ringed.
         const liveRail = page.getByTestId('schedule-live-item-panel')
-        await expect(liveRail).toBeVisible({ timeout: 10000 })
+        await expect(liveRail).toBeVisible()
         await expect(liveRail.getByTestId('schedule-sub-item-2')).toContainText(
           'Ioan 3:16',
         )
@@ -284,19 +276,16 @@ test.describe('Programe panel presents and advances the program', () => {
           .getByTestId('schedule-slide-sung-toggle')
           .click()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              // The passage is a `versete_tineri` slide too, so the marker has
-              // to be read off the announcement itself.
-              return data.items.find(
-                (i: { itemType: string; slideType: string | null }) =>
-                  i.itemType === 'slide' && i.slideType === 'announcement',
-              )?.isSung
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            // The passage is a `versete_tineri` slide too, so the marker has
+            // to be read off the announcement itself.
+            return data.items.find(
+              (i: { itemType: string; slideType: string | null }) =>
+                i.itemType === 'slide' && i.slideType === 'announcement',
+            )?.isSung
+          })
           .toBe(true)
         // Full item management from the panel: edit the announcement through the
         // program page's own slide editor, then drop it from the program.
@@ -305,7 +294,7 @@ test.describe('Programe panel presents and advances the program', () => {
           .getByTestId('schedule-slide-edit')
           .click()
         const slideEditor = page.getByTestId('insert-slide-modal')
-        await expect(slideEditor).toBeVisible({ timeout: 10000 })
+        await expect(slideEditor).toBeVisible()
         // The announcement body is a rich-text editor, so it is typed into.
         const slideBody = slideEditor
           .getByTestId('insert-slide-content')
@@ -314,19 +303,16 @@ test.describe('Programe panel presents and advances the program', () => {
         await page.keyboard.press('ControlOrMeta+a')
         await page.keyboard.type(`Anunt editat ${uniq}`)
         await slideEditor.getByTestId('insert-slide-save').click()
-        await expect(slideEditor).toBeHidden({ timeout: 10000 })
+        await expect(slideEditor).toBeHidden()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items.find(
-                (i: { itemType: string; slideType: string | null }) =>
-                  i.itemType === 'slide' && i.slideType === 'announcement',
-              )?.slideContent
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items.find(
+              (i: { itemType: string; slideType: string | null }) =>
+                i.itemType === 'slide' && i.slideType === 'announcement',
+            )?.slideContent
+          })
           .toContain(`Anunt editat ${uniq}`)
 
         await panel
@@ -334,22 +320,17 @@ test.describe('Programe panel presents and advances the program', () => {
           .getByTestId('schedule-slide-remove')
           .click()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items.length
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items.length
+          })
           .toBe(2)
 
         // The panel grows the program through the add menu — the only "+" in the
         // header now that the green one-click add is gone.
         await panel.getByTestId('schedule-add-item').click()
-        await expect(page.getByTestId('add-schedule-item-modal')).toBeVisible({
-          timeout: 10000,
-        })
+        await expect(page.getByTestId('add-schedule-item-modal')).toBeVisible()
       } finally {
         await request.post('/api/presentation/clear-temporary').catch(() => {})
         await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -387,25 +368,20 @@ test.describe('Programe panel presents and advances the program', () => {
         await page.waitForLoadState('networkidle')
 
         const panel = page.getByTestId('schedule-songs-panel')
-        await expect(panel).toBeVisible({ timeout: 10000 })
+        await expect(panel).toBeVisible()
 
         // The program is selected but not on the projector, so a slide clicked on
         // the song page is the song on its own: no program step, no live row
         // (regression: it went up as the program's first step and lit the row).
         await page.getByTestId('song-slide-0').click()
         await expect
-          .poll(() => readLiveStep(request), { timeout: 10000 })
+          .poll(() => readLiveStep(request))
           .toEqual({
             type: 'song',
             scheduleId: undefined,
             scheduleItemIndex: undefined,
           })
-        await expect(page.getByTestId('song-slide-0')).toHaveClass(
-          /ring-live/,
-          {
-            timeout: 10000,
-          },
-        )
+        await expect(page.getByTestId('song-slide-0')).toHaveClass(/ring-live/)
         await expect(panel.getByTestId('schedule-song-item')).not.toHaveClass(
           /ring-live/,
         )
@@ -509,12 +485,12 @@ test.describe('Programe panel presents and advances the program', () => {
       await page.waitForLoadState('networkidle')
 
       const panel = page.getByTestId('schedule-songs-panel')
-      await expect(panel).toBeVisible({ timeout: 10000 })
+      await expect(panel).toBeVisible()
 
       const passageRow = panel
         .getByTestId('schedule-versete-tineri-item')
         .first()
-      await expect(passageRow).toBeVisible({ timeout: 10000 })
+      await expect(passageRow).toBeVisible()
 
       // Compact rows here too — no inline verse list to expand.
       await expect(panel.getByTestId('schedule-item-expand')).toHaveCount(0)
@@ -574,9 +550,9 @@ test.describe('Programe panel presents and advances the program', () => {
       await page.waitForLoadState('networkidle')
 
       const panel = page.getByTestId('schedule-songs-panel')
-      await expect(panel).toBeVisible({ timeout: 10000 })
+      await expect(panel).toBeVisible()
       const thumbs = page.getByTestId('stage-thumbnail')
-      await expect(thumbs).toHaveCount(10, { timeout: 10000 })
+      await expect(thumbs).toHaveCount(10)
 
       // Every program step the page asks the projector for, in order.
       const requestedSteps: number[] = []
@@ -613,7 +589,7 @@ test.describe('Programe panel presents and advances the program', () => {
       )
 
       await expect
-        .poll(() => readLiveStep(request), { timeout: 10000 })
+        .poll(() => readLiveStep(request))
         .toEqual({
           type: 'song',
           scheduleId: schedule.id,
@@ -646,7 +622,7 @@ async function presentSongOnItsOwn(
   await page.waitForLoadState('networkidle')
   await page.getByTestId(`song-slide-${slideIndex}`).click()
   await expect
-    .poll(() => readLiveSong(request), { timeout: 10000 })
+    .poll(() => readLiveSong(request))
     .toEqual({
       currentSlideIndex: slideIndex,
       scheduleId: undefined,
@@ -665,9 +641,7 @@ async function openProgramPage(
 ): Promise<void> {
   await page.goto(`/schedules/${scheduleId}`)
   await page.waitForLoadState('networkidle')
-  await expect(page.locator(`[data-tooltip="${liveSongTitle}"]`)).toBeVisible({
-    timeout: 10000,
-  })
+  await expect(page.locator(`[data-tooltip="${liveSongTitle}"]`)).toBeVisible()
 }
 
 test.describe("a program's Next and Prev carry on from the song on screen", () => {
@@ -743,7 +717,7 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         await openProgramPage(page, schedule.id, second.title)
         await page.getByTestId('schedule-preview-next').click()
         await expect
-          .poll(() => readLiveSong(request), { timeout: 10000 })
+          .poll(() => readLiveSong(request))
           .toEqual({
             currentSlideIndex: 1,
             scheduleId: schedule.id,
@@ -751,7 +725,6 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
           })
         await expect(page.getByTestId('schedule-sub-item-4')).toHaveClass(
           /ring-live/,
-          { timeout: 10000 },
         )
 
         // From the song's last slide, Next is the item after the song.
@@ -759,7 +732,7 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         await openProgramPage(page, schedule.id, second.title)
         await page.getByTestId('schedule-preview-next').click()
         await expect
-          .poll(() => readLiveStep(request), { timeout: 10000 })
+          .poll(() => readLiveStep(request))
           .toEqual({
             type: 'announcement',
             scheduleId: schedule.id,
@@ -774,7 +747,7 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         await expect(prev).toBeEnabled()
         await prev.click()
         await expect
-          .poll(() => readLiveSong(request), { timeout: 10000 })
+          .poll(() => readLiveSong(request))
           .toEqual({
             currentSlideIndex: 2,
             scheduleId: schedule.id,
@@ -782,7 +755,6 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
           })
         await expect(page.getByTestId('schedule-sub-item-2')).toHaveClass(
           /ring-live/,
-          { timeout: 10000 },
         )
       } finally {
         await removeProgram(request, program)
@@ -817,25 +789,21 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         const middleRow = panel
           .getByTestId('schedule-song-item')
           .filter({ hasText: middle.title })
-        await expect(middleRow).toBeVisible({ timeout: 10000 })
+        await expect(middleRow).toBeVisible()
 
         // The program runs up to the middle song, then the projection is
         // cleared — the program is idle, but it had got that far.
         await middleRow.getByTestId('schedule-song-present').click()
         await expect
-          .poll(() => readLiveSong(request), { timeout: 10000 })
+          .poll(() => readLiveSong(request))
           .toEqual({
             currentSlideIndex: 0,
             scheduleId: schedule.id,
             scheduleItemIndex: 3,
           })
-        await expect(middleRow).toHaveClass(/ring-live/, {
-          timeout: 10000,
-        })
+        await expect(middleRow).toHaveClass(/ring-live/)
         await request.post('/api/presentation/clear-temporary')
-        await expect(middleRow).not.toHaveClass(/ring-live/, {
-          timeout: 10000,
-        })
+        await expect(middleRow).not.toHaveClass(/ring-live/)
 
         // Without leaving the app: the closing song goes up on its own, then
         // the program page is opened.
@@ -848,7 +816,7 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         await expect(page).toHaveURL(new RegExp(`/songs/${opening.id}`))
         await page.getByTestId('song-slide-0').click()
         await expect
-          .poll(() => readLiveSong(request), { timeout: 10000 })
+          .poll(() => readLiveSong(request))
           .toEqual({
             currentSlideIndex: 0,
             scheduleId: undefined,
@@ -864,12 +832,12 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         await expect(page).toHaveURL(new RegExp(`/schedules/${schedule.id}`))
         await expect(
           page.locator(`[data-tooltip="${opening.title}"]`),
-        ).toBeVisible({ timeout: 10000 })
+        ).toBeVisible()
 
         // Next continues the closing occurrence, past where the program was.
         await page.getByTestId('schedule-preview-next').click()
         await expect
-          .poll(() => readLiveSong(request), { timeout: 10000 })
+          .poll(() => readLiveSong(request))
           .toEqual({
             currentSlideIndex: 1,
             scheduleId: schedule.id,
@@ -877,7 +845,6 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
           })
         await expect(page.getByTestId('schedule-sub-item-7')).toHaveClass(
           /ring-live/,
-          { timeout: 10000 },
         )
       } finally {
         await request.post('/api/presentation/clear-temporary').catch(() => {})

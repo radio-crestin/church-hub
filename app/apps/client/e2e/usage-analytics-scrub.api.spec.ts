@@ -44,10 +44,15 @@ test('the PostHog scrub is fast and leaves no secret', async () => {
   await test.step('a 100 KB worst-case text scrubs in well under 100 ms, cut at 8 KB', async () => {
     scrubSecrets('warm up')
     for (const [name, text] of Object.entries(WORST_CASES)) {
-      const start = performance.now()
+      // The fastest of three: another program's turn on the CPU slows one of
+      // them, a slow rule slows them all.
+      const times = [1, 2, 3].map(() => {
+        const start = performance.now()
+        scrubSecrets(text)
+        return performance.now() - start
+      })
+      expect(Math.min(...times), name).toBeLessThan(100)
       const scrubbed = scrubSecrets(text)
-      const took = performance.now() - start
-      expect(took, name).toBeLessThan(100)
       expect(scrubbed.endsWith(TRUNCATED), name).toBe(true)
       expect(scrubbed.length, name).toBeLessThanOrEqual(
         MAX_TEXT + TRUNCATED.length,

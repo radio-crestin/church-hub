@@ -134,6 +134,7 @@ test.describe('Songs and Bible for who may not see or present', () => {
       data: { songId, slideIndex: 1 },
     })
     expect(shown.ok(), await shown.text()).toBe(true)
+    // The page may not take it down: longer than its answer to a change takes.
     await page.waitForTimeout(2_000)
     expect((await liveState(request)).temporaryContent?.data).toMatchObject({
       songId,
@@ -171,6 +172,7 @@ test.describe('Songs and Bible for who may not see or present', () => {
     await verse.dblclick()
     await page.keyboard.press('Enter')
     await page.keyboard.press('ArrowDown')
+    // Longer than presenting takes, were one of them allowed to.
     await page.waitForTimeout(1_500)
 
     // Nothing went up, and the verse isn't drawn as if it had.

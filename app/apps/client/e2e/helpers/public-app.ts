@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import {
   createServer,
@@ -14,18 +13,16 @@ import {
 } from 'node:http2'
 import type { AddressInfo } from 'node:net'
 import { extname, join, posix } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 import { fileInside } from './file-inside'
 import { forwardRequest } from './forward-request'
 import { selfSignedCert } from './self-signed-cert'
-import { makeTempDir, removeTempDir } from './temp-dir'
+import { sharedBuild } from './shared-build'
+import { SYNC_URL_IN_BUILD } from './sync-url-in-build'
 import { securityHeaders } from '../../deploy/securityHeaders'
 import { PUBLIC_APP_URL, SYNC_SERVICE_PORT } from '../../playwright.config'
 
-const CLIENT_DIR = fileURLToPath(new URL('../..', import.meta.url))
-const BUILD_TIMEOUT_MS = 300_000
 /** The landing page's demo, which the hub's pages may frame (nginx.conf). */
 const DEMO_PAGES = /^\/demo(\/screen)?\/?$/
 const EMBED_PAGES = /^\/embed\/[^/]+\/?$/
@@ -47,13 +44,6 @@ const GZIPPED_TYPES =
   /^(text\/|application\/(json|manifest\+json|wasm)|image\/svg)/
 const GZIP_MIN_BYTES = 1024
 
-/**
- * This worker's build, made once: it is the whole app with the browser
- * server (a minute), and in a folder of its own, so workers building at
- * the same time never write over each other.
- */
-let distDir: string | undefined
-
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -71,6 +61,15 @@ const TYPES: Record<string, string> = {
   '.mp4': 'video/mp4',
   // The sample hymns (public/sample-hymns), which the demo plays.
   '.mp3': 'audio/mpeg',
+}
+
+/** A file of the shared build, with this worker's sync service as its default. */
+async function readBuilt(file: string): Promise<Buffer> {
+  const body = await readFile(file)
+  if (!/\.(js|html)$/.test(file) || !body.includes(SYNC_URL_IN_BUILD))
+    return body
+  const own = `http://127.0.0.1:${SYNC_SERVICE_PORT}`
+  return Buffer.from(body.toString().replaceAll(SYNC_URL_IN_BUILD, own))
 }
 
 /** A `bytes=a-b` range of a body this long, as nginx answers it; else null. */
@@ -92,7 +91,7 @@ function byteRange(header: string | undefined, size: number) {
  * and its hashed assets cached for good, as nginx.conf serves them,
  * plus plain http to this machine, where the spec's services listen
  * (production's are https); the demo's pages with the demo's.
- * Built against the spec's sync service, its default. Given `backendUrl`,
+ * Its default sync service is the spec's own (readBuilt). Given `backendUrl`,
  * it is the hub: `/api/…` and `/cdn/…` go to that backend, as the hub's
  * ingress sends them (`/api` taken off the path).
  */
@@ -120,36 +119,9 @@ export class PublicAppServer {
 
   constructor(private readonly backendUrl?: string) {}
 
-  private build(): string {
-    if (distDir) return distDir
-    const outDir = makeTempDir('church-hub-public-app-')
-    const result = spawnSync(
-      process.platform === 'win32' ? 'bun.exe' : 'bun',
-      // The manifest maps the build's chunks to their sources (chunkPath).
-      ['run', 'build:public', '--outDir', outDir, '--manifest'],
-      {
-        cwd: CLIENT_DIR,
-        stdio: 'pipe',
-        timeout: BUILD_TIMEOUT_MS,
-        env: {
-          ...process.env,
-          VITE_SYNC_SERVICE_URL: `http://127.0.0.1:${SYNC_SERVICE_PORT}`,
-        },
-      },
-    )
-    if (result.status !== 0) {
-      throw new Error(
-        `build:public failed:\n${result.stdout?.toString()}\n${result.stderr?.toString()}`,
-      )
-    }
-    distDir = outDir
-    process.once('exit', () => removeTempDir(outDir))
-    return outDir
-  }
-
   async start(): Promise<void> {
-    const dist = this.build()
-    const indexHtml = await readFile(join(dist, 'index.html'), 'utf8')
+    const dist = sharedBuild('public')
+    const indexHtml = String(await readBuilt(join(dist, 'index.html')))
     const ownServices = ['http://127.0.0.1:*']
     const appHeaders = securityHeaders(indexHtml, ownServices)
     const demoHeaders = securityHeaders(indexHtml, ownServices, "'self'")
@@ -189,9 +161,9 @@ export class PublicAppServer {
         const body = moved
           ? Buffer.concat([
               Buffer.from(clockMovedBy(this.serverClockOffsetMs)),
-              await readFile(file),
+              await readBuilt(file),
             ])
-          : await readFile(file)
+          : await readBuilt(file)
         const type = wellKnown
           ? 'application/json'
           : (TYPES[extname(file)] ?? 'application/octet-stream')
@@ -253,7 +225,10 @@ export class PublicAppServer {
    */
   async chunkPath(sourceOrName: string): Promise<string> {
     const manifest = JSON.parse(
-      await readFile(join(this.build(), '.vite', 'manifest.json'), 'utf8'),
+      await readFile(
+        join(sharedBuild('public'), '.vite', 'manifest.json'),
+        'utf8',
+      ),
     ) as Record<string, { file: string; name?: string }>
     const chunk = Object.entries(manifest).find(
       ([key, { name }]) => key.endsWith(sourceOrName) || name === sourceOrName,

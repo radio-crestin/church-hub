@@ -218,6 +218,7 @@ test.describe
         `${SIGNALING_RELAY_URL}/shared-screens/${channel}/media/${HASH}`,
       )
       expect(file.headers()['cache-control']).toBe('private, no-store')
+      // Every answer the page asked for is in by then.
       await viewer.waitForTimeout(1000)
       expect(answers.filter((answer) => answer.text.includes(secret))).toEqual(
         [],

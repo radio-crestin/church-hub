@@ -3,6 +3,7 @@ node_modules
 dist
 dist-ssr
 dist-public
+dist-e2e
 *.local
 count.txt
 .env

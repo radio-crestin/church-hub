@@ -210,7 +210,7 @@ test.describe('Presentation verses items', () => {
             await request.post(`/api/schedules/${id}/repick`)
             return references((await items(request, id))[0]!)
           },
-          { intervals: [0], timeout: 10_000 },
+          { intervals: [0] },
         )
         .not.toBe(references(picked!))
     })

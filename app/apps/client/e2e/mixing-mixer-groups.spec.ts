@@ -121,7 +121,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       desk.send('/-stat/solosw/01', 1)
       desk.send('/-stat/solosw/13', 1)
       desk.send('/-stat/solo', 1)
-      await expect(clear).toBeVisible({ timeout: 10_000 })
+      await expect(clear).toBeVisible()
       await clear.click()
       const solo = async (sw: string) =>
         (await desk.request(`/-stat/solosw/${sw}`)).args[0]
@@ -129,7 +129,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       await expect.poll(() => solo('13')).toBe(0)
       // The console's "any solo" goes off with them.
       desk.send('/-stat/solo', 0)
-      await expect(clear).toHaveCount(0, { timeout: 10_000 })
+      await expect(clear).toHaveCount(0)
     } finally {
       desk.close()
     }

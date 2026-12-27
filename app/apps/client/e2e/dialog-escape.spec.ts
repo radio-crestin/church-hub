@@ -144,7 +144,7 @@ test.describe('Escape inside a dialog on the song page', () => {
 
       // With the dialog gone, Escape is the page's again.
       await page.keyboard.press('Escape')
-      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
+      await expect.poll(() => isHidden(request)).toBe(true)
     })
     await test.step('without a dialog open, Escape still goes back to the song list', async () => {
       await request.post('/api/presentation/stop')
@@ -154,7 +154,7 @@ test.describe('Escape inside a dialog on the song page', () => {
 
       await page.keyboard.press('Escape')
 
-      await expect(page).toHaveURL(/\/songs\/?(\?.*)?$/, { timeout: 10000 })
+      await expect(page).toHaveURL(/\/songs\/?(\?.*)?$/)
     })
   })
 })
