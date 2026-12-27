@@ -37,9 +37,11 @@ its page.
   - **The relay** (`target: relay`): Church Hub's stream engine (the OBS relay or the camera stream) takes the mix
     feed as its sound in place of the source's own. It restarts only when the feed comes or goes. If the feed is down
     when the stream starts, it starts with the source's own sound and says so in the events.
-- **Monitoring.** `monitor.start {source: "broadcast"}` (the listeners' mix `broadcast`; one group, effect or input with
-  `node`) plays the mix's monitor point on a phone or a computer
-  ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears.
+- **Monitoring.** `monitor.start {source: "broadcast"}` (the listeners' mix `broadcast`) plays the mix's monitor point on a phone or a computer
+  ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears. With `node` it plays
+  one part alone, for each listener their own: a group or an effects bus as it goes into the master, or a channel after
+  its inserts, before its fader and mute, so a microphone can be checked while it is off the air. A listener follows
+  the part by its name when the setup changes (`Graph::take_over`), and stops when it is gone.
 - **Offline.** A multitrack recording can be played into the live mix in place of some channels (`broadcast_play`), or
   rendered through the mix faster than real time (`broadcast_render`). A render reports the loudness per part, the
   speech-to-pause ratio, the tone, every insert's meters and the detection's decisions.
@@ -63,10 +65,14 @@ which is a dropped or repeated piece of sound every few seconds if nothing is do
   others up where it matters, as when two microphones hear the same voice.
 - **One that is late, unplugged or taken** never holds up the mix: its channels fade out in 5 ms and it is tried again
   every 3 s, then fades back in. Each change is in the mix's events and `broadcast.state {cards}`.
+- **What plays on the master card meanwhile** (a recording back through the console, a speaker's sweep, Host FX) has a
+  stream of its own beside the mix's, which takes only the inputs: neither its start nor its end is heard in the mix. On
+  an ASIO card the driver restarts for it, a short pause in the mix, so play back and measure before or after a service.
 - **ASIO.** Its drivers run one card at a time, so an ASIO card can't join a mix that runs on another ASIO card: it is
   shown as lost with that reason.
-- **Changing cards** keeps the others playing: a new graph hears the last blocks before it takes over, so its delays and
-  lookaheads are already full.
+- **Changing cards** (or anything else that needs a new graph) keeps the others playing: the new graph hears the last
+  blocks first, so its delays and lookaheads are already full, then both mix one block and the sound goes over from the
+  old one to the new (`run/next.rs`).
 
 In the code: `cards/` opens and watches them, `layout.rs` says which columns of a mixed block are whose inputs, and
 `run/inputs.rs` puts the block together on the mix thread. To try it with no hardware, use the test cards

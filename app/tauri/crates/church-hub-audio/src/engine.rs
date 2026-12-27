@@ -1,7 +1,9 @@
-//! The open streams, one per device, each running a graph that every module adds its nodes to (record's taps,
+//! The open streams, one per device as a rule, each running a graph that every module adds its nodes to (record's taps,
 //! fx's slots, listen's and measure's taps). A device's stream opens with its first node and closes with its last,
-//! so nothing runs while no module needs the device. A stream whose device went away or changed under it is
-//! dropped on the next `check`, and its modules are told.
+//! so nothing runs while no module needs the device. A node that needs a side the open stream hasn't (a recording
+//! played to the outputs of a card a mix has open for its inputs alone) gets a stream of its own beside it, which the
+//! one that runs never notices: opening it anew with both sides would tear its sound. A stream whose device went away
+//! or changed under it is dropped on the next `check`, and its modules are told.
 
 use audio_io::{open_stream, Graph, GraphHandle, Node, NodeId, Stream, StreamInfo, StreamOptions};
 use serde_json::{json, Value};
@@ -47,7 +49,18 @@ impl Open {
     }
 
     fn only_guests(&self) -> bool {
-        self.nodes.len() == self.guests.len()
+        !self.nodes.is_empty() && self.nodes.len() == self.guests.len()
+    }
+
+    /// Whether it has the sides `options` ask for.
+    fn serves(&self, options: &StreamOptions) -> bool {
+        let info = &self.stream.info;
+        (!options.input || info.input_channels > 0) && (!options.output || info.output_channels > 0)
+    }
+
+    /// An ASIO driver runs both sides as one: an output closed while the input goes on would repeat its last blocks.
+    fn closes_with_the_others(&self) -> bool {
+        self.stream.info.host == "ASIO"
     }
 }
 
@@ -59,15 +72,17 @@ struct Opening {
 
 #[derive(Default)]
 pub struct Engine {
-    streams: BTreeMap<String, Open>,
+    /// Each device's, in the order they opened: whoever needs an input or an output joins the first that has it, so
+    /// all who listen to a card read the same stream, by the same count of frames.
+    streams: BTreeMap<String, Vec<Open>>,
     opening: BTreeMap<String, Opening>,
 }
 
 // The modules' API: record.* (CH-292), fx.* (CH-295), listen.*/monitor.* (CH-293) and measure.* (CH-294) call it.
 #[allow(dead_code)]
 impl Engine {
-    /// Runs `node` on `device`'s stream, opening it with `options` when no module has it open yet (else the
-    /// stream already running is used as it is: check `stream_info` for its rate and channels).
+    /// Runs `node` on `device`'s stream, opening it with `options` when no module has one open that has the sides they
+    /// ask for (else that one is used as it is: check `stream_of` for its rate and channels).
     pub fn add_node(
         &mut self,
         device: &str,
@@ -75,9 +90,7 @@ impl Engine {
         node: Box<dyn Node>,
     ) -> Result<NodeId, String> {
         self.wait_for_opening(device)?;
-        if self.streams.get(device).is_some_and(Open::only_guests) {
-            self.close(device);
-        }
+        self.send_guests_away(device);
         self.run_node(device, options, node)
     }
 
@@ -119,15 +132,13 @@ impl Engine {
             self.opening.remove(device);
             match opened {
                 Err(e) => return Some(Err(e)),
-                Ok(open) if as_wanted => {
-                    self.streams.insert(device.into(), open);
-                }
+                Ok(open) if as_wanted => self.keep(device, open),
                 Ok(_) => {}
             }
-        } else if !guest && self.streams.get(device).is_some_and(Open::only_guests) {
-            self.close(device);
+        } else if !guest {
+            self.send_guests_away(device);
         }
-        let Some(open) = self.streams.get(device) else {
+        let Some(open) = self.serving(device, options) else {
             self.open_apart(device, options, guest);
             return None;
         };
@@ -148,14 +159,43 @@ impl Engine {
 
     /// Whether the node still runs: a guest's goes with the stream it gave up.
     pub fn runs(&self, device: &str, id: NodeId) -> bool {
-        self.streams
-            .get(device)
-            .is_some_and(|open| open.nodes.contains(&id))
+        self.stream_of(device, id).is_some()
+    }
+
+    fn all(&self, device: &str) -> &[Open] {
+        self.streams.get(device).map_or(&[], Vec::as_slice)
+    }
+
+    fn serving(&self, device: &str, options: &StreamOptions) -> Option<&Open> {
+        self.all(device).iter().find(|open| open.serves(options))
+    }
+
+    fn running(&mut self, device: &str, id: NodeId) -> Option<&mut Open> {
+        let all = self.streams.get_mut(device)?;
+        all.iter_mut().find(|open| open.nodes.contains(&id))
+    }
+
+    fn keep(&mut self, device: &str, open: Open) {
+        self.streams.entry(device.into()).or_default().push(open);
+    }
+
+    /// What a stream on `device` opens with. Beside one that runs it takes that one's rate and buffer, which most
+    /// hosts keep for the whole device: others would change them under its sound.
+    fn beside(&self, device: &str, options: &StreamOptions) -> StreamOptions {
+        let options = options.clone();
+        match self.all(device).first().map(|open| &open.stream.info) {
+            Some(runs) => StreamOptions {
+                sample_rate: Some(runs.sample_rate),
+                buffer_frames: runs.buffer_frames,
+                ..options
+            },
+            None => options,
+        }
     }
 
     fn open_apart(&mut self, device: &str, options: &StreamOptions, guest: bool) {
         let (send, opened) = mpsc::channel();
-        let (name, options) = (device.to_string(), options.clone());
+        let (name, options) = (device.to_string(), self.beside(device, options));
         let spawned = std::thread::Builder::new()
             .name("open device".into())
             .spawn(move || {
@@ -186,12 +226,14 @@ impl Engine {
                 return Err(format!("{device} is taking long to open: it may have hung"));
             }
             Ok(Ok(open)) if !opening.guest => {
-                self.streams.insert(device.into(), open);
+                self.opening.remove(device);
+                self.keep(device, open);
             }
             // It couldn't open: the caller tries, and hears why.
-            _ => {}
+            _ => {
+                self.opening.remove(device);
+            }
         }
-        self.opening.remove(device);
         Ok(())
     }
 
@@ -201,52 +243,66 @@ impl Engine {
         options: &StreamOptions,
         node: Box<dyn Node>,
     ) -> Result<NodeId, String> {
-        if !self.streams.contains_key(device) {
-            self.streams
-                .insert(device.into(), Open::new(device, options)?);
+        if self.serving(device, options).is_none() {
+            let open = Open::new(device, &self.beside(device, options))?;
+            self.keep(device, open);
         }
-        let open = self.streams.get_mut(device).expect("opened above");
-        let id = open.graph.add(node);
-        if open.nodes.is_empty() && id.is_err() {
-            self.close(device);
-        }
-        let id = id?;
-        self.streams
+        let open = self
+            .streams
             .get_mut(device)
-            .expect("still open")
-            .nodes
-            .insert(id);
-        Ok(id)
+            .and_then(|all| all.iter_mut().find(|open| open.serves(options)))
+            .ok_or_else(|| format!("{device} opened without the side asked for"))?;
+        let id = open.graph.add(node);
+        if let Ok(id) = &id {
+            open.nodes.insert(*id);
+        }
+        self.close_unused(device);
+        id
     }
 
     fn guest(&mut self, device: &str, id: NodeId) {
-        let open = self.streams.get_mut(device).expect("runs the node");
+        let open = self.running(device, id).expect("runs the node");
         open.guests.insert(id);
     }
 
     /// Stops running a node; the device's stream closes with its last node.
     pub fn remove_node(&mut self, device: &str, id: NodeId) -> Result<(), String> {
         let open = self
-            .streams
-            .get_mut(device)
-            .ok_or_else(|| format!("No stream open on {device}"))?;
-        if !open.nodes.remove(&id) {
-            return Err(format!("No node {id} on {device}"));
-        }
+            .running(device, id)
+            .ok_or_else(|| format!("No node {id} on {device}"))?;
+        open.nodes.remove(&id);
         open.guests.remove(&id);
-        open.graph.remove(id)?;
-        if open.nodes.is_empty() {
-            self.close(device);
-        }
-        Ok(())
+        let removed = open.graph.remove(id);
+        self.close_unused(device);
+        removed
     }
 
-    /// The stream a new node would run on; None while guests are all it has, as it closes for that node.
-    pub fn stream(&self, device: &str) -> Option<&Stream> {
-        self.streams
-            .get(device)
+    /// The stream a node that needs what `options` ask for would join; None when one would open for it. While guests
+    /// are all a stream has, it closes for that node.
+    pub fn stream(&self, device: &str, options: &StreamOptions) -> Option<&Stream> {
+        self.serving(device, options)
             .filter(|open| !open.only_guests())
             .map(|open| &open.stream)
+    }
+
+    /// The stream a node runs on.
+    pub fn stream_of(&self, device: &str, id: NodeId) -> Option<&Stream> {
+        self.all(device)
+            .iter()
+            .find(|open| open.nodes.contains(&id))
+            .map(|open| &open.stream)
+    }
+
+    /// What `device` runs at, whichever side of it is open: a stream opened beside takes the same rate and buffer.
+    pub fn info(&self, device: &str) -> Option<&StreamInfo> {
+        self.all(device)
+            .iter()
+            .find(|open| !open.only_guests())
+            .map(|open| &open.stream.info)
+    }
+
+    pub fn rate(&self, device: &str) -> Option<u32> {
+        self.info(device).map(|info| info.sample_rate)
     }
 
     pub fn is_idle(&self) -> bool {
@@ -258,35 +314,60 @@ impl Engine {
         let streams: Vec<Value> = self
             .streams
             .values()
+            .flatten()
             .map(|open| json!({ "info": open.stream.info, "latency": open.stream.latency(), "stats": open.stream.stats.snapshot(), "nodes": open.nodes.len() }))
             .collect();
         json!({ "streams": streams })
     }
 
     /// Drops the nodes the audio threads let go of, and the streams that died: the devices of those are returned
-    /// with why, for their modules to stop what they ran there.
+    /// with why, for the modules whose nodes run no more (`runs`) to stop what they ran there.
     pub fn check(&mut self) -> Vec<(String, &'static str)> {
         let mut lost = Vec::new();
-        for (device, open) in self.streams.iter_mut() {
-            open.graph.collect();
-            // The flags only: a snapshot would restart the load peak `devices.streams` reports.
-            let stats = &open.stream.stats;
-            if stats.gone.load(Ordering::Relaxed) {
-                lost.push((device.clone(), "gone"));
-            } else if stats.invalidated.load(Ordering::Relaxed) {
-                lost.push((device.clone(), "invalidated"));
-            }
+        for (device, all) in self.streams.iter_mut() {
+            all.retain_mut(|open| {
+                open.graph.collect();
+                // The flags only: a snapshot would restart the load peak `devices.streams` reports.
+                let stats = &open.stream.stats;
+                let why = if stats.gone.load(Ordering::Relaxed) {
+                    "gone"
+                } else if stats.invalidated.load(Ordering::Relaxed) {
+                    "invalidated"
+                } else {
+                    return true;
+                };
+                crate::log!(Warning, "stream on {device} lost ({why})");
+                lost.push((device.clone(), why));
+                false
+            });
         }
-        for (device, why) in &lost {
-            crate::log!(Warning, "stream on {device} lost ({why})");
-            self.streams.remove(device);
+        for (device, _) in &lost {
+            self.close_unused(device);
         }
         lost
     }
 
-    fn close(&mut self, device: &str) {
-        if let Some(open) = self.streams.remove(device) {
+    /// A stream only guests use closes for whoever needs the device next, who opens it as they want it.
+    fn send_guests_away(&mut self, device: &str) {
+        self.close_where(device, Open::only_guests);
+    }
+
+    fn close_unused(&mut self, device: &str) {
+        let in_use = self.all(device).iter().any(|open| !open.nodes.is_empty());
+        self.close_where(device, |open| {
+            open.nodes.is_empty() && !(in_use && open.closes_with_the_others())
+        });
+    }
+
+    fn close_where(&mut self, device: &str, closes: impl Fn(&Open) -> bool) {
+        let Some(all) = self.streams.get_mut(device) else {
+            return;
+        };
+        for open in all.extract_if(.., |open| closes(open)) {
             crate::log!(Info, "closed {}", open.stream.info.device_name);
+        }
+        if all.is_empty() {
+            self.streams.remove(device);
         }
     }
 }
@@ -314,6 +395,11 @@ mod tests {
         }
     }
 
+    fn buffer(engine: &Engine) -> Option<u32> {
+        let stream = engine.stream("null", &StreamOptions::default());
+        stream.map(|s| s.info.buffer_frames)
+    }
+
     #[test]
     fn a_device_stream_opens_with_its_first_node_and_closes_with_its_last() {
         let mut engine = Engine::default();
@@ -329,7 +415,7 @@ mod tests {
             .add_node("null", &options, Box::new(Count(b.clone())))
             .unwrap();
         wait_for(|| a.load(Ordering::Relaxed) > 0 && b.load(Ordering::Relaxed) > 0);
-        assert_eq!(engine.stream("null").unwrap().info.buffer_frames, 128);
+        assert_eq!(buffer(&engine), Some(128));
         assert_eq!(engine.status()["streams"][0]["nodes"], 2);
 
         engine.remove_node("null", first).unwrap();
@@ -348,18 +434,56 @@ mod tests {
         };
         let node = || Box::new(Count(Default::default()));
         let guest = engine.add_guest("null", &options(1_024), node()).unwrap();
-        assert!(engine.stream("null").is_none());
+        assert_eq!((buffer(&engine), engine.rate("null")), (None, None));
 
         let other = engine.add_node("null", &options(128), node()).unwrap();
         assert!(!engine.runs("null", guest));
-        assert_eq!(engine.stream("null").unwrap().info.buffer_frames, 128);
+        assert_eq!(buffer(&engine), Some(128));
         assert_eq!(engine.status()["streams"][0]["nodes"], 1);
 
         let guest = engine.add_guest("null", &options(1_024), node()).unwrap();
-        assert_eq!(engine.stream("null").unwrap().info.buffer_frames, 128);
+        assert_eq!(buffer(&engine), Some(128));
         engine.remove_node("null", other).unwrap();
         assert!(engine.runs("null", guest));
         engine.remove_node("null", guest).unwrap();
+        assert!(engine.is_idle());
+    }
+
+    /// What a mix, a recording played beside it and a sweep need of one card.
+    #[test]
+    fn a_node_that_needs_an_output_plays_beside_the_stream_that_only_listens() {
+        let mut engine = Engine::default();
+        let needs = |input, output, buffer_frames| StreamOptions {
+            input,
+            output,
+            buffer_frames,
+            ..Default::default()
+        };
+        let node = || Box::new(Count(Default::default()));
+        let (listens, plays) = (needs(true, false, 128), needs(false, true, 64));
+        let heard = Arc::new(AtomicU64::new(0));
+        let mix = engine
+            .add_node("null", &listens, Box::new(Count(heard.clone())))
+            .unwrap();
+        assert!(engine.stream("null", &plays).is_none());
+
+        let track = engine.add_node("null", &plays, node()).unwrap();
+        let info = |engine: &Engine, id| engine.stream_of("null", id).unwrap().info.clone();
+        let (its, mixes) = (info(&engine, track), info(&engine, mix));
+        assert_eq!((its.input_channels, its.output_channels), (0, 32));
+        assert_eq!(its.buffer_frames, 128, "the running stream's");
+        assert_eq!((mixes.input_channels, mixes.output_channels), (32, 0));
+
+        // Whoever listens next reads the stream the mix reads, and whoever plays, the player's.
+        let more = [&listens, &plays].map(|o| engine.add_node("null", o, node()).unwrap());
+        assert_eq!(engine.status()["streams"].as_array().unwrap().len(), 2);
+        for id in [track, more[0], more[1]] {
+            engine.remove_node("null", id).unwrap();
+        }
+        assert_eq!(engine.status()["streams"].as_array().unwrap().len(), 1);
+        let before = heard.load(Ordering::Relaxed);
+        wait_for(|| heard.load(Ordering::Relaxed) > before);
+        engine.remove_node("null", mix).unwrap();
         assert!(engine.is_idle());
     }
 

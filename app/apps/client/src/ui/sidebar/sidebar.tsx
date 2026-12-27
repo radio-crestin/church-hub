@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -10,8 +10,6 @@ import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
-import { SidebarSettingsButton } from './sidebar-settings-button'
-import { useKeepScroll } from './use-keep-scroll'
 import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
@@ -36,10 +34,8 @@ import {
   usePageUnreadCounts,
   useSidebarConfig,
 } from '../../features/sidebar-config'
-import type {
-  CustomPageMenuItem,
-  NativeWindowSettings,
-} from '../../features/sidebar-config/types'
+import type { CustomPageMenuItem } from '../../features/sidebar-config/types'
+import { nativeWindowOf } from '../../features/sidebar-config/utils/nativeWindowOf'
 import { groupSidebarItems } from '../../features/sidebar-config/utils/sidebarGroups'
 import { LibraryLoadingIndicator } from '../../features/sync'
 import { usePermissions } from '../../provider/permissions-provider'
@@ -80,15 +76,6 @@ export function Sidebar({
     chat: useChatUnreadBadge(),
   }
 
-  // Get native window settings and icon name for an item
-  const getItemNativeWindowSettings = useCallback(
-    (itemId: string): NativeWindowSettings | undefined => {
-      const item = config?.items.find((i) => i.id === itemId)
-      return item?.settings?.nativeWindow
-    },
-    [config],
-  )
-
   const getItemIconName = useCallback(
     (itemId: string): string | undefined => {
       const item = config?.items.find((i) => i.id === itemId)
@@ -115,17 +102,10 @@ export function Sidebar({
   // Get kiosk settings to determine if kiosk menu item should be visible
   const { data: kioskSettings } = useKioskSettings()
 
-  const menuItems = useSidebarMenuItems()
-  const groups = groupSidebarItems(menuItems)
-  const mixing = menuItems.find((item) => item.id === 'mixing')
+  const groups = groupSidebarItems(useSidebarMenuItems())
   const mixingViews = useSidebarSubmenu('mixing')
   const listRef = useRef<HTMLDivElement>(null)
-  const roomRef = useRef<HTMLDivElement>(null)
   useScrollbarInPadding(listRef)
-  useKeepScroll(listRef, roomRef, mixingViews.open)
-
-  // Check if user has permission to view settings
-  const canViewSettings = hasPermission('settings.view')
 
   // Kiosk is shown when kiosk mode is enabled and user has settings permission
   const showKiosk =
@@ -144,25 +124,6 @@ export function Sidebar({
       />
       <AgentWaitingNotice />
     </>
-  )
-
-  // Settings, a gear beside the bell.
-  const settingsButton = canViewSettings && (
-    <SidebarSettingsButton
-      menuTriggerProps={pageMenu.triggerProps(() =>
-        getPageMenu(
-          {
-            pageId: 'settings',
-            label: t('sidebar:navigation.settings'),
-            to: '/settings',
-            nativeWindowSettings: getItemNativeWindowSettings('settings'),
-          },
-          [],
-        ),
-      )}
-      nativeWindowSettings={getItemNativeWindowSettings('settings')}
-      onClick={(e) => handleSidebarItemClick('/settings', e)}
-    />
   )
 
   // Close mobile menu on route change
@@ -242,12 +203,7 @@ export function Sidebar({
           isCollapsed={isCollapsed}
           action={
             <>
-              <div
-                className={`flex shrink-0 ${isCollapsed ? 'md:flex-col' : ''}`}
-              >
-                {bell}
-                {settingsButton}
-              </div>
+              {bell}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -286,9 +242,7 @@ export function Sidebar({
                           label: item.label,
                           to: item.to,
                           group: item.group,
-                          nativeWindowSettings: getItemNativeWindowSettings(
-                            item.id,
-                          ),
+                          nativeWindowSettings: nativeWindowOf(config, item.id),
                           iconName: getItemIconName(item.id),
                           externalUrl: getItemExternalUrl(item.id),
                           customIconUrl: item.customIconUrl,
@@ -307,37 +261,35 @@ export function Sidebar({
                     className: 'md:flex',
                     onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
                       handleSidebarItemClick(item.to, e),
-                    nativeWindowSettings: getItemNativeWindowSettings(item.id),
+                    nativeWindowSettings: nativeWindowOf(config, item.id),
                     iconName: getItemIconName(item.id),
                     externalUrl: getItemExternalUrl(item.id),
                     customIconUrl: item.customIconUrl,
                     unreadCount: unreadCounts[item.id],
                   }
-                  // Its arrow opens its views, at the end of the list.
+                  // Its arrow opens its views, right below it.
                   return item.id === 'mixing' ? (
-                    <MixingSidebarItem
-                      key={item.id}
-                      {...itemProps}
-                      submenu={mixingViews}
-                    />
+                    <Fragment key={item.id}>
+                      <MixingSidebarItem {...itemProps} submenu={mixingViews} />
+                      <MixingSidebarSubmenu
+                        submenu={mixingViews}
+                        isCollapsed={isCollapsed}
+                        pageLabel={item.label}
+                        menuTriggerProps={(view) =>
+                          pageMenu.triggerProps(() => getPageMenu(view))
+                        }
+                        onNavigate={() => {
+                          handleSidebarItemClick(item.to)
+                          setIsMobileMenuOpen(false)
+                        }}
+                      />
+                    </Fragment>
                   ) : (
                     <SidebarItem key={item.id} {...itemProps} />
                   )
                 })}
               </section>
             ))}
-            {mixing && (
-              <MixingSidebarSubmenu
-                submenu={mixingViews}
-                isUnderItsPage={mixing === groups.at(-1)?.items.at(-1)}
-                isCollapsed={isCollapsed}
-                onNavigate={() => {
-                  handleSidebarItemClick(mixing.to)
-                  setIsMobileMenuOpen(false)
-                }}
-              />
-            )}
-            <div ref={roomRef} aria-hidden="true" className="shrink-0" />
           </div>
 
           {/* Under the pages: rows that show only now and then (kiosk, sync,
@@ -353,7 +305,7 @@ export function Sidebar({
                 isActive={false}
                 className="md:flex"
                 onClick={(e) => handleSidebarItemClick('/kiosk', e)}
-                nativeWindowSettings={getItemNativeWindowSettings('kiosk')}
+                nativeWindowSettings={nativeWindowOf(config, 'kiosk')}
               />
             )}
             {/* Only while the backend doesn't answer: changes not synced */}

@@ -1,7 +1,6 @@
 use super::super::config::{BroadcastConfig, ChannelConfig, InsertConfig, StripParams};
 use super::super::layout::Layout;
-use super::super::node::{Node, ProbePoint, Stage};
-use super::probe::Probe;
+use super::super::node::Node;
 use super::Graph;
 
 const SR: f32 = 48_000.0;
@@ -119,28 +118,6 @@ fn the_master_always_ends_with_the_safety_limiter() {
         (last.node, last.id.as_str(), last.effect.as_str()),
         (Node::Master, "safety", "ss-limiter")
     );
-}
-
-#[test]
-fn a_probe_hears_its_point_and_moves_to_a_new_graph() {
-    let mut graph = Graph::build(&config(1), &Layout::one_card(2), SR, BLOCK).unwrap();
-    graph.set_open(0, true);
-    let point = ProbePoint {
-        node: Node::Channel { index: 0 },
-        stage: Stage::Input,
-    };
-    let (probe, mut reader) = Probe::new(1, point, 48_000, 1.0);
-    graph.add_probe(probe).map_err(|_| ()).unwrap();
-    run(&mut graph, 1, 2);
-    let mut heard = Vec::new();
-    reader.drain(&mut heard);
-    assert_eq!(heard.len(), 2 * BLOCK);
-    let mut next = Graph::build(&config(1), &Layout::one_card(2), SR, BLOCK).unwrap();
-    graph.move_probes_to(&mut next);
-    run(&mut next, 1, 1);
-    heard.clear();
-    reader.drain(&mut heard);
-    assert_eq!(heard.len(), BLOCK);
 }
 
 #[test]

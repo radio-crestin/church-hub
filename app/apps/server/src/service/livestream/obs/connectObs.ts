@@ -8,9 +8,9 @@ import { obsConnection } from './websocket-client'
 import { isLoopbackHostname } from '../../../middleware/origins/isLoopbackHostname'
 import type { OBSConfig } from '../types'
 
-/** Nothing listens there: OBS is closed, still starting, or its WebSocket server is off. */
+/** Nothing answers there: OBS is closed, closing or still starting, or its WebSocket server is off. */
 const isRefused = (error: unknown) =>
-  String(error).includes('Failed to connect')
+  /Failed to connect|Connection ended/.test(String(error))
 
 async function connectTo({ host, port, password }: OBSConfig) {
   await obsConnection.connect(host, port, password)

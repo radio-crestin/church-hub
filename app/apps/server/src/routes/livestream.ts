@@ -36,6 +36,7 @@ import {
   startStream,
   stopStream,
 } from '../service/livestream/stream-control'
+import { isStreamEngineRunning } from '../service/livestream/stream-engine'
 import type { ContentType, OBSConfig } from '../service/livestream/types'
 import {
   createBroadcast,
@@ -925,13 +926,13 @@ export async function handleLivestreamRoutes(
     req.method === 'POST' &&
     url.pathname === '/api/livestream/obs/stream/start'
   ) {
-    // Prevent concurrent stream start requests
-    if (isStreamStartInProgress()) {
-      log('warning', 'Stream start already in progress, rejecting request')
+    // Prevent concurrent stream start requests, and one while a stream runs
+    if (isStreamStartInProgress() || isStreamEngineRunning()) {
+      log('warning', 'A stream already starts or runs, rejecting request')
       return handleCors(
         req,
         new Response(
-          JSON.stringify({ error: 'Stream start already in progress' }),
+          JSON.stringify({ error: 'A stream already starts or runs' }),
           { status: 409, headers: { 'Content-Type': 'application/json' } },
         ),
       )
@@ -955,7 +956,11 @@ export async function handleLivestreamRoutes(
       return handleCors(
         req,
         new Response(
-          JSON.stringify({ error: result.error, refused: result.refused }),
+          JSON.stringify({
+            error: result.error,
+            refused: result.refused,
+            problem: result.problem,
+          }),
           { status, headers: { 'Content-Type': 'application/json' } },
         ),
       )

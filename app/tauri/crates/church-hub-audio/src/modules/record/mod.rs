@@ -240,7 +240,7 @@ impl Module for Record {
         let lost: Vec<String> = self
             .sessions
             .iter()
-            .filter(|(_, s)| s.device == device)
+            .filter(|(_, s)| s.device == device && !ctx.engine.runs(device, s.node))
             .map(|(id, _)| id.clone())
             .collect();
         for id in lost {
@@ -352,13 +352,14 @@ impl Record {
         }
         let inputs: Vec<usize> = a.tracks.iter().map(|t| t.input).collect();
         // A stream already open is checked before anything is taken; one opened here, once it runs.
-        let open = ctx.engine.stream(&a.device_id).map(|s| s.info.clone());
-        if let Some(info) = &open {
-            fits(info, a.sample_rate, &inputs).map_err(Failure::failed)?;
+        if let Some(open) = ctx.engine.stream(&a.device_id, &options) {
+            fits(&open.info, a.sample_rate, &inputs).map_err(Failure::failed)?;
         }
-        let rate = open
-            .as_ref()
-            .map_or(a.sample_rate.unwrap_or(48_000), |info| info.sample_rate);
+        let rate = ctx
+            .engine
+            .rate(&a.device_id)
+            .or(a.sample_rate)
+            .unwrap_or(48_000);
         let (tap, reader) = Tap::new(
             inputs.clone(),
             TapSource::Input,
@@ -370,7 +371,7 @@ impl Record {
             .map_err(Failure::failed)?;
         let info = ctx
             .engine
-            .stream(&a.device_id)
+            .stream_of(&a.device_id, node)
             .expect("opened above")
             .info
             .clone();

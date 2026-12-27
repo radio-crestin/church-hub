@@ -89,7 +89,7 @@ impl Layout {
     }
 
     /// For each of this layout's columns, the one `other` has for the same input of the same card.
-    pub fn columns_in(&self, other: &Layout) -> Vec<Option<usize>> {
+    pub fn columns_in<'a>(&'a self, other: &'a Layout) -> impl Iterator<Item = Option<usize>> + 'a {
         let master = (0..self.master).map(|c| (c < other.master).then_some(c));
         let extra = self.cards().flat_map(|card| {
             let there = other.card(card.key);
@@ -98,6 +98,6 @@ impl Layout {
                 Some(there.base + there.inputs.iter().position(|i| i == input)?)
             })
         });
-        master.chain(extra).collect()
+        master.chain(extra)
     }
 }

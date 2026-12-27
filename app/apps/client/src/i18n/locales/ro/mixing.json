@@ -4144,8 +4144,7 @@
       "running_one": "Pornit · {{count}} canal · {{latency}} ms",
       "running_few": "Pornit · {{count}} canale · {{latency}} ms",
       "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
-      "stopped": "Oprit: pornește din nou când sunetul USB al consolei e aici.",
-      "disabled": "Oprit: transmisiunea aude mixajul consolei."
+      "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
     "onAir": {
       "title": "În emisie",
@@ -4337,7 +4336,16 @@
       "copied": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
       "left": "Ce nu s-a copiat sau funcționează altfel",
       "next": "Ascultă-l și alege sunetul din OBS"
-    }
+    },
+    "problem": {
+      "streamLost": "Placa de sunet nu mai este conectată. Mixul pornește din nou când revine.",
+      "mixFailed": "Mixul s-a oprit singur. Church Hub îl pornește din nou.",
+      "processExited": "Mixul s-a oprit singur. Church Hub îl pornește din nou."
+    },
+    "lostCard_one": "Nu vine sunet de la {{name}}: {{channels}} nu se aude până revine.",
+    "lostCard_few": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
+    "lostCard_other": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
+    "theConsole": "consolă"
   },
   "shown": {
     "picture": "Doar imagine",
