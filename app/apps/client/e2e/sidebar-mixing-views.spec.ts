@@ -9,7 +9,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * hand, from the arrow on Mixing's row, with the mouse, the keyboard or touch.
  * It stays as they left it, on every page and after a restart; hovering or
  * pressing Mixing itself never opens it. Collapsed to icons, the sidebar shows
- * the views as icons. That nothing else moves: sidebar-submenu-no-shift.
+ * the views as icons. Where they open and what moves: sidebar-submenu-no-shift.
  */
 
 const VIEWS = [
