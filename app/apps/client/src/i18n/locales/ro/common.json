@@ -163,6 +163,7 @@
       "music": "Muzica de pe calculatorul bisericii se aude în boxele lui.",
       "live_translation": "Traducerea live folosește sunetul primit de calculatorul bisericii.",
       "chat": "Mesajele dintre echipa de laudă și proiecție sunt păstrate pe calculatorul bisericii.",
+      "automations": "Automatizările rulează pe calculatorul bisericii, lângă mixer, OBS și prezentări.",
       "mixing": "Pagina Mixer comunică cu mixerul de sunet din rețeaua calculatorului bisericii."
     },
     "remoteControl": {
@@ -170,6 +171,7 @@
       "music": "Muzica se aude doar în boxele calculatorului bisericii.",
       "live_translation": "Traducerea live se face pe calculatorul bisericii. De aici o pornești și o oprești.",
       "chat": "Mesajele sunt păstrate pe calculatorul bisericii.",
+      "automations": "Automatizările rulează pe calculatorul bisericii. Le controlezi de aici.",
       "mixing": "Mixerul e conectat la calculatorul bisericii. Îl controlezi de aici."
     },
     "cloudChat": "Calculatorul bisericii e oprit. Mesajele ajung totuși la toți, criptate de la un capăt la altul.",

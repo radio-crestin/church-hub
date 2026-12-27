@@ -4,7 +4,6 @@ import { watchBroadcastEvents } from './broadcast/engine/watchBroadcastEvents'
 import { onBroadcastMeterFrame } from './broadcast/meters/broadcastMeterFrames'
 import { watchOperator } from './changes/watchOperator'
 import { connectConsole } from './console/consoleConnection'
-import { startFollowing } from './follow'
 import { runSlotsOnConnect } from './hostfx/chain/runSlotsOnConnect'
 import { watchEngineEvents } from './hostfx/engine/watchEngineEvents'
 import { onHostFxMeterFrame } from './hostfx/meters/hostFxMeterFrames'
@@ -23,13 +22,15 @@ import { watchRecordingEvents } from './recordings/recorder/watchRecordingEvents
 import { getSavedConsole } from './savedConsole'
 import { backupOnConnect } from './scenes/backupOnConnect'
 import { broadcastMixingChanged, broadcastMixingMeters } from '../../websocket'
+import { startMixerAutomations } from '../automations/mixer/startMixerAutomations'
 
 /**
  * At start-up, on the church computer and in the demo's browser server
  * alike: pages hear that the mixer changed and read it again through the
- * permission-checked API, and get the meters they watch, the console's and
- * the Host FX engine's and this computer's sound inputs'; the mix follows the service (default mix and
- * overrides); watches for the operator's moves on the console, streams the
+ * permission-checked API, and get the meters they watch, the console's, the
+ * Host FX engine's and those of this computer's sound inputs; the mixers'
+ * automations follow the service; watches for the operator's moves on the
+ * console, streams the
  * watched meters across reconnects, follows the recordings and playback the
  * audio process runs (marking those left running interrupted), ticks the
  * playbook steps the app's state shows done, follows the Host FX engine's
@@ -46,7 +47,7 @@ export async function startMixing(): Promise<void> {
     broadcastMixingMeters({ set: 'broadcast', frame }),
   )
   onInputMeterFrame((frame) => broadcastMixingMeters({ set: 'inputs', frame }))
-  startFollowing()
+  startMixerAutomations()
   watchOperator()
   followConnection()
   interruptStaleRecordings()

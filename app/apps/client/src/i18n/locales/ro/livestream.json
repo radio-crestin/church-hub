@@ -210,7 +210,7 @@
     },
     "mixer": {
       "title": "Configurează sunetul în pagina Mixer",
-      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul și alege mixajul implicit și excepțiile în pagina Mixer.",
+      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul în pagina Mixer, apoi adaugă ce trebuie să facă în Automatizări.",
       "openSetup": "Deschide pagina Mixer"
     },
     "youtube": {

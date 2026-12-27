@@ -1,4 +1,5 @@
 import { shortcutActionPermission } from './shortcutActionPermission'
+import type { ShortcutPermissionCheck } from '../hooks/useShortcutPermissionCheck'
 import type { GlobalShortcutActionId, GlobalShortcutsConfig } from '../types'
 
 /**
@@ -7,7 +8,7 @@ import type { GlobalShortcutActionId, GlobalShortcutsConfig } from '../types'
  */
 export function permittedShortcutsConfig(
   config: GlobalShortcutsConfig,
-  canUse: (permission?: string) => boolean,
+  canUse: ShortcutPermissionCheck,
 ): GlobalShortcutsConfig {
   const actions = { ...config.actions }
   for (const actionId of Object.keys(actions) as GlobalShortcutActionId[]) {

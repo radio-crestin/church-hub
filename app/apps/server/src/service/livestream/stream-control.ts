@@ -9,7 +9,7 @@
  * camera). The last two also write the stream's HLS.
  */
 
-import { startStreaming, stopStreaming, switchScene } from './obs'
+import { startStreaming, stopStreaming } from './obs'
 import { obsConnection } from './obs/websocket-client'
 import {
   getStreamEngineStatus,
@@ -31,6 +31,7 @@ import {
   type StreamSource,
   startStreamSession,
 } from './stream-session'
+import { switchToStreamScene } from './switchToStreamScene'
 import type { BroadcastInfo } from './types'
 import {
   clearActiveBroadcastCache,
@@ -48,7 +49,6 @@ import { refreshTitleDate } from './youtube/refresh-title-date'
 import { toErrorMessage } from '../../utils/toErrorMessage'
 import {
   broadcastLivestreamStatus,
-  broadcastOBSCurrentScene,
   broadcastOBSStreamingStatus,
   broadcastStreamStartProgress,
   setLivestreamStatusProvider,
@@ -277,8 +277,7 @@ async function startObsDirectStream(signal: AbortSignal): Promise<StartResult> {
 
   // Step 1: Switch to start scene if configured (only if OBS is connected)
   if (youtubeConfig.startSceneName && obsStatus.connected) {
-    await switchScene(youtubeConfig.startSceneName)
-    broadcastOBSCurrentScene(youtubeConfig.startSceneName)
+    await switchToStreamScene('start', youtubeConfig.startSceneName)
   }
   signal.throwIfAborted()
 
@@ -385,8 +384,7 @@ async function startEngineStream(
   const obsConnected = obsConnection.getConnectionStatus().connected
 
   if (relay && youtubeConfig.startSceneName && obsConnected) {
-    await switchScene(youtubeConfig.startSceneName)
-    broadcastOBSCurrentScene(youtubeConfig.startSceneName)
+    await switchToStreamScene('start', youtubeConfig.startSceneName)
   }
   signal.throwIfAborted()
 
@@ -554,10 +552,9 @@ async function announceStopped(
   const youtubeConfig = await getYouTubeConfig()
   const stopScene = youtubeConfig.stopSceneName
   if (switchToStopScene && stopScene && obsConnected) {
-    await bestEffort('Switching to the stop scene', async () => {
-      await switchScene(stopScene)
-      broadcastOBSCurrentScene(stopScene)
-    })
+    await bestEffort('Switching to the stop scene', () =>
+      switchToStreamScene('stop', stopScene),
+    )
   }
 
   const streamingStatus = obsConnection.getStreamingStatus()
