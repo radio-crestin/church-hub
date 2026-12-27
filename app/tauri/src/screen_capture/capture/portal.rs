@@ -1,25 +1,87 @@
-//! Linux on Wayland, whole screens: a PipeWire screencast through the
-//! desktop portal (xcap's video recorder), instead of one portal screenshot
-//! per frame. X11 and windows use the polling fallback.
+//! Linux on Wayland: no app may look at the screen by itself. The desktop
+//! asks the person which screen or window to share (its ScreenCast portal)
+//! and hands the chosen one over as a PipeWire stream. X11 has no such
+//! question: the app lists the sources and uses the polling fallback.
 
 use super::end_signal::EndSignal;
 use super::Capture;
-use crate::screen_capture::frame::{PixelFormat, Pixels};
+use crate::linux_desktop::on_wayland;
 use crate::screen_capture::frame_hub::FrameHub;
 use crate::screen_capture::log::{log, Level};
-use crate::screen_capture::source_id::SourceId;
-use std::sync::atomic::{AtomicBool, Ordering};
+use ashpd::desktop::screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType};
+use ashpd::desktop::{ResponseError, Session};
+use futures_util::StreamExt;
+use parking_lot::Mutex;
+use pipewire::channel::Sender;
+use std::os::fd::OwnedFd;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use tauri::async_runtime::{spawn, JoinHandle};
 
-const WAIT_STEP: Duration = Duration::from_millis(250);
+/// What the person chose, until the share starts.
+struct Chosen {
+    session: Session<Screencast>,
+    node: u32,
+    remote: OwnedFd,
+}
 
-pub fn available(source: SourceId) -> bool {
-    matches!(source, SourceId::Monitor(_)) && std::env::var_os("WAYLAND_DISPLAY").is_some()
+static CHOSEN: Mutex<Option<Chosen>> = Mutex::new(None);
+
+/// Whether the person chose something to share (false: they said no); None
+/// where the desktop has no such question.
+#[tauri::command]
+pub async fn screen_capture_ask_desktop() -> Result<Option<bool>, String> {
+    if !on_wayland() {
+        return Ok(None);
+    }
+    let Ok(portal) = Screencast::new().await else {
+        return Ok(None);
+    };
+    let Ok(cursors) = portal.available_cursor_modes().await else {
+        return Ok(None);
+    };
+    match ask(&portal, cursors.contains(CursorMode::EMBEDDED)).await {
+        Ok(chosen) => {
+            forget();
+            *CHOSEN.lock() = Some(chosen);
+            Ok(Some(true))
+        }
+        Err(ashpd::Error::Response(ResponseError::Cancelled)) => Ok(Some(false)),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Lets go of a choice no share started with, or the desktop goes on saying
+/// that the screen is shared.
+pub fn forget() {
+    if let Some(unused) = CHOSEN.lock().take() {
+        spawn(async move { unused.session.close().await });
+    }
+}
+
+async fn ask(portal: &Screencast, show_pointer: bool) -> Result<Chosen, ashpd::Error> {
+    let session = portal.create_session(Default::default()).await?;
+    let sources = SelectSourcesOptions::default()
+        .set_sources(SourceType::MONITOR | SourceType::WINDOW)
+        .set_cursor_mode(show_pointer.then_some(CursorMode::EMBEDDED));
+    portal.select_sources(&session, sources).await?;
+    let answer = portal
+        .start(&session, None, Default::default())
+        .await?
+        .response()?;
+    let stream = answer.streams().first().ok_or(ashpd::Error::NoResponse)?;
+    Ok(Chosen {
+        node: stream.pipe_wire_node_id(),
+        remote: portal
+            .open_pipe_wire_remote(&session, Default::default())
+            .await?,
+        session,
+    })
 }
 
 struct PortalCapture {
-    stop: Arc<AtomicBool>,
+    session: Arc<Session<Screencast>>,
+    watching: JoinHandle<()>,
+    quit: Sender<()>,
     hub: Arc<FrameHub>,
     end: EndSignal,
 }
@@ -27,75 +89,46 @@ struct PortalCapture {
 impl Capture for PortalCapture {
     fn stop(self: Box<Self>) {
         self.end.disarm();
-        self.stop.store(true, Ordering::SeqCst);
+        self.watching.abort();
+        let _ = self.quit.send(());
         self.hub.clear();
+        spawn(async move { self.session.close().await });
     }
 }
 
-pub fn start(
-    source: SourceId,
-    hub: Arc<FrameHub>,
-    end: EndSignal,
-) -> Result<Box<dyn Capture>, String> {
-    let SourceId::Monitor(id) = source else {
-        return Err("PipeWire captures whole screens only".into());
-    };
-    let stop = Arc::new(AtomicBool::new(false));
-    let (thread_stop, thread_hub, thread_end) = (stop.clone(), hub.clone(), end.clone());
-    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
-    // xcap's monitor handle is not Send: the recorder lives on its thread.
+/// Captures what the person chose when last asked.
+pub fn start(fps: u32, hub: Arc<FrameHub>, end: EndSignal) -> Result<Box<dyn Capture>, String> {
+    let Chosen {
+        session,
+        node,
+        remote,
+    } = CHOSEN.lock().take().ok_or("nothing was chosen to share")?;
+    let session = Arc::new(session);
+    let (quit, quitting) = pipewire::channel::channel();
+    let (recorded, ended) = (hub.clone(), end.clone());
     std::thread::Builder::new()
         .name("screen-capture-pipewire".into())
         .spawn(move || {
-            let started = xcap::Monitor::all()
-                .map_err(|e| e.to_string())
-                .and_then(|all| {
-                    all.into_iter()
-                        .find(|m| m.id().ok() == Some(id))
-                        .ok_or_else(|| format!("source {source} is no longer available"))
-                })
-                .and_then(|monitor| monitor.video_recorder().map_err(|e| e.to_string()))
-                .and_then(|(recorder, frames)| {
-                    recorder.start().map_err(|e| e.to_string())?;
-                    Ok((recorder, frames))
-                });
-            let (recorder, frames) = match started {
-                Ok(started) => {
-                    let _ = ready_tx.send(Ok(()));
-                    started
-                }
-                Err(e) => {
-                    let _ = ready_tx.send(Err(e));
-                    return;
-                }
-            };
-            while !thread_stop.load(Ordering::SeqCst) {
-                match frames.recv_timeout(WAIT_STEP) {
-                    Ok(frame) => {
-                        if thread_stop.load(Ordering::SeqCst) {
-                            break;
-                        }
-                        let pixels = Pixels::Cpu {
-                            stride: frame.width as usize * 4,
-                            data: frame.raw,
-                            format: PixelFormat::Rgba,
-                        };
-                        thread_hub.publish(frame.width, frame.height, Instant::now(), pixels);
-                    }
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                        log(Level::Warning, "the PipeWire screencast ended");
-                        thread_hub.clear();
-                        thread_end.raise("the screencast ended".into());
-                        break;
-                    }
-                }
+            if let Err(e) = super::pipewire_stream::record(node, remote, fps, &recorded, quitting) {
+                log(Level::Error, &format!("PipeWire: {e}"));
             }
-            let _ = recorder.stop();
+            recorded.clear();
+            ended.raise("the screencast ended".into());
         })
         .map_err(|e| format!("spawn PipeWire thread: {e}"))?;
-    ready_rx
-        .recv()
-        .map_err(|_| "the PipeWire thread ended before starting".to_string())??;
-    Ok(Box::new(PortalCapture { stop, hub, end }))
+    // "Stop sharing" in the desktop's own bar, or the window was closed.
+    let (watched, closed) = (session.clone(), quit.clone());
+    let watching = spawn(async move {
+        if let Ok(mut closing) = watched.receive_closed().await {
+            closing.next().await;
+        }
+        let _ = closed.send(());
+    });
+    Ok(Box::new(PortalCapture {
+        session,
+        watching,
+        quit,
+        hub,
+        end,
+    }))
 }

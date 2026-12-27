@@ -33,23 +33,25 @@ export function useMeterCanvas(
     if (!canvas || !ctx) return
     let width = 0
     let height = 0
-    const resize = () => {
+    // The observer brings the size, the first one too, before the page is
+    // painted. Read from the canvas instead, each of a mixer's hundred meters
+    // laid the whole page out again: over a minute, on Linux.
+    const observer = new ResizeObserver(([{ contentRect }]) => {
       const ratio = window.devicePixelRatio || 1
-      width = canvas.clientWidth
-      height = canvas.clientHeight
+      width = Math.round(contentRect.width)
+      height = Math.round(contentRect.height)
       canvas.width = Math.max(1, Math.round(width * ratio))
       canvas.height = Math.max(1, Math.round(height * ratio))
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       // A resize clears the canvas: draw it again even while the loop rests.
       drawRef.current(ctx, width, height, performance.now())
-    }
-    resize()
-    const observer = new ResizeObserver(resize)
+    })
     observer.observe(canvas)
     let shown: string | undefined
     let shownColors = meterColors()
     const add = lookRef.current ? addBarDraw : addMeterDraw
     const stop = add((now) => {
+      if (!width) return
       const next = lookRef.current?.(canvas.height, now)
       const colors = meterColors()
       if (next !== undefined && next === shown && colors === shownColors) return

@@ -39,6 +39,8 @@ pub fn open_main_window<R: Runtime>(
     let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) else {
         return Ok(());
     };
+    #[cfg(target_os = "linux")]
+    crate::page_overlay::hold_app_page(&window)?;
     let placed = place_main_window(app, &window, state_flags);
     window.show()?;
     window.set_focus()?;

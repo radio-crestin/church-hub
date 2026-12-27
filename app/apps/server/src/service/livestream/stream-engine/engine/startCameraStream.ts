@@ -4,7 +4,11 @@ import { endProblemSearch, startStreamEngine } from './streamEngine'
 import { createLogger } from '../../../../utils/logger'
 import { relayBroadcastArgs } from '../../../mixing/broadcast/output/relayBroadcastArgs'
 import { findCaptureProblem } from '../capture-problem/findCaptureProblem'
-import { captureFilters, captureInputArgs } from '../devices/captureInputArgs'
+import {
+  type CaptureMode,
+  captureFilters,
+  captureInputArgs,
+} from '../devices/captureInputArgs'
 import { listCaptureDevices } from '../devices/listCaptureDevices'
 import { isTestCamera } from '../devices/testCamera'
 import { pickVideoEncoder } from '../encoders/pickVideoEncoder'
@@ -26,19 +30,22 @@ async function chosenDevices(camera: CameraSettings) {
   return { video, audio }
 }
 
-interface Attempt {
-  deviceMode: boolean
+interface Attempt extends CaptureMode {
   encoder: VideoEncoder
 }
 
 /**
- * What to try, in order: the camera at the size and rate asked for, then at
- * its own (the picture scaled), then on the processor (a GPU encoder busy
- * elsewhere, as OBS's). The test camera has only the first.
+ * What to try, in order: the camera at the size and rate asked for (on Linux
+ * compressed first, see CaptureMode), then at its own (the picture scaled),
+ * then on the processor (a GPU encoder busy elsewhere, as OBS's). The test
+ * camera has only the first.
  */
 function attemptsFor(encoder: VideoEncoder): Attempt[] {
   if (isTestCamera()) return [{ deviceMode: true, encoder }]
   return [
+    ...(process.platform === 'linux'
+      ? [{ deviceMode: true, compressed: true, encoder }]
+      : []),
     { deviceMode: true, encoder },
     { deviceMode: false, encoder },
     ...(encoder === 'libx264'
@@ -51,10 +58,10 @@ function cameraArgs(
   camera: CameraSettings,
   devices: { video: string; audio: string | null },
   youtubeUrl: string | null,
-  { deviceMode, encoder }: Attempt,
+  { encoder, ...mode }: Attempt,
 ) {
   return (append: boolean) => {
-    const input = captureInputArgs(camera, devices, deviceMode)
+    const input = captureInputArgs(camera, devices, mode)
     const inputs = input.args.filter((arg) => arg === '-i').length
     const broadcast = relayBroadcastArgs(inputs)
     const video = videoEncoderArgs(encoder, {
