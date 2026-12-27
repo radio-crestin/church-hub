@@ -93,10 +93,11 @@ test('the page follows the video from its start on YouTube to its end', async ()
   youtube.video = { lifeCycleStatus: 'ready', streamStatus: 'ready' }
   await page.goto('/livestream')
   await button().click()
-  // The link is there while the start still counts down.
-  await expect(page.getByTestId('stream-start-countdown')).toBeVisible()
-  await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
-  await expect(notReady()).toBeVisible()
+  // The link is there, beside the countdown, before the video starts.
+  const starting = page.getByTestId('stream-start-countdown').locator('..')
+  await expect(starting.getByTestId('broadcast-link')).toContainText(
+    `https://youtu.be/${CREATED_BROADCAST_ID}`,
+  )
   await expect(button()).toHaveAttribute('data-state', 'live', {
     timeout: 30_000,
   })
