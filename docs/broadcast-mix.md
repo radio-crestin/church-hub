@@ -160,6 +160,9 @@ computer AI Mixing is set up on. While the mix is still empty there, its page of
   says which one OBS plays.
 - **Straight from the mixer** (`mixer`): OBS takes the console's USB input itself.
 
+A mixer that OBS plays isn't heard on the computer Church Hub runs on while OBS records that computer's sound
+(`obs_sound`'s `computerSound`, OBS's "Desktop Audio"): OBS would hear it twice. A phone or another computer can.
+
 Neither is chosen while OBS plays a sound of its own. One of those is AI Mixing's source, the older separate program's:
 it is no choice (CH-423) and the page doesn't name it, only that OBS has its own sound (`playsOwn`). It plays on, also
 after an update, until someone chooses. Up to v0.1.119 it was one, `ai-mixing`: `savedSource` reads that as null.

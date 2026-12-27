@@ -14,7 +14,8 @@ import { plugSoundCards } from './helpers/sound-cards'
 /**
  * A virtual mixer's desk sets OBS up for it (CH-421): it says what OBS plays, "Use in OBS" says what it will add and
  * mute before it does it, connects OBS first when it isn't, and "Put OBS back" returns its earlier sound. A mixer
- * without inputs offers neither, and one OBS plays isn't heard on a computer whose sound OBS records. On a phone nothing runs off the side. The switch itself: mixing-virtual-mixer-in-obs.api.
+ * without inputs offers neither, and one that OBS plays isn't heard on a computer whose sound OBS records. On a phone
+ * nothing runs off the side. The switch itself: mixing-virtual-mixer-in-obs.api.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -114,7 +115,7 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
     const computer = obs.inputs.find((i) => i.inputName === 'Desktop Audio')
     if (!computer) throw new Error('The stand-in OBS records no computer')
     const error = bar.getByTestId('mixer-in-obs-error')
-    const player = bar.getByTestId('monitor-now-playing')
+    const player = bar.getByTestId('monitor-now')
 
     await bar.getByTestId('mixer-listen').click()
     await expect(error).toContainText('mute “Desktop Audio” in OBS')
