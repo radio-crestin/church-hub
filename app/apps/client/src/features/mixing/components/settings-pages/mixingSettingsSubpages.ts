@@ -127,10 +127,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
   ...group('mixing:settingsPages.groups.device', [
     {
       ...page('layout', PanelsTopLeft),
-      settings: [
-        'mixing:settings.strips.title',
-        'mixing:settings.panes.title',
-      ],
+      settings: ['mixing:settings.strips.title', 'mixing:settings.panes.title'],
     },
   ]),
 ]

@@ -39,9 +39,9 @@ import type { PaneTab } from '../hooks/usePaneLayout'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
-import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -98,7 +98,6 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
   const total = shares.reduce((sum, share) => sum + share, 0)
   return shares.map((share) => `${(share / total) * 100}%`)
 }
-
 
 /**
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
@@ -217,18 +216,17 @@ function MixingWorkspace({
     title,
     defaultSize,
     available: open[id],
-    edgeTab:
-      layout[id]
-        ? null
-        : {
-            tooltip: t('bar.pane', {
-              pane: t(`panes.${id}`),
-              key: formatShortcutForDisplay(
-                `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
-              ),
-            }),
-            onOpen: () => toggle(id, true),
-          },
+    edgeTab: layout[id]
+      ? null
+      : {
+          tooltip: t('bar.pane', {
+            pane: t(`panes.${id}`),
+            key: formatShortcutForDisplay(
+              `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
+            ),
+          }),
+          onOpen: () => toggle(id, true),
+        },
     render: () => (
       <WorkspacePane
         pane={id}

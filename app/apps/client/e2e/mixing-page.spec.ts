@@ -6,6 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
@@ -461,9 +462,9 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=console/)
     expect(undos).toEqual([])
-    // The sidebar has no Settings for them: the gear in Mixer is their way in.
+    // The sidebar has no Settings for them: the bar's menu in Mixer is their way in.
     await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
-    await watcher.getByTestId('mixing-open-settings').click()
+    await selectAction(watcher, 'mixing-actions-menu', 'mixing-open-settings')
     await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixers-list')).toBeVisible()

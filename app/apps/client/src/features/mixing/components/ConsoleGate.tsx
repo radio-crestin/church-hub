@@ -6,8 +6,8 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
-import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
 import { useAddMixer } from '../mixers/hooks/useAddMixer'
+import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
 import type { MixState } from '../types'
 
 interface ConsoleGateProps {

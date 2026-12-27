@@ -257,7 +257,7 @@ test.describe('Mixing: the mixer picker', () => {
       await page.setViewportSize(screen)
       await page.goto('/mixing')
       const add = page.getByTestId('mixing-add-mixer')
-      const devices = page.getByTestId('mixing-setup-devices')
+      const adding = page.getByTestId('add-mixer-window')
       await expect(page.getByTestId('mixing-console-badge')).toBeVisible()
       await expect(add).toHaveCount(0)
       const last = (await openPicker(page)).getByRole('button').last()
@@ -267,11 +267,11 @@ test.describe('Mixing: the mixer picker', () => {
         expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
       }
       await add.click()
-      await expect(devices).toBeVisible()
+      await expect(adding).toBeVisible()
       await expect(add).toHaveCount(0)
 
       await page.goto('/mixing')
-      await expect(devices).toHaveCount(0)
+      await expect(adding).toHaveCount(0)
       await page.getByTestId('mixing-console-badge').press('Enter')
       const rows = page.getByTestId('mixer-picker').getByRole('button')
       await expect(add).toBeVisible()
@@ -280,7 +280,7 @@ test.describe('Mixing: the mixer picker', () => {
       }
       await expect(add).toBeFocused()
       await page.keyboard.press('Enter')
-      await expect(devices).toBeVisible()
+      await expect(adding).toBeVisible()
     })
   }
 

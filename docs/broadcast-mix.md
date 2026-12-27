@@ -94,6 +94,8 @@ configurations; all are saved, **one plays at a time**.
 - **Making one** is one function, `createVirtualMixer`, behind one tool, `mixer_create`, which the button calls too
   (`POST /api/mixing/tools/mixer_create`): a name and the inputs, of the console or of this computer's own cards (`mixer_inputs` lists them).
   Without a console it runs on the first card it uses.
+- **In the app** one is made from the Add window (Settings › Mixing › Devices, and Add mixer in Mixer's selector) or
+  with New virtual mixer; Devices lists them beside the consoles, each with a page for its name and removing it.
 
 ## The change log
 

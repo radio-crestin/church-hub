@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   AudioLines,
   ClipboardPaste,
+  Cog,
   Copy,
   Redo2,
   Sparkles,
@@ -76,6 +77,13 @@ export function MixingMenu({
       icon: <AudioLines strokeWidth={1.5} />,
       onSelect: () => void navigate({ to: '/mixing/monitor' }),
       testId: 'mixing-open-monitor',
+    },
+    {
+      id: 'settings',
+      label: t('settings.open'),
+      icon: <Cog strokeWidth={1.5} />,
+      onSelect: () => void navigate({ to: '/settings/mixing' }),
+      testId: 'mixing-open-settings',
     },
   ]
   // On a computer they are in the bar.

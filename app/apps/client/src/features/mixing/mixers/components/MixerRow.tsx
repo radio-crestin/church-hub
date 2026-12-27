@@ -6,6 +6,7 @@ import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
 import { mixerName } from '../virtual/utils/mixerName'
+import { virtualMixerPlace } from '../virtual/utils/virtualMixerPlace'
 
 interface MixerRowProps {
   mixer: Mixer
@@ -28,12 +29,8 @@ export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
   const needsConnecting = !isVirtual && !mixer.active
   const Icon = isVirtual ? Cpu : SlidersHorizontal
 
-  const feeding = mixers?.find((entry) => entry.active)
-
   const detail = mixer.virtual
-    ? mixer.virtual.fromConsole && feeding
-      ? t('mixers.virtualFedBy', { name: feeding.name })
-      : t(mixer.virtual.channels > 0 ? 'mixers.onComputer' : 'mixers.asleep')
+    ? virtualMixerPlace(mixer.virtual, mixers, t)
     : mixer.console?.kind === 'practice'
       ? t('setup.practice.title')
       : mixer.console?.host

@@ -186,7 +186,6 @@ export type MixingView =
   | 'stream'
   | 'agents'
 
-
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 

@@ -7,12 +7,14 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeX32 } from './helpers/fake-x32'
+import { runTool } from './helpers/mixing-tool'
+import { plugSoundCards } from './helpers/sound-cards'
 
 /**
  * Settings › Mixing › Devices: the list and its one Add button. The Add window
  * searches the network by itself while it is open, adds what it finds with
- * one tap, and takes an address or a demo mixer; a demo never takes the place
- * of a real mixer in use.
+ * one tap, and takes an address, a demo mixer or a virtual one; a demo never
+ * takes the place of a real mixer in use.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -32,7 +34,21 @@ async function savedMixers(request: APIRequestContext) {
   }[]
 }
 
+/** The virtual mixers made here: all but the ready-made one. */
+async function madeVirtual(request: APIRequestContext) {
+  const res = await request.get('/api/mixing/mixers')
+  const mixers = (await res.json()).data as {
+    kind: string
+    id: string
+    name: string
+  }[]
+  return mixers.filter((m) => m.kind === 'virtual' && m.id !== 'virtual')
+}
+
 async function removeAllMixers(request: APIRequestContext) {
+  await runTool(request, 'broadcast_enable', { enabled: false })
+  for (const { id } of await madeVirtual(request))
+    await runTool(request, 'device_remove', { deviceId: id })
   await request.post('/api/mixing/disconnect')
   for (const { id } of await savedMixers(request))
     await request.delete(`/api/mixing/consoles/${id}`)
@@ -50,7 +66,18 @@ async function answerSearch(page: Page, found: object[]) {
   return searches
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ request }) => {
+  plugSoundCards([
+    {
+      id: 'mic',
+      name: 'USB microphone',
+      inputs: 1,
+      rate: 48_000,
+      hz: 440,
+      db: -12,
+    },
+  ])
+  await runTool(request, 'mixer_inputs', { refresh: true })
   mixer = await startFakeX32()
 })
 
@@ -62,6 +89,7 @@ test.beforeEach(async ({ page, request }) => {
 test.afterAll(async ({ request }) => {
   await removeAllMixers(request)
   await mixer.close()
+  plugSoundCards([])
 })
 
 test('Add finds a mixer by itself and adds it with one tap', async ({
@@ -260,4 +288,100 @@ test('a demo is marked, leaves the real mixer in use, connects and is removed', 
   release()
   await expect(row).toHaveCount(0)
   expect((await savedMixers(request)).map((m) => m.kind)).toEqual(['x32'])
+})
+
+test('with no real mixer yet, the ready-made virtual one is listed, beside the way to add one', async ({
+  page,
+}) => {
+  await page.goto(LIST)
+  const row = page.getByTestId('mixer-row-virtual')
+  await expect(row).toContainText('Virtual mixer')
+  // It is mixed on this computer: there is nothing to connect.
+  await expect(row.getByRole('button')).toHaveCount(0)
+  await page
+    .getByTestId('mixers-empty')
+    .getByRole('button', { name: 'Add' })
+    .click()
+  await expect(page.getByTestId('add-mixer-window')).toBeVisible()
+})
+
+test('a virtual mixer is made from the Add window, listed beside the real one, opened, renamed and removed', async ({
+  page,
+  request,
+}) => {
+  const searches = await answerSearch(page, [])
+  await request.post('/api/mixing/connect', {
+    data: { kind: 'x32', host: '127.0.0.1', port: mixer.port },
+  })
+  await page.goto(LIST)
+  await page.getByTestId('mixers-add').click()
+  await page.getByTestId('add-mixer-virtual').click()
+  const window = page.getByTestId('new-virtual-mixer')
+  await expect(window).toBeVisible()
+  await expect(page.getByTestId('add-mixer-window')).toHaveCount(0)
+  const searched = searches.count
+  await window.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await madeVirtual(request)).toEqual([])
+
+  await page.getByTestId('mixers-add').click()
+  await expect.poll(() => searches.count).toBe(searched + 1)
+  await page.getByTestId('add-mixer-virtual').click()
+  await window.getByRole('checkbox', { name: 'USB microphone' }).check()
+  await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
+  await window.getByTestId('new-virtual-mixer-create').click()
+
+  // Its own page opens, and says it plays.
+  await expect(
+    page.getByRole('heading', { name: 'Small hall', level: 1 }),
+  ).toBeVisible()
+  await expect(page.getByTestId('virtual-mixer-state')).toContainText(
+    'Mixed on this computer · On',
+  )
+  const [made] = await madeVirtual(request)
+  await page.getByTestId('settings-back').click()
+  const row = page.getByTestId(`mixer-row-${made?.id}`)
+  await expect(row).toContainText('Small hall')
+  await expect(row).toContainText('On')
+  const real = (await savedMixers(request)).find((m) => m.active)
+  expect(real?.kind).toBe('x32')
+  await expect(page.getByTestId(`mixer-row-${real?.id}`)).toBeVisible()
+
+  await row.getByRole('link').click()
+  await page.getByTestId('virtual-mixer-open').click()
+  await expect(page.getByTestId('broadcast-view')).toContainText('Small hall')
+  await page.goBack()
+
+  const name = page.getByTestId('virtual-mixer-name')
+  await name.fill('Youth hall')
+  await name.press('Enter')
+  await expect(
+    page.getByRole('heading', { name: 'Youth hall', level: 1 }),
+  ).toBeVisible()
+  await page.getByTestId('virtual-mixer-remove').click()
+  await page
+    .getByTestId('virtual-mixer-remove-confirm')
+    .getByRole('button', { name: 'Remove' })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`${LIST}$`))
+  await expect(row).toHaveCount(0)
+  expect(await madeVirtual(request)).toEqual([])
+  expect((await savedMixers(request)).find((m) => m.active)?.id).toBe(real?.id)
+})
+
+test('from the mixer selector, Add mixer makes a virtual one too and opens its desk, on a phone', async ({
+  page,
+  request,
+}) => {
+  await answerSearch(page, [])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/mixing')
+  await page.getByTestId('mixing-console-badge').click()
+  await page.getByTestId('mixer-picker').getByTestId('mixing-add-mixer').click()
+  await page.getByTestId('add-mixer-virtual').click()
+  const window = page.getByTestId('new-virtual-mixer')
+  await window.getByTestId('new-virtual-mixer-name').fill('Foyer')
+  await window.getByTestId('new-virtual-mixer-create').click()
+  await expect(page.getByTestId('broadcast-view')).toContainText('Foyer')
+  expect((await madeVirtual(request)).map((m) => m.name)).toEqual(['Foyer'])
 })

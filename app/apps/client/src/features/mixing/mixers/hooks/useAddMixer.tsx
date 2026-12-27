@@ -9,6 +9,7 @@ import {
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { AddMixerWindow } from '../settings/add/AddMixerWindow'
+import { useOpenVirtualMixer } from '../virtual/hooks/useOpenVirtualMixer'
 
 const AddMixerContext = createContext<(() => void) | null>(null)
 
@@ -16,12 +17,19 @@ const AddMixerContext = createContext<(() => void) | null>(null)
 export function AddMixerProvider({ children }: { children: ReactNode }) {
   const canSetup = usePermissions().hasPermission('mixing.setup')
   const [isAdding, setIsAdding] = useState(false)
+  const openVirtual = useOpenVirtualMixer()
   const open = useCallback(() => setIsAdding(true), [])
   return (
     <AddMixerContext.Provider value={open}>
       {children}
       {isAdding && canSetup && (
-        <AddMixerWindow onClose={() => setIsAdding(false)} />
+        <AddMixerWindow
+          onClose={() => setIsAdding(false)}
+          onVirtualMade={(id) => {
+            setIsAdding(false)
+            openVirtual(id)
+          }}
+        />
       )}
     </AddMixerContext.Provider>
   )
