@@ -12,11 +12,19 @@ const AT: Record<TapPoint, string> = {
   unknown: 'at a point the mixer does not say',
 }
 
+const SOLOED = {
+  pfl: ', before its fader',
+  afl: ', after its fader',
+  'as-set': '',
+} as const
+
 /** What a track is, in plain words, for the agent to say: `Ch 5 "Bass" on its own, after its processing…`. */
 export function listeningTo(
   track: CaptureTrack,
-  want?: Pick<ListenWant, 'goesTo'>,
+  want?: Pick<ListenWant, 'goesTo' | 'solo'>,
 ): string {
+  if (want?.solo)
+    return `${track.label} alone, through the console's solo ${SOLOED[want.solo]}`
   if (want?.goesTo)
     return `What ${want.goesTo} gets: ${track.label}, ${AT[track.point]}`
   return track.point === 'mix'

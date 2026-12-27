@@ -2591,7 +2591,15 @@
         "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
         "codexFailed": "Codex ran into an error.",
         "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer.",
-        "listening": "Listening to {{what}} for {{seconds}} s. The hall and the stream hear no difference."
+        "listening": "Listening to {{what}} for {{seconds}} s. The hall and the stream hear no difference.",
+        "listeningSolo": "Listening to {{what}} through the mixer's solo for {{seconds}} s. Only the headphones play it; then the solos go back as they were."
+      },
+      "starts": {
+        "label": "Start with",
+        "next": "What should I do next?",
+        "fullMix": "Mix everything together",
+        "voices": "Make the voices clear",
+        "review": "Check how it sounds now"
       },
       "emptyTitle": "Write to {{agent}}",
       "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",

@@ -1,6 +1,7 @@
 import { CARD_ROUTING_BLOCKS, pad2 } from '@church-hub/mixer-osc'
 
 import type { ListenWant, PlannedListen } from './types'
+import { X32_MONITOR_L, X32_MONITOR_R } from './x32Monitor'
 import {
   X32_OUTPUT_SETS,
   type X32OutputSet,
@@ -23,8 +24,26 @@ const POINT_OF = new Map<string, TapPoint>(
 interface Output {
   set: X32OutputSet
   index: number
+  output: string
+  source: number | undefined
   tap: string
 }
+
+/** The set that carries the console's solo bus beside its six aux outputs: channels 7-8 are Monitor L and R. */
+const WITH_MONITOR = X32_OUTPUT_SETS.find(
+  (set) => set.source === 'AUX1-6/Mon',
+) as X32OutputSet
+
+/** Monitor L/R as the card block carries them: no output of the console is set to them, nor needs to be. */
+const MONITOR_OUTPUTS: Output[] = [X32_MONITOR_L, X32_MONITOR_R].map(
+  (source, i) => ({
+    set: WITH_MONITOR,
+    index: 6 + i,
+    output: `monitor/${i + 1}`,
+    source,
+    tap: '',
+  }),
+)
 
 /**
  * Each want on an X32's USB: the outputs that already carry it are found (a speaker's own output, a P16 channel) and
@@ -41,7 +60,7 @@ export function planX32Listen(
   const plan: PlannedListen = { sends: [], changes: [], missing: [] }
   const inputs = x32InputSet(snapshot)
 
-  const outputs = X32_OUTPUT_SETS.flatMap((set) =>
+  const outputs: Output[] = X32_OUTPUT_SETS.flatMap((set) =>
     x32OutputIndexes(set).map((index) => {
       const output = `/outputs/${set.port}/${pad2(set.first + index)}`
       const source = snapshot.values[`${output}/src`]
@@ -54,7 +73,7 @@ export function planX32Listen(
         tap: String(snapshot.values[`${output}/pos`] ?? ''),
       }
     }),
-  )
+  ).concat(MONITOR_OUTPUTS)
   const carrying = (want: ListenWant): Output[] =>
     want.output !== undefined
       ? outputs.filter((o) => o.output === want.output)

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Composer } from './Composer'
 import { ConversationItemView } from './ConversationItemView'
+import { ConversationStarts } from './ConversationStarts'
 import { TerminalExitBar } from '../../components/TerminalExitBar'
 import { useDroppedFiles } from '../../hooks/useDroppedFiles'
 import { usePageVisible } from '../../hooks/usePageVisible'
@@ -56,6 +57,11 @@ export function ConversationPane({
     [],
   )
   const dropped = useDroppedFiles(terminal.id, canInput, attach)
+
+  const say = (text: string, withFiles: string[]) => {
+    following.current = true
+    send({ t: 'say', text, files: withFiles })
+  }
 
   useLayoutEffect(() => {
     const element = list.current
@@ -107,6 +113,7 @@ export function ConversationPane({
             <p className="mt-1 text-sm text-fg-hint">
               {t('terminals.conversation.emptyHint')}
             </p>
+            {canInput && <ConversationStarts onSay={(text) => say(text, [])} />}
           </div>
         )}
         {state.items.map((item) => (
@@ -167,8 +174,7 @@ export function ConversationPane({
           }
           onAttach={dropped.give}
           onSend={(text) => {
-            following.current = true
-            send({ t: 'say', text, files })
+            say(text, files)
             setFiles([])
           }}
           onStop={() => send({ t: 'stop' })}

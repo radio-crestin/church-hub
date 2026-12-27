@@ -12,6 +12,7 @@ import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConne
 import { onMeterFrame } from './meters/consoleMeters'
 import { followConnection } from './meters/followConnection'
 import { restoreListeningOnConnect } from './mixAnalysis/listen/restoreListeningOnConnect'
+import { endInterruptedSolo } from './mixAnalysis/listen/solo/endInterruptedSolo'
 import { onMixingEvent } from './mixingEvents'
 import { watchPlaybookChecks } from './playbooks/checks/watchPlaybookChecks'
 import { stopSessionRuns } from './playbooks/runs/stopSessionRuns'
@@ -57,6 +58,7 @@ export async function startMixing(): Promise<void> {
   runSlotsOnConnect()
   restoreRoutingOnConnect()
   restoreListeningOnConnect()
+  endInterruptedSolo()
   watchBroadcastEvents()
   broadcastOnConnect()
   bringAiMixingOnConnect()

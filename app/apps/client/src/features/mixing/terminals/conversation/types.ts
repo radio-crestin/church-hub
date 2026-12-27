@@ -90,6 +90,7 @@ export type ConversationItem =
         | 'codexFailed'
         | 'audioSent'
         | 'listening'
+        | 'listeningSolo'
       /** What the line names (`{{seconds}}`, …). */
       values?: Record<string, string>
     }

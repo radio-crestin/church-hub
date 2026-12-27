@@ -12,6 +12,8 @@ export interface SoloState {
 export interface Listener {
   userId: number | null
   agent: string | null
+  /** A capture's own solo, on for its seconds only: one Church Hub left on (a crash) ends when the console connects. */
+  forCapture?: true
 }
 
 /** The listen on now as kept per console: a reconnect or a restart picks it up again. */

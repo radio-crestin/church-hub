@@ -1,5 +1,6 @@
 import { CARD_ROUTING_BLOCKS, pad2 } from '@church-hub/mixer-osc'
 
+import { practiceSolo, soloAddresses } from './practiceSolo'
 import { strengthOf } from './strengthOf'
 import { X32_OUTPUT_SETS } from '../../hostfx/plan/x32OutputSets'
 import { blockChannels } from '../../routing/blockChannels'
@@ -18,6 +19,7 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
 export function practiceAddresses(kind: RoutingSnapshot['kind']): string[] {
   if (kind === 'xair') {
     return [
+      ...soloAddresses(kind),
       ...range(16).flatMap((n) => {
         const ch = `/ch/${pad2(n)}/mix`
         return [
@@ -32,6 +34,7 @@ export function practiceAddresses(kind: RoutingSnapshot['kind']): string[] {
     ]
   }
   return [
+    ...soloAddresses(kind),
     ...range(32).flatMap((n) => {
       const ch = `/ch/${pad2(n)}/mix`
       return [
@@ -51,20 +54,26 @@ export function practiceAddresses(kind: RoutingSnapshot['kind']): string[] {
 /**
  * What each of the practice card's inputs carries, by the console's own routing and mix: a socket its part of the
  * band, a channel its part at its tap, a bus or the main the parts sent to it. So what a listen hears on the practice
- * mixer is what it would hear on a real one. An input left out carries nothing.
+ * mixer is what it would hear on a real one. An input left out carries nothing. `loop`: the inputs the phones are
+ * cabled into, which carry the solo bus.
  */
 export function practiceInputs(
   snapshot: RoutingSnapshot,
   values: Values,
+  loop: number[],
 ): Parts[] {
   const mix = mixer(snapshot.kind, values)
+  const solo = practiceSolo(snapshot.kind, values, mix)
+  /** Input n's own sound: its part of the band, or what the phones' cable brings it. */
+  const socket = (n: number): Parts =>
+    loop.includes(n) ? solo(loop.indexOf(n) ? 'R' : 'L') : { [n - 1]: 1 }
   if (snapshot.kind === 'xair') {
     const patch = xairPatchOf(snapshot)
     return range(18).map((usb) => {
       const carries = xairSendOf(snapshot, usb, patch)
       switch (carries.kind) {
         case 'socket':
-          return { [carries.input - 1]: 1 }
+          return socket(carries.input)
         case 'channel':
           return mix.channel(
             carries.channel,
@@ -87,8 +96,9 @@ export function practiceInputs(
     const inputs = /^AN(\d+)-/.exec(source)
     const set = X32_OUTPUT_SETS.find((s) => s.source === source)
     return blockChannels(block).map((_, i): Parts => {
-      if (inputs) return { [Number(inputs[1]) - 1 + i]: 1 }
-      if (!set || i >= set.count) return {}
+      if (inputs) return socket(Number(inputs[1]) + i)
+      if (!set) return {}
+      if (i >= set.count) return solo(i === set.count ? 'L' : 'R')
       const output = `/outputs/${set.port}/${pad2(set.first + i)}`
       const src = Number(snapshot.values[`${output}/src`] ?? 0)
       if (src === 1 || src === 2) return mix.main(src === 1 ? 'L' : 'R')
@@ -103,6 +113,9 @@ export function practiceInputs(
     })
   })
 }
+
+/** What a mix of the practice console carries, by its strips. */
+export type PracticeMix = ReturnType<typeof mixer>
 
 /** The console's sums: each channel's part, scaled by its switches, fader, sends and pan. */
 function mixer(kind: RoutingSnapshot['kind'], values: Values) {

@@ -1,5 +1,6 @@
 import { beginListen } from './beginListen'
 import { captureLoop } from './captureLoop'
+import { capturesNow } from './capturesNow'
 import { currentListen } from './currentListen'
 import { endListen } from './endListen'
 import { listenFindings, NOISE_FLOOR_DBFS } from './listenFindings'
@@ -44,7 +45,11 @@ export async function listenThroughLoop(
   request: ListenRequest,
   caller: ToolCaller,
 ) {
-  const by: Listener = { userId: caller.userId, agent: caller.agent }
+  const by: Listener = {
+    userId: caller.userId,
+    agent: caller.agent,
+    forCapture: true,
+  }
   const session = connectedSession()
   const loop = activeSoloLoop()
   const plan = await planLoopListen(session, loop)
@@ -60,6 +65,7 @@ export async function listenThroughLoop(
     }
     return beginListen(request.strip, request.mode, by, caller.permissions)
   })
+  capturesNow.add(mine.id)
   const status = listenStatusOf(mine)
   let heard: LoopHeard
   let meter: Awaited<ReturnType<typeof stripLevelOver>>
@@ -90,6 +96,7 @@ export async function listenThroughLoop(
     }
   }
   async function endOwnListen() {
+    capturesNow.delete(mine.id)
     await inConsoleTurn(async () => {
       const now = currentListen()
       if (now?.id === mine.id) {

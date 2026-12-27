@@ -2,6 +2,8 @@ import { type Parts, practiceAddresses, practiceInputs } from './practiceInputs'
 import { audioRequest } from '../../audio/audioSidecarClient'
 import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
+import { activeSoloLoop } from '../../soloLoop/activeSoloLoop'
+import { soloLoopChannels } from '../../soloLoop/soloLoopChannels'
 import { x32TapAddresses } from '../taps/x32TapAddresses'
 
 /**
@@ -14,7 +16,13 @@ export async function playAsRouted<T>(run: () => Promise<T>): Promise<T> {
     ...(kind === 'x32' ? x32TapAddresses() : []),
     ...practiceAddresses(kind),
   ])
-  await setInputs(practiceInputs(snapshot, snapshot.values))
+  await setInputs(
+    practiceInputs(
+      snapshot,
+      snapshot.values,
+      soloLoopChannels(activeSoloLoop()),
+    ),
+  )
   try {
     return await run()
   } finally {

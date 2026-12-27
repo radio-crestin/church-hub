@@ -109,13 +109,31 @@ test.describe('Mixing › Agents: a conversation', () => {
     expect((await connect.json()).data.state).toBe('connected')
     await startAgent(page, 'claude-code')
     await expect(page.getByText('Write to Claude')).toBeVisible()
+    // Nobody wrote yet: a tap on a start says it.
+    const starts = page.getByTestId('mixing-conversation-starts')
+    await expect(starts.getByRole('button')).toHaveText([
+      'What should I do next?',
+      'Mix everything together',
+      'Make the voices clear',
+      'Check how it sounds now',
+    ])
+    await starts
+      .getByRole('button', { name: 'Mix everything together' })
+      .click()
+    await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
+      'Mix everything together',
+    )
+    await expect(starts).toHaveCount(0)
+    await expect(
+      page.getByTestId('mixing-conversation-end').last(),
+    ).toHaveAttribute('data-ok', 'true')
 
     // Enter sends; the reply is Markdown, drawn as such.
     await page.getByTestId('mixing-conversation-input').fill('hello hub')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
-      'hello hub',
-    )
+    await expect(
+      page.getByTestId('mixing-conversation-user').last(),
+    ).toHaveText('hello hub')
     const reply = page.getByTestId('mixing-conversation-text').last()
     await expect(reply.locator('strong')).toHaveText('Echo:')
     await expect(reply).toContainText('hello hub')

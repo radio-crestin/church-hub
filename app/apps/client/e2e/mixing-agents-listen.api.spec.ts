@@ -1,3 +1,4 @@
+import { createSocket } from 'node:dgram'
 import {
   startXr18Emulator,
   type Xr18Emulator,
@@ -64,6 +65,14 @@ interface Listened {
   warnings: string[]
   setForThis: string
 }
+
+/** Every solo switch of an X32, and how its solo bus is set: all back as they were after a listen. */
+const SOLOS = [
+  ...range(80).map((n) => `/-stat/solosw/${pad(n)}`),
+  '/config/solo/chmode',
+  '/config/solo/busmode',
+  '/config/solo/mute',
+]
 
 const listen = (
   request: APIRequestContext,
@@ -237,6 +246,129 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     })
     expect(none.status()).toBe(400)
     expect(await none.text()).toContain('Drum monitor')
+  })
+
+  test('through the solo: a channel, a DCA’s group and a bus, one at a time, and the operator’s solos back', async ({
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    await set(request, { '/ch/01/grp/dca': 4 })
+    const all = [...HEARD, ...CARD, ...SOLOS]
+    const before = await read(request, all)
+
+    // The operator has the snare on the headphones: nothing is soloed until the person agrees.
+    const buses = await tool<{
+      solo: { reachesThisComputer: boolean; soloedNow: string[] }
+      askFirst: boolean
+    }>(request, 'solo_buses')
+    expect(buses.solo).toMatchObject({
+      reachesThisComputer: true,
+      soloedNow: ['Ch 2'],
+    })
+    expect(buses.askFirst).toBe(true)
+    const asked = await call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/05' }],
+      seconds: 1,
+    })
+    expect(asked.status()).toBe(409)
+    expect(await asked.text()).toMatch(/Ch 2 soloed.*Ask the person first/)
+    expect(await read(request, all)).toEqual(before)
+
+    const agreed = { personAgreed: true }
+    const listening = listen(
+      request,
+      [{ solo: 'ch/05', point: 'pre-fader' }],
+      agreed,
+    )
+    await expect
+      .poll(async () => (await read(request, SOLOS))['/-stat/solosw/05'])
+      .toBe('ON')
+    // Only the solos and a block of what the computer gets have moved: no output, fader or send.
+    const during = await read(request, all)
+    const moved = all.filter((a) => during[a] !== before[a])
+    expect(moved.sort()).toEqual(
+      [
+        '/-stat/solosw/02',
+        '/-stat/solosw/05',
+        '/config/routing/CARD/25-32',
+      ].sort(),
+    )
+    expect(during['/config/routing/CARD/25-32']).toBe('AUX1-6/Mon')
+    const channel = await listening
+    expect(channel.listeningTo).toEqual([
+      expect.objectContaining({
+        what: expect.stringMatching(
+          /^Ch 5 .*alone, through the console's solo, before its fader$/,
+        ),
+        point: 'pre-fader',
+      }),
+    ])
+    expect(await partsIn(request, channel.captureId)).toEqual(['bass'])
+    expect(await read(request, all)).toEqual(before)
+
+    const group = await listen(request, [{ solo: 'dca/3' }], agreed)
+    expect(await partsIn(request, group.captureId)).toEqual(['kick', 'kick'])
+    const bus = await listen(request, [{ solo: 'bus/01' }], agreed)
+    expect(await partsIn(request, bus.captureId)).toEqual(['hihat', 'hihat'])
+    expect(await read(request, all)).toEqual(before)
+  })
+
+  test('a solo that is stopped, or that a recording interrupts, is off at once; one that can’t be heard is refused', async ({
+    request,
+  }) => {
+    test.setTimeout(90_000)
+    await set(request, { '/-stat/solosw/02': false })
+    const all = [...CARD, ...SOLOS]
+    const before = await read(request, all)
+    const long = call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/03' }],
+      seconds: 60,
+    }).catch(() => 'closed')
+    await expect
+      .poll(async () => (await read(request, SOLOS))['/-stat/solosw/03'])
+      .toBe('ON')
+    // Two agents can't take the one solo bus from each other.
+    const second = await call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/01' }],
+      seconds: 1,
+      personAgreed: true,
+    })
+    expect(second.status()).toBe(409)
+    expect((await read(request, SOLOS))['/-stat/solosw/03']).toBe('ON')
+
+    const { recording } = await tool<{ recording: { id: string } }>(
+      request,
+      'recording_start',
+      { name: 'Over a solo', routing: 'keep' },
+    )
+    expect(await long).not.toBe('closed')
+    expect(await read(request, all)).toEqual(before)
+    const whileRecording = await call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/03' }],
+      seconds: 1,
+    })
+    expect(whileRecording.status()).toBe(409)
+    expect(await whileRecording.text()).toContain('a recording runs')
+    await tool(request, 'recording_stop', { recordingId: recording.id })
+
+    await set(request, { '/config/solo/mute': true })
+    const muted = await call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/03' }],
+      seconds: 1,
+    })
+    expect(muted.status()).toBe(409)
+    expect(await muted.text()).toContain('solo bus is muted')
+    await set(request, { '/config/solo/mute': false })
+
+    for (const input of [
+      { sources: [{ solo: 'ch/03' }, { channel: 1 }] },
+      { sources: [{ solo: 'ch/03', point: 'socket' }] },
+      { sources: [{ solo: 'ch/77' }] },
+    ]) {
+      const res = await call(request, 'audio_listen', input)
+      expect(res.status(), JSON.stringify(input)).toBe(400)
+    }
+    expect(await read(request, all)).toEqual(before)
   })
 
   test('what no output carries is said, and nothing else is given for it', async ({
@@ -497,6 +629,64 @@ test.describe('Mixing agents: listening on an XR18', () => {
     expect(await read(request, [...sends, ...hall])).toEqual(before)
   })
 
+  test('the headphones’ cable is found, then a channel is heard through it', async ({
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    const all = [...sends, ...hall, '/config/solo/mute', '/-stat/solosw/05']
+    const reach = () =>
+      tool<{ solo: { reachesThisComputer: boolean; how: string } }>(
+        request,
+        'solo_buses',
+      )
+    expect((await reach()).solo).toMatchObject({
+      reachesThisComputer: false,
+      how: expect.stringContaining('solo_loop_find'),
+    })
+    // Muted and off the main, as inputs the headphones come back on have to be.
+    await set(request, {
+      '/ch/15/mix/on': false,
+      '/ch/16/mix/on': false,
+      '/-stat/solosw/02': false,
+    })
+    const before = await read(request, all)
+    const find = () =>
+      tool<{ channels: number[]; problems: string[] }>(
+        request,
+        'solo_loop_find',
+      )
+    expect((await find()).channels).toEqual([])
+    const cable = createSocket('udp4')
+    const ints = Buffer.alloc(8)
+    ints.writeInt32BE(15, 0)
+    ints.writeInt32BE(16, 4)
+    cable.send(
+      Buffer.concat([Buffer.from('/-emu/phones\0\0\0\0,ii\0'), ints]),
+      emulator.port,
+      '127.0.0.1',
+      () => cable.close(),
+    )
+    await expect(async () => {
+      expect(await find()).toMatchObject({ channels: [15, 16], problems: [] })
+    }).toPass({ timeout: 40_000 })
+    expect(await read(request, all)).toEqual(before)
+
+    const { consoles } = (
+      await (await request.get('/api/mixing/consoles')).json()
+    ).data as { consoles: { id: string; active: boolean }[] }
+    const deviceId = consoles.find((c) => c.active)?.id
+    await tool(request, 'device_update', {
+      deviceId,
+      soloLoop: { channels: [15, 16] },
+    })
+    expect((await reach()).solo.reachesThisComputer).toBe(true)
+    const heard = await listen(request, [{ solo: 'ch/05' }], onCard)
+    expect(await partsIn(request, heard.captureId)).toEqual(['bass'])
+    expect(heard.setForThis).toBe('Nothing.')
+    expect(await read(request, all)).toEqual(before)
+    await tool(request, 'device_update', { deviceId, soloLoop: null })
+  })
+
   test('a matrix, which an XR18 has none of, is refused in words', async ({
     request,
   }) => {
@@ -545,5 +735,28 @@ test.describe('Mixing agents: Church Hub crashes while an agent listens', () => 
       'usb_routing_pending',
     )
     expect(pending).toEqual([])
+  })
+  test('a solo goes off, and the operator’s own is back, when it starts again', async () => {
+    test.setTimeout(240_000)
+    const first = await server.adminRequest()
+    await set(first, { '/-stat/solosw/02': true })
+    const all = [...CARD, ...SOLOS]
+    const before = await read(first, all)
+    const listening = call(first, 'audio_listen', {
+      sources: [{ solo: 'ch/05', point: 'post-fader' }],
+      seconds: 60,
+      personAgreed: true,
+    }).catch(() => null)
+    await expect
+      .poll(async () => (await read(first, SOLOS))['/-stat/solosw/05'])
+      .toBe('ON')
+    await server.crash()
+    await listening
+
+    await server.start()
+    const again = await server.adminRequest()
+    await expect
+      .poll(() => read(again, all), { timeout: 30_000 })
+      .toEqual(before)
   })
 })

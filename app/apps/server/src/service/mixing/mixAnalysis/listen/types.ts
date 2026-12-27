@@ -16,6 +16,8 @@ export interface ListenSource {
   speaker?: string
   /** The virtual mixer's channel, group, effects bus or "Master". */
   virtual?: string
+  /** A strip through the console's solo bus, as its headphones play it: "ch/05", "dca/2". */
+  solo?: string
 }
 
 export type ListenPoint = Exclude<TapPoint, 'mix' | 'unknown'>
@@ -33,6 +35,8 @@ export interface ListenWant {
   taps: string[]
   /** X32: only this output's own feed (`/outputs/main/09`), its tap included. */
   output?: string
+  /** It comes through the solo bus: soloed before (PFL) or after (AFL) its fader, or as the console is set to. */
+  solo?: 'pfl' | 'afl' | 'as-set'
   /** A channel may come as its socket, before any processing, when nothing better is there. */
   orSocket?: boolean
 }

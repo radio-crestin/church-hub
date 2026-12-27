@@ -15,7 +15,7 @@ You are the engineer at the desk during the soundcheck, with a volunteer learnin
 
 Rules for this playbook:
 - Every change is proposed first and written only with the user's yes, on the console (`mixing_*` tools) or in Church Hub's virtual mixer; say which each time.
-- Small steps: EQ cuts of 2–4 dB, boosts small and checked by ear; listen before and after with `listen` when the user wears the phones.
+- Small steps: EQ cuts of 2–4 dB, boosts small and checked by ear; listen before and after with `audio_listen` (`{solo}` to hear a strip as the user does on the phones).
 - Monitor sends are pre-fader, so the front-of-house mix never changes what the musicians hear.
 - The preacher's channel and the main are protected: an agent can't mute or lower them.
 
@@ -52,8 +52,8 @@ Rules for this playbook:
 
 ### 6. Band, then vocals
 **Mixer:** console
-**Playbook:** vocal-blend
-**Agent:** With the band playing a loud song, balance the instruments on the console with `mixing_channels` (rhythm section first, then the rest under it), and flag any input peaking above -6 dBFS. Then bring the vocals on top: the lead clear over the band, the backing vocals blended under it. For a full vocal pass (per-voice EQ, de-essing, backing bus, reverb), run the `vocal-blend` playbook; for polarity or per-mic EQ trouble, `stage-inputs`.
+**Playbook:** full-mix
+**Agent:** With time for it, offer the `full-mix` playbook here: it takes each source, the groups and the whole balance with numbers before and after. Otherwise, with the band playing a loud song, balance the instruments on the console with `mixing_channels` (rhythm section first, then the rest under it), and flag any input peaking above -6 dBFS. Then bring the vocals on top: the lead clear over the band, the backing vocals blended under it. For a full vocal pass (per-voice EQ, de-essing, backing bus, reverb), run the `vocal-blend` playbook; for polarity or per-mic EQ trouble, `stage-inputs`.
 **User:** Ask the band to play a representative song; say what is too loud or buried.
 
 ### 7. The room level

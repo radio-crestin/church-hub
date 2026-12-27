@@ -2649,7 +2649,15 @@
         "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
         "codexFailed": "Codex a întâmpinat o eroare.",
         "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator.",
-        "listening": "Ascultă {{what}}, {{seconds}} s. În sală și pe stream nu se aude nicio diferență."
+        "listening": "Ascultă {{what}}, {{seconds}} s. În sală și pe stream nu se aude nicio diferență.",
+        "listeningSolo": "Ascultă {{what}} prin solo-ul mixerului, {{seconds}} s. Se aude doar în căști; apoi solo-urile revin cum erau."
+      },
+      "starts": {
+        "label": "Începeți cu",
+        "next": "Ce urmează de făcut?",
+        "fullMix": "Mixează totul împreună",
+        "voices": "Fă vocile clare",
+        "review": "Verifică cum sună acum"
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la pagina Mixer. Trageți sau lipiți fișiere ca să i le dați.",
