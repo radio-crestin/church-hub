@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -29,7 +30,8 @@ const NOTICE =
  * until it is closed; while one plays, a tap outside doesn't close it. The
  * solo first (what the console solos, through its solo loop), then Main L/R
  * and the buses; a mix not on USB can be routed there by whoever may change
- * the console. With no mixer connected, it finds one (MonitorNoMixer).
+ * the console. With no mixer connected, or the chosen one silent, it looks
+ * for one (MonitorNoMixer).
  */
 export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('mixing')
@@ -45,6 +47,9 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const noMixer =
     status?.state === 'disconnected' || (errorStatus === 409 && !isFetching)
   const mixer = noMixer ? null : status?.console
+  // Once a mixer was here, disconnecting it is someone's choice: it isn't connected back by itself.
+  const [hadMixer, setHadMixer] = useState(false)
+  if (mixer && !hadMixer) setHadMixer(true)
   const mixes = noMixer ? undefined : data?.mixes
   const canHear =
     mixes?.some((mix) => mix.usbChannels.length > 0) ||
@@ -113,7 +118,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
             {t('monitor.player.refused')}
           </p>
         ) : noMixer ? (
-          <MonitorNoMixer canSetup={canSetup} />
+          <MonitorNoMixer canSetup={canSetup} connectsByItself={!hadMixer} />
         ) : error && errorStatus !== 409 ? (
           <div role="alert" className={`${NOTICE} flex items-center gap-3`}>
             <p className="min-w-0 flex-1">{t('monitor.unreachable')}</p>
@@ -131,6 +136,11 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
               ? t('empty.connecting')
               : `${t('empty.notAnsweringTitle')}. ${t('empty.notAnsweringHint')}`}
           </p>
+        )}
+
+        {/* The chosen one is off, or has a new address: any other that answers can be picked. */}
+        {mixer && canSetup && status?.state === 'reconnecting' && (
+          <MonitorNoMixer canSetup chosenIsSilent />
         )}
 
         {data && mixes && (

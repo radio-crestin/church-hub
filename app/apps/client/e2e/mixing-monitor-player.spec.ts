@@ -1,3 +1,4 @@
+import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import {
   type APIRequestContext,
   expect,
@@ -15,6 +16,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * meanwhile); audio the device suspends comes back from "Tap to resume";
  * a refusal retrying won't change (the mix released, a socket the server
  * refuses while it answers) ends it with its reason in the app's language;
+ * so does the mixer changed for another;
  * a stream that never comes back stops after 8 tries, with its reason; one
  * that can't start says why at once (another program holds the sound card).
  */
@@ -310,5 +312,28 @@ test.describe('Mixing: the Monitor audio player', () => {
     await expect(status).toHaveAttribute('role', 'alert')
     await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
     await expect.poll(() => streams(request)).toEqual([])
+  })
+
+  test('another mixer connected while one plays ends it, saying so', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await listenToMain(page)
+    const other = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    try {
+      const connected = await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: other.port },
+      })
+      expect(connected.ok(), await connected.text()).toBe(true)
+      const status = page.getByTestId('monitor-now-status')
+      await expect(status).toHaveText(
+        'The mixer was changed or disconnected. Pick a mix to listen again.',
+      )
+      await expect.poll(() => streams(request)).toEqual([])
+    } finally {
+      await connectFreshPracticeMixer(request)
+      await other.close()
+    }
   })
 })

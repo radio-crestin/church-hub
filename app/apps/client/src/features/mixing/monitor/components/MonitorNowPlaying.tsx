@@ -15,6 +15,7 @@ const CODES = new Set([
   'refused',
   'socketRefused',
   'noConsole',
+  'consoleChanged',
   'noSoloLoop',
   'soloNotOnUsb',
   'noMix',

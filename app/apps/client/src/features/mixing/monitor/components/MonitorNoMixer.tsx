@@ -10,12 +10,22 @@ import { useConnectFoundMixer } from '../hooks/useConnectFoundMixer'
 import { useFindMixers } from '../hooks/useFindMixers'
 
 /**
- * Monitor audio with no mixer connected: it looks for one. The only one that
+ * Monitor audio with no mixer to hear: it looks for one. The only one that
  * answers is connected by itself, several are picked from here, and none
  * says so, with a button to where a mixer is added. Whoever may not set up
  * Mixing is told whom to ask.
  */
-export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
+export function MonitorNoMixer({
+  canSetup,
+  connectsByItself = false,
+  chosenIsSilent = false,
+}: {
+  canSetup: boolean
+  /** False when a mixer was chosen here: another one, or the same one again, is only connected by a tap. */
+  connectsByItself?: boolean
+  /** The mixer chosen here doesn't answer, as the page says already: only what to do about it is shown. */
+  chosenIsSilent?: boolean
+}) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
   const { data, isFetching, isError, refetch } = useFindMixers(canSetup)
@@ -26,10 +36,10 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
 
   useEffect(() => {
     // Once: a mixer that then doesn't connect stays to be picked by hand.
-    if (!only || connectedByItself.current) return
+    if (!connectsByItself || !only || connectedByItself.current) return
     connectedByItself.current = true
     connect(only)
-  }, [only, connect])
+  }, [connectsByItself, only, connect])
 
   if (!canSetup) {
     return (
@@ -88,6 +98,26 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
       </section>
     )
   }
+  const actions = (
+    <div className="mt-2 flex flex-wrap justify-center gap-2">
+      <Button
+        size="sm"
+        onClick={() => navigate(mixerSettingsLink)}
+        data-testid="monitor-add-mixer"
+      >
+        {t('monitor.mixer.add')}
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => refetch()}
+        data-testid="monitor-search-again"
+      >
+        {t('monitor.mixer.searchAgain')}
+      </Button>
+    </div>
+  )
+  if (chosenIsSilent) return actions
   const known = data?.savedNames ?? []
   return (
     <EmptyState
@@ -103,25 +133,7 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
             : t('monitor.mixer.noneHint')
       }
       testId="monitor-no-mixer"
-      action={
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <Button
-            size="sm"
-            onClick={() => navigate(mixerSettingsLink)}
-            data-testid="monitor-add-mixer"
-          >
-            {t('monitor.mixer.add')}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => refetch()}
-            data-testid="monitor-search-again"
-          >
-            {t('monitor.mixer.searchAgain')}
-          </Button>
-        </div>
-      }
+      action={actions}
     />
   )
 }

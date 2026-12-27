@@ -3169,6 +3169,7 @@
       "cantPlay": "This browser couldn't play the sound. Update it, or try Chrome, Edge, Firefox or Safari.",
       "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
       "noConsole": "No console is connected.",
+      "consoleChanged": "The mixer was changed or disconnected. Pick a mix to listen again.",
       "noSoloLoop": "No solo loop is set up for this mixer.",
       "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
       "noMix": "The console has no such mix.",

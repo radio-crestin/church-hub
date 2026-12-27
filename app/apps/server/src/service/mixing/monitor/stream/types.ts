@@ -30,6 +30,8 @@ export interface MonitorStream {
 /** Why a stream ended or was refused, as a code the app says in the person's language. */
 export type MonitorEndCode =
   | 'noConsole'
+  /** Another console was connected, or this one disconnected, while it played. */
+  | 'consoleChanged'
   | 'noSoloLoop'
   | 'soloNotOnUsb'
   | 'noMix'

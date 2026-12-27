@@ -24,7 +24,9 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
    to Church Hub (it needs `mixing.view`).
 2. **The mixer.** With none chosen, the page looks for one: the only one that answers is connected by itself, several
    are picked there, and none gives a button to where a mixer is added. It never picks the practice mixer, and someone
-   without `mixing.setup` is told whom to ask. With several saved, **Change** picks another.
+   without `mixing.setup` is told whom to ask. With several saved, **Change** picks another. When the chosen one doesn't
+   answer, it looks for others too, but connects one only on a tap: the mixer is the same for everyone. Changing or
+   disconnecting the mixer ends what plays, and says so; it isn't connected back by itself.
 3. **Put a mix on USB.** A mix not on USB has **Route to USB**: it shows what changes on the console and changes nothing
    before **Apply**. **Release** puts the console back exactly. A mix already on a USB send (a host FX send, or the
    console's own routing) is used as it is. Routing needs `mixing.control`; Apply and Release are one change each in

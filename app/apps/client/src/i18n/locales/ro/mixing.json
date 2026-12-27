@@ -3237,6 +3237,7 @@
       "cantPlay": "Acest browser nu a putut reda sunetul. Actualizează-l sau încearcă în Chrome, Edge, Firefox ori Safari.",
       "refused": "Nu ai acces la pagina Mixer aici. Cere acces celui care se ocupă de Church Hub.",
       "noConsole": "Niciun mixer nu e conectat.",
+      "consoleChanged": "Mixerul a fost schimbat sau deconectat. Alege un mix ca să asculți din nou.",
       "noSoloLoop": "Bucla de solo nu e configurată pentru acest mixer.",
       "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",
       "noMix": "Mixerul nu are acest mix.",

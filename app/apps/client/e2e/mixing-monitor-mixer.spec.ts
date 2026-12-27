@@ -119,6 +119,56 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     expect((await status(request)).console?.port).toBe(emulators[0]?.port)
   })
 
+  test('disconnected on purpose while the page is open, it stays disconnected until a tap', async ({
+    page,
+    request,
+  }) => {
+    await saveMixers(request, ['Hall XR18'])
+    await openMonitor(page)
+    await expect(page.getByTestId('monitor-mix-main')).toBeVisible({
+      timeout: 15_000,
+    })
+    await request.post('/api/mixing/disconnect')
+    // The page has searched again and found it: that is when it used to connect it back.
+    const connect = page.getByRole('button', { name: 'Connect Hall XR18' })
+    await expect(connect).toBeVisible({ timeout: 15_000 })
+    expect((await status(request)).state).toBe('disconnected')
+    await connect.click()
+    await expect(page.getByTestId('monitor-mix-main')).toBeVisible()
+  })
+
+  test('the chosen mixer silent: another that answers is offered, never connected by itself', async ({
+    page,
+    request,
+  }) => {
+    await saveMixers(request, ['Hall XR18'])
+    // Nobody answers there, as after the router gave the mixer a new address.
+    const old = await request.post('/api/mixing/connect', {
+      data: { kind: 'xair', host: '127.0.0.1', port: 9 },
+    })
+    expect(old.ok(), await old.text()).toBe(true)
+    expect((await status(request)).state).toBe('reconnecting')
+    await openMonitor(page)
+    const found = page.getByTestId('monitor-choose-mixer')
+    await expect(found).toContainText('Hall XR18', { timeout: 15_000 })
+    await expect(page.getByTestId('monitor-now')).toHaveCount(0)
+    expect((await status(request)).state).toBe('reconnecting')
+    await found.getByRole('button', { name: 'Connect Hall XR18' }).click()
+    await expect(page.getByTestId('monitor-mix-main')).toBeVisible()
+
+    // With no other answering, what to do is still there.
+    await forgetConsoles(request)
+    await request.post('/api/mixing/connect', {
+      data: { kind: 'xair', host: '127.0.0.1', port: 9 },
+    })
+    await openMonitor(page)
+    await expect(page.getByTestId('monitor-search-again')).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.getByTestId('monitor-add-mixer').click()
+    await expect(page.getByTestId('mixing-search-network')).toBeInViewport()
+  })
+
   test('no mixer: it says so, and one button opens where one is added', async ({
     page,
     request,
