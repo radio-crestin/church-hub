@@ -9,7 +9,8 @@ import type { MixerRef } from '../types'
 /** The try on the mixer: how many seconds are left (null: none runs), and how to start and end it. */
 export function useTry() {
   const { data, dataUpdatedAt } = useAutomations()
-  const now = useNow().getTime()
+  // The clock ticks once a second, so it may be behind the answer just read.
+  const now = Math.max(useNow().getTime(), dataUpdatedAt)
   const start = useAutomationMutation(
     ({ mixer, values }: { mixer: MixerRef | null; values: MixValue[] }) =>
       startTry(mixer, values),
