@@ -319,7 +319,8 @@ test.describe('Mixing: the mixer picker', () => {
     await panel.getByTestId(`${id}-name`).press('Enter')
     await expect(panel.getByTestId(`${id}-switch`)).toContainText('Baptism 2')
     await panel.getByTestId(`${id}-switch`).click()
-    await preview.getByRole('button', { name: 'Apply on the console' }).click()
+    // Saved at the level Default has: nothing to apply, only to choose.
+    await preview.getByRole('button', { name: 'Choose it' }).click()
     await expect(name).toHaveText('Baptism 2')
     const before = await lastChangeId(request)
     await openConfigurations(page)
