@@ -1,6 +1,7 @@
 import { NO_AUDIO, NOT_IN_OBS } from './inputKinds'
 import { ObsRequestError } from '../../../livestream/obs/ObsRequestError'
 import type { ObsRequester } from '../obsRequester'
+import { readAudioOffset } from '../sync/moveAudioOffset'
 
 export interface AudioState {
   syncOffsetMs: number
@@ -13,13 +14,11 @@ export async function readAudioState(
   inputName: string,
 ): Promise<AudioState | null> {
   try {
-    const [{ inputAudioSyncOffset }, { inputMuted }] = await Promise.all([
-      obs.request<{ inputAudioSyncOffset: number }>('GetInputAudioSyncOffset', {
-        inputName,
-      }),
+    const [syncOffsetMs, { inputMuted }] = await Promise.all([
+      readAudioOffset(obs, inputName),
       obs.request<{ inputMuted: boolean }>('GetInputMute', { inputName }),
     ])
-    return { syncOffsetMs: inputAudioSyncOffset, muted: inputMuted }
+    return { syncOffsetMs, muted: inputMuted }
   } catch (error) {
     if (
       error instanceof ObsRequestError &&

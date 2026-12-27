@@ -42,6 +42,30 @@ async function levelOf(request: APIRequestContext, number: number) {
   return channels[number - 1]?.level as number
 }
 
+/** Other specs leave their consoles: here the list is as short as a church's. */
+async function forgetConsoles(request: APIRequestContext) {
+  expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+  const res = await request.get('/api/mixing/consoles')
+  const { consoles } = (await res.json()).data as {
+    consoles: { id: string }[]
+  }
+  for (const { id } of consoles) {
+    const removed = await request.delete(`/api/mixing/consoles/${id}`)
+    expect(removed.ok()).toBe(true)
+  }
+}
+
+/** The console in use. */
+async function activeConsoleId(request: APIRequestContext): Promise<string> {
+  const res = await request.get('/api/mixing/mixers')
+  const { data } = (await res.json()) as {
+    data: { id: string; kind: string; active: boolean }[]
+  }
+  const active = data.find((m) => m.kind === 'console' && m.active)
+  if (!active) throw new Error('no console in use')
+  return active.id
+}
+
 async function openPicker(page: Page) {
   await page.getByTestId('mixing-console-badge').click()
   const picker = page.getByTestId('mixer-picker')
@@ -66,9 +90,8 @@ async function saveNew(page: Page, name: string) {
   await expect(page.getByTestId('mixer-configuration-name')).toHaveText(name)
 }
 
-/** The tools a page only reads with. */
-const READS =
-  /\/(\w+_(get|status|effects)|obs_sound|broadcast_ai_mixing|meters\/ticket)$/
+/** The tools a page only reads with; broadcast_ai_mixing says whether AI Mixing's setup can be copied. */
+const READS = /\/(\w+_(get|status|effects|ai_mixing)|obs_sound|meters\/ticket)$/
 
 /** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {
@@ -88,6 +111,8 @@ function writesOf(page: Page): string[] {
 
 test.describe('Mixing: the mixer picker', () => {
   test.describe.configure({ mode: 'serial' })
+
+  test.beforeAll(({ request }) => forgetConsoles(request))
 
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
@@ -216,6 +241,7 @@ test.describe('Mixing: the mixer picker', () => {
       const stream = page.getByTestId('broadcast-view')
       await expect(desk).toBeVisible()
       await expect(shown).toContainText('Practice mixer')
+      const consoleId = await activeConsoleId(request)
       const lastChange = await lastChangeId(request)
       const writes = writesOf(page)
 
@@ -229,10 +255,8 @@ test.describe('Mixing: the mixer picker', () => {
         await expect(shown).toContainText('Virtual mixer')
         await expect(page).toHaveURL(/mixer=virtual/)
 
-        // By its name: other specs leave consoles of their own saved.
         await (await openPicker(page))
-          .locator('[data-testid^="mixer-picker-console-"]')
-          .filter({ hasText: 'Practice mixer' })
+          .getByTestId(`mixer-picker-console-${consoleId}`)
           .click()
         await expect(desk).toBeVisible()
         await expect(stream).toHaveCount(0)
@@ -249,6 +273,36 @@ test.describe('Mixing: the mixer picker', () => {
       await expect(shown).toContainText('Virtual mixer')
       expect(writes).toEqual([])
       expect(await lastChangeId(request)).toBe(lastChange)
+    })
+
+    test(`a tap in the selector brings what it opens to the front, from any page of Mixing: on ${screen.on}`, async ({
+      page,
+      request,
+    }) => {
+      const consoleRow = `mixer-picker-console-${await activeConsoleId(request)}`
+      const desk = page.getByTestId('mixing-desk')
+      const stream = page.getByTestId('broadcast-view')
+      /** On a phone the open pane hides the page: the tap must bring it back. */
+      const openChanges = async () => {
+        if (screen.width >= 768) return
+        await page.getByTestId('workspace-tab-changes').click()
+        await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+      }
+      await page.setViewportSize(screen)
+      for (const view of ['recordings', 'console']) {
+        await page.goto(`/mixing?view=${view}`)
+        await openChanges()
+        await (await openPicker(page)).getByTestId(consoleRow).click()
+        await expect(desk).toBeVisible()
+      }
+      await openChanges()
+      await (await openPicker(page))
+        .getByTestId('mixer-picker-virtual-virtual')
+        .click()
+      await expect(stream).toBeVisible()
+      await openChanges()
+      await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
+      await expect(page.getByTestId('add-mixer-window')).toBeInViewport()
     })
 
     test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({

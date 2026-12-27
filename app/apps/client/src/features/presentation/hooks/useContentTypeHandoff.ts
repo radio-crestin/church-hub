@@ -37,8 +37,8 @@ export function useContentTypeHandoff<Data, Next>(
   const [leaving, setLeaving] = useState<ShownContent<Data, Next> | null>(null)
   const kind = slideKind(target.contentType, target.screen)
   const [last, setLast] = useState({ kind, isVisible })
-  // The last content actually on screen, which a hand-off fades out
-  const shownRef = useRef(target)
+  // The content now on screen, which a hand-off fades out; none while one still fades out over the content to come
+  const shownRef = useRef<ShownContent<Data, Next> | null>(target)
 
   // Derived during render, so the old content never leaves the page for a
   // frame between the change and its exit.
@@ -68,7 +68,7 @@ export function useContentTypeHandoff<Data, Next>(
   }, [leaving])
 
   useEffect(() => {
-    if (!leavingNow) shownRef.current = target
+    shownRef.current = leavingNow ? null : target
   })
 
   return { ...target, isVisible: isVisible && !leavingNow, leaving: leavingNow }

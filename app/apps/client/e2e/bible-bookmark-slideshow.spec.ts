@@ -109,12 +109,8 @@ test.describe('Bible bookmark slideshow', () => {
       await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
 
       // No key pressed: the server moves on, then wraps to the first verse.
-      await expect
-        .poll(() => onScreen(request), { timeout: 8000 })
-        .toMatch(/^Romani 5:8/)
-      await expect
-        .poll(() => onScreen(request), { timeout: 8000 })
-        .toMatch(/^Ioan 3:16/)
+      await expect.poll(() => onScreen(request)).toMatch(/^Romani 5:8/)
+      await expect.poll(() => onScreen(request)).toMatch(/^Ioan 3:16/)
 
       // Pressing it again stops the loop and clears the screen.
       await loop.click()

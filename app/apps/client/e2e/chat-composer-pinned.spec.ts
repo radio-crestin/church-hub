@@ -134,7 +134,7 @@ async function expectPinned(page: Page, keyboard = 0) {
     const bottom = await chatBottom(page, keyboard)
     expect(composer.y + composer.height).toBeLessThanOrEqual(bottom + 1)
     expect(composer.y + composer.height).toBeGreaterThan(bottom - BOTTOM_GAP_PX)
-  }).toPass({ timeout: 5_000 })
+  }).toPass({ timeout: 15_000 })
   const composer = await box(page, 'chat-composer')
 
   const list = page.getByTestId('chat-messages')

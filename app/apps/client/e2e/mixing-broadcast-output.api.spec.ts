@@ -173,9 +173,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
 
     const dropped = await request.post('/api/mixing/test/broadcast-feed-drop')
     expect(dropped.status(), await dropped.text()).toBe(200)
-    await expect
-      .poll(async () => (await feed(request))?.state, { timeout: 10_000 })
-      .toBe('down')
+    await expect.poll(async () => (await feed(request))?.state).toBe('down')
     await read(1)
     expect(muted(MIX)).toBe(false)
   })

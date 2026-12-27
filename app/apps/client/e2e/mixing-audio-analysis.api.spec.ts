@@ -241,6 +241,7 @@ test.describe('Mixing: the mix analysis (capture, measures, spectrogram)', () =>
       },
     )
     recordings.push(started.recording.id)
+    // The take's length, which its analysis needs.
     await wait(2500)
 
     const capture = await tool<Capture>(request, 'audio_capture', {

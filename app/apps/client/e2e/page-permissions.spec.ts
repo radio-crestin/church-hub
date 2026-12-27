@@ -231,7 +231,7 @@ test.describe('A permission per page', () => {
         })
         await expect(
           view.getByText(lyric).filter({ visible: true }),
-        ).toHaveCount(1, { timeout: 10_000 })
+        ).toHaveCount(1)
       } finally {
         await projector.close()
         await request.post('/api/presentation/clear-temporary')

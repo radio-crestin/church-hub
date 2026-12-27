@@ -326,9 +326,7 @@ test('a playlist plays to its end with each song on the screens, its slides on t
       .poll(async () => (await onScreens(request))?.title, { timeout: 15_000 })
       .toBe(titleOf(873))
     await api(request, 'POST', '/api/presentation/clear')
-    await expect
-      .poll(async () => (await onScreens(request))?.slide, { timeout: 10_000 })
-      .toBe(2)
+    await expect.poll(async () => (await onScreens(request))?.slide).toBe(2)
     expect((await onScreens(request))?.hidden).toBe(true)
   })
 
@@ -755,7 +753,7 @@ test('a tune plays again until the last verse, or just once', async ({
     await expect(player).toContainText('874')
     await expect(page.getByTestId('music-queue-item')).toHaveCount(2)
     await progress.fill('6')
-    await expect(player).toContainText('871', { timeout: 10_000 })
+    await expect(player).toContainText('871')
   })
   await test.step('off, a stop just before the verse ends fades into no other verse', async () => {
     await hymnRow.click()

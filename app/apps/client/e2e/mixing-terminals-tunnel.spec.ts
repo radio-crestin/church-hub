@@ -31,12 +31,16 @@ async function otherDevices(page: Page, on: boolean) {
   expect(res.status(), await res.text()).toBe(200)
 }
 
-/** Types a line into a terminal from this computer, as its administrator. */
+/**
+ * Types a line into a terminal from this computer, as its administrator, and
+ * leaves once the shell printed `answer` (the terminal runs on).
+ */
 async function typeLocally(
   page: Page,
   baseURL: string,
   id: string,
   line: string,
+  answer: string,
 ) {
   const res = await page.request.post(`/api/mixing/terminals/${id}/ticket`)
   const { ticket } = (await res.json()).data as { ticket: string }
@@ -47,9 +51,14 @@ async function typeLocally(
     socket.onopen = () => resolve()
     socket.onerror = () => reject(new Error('The local viewer was refused'))
   })
+  // Output comes as binary frames, notices as text.
+  let output = ''
+  socket.binaryType = 'arraybuffer'
+  socket.onmessage = ({ data }) => {
+    if (data instanceof ArrayBuffer) output += Buffer.from(data).toString()
+  }
   socket.send(JSON.stringify({ t: 'input', data: `${line}\r` }))
-  // Let the shell answer before the viewer leaves (the terminal runs on).
-  await new Promise((resolve) => setTimeout(resolve, 1500))
+  await expect.poll(() => output, { timeout: 15_000 }).toContain(answer)
   socket.close()
 }
 
@@ -76,7 +85,13 @@ test('a phone over the tunnel watches a terminal only while other devices are al
   const id = (await started.json()).data.id as string
   try {
     await otherDevices(page, false)
-    await typeLocally(page, baseURL as string, id, 'echo tunnel-$((6*7))')
+    await typeLocally(
+      page,
+      baseURL as string,
+      id,
+      'echo tunnel-$((6*7))',
+      'tunnel-42',
+    )
 
     const { phone, app } = await openPairedPhone(browser, {
       token: data.token as string,

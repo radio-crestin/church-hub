@@ -38,11 +38,14 @@ const setAll = (request: APIRequestContext, value: number) =>
 
 const activeMixer = async (request: APIRequestContext) =>
   (
-    await data<{ id: string; active: boolean; activeConfigId: number }[]>(
-      request,
-      'get',
-      'mixers',
-    )
+    await data<
+      {
+        id: string
+        active: boolean
+        activeConfigId: number
+        editedSince: number
+      }[]
+    >(request, 'get', 'mixers')
   ).find((mixer) => mixer.active)!
 
 test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)', () => {
@@ -125,6 +128,30 @@ test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)
     expect(levels()).toEqual(all(-30))
     await apply(request, 0)
     expect(levels()).toEqual(all(-10))
+  })
+
+  test('a switch the console never answered can be chosen again', async ({
+    request,
+  }) => {
+    const { mixer } = emulator
+    const before = levels()
+    const answers = mixer.request.bind(mixer)
+    mixer.drops = (address) => address.endsWith('/mix/fader')
+    mixer.request = () => Promise.reject(new Error('silent'))
+    const none = await apply(request, quiet)
+    mixer.drops = () => false
+    mixer.request = answers
+    expect(none.failed).not.toBeNull()
+    expect(none.applied).toBe(0)
+    expect(levels()).toEqual(before)
+    // Said to be on it, as it was saved, the list has nothing left to choose.
+    const { activeConfigId, editedSince } = await activeMixer(request)
+    expect(activeConfigId === quiet && editedSince === 0).toBe(false)
+
+    expect((await apply(request, quiet)).failed).toBeNull()
+    expect(levels()).toEqual(all(-30))
+    await apply(request, 0)
+    expect(levels()).toEqual(before)
   })
 
   test('two people switching at once', async ({ request }) => {

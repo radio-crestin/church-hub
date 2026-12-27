@@ -1,9 +1,13 @@
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type TestInfo, test } from '@playwright/test'
 
+import { ExtraServer } from './helpers/extra-server'
 import { freePort } from './helpers/free-port'
+import { answerOf } from './helpers/heavy-work/answer-of'
+import { runningJobs } from './helpers/heavy-work/break-job'
+import { readRow } from './helpers/heavy-work/read-row'
 import { spawnTracked } from './helpers/spawn-tracked'
 
 /**
@@ -114,6 +118,7 @@ async function killShellWhen(
 
     shell.kill('SIGTERM')
 
+    // As long as the real shell waits before it kills it (tauri/src/server.rs)
     await expect
       .poll(() => isAlive(serverPid), { timeout: 15_000, intervals: [250] })
       .toBe(false)
@@ -132,4 +137,70 @@ test('killing the desktop shell stops the sidecar and frees its port, booting or
     killShellWhen('booting', testInfo))
   await test.step('once the sidecar is ready', () =>
     killShellWhen('ready', testInfo))
+})
+
+/**
+ * CH-349: what a service saved waits in the database's journal (its -wal
+ * file). Copying it into the database took the disk over 20 s on a busy
+ * computer, with the app's quit or update waiting for it.
+ */
+test('the app closes without copying a large journal first, and nothing saved is lost', async () => {
+  const VERSES = 20_000
+  const server = new ExtraServer()
+  const journalBytes = () => statSync(`${server.databasePath}-wal`).size
+  try {
+    await server.start()
+    const api = await server.adminRequest()
+    const song = {
+      title: 'E2E Closing Song',
+      slides: [{ content: '<p>Slava</p>', sortOrder: 0 }],
+    }
+    const { id: songId } = await answerOf<{ id: number }>(
+      await api.post('/api/songs', { data: song }),
+    )
+    // With a slide on the screens, nothing copies the journal by itself.
+    await answerOf(
+      await api.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      }),
+    )
+    await expect
+      .poll(async () => (await runningJobs(api)).map(({ job }) => job))
+      .not.toContain('database-checkpoint')
+    const verses = Array.from(
+      { length: VERSES },
+      (_, i) =>
+        `<verse number="${i + 1}">${'Slava Domnului '.repeat(20)}</verse>`,
+    ).join('')
+    await answerOf(
+      await api.post('/api/bible/translations', {
+        data: {
+          name: 'E2E Closing',
+          abbreviation: 'E2EC',
+          language: 'ro',
+          xmlContent: `<bible translation="E2E Closing"><testament name="Old"><book number="1"><chapter number="1">${verses}</chapter></book></testament></bible>`,
+        },
+        timeout: 90_000,
+      }),
+    )
+    const before = journalBytes()
+    expect(before).toBeGreaterThan(4 * 1024 * 1024)
+    await api.dispose()
+
+    await server.stop()
+    expect(journalBytes(), 'left for the next start').toBeGreaterThanOrEqual(
+      before,
+    )
+
+    await server.start()
+    const saved = readRow<{ verses: number; songs: number }>(
+      server.databasePath,
+      `SELECT (SELECT count(*) FROM bible_verses WHERE translation_id =
+                (SELECT id FROM bible_translations WHERE name = 'E2E Closing')) AS verses,
+              (SELECT count(*) FROM songs WHERE title = 'E2E Closing Song') AS songs`,
+    )
+    expect(saved).toEqual({ verses: VERSES, songs: 1 })
+  } finally {
+    await server.dispose()
+  }
 })

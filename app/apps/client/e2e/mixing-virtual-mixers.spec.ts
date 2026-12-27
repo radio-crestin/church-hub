@@ -53,9 +53,7 @@ const others = async (request: APIRequestContext) =>
 
 async function openNewMixer(page: Page) {
   await page.goto('/mixing?view=mixer')
-  await expect(page.getByTestId('mixing-no-console')).toBeVisible({
-    timeout: 15_000,
-  })
+  await expect(page.getByTestId('mixing-no-console')).toBeVisible()
   await page.getByTestId('new-virtual-mixer-open').click()
   const window = page.getByTestId('new-virtual-mixer')
   await expect(window).toBeVisible()
@@ -108,16 +106,14 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(microphone).toContainText('USB microphone')
     // Its bar moves: that is how a person tells two apart.
     await expect
-      .poll(() => barLit(page, 'mixing-meter-input:test:mic'), {
-        timeout: 15_000,
-      })
+      .poll(() => barLit(page, 'mixing-meter-input:test:mic'))
       .toBeGreaterThan(0.5)
     await window.getByRole('checkbox', { name: 'USB microphone' }).check()
     await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
     await window.getByTestId('new-virtual-mixer-create').click()
 
     const desk = page.getByTestId('broadcast-view')
-    await expect(desk).toContainText('Small hall', { timeout: 15_000 })
+    await expect(desk).toContainText('Small hall')
     await expect(desk.getByTestId('broadcast-strip-0')).toContainText(
       'USB microphone',
     )
@@ -264,14 +260,12 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     })
     await page.goto(`/mixing?view=mixer&mixer=${id}`)
     const desk = page.getByTestId('broadcast-view')
-    await expect(desk).toContainText("No sounds yet: add this computer's.", {
-      timeout: 15_000,
-    })
+    await expect(desk).toContainText("No sounds yet: add this computer's.")
     await expect(desk).not.toContainText('console')
     await expect(desk.getByTestId('virtual-add-inputs-empty')).toBeEnabled()
   })
 
-  test('on a phone the window fits, and its buttons stay in reach', async ({
+  test('on a phone the window fits, its buttons stay in reach, and the new mixer opens in front', async ({
     browser,
   }) => {
     const phone = await browser.newContext({
@@ -284,6 +278,9 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await setAppLanguage(page, 'ro')
     // From the mixer's selector, whose bar keeps its own words on one line.
     await page.goto('/mixing?view=mixer')
+    // The pane tab open before hides the page: the new mixer must bring it back.
+    await page.getByTestId('workspace-tab-changes').click()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await page.getByTestId('mixing-console-badge').click()
     await page.getByTestId('mixer-picker-new-virtual').click()
     const window = page.getByTestId('new-virtual-mixer')
@@ -307,6 +304,14 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .locator('xpath=ancestor::label')
       .boundingBox()
     expect(row?.height).toBeGreaterThanOrEqual(44)
+
+    await window.getByTestId('new-virtual-mixer-name').fill('Tineret')
+    await window.getByTestId('new-virtual-mixer-create').click()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeHidden()
+    await expect(page.getByTestId('broadcast-view')).toBeVisible()
+    await expect(page.getByTestId('mixing-console-badge')).toContainText(
+      'Tineret',
+    )
     await phone.close()
   })
 })

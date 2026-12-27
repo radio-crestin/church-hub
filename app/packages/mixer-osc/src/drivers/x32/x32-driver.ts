@@ -340,6 +340,11 @@ export class X32Driver implements DeviceDriver {
     return this.getConsoleMeterBanks().length > 0;
   }
 
+  /** The addresses of the banks that carry the strips' levels and reductions: each comes on its own. */
+  get levelMeterAddresses(): string[] {
+    return this.getMeterAddresses();
+  }
+
   /** The addresses of the console's other meter banks, so their updates can be told from the strips' levels. */
   get consoleMeterAddresses(): string[] {
     return this.getConsoleMeterBanks().map((bank) => bank.address);

@@ -98,16 +98,12 @@ test.describe('Church Hub connects to the OBS on this computer by itself', () =>
     await setAppLanguage(page, 'en')
     await page.goto('/settings/livestream/obs')
     await page.getByTestId('obs-connect').click()
-    await expect(page.getByTestId('obs-needs-close_obs')).toBeVisible({
-      timeout: 15_000,
-    })
+    await expect(page.getByTestId('obs-needs-close_obs')).toBeVisible()
     // OBS would write its own settings over it as it closes.
     expect(read('global.ini')).toBe(before)
 
     await closeObs()
-    await expect(page.getByTestId('obs-needs-open_obs')).toBeVisible({
-      timeout: 15_000,
-    })
+    await expect(page.getByTestId('obs-needs-open_obs')).toBeVisible()
     expect(read('global.ini')).toBe(
       before.replace('ServerEnabled=false', 'ServerEnabled=true'),
     )
@@ -116,7 +112,6 @@ test.describe('Church Hub connects to the OBS on this computer by itself', () =>
     obs = await startMockObs({ port, password: PASSWORD })
     await expect(page.getByTestId('obs-settings-connection')).toContainText(
       'OBS connected',
-      { timeout: 15_000 },
     )
     expect(await isConnected(request)).toBe(true)
   })

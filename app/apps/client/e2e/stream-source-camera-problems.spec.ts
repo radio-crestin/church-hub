@@ -129,9 +129,7 @@ test('a camera OBS uses: the page names both, in English and Romanian, and anoth
   // To the settings from the card; another source there leaves no old error.
   await card.getByRole('button', { name: /setările sursei/ }).click()
   await page.getByTestId('stream-source-obs-direct').click()
-  await expect
-    .poll(async () => (await engine()).error, { timeout: 10_000 })
-    .toBeNull()
+  await expect.poll(async () => (await engine()).error).toBeNull()
   await page.goBack()
   await expect(
     page.getByRole('button', { name: /^Pornește transmisiunea/ }),
@@ -179,8 +177,8 @@ test('each reason is told apart, for the camera and for the microphone', async (
   })
 })
 
-test('a free camera without the size asked for starts; pulled out, the page says so', async () => {
-  devices.set({ camera: 'own-size', microphone: 'free' })
+test('a free camera without the size asked for starts, even with a slow microphone; pulled out, the page says so', async () => {
+  devices.set({ camera: 'own-size', microphone: 'slow' })
   await saveCamera({
     videoDevice: FAKE_CAMERA.id,
     videoDeviceName: FAKE_CAMERA.name,
@@ -190,6 +188,7 @@ test('a free camera without the size asked for starts; pulled out, the page says
   const started = await start()
   expect(started.ok(), await started.text()).toBe(true)
   expect(await engine()).toMatchObject({ running: true, receiving: true })
+  devices.set({ microphone: 'free' })
 
   // Started again while it runs (a MIDI button pressed twice): it goes on.
   expect((await start()).status()).toBe(409)
