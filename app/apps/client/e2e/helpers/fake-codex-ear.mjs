@@ -60,7 +60,10 @@ export class FakeEar {
         })
       case 'account/login/start':
         this.waitForSignIn()
-        return reply({ type: 'chatgpt', authUrl: 'about:blank#codex-sign-in' })
+        return reply({
+          type: 'chatgpt',
+          authUrl: 'https://auth.openai.test/codex-sign-in',
+        })
       case 'thread/start':
         if (!params.ephemeral) return false
         this.thread = params

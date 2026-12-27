@@ -132,9 +132,17 @@ test.describe('Mixing › Agents: addresses in the desktop app', () => {
     page,
     baseURL,
   }) => {
+    // A shell opens by itself where no agent is installed.
+    removeFakeAgents()
     await openAgent(page, 'shell', 'terminal', WINDOW)
     const screen = page.locator('.xterm-screen')
     await expect(screen).toBeVisible({ timeout: 20_000 })
+    // What is typed before the page takes input is lost.
+    await expect(page.getByTestId('mixing-terminal')).toHaveAttribute(
+      'data-can-input',
+      'true',
+      { timeout: 20_000 },
+    )
     await page.locator('.xterm-helper-textarea').focus()
     await page.keyboard.type(`clear; echo ${WINDOW}${AGENTS}`)
     await page.keyboard.press('Enter')

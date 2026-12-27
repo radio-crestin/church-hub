@@ -281,11 +281,16 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     await page.reload()
     await expect(codex).toHaveAttribute('data-state', 'signedOut')
     await expect(codex.getByRole('button')).toHaveText('Sign in with ChatGPT')
+    await page
+      .context()
+      .route('https://auth.openai.test/**', (route) =>
+        route.fulfill({ body: 'Sign in' }),
+      )
     const [signInPage] = await Promise.all([
       page.waitForEvent('popup'),
       codex.getByRole('button').click(),
     ])
-    expect(signInPage.url()).toContain('codex-sign-in')
+    await signInPage.waitForURL('**/codex-sign-in')
     // Once the person signed in there, this page knows by itself.
     finishFakeCodexSignIn()
     await expect(codex).toHaveAttribute('data-state', 'ready')

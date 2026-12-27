@@ -6,9 +6,9 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 import {
-  type BandPart,
   bandPrints,
   LISTEN_SECONDS,
+  type PartsIn,
 } from './helpers/part-of-band'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -103,8 +103,8 @@ const HEARD = [
 ]
 
 /** Each bus and the main carry one channel alone: another sound on every output. */
-const SENDS: Record<number, number> = { 1: 5, 3: 8, 5: 1 }
-const MAIN_CHANNEL = 6
+const SENDS: Record<number, number> = { 1: 3, 3: 5, 5: 1 }
+const MAIN_CHANNEL = 2
 const mixOfOneEach = (): Record<string, Value> => ({
   ...Object.fromEntries(
     range(16).flatMap((n): [string, Value][] => [
@@ -121,7 +121,7 @@ const mixOfOneEach = (): Record<string, Value> => ({
 })
 
 test.describe('Mixing agents: listening to one channel or speaker (practice mixer)', () => {
-  let partsIn: (captureId: string) => Promise<(BandPart | 'silence' | null)[]>
+  let partsIn: PartsIn
   let room = ''
 
   test.beforeAll(async ({ request }) => {
@@ -159,12 +159,12 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       expect.stringMatching(/^Main L, as it leaves the mixer/),
       expect.stringMatching(/^Main R, as it leaves the mixer/),
     ])
-    expect(await partsIn(heard.captureId)).toEqual([
+    expect(await partsIn(request, heard.captureId)).toEqual([
+      'hihat',
       'bass',
-      'guitar',
       'kick',
-      'keys',
-      'keys',
+      'snare',
+      'snare',
     ])
     expect(await read(request, [...HEARD, ...CARD])).toEqual(before)
   })
@@ -173,7 +173,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     request,
   }) => {
     const before = await read(request, [...HEARD, ...CARD])
-    const listening = listen(request, [{ channel: 5 }, { channel: 8 }])
+    const listening = listen(request, [{ channel: 3 }, { channel: 5 }])
     await expect
       .poll(
         async () => (await read(request, CARD))['/config/routing/CARD/9-16'],
@@ -188,14 +188,14 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     expect(heard.listeningTo).toEqual([
       expect.objectContaining({
         what: expect.stringMatching(
-          /^Ch 5 .* on its own, after its processing, before the fader$/,
+          /^Ch 3 .* on its own, after its processing, before the fader$/,
         ),
         point: 'pre-fader',
-        usb: 13,
+        usb: 11,
       }),
-      expect.objectContaining({ point: 'pre-fader', usb: 16 }),
+      expect.objectContaining({ point: 'pre-fader', usb: 13 }),
     ])
-    expect(await partsIn(heard.captureId)).toEqual(['bass', 'guitar'])
+    expect(await partsIn(request, heard.captureId)).toEqual(['hihat', 'bass'])
     expect(await read(request, [...HEARD, ...CARD])).toEqual(before)
 
     // Listening again straight away, as after a change, isn't held to the agent's pace.
@@ -230,7 +230,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       expect.stringMatching(/^What Drum monitor \(Aux out 3\) gets: Bus 3 /),
       expect.stringMatching(/^What Out 5 gets: Bus 5 /),
     ])
-    expect(await partsIn(heard.captureId)).toEqual(['guitar', 'kick'])
+    expect(await partsIn(request, heard.captureId)).toEqual(['bass', 'kick'])
 
     const none = await call(request, 'audio_listen', {
       sources: [{ speaker: 'Balcony' }],
@@ -281,7 +281,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
         .toBe('P161-8')
 
     const stopped = call(request, 'audio_listen', {
-      sources: [{ channel: 5 }],
+      sources: [{ channel: 3 }],
       seconds: 60,
     }).catch(() => 'closed')
     // The tool runs on the server until its caller hangs up: a second client that goes away.
@@ -327,7 +327,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
         origin: url.origin,
         cookie: cookies.map((c) => `${c.name}=${c.value}`).join('; '),
       },
-      body: JSON.stringify({ sources: [{ channel: 5 }], seconds: 60 }),
+      body: JSON.stringify({ sources: [{ channel: 3 }], seconds: 60 }),
     }).catch(() => null)
     await listeningNow()
     gone.abort()
@@ -352,12 +352,12 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     await tool(request, 'broadcast_apply', {
       config: {
         ...config,
-        channels: [strip('Low', 5), strip('Lead', 8), strip('Hall', 9)],
+        channels: [strip('Low', 3), strip('Lead', 5), strip('Hall', 9)],
         profiles: [],
         rules: { scenes: {}, modes: {} },
         output: { ...config.output, target: 'none' },
       },
-      reason: 'listening',
+      label: 'listening',
     })
     await tool(request, 'broadcast_enable', { enabled: true })
     await expect
@@ -375,21 +375,21 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       { virtual: 'Master' },
     ])
     expect(heard.from).toBe('virtual')
-    const [low, lead, master] = await partsIn(heard.captureId)
-    expect([low, lead]).toEqual(['bass', 'guitar'])
+    const [low, lead, master] = await partsIn(request, heard.captureId)
+    expect([low, lead]).toEqual(['hihat', 'bass'])
     expect(master).not.toBe('silence')
 
-    // It plays USB 5, 8 and 9, so no block of sends is free: the channel comes as its socket, and that is said.
-    const channel = await listen(request, [{ channel: 5 }])
+    // It plays USB 3, 5 and 9, so no block of sends is free: the channel comes as its socket, and that is said.
+    const channel = await listen(request, [{ channel: 3 }])
     expect(channel.setForThis).toBe('Nothing.')
     expect(channel.listeningTo[0]?.what).toContain(
       'as it comes in, before any processing',
     )
-    expect(await partsIn(channel.captureId)).toEqual(['bass'])
+    expect(await partsIn(request, channel.captureId)).toEqual(['hihat'])
     expect(await read(request, CARD)).toEqual(before)
 
     const both = await call(request, 'audio_listen', {
-      sources: [{ virtual: 'Low' }, { channel: 5 }],
+      sources: [{ virtual: 'Low' }, { channel: 3 }],
     })
     expect(both.status()).toBe(400)
     await tool(request, 'broadcast_enable', { enabled: false })
@@ -398,7 +398,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
 
 test.describe('Mixing agents: listening on an XR18', () => {
   let emulator: Xr18Emulator
-  let partsIn: (captureId: string) => Promise<(BandPart | 'silence' | null)[]>
+  let partsIn: PartsIn
   const sends = range(18).flatMap((n) => [
     `/routing/usb/${pad(n)}/src`,
     `/routing/usb/${pad(n)}/pos`,
@@ -434,8 +434,8 @@ test.describe('Mixing agents: listening on an XR18', () => {
           [`/ch/${pad(n)}/mix/on`, true],
           [`/ch/${pad(n)}/mix/fader`, 0],
           [`/ch/${pad(n)}/mix/pan`, 0],
-          [`/ch/${pad(n)}/mix/lr`, n === 6],
-          [`/ch/${pad(n)}/mix/02/level`, n === 8 ? 0 : -90],
+          [`/ch/${pad(n)}/mix/lr`, n === MAIN_CHANNEL],
+          [`/ch/${pad(n)}/mix/02/level`, n === 5 ? 0 : -90],
           [`/routing/usb/${pad(n)}/src`, n - 1],
           [`/routing/usb/${pad(n)}/pos`, 'AIN'],
         ]),
@@ -465,7 +465,7 @@ test.describe('Mixing agents: listening on an XR18', () => {
     const before = await read(request, [...sends, ...hall])
     const listening = listen(
       request,
-      [{ channel: 5 }, { output: { port: 'aux', number: 2 } }, { main: true }],
+      [{ channel: 3 }, { output: { port: 'aux', number: 2 } }, { main: true }],
       onCard,
     )
     await expect
@@ -474,7 +474,7 @@ test.describe('Mixing agents: listening on an XR18', () => {
     const during = await read(request, [...sends, ...hall])
     expect(during).toEqual({
       ...before,
-      '/routing/usb/16/src': 4,
+      '/routing/usb/16/src': 2,
       '/routing/usb/16/pos': 'PRE',
       '/routing/usb/15/src': 27,
       '/routing/usb/15/pos': 'POST',
@@ -488,11 +488,11 @@ test.describe('Mixing agents: listening on an XR18', () => {
       [18, 'mix'],
     ])
     expect(heard.listeningTo[1]?.what).toMatch(/^What Aux out 2 gets: Bus 2/)
-    expect(await partsIn(heard.captureId)).toEqual([
+    expect(await partsIn(request, heard.captureId)).toEqual([
+      'hihat',
       'bass',
-      'guitar',
-      'keys',
-      'keys',
+      'snare',
+      'snare',
     ])
     expect(await read(request, [...sends, ...hall])).toEqual(before)
   })
@@ -526,7 +526,7 @@ test.describe('Mixing agents: Church Hub crashes while an agent listens', () => 
     expect(connected.status(), await connected.text()).toBe(200)
     const before = await read(first, CARD)
     const listening = call(first, 'audio_listen', {
-      sources: [{ channel: 5 }],
+      sources: [{ channel: 3 }],
       seconds: 60,
     }).catch(() => null)
     await expect
