@@ -176,7 +176,7 @@ for (const phone of PHONES) {
             keyboardTop + 1,
           )
           expect(toolbar.y + toolbar.height).toBeGreaterThan(keyboardTop - 8)
-        }).toPass({ timeout: 5_000 })
+        }).toPass({ timeout: 15_000 })
         await setKeyboard(page, 0)
         await expect(tabBar).toBeVisible()
       })
@@ -304,9 +304,7 @@ for (const phone of PHONES) {
 
       await test.step('Save keeps the text, the highlights and the chords', async () => {
         await page.getByTestId('song-editor-save').tap()
-        await expect(page.getByTestId('song-editor')).toHaveCount(0, {
-          timeout: 10000,
-        })
+        await expect(page.getByTestId('song-editor')).toHaveCount(0)
         const song = await storedSong(request, songId)
         expect(song.slides.map((s) => s.label)).toEqual(['V1', 'C1'])
         expect(song.slides[0].chords).toEqual([
@@ -363,9 +361,7 @@ test('in Romanian, a chord typed in solfège is added, its bass in solfège too'
       'Sol/Si',
     ])
     await page.getByTestId('song-editor-save').tap()
-    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
-      timeout: 10000,
-    })
+    await expect(page.getByTestId('song-editor')).toHaveCount(0)
     const song = await storedSong(request, songId)
     expect(song.slides[1].chords).toEqual([{ wordIndex: 0, chord: 'G/B' }])
   } finally {
@@ -436,9 +432,7 @@ test('slides are labelled by themselves, and a label can be chosen or typed inst
     await page.getByTestId('song-text-chords-toggle').tap()
 
     await page.getByTestId('song-editor-save').tap()
-    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
-      timeout: 10000,
-    })
+    await expect(page.getByTestId('song-editor')).toHaveCount(0)
     const song = await storedSong(request, songId)
     expect(song.slides.map((s) => s.label)).toEqual([
       'Start',

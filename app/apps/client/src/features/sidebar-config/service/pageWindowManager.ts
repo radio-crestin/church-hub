@@ -1,5 +1,6 @@
 import { getServerPort } from '~/config'
 import { appPath } from '~/utils/appBasepath'
+import { bringWindowForward } from '~/utils/bringWindowForward'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
 import { pageWindowBounds } from './pageWindowBounds'
@@ -154,11 +155,7 @@ export async function openPageInNativeWindow(
       const existingWindow = await WebviewWindow.getByLabel(windowLabel)
       if (existingWindow) {
         logger.debug('Window exists, focusing and bringing to front')
-        const isMinimized = await existingWindow.isMinimized()
-        if (isMinimized) {
-          await existingWindow.unminimize()
-        }
-        await existingWindow.setFocus()
+        await bringWindowForward(existingWindow)
         return
       }
 
@@ -303,13 +300,7 @@ export async function focusPageWindow(pageId: string): Promise<boolean> {
     const windowLabel = `page-${pageId}`
     const win = await WebviewWindow.getByLabel(windowLabel)
     if (win) {
-      // Unminimize if minimized
-      const isMinimized = await win.isMinimized()
-      if (isMinimized) {
-        await win.unminimize()
-      }
-      // Bring to front and focus
-      await win.setFocus()
+      await bringWindowForward(win)
       return true
     }
     return false

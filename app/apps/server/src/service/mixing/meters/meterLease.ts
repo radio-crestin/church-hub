@@ -4,18 +4,18 @@ import type { MeterSet } from './types'
 
 /** An agent's read keeps the meters streaming this long, so a few reads in a row don't restart them. */
 const LEASE_MS = 10_000
-/** How long a first read waits for the console's first frame. */
-const FIRST_FRAME_MS = 1_500
+/** How long a first read waits for what it reads: a console may lack a bank. */
+const FIRST_READ_MS = 1_500
 
 const leases = new Map<MeterSet, ReturnType<typeof setTimeout>>()
 
 /**
  * Keeps a set streaming for an agent's read for LEASE_MS after its last read,
- * then stops it (no idle traffic); waits for the first frame when there is none yet.
+ * then stops it (no idle traffic); waits until it has all it reads (`hasAll`), since each bank comes on its own.
  */
 export async function leaseMeters(
   set: MeterSet,
-  hasData: () => boolean,
+  hasAll: () => boolean,
 ): Promise<void> {
   const id = `agent:${set}`
   const running = leases.get(set)
@@ -29,19 +29,19 @@ export async function leaseMeters(
     }, LEASE_MS),
   )
   // A console that reconnected since the last read streams again, but has no frame yet.
-  if (running && hasData()) return
-  const firstFrame = new Promise<void>((resolve) => {
+  if (running && hasAll()) return
+  const arrived = new Promise<void>((resolve) => {
     const done = () => {
       clearTimeout(timer)
       stop()
       resolve()
     }
-    const timer = setTimeout(done, FIRST_FRAME_MS)
+    const timer = setTimeout(done, FIRST_READ_MS)
     const stop = onMeterFrame((event) => {
-      if (event.set === set) done()
+      if (event.set === set && hasAll()) done()
     })
   })
   setMeterWatch(id, [set])
   await syncConsoleMeters()
-  await firstFrame
+  await arrived
 }

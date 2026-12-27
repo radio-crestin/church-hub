@@ -62,14 +62,20 @@ process.env.CHURCH_HUB_SECRET_STORE = 'file'
 nameE2eRunDir()
 
 /**
- * No sound cards for a server on Linux: listing them loaded PipeWire's ALSA
- * plug-in, which can hang the process for good (server-opens-no-sound-card).
+ * No sound cards for a server's audio process on Linux: a test never opens the
+ * computer's own, and listing them loads PipeWire's ALSA plug-in, which can
+ * hang a process for good (T-351).
  */
 export const NO_SOUND_CARDS_ENV = {
   ALSA_CONFIG_PATH: join(ROOT_DIR, 'e2e/fixtures/alsa-no-devices.conf'),
+  // Linux's sound server, which the audio process asks before ALSA.
+  PULSE_SERVER: 'unix:/no-sound-server',
 }
 
-/** Everything one worker's test server is reached by. */
+/**
+ * Everything one worker's test server is reached by. Its files are named by
+ * its port, so two runs of one checkout on other ports share no database.
+ */
 function testServer(index: number) {
   const port = BASE_PORT + index * PORTS_PER_SERVER
   return {
@@ -83,24 +89,24 @@ function testServer(index: number) {
     // Run tests against an isolated, freshly-seeded database so they neither
     // depend on nor mutate the developer's real dev DB (which may, for
     // example, have a password set on the super admin, breaking the login).
-    databasePath: join(ROOT_DIR, `e2e/.test-data/server-${index}/app.db`),
+    databasePath: join(ROOT_DIR, `e2e/.test-data/server-${port}/app.db`),
     // Each livestream's local files (HLS, subtitles, events), per server.
-    streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/streams`),
+    streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${port}/streams`),
     // The home folder files are exported to and found in (Documents,
     // Downloads, the Desktop), per server: a spec never writes into a real one.
-    userHome: join(ROOT_DIR, `e2e/.test-data/server-${index}/home`),
-    hostFxPluginsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/plugins`),
+    userHome: join(ROOT_DIR, `e2e/.test-data/server-${port}/home`),
+    hostFxPluginsDir: join(ROOT_DIR, `e2e/.test-data/server-${port}/plugins`),
     // AI agents (mixing-agents-setup): the server looks for `claude` and
     // `codex` only in its `bin`, where specs put stand-ins, and reads and
     // writes the agents' configs here, never the developer's own.
-    agentsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/agents`),
-    // Shared signed-in session (super admin): the setup project logs in once
+    agentsDir: join(ROOT_DIR, `e2e/.test-data/server-${port}/agents`),
+    // Shared signed-in session (super admin): globalSetup logs in once
     // per server and saves the cookie here, so `page` and `request` fixtures
     // are authenticated. WebKit gets its own cookie attributes.
-    storageState: join(ROOT_DIR, `e2e/.auth/super-admin-${index}.json`),
+    storageState: join(ROOT_DIR, `e2e/.auth/super-admin-${port}.json`),
     webkitStorageState: join(
       ROOT_DIR,
-      `e2e/.auth/super-admin-webkit-${index}.json`,
+      `e2e/.auth/super-admin-webkit-${port}.json`,
     ),
   }
 }
@@ -190,7 +196,13 @@ export default defineConfig({
   reporter: isCI
     ? [['github'], ['json', { outputFile: 'e2e-report.json' }]]
     : 'html',
-  timeout: 30000,
+  // How long a test, and each thing it waits for, may take before it counts
+  // as stuck. Never a measure of speed: beside other work on the machine the
+  // app alone can need more than Playwright's own 5 s to open. What must be
+  // fast is timed by its own specs (TIMED_SPECS in scripts/test-full.ts,
+  // instant-pages).
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: SERVER.baseURL,
     storageState: SERVER.storageState,
@@ -198,15 +210,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    // Logs in as the super admin on every server and stores the sessions.
-    {
-      name: 'setup',
-      testMatch: /.*\.setup\.ts/,
-    },
     {
       name: 'api',
       testMatch: API_SPECS,
-      dependencies: ['setup'],
     },
     {
       name: 'chromium',
@@ -225,23 +231,23 @@ export default defineConfig({
           args: [`--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`],
         },
       },
-      dependencies: ['setup'],
     },
     // The macOS desktop app draws with WebKit, which has laid the previews out
     // differently from Chromium before (a preview box taller than its frame,
     // cutting the lyrics off). The specs that hold the previews to the
     // projection run there too, and so does the app's one Select (WebKit drew
     // an unstyled <select> short), whose list and phone sheet it must draw.
-    // The song export makes its PDF in the page, so it runs there too.
+    // The song export makes its PDF in the page, so it runs there too. The
+    // Linux app draws with WebKit as well: what it gets wrong only there
+    // (linux-web-view).
     {
       name: 'webkit',
       testMatch:
-        /(preview-matches-projection|song-print-export|\/select)\.spec\.ts/,
+        /(preview-matches-projection|song-print-export|\/select|linux-web-view)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
       },
-      dependencies: ['setup'],
     },
   ],
   // One server per worker, each on its own port and database. The first

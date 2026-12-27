@@ -104,7 +104,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
-    specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
+    specs: /sidecar|startup-kills-only-the-port-listener/,
   },
   // What a window that makes invitations knows of the Google sign-in, and
   // what an update offers whoever isn't signed in.
@@ -154,7 +154,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
   {
     files:
-      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/apps\/server\/src\/db\/closeDatabaseForExit|^app\/tauri\/src\/server\.rs/,
     specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
     addsToNames: true,
   },
@@ -244,6 +244,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
     addsToNames: true,
   },
+  // What Church Hub does by itself: every kind goes through the engine's gate.
+  {
+    files:
+      /^app\/apps\/(client\/src\/(features|routes)\/automations|server\/src\/(service\/automations\/|routes\/automations|openapi\/paths\/automations))/,
+    specs:
+      /^(automations-|mixing-scene-|presentation-(automation|triggers)\.|obs-scene-automation)/,
+  },
   // The presentation page's specs are named after programs, not schedules.
   {
     files:
@@ -276,8 +283,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|test-affected|test-full|test-smoke|ensure-client-build)/,
-    specs: /test-affected/,
+      /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|full-run\/|e2e-shard|test-affected|test-full|test-smoke|ensure-client-build)/,
+    specs: /test-affected|full-run/,
   },
   {
     files:

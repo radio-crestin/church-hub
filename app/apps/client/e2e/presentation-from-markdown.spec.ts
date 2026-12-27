@@ -94,7 +94,6 @@ test.describe('Presentation from Markdown', () => {
               (await (await request.get(`/api/schedules/${scheduleId}`)).json())
                 .data.items as ApiItem[]
             ).length,
-          { timeout: 10_000 },
         )
         .toBe(bible ? 3 : 2)
 

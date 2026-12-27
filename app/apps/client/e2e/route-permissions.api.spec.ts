@@ -310,34 +310,6 @@ const MIXING: RouteCase[] = [
     body: {},
     safe: true,
   },
-  { method: 'GET', path: '/api/mixing/mixes', need: 'mixing.view', safe: true },
-  // Refused as a bad request (400): still past the permission.
-  {
-    method: 'PUT',
-    path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
-    body: { values: [] },
-    safe: true,
-  },
-  {
-    method: 'PATCH',
-    path: '/api/mixing/mixes/default',
-    need: 'mixing.control',
-    body: {},
-    safe: true,
-  },
-  {
-    method: 'DELETE',
-    path: '/api/mixing/mixes/scene/E2E%20no%20such%20scene',
-    need: 'mixing.control',
-    safe: true,
-  },
-  // Not called: with a mixer connected it would replace the default mix.
-  {
-    method: 'POST',
-    path: '/api/mixing/mixes/default/capture',
-    need: 'mixing.control',
-  },
   {
     method: 'GET',
     path: '/api/mixing/agents/status',
@@ -363,19 +335,6 @@ const MIXING: RouteCase[] = [
     method: 'POST',
     path: '/api/mixing/agents/connect',
     need: 'admin',
-    body: {},
-    safe: true,
-  },
-  {
-    method: 'GET',
-    path: '/api/mixing/following',
-    need: 'mixing.view',
-    safe: true,
-  },
-  {
-    method: 'PUT',
-    path: '/api/mixing/following',
-    need: 'mixing.control',
     body: {},
     safe: true,
   },
@@ -483,6 +442,81 @@ const MIXING: RouteCase[] = [
 ]
 
 /** This computer's own data: only from this machine, and with permission. */
+/**
+ * Automations: the list, the history and what is held back, for whoever may
+ * see one kind; the mixer's, for who may move its faders. Its switches and
+ * pauses ask kind by kind (automations-mixer.api.spec.ts, automations-kinds.api.spec.ts).
+ */
+const SEE_AUTOMATIONS = [
+  'mixing.view',
+  'settings.view',
+  'livestream.use',
+  'programs.view',
+  'displays.view',
+  'music.use',
+]
+const AUTOMATIONS: RouteCase[] = [
+  {
+    method: 'GET',
+    path: '/api/automations',
+    need: SEE_AUTOMATIONS,
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/automations/gate',
+    need: SEE_AUTOMATIONS,
+    safe: true,
+  },
+  {
+    method: 'GET',
+    path: '/api/automations/runs',
+    need: SEE_AUTOMATIONS,
+    safe: true,
+  },
+  // Refused as a bad request (400) or as unknown (404): still past the permission.
+  {
+    method: 'POST',
+    path: '/api/automations/mixer',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'PUT',
+    path: '/api/automations/mixer/999999999',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: '/api/automations/mixer/999999999',
+    need: 'mixing.control',
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/automations/mixer/preview',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'POST',
+    path: '/api/automations/mixer/try',
+    need: 'mixing.control',
+    body: {},
+    safe: true,
+  },
+  {
+    method: 'DELETE',
+    path: '/api/automations/mixer/try',
+    need: 'mixing.control',
+    safe: true,
+  },
+]
+
 const LOCAL_DATA: RouteCase[] = [
   {
     method: 'GET',
@@ -702,6 +736,7 @@ const GROUPS: Record<string, RouteCase[]> = {
   Music: MUSIC,
   MIDI,
   Mixing: MIXING,
+  Automations: AUTOMATIONS,
   "This computer's data (backups, sync, database, logs, cloud)": LOCAL_DATA,
   'Church Hub Cloud backup': CLOUD_BACKUP,
   Webhooks: WEBHOOKS,

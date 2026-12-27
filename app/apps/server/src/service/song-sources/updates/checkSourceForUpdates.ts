@@ -27,6 +27,7 @@ import { sourceLyricsHash } from './sourceLyricsHash'
 import { sourceSongFacts } from './sourceSongFacts'
 import { getAutoUpdateSongs, getOffSourceIds } from './sourceUpdatesStore'
 import type { SongUpdatesHooks, SourceUpdate } from './types'
+import { mayRun } from '../../automations/gate/mayRun'
 import {
   backfillAlternateTitles,
   createExactMatcher,
@@ -173,7 +174,9 @@ async function comparePart(
  * turned it off. Asked part after part: it may be turned off meanwhile.
  */
 const syncsOnItsOwn = (source: SongSource) =>
-  getAutoUpdateSongs() && !getOffSourceIds().includes(source.id)
+  getAutoUpdateSongs() &&
+  mayRun('background', 'songUpdates') &&
+  !getOffSourceIds().includes(source.id)
 
 /**
  * Checks one source for songs the library lacks and songs it changed, and

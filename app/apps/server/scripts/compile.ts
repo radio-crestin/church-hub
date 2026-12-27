@@ -16,6 +16,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { $ } from 'bun'
 
+import { checkMediaPlugins } from './checkMediaPlugins'
 import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
@@ -120,7 +121,10 @@ async function main() {
   const bunTarget = triple === host ? 'bun' : target.bun
   const metadata = triple.includes('windows') ? windowsMetadata() : []
   await $`bun build --compile --production --minify --minify-syntax --target ${bunTarget} --env=${'CHURCH_HUB_BUILD_*'} ${metadata} --bundle ./src/index.ts --outfile ${outfile}`
-  if (triple.includes('linux')) await setLinuxRunpath(outfile)
+  if (triple.includes('linux')) {
+    await setLinuxRunpath(outfile)
+    checkMediaPlugins()
+  }
   if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
     signMacBinary(outfile, 'sidecar')
 

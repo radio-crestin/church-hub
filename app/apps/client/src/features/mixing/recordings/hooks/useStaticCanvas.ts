@@ -16,17 +16,22 @@ export function useStaticCanvas(
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
+    let width = 0
+    let height = 0
     const paint = () => {
       const ratio = window.devicePixelRatio || 1
-      const width = canvas.clientWidth
-      const height = canvas.clientHeight
       canvas.width = Math.max(1, Math.round(width * ratio))
       canvas.height = Math.max(1, Math.round(height * ratio))
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       drawRef.current(ctx, width, height)
     }
-    paint()
-    const resize = new ResizeObserver(paint)
+    // It brings the size, the first one too: read from the canvas, each of a
+    // recording's tracks laid the whole page out again.
+    const resize = new ResizeObserver(([{ contentRect }]) => {
+      width = Math.round(contentRect.width)
+      height = Math.round(contentRect.height)
+      paint()
+    })
     resize.observe(canvas)
     // Light and dark switch with the `dark` class on <html>; meterColors reads it first.
     let frame = 0

@@ -5,9 +5,9 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { getAudioDevices } from '../service/live-translation/audio-io'
 import { defaultVoiceForEngine } from '../service/live-translation/engines'
 import { listenerLink } from '../service/live-translation/listenerLink'
+import { listSoundDevices } from '../service/live-translation/listSoundDevices'
 import {
   defaultSettings,
   generateTargetId,
@@ -150,14 +150,10 @@ export async function handleLiveTranslationRoutes(
     url.pathname === '/api/live-translation/devices'
   ) {
     try {
-      return Response.json(await getAudioDevices())
+      return Response.json({ devices: await listSoundDevices() })
     } catch (error) {
       logger.error('Failed to get audio devices', { error: String(error) })
-      return Response.json({
-        devices: [],
-        defaultInputId: -1,
-        defaultOutputId: -1,
-      })
+      return Response.json({ devices: [] })
     }
   }
 
@@ -355,7 +351,7 @@ function handleStart(req: Request): Response {
       logger.error('Failed to start translation', { error: String(error) })
       const message = toErrorMessage(error)
       return Response.json(
-        { error: message, code: translationErrorCode(message) },
+        { error: message, code: translationErrorCode(error) },
         { status: 500 },
       )
     }

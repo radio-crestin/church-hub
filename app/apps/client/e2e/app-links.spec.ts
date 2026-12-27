@@ -145,6 +145,7 @@ test.describe('Hub links open in the phone app', () => {
     ]) {
       await tapAppLink(app, other)
     }
+    // Nothing may happen: the time a refused link would take to open its page.
     await app.waitForTimeout(500)
     expect(pageOf(app)).toBe('/songs')
 

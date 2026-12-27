@@ -6,11 +6,8 @@ import {
   test,
 } from '@playwright/test'
 
-import {
-  LANDING_NO_RELEASES_FILE,
-  LANDING_RELEASES_FILE,
-  LandingServer,
-} from './helpers/landing-page'
+import { LandingServer } from './helpers/landing-page'
+import { LANDING_RELEASES_FILE } from '../scripts/test-run/e2eBuilds'
 
 /**
  * The public landing page (app/apps/landing), built against saved releases
@@ -323,7 +320,7 @@ test.describe('Landing page', () => {
   test("with the hub's list of versions out of reach, at the build and now, the menu offers every system", async ({
     browser,
   }) => {
-    const unlisted = new LandingServer(undefined, LANDING_NO_RELEASES_FILE)
+    const unlisted = new LandingServer(undefined, 'landing-no-releases')
     await unlisted.start()
     try {
       const context = await newVisitor(browser, WINDOWS_X64)

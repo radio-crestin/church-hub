@@ -71,7 +71,7 @@ async function openCard(page: Page, id: number): Promise<Locator> {
   const card = page.locator(
     `[data-testid="screen-card"][data-screen-id="${id}"]`,
   )
-  await expect(card).toBeVisible({ timeout: 10000 })
+  await expect(card).toBeVisible()
   return card
 }
 

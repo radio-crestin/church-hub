@@ -1,4 +1,5 @@
 import { isFirewallBlocking } from './isFirewallBlocking'
+import { isLinuxFirewallOn } from './isLinuxFirewallOn'
 import { isLanAccessOn } from './lanAccessState'
 import { probeLocalNetwork } from './probeLocalNetwork'
 
@@ -19,7 +20,8 @@ export async function isLanBlocked(): Promise<boolean | null> {
   if (process.env.CHURCH_HUB_LISTEN_HOST) return false
   if (process.platform === 'darwin') return !(await probeLocalNetwork())
   if (process.platform === 'win32') return isFirewallBlocking()
-  return false
+  // Its rules need root to read, so with one on it can't be told.
+  return (await isLinuxFirewallOn()) ? null : false
 }
 
 export async function lanAccessStatus(): Promise<LanAccessStatus> {

@@ -98,7 +98,6 @@ async function liveRowPlace(page: Page, step: number) {
 async function expectCentred(page: Page, step: number) {
   await expect(page.getByTestId(`schedule-sub-item-${step}`)).toHaveClass(
     /ring-live/,
-    { timeout: 10000 },
   )
   await expect
     .poll(
@@ -112,7 +111,7 @@ async function expectCentred(page: Page, step: number) {
           (offCentre > 0 && atEnd)
         return isCentred ? 'centred' : `off by ${Math.round(offCentre)}px`
       },
-      { message: `step ${step}`, timeout: 5000 },
+      { message: `step ${step}` },
     )
     .toBe('centred')
 }

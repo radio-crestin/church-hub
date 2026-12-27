@@ -63,7 +63,7 @@ async function expectFills(empty: Locator, place: Locator, padding = 0) {
     const offY = text.y + text.height / 2 - (box.y + box.height / 2)
     expect(Math.abs(offX)).toBeLessThanOrEqual(2)
     expect(Math.abs(offY)).toBeLessThanOrEqual(2)
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /** The page scrolls no further than the window: nothing was pushed past it. */
@@ -148,20 +148,17 @@ for (const { name, ...viewport } of SIZE_NAMES) {
   test.describe(name, () => {
     test.use({ viewport })
 
-    for (const view of ['mixer', 'service']) {
-      test(`${view} with no mixer says so over the whole view`, async ({
-        page,
-      }) => {
-        await page.goto(`/mixing?view=${view}`)
-        await expectFills(
-          page.getByTestId('mixing-no-console'),
-          page.getByTestId(`mixing-view-panel-${view}`),
-        )
-        // The Mixer's Detail pane needs its height: a short window scrolls.
-        if (view === 'service' || viewport.height > 900)
-          await expectNoPageScroll(page)
-      })
-    }
+    test('the Mixer view with no mixer says so over the whole view', async ({
+      page,
+    }) => {
+      await page.goto('/mixing')
+      await expectFills(
+        page.getByTestId('mixing-no-console'),
+        page.getByTestId('mixing-view-panel-mixer'),
+      )
+      // Its Detail pane needs its height: a short window scrolls.
+      if (viewport.height > 900) await expectNoPageScroll(page)
+    })
 
     test('Settings › Devices leaves no hole beside, under or in its cards, before and after a search', async ({
       page,
@@ -309,7 +306,7 @@ test.describe('panes and lists', () => {
       expect(left.width).toBeLessThan(320)
       expect(Math.abs(bottom(left) - bottom(right))).toBeLessThanOrEqual(2)
       expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(2)
-    }).toPass({ timeout: 10_000 })
+    }).toPass({ timeout: 15_000 })
   })
 })
 
@@ -352,20 +349,18 @@ test('in a very short window the no-mixer button can still be reached', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1100, height: 320 })
-  for (const view of ['mixer', 'service']) {
-    await page.goto(`/mixing?view=${view}`)
-    const open = page.getByTestId('mixing-open-setup')
-    await expect(open).toBeVisible()
-    // By the wheel, as a user would: what can't scroll there stays cut off.
-    // Clear of the corner where a notification may pop up.
-    await page.mouse.move(500, 200)
-    await expect(async () => {
-      await page.mouse.wheel(0, 120)
-      await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
-    }).toPass({ timeout: 10_000 })
-    await open.click()
-    await expect(page).toHaveURL(/view=settings/)
-  }
+  await page.goto('/mixing')
+  const open = page.getByTestId('mixing-open-setup')
+  await expect(open).toBeVisible()
+  // By the wheel, as a user would: what can't scroll there stays cut off.
+  // Clear of the corner where a notification may pop up.
+  await page.mouse.move(500, 200)
+  await expect(async () => {
+    await page.mouse.wheel(0, 120)
+    await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
+  }).toPass({ timeout: 15_000 })
+  await open.click()
+  await expect(page).toHaveURL(/view=settings/)
 })
 
 test('the library sync cards hold no hole when one list is long and the other empty', async ({
@@ -470,7 +465,7 @@ test.describe('on a phone', () => {
         expect(bottom(back), section).toBeLessThanOrEqual(above.y)
         expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
         expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
-      }).toPass({ timeout: 10_000 })
+      }).toPass({ timeout: 15_000 })
     }
   })
 

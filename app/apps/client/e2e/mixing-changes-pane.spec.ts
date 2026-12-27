@@ -134,7 +134,7 @@ test.describe('Mixing: the Changes pane', () => {
     await expect.poll(() => level(request, 10)).toBe(-6)
 
     // The same snapshot sits in the browser.
-    await openMixingView(page, 'service')
+    await openMixingView(page, 'mixer')
     if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
       await page.getByTestId('mixing-pane-toggle-browser').click()
     }
@@ -185,7 +185,7 @@ test.describe('Mixing: the Changes pane', () => {
       const partly = await data<Scene>(
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
-      await openMixingView(page, 'service')
+      await openMixingView(page, 'mixer')
       if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
         await page.getByTestId('mixing-pane-toggle-browser').click()
       }
@@ -216,7 +216,7 @@ test.describe('Mixing: the Changes pane', () => {
       request.post('/api/mixing/scenes', { data: { name: 'After sermon' } }),
     )
 
-    await page.goto('/mixing?view=service')
+    await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-pane-toggle-browser').waitFor()
     if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
       await page.getByTestId('mixing-pane-toggle-browser').click()

@@ -73,9 +73,7 @@ async function openStage(page: Page, songId: number, slideCount: number) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/songs/${songId}`)
   await page.waitForLoadState('networkidle')
-  await expect(page.getByTestId('stage-thumbnail')).toHaveCount(slideCount, {
-    timeout: 10000,
-  })
+  await expect(page.getByTestId('stage-thumbnail')).toHaveCount(slideCount)
 }
 
 /**
@@ -90,11 +88,11 @@ async function saveFirstSlideFromModal(
   text: string,
 ) {
   const row = page.getByTestId('bookmark-item').filter({ hasText: title })
-  await expect(row).toBeVisible({ timeout: 10000 })
+  await expect(row).toBeVisible()
   await row.getByTestId('bookmark-song-edit').click()
 
   const modal = page.getByTestId('song-editor-modal')
-  await expect(modal).toBeVisible({ timeout: 10000 })
+  await expect(modal).toBeVisible()
   await replaceFirstSlideText(modal, text)
 
   const refetched = page.waitForResponse(
@@ -103,7 +101,7 @@ async function saveFirstSlideFromModal(
       response.url().endsWith(`/api/songs/${songId}`),
   )
   await modal.getByTestId('song-editor-modal-save').click()
-  await expect(modal).toBeHidden({ timeout: 10000 })
+  await expect(modal).toBeHidden()
   await refetched
 }
 
@@ -111,7 +109,7 @@ async function saveFirstSlideFromModal(
 async function replaceFirstSlideText(editor: Locator, text: string) {
   await editor.getByTestId('song-editor-mode-text').click()
   const input = editor.getByTestId('song-text-input')
-  await expect(input).toBeVisible({ timeout: 10000 })
+  await expect(input).toBeVisible()
   const [, ...rest] = (await input.inputValue()).split('\n\n')
   await input.fill([text, ...rest].join('\n\n'))
 }

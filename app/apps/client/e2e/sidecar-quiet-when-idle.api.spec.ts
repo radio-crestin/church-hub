@@ -76,6 +76,7 @@ test('without DEBUG no debug line is logged, and logs older than a week go', asy
   })
   socket.send(JSON.stringify({ type: 'ping' }))
   socket.send(JSON.stringify({ type: 'an-unknown-message' }))
+  // What it would log about them is written by then.
   await new Promise((resolve) => setTimeout(resolve, 1_500))
   socket.close()
 

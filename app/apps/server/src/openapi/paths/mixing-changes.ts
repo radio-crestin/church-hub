@@ -191,7 +191,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Safety limits',
       description:
-        "What automation and the assistant may not do: mute or lower the main mix or the preacher's channel (the user's saved default mix, overrides and scene mute rules excepted), move a level too far at once, or write a parameter too often. Needs `mixing.view`.",
+        "What automation and the assistant may not do: mute or lower the main mix or the preacher's channel (the automations a person made excepted), move a level too far at once, or write a parameter too often. Needs `mixing.view`.",
       security,
       responses: {
         '200': {
@@ -362,8 +362,9 @@ export const mixingChangesPaths = {
             },
             lateMs: {
               type: 'number',
+              nullable: true,
               description:
-                "How late the mixer's sound card's sound came at worst since the last look, instead of what was measured: a computer that stalled.",
+                "How late the mixer's sound card's sound comes from now on, instead of what is measured: a calm computer, or one that stalls. null: as measured again.",
             },
             cardPpm: {
               type: 'number',

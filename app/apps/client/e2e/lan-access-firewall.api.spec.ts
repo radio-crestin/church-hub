@@ -73,3 +73,44 @@ test('the firewall reads as blocked or not only on a clear answer; anything else
     removeTempDir(folder)
   }
 })
+
+/** ufw's settings file, what systemctl says of firewalld, and the reading. */
+const LINUX_FIREWALLS = [
+  { name: 'ufw on', ufw: 'ENABLED=yes', firewalld: 3, reading: 'true' },
+  { name: 'ufw off', ufw: 'ENABLED=no', firewalld: 3, reading: 'false' },
+  { name: 'firewalld on', ufw: null, firewalld: 0, reading: 'true' },
+  { name: 'no firewall', ufw: null, firewalld: 3, reading: 'false' },
+]
+
+test('a Linux firewall that is on is found, ufw or firewalld', async () => {
+  test.skip(process.platform === 'win32', 'the stand-in is a shell script')
+  const folder = makeTempDir('church-hub-linux-firewall-')
+  const reading = fileURLToPath(
+    new URL('./helpers/linux-firewall-reading.ts', import.meta.url),
+  )
+  try {
+    const readings = await Promise.all(
+      LINUX_FIREWALLS.map(async ({ name, ufw, firewalld }, index) => {
+        const bin = join(folder, String(index))
+        mkdirSync(bin)
+        const systemctl = join(bin, 'systemctl')
+        writeFileSync(systemctl, `#!/bin/sh\nexit ${firewalld}\n`)
+        chmodSync(systemctl, 0o755)
+        const settings = join(bin, 'ufw.conf')
+        if (ufw) writeFileSync(settings, `# ufw\n${ufw}\nLOGLEVEL=low\n`)
+        const { stdout } = await run('bun', [reading, settings], {
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+          timeout: 50_000,
+        })
+        return [name, stdout.match(/^reading=(.*)$/m)?.[1]]
+      }),
+    )
+    expect(Object.fromEntries(readings)).toEqual(
+      Object.fromEntries(
+        LINUX_FIREWALLS.map(({ name, reading }) => [name, reading]),
+      ),
+    )
+  } finally {
+    removeTempDir(folder)
+  }
+})

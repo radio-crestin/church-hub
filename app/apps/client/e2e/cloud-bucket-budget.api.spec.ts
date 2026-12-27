@@ -243,6 +243,7 @@ test.describe
           })
         ).ok(),
       ).toBe(true)
+      // Going live writes once: that is before the measure.
       await sleep(2_000)
       let forward = true
       const result = await measure('slides changing', async (until) => {
