@@ -23,7 +23,8 @@ pub fn structural(a: &BroadcastConfig, b: &BroadcastConfig) -> bool {
         || a.groups.len() != b.groups.len()
         || a.fx.len() != b.fx.len()
         || a.channels.iter().zip(&b.channels).any(|(x, y)| {
-            x.name != y.name || x.source != y.source || !same_chain(&x.inserts, &y.inserts)
+            (&x.name, x.card, x.source) != (&y.name, y.card, y.source)
+                || !same_chain(&x.inserts, &y.inserts)
         })
         || a.buses()
             .zip(b.buses())

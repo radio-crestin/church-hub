@@ -11,9 +11,9 @@ import { PlayerPanel } from './PlayerPanel'
 import { RecordingList } from './RecordingList'
 import { RecordingsHeader, type RecordingsPanelKind } from './RecordingsHeader'
 import { RecordPanel } from './RecordPanel'
-import { SettingsPanel } from './SettingsPanel'
 import { ToolError } from './ToolError'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { ConsoleUsbRecorder } from '../../routing-fx/preferences/ConsoleUsbRecorder'
 import { useRecordingList } from '../hooks/useRecordingList'
 import { useViewKey } from '../hooks/useViewKey'
 import { channelOptions } from '../utils/channelOptions'
@@ -26,7 +26,7 @@ import { waitingRestores } from '../utils/waitingRestores'
  */
 export function RecordingsView() {
   const { t } = useTranslation('mixing')
-  const { isConnected, canControl, canSetup, mix } = useMixingConsole()
+  const { isConnected, canControl, mix } = useMixingConsole()
   const list = useRecordingList()
   const [panel, setPanel] = useState<RecordingsPanelKind | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -82,14 +82,7 @@ export function RecordingsView() {
         <RecordPanel disk={list.data?.disk} onClose={() => setPanel(null)} />
       )}
       {panel === 'import' && <ImportDialog onClose={() => setPanel(null)} />}
-      {panel === 'settings' && (
-        <SettingsPanel
-          isConnected={isConnected}
-          canControl={canControl}
-          canSetup={canSetup}
-          onClose={() => setPanel(null)}
-        />
-      )}
+      <ConsoleUsbRecorder />
       {list.data?.aiMixingImport && (
         <AiMixingImportStrip
           running={list.data.aiMixingImport}

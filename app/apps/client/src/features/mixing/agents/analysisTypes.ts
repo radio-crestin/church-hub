@@ -1,4 +1,4 @@
-/** Whether agents may install Python and Rust on this computer (Settings › Mixing › Python). */
+/** Whether agents may install Python and Rust on this computer (Settings › Mixing › Listening and analysis). */
 export interface AnalysisSettings {
   allowed: boolean
   /** Whether this person may turn installs on: administrators only. */

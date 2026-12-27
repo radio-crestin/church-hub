@@ -1,34 +1,38 @@
 import { hearMix } from './hearMix'
 import { hideAiMixing } from './hideAiMixing'
 import { rememberBefore } from './rememberBefore'
+import { whyEmptyMix } from './routes/whyEmptyMix'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { isSwitchingObs } from './switchingObs'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { mixingLogger } from '../../logger'
 import { obsRequester } from '../obsRequester'
+import { turns } from '../turns'
+
+/** Two at once would both remember how OBS was, the later one with what the first muted. */
+const inTurn = turns()
 
 /**
- * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, a Redo): the other
- * sounds go out of OBS, so the stream never carries both.
+ * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, an Undo, a Redo): how
+ * OBS was is remembered, and the other sounds go out of it, so the stream never carries both. An empty mix silences
+ * none: once it gets its first channel.
  */
-export async function mixFeedHeard(): Promise<void> {
-  if (!obsConnection.isConnected()) return
-  try {
-    const { source, before } = readObsSound()
-    const switched = source !== 'church-hub'
-    // Only as it is switched to, and in an OBS whose sound the person let Church Hub set: later, what they unmute in
-    // OBS stays so. A switch under way mutes them itself; once more, after it, would mute what "put OBS back" gave back.
-    const mutes = switched && before !== null && !isSwitchingObs()
-    if (switched) upsertObsSound({ source: 'church-hub' })
-    await hideAiMixing()
-    if (mutes) {
-      await rememberBefore(obsRequester())
-      await hearMix()
+export const mixFeedHeard = (): Promise<void> =>
+  inTurn(async () => {
+    if (!obsConnection.isConnected() || whyEmptyMix()) return
+    try {
+      const switched = readObsSound().source !== 'church-hub'
+      // Only as it is switched to: later, what the person unmutes in OBS stays so. A switch under way mutes them
+      // itself; once more, after it, would mute what "put OBS back" gave back.
+      const mutes = switched && !isSwitchingObs()
+      if (mutes) await rememberBefore(obsRequester())
+      if (switched) upsertObsSound({ source: 'church-hub' })
+      await hideAiMixing()
+      if (mutes) await hearMix()
+    } catch (error) {
+      mixingLogger.error('OBS sound: the other sounds could not be hidden', {
+        error: String(error),
+      })
     }
-  } catch (error) {
-    mixingLogger.error('OBS sound: the other sounds could not be hidden', {
-      error: String(error),
-    })
-  }
-}
+  })

@@ -167,7 +167,7 @@ test.describe('Mixing: AI agents in the app', () => {
         page.getByTestId('mixing-agent-codex-snippet'),
       ).toContainText('[mcp_servers.church-hub]')
 
-      await page.goto('/settings/mixing/python')
+      await page.goto('/settings/mixing/analysis')
       // A person turns installs off: nothing installs, and an agent can't turn them on.
       const allow = page.getByTestId('mixing-analysis-allow')
       await expect(allow).toBeChecked()

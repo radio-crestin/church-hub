@@ -18,7 +18,7 @@ import { filterMics } from '../utils/filterMics'
 import { micMeta } from '../utils/micMeta'
 
 /**
- * Settings › Equipment: the mic library and the mics people added, each with
+ * Settings › Mixing › Equipment: the mic library and the mics people added, each with
  * its response chart, pickup pattern, the EQ that evens it out and where
  * its values come from; a measurement mic's calibration is imported here.
  */

@@ -12,7 +12,7 @@ import { captureDir } from '../capturePaths'
 import type { Capture, TapPoint } from '../types'
 
 /**
- * Points of the running virtual mixer, one track each: a channel after its own effects and before its fader (as a
+ * Points of the virtual mixer that plays, one track each: a channel after its own effects and before its fader (as a
  * solo gives it), a group, an effects bus or the Master as it goes out. Taken beside the mix, so the stream and the
  * monitor's solo stay as they are.
  */
@@ -23,7 +23,7 @@ export async function captureVirtual(
 ): Promise<Omit<Capture, 'id' | 'consoleKey' | 'createdAt'>> {
   if (!broadcastRun().running) {
     throw new MixingConflictError(
-      'The virtual mixer is off, so there is nothing to listen to in it: the person turns it on in Mixer (broadcast_enable).',
+      'No virtual mixer is playing, so there is nothing to listen to in one: the person turns it on in Mixer (broadcast_enable).',
     )
   }
   const { config } = readBroadcast()

@@ -57,6 +57,7 @@ export function mixInObs(obs: () => FakeObsSync) {
     // Down: whoever read it before is gone.
     await expect.poll(state, { timeout: 15_000 }).toMatch(/^(listening|down)$/)
     const { port } = (await feed(request)) as MixFeed
+    if (reader) await killAndWait([reader])
     reader = readFeed(port)
     await expect.poll(state, { timeout: 15_000 }).toBe('connected')
     const input = obs().inputs.find((i) => i.inputName === MIX)
@@ -114,6 +115,15 @@ export async function connectMixAndObs(
     await then.put('/api/livestream/obs/config', { data: saved })
   }
 }
+
+/**
+ * What `obs` was asked to change. Without the ask to save its scenes, which comes a second after a change: the last one
+ * of another spec's OBS reaches this one.
+ */
+export const changesAsked = (obs: FakeObsSync) =>
+  obs.requests.filter(
+    ({ requestType }) => !/^(Get|SetSceneItemIndex$)/.test(requestType),
+  )
 
 /** Whose sound OBS played is forgotten, as on a computer that never had one. */
 export async function forgetObsSound(

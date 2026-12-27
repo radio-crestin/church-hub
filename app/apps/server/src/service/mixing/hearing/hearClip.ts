@@ -27,7 +27,7 @@ export interface Heard {
 
 /**
  * audio_hear: a capture track's clip heard by an audio model, unless hearing was turned off here (Settings › Mixing ›
- * Hearing). Codex hears it with the account signed in there; no key is used unless an administrator chose a service
+ * Listening and analysis). Codex hears it with the account signed in there; no key is used unless an administrator chose a service
  * with one. Nothing leaves this computer but the clip asked about, and the caller's chat says what left and where to.
  */
 export async function hearClip(
@@ -37,7 +37,7 @@ export async function hearClip(
   const settings = readHearingSettings()
   if (!settings.allowed) {
     throw new MixingPermissionError(
-      'Hearing was turned off on this computer: an administrator turns it on in Settings › Mixing › Hearing. Measure instead (audio_analyze, audio_spectrogram).',
+      'Hearing was turned off on this computer: an administrator turns it on in Settings › Mixing › Listening and analysis. Measure instead (audio_analyze, audio_spectrogram).',
     )
   }
   const clip = await cutClip(

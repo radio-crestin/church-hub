@@ -18,7 +18,10 @@ import {
 import { syncHostFxMeters } from '../service/mixing/hostfx/meters/syncHostFxMeters'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
 import { isMeterStrip } from '../service/mixing/meters/meterStrip'
-import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
+import {
+  type MeterRight,
+  redeemMeterTicket,
+} from '../service/mixing/meters/meterTickets'
 import {
   clearMeterWatch,
   isWatchingMeters,
@@ -29,6 +32,7 @@ import type {
   MeterSet,
   RtaFrame,
 } from '../service/mixing/meters/types'
+import { syncInputMeters } from '../service/mixing/mixers/inputs/meters/syncInputMeters'
 import {
   closeMonitorSocket,
   openMonitorSocket,
@@ -183,7 +187,7 @@ interface ClientConnection {
   /** It has the Changes view open (`mixing_watch`): the console's own moves are logged while one does. */
   timeline?: boolean
   /** Showed a meter ticket (issued behind `mixing.view`): it may watch meters. */
-  meters?: boolean
+  meters?: MeterRight
 }
 const clients = new Map<string, ClientConnection>()
 countTimelinesWith(
@@ -599,6 +603,8 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
     clearMeterWatch(clientId)
     void syncConsoleMeters()
     void syncHostFxMeters()
+    void syncBroadcastMeters()
+    void syncInputMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -2006,6 +2012,7 @@ const METER_SETS: MeterSet[] = [
   'rta',
   'hostfx',
   'broadcast',
+  'inputs',
   'console',
 ]
 
@@ -2024,7 +2031,7 @@ function watchMeters(
     rtaSource?: unknown
     ticket?: unknown
   }
-  if (!client.meters && redeemMeterTicket(ticket)) client.meters = true
+  client.meters ??= redeemMeterTicket(ticket) ?? undefined
   const wanted = Array.isArray(sets)
     ? METER_SETS.filter((set) => sets.includes(set))
     : []
@@ -2033,10 +2040,15 @@ function watchMeters(
     return
   }
   const source = isMeterStrip(rtaSource) ? rtaSource : null
-  setMeterWatch(clientId, wanted, source)
+  // A viewer never opens this computer's microphones.
+  const allowed = client.meters?.hearsInputs
+    ? wanted
+    : wanted.filter((set) => set !== 'inputs')
+  setMeterWatch(clientId, allowed, source)
   void syncConsoleMeters()
   void syncHostFxMeters()
   void syncBroadcastMeters()
+  void syncInputMeters()
 }
 
 export type MixingMetersMessage =
@@ -2046,7 +2058,7 @@ export type MixingMetersMessage =
 /** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels' | 'hostfx' | 'broadcast' | 'console'; frame: LevelsFrame }
+    | { set: Exclude<MeterSet, 'rta'>; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
   // The console's other meters are a levels frame of their own labels: the page's meter store takes both.

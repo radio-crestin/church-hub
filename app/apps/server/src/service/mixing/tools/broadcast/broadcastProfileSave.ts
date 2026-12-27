@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { broadcastWriter } from './broadcastWriter'
+import { mixerArg } from './mixerArg'
 import { profileShape } from './schemas'
 import { writeResult } from './writeResult'
 import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
@@ -10,6 +11,7 @@ import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import type { Rules } from '../../broadcast/types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 
 /** The rules without the ones naming a removed profile. */
 function rulesWithout(rules: Rules, name: string): Rules {
@@ -27,18 +29,20 @@ export const broadcastProfileSaveTool = defineTool({
     'Creates or replaces a broadcast mix profile (the channels it turns on or off, the insert values it lays over the ' +
     'setup; never a delay), or removes one (`remove`), with the rules that named it.',
   input: z.object({
+    mixer: mixerArg,
     profile: profileShape,
     remove: z.boolean().optional(),
   }),
   permission: 'mixing.control',
-  run: async ({ profile, remove }, caller) => {
-    const { config } = readBroadcast()
+  run: async ({ mixer, profile, remove }, caller) => {
+    const mixerId = virtualMixerId(mixer)
+    const { config } = readBroadcast(mixerId)
     const others = config.profiles.filter((p) => p.name !== profile.name)
     if (remove && others.length === config.profiles.length) {
       throw new MixingInputError(`No profile "${profile.name}"`)
     }
     const profiles = remove ? others : [...others, profile]
-    const target = broadcastTarget()
+    const target = broadcastTarget(mixerId)
     const changes: BroadcastValue[] = [
       { target, param: 'profiles', value: JSON.stringify(profiles) },
     ]
@@ -54,7 +58,7 @@ export const broadcastProfileSaveTool = defineTool({
       ...broadcastWriter(caller, reason),
       changes,
     })
-    const now = readBroadcast().config
+    const now = readBroadcast(mixerId).config
     return { ...writeResult(result), profiles: now.profiles, rules: now.rules }
   },
 })

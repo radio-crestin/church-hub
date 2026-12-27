@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoopEdge } from './LoopEdge'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { LoopRegion } from '../types'
 import { loopFrom } from '../utils/loopFrom'
 import { MIN_LOOP_MS } from '../utils/movedLoop'
@@ -37,7 +36,7 @@ export function LoopBand({
   const set = useRef<HTMLButtonElement>(null)
   /** A key set or cleared the loop: focus follows to what replaced the control it was on. */
   const keyed = useRef(false)
-  const info = useInfo(t('recordings.info.loopBand'))
+  const info = t('recordings.info.loopBand')
   const [from, setFrom] = useState<number | null>(null)
   const [draft, setDraft] = useState<LoopRegion | null>(null)
   const at = (event: React.PointerEvent) =>
@@ -65,11 +64,10 @@ export function LoopBand({
   return (
     <div
       ref={ref}
-      data-tooltip={t('recordings.player.loopBand')}
       aria-label={t('recordings.player.loopBand')}
       role="group"
       data-testid="mixing-recordings-loop-band"
-      {...info}
+      data-tooltip={info}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
         setFrom(at(event))

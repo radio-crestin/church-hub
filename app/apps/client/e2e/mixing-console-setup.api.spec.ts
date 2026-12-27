@@ -249,7 +249,7 @@ test.describe('Mixing: the console setup', () => {
         next: string
       }>(agent, 'console_setup_apply', { setupId })
       expect(asked).toMatchObject({ status: 'awaiting-approval', setupId })
-      expect(asked.next).toContain('Mixing › Settings › Console setup')
+      expect(asked.next).toContain('Settings › Mixing › Console setup')
     } finally {
       await agent.dispose()
     }

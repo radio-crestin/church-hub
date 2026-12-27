@@ -6,6 +6,7 @@ import {
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
 import {
+  changesAsked,
   connectMixAndObs,
   connectObs,
   forgetObsSound,
@@ -109,9 +110,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
     expect(source).toBe('mixer')
     expect(own?.map(({ name }) => name)).toEqual([MIXER, MIC])
     expect(setSince).toBeNull()
-    expect(
-      obs.requests.filter(({ requestType }) => !/^Get/.test(requestType)),
-    ).toEqual([])
+    expect(changesAsked(obs)).toEqual([])
   })
 
   test('Church Hub: its mix is heard, and only it', async ({ request }) => {
@@ -341,10 +340,20 @@ test.describe('Mixing: where OBS gets its sound', () => {
     closeUp.audio = true
     await mixingTool(request, 'broadcast_enable', { enabled: true })
     await mixingTool(request, 'broadcast_output', { target: 'obs' })
+    // As v0.1.119 left it: the mix went to OBS by its Output, and nobody chose OBS's sound here.
+    const played = await request.post('/api/settings/app_settings', {
+      data: {
+        key: 'obs_sound',
+        value: JSON.stringify({ source: 'church-hub' }),
+      },
+    })
+    expect(played.ok(), await played.text()).toBe(true)
     await mix.play(request)
     await expect
       .poll(async () => (await sound(request)).source)
       .toBe('church-hub')
+    // An update changes nothing there: the microphone beside the mix stays.
+    expect(heardNow()).toEqual([MIX, MIC])
     await choose(request, 'mixer')
     expect(heardNow()).toEqual([MIXER])
     await mix.stop(request)

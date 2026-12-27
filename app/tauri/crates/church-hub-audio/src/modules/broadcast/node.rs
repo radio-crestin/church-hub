@@ -44,6 +44,10 @@ pub enum Stage {
     Output,
     /// The master's only: what the monitor hears: the soloed strips while any is soloed, else the master.
     Monitor,
+    /// A channel's only: after its inserts, before its fader and the on-air fade, on both sides as it is panned: what
+    /// a person who checks it hears, on the air or not.
+    #[serde(skip_deserializing)]
+    Panned,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,7 +60,7 @@ pub struct ProbePoint {
 impl ProbePoint {
     pub fn channels(&self) -> usize {
         match (self.node, self.stage) {
-            (_, Stage::Monitor) => 2,
+            (_, Stage::Monitor | Stage::Panned) => 2,
             (Node::Channel { .. }, _) => 1,
             _ => 2,
         }

@@ -20,7 +20,7 @@ function nextStep(status: string, allowed: boolean): string {
   if (status === 'installing')
     return 'Installing: call python_env again in a minute.'
   if (!allowed) {
-    return 'Not installed, and installing is turned off on this computer: ask the person at it to turn it on in Settings › Mixing › Python.'
+    return 'Not installed, and installing is turned off on this computer: ask the person at it to turn it on in Settings › Mixing › Listening and analysis.'
   }
   return 'Call python_env with install: true.'
 }
@@ -32,7 +32,7 @@ export const pythonEnvTool = defineTool({
     'and the church_hub package: every Church Hub mixing tool from Python (`import church_hub; mx = church_hub.connect(); mx.osc_get_meters()`; ' +
     'church_hub.show(...) makes a page). Returns the interpreter to run scripts with, the libraries (versions, what each is for) and the status. ' +
     'install: true sets it up in the background the first time, or again when it failed or an update changed its libraries (outdated), unless a person turned that off in ' +
-    'Settings › Mixing › Python (minutes; call again to see it ready). A library it lacks: python_install. Never touches the console.',
+    'Settings › Mixing › Listening and analysis (minutes; call again to see it ready). A library it lacks: python_install. Never touches the console.',
   input: z.object({
     install: z
       .boolean()

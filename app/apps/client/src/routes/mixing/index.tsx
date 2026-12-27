@@ -6,41 +6,54 @@ import {
   isRoutingFxPart,
   type RoutingFxPart,
 } from '~/features/mixing/routing-fx/components/routingFxParts'
-import type {
-  MixingView,
-  SetupSection,
-  StreamPlace,
-} from '~/features/mixing/types'
+import type { MixingView } from '~/features/mixing/types'
 import {
   DEFAULT_MIXING_VIEW,
   isMixingView,
 } from '~/features/mixing/utils/isMixingView'
-import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
+import { mixingSettingsPath } from '~/features/mixing/utils/mixingSettingsPages'
 
 interface MixingSearch {
-  view?: MixingView
-  /** Setup's open section. */
-  section?: SetupSection
+  /** `settings` only in an old link: Mixing's settings are in Settings now. */
+  view?: MixingView | 'settings'
+  /** The section an old `settings` link names. */
+  section?: string
   /** Routing & FX's open section. */
   part?: RoutingFxPart
-  /** Stream's place opened full width: the broadcast mix's desk. */
-  place?: StreamPlace
+  /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
+  mixer?: string
 }
+
+/** A link from before Mixing's settings moved to Settings: its own Settings view, or the console's preferences (now on the mixer's page). */
+const isOldSettingsLink = (search: Record<string, unknown>) =>
+  search.view === 'settings' || search.part === 'preferences'
 
 export const Route = createFileRoute('/mixing/')({
   // Each key is set, to undefined when it isn't valid: a key left out would
   // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    view: isMixingView(search.view) ? search.view : undefined,
-    section: isSetupSection(search.section) ? search.section : undefined,
+    view: isOldSettingsLink(search)
+      ? 'settings'
+      : isMixingView(search.view)
+        ? search.view
+        : undefined,
+    section:
+      search.part === 'preferences'
+        ? 'devices'
+        : isOldSettingsLink(search)
+          ? String(search.section ?? '')
+          : undefined,
     part: isRoutingFxPart(search.part) ? search.part : undefined,
-    place:
-      search.view === 'stream' && search.place === 'broadcast'
-        ? 'broadcast'
+    mixer:
+      typeof search.mixer === 'string' && search.mixer
+        ? search.mixer
         : undefined,
   }),
-  // The Service view became the Automations page (v0.1.120): its old links still open.
-  beforeLoad: ({ location }) => {
+  // Views that moved out of Mixing in v0.1.120: their old links still open. Its
+  // settings are in Settings now, and the Service view became the Automations page.
+  beforeLoad: ({ search, location }) => {
+    if (search.view === 'settings')
+      throw redirect({ to: mixingSettingsPath(search.section), replace: true })
     if (new URLSearchParams(location.searchStr).get('view') === 'service') {
       throw redirect({ to: '/automations', replace: true })
     }
@@ -50,22 +63,18 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const { view = DEFAULT_MIXING_VIEW, section, place } = Route.useSearch()
+  const { view, mixer } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
-      view={view}
-      section={section}
-      place={place}
+      view={isMixingView(view) ? view : DEFAULT_MIXING_VIEW}
+      mixerId={mixer}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
             ...(next === DEFAULT_MIXING_VIEW ? {} : { view: next }),
-            ...(next === 'settings' && options.section
-              ? { section: options.section }
-              : {}),
-            ...(next === 'stream' && options.place
-              ? { place: options.place }
+            ...(next === 'mixer' && options.mixerId
+              ? { mixer: options.mixerId }
               : {}),
           },
         })

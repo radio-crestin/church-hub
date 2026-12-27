@@ -24,7 +24,7 @@ const MixComparisonContext = createContext<MixComparisonState>({
   setSceneA: () => undefined,
 })
 
-/** One comparison for the workspace: the browser, Setup and the Changes view open and show the same one. */
+/** One comparison for the workspace: the browser and the Changes view open and show the same one. */
 export function MixComparisonProvider({ children }: { children: ReactNode }) {
   const [comparison, compare] = useState<MixComparison | null>(null)
   const [sceneA, setSceneA] = useState<number | null>(null)

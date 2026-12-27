@@ -4,6 +4,7 @@
 //! it is the same on every run; its outputs are discarded. `set_inputs` makes each input a mix of the parts instead:
 //! what the practice console's routing and faders send there.
 
+use crate::null::Sound;
 use crate::planar::Planar;
 use std::f32::consts::TAU;
 use std::sync::RwLock;
@@ -169,6 +170,11 @@ pub(crate) fn sample(c: usize, frame: u64, sample_rate: u32) -> f32 {
         }
         Part::Room => ROOM * noise(frame ^ (c as u64) << 16),
     }
+}
+
+/// The band on every input.
+pub(crate) fn band(sample_rate: u32) -> Sound {
+    Box::new(move |input, position, frames| fill(input, frames, position, sample_rate))
 }
 
 #[cfg(test)]

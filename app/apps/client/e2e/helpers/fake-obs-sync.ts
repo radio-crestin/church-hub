@@ -372,6 +372,10 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     return file
   }
 
+  /** As in OBS: a removed input is listed a moment longer, though OBS no longer knows it. */
+  const LEAVES_MS = 200
+  const leaving: { input: FakeInput; at: number }[] = []
+
   let saved = structuredClone(inputs)
   /** As OBS does: when a scene, a source or their order changes, not when a sound or a filter does. */
   const SAVES = new Set([
@@ -499,7 +503,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         input(data)
         return { propertyItems: devices }
       case 'RemoveInput': {
-        inputs.splice(inputs.indexOf(input(data)), 1)
+        const removed = input(data)
+        inputs.splice(inputs.indexOf(removed), 1)
+        leaving.push({ input: removed, at: Date.now() })
         for (const [name, items] of scenes) {
           scenes.set(
             name,
@@ -511,14 +517,23 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       case 'GetMediaInputStatus':
         input(data)
         return { mediaCursor: mediaCursor() }
-      case 'GetInputList':
+      case 'GetInputList': {
+        const now = Date.now()
+        const listed = [
+          ...inputs,
+          ...leaving
+            .filter(({ at }) => now - at < LEAVES_MS)
+            .map(({ input: gone }) => gone)
+            .filter((g) => !inputs.some((i) => i.inputName === g.inputName)),
+        ]
         return {
-          inputs: inputs.map((i) => ({
+          inputs: listed.map((i) => ({
             inputName: i.inputName,
             inputKind: i.inputKind,
             unversionedInputKind: i.inputKind.replace(/_v\d+$/, ''),
           })),
         }
+      }
       case 'GetInputSettings':
         return {
           inputSettings: input(data).settings,

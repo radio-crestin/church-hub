@@ -10,4 +10,4 @@ const MISSING: Record<Exclude<CodexEar['state'], 'ready'>, string> = {
 
 /** What an agent is told when Codex can't listen: nothing was sent, who sets it up, and to measure meanwhile. */
 export const codexEarProblem = (state: keyof typeof MISSING) =>
-  `${MISSING[state]}, so nothing was sent. A person sets it up in Settings › Mixing › Hearing. Measure instead: audio_analyze and audio_spectrogram run on this computer.`
+  `${MISSING[state]}, so nothing was sent. A person sets it up in Settings › Mixing › Listening and analysis. Measure instead: audio_analyze and audio_spectrogram run on this computer.`

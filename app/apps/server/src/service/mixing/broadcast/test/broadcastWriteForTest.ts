@@ -1,5 +1,6 @@
 import type { TrackedSource } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 import type { MixParamValue } from '../../types'
 import { applyBroadcastTracked } from '../changes/applyBroadcastTracked'
 import { broadcastTarget } from '../changes/broadcastTarget'
@@ -28,9 +29,13 @@ export function broadcastWriteForTest(
   if (!Array.isArray(body.changes) || body.changes.length === 0) {
     throw new MixingInputError('`changes` must be a non-empty array')
   }
-  const { config } = readBroadcast()
+  const mixerId = virtualMixerId(
+    typeof body.mixer === 'string' ? body.mixer : undefined,
+  )
+  const { config } = readBroadcast(mixerId)
   const changes = (body.changes as TestWrite[]).map((change) => ({
     target: broadcastTarget(
+      mixerId,
       change.at ? nodeOf(config, change.at) : undefined,
       change.insert,
     ),

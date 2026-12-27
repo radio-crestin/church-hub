@@ -75,6 +75,7 @@ import { addSongSources } from './add-song-sources'
 import { addSongVersionsPermissions } from './add-song-versions-permissions'
 import { addSync } from './add-sync'
 import { addUserAuthFields } from './add-user-auth-fields'
+import { addVirtualConfigMixer } from './add-virtual-config-mixer'
 import { addWebhooks } from './add-webhooks'
 import { addYouTubeBroadcastSettings } from './add-youtube-broadcast-settings'
 import { alignFactorySongSlides } from './align-factory-song-slides'
@@ -988,6 +989,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // What a heavy job wrote so far, for one stopped half way (CH-400).
   runStep('add_heavy_job_steps', "Adding the heavy jobs' steps", () =>
     addHeavyJobSteps(rawDb),
+  )
+
+  // Which virtual mixer a saved configuration is of (CH-421).
+  runStep(
+    'add_virtual_config_mixer',
+    'Adding the mixer to the virtual mixer configurations',
+    () => addVirtualConfigMixer(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

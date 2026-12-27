@@ -8,7 +8,7 @@ import { defineTool } from '../../mcp/defineTool'
 export const appPythonSettingsTool = defineTool({
   name: 'app_python_settings',
   description:
-    'The analysis setting in the app (Settings › Mixing › Python): allowed, whether agents may install Python and Rust on this computer ' +
+    'The analysis setting in the app (Settings › Mixing › Listening and analysis): allowed, whether agents may install Python and Rust on this computer ' +
     '(on unless a person turned it off; nothing is installed until python_env or rust_env is asked to). ' +
     'Omit it to read it (canAllow: whether this caller may turn it on). Only an administrator can turn it on; an agent may turn it off.',
   input: z.object({
@@ -26,7 +26,7 @@ export const appPythonSettingsTool = defineTool({
     if (allowed === undefined) return { ...readAnalysisSettings(), canAllow }
     if (allowed && !canAllow) {
       throw new MixingPermissionError(
-        'Only an administrator can allow installs: ask them to turn it on in Settings › Mixing › Python.',
+        'Only an administrator can allow installs: ask them to turn it on in Settings › Mixing › Listening and analysis.',
       )
     }
     return { ...upsertAnalysisSettings({ allowed }), canAllow }

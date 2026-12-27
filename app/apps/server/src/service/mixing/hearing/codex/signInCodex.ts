@@ -10,7 +10,7 @@ let waiting: Codex | null = null
 
 /**
  * Starts Codex's own "Sign in with ChatGPT" and returns its page's address, for a browser on this computer. Codex
- * keeps the sign-in itself; Church Hub never sees it. Settings › Mixing › Hearing is told once it is done.
+ * keeps the sign-in itself; Church Hub never sees it. Settings › Mixing › Listening and analysis is told once it is done.
  */
 export async function signInCodex(): Promise<{ url: string }> {
   waiting?.close()

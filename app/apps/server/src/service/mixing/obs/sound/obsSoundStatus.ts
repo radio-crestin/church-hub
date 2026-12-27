@@ -1,3 +1,4 @@
+import { computerSound } from './computerSound'
 import { liveSounds } from './liveSounds'
 import { obsSoundSource } from './obsSoundSource'
 import { ownSource } from './ownSource'
@@ -7,6 +8,7 @@ import type { ObsSoundSource } from './types'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { readBroughtOver } from '../../broadcast/aiMixing/broughtOver'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import type { PlanText } from '../../planText/planText'
 import { readInventory } from '../inventory/readInventory'
 import { obsRequester } from '../obsRequester'
@@ -17,6 +19,8 @@ export interface ObsSoundStatus {
    * to play, unless this computer had another virtual mixer.
    */
   source: ObsSoundSource | null
+  /** The virtual mixer OBS plays, or is to play, by its id; null: none of Church Hub's. */
+  mixer: string | null
   /** OBS plays another virtual mixer's sound, which Church Hub leaves as it is until someone chooses here. */
   playsOwn: boolean
   obsConnected: boolean
@@ -24,13 +28,17 @@ export interface ObsSoundStatus {
   live: boolean
   /** Chosen during a service: switched to about a minute after it ends. */
   waiting: ObsSoundSource | null
-  /** Why Church Hub's mix has no sound for OBS now, or couldn't be set in it. */
+  /** The virtual mixer chosen then, by its id. */
+  waitingMixer: string | null
+  /** Why the virtual mixer asked about has no sound for OBS now, or couldn't be set in it. */
   problem: PlanText | null
   /**
    * The inputs that bring the room's sound into this OBS by itself, which Church Hub is to mute; null once someone let
    * it set OBS's sound.
    */
   own: { name: string; mixer: boolean }[] | null
+  /** The input with which OBS records what this computer plays: a mixer OBS plays, heard here too, would be in it twice. */
+  computerSound: string | null
   /** Since when Church Hub sets OBS's sound, epoch ms: OBS can be put back as it was then. */
   setSince: number | null
 }
@@ -39,23 +47,29 @@ export interface ObsSoundStatus {
 const isPast = (failed: PlanText | null) =>
   failed?.key === 'obsSound.emptyMix' || failed?.key === 'obsSound.noMixer'
 
-/** Whose sound OBS plays, and what it can be. */
-export async function obsSoundStatus(): Promise<ObsSoundStatus> {
-  const { source, hidden, waiting, failed, before } = readObsSound()
+/** Whose sound OBS plays, and what it can be; `mixerId`: the virtual mixer it could play, the one that plays by default. */
+export async function obsSoundStatus(
+  mixerId?: string,
+): Promise<ObsSoundStatus> {
+  const { source, hidden, waiting, waitingMixer, failed, before } =
+    readObsSound()
   const obs = obsConnection.isConnected() ? obsRequester() : null
   const hadAnother = hidden.length > 0 || readBroughtOver() !== null
   const unconnected = source ?? (hadAnother ? null : 'church-hub')
-  const noMix = whyNotMix()?.text ?? null
+  const noMix = whyNotMix(mixerId)?.text ?? null
   const now = obs ? await obsSoundSource(obs) : unconnected
   return {
     source: now,
+    mixer: now === 'church-hub' ? playingMixerId() : null,
     playsOwn: obs !== null && now === null && (await ownSource(obs)),
     obsConnected: obs !== null,
     live: serviceLiveNow(),
     waiting,
+    waitingMixer,
     problem: isPast(failed) ? noMix : (failed ?? noMix),
     own:
       obs && !before ? await liveSounds(obs, await readInventory(obs)) : null,
+    computerSound: obs && (await computerSound(obs)),
     setSince: before?.at ?? null,
   }
 }

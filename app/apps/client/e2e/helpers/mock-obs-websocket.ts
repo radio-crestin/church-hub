@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import { type WebSocket, WebSocketServer } from 'ws'
 
 /**
- * A local stand-in for OBS's WebSocket server (protocol v5, no password):
+ * A local stand-in for OBS's WebSocket server (protocol v5):
  * it greets, identifies and answers every request, and StartStream /
  * StopStream switch its stream on and off, so a spec can start and stop a
  * livestream without OBS. The other methods play what an operator does in
@@ -81,6 +82,10 @@ interface MockObsOptions {
   onStream?: (active: boolean, service: StreamService) => void
   /** OBS's scenes (GetSceneList); none by default. */
   scenes?: string[]
+  /** Its WebSocket server's port; a free one by default. */
+  port?: number
+  /** What it asks for; without one, whoever comes is let in. */
+  password?: string
   /** How long OBS takes to answer; two callers at once then cross, as with a real one. */
   answerAfterMs?: number
 }
@@ -94,10 +99,19 @@ const OP = {
   RequestResponse: 7,
 }
 
+/** What OBS says when it asks for its password, and the only right answer to it. */
+const ASKED = { salt: 'salt', challenge: 'challenge' }
+const sha256 = (text: string) =>
+  createHash('sha256').update(text).digest('base64')
+const answerTo = (password: string) =>
+  sha256(sha256(password + ASKED.salt) + ASKED.challenge)
+
 export async function startMockObs({
   streaming: streamingAtStart = false,
   onStream,
   scenes = [],
+  port: wantedPort = 0,
+  password,
   answerAfterMs = 0,
 }: MockObsOptions = {}): Promise<MockObs> {
   const inputs = new Map<string, MockInput>()
@@ -119,7 +133,7 @@ export async function startMockObs({
   let obsVersion = '31.0.2'
   const server = new WebSocketServer({
     host: '127.0.0.1',
-    port: 0,
+    port: wantedPort,
     handleProtocols: () => 'obswebsocket.json',
   })
 
@@ -236,13 +250,21 @@ export async function startMockObs({
   }
 
   server.on('connection', (ws) => {
-    send(ws, OP.Hello, { obsWebSocketVersion: '5.5.0', rpcVersion: 1 })
+    send(ws, OP.Hello, {
+      obsWebSocketVersion: '5.5.0',
+      rpcVersion: 1,
+      ...(password && { authentication: ASKED }),
+    })
     ws.on('message', (raw) => {
       const { op, d } = JSON.parse(raw.toString()) as {
         op: number
         d: Record<string, unknown>
       }
       if (op === OP.Identify) {
+        if (password && d.authentication !== answerTo(password)) {
+          ws.close(4009, 'Authentication failed.')
+          return
+        }
         send(ws, OP.Identified, { negotiatedRpcVersion: 1 })
         return
       }

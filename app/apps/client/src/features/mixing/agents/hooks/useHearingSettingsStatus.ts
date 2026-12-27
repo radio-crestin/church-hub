@@ -4,7 +4,7 @@ import type { SettingsStatus } from '~/features/settings/registry'
 import { useMixingTool } from './useMixingTool'
 import type { HearingSettings } from '../hearingTypes'
 
-/** Settings › Mixing › Hearing's state: off, or the provider clips go to. */
+/** Settings › Mixing › Listening and analysis's state: off, or the provider clips go to. */
 export function useHearingSettingsStatus(): SettingsStatus | undefined {
   const { t } = useTranslation('mixing')
   const { data } = useMixingTool<HearingSettings>(

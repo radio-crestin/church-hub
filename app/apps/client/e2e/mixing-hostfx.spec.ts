@@ -167,7 +167,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing?view=stream')
     // The catalog's description and a knob's help, from the app's texts: the server keeps English for agents.
-    const info = page.getByTestId('mixing-info-line')
+    const info = page.getByRole('tooltip')
     await page.getByTestId('hostfx-browser-plate').hover()
     await expect(info).toContainText('Reverb plate Dattorro: dens, lin')
     await expect(info).not.toContainText('smooth')
@@ -288,31 +288,30 @@ test.describe('Mixing: Host FX in the Stream view', () => {
       .toBe(true)
   })
 
-  test('the audio interface dialog chooses the card and buffer the effects play through', async ({
+  test('the audio interface settings choose the card and buffer the effects play through', async ({
     page,
     request,
   }) => {
     await page.goto('/mixing?view=stream')
     await page.getByTestId('hostfx-interface').click()
-    const dialog = page.getByTestId('hostfx-interface-dialog')
+    await expect(page).toHaveURL(/\/settings\/mixing\/effects$/)
+    const card = page.getByTestId('hostfx-interface-settings')
     // Automatic (the console's USB) until someone chooses.
-    await expect(dialog.getByTestId('hostfx-interface-card')).toHaveValue('')
-    await dialog.getByTestId('hostfx-interface-buffer').selectOption('128')
-    await dialog.getByTestId('hostfx-interface-save').click()
-    await expect(dialog).toHaveCount(0)
+    await expect(card.getByTestId('hostfx-interface-card')).toHaveValue('')
+    await card.getByTestId('hostfx-interface-buffer').selectOption('128')
+    await card.getByTestId('hostfx-interface-save').click()
+    await expect(card.getByTestId('hostfx-interface-save')).toBeDisabled()
     const saved = await tool<{ interface: { bufferFrames: number | null } }>(
       request,
       'host_fx_settings',
     )
     expect(saved.interface.bufferFrames).toBe(128)
 
-    await page.getByTestId('hostfx-interface').click()
-    await expect(dialog.getByTestId('hostfx-interface-buffer')).toHaveValue(
-      '128',
-    )
-    await dialog.getByTestId('hostfx-interface-buffer').selectOption('64')
-    await dialog.getByTestId('hostfx-interface-save').click()
-    await expect(dialog).toHaveCount(0)
+    await page.reload()
+    await expect(card.getByTestId('hostfx-interface-buffer')).toHaveValue('128')
+    await card.getByTestId('hostfx-interface-buffer').selectOption('64')
+    await card.getByTestId('hostfx-interface-save').click()
+    await expect(card.getByTestId('hostfx-interface-save')).toBeDisabled()
   })
 
   test('measuring latency shows the round trip, and a ping that does not come back says why', async ({

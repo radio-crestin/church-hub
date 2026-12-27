@@ -7,8 +7,10 @@
 
 use crate::card::{card_by_id, cards, hosts, id_of, Card};
 use crate::null::{NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
+use crate::practice::PRACTICE_DEVICE_ID;
 use cpal::traits::HostTrait;
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -89,19 +91,42 @@ fn asio_built() -> bool {
 /// The last listing, kept until a refresh.
 static LISTED: Mutex<Option<Vec<DeviceInfo>>> = Mutex::new(None);
 
+/// The name of every device ever listed, by its id: one that was unplugged is known by it in another socket.
+static NAMES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
 /// Every device, the null one last. `refresh` reads the hosts again (after a device was plugged in).
 pub fn list_devices(refresh: bool) -> Vec<DeviceInfo> {
     let mut listed = LISTED.lock().unwrap_or_else(|p| p.into_inner());
     if refresh || listed.is_none() {
         let mut devices: Vec<DeviceInfo> = hosts().into_iter().flat_map(host_devices).collect();
-        devices.push(null_device());
+        devices.extend(made_up());
+        let mut names = NAMES.lock().unwrap_or_else(|p| p.into_inner());
+        names.extend(devices.iter().map(|d| (d.id.clone(), d.name.clone())));
         *listed = Some(devices);
     }
     listed.clone().unwrap_or_default()
 }
 
-/// One device from the listing, by id (else by name: some systems change ids across replugs).
+/// The devices that are no hardware, the null one last.
+fn made_up() -> Vec<DeviceInfo> {
+    let mut devices = crate::test_cards::listed();
+    devices.push(null_device());
+    devices
+}
+
+/// The name of a device as last listed, unplugged since or not. Never asks the drivers, which can take seconds or not
+/// answer at all.
+pub fn listed_name(id: &str) -> Option<String> {
+    let names = NAMES.lock().unwrap_or_else(|p| p.into_inner());
+    names.get(id).cloned()
+}
+
+/// One device from the listing, by id (else by name: some systems change ids across replugs). For one that is no
+/// hardware the drivers aren't asked; the practice card is in no listing.
 pub fn find_device_info(id: &str) -> Option<DeviceInfo> {
+    if id == NULL_DEVICE_ID || id == PRACTICE_DEVICE_ID || crate::test_cards::find(id).is_some() {
+        return made_up().into_iter().find(|d| d.id == id);
+    }
     let devices = list_devices(false);
     devices
         .iter()
@@ -197,20 +222,33 @@ fn describe(card: &Card) -> Option<DeviceInfo> {
     })
 }
 
-/// Opens a card by its saved id, in the host the id names, else by name in every host.
+/// Whether opening `id` loads an ASIO driver, of which a process runs one at a time.
+pub fn is_asio(id: &str) -> bool {
+    id.parse::<cpal::DeviceId>()
+        .is_ok_and(|id| id.host().name() == "ASIO")
+}
+
+/// Opens a card by its saved id, in the host the id names, else by name in every host: ASIO only for an ASIO
+/// id or a bare name, as looking there loads each driver in turn, and a card that is gone is looked for every few
+/// seconds.
 pub(crate) fn find_card(id: &str) -> Option<Card> {
-    if let Ok(device_id) = id.parse::<cpal::DeviceId>() {
+    let device_id = id.parse::<cpal::DeviceId>().ok();
+    if let Some(device_id) = &device_id {
         let host_id = device_id.host();
         let _asio = asio_lock(host_id);
         if let Some(card) = cpal::host_from_id(host_id)
             .ok()
-            .and_then(|host| card_by_id(&host, &device_id))
+            .and_then(|host| card_by_id(&host, device_id))
         {
             return Some(card);
         }
     }
-    let name = find_device_info(id).map_or_else(|| id.to_string(), |d| d.name);
-    hosts().into_iter().find_map(|host_id| {
+    let name = listed_name(id).unwrap_or_else(|| id.to_string());
+    let skip_asio = device_id.is_some_and(|id| id.host().name() != "ASIO");
+    let hosts = hosts()
+        .into_iter()
+        .filter(|host| !(skip_asio && host.name() == "ASIO"));
+    hosts.into_iter().find_map(|host_id| {
         let _asio = asio_lock(host_id);
         let host = cpal::host_from_id(host_id).ok()?;
         cards(host_id, &host)

@@ -1,10 +1,11 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Settings › Devices › Solo loop (practice mixer): choosing the channels the
+ * Settings › Mixing › Devices › Solo loop (practice mixer): choosing the channels the
  * phones come back on saves the loop on the console, the card says what is
  * unsafe in words, "Make it safe" fixes it in one change, and then it says
  * where Listen hears it.
@@ -58,7 +59,7 @@ test.describe('Mixing: the solo loop card', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=settings')
+    await openMixerSettings(page)
     const card = page.getByTestId('mixing-solo-loop')
     await expect(card).toContainText('Solo loop')
     await card.getByTestId('mixing-solo-loop-left').selectOption('31')

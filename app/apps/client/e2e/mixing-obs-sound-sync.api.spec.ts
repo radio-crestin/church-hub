@@ -212,12 +212,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     ).toBeLessThan(NEAR_MS)
 
     // As it was: nothing lined up, the mix out of OBS, the card's clock not known.
-    await Promise.all([
-      mixingTool(request, 'obs_sound_put_back'),
-      mix.play(request),
-    ])
+    await mixingTool(request, 'obs_sound_put_back')
     await mix.stop(request)
     await setOutput(request, 'none')
+    await mixingTool(request, 'broadcast_enable', { enabled: true })
     await mixingTool(request, 'obs_sync_undo')
     await mixingTool(request, 'obs_sync_profile_delete', profile)
     await look(request, ON_TIME_MS, null)
@@ -535,10 +533,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       measuredAt: expect.any(String),
     })
 
-    // It played the mix before anyone chose: put back, it still does.
+    // Put back, it plays the mixer's own input, as before the mix got there.
     await mixingTool(request, 'obs_sound_put_back')
     expect(await mixingTool(request, 'obs_sound')).toMatchObject({
-      source: 'church-hub',
+      source: 'mixer',
       setSince: null,
     })
   })

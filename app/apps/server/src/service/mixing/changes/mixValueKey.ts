@@ -1,6 +1,6 @@
 import type { MixParam, MixTarget } from '../types'
 
-/** A target's key, the same on every console: `channel:3`, `send:1:5`, `fx:2`, `main`, `console`, `hostfx:<console>:<slot>:<effect>`, `broadcast:<node>[:<name>][:<insert>]`. */
+/** A target's key, the same on every console: `channel:3`, `send:1:5`, `fx:2`, `main`, `console`, `hostfx:<console>:<slot>:<effect>`, `broadcast:[<mixer>:]<node>[:<name>][:<insert>]`, `mixer:<id>`. */
 export function mixTargetKey(target: MixTarget): string {
   switch (target.kind) {
     case 'main':
@@ -11,7 +11,9 @@ export function mixTargetKey(target: MixTarget): string {
     case 'hostfx':
       return `hostfx:${target.console}:${target.slot}${target.effect ? `:${target.effect}` : ''}`
     case 'broadcast':
-      return `broadcast:${target.node}${target.name === undefined ? '' : `:${target.name}`}${target.insert ? `:${target.insert}` : ''}`
+      return `broadcast:${target.mixer ? `${target.mixer}:` : ''}${target.node}${target.name === undefined ? '' : `:${target.name}`}${target.insert ? `:${target.insert}` : ''}`
+    case 'mixer':
+      return `mixer:${target.id}`
     default:
       return `${target.kind}:${target.number}`
   }

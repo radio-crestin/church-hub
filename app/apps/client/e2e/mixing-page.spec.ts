@@ -6,7 +6,9 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
 import {
   connectFreshPracticeMixer,
@@ -115,7 +117,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-page')).toBeVisible()
   })
 
-  test('Settings connects the practice mixer, and the Mixer view shows its strips', async ({
+  test('Add a mixer connects the demo one without leaving Mixer, and the Mixer view shows its strips', async ({
     page,
     request,
   }) => {
@@ -123,20 +125,14 @@ test.describe('Mixing page', () => {
     await page.goto('/mixing')
     const badge = page.getByTestId('mixing-console-badge')
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
-    await expect(page.getByText('No mixer connected')).toBeVisible()
+    await expect(page.getByText('Which mixer do you use?')).toBeVisible()
 
-    await page.getByTestId('mixing-open-setup').click()
-    await expect(page).toHaveURL(/view=settings/)
-    await expect(
-      page.getByTestId('sidebar-mixing-view-settings'),
-    ).toHaveAttribute('aria-current', 'page')
-    await page.getByTestId('mixing-use-practice').click()
+    await page.getByTestId('mixing-add-mixer').click()
+    await page.getByTestId('add-mixer-demo').click()
+    await expect(page.getByTestId('add-mixer-window')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/mixing$/)
     await expect(badge).toHaveAttribute('data-state', 'connected')
-    await expect(badge).toContainText('practice')
-    await expect(page.getByTestId('mixing-use-practice')).toBeDisabled()
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'Practice mixer',
-    )
+    await expect(badge).toContainText('Demo mixer')
 
     // The Mixer view is the whole desk, in groups that fold.
     await openMixingView(page, 'mixer')
@@ -351,39 +347,30 @@ test.describe('Mixing page', () => {
     request,
   }) => {
     await request.post('/api/mixing/disconnect')
-    await page.goto('/mixing?view=settings')
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'No mixer chosen yet',
-    )
+    await page.goto('/settings/mixing/devices')
+    await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
 
     // Nothing answers OSC on the discard port.
-    await page.getByLabel('IP address').fill('127.0.0.1')
-    await page.getByLabel('Port', { exact: true }).fill('9')
-    await page
-      .getByTestId('mixing-connect-address')
-      .getByRole('button', { name: 'Connect' })
-      .click()
-    const badge = page.getByTestId('mixing-console-badge')
-    await expect(badge).toHaveAttribute('data-state', 'reconnecting', {
+    await request.post('/api/mixing/connect', {
+      data: { kind: 'x32', host: '127.0.0.1', port: 9 },
+    })
+    await openMixerSettings(page)
+    const connection = page.getByTestId('mixer-connection')
+    await expect(connection).toContainText('Nothing answered at this address', {
       timeout: 20_000,
     })
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'Mixer not answering',
-    )
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'Nothing answered at this address',
-    )
+    await expect(connection).toContainText('Mixer not answering')
     await openMixingView(page, 'mixer')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await openMixingView(page, 'settings')
-    await page.getByTestId('mixing-disconnect').click()
-    await expect(badge).toHaveAttribute('data-state', 'disconnected')
+    await openMixerSettings(page)
+    await page.getByTestId('mixer-connection-button').click()
+    await expect(connection).toContainText('Not in use')
 
     // The preacher's channel: one row in Settings; the Mixing pages say nothing of it.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
-    await page.goto('/mixing?view=settings')
+    await page.goto('/settings/mixing/agents')
     await page
       .getByRole('combobox', { name: 'Preacher’s channel' })
       .selectOption({ label: 'Lead Vox (Ch 13)' })
@@ -458,10 +445,10 @@ test.describe('Mixing page', () => {
       if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
         undos.push(req.url())
     })
-    await expect(watcher.getByTestId('mixing-undo')).toHaveAccessibleName(
-      /^Undo /,
-    )
-    await expect(watcher.getByTestId('mixing-undo')).toBeDisabled()
+    await expect(
+      watcher.getByTestId('mixing-change-group').first(),
+    ).toBeVisible()
+    await expect(watcher.getByTestId('mixing-undo')).toHaveCount(0)
     await watcher.evaluate(() =>
       (document.activeElement as HTMLElement | null)?.blur(),
     )
@@ -470,10 +457,25 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=console/)
     expect(undos).toEqual([])
-    await watcher.goto('/mixing?view=settings')
+    // The sidebar has no Settings for them: the bar's menu in Mixer is their way in.
+    await expect(watcher.getByTestId('sidebar-link-settings')).toHaveCount(0)
+    await selectAction(watcher, 'mixing-actions-menu', 'mixing-open-settings')
+    await watcher.getByTestId('settings-overview-devices').click()
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
-    await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)
-    await expect(watcher.getByTestId('mixing-search-network')).toBeDisabled()
+    await expect(watcher.getByTestId('mixers-list')).toBeVisible()
+    await expect(watcher.getByTestId('mixers-add')).toHaveCount(0)
+    await expect(watcher.getByRole('button', { name: 'Connect' })).toHaveCount(
+      0,
+    )
+    // Settings has only Mixing for them: neither the rail nor an address opens more.
+    await expect(
+      watcher.getByTestId('settings-subpages-toggle-mixing'),
+    ).toBeVisible()
+    await expect(watcher.getByRole('link', { name: 'Appearance' })).toHaveCount(
+      0,
+    )
+    await watcher.goto('/settings/users')
+    await expect(watcher).not.toHaveURL(/settings\/users/)
     await watcher.context().close()
   })
 })

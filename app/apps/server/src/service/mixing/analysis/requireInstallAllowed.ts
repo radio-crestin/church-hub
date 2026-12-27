@@ -5,6 +5,6 @@ import { MixingInputError } from '../console/mixingErrors'
 export function requireInstallAllowed(): void {
   if (readAnalysisSettings().allowed) return
   throw new MixingInputError(
-    'Installing Python and Rust for agents is turned off on this computer. Ask the person at it to turn it on in Settings › Mixing › Python; nothing is installed until they do.',
+    'Installing Python and Rust for agents is turned off on this computer. Ask the person at it to turn it on in Settings › Mixing › Listening and analysis; nothing is installed until they do.',
   )
 }

@@ -36,7 +36,7 @@ Rules for this playbook:
 **Opens:** settings/console-setup
 **Playbook:** console-setup
 **Agent:** If nothing on the stage changed and `console_setup_get` says the last setup is applied, say the console setup still fits and move on. Otherwise plan again with `console_setup_plan`, tell the user the warnings and what differs (a new channel name, a monitor mix for a new singer), and `console_setup_apply` so it waits for them. On the console it applies only when a person approves it.
-**User:** Review the new setup in Mixing › Settings › Console setup and apply it (on Sunday morning if the console isn't here now).
+**User:** Review the new setup in Settings › Mixing › Console setup and apply it (on Sunday morning if the console isn't here now).
 
 ### 4. The scene to start from
 **Mixer:** console

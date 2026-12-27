@@ -1,4 +1,4 @@
-/** Whether agents may install Python and Rust on this PC (Settings › Mixing › Python): on unless a person turned it off. */
+/** Whether agents may install Python and Rust on this PC (Settings › Mixing › Listening and analysis): on unless a person turned it off. */
 export interface AnalysisSettings {
   allowed: boolean
 }

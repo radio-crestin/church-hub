@@ -1,15 +1,19 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { CommitInput } from '~/ui/input'
 import { NativeSelect } from '~/ui/select/NativeSelect'
 import { Switch } from '~/ui/switch/Switch'
 import { NumberField } from './NumberField'
+import { SourceField } from './SourceField'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
 import { useBroadcastAction } from '../hooks/useBroadcastAction'
-import type { BroadcastConfig, Follow } from '../types'
+import type { BroadcastConfig, Follow, Strip } from '../types'
+import { sourceText } from '../utils/sourceText'
 
-const FOLLOWS: Follow[] = ['console', 'alwaysOn', 'alwaysOff']
+const OWN_FOLLOWS: Follow[] = ['alwaysOn', 'alwaysOff']
+const FOLLOWS: Follow[] = ['console', ...OWN_FOLLOWS]
 
 type ChannelChange = {
   channel: string
@@ -28,8 +32,9 @@ interface ChannelSettingsProps {
 }
 
 /**
- * A broadcast channel's settings: the USB input it takes, when it is on air, its trim, polarity, delay (to line a
- * far mic up), the group it feeds and its sends to the effects buses. Each value is sent as it is set.
+ * A broadcast channel's settings: its name, the input it takes, when it is on air, its trim, polarity, delay (to line
+ * a far mic up), the group it feeds and its sends to the effects buses; and taking it off the mixer. Each value is sent
+ * as it is set.
  */
 export function ChannelSettings({
   config,
@@ -42,42 +47,73 @@ export function ChannelSettings({
   const apply = useBroadcastAction<{ config: BroadcastConfig; label: string }>(
     'broadcast_apply',
   )
+  const rename = useBroadcastAction<{ channel: string; name: string }>(
+    'broadcast_channel_rename',
+  )
+  const remove = useBroadcastAction<{ channel: string }>(
+    'broadcast_channel_remove',
+  )
   const channel = config.channels[index]
   if (!channel) return null
   const { strip } = channel
   const write = (change: Omit<ChannelChange, 'channel'>) =>
     set.run({ channel: channel.name, ...change })
-  const setSource = (source: number) =>
+  const setSource = ({ device, source }: Pick<Strip, 'device' | 'source'>) => {
+    const { device: _before, ...rest } = channel
+    // Only a channel from the console can follow it.
+    const follow =
+      device && rest.follow === 'console' ? 'alwaysOn' : rest.follow
+    const next: Strip = { ...rest, ...(device && { device }), source, follow }
+    const channels = config.channels.map((c, i) => (i === index ? next : c))
     apply.run({
-      config: {
-        ...config,
-        channels: config.channels.map((c, i) =>
-          i === index ? { ...c, source } : c,
-        ),
-      },
+      config: { ...config, channels },
       label: t('broadcast.strip.sourceChanged', {
         name: channel.name,
-        input: source,
+        input: sourceText(next, channels, t),
       }),
     })
+  }
   const disabled = !canControl
+  const follows =
+    channel.device && channel.follow !== 'console' ? OWN_FOLLOWS : FOLLOWS
   return (
     <HostFxDialog
       title={t('broadcast.strip.settingsTitle', { name: channel.name })}
       onClose={onClose}
-      footer={<Button onClick={onClose}>{t('hostFx.close')}</Button>}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            disabled={disabled || remove.isPending}
+            onClick={() => remove.run({ channel: channel.name }, onClose)}
+            className="mr-auto text-danger hover:text-danger"
+            data-testid="broadcast-setting-remove"
+          >
+            {t('virtual.channel.remove')}
+          </Button>
+          <Button onClick={onClose}>{t('hostFx.close')}</Button>
+        </>
+      }
       testId="broadcast-channel-settings-dialog"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField
-          label={t('broadcast.strip.sourceField')}
-          unit="USB"
-          value={channel.source}
-          min={1}
-          max={64}
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-fg-label">
+            {t('virtual.name')}
+          </span>
+          <CommitInput
+            value={channel.name}
+            maxLength={60}
+            disabled={disabled}
+            onCommit={(name) => rename.run({ channel: channel.name, name })}
+            testId="broadcast-setting-name"
+          />
+        </label>
+        <SourceField
+          channel={channel}
+          channels={config.channels}
           disabled={disabled}
-          onCommit={setSource}
-          testId="broadcast-setting-source"
+          onChange={setSource}
         />
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-fg-label">
@@ -86,7 +122,7 @@ export function ChannelSettings({
           <NativeSelect
             id="broadcast-setting-follow"
             value={channel.follow}
-            options={FOLLOWS.map((value) => ({
+            options={follows.map((value) => ({
               value,
               label: t(`broadcast.strip.follow.${value}`),
             }))}

@@ -1,7 +1,4 @@
-import { useTranslation } from 'react-i18next'
-
 import { FaderFace } from './FaderFace'
-import { useInfo } from '../../hooks/useInfoLine'
 import { dbToPosition } from '../../utils/faderPosition'
 import { formatDb } from '../../utils/formatDb'
 import { FADER_SCALE } from '../../utils/valueScale'
@@ -33,7 +30,6 @@ export function Fader({
   onChange,
   testId,
 }: FaderProps) {
-  const { t } = useTranslation('mixing')
   const gesture = useValueGesture({
     value: level,
     scale: FADER_SCALE,
@@ -44,13 +40,6 @@ export function Fader({
   const shown = gesture.shown
   const position = dbToPosition(shown)
   const text = `${formatDb(shown)} dB`
-  const infoProps = useInfo(
-    t('controls.info', {
-      info: t('controls.fader', { name: label }),
-      value: text,
-      hint: t('controls.faderHint'),
-    }),
-  )
 
   return (
     <div
@@ -66,11 +55,6 @@ export function Fader({
       aria-disabled={disabled || undefined}
       data-testid={testId}
       {...gesture.handlers}
-      {...infoProps}
-      onBlur={() => {
-        gesture.handlers.onBlur()
-        infoProps.onBlur()
-      }}
       className={`group relative h-full min-h-28 w-11 touch-pan-x rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-focus ${
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
       }`}

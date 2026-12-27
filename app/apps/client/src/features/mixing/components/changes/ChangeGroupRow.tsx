@@ -163,7 +163,8 @@ export function ChangeGroupRow({
                 kind={first.mixer.kind}
                 name={first.mixer.name}
                 showName={
-                  first.mixer.kind === 'console' && first.mixer.id !== mixerId
+                  first.mixer.id !==
+                  (first.mixer.kind === 'console' ? mixerId : 'virtual')
                 }
               />
             )}

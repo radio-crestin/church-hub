@@ -18,7 +18,7 @@ taps).
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
 | `audio_hear {captureId, track, question, fromS?, seconds?}` | `mixing.control` | Has an audio model hear up to 30 s of one track, unless hearing was turned off (CH-327, CH-413, below). |
-| `app_hearing_settings {allowed?, provider?, model?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Hearing; turning it on or choosing where clips go is an administrator's. |
+| `app_hearing_settings {allowed?, provider?, model?, openrouterApiKey?, openrouterBaseUrl?}` | `mixing.setup` | Reads or changes Settings › Mixing › Listening and analysis; turning it on or choosing where clips go is an administrator's. |
 | `app_hearing_codex` | `mixing.setup` | Whether this computer's Codex can listen, or what is missing. |
 | `app_hearing_codex_sign_in` | `mixing.setup` | Starts Codex's "Sign in with ChatGPT" and returns its page; an administrator's, never an agent's. |
 
@@ -219,7 +219,7 @@ Measures say what the numbers are; `audio_hear {captureId, track, question, from
 would notice. It cuts one capture track to a 16-bit mono WAV of at most 30 s (the audio process's `acoustics.render`
 with no operations) and has an audio model hear it with the agent's question.
 
-- **On until someone turns it off**, in Settings › Mixing › Hearing (`app_hearing_settings`). Only an administrator can
+- **On until someone turns it off**, in Settings › Mixing › Listening and analysis (`app_hearing_settings`). Only an administrator can
   turn it on again or choose where clips go; anyone who may set up Mixing, agents included, can turn it off. While it is
   off, `audio_hear` is refused and nothing is sent. The page says in plain words that clips go to OpenAI.
 - **Codex listens, with no key.** By default the clip goes to this computer's Codex, signed in with ChatGPT, whichever

@@ -5,9 +5,9 @@ import type { MixerKind } from '../../types'
 
 interface MixerTagProps {
   kind: MixerKind
-  /** The console's name, said in the tag's title ("On the console XR18 Main"). */
+  /** Its name; a console's is said in the tag's title too ("On the console XR18 Main"). */
   name?: string | null
-  /** Shows the console's name too: a change made on a console other than the connected one. */
+  /** Shows its name too: a console other than the connected one, a virtual mixer other than the ready-made one. */
   showName?: boolean
   className?: string
 }

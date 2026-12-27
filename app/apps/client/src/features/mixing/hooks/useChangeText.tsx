@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useFxParamInfo } from './useFxParamInfo'
-import { broadcastChangeText } from '../broadcast/utils/broadcastChangeText'
 import { ParamName } from '../components/changes/ParamName'
 import { useHostFxChangeText } from '../hostfx/hooks/useHostFxChangeText'
 import type { MixChange, MixState } from '../types'
 import { beforeAfterText } from '../utils/beforeAfterText'
 import { consoleValueText } from '../utils/consoleValueText'
 import { formatParamNumber } from '../utils/formatParamNumber'
+import { localChangeText } from '../utils/localChangeText'
 import { mixValueText } from '../utils/mixValueText'
 import { skipText } from '../utils/skipText'
 import { targetLabel } from '../utils/targetLabel'
@@ -33,12 +33,10 @@ export function useChangeText(
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
-  // Host FX and the broadcast mix on the virtual mixer: named by their own parameters.
-  const hostFx =
+  // Host FX, a virtual mixer's sound and a mixer itself: named by their own parameters.
+  const own =
     useHostFxChangeText(change, asked) ??
-    (target.kind === 'broadcast'
-      ? broadcastChangeText(param, change.before, asked, t)
-      : null)
+    localChangeText(target, param, change.before, asked, t)
   // A console effect's setting is named and measured by the effect in its slot.
   const fx = useFxParamInfo(target, param)
   const valueText = (value: MixChange['after']) =>
@@ -48,10 +46,10 @@ export function useChangeText(
         mixValueText(param, value, t))
   return {
     name: targetLabel(target, mix, t),
-    param: hostFx?.param ?? <ParamName target={target} param={param} />,
+    param: own?.param ?? <ParamName target={target} param={param} />,
     values: beforeAfterText(
-      hostFx?.before ?? valueText(change.before),
-      hostFx?.after ?? valueText(asked),
+      own?.before ?? valueText(change.before),
+      own?.after ?? valueText(asked),
     ),
     notes: [
       resets > 0 && t('changes.settingsReset', { count: resets }),

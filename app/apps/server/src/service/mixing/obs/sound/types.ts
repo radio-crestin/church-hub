@@ -1,3 +1,4 @@
+import type { MixPlace } from './routes/mixInObs'
 import type { BroadcastWriter } from '../../broadcast/changes/types'
 import type { PlanText } from '../../planText/planText'
 import type { HeldSound, SyncSettings } from '../types'
@@ -25,6 +26,10 @@ export interface MutedInput {
 export interface ObsBefore {
   at: number
   source: ObsSoundSource | null
+  /** The virtual mixer that played then, by its id. */
+  mixer?: string
+  /** Whether it was on, and where its sound went. */
+  mix?: MixPlace
   sounds: { name: string; muted: boolean; offsetMs?: number }[]
   cameras: SyncSettings['cameras']
   held: HeldSound[]
@@ -39,6 +44,8 @@ export interface ObsSoundSaved {
   muted: MutedInput[]
   /** Chosen while a service was live: switched once it ends. */
   waiting: ObsSoundSource | null
+  /** The virtual mixer chosen then, by its id; null: the one that plays. */
+  waitingMixer: string | null
   /** Why OBS couldn't get the sound Church Hub was to give it by itself. */
   failed: PlanText | null
   /** What "put OBS back" goes back to; null: Church Hub set no sound in this OBS yet. */
@@ -48,7 +55,7 @@ export interface ObsSoundSaved {
 /** One sound OBS can play. A new one is started, heard, and only then are the others stopped. */
 export interface ObsSoundRoute {
   /** Resolves once OBS plays it; rejects, with all as it was, when it can't. */
-  start: (writer: BroadcastWriter) => Promise<void>
+  start: (writer: BroadcastWriter, mixerId?: string) => Promise<void>
   /** Takes it out of what OBS plays, now that `playing` is heard; nothing to do when it wasn't in it. */
   stop: (writer: BroadcastWriter, playing: ObsSoundSource) => Promise<void>
 }

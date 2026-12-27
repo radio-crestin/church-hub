@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 
 import { spanArg, timelineArg } from './cueSchema'
+import { mixerArg } from './mixerArg'
 import { trackIndex } from './recordingTracks'
 import { broadcastConfigSchema } from './schemas'
 import { broadcastDir } from '../../broadcast/broadcastDir'
@@ -15,6 +16,7 @@ import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import type { BroadcastConfig } from '../../broadcast/types'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 import { getRecording } from '../../recordings/getRecording'
 import { trackPath } from '../../recordings/recordingPaths'
 import type { Recording } from '../../recordings/types'
@@ -47,6 +49,7 @@ export const broadcastRenderTool = defineTool({
     'the track of its USB source unless channelTracks names another. mix: another setup to try (default: the saved ' +
     'one). One render at a time; broadcast_render_status follows it.',
   input: z.object({
+    mixer: mixerArg,
     recordingId: z.string().min(1),
     channelTracks: z
       .record(z.string(), z.union([z.number().int().min(1), z.string().min(1)]))
@@ -72,6 +75,7 @@ export const broadcastRenderTool = defineTool({
   }),
   permission: 'mixing.control',
   run: (input) => {
+    const mixerId = virtualMixerId(input.mixer)
     if (renderState().state === 'running') {
       throw new MixingConflictError(
         'A render is running: broadcast_render_status follows it',
@@ -79,7 +83,7 @@ export const broadcastRenderTool = defineTool({
     }
     const recording = getRecording(input.recordingId)
     const mix = sourcedFromTracks(
-      input.mix ?? readBroadcast().config,
+      input.mix ?? readBroadcast(mixerId).config,
       recording,
       input.channelTracks ?? {},
     )

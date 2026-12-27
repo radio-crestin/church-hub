@@ -65,7 +65,7 @@ const sourceArg = z.object({
     .min(1)
     .optional()
     .describe(
-      'The virtual mixer\'s channel, group, effects bus or "Master", by name (broadcast_get lists them); not beside the console\'s',
+      'A channel, group, effects bus or "Master" of the virtual mixer that plays (list_mixers says which; only one plays at a time), by name (broadcast_get lists them); not beside the console\'s',
     ),
   solo: z
     .string()

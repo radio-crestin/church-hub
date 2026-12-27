@@ -22,7 +22,7 @@ interface HearingCardProps {
 }
 
 /**
- * Settings › Mixing › Hearing: whether agents may have short clips heard (on unless someone turned it off) and by whom:
+ * Settings › Mixing › Listening and analysis: whether agents may have short clips heard (on unless someone turned it off) and by whom:
  * this computer's Codex with its ChatGPT sign-in, or a service with a key. It says plainly where clips go.
  */
 export function HearingCard({ canSetup }: HearingCardProps) {

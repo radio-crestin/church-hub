@@ -7,6 +7,8 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
+import { setMixingPane } from './helpers/mixing-panes'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -101,7 +103,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/settings/livestream/source')
     await page.getByTestId('livestream-broadcast-mix-link').click()
-    await expect(page).toHaveURL(/view=stream.*place=broadcast/)
+    await expect(page).toHaveURL(/mixer=virtual/)
     const view = page.getByTestId('broadcast-view')
     await expect(view).toBeVisible()
     await expect(view.getByTestId('broadcast-strip-0')).toContainText('Kick')
@@ -121,7 +123,8 @@ test.describe('Mixing: the broadcast mix desk', () => {
       view.getByTestId('mixing-meter-broadcast:master'),
     ).toBeVisible()
 
-    await view.getByTestId('broadcast-back').click()
+    // Stream has it too, switched on or off, and opens it.
+    await openMixingView(page, 'stream')
     const place = page.getByTestId('mixing-place-broadcast')
     await expect(place).toBeVisible()
     await expect(place.getByTestId('broadcast-enable')).toHaveAttribute(
@@ -140,7 +143,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await setAppLanguage(page, 'en')
     const was = (await config(request)).channels[0]!.strip.faderDb
-    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.goto('/mixing?mixer=virtual')
     const fader = page.getByTestId('broadcast-strip-0-fader')
     await fader.focus()
     await page.keyboard.press('ArrowDown')
@@ -175,6 +178,8 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await expect(undo).toHaveAccessibleName(
       /^Undo Broadcast mix · Setup \([^()]+\)$/,
     )
+    const row = page.locator('li[data-testid^="mixing-change-"]').first()
+    await expect(row).toContainText(/Setup\s*changed/)
     await undo.click()
     await expect(redo).toHaveAccessibleName(
       /^Redo Broadcast mix · Setup \([^()]+\)$/,
@@ -196,7 +201,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.goto('/mixing?mixer=virtual')
     await page.getByTestId('broadcast-strip-1-select').click()
     const chain = page.getByTestId('broadcast-chain')
     await expect(chain).toContainText('Voice')
@@ -225,7 +230,8 @@ test.describe('Mixing: the broadcast mix desk', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.goto('/mixing?mixer=virtual')
+    await setMixingPane(page, 'browser', true)
     await page.getByTestId('broadcast-strip-0-select').click()
     await expect(page.getByTestId('hostfx-browser-target')).toHaveText(
       'Click to add to Kick in the broadcast mix.',
@@ -241,7 +247,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       .toEqual(['plate'])
 
     // Back on Stream, the Browser adds to a Host FX slot again.
-    await page.getByTestId('broadcast-back').click()
+    await openMixingView(page, 'stream')
     await expect(page.getByTestId('hostfx-browser-target')).not.toContainText(
       'broadcast mix',
     )
@@ -254,7 +260,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await setAppLanguage(page, 'en')
       await setTheme(page, theme)
-      await page.goto('/mixing?view=stream&place=broadcast')
+      await page.goto('/mixing?mixer=virtual')
       const mix = page.getByTestId('broadcast-onair-leg-mix')
       await expect(mix).toHaveAttribute('aria-checked', 'true')
       await expect(mix).toHaveClass(/ring-live/)
@@ -301,10 +307,9 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
     page,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.goto('/mixing?mixer=virtual')
     await expect(page.getByTestId('broadcast-strip-0')).toBeVisible()
     for (const id of [
-      'broadcast-back',
       'broadcast-strip-0-select',
       'broadcast-follow-0',
       'broadcast-strip-0-solo',

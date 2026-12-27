@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AgentChanges } from './AgentChanges'
 import { ChangeLog } from './ChangeLog'
+import { ChangesTools } from './ChangesTools'
 import { ComparePanel } from './ComparePanel'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { useMixComparison } from '../../hooks/useMixComparison'
@@ -15,7 +16,7 @@ interface ChangesPaneProps {
   byAgents: boolean
 }
 
-/** The Changes pane: every change to the mixer as a short list with Undo, and the snapshots and markers to go back to. Beside the Agents view it also lists only what the shown agent changed. A snapshot compared from the browser shows above it. */
+/** The Changes pane: undo, redo, a snapshot and a marker over every change to the mixer as a short list with Undo, and the snapshots and markers to go back to. Beside the Agents view it also lists only what the shown agent changed. A snapshot compared from the browser shows above it. */
 export function ChangesPane({ byAgents }: ChangesPaneProps) {
   const { t } = useTranslation('mixing')
   const { select } = useMixSelection()
@@ -26,6 +27,7 @@ export function ChangesPane({ byAgents }: ChangesPaneProps) {
   const agent = byAgents ? shown.agent : null
   return (
     <div className="flex min-w-0 flex-col gap-3 px-3 py-1 [&>*]:shrink-0">
+      <ChangesTools />
       {agent && (
         <SegmentedTabs
           label={t('changes.scope.label')}

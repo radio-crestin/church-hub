@@ -20,7 +20,7 @@ import { rawRequest } from './helpers/raw-request'
 /**
  * Hearing for the mixing agents (CH-327, CH-413): audio_hear sends a
  * capture's clip to be heard, on unless someone turned it off (Settings ›
- * Mixing › Hearing). This computer's Codex hears it with its ChatGPT sign-in
+ * Mixing › Listening and analysis). This computer's Codex hears it with its ChatGPT sign-in
  * and no key, in a thread that can do nothing but listen, whichever agent
  * asks; or a service with a key, once an administrator chooses one (here a
  * stand-in OpenRouter). Either way the chat says what left and where, and
@@ -226,7 +226,9 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     installFakeAgent('codex')
     const off = await hear()
     expect(off.status()).toBe(403)
-    expect(await off.text()).toContain('Settings › Mixing › Hearing')
+    expect(await off.text()).toContain(
+      'Settings › Mixing › Listening and analysis',
+    )
     await tool(request, 'app_hearing_settings', { allowed: true })
 
     const cases = [
@@ -258,12 +260,12 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     expect(provider.requests).toHaveLength(0)
   })
 
-  test('Settings › Mixing › Hearing: on, it says clips go to OpenAI, and one button sets up what is missing', async ({
+  test('Settings › Mixing › Listening and analysis: on, it says clips go to OpenAI, and one button sets up what is missing', async ({
     page,
     request,
   }) => {
     await hearThroughCodex(request)
-    await page.goto('/settings/mixing/hearing')
+    await page.goto('/settings/mixing/analysis')
     await expect(page.getByTestId('mixing-hearing-allow')).toHaveAttribute(
       'aria-checked',
       'true',
@@ -351,11 +353,11 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     await hearThroughCodex(request)
   })
 
-  test('in Settings › Mixing › Hearing the administrator chooses OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
+  test('in Settings › Mixing › Listening and analysis the administrator chooses OpenRouter: the key is sealed, and the page says audio leaves the computer', async ({
     page,
     request,
   }) => {
-    await page.goto('/settings/mixing/hearing')
+    await page.goto('/settings/mixing/analysis')
     const card = page.getByTestId('mixing-hearing')
     await expect(card).toBeVisible()
     await page.getByTestId('mixing-hearing-provider').click()
