@@ -17,6 +17,7 @@ import { presentScheduleStep } from './presentScheduleStep'
 import { repickSchedule } from './repickSchedule'
 import { runStepSeconds } from './runStepSeconds'
 import type { ScheduleAutomationState } from './types'
+import { withAutoplayHere } from './withAutoplayHere'
 import { createLogger } from '../../utils/logger'
 import {
   broadcastPresentationState,
@@ -96,6 +97,18 @@ export function stopScheduleAutomation(
   }
   setState({ running: false })
   return state
+}
+
+/**
+ * Autoplay was switched off or paused in Automations: what goes on by itself
+ * (this presentation, or whichever runs) stays on its slide. A MIDI item
+ * goes on, as its slides follow its music.
+ */
+export function haltAutoplay(scheduleId?: number): void {
+  if (!state.running) return
+  if (scheduleId !== undefined && state.scheduleId !== scheduleId) return
+  if (runSteps[state.stepIndex]?.item.midi) return
+  stopScheduleAutomation('its autoplay was switched off', { clear: false })
 }
 
 /**
@@ -219,8 +232,9 @@ export async function startScheduleAutomation(
   scheduleId: number,
 ): Promise<ScheduleAutomationState> {
   // A new run: new random verses and videos, its music from the start.
-  const schedule = repickSchedule(scheduleId)
-  if (!schedule) throw new Error(`Presentation ${scheduleId} not found`)
+  const picked = repickSchedule(scheduleId)
+  if (!picked) throw new Error(`Presentation ${scheduleId} not found`)
+  const schedule = withAutoplayHere(picked)
   forgetPresentationMusic()
   const steps = buildScheduleSteps(schedule.items)
   const [firstStep] = steps
@@ -340,7 +354,8 @@ async function tick() {
     // Stopped while the step went up: stay stopped.
     if (!state.running || state.scheduleId !== run.scheduleId) return
     // Without autoplay only a MIDI item runs by itself; after it, it ends.
-    if (!schedule.automation.autoplaySeconds && !step.item.midi) {
+    const { autoplaySeconds } = withAutoplayHere(schedule).automation
+    if (!autoplaySeconds && !step.item.midi) {
       stopScheduleAutomation('its MIDI item ended', { clear: false })
       return
     }

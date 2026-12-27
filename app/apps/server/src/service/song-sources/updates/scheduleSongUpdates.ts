@@ -1,7 +1,10 @@
 import { isOnline } from './isOnline'
 import { checkSongSources } from './songUpdatesRunner'
+import { getAutoUpdateSongs } from './sourceUpdatesStore'
 import type { SongUpdatesOutcome } from './types'
 import { createLogger } from '../../../utils/logger'
+import { mayRun } from '../../automations/gate/mayRun'
+import { recordRun } from '../../automations/runs/recordRun'
 import { serviceInProgress } from '../../heavy-work/serviceInProgress'
 
 const logger = createLogger('song-updates')
@@ -43,10 +46,22 @@ function retryDelay(outcome: SongUpdatesOutcome): number {
   return TEST_DELAY_MS || Math.min(HOUR_MS * 2 ** (failures - 1), DAILY_MS)
 }
 
+/** Notes in Automations that the songs were brought up to date by themselves. */
+function noteUpdate(): void {
+  if (!getAutoUpdateSongs() || !mayRun('background', 'songUpdates')) return
+  recordRun({
+    type: 'background',
+    automations: ['songUpdates'],
+    cause: { kind: 'time' },
+    result: { kind: 'done' },
+  })
+}
+
 async function checkThenWait(): Promise<void> {
   let outcome: SongUpdatesOutcome = 'failed'
   try {
     outcome = await runInBackground()
+    if (outcome === 'done') noteUpdate()
   } catch (error) {
     logger.error(`The song sources could not be checked: ${error}`)
   }
