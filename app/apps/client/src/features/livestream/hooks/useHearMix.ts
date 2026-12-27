@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { isLocalhost } from '~/config'
 import { useMixingToolAction } from '~/features/mixing/agents/hooks/useMixingToolAction'
 import { callMixingTool } from '~/features/mixing/agents/service/callMixingTool'
 import {
@@ -12,7 +13,9 @@ import type {
 } from '~/features/mixing/broadcast/types'
 import { useVirtualMixerArg } from '~/features/mixing/mixers/virtual/context/VirtualMixerContext'
 import { useMonitorPlayer } from '~/features/mixing/monitor/hooks/useMonitorPlayer'
+import { MixingRequestError } from '~/features/mixing/service/MixingRequestError'
 import { createLogger } from '~/utils/logger'
+import type { ObsSound } from './useObsSound'
 
 const logger = createLogger('livestream:hear-mix')
 
@@ -21,10 +24,23 @@ const MIX = 'broadcast'
 /** The mix opens the sound card and loads its effects. */
 const START_TIMEOUT_MS = 40_000
 
+/** OBS plays the mix and records what this computer plays: heard here too, it would be in OBS twice. */
+async function refuseTwice(mixer?: string) {
+  if (!isLocalhost()) return
+  const { computerSound } = await callMixingTool<ObsSound>('obs_sound', {
+    mixer,
+  })
+  if (computerSound === null) return
+  throw new MixingRequestError(409, `OBS also records ${computerSound}`, {
+    text: { key: 'obsSound.heardTwice', params: { name: computerSound } },
+  })
+}
+
 /**
  * Church Hub's broadcast mix on this device, before OBS or the stream gets it. Off, it is switched on to be heard,
  * and off again once this device stops listening, unless it goes out by then or OBS is being switched to it. One that
- * would go out at once isn't started (`toHear`). On a virtual mixer's desk it is that one, else the one that plays.
+ * would go out at once isn't started (`toHear`), nor heard on a computer whose sound OBS records while it plays the
+ * mix. On a virtual mixer's desk it is that one, else the one that plays.
  */
 export function useHearMix(switching: boolean) {
   const { mixer } = useVirtualMixerArg()
@@ -59,9 +75,18 @@ export function useHearMix(switching: boolean) {
   }, [enable, mixer])
 
   const running = status.data?.running === true
-  const { listen: play, listening } = player
+  const inObs = running && status.data?.output?.target === 'obs'
+  const { listen: play, stop, listening } = player
   const listen = async () => {
     setFailed(null)
+    if (inObs) {
+      try {
+        await refuseTwice(mixer)
+      } catch (error) {
+        setFailed(error)
+        return
+      }
+    }
     if (!running) {
       try {
         startedHere.current = saved.data?.live.enabled === false
@@ -82,6 +107,16 @@ export function useHearMix(switching: boolean) {
     if (left.current) return
     play(MIX)
   }
+
+  // OBS was given the mix while this computer plays it.
+  const isListening = listening !== null
+  useEffect(() => {
+    if (!inObs || !isListening) return
+    refuseTwice(mixer).catch((error: unknown) => {
+      stop()
+      setFailed(error)
+    })
+  }, [inObs, isListening, mixer, stop])
 
   // Stopped here, ended by the server, or the page left.
   const wasListening = useRef(false)

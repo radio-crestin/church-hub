@@ -1,3 +1,4 @@
+import { computerSound } from './computerSound'
 import { liveSounds } from './liveSounds'
 import { obsSoundSource } from './obsSoundSource'
 import { ownSource } from './ownSource'
@@ -36,6 +37,8 @@ export interface ObsSoundStatus {
    * it set OBS's sound.
    */
   own: { name: string; mixer: boolean }[] | null
+  /** The input with which OBS records what this computer plays: a mixer OBS plays, heard here too, would be in it twice. */
+  computerSound: string | null
   /** Since when Church Hub sets OBS's sound, epoch ms: OBS can be put back as it was then. */
   setSince: number | null
 }
@@ -66,6 +69,7 @@ export async function obsSoundStatus(
     problem: isPast(failed) ? noMix : (failed ?? noMix),
     own:
       obs && !before ? await liveSounds(obs, await readInventory(obs)) : null,
+    computerSound: obs && (await computerSound(obs)),
     setSince: before?.at ?? null,
   }
 }

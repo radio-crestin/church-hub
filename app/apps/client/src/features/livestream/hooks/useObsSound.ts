@@ -23,6 +23,8 @@ export interface ObsSound {
   problem: PlanText | null
   /** What brings sound of its own into an OBS nobody let Church Hub set yet; null once someone did. */
   own: { name: string; mixer: boolean }[] | null
+  /** The input with which OBS records what the Church Hub computer plays. */
+  computerSound: string | null
   /** Since when Church Hub sets OBS's sound (Unix ms): OBS can be put back as it was. */
   setSince: number | null
 }
