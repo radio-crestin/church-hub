@@ -316,14 +316,14 @@ test.describe('Shortcut scopes: where each key works', () => {
     page,
     request,
   }) => {
-    // F4 opens Songs; the desktop grants it, but not F1. F2 stays with
+    // F10 opens Songs; the desktop grants it, but not F1. F2 stays with
     // Church Hub, so the desktop is never asked for it.
     const sidebar = JSON.parse(sidebarBefore) as {
       items: Array<{ id: string; settings?: Record<string, unknown> }>
     }
     for (const item of sidebar.items) {
       if (item.id === 'songs') {
-        item.settings = { ...item.settings, shortcuts: ['F4'] }
+        item.settings = { ...item.settings, shortcuts: ['F10'] }
       }
     }
     await request.post('/api/settings/app_settings', {
@@ -333,7 +333,7 @@ test.describe('Shortcut scopes: where each key works', () => {
     await saveShortcuts(
       request,
       withScopes(
-        { F2: 'app', F4: 'system' },
+        { F2: 'app', F10: 'system' },
         {
           actions: {
             ...actions,
@@ -352,25 +352,25 @@ test.describe('Shortcut scopes: where each key works', () => {
           (window as unknown as { __shell: FakeShell }).__shell.heldByDesktop,
       )
 
-    await fakeDesktopShell(page, ['F4', 'F2'])
+    await fakeDesktopShell(page, ['F10', 'F2'])
     await page.goto('/settings/shortcuts')
-    await expect.poll(heldByDesktop).toEqual(['F4'])
+    await expect.poll(heldByDesktop).toEqual(['F10'])
     await expect
       .poll(async () => (await heldKeys(page)).sort())
       .toEqual(['F1', 'F2'])
     const refused = page.getByTestId('refused-desktop-keys')
     await expect(refused).toContainText('F1')
-    await expect(refused).not.toContainText('F4')
+    await expect(refused).not.toContainText('F10')
 
     // Another program in front: the desktop still sends the key it holds
     await moveKeyboard(page, null)
     await expect.poll(() => heldKeys(page)).toEqual(['F1'])
-    expect(await heldByDesktop()).toEqual(['F4'])
+    expect(await heldByDesktop()).toEqual(['F10'])
     await page.evaluate(() =>
       (window as unknown as { __shell: FakeShell }).__shell.emit(
         'system-key',
         'main',
-        'F4',
+        'F10',
       ),
     )
     await expect(page).toHaveURL(/\/songs/)
