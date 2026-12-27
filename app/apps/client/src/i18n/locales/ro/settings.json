@@ -1991,7 +1991,12 @@
         "check": "Verifică acum",
         "checking": "Se verifică…",
         "upToDate": "Ai ultima versiune (v{{version}})",
-        "available": "Versiunea {{version}} este disponibilă"
+        "available": "Versiunea {{version}} este disponibilă",
+        "intelVersion": "Această copie este făcută pentru Mac-urile cu Intel"
+      },
+      "appleSilicon": {
+        "title": "Church Hub pentru Apple silicon",
+        "description": "Această copie Church Hub este făcută pentru Mac-urile cu Intel, iar macOS 28 nu o va mai deschide pe acest Mac. Instalează versiunea făcută pentru procesorul Mac-ului tău: cântările, prezentările și setările se păstrează."
       },
       "available": {
         "download": "Descarcă",

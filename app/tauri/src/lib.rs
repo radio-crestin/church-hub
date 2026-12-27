@@ -145,6 +145,8 @@ pub fn run() {
     logging::log_line("info", "=== Tauri Starting ===");
 
     let mut context = tauri::generate_context!();
+    #[cfg(desktop)]
+    updater_plugin::ask_own_release_first(context.config_mut());
     review::apply(&mut context);
 
     // PostHog, while the user shares anonymous usage data (posthog/mod.rs).
