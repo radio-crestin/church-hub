@@ -195,9 +195,13 @@ test('on a phone it is in the menu, and opening it closes the menu', async ({
   await setAppLanguage(page, 'en')
   await page.goto('/songs')
   await page.getByTestId('phone-menu-button').click()
-  const box = (await section(page).boundingBox())!
-  const button = (await toggle(page).boundingBox())!
-  expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width)
+  // Once the menu has slid in.
+  await expect(async () => {
+    const box = (await section(page).boundingBox())!
+    const button = (await toggle(page).boundingBox())!
+    expect(box.x).toBe(0)
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width)
+  }).toPass({ timeout: 5000 })
   await page.getByTestId('sidebar-recording-open').click()
   await expect(section(page)).not.toBeInViewport()
   const player = page.getByTestId('mixing-recordings-player')
@@ -286,6 +290,14 @@ const timeline = (page: Page) => page.getByTestId('mixing-recordings-timeline')
 const ruler = (page: Page) => page.getByTestId('mixing-recordings-ruler')
 const lane = (page: Page) => page.getByTestId('mixing-recordings-lane-1')
 
+async function zoomAllIn(page: Page) {
+  const zoomIn = page.getByTestId('mixing-recordings-zoom-in')
+  await expect(async () => {
+    if (await zoomIn.isEnabled()) await zoomIn.click()
+    await expect(zoomIn).toBeDisabled({ timeout: 100 })
+  }).toPass()
+}
+
 /** The moment of the recording under a place on the screen. */
 async function momentAt(page: Page, x: number) {
   const box = (await ruler(page).boundingBox())!
@@ -357,9 +369,7 @@ test('zoomed in it scrolls sideways under the names, and follows the playhead un
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openRecording(page, LONG)
-  const zoomIn = page.getByTestId('mixing-recordings-zoom-in')
-  for (let i = 0; i < 3; i++) await zoomIn.click()
-  await expect(zoomIn).toBeDisabled()
+  await zoomAllIn(page)
   const nameX = (await lane(page).boundingBox())!.x
   const back = page.getByTestId('mixing-recordings-to-playhead')
   const playhead = page.getByTestId('mixing-recordings-playhead')
@@ -421,9 +431,7 @@ test('a section dragged over the tracks repeats; its ends move while it plays; c
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openRecording(page, LONG)
-  const zoomIn = page.getByTestId('mixing-recordings-zoom-in')
-  for (let i = 0; i < 3; i++) await zoomIn.click()
-  await expect(zoomIn).toBeDisabled()
+  await zoomAllIn(page)
   const repeat = page.getByTestId('mixing-recordings-loop')
   const times = page.getByTestId('mixing-recordings-section')
   const shade = page.getByTestId('mixing-recordings-section-shade')
