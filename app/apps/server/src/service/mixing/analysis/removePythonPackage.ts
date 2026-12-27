@@ -28,7 +28,7 @@ export async function removePythonPackage(name: string): Promise<boolean> {
     }
     try {
       const uv = await findOrFetchUv(p.log)
-      const env = uvEnv(p.root)
+      const env = uvEnv()
       await runStep(uv, ['pip', 'uninstall', '--python', state.python, key], {
         env,
         log: p.log,
