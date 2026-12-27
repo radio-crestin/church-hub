@@ -1,10 +1,12 @@
-import type { CurrentUser, Permission } from '../types'
+import type { CurrentUser, PagePermission, Permission } from '../types'
 
-/** Whether `user` holds `permission`: the app's own token holds them all. */
+/** Whether `user` holds `permission`, or any of several: the app's own token holds them all. */
 export function userHasPermission(
   user: CurrentUser | null,
-  permission: Permission | string,
+  permission: PagePermission | string,
 ): boolean {
   if (!user) return false
-  return user.isApp || user.permissions.includes(permission as Permission)
+  if (user.isApp) return true
+  const wanted = typeof permission === 'string' ? [permission] : permission
+  return wanted.some((one) => user.permissions.includes(one as Permission))
 }

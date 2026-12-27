@@ -7,6 +7,7 @@ import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
  * hymns play in the page).
  */
 const SIMULATED_PAGES = new Set<BuiltInMenuItemId>([
+  'automations',
   'mixing',
   'music',
   'livestream',

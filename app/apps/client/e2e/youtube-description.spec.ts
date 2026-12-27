@@ -1,5 +1,11 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  test,
+} from '@playwright/test'
 
+import { readAutomation, switchAutomation } from './helpers/automations'
 import { connectYouTube } from './helpers/connect-youtube'
 import { ExtraServer } from './helpers/extra-server'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
@@ -271,9 +277,7 @@ test('by default the description and the timeline list only the Bible verses, ea
   ])
 })
 
-test('the YouTube settings choose songs and verses separately for the description and the timeline', async ({
-  browser,
-}) => {
+async function openYouTubeSettings(browser: Browser) {
   const context = await browser.newContext({
     baseURL: server.baseURL,
     storageState: await api.storageState(),
@@ -281,6 +285,13 @@ test('the YouTube settings choose songs and verses separately for the descriptio
   })
   const page = await context.newPage()
   await page.goto('/settings/livestream/youtube')
+  return page
+}
+
+test('the YouTube settings choose songs and verses separately for the description and the timeline', async ({
+  browser,
+}) => {
+  const page = await openYouTubeSettings(browser)
   const section = page.getByTestId('youtube-settings-details')
   const box = (group: RegExp, name: RegExp) =>
     section.getByRole('group', { name: group }).getByRole('checkbox', { name })
@@ -304,7 +315,7 @@ test('the YouTube settings choose songs and verses separately for the descriptio
   await expect(box(inDescription, songsBox)).toBeChecked()
   await expect(box(inTimeline, verses)).toBeChecked()
   await expect(box(inTimeline, songsBox)).toBeChecked()
-  await context.close()
+  await page.context().close()
 
   await configure({ titleTemplate: 'Serviciu divin', description: DESCRIPTION })
   const description =
@@ -359,4 +370,49 @@ test('with nothing chosen the description stays as it was written', async () => 
   })
   const written = await stream([() => showVerse('PSA', 23, 1)])
   for (const description of written) expect(description).toBe(DIVIDED)
+})
+
+test('the Automations page holds the description back without losing what is chosen', async ({
+  browser,
+}) => {
+  const written = () => readAutomation(api, 'youtube:chapters')
+  await configure({
+    description: DIVIDED,
+    descriptionVerses: false,
+    descriptionSongs: true,
+    timelineVerses: false,
+    timelineSongs: false,
+  })
+  expect(await written()).toMatchObject({
+    enabled: true,
+    what: { songs: true, verses: false },
+  })
+
+  await switchAutomation(api, 'youtube:chapters', false)
+  expect(await written()).toMatchObject({
+    enabled: false,
+    what: { songs: true, verses: false },
+  })
+  for (const description of await stream([() => showSong(0)])) {
+    expect(description).toBe(DIVIDED)
+  }
+
+  const page = await openYouTubeSettings(browser)
+  const hint = page
+    .getByTestId('youtube-settings-details')
+    .getByTestId('automation-held-back')
+  await expect(hint).toContainText(/Off in Automations|Oprit în Automatizări/)
+  await switchAutomation(api, 'youtube:chapters', true)
+  await expect(hint).toHaveCount(0)
+  await page.context().close()
+  expect((await stream([() => showSong(0)])).at(-1)).toContain(songs[0].title)
+
+  // With nothing chosen it is off, and turning it on chooses the verses.
+  await configure({ descriptionSongs: false })
+  expect(await written()).toMatchObject({ enabled: false })
+  await switchAutomation(api, 'youtube:chapters', true)
+  expect(await written()).toMatchObject({
+    enabled: true,
+    what: { songs: false, verses: true },
+  })
 })

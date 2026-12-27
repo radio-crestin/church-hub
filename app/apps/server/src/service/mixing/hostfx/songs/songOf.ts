@@ -1,6 +1,6 @@
+import { getServiceMoment } from '../../../automations/mixer/serviceMoment'
 import { getSongById } from '../../../songs/songs'
 import { MixingInputError } from '../../console/mixingErrors'
-import { getServiceMoment } from '../../follow/serviceMoment'
 
 /** The library song asked for, else the one the service is at now; its key (`String(id)`) and title. */
 export function songOf(songId?: number): { key: string; title: string } {
