@@ -292,6 +292,8 @@ test('a Linux desktop that asks itself what to share is asked at once, without o
       ),
     )
     .toEqual(['desktop'])
-  await expect(page.getByText(/up to 10 pictures a second/)).toBeVisible()
+  await expect(
+    page.getByText(/up to 10 pictures a second/).filter({ visible: true }),
+  ).toBeVisible()
   expect(await shellCalls(page, 'screen_capture_sources')).toHaveLength(0)
 })

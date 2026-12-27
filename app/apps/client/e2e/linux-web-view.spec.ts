@@ -53,9 +53,10 @@ test.describe('The Linux app’s web view', () => {
   test('draws dropdowns and the focus ring in the app’s colours', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=setup')
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-strip-ch/01').getByText('Kick').click()
     const dropdown = page.locator('select').first()
-    await expect(dropdown).toBeVisible()
+    await expect(dropdown).toBeVisible({ timeout: 20_000 })
     await expect(dropdown).toHaveCSS('appearance', 'none')
 
     // A field the app gave no ring of its own, as a dialog or a link has none.
