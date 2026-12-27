@@ -217,6 +217,12 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await page.getByTestId('virtual-mixer-remove').click()
     const question = page.getByTestId('virtual-mixer-remove-confirm')
     await expect(question).toContainText('Remove Youth hall?')
+    // The list loses the mixer, and its settings close, before the answer is here.
+    await page.route('**/api/mixing/tools/device_remove', async (route) => {
+      const response = await route.fetch()
+      await expect(page.getByTestId('virtual-mixer-settings')).toHaveCount(0)
+      await route.fulfill({ response })
+    })
     await question.getByRole('button', { name: 'Remove' }).click()
     await expect.poll(() => others(request)).toEqual([])
     await expect(desk).toHaveCount(0)

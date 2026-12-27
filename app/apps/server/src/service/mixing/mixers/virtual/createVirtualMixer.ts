@@ -10,7 +10,6 @@ import { mixerTarget } from '../changes/mixerTarget'
 import type { MixerWriter } from '../changes/types'
 import { VIRTUAL_MIXER_NAME, virtualTag } from '../consoleTag'
 import { type ChosenInput, inputStrips } from '../inputs/inputStrips'
-import { listMixerInputs } from '../inputs/listMixerInputs'
 
 const MAX_NAME = 80
 
@@ -44,7 +43,7 @@ export async function createVirtualMixer(
   }
   const config = defaultBroadcastConfig()
   const nodes = [...config.groups, config.master].map((node) => node.name)
-  config.channels = inputStrips(inputs, await listMixerInputs(), nodes)
+  config.channels = await inputStrips(inputs, nodes)
   await checkSetup(config)
   const copy: VirtualMixerCopy = {
     mixer,

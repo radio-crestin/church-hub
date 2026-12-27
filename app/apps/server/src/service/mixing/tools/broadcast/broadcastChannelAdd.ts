@@ -11,7 +11,6 @@ import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 import { inputStrips } from '../../mixers/inputs/inputStrips'
-import { listMixerInputs } from '../../mixers/inputs/listMixerInputs'
 import { virtualMixerId } from '../../mixers/virtual/virtualMixerId'
 import { inputsArg } from '../mixers/inputsArg'
 
@@ -26,11 +25,7 @@ export const broadcastChannelAddTool = defineTool({
   run: async ({ mixer, inputs }, caller) => {
     const mixerId = virtualMixerId(mixer)
     const { config } = readBroadcast(mixerId)
-    const added = inputStrips(
-      inputs,
-      await listMixerInputs(),
-      nodeNames(config),
-    )
+    const added = await inputStrips(inputs, nodeNames(config))
     const channels = [...config.channels, ...added]
     if (channels.length > MAX_CHANNELS) {
       throw new MixingInputError(
