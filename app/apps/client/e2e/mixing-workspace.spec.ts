@@ -99,9 +99,7 @@ test.describe('Mixing workspace', () => {
     await expect(bar.getByTestId('mixing-console-badge')).toContainText(
       'Practice mixer',
     )
-    await expect(bar.getByTestId('mixing-console-badge')).toContainText(
-      'practice',
-    )
+    await expect(bar.getByTestId('mixing-console-badge')).toContainText('demo')
     // Mixing opens on the Mixer view, with the Detail pane; Stream, with the browser.
     await expect(page.getByTestId('sidebar-mixing-view-mixer')).toHaveAttribute(
       'aria-current',
