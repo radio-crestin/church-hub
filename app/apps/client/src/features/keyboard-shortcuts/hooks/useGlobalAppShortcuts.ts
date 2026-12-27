@@ -1,4 +1,8 @@
-import { unregisterAll } from '@tauri-apps/plugin-global-shortcut'
+import {
+  type ShortcutHandler,
+  unregisterAll,
+} from '@tauri-apps/plugin-global-shortcut'
+import i18n from 'i18next'
 import { useEffect, useRef } from 'react'
 
 import { createLogger } from '~/utils/logger'
@@ -14,6 +18,12 @@ import {
   offerKeyToPage,
   shortcutScope,
 } from '../utils'
+import {
+  type DesktopKey,
+  desktopHoldsKeys,
+  holdDesktopKeys,
+  releaseDesktopKeys,
+} from '../utils/desktopKeys'
 import { registerTrackedShortcut } from '../utils/registerTrackedShortcut'
 
 const logger = createLogger('app:keyboard:global')
@@ -134,6 +144,11 @@ export function useGlobalAppShortcuts({
       unregisterAll().catch((error) => {
         logger.debug('Failed to unregister shortcuts during recording:', error)
       })
+      if (desktopHoldsKeys) {
+        releaseDesktopKeys().catch((error) => {
+          logger.error('Failed to release the desktop’s keys:', error)
+        })
+      }
       return
     }
 
@@ -170,6 +185,25 @@ export function useGlobalAppShortcuts({
           )
         }
 
+        // On Linux the desktop is asked for the "system" keys, all at once,
+        // after the others are registered (see desktopKeys).
+        const desktopKeys: DesktopKey[] = []
+        const hold = async (
+          shortcut: string,
+          kind: ShortcutKind,
+          description: string,
+          handler: ShortcutHandler,
+        ) => {
+          if (
+            !desktopHoldsKeys ||
+            shortcutScope(config, shortcut, kind) !== 'system'
+          ) {
+            await registerTrackedShortcut(shortcut, handler)
+          } else if (!desktopKeys.some((held) => held.shortcut === shortcut)) {
+            desktopKeys.push({ shortcut, description, handler })
+          }
+        }
+
         // Register global app shortcuts
         const actionHandlers: Record<
           GlobalShortcutActionId,
@@ -198,6 +232,9 @@ export function useGlobalAppShortcuts({
             config.actions,
           )) {
             if (!actionConfig.enabled) continue
+            const label = i18n.t(
+              `settings:sections.shortcuts.actions.${actionId}.label`,
+            )
 
             for (const shortcut of actionConfig.shortcuts) {
               if (!shortcut || !isHeld(shortcut, 'action')) continue
@@ -225,7 +262,7 @@ export function useGlobalAppShortcuts({
                   : actionHandlers[actionId as GlobalShortcutActionId]
 
               try {
-                await registerTrackedShortcut(shortcut, (event) => {
+                await hold(shortcut, 'action', label, (event) => {
                   if (event.state === 'Pressed') {
                     // Skip if recording a new shortcut (check both global state and ref)
                     if (isGlobalRecordingActive() || isRecordingRef?.current) {
@@ -260,7 +297,7 @@ export function useGlobalAppShortcuts({
           if (isCancelled) return
 
           try {
-            await registerTrackedShortcut(shortcut, (event) => {
+            await hold(shortcut, 'scene', sceneName, (event) => {
               if (event.state === 'Pressed') {
                 // Skip if recording a new shortcut (check both global state and ref)
                 if (isGlobalRecordingActive() || isRecordingRef?.current) {
@@ -298,7 +335,7 @@ export function useGlobalAppShortcuts({
           if (isCancelled) return
 
           try {
-            await registerTrackedShortcut(shortcut, (event) => {
+            await hold(shortcut, 'sidebar', displayName, (event) => {
               if (event.state === 'Pressed') {
                 // Skip if recording a new shortcut (check both global state and ref)
                 if (isGlobalRecordingActive() || isRecordingRef?.current) {
@@ -336,13 +373,14 @@ export function useGlobalAppShortcuts({
         // Register page-scoped shortcuts: one registration per key, whatever
         // number of pages bound it. A key a global action already owns is
         // left to that action — the settings refuse such a conflict anyway.
+        const slideKeyLabel = i18n.t('settings:sections.shortcuts.pageSlideKey')
         for (const shortcut of new Set(pageKeys)) {
           if (!shortcut || registeredShortcuts.has(shortcut)) continue
           if (!isHeld(shortcut, 'page')) continue
           if (isCancelled) return
 
           try {
-            await registerTrackedShortcut(shortcut, (event) => {
+            await hold(shortcut, 'page', slideKeyLabel, (event) => {
               if (event.state === 'Pressed') {
                 if (isGlobalRecordingActive() || isRecordingRef?.current) {
                   logger.debug(
@@ -358,6 +396,19 @@ export function useGlobalAppShortcuts({
             logger.info(`Registered page shortcut: ${shortcut}`)
           } catch (error) {
             logger.error(`Failed to register page shortcut ${shortcut}:`, error)
+          }
+        }
+
+        if (desktopHoldsKeys) {
+          if (isCancelled) return
+          const left = await holdDesktopKeys(desktopKeys)
+          for (const { shortcut, handler } of left) {
+            if (isCancelled) return
+            try {
+              await registerTrackedShortcut(shortcut, handler)
+            } catch (error) {
+              logger.error(`Failed to register shortcut ${shortcut}:`, error)
+            }
           }
         }
 
@@ -387,4 +438,15 @@ export function useGlobalAppShortcuts({
     isRecording,
     isFrontmost,
   ])
+
+  // The desktop keeps its keys while the effect above runs again, so it isn't
+  // asked twice; they are let go with the app's own when this goes away.
+  useEffect(() => {
+    if (!isTauri || !desktopHoldsKeys) return
+    return () => {
+      releaseDesktopKeys().catch((error) => {
+        logger.debug('Cleanup desktop keys skipped:', error)
+      })
+    }
+  }, [])
 }

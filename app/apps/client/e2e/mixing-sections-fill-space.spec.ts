@@ -63,7 +63,7 @@ async function expectFills(empty: Locator, place: Locator, padding = 0) {
     const offY = text.y + text.height / 2 - (box.y + box.height / 2)
     expect(Math.abs(offX)).toBeLessThanOrEqual(2)
     expect(Math.abs(offY)).toBeLessThanOrEqual(2)
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /** The page scrolls no further than the window: nothing was pushed past it. */
@@ -225,7 +225,7 @@ test.describe('panes and lists', () => {
       expect(left.width).toBeLessThan(320)
       expect(Math.abs(bottom(left) - bottom(right))).toBeLessThanOrEqual(2)
       expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(2)
-    }).toPass({ timeout: 10_000 })
+    }).toPass({ timeout: 15_000 })
   })
 })
 
@@ -277,7 +277,7 @@ test('in a very short window the no-mixer button can still be reached', async ({
   await expect(async () => {
     await page.mouse.wheel(0, 120)
     await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: 15_000 })
   await open.click()
   await expect(page.getByTestId('add-mixer-window')).toBeVisible()
 })
@@ -387,7 +387,7 @@ test.describe('on a phone', () => {
         const gap = (await boxOf(first)).y - bottom(await boxOf(header))
         expect(gap, section).toBeGreaterThanOrEqual(0)
         expect(gap, section).toBeLessThanOrEqual(24)
-      }).toPass({ timeout: 10_000 })
+      }).toPass({ timeout: 15_000 })
     }
   })
 

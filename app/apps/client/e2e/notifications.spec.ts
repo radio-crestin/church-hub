@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { fakeDesktopShell } from './helpers/fake-desktop-shell'
 import { FakeS3 } from './helpers/fake-s3'
 import {
   addLinkSource,
@@ -115,7 +116,8 @@ test.describe('Notifications', () => {
         /1 new song added|1 cântare nouă adăugată/,
       )
       await popup.getByRole('button', { name: /^(Close|Închide)$/ }).click()
-      await expect(popup).toHaveCount(0)
+      // Well before the 12 s after which it goes by itself.
+      await expect(popup).toHaveCount(0, { timeout: 5_000 })
 
       // Seen: no second pop-up, but the dot on the sidebar bell.
       const item = page.getByTestId('sidebar-notifications-bell')
@@ -211,4 +213,35 @@ test.describe('Notifications', () => {
       await expect(page.getByTestId('notification-app-update')).toHaveCount(0)
     })
   })
+})
+
+test('an update that could not be downloaded says why where it was asked for', async ({
+  page,
+  request,
+}) => {
+  const version = '99.0.1'
+  await fakeDesktopShell(page, {
+    refuse: ['plugin:updater|download'],
+    answers: {
+      'plugin:updater|check': {
+        rid: 1,
+        currentVersion: '0.1.1',
+        version,
+        body: '',
+        rawJson: {},
+      },
+    },
+  })
+  try {
+    await page.goto('/notifications')
+    const card = page.getByRole('main').getByTestId('notification-app-update')
+    await expect(card).toContainText(`v${version}`)
+    await card.getByTestId('notification-download-update').click()
+    await expect(card).toContainText(
+      /Couldn’t download the update|Actualizarea nu s-a putut descărca/,
+    )
+    await expect(card.getByTestId('notification-download-update')).toBeEnabled()
+  } finally {
+    await clearNotifications(request)
+  }
 })

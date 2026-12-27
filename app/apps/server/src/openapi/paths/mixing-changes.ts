@@ -362,8 +362,9 @@ export const mixingChangesPaths = {
             },
             lateMs: {
               type: 'number',
+              nullable: true,
               description:
-                "How late the mixer's sound card's sound came at worst since the last look, instead of what was measured: a computer that stalled.",
+                "How late the mixer's sound card's sound comes from now on, instead of what is measured: a calm computer, or one that stalls. null: as measured again.",
             },
             cardPpm: {
               type: 'number',

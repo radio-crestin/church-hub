@@ -643,9 +643,7 @@ test.describe
       // The service sees the switch within its church cache's 15 s.
       await expect(async () => {
         await app.goto('/chat')
-        await expect(app.getByTestId('chat-input')).toBeEditable({
-          timeout: 10_000,
-        })
+        await expect(app.getByTestId('chat-input')).toBeEditable()
       }).toPass({ timeout: 90_000 })
       // It fills the screen under the line on top: the box to write is low.
       const box = await app.getByTestId('chat-input').boundingBox()

@@ -231,5 +231,5 @@ test('a message sent while the room first loads shows at once', async ({
   await page.goto('/chat')
   await expect(
     page.getByTestId('chat-message').filter({ hasText: text }),
-  ).toBeVisible({ timeout: 5000 })
+  ).toBeVisible()
 })

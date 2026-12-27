@@ -16,7 +16,9 @@ import { createLogger } from '~/utils/logger'
 import { usePresentationState } from '../../hooks/usePresentationState'
 import { isTauri } from '../../utils/openDisplayWindow'
 import {
+  askDesktopForSource,
   CAPTURE_ENDED_EVENT,
+  DESKTOP_CHOICE,
   PERMISSION_DENIED,
   startNativeCapture,
   stopNativeCapture,
@@ -39,7 +41,10 @@ interface ScreenShareContextValue {
   isSharingHere: boolean
   isStarting: boolean
   pickerOpen: boolean
-  /** Opens the source picker (desktop app) or the browser's share dialog. */
+  /**
+   * Opens the source picker (desktop app), or the browser's or the Linux
+   * desktop's own.
+   */
   requestStart: () => void
   closePicker: () => void
   /** Starts sharing a source from the picker. */
@@ -129,19 +134,34 @@ export function ScreenShareProvider({ children }: { children: ReactNode }) {
         const token = await startScreenShareSession()
         await startNativeCapture(sourceId, token)
         setMode('native')
+        if (sourceId === DESKTOP_CHOICE) {
+          showToast(t('controlRoom.screenShare.picker.linuxHint'))
+        }
       } catch (error) {
         await fail(error)
       } finally {
         setIsStarting(false)
       }
     },
-    [fail],
+    [fail, showToast, t],
   )
 
+  const pickNativeSource = useCallback(async () => {
+    setIsStarting(true)
+    try {
+      const chosen = await askDesktopForSource()
+      if (chosen === null) setPickerOpen(true)
+      else if (chosen) await startSource(DESKTOP_CHOICE)
+    } catch (error) {
+      await fail(error)
+    } finally {
+      setIsStarting(false)
+    }
+  }, [fail, startSource])
+
   const requestStart = useCallback(() => {
-    if (nativeAvailable) setPickerOpen(true)
-    else void startBrowser()
-  }, [nativeAvailable, startBrowser])
+    void (nativeAvailable ? pickNativeSource() : startBrowser())
+  }, [nativeAvailable, pickNativeSource, startBrowser])
 
   // Other content replaced the share on the screens: stop capturing.
   useEffect(() => {

@@ -2,6 +2,7 @@ import {
   getFrontendUrl,
   isTauri,
 } from '~/features/presentation/utils/openDisplayWindow'
+import { bringWindowForward } from '~/utils/bringWindowForward'
 import { createLogger } from '~/utils/logger'
 import type { ShareStart } from '../types'
 
@@ -39,8 +40,7 @@ export async function openShareWindow(start: ShareStart, title: string) {
   const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
   const open = await WebviewWindow.getByLabel(TAURI_LABEL)
   if (open) {
-    await open.unminimize()
-    await open.setFocus()
+    await bringWindowForward(open)
     return
   }
   const created = new WebviewWindow(TAURI_LABEL, {

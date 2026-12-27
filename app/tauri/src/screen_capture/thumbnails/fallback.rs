@@ -28,6 +28,8 @@ pub fn capture_all(targets: &[Target], tx: &mpsc::Sender<Found>) {
                         .iter()
                         .find(|w| w.id().ok() == Some(id))
                         .map(|w| w.capture_image()),
+                    #[cfg(target_os = "linux")]
+                    SourceId::Desktop => None,
                 };
                 let url = match image {
                     Some(Ok(image)) => shrink(&image),

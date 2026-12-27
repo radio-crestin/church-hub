@@ -216,6 +216,7 @@ test.describe('The worship team follows the screens', () => {
         await verse.click({ button: 'right' })
         await expect(page.getByTestId('verse-menu-present')).toHaveCount(0)
         await page.keyboard.press('Escape')
+        // Nothing may be sent: longer than a press takes to.
         await page.waitForTimeout(1_000)
         expect(sent).toEqual([])
         await context.close()

@@ -1,7 +1,10 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '~/ui/input'
+import { PublicAddressHint } from './PublicAddressHint'
 import type { S3StorageInput } from '../types'
+import { withPublicAddress } from '../utils/publicAddress'
 
 type Field = keyof S3StorageInput
 
@@ -24,9 +27,10 @@ interface S3StorageFieldsProps {
 }
 
 /**
- * An S3-compatible bucket's fields (AWS S3, Cloudflare R2, MinIO): where it
- * is, its keys and its public URL. The secret is required unless the saved
- * one is kept.
+ * An S3-compatible bucket's fields (Hetzner, AWS S3, Cloudflare R2, MinIO):
+ * where it is, its keys and its public address, filled in from the first two
+ * while the user gives none of their own. The secret is required unless the
+ * saved one is kept.
  */
 export function S3StorageFields({
   form,
@@ -34,27 +38,47 @@ export function S3StorageFields({
   keepsSecret,
 }: S3StorageFieldsProps) {
   const { t } = useTranslation('common')
+  const hintId = useId()
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {FIELDS.map(([field, type, required]) => (
-        <label key={field} className="block space-y-1">
-          <span className="text-sm font-medium text-fg-body">
-            {t(`s3Storage.${field}`)}
-          </span>
-          <Input
-            type={type}
-            required={field === 'secretAccessKey' ? !keepsSecret : required}
-            value={form[field] ?? ''}
-            onChange={(e) => onChange({ ...form, [field]: e.target.value })}
-            placeholder={
-              field === 'secretAccessKey' && keepsSecret
-                ? t('s3Storage.secretKept')
-                : t(`s3Storage.placeholder.${field}`)
-            }
-            autoComplete="off"
-          />
-        </label>
+        <div
+          key={field}
+          className={
+            field === 'publicBaseUrl' ? 'space-y-2 sm:col-span-2' : undefined
+          }
+        >
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-fg-body">
+              {t(`s3Storage.${field}`)}
+            </span>
+            <Input
+              type={type}
+              required={field === 'secretAccessKey' ? !keepsSecret : required}
+              value={form[field] ?? ''}
+              onChange={(e) =>
+                onChange(
+                  withPublicAddress(form, { ...form, [field]: e.target.value }),
+                )
+              }
+              placeholder={
+                field === 'secretAccessKey' && keepsSecret
+                  ? t('s3Storage.secretKept')
+                  : t(`s3Storage.placeholder.${field}`)
+              }
+              aria-describedby={field === 'publicBaseUrl' ? hintId : undefined}
+              autoComplete="off"
+            />
+          </label>
+          {field === 'publicBaseUrl' && (
+            <PublicAddressHint
+              id={hintId}
+              form={form}
+              onUse={(address) => onChange({ ...form, publicBaseUrl: address })}
+            />
+          )}
+        </div>
       ))}
     </div>
   )

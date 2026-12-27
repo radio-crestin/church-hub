@@ -198,7 +198,7 @@ async function updatesPageShowsWrittenNotes(page: Page) {
   await routeHubReleases(page, hubWith(`${currentVersion}-beta.2`))
   await page.reload()
   const updates = page.getByTestId('update-panel')
-  await expect(updates).toBeVisible({ timeout: 10000 })
+  await expect(updates).toBeVisible()
   const check = updates.getByTestId('update-check-now')
   await check.click()
   await expect(check).toBeEnabled({ timeout: 15000 })
@@ -218,7 +218,7 @@ async function updatesPageShowsWrittenNotes(page: Page) {
   await routeHubReleases(page, hubWith(UNRELEASED_VERSION))
   await page.goto('/settings/updates')
   const panel = page.getByTestId('update-panel')
-  await expect(panel).toBeVisible({ timeout: 10000 })
+  await expect(panel).toBeVisible()
   await panel.getByTestId('update-check-now').click()
   await expect(panel.getByTestId('update-new-version')).toHaveText('v99.0.0', {
     timeout: 15000,

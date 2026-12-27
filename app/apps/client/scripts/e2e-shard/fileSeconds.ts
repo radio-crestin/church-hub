@@ -17,7 +17,6 @@ const suiteMs = (suite: ReportSuite): number =>
 export function fileSeconds(report: { suites: ReportSuite[] }) {
   const seconds = new Map<string, number>()
   for (const suite of report.suites) {
-    if (suite.file.endsWith('.setup.ts')) continue
     const file = suite.file.split('\\').join('/')
     seconds.set(file, (seconds.get(file) ?? 0) + suiteMs(suite) / 1000)
   }

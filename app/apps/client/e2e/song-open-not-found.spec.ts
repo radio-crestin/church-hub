@@ -65,7 +65,7 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
     await row.click()
 
     const lyric = songSlide(page, song.lyric)
-    await expect(lyric.or(notFoundToast(page))).toBeVisible({ timeout: 10000 })
+    await expect(lyric.or(notFoundToast(page))).toBeVisible()
     await expect(lyric).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${song.id}`))
     await expect(notFoundToast(page)).toHaveCount(0)
@@ -87,7 +87,7 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
 
     await page.unroute(songApi)
     await page.getByTestId('song-load-retry').click()
-    await expect(songSlide(page, song.lyric)).toBeVisible({ timeout: 10000 })
+    await expect(songSlide(page, song.lyric)).toBeVisible()
   })
 
   await test.step('a deleted song says so and leads back to the list', async () => {
@@ -95,7 +95,7 @@ test('a song opens unless the server really lacks it: offline, after a failed lo
     expect((await request.delete(`/api/songs/${song.id}`)).ok()).toBe(true)
 
     await page.goto(`/songs/${song.id}`)
-    await expect(notFoundToast(page)).toBeVisible({ timeout: 10000 })
+    await expect(notFoundToast(page)).toBeVisible()
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
   })
 })

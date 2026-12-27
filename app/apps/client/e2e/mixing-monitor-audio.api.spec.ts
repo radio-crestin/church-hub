@@ -88,9 +88,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     const cookie = await cookieOf(request)
     const first = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => first.packets.length, { timeout: 10_000 })
-      .toBeGreaterThan(10)
+    await expect.poll(() => first.packets.length).toBeGreaterThan(10)
     expect(first.texts[0]).toEqual({
       type: 'start',
       mixKey: 'main',
@@ -104,9 +102,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     // A second listener shares the same encoder.
     const second = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => second.packets.length, { timeout: 5_000 })
-      .toBeGreaterThan(5)
+    await expect.poll(() => second.packets.length).toBeGreaterThan(5)
     expect(second.texts[0]).toEqual(first.texts[0])
     expect((await streams(request)).streams).toEqual([
       { mixKey: 'main', listeners: 2 },
@@ -129,5 +125,34 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
       },
     ])
     expect((await streams(request)).streams).toEqual([])
+  })
+
+  test("Church Hub's virtual mixer is heard before it goes anywhere, and only while it runs", async ({
+    request,
+    baseURL,
+  }) => {
+    const cookie = await cookieOf(request)
+    const off = listen(baseURL as string, cookie, 'broadcast')
+    await off.closed
+    expect(off.texts).toMatchObject([{ type: 'error', code: 'mixOff' }])
+
+    const on = await tool(request, 'broadcast_enable', { enabled: true })
+    expect(on.ok(), await on.text()).toBe(true)
+    const heard = listen(baseURL as string, cookie, 'broadcast')
+    await expect
+      .poll(() => heard.packets.length, { timeout: 10_000 })
+      .toBeGreaterThan(10)
+    expect(heard.texts[0]).toMatchObject({
+      type: 'start',
+      mixKey: 'broadcast',
+      channels: 2,
+    })
+    const saved = await (await tool(request, 'broadcast_get', {})).json()
+    expect(saved.data.config.output.target).toBe('none')
+
+    await tool(request, 'broadcast_enable', { enabled: false })
+    await heard.closed
+    expect(heard.texts.at(-1)).toMatchObject({ type: 'error', code: 'mixOff' })
+    await expect.poll(async () => (await streams(request)).streams).toEqual([])
   })
 })

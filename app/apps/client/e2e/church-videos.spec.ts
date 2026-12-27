@@ -1,5 +1,7 @@
-import { createServer, type Server } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
 import {
   type Browser,
   type BrowserContext,
@@ -121,6 +123,38 @@ const CONTROLS_HIDE_MS = 3_000
 
 const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
 
+/** The livestream's video as the hub gives it to whoever watches. */
+const published = async (): Promise<{ hlsUrl: string; posterUrl: string }> =>
+  (await fetch(`${service.url}/videos/${videoIdOf(watchUrl)}`)).json()
+
+/** Saves another public address for the church's bucket. */
+async function savePublicAddress(publicBaseUrl: string): Promise<void> {
+  const saved = await rig.api.put('/api/livestream/hls/config', {
+    data: { ...rig.hlsConfig(true), publicBaseUrl },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+}
+
+/** The church's CDN: another address of its bucket, which answers what the bucket does. */
+const cdn = createServer((req, res) => {
+  const { host: _host, ...headers } = req.headers
+  const asked = request(
+    `${rig.s3.endpoint}/${BUCKET}${req.url}`,
+    { method: req.method, headers },
+    (answer) => {
+      res.writeHead(answer.statusCode ?? 502, answer.headers)
+      answer.pipe(res)
+    },
+  )
+  asked.on('error', () => res.destroy())
+  req.pipe(asked)
+})
+
+const publicAddresses = () => ({
+  right: `${rig.s3.endpoint}/${BUCKET}`,
+  other: `http://127.0.0.1:${(cdn.address() as AddressInfo).port}`,
+})
+
 /** Past livestreams, as the church PC published them, a day apart; their ids, newest first. */
 async function publishOlder(count: number): Promise<string[]> {
   const church = withDatabase(rig.server.databasePath, (db) =>
@@ -171,6 +205,7 @@ function refusals(page: Page): string[] {
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(400_000)
   await hubS3.start()
+  await new Promise<void>((done) => cdn.listen(0, '127.0.0.1', done))
   await service.start(hubS3.endpoint, { ALLOWED_ORIGINS: publicApp.url })
   await publicApp.start()
   await rig.start({
@@ -193,6 +228,7 @@ test.afterAll(async () => {
   await publicApp.stop()
   await service.dispose()
   await hubS3.stop()
+  cdn.close()
 })
 
 test('a church without storage asks for some, and sees that it did', async () => {
@@ -330,6 +366,31 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
     [],
   )
 
+  // A mistyped public address saved meanwhile leaves them where they watch;
+  // one that opens takes the video along.
+  const { right, other } = publicAddresses()
+  const { hlsUrl: playing } = await published()
+  await savePublicAddress(`${rig.s3.endpoint}/gresit`)
+  // The hub would have heard of it by then.
+  await watch.waitForTimeout(6_000)
+  expect((await published()).hlsUrl).toBe(playing)
+  await expectPlaying(watch)
+  const moved = playing.replace(right, other)
+  const atOther = watch.waitForResponse((answer) =>
+    answer.url().startsWith(other),
+  )
+  await savePublicAddress(other)
+  await expect.poll(async () => (await published()).hlsUrl).toBe(moved)
+  // It goes on there by itself: nobody has to press play again.
+  await atOther
+  await expect(watch.getByTestId('video-player')).toHaveAttribute(
+    'data-playing',
+    'true',
+  )
+  await expectPlaying(watch)
+  await savePublicAddress(right)
+  await expect.poll(async () => (await published()).hlsUrl).toBe(playing)
+
   // The livestream let the watch page in, beside the site already there.
   expect(rig.s3.corsRules.get(BUCKET)).toContain(othersRule)
   expect(corsRules()).toBe(2)
@@ -386,6 +447,7 @@ test('the recording plays from its start, on a phone too', async ({
     { x: bar.x + bar.width * 0.6, y },
     { x: bar.x + 2, y },
   )
+  // Held past the time the controls take to hide: they stay, and nothing seeks yet.
   await phone.waitForTimeout(CONTROLS_HIDE_MS + 500)
   await expect(seekBar).toHaveValue('0')
   expect((await videoState(phone)).time).toBeGreaterThan(before)
@@ -465,6 +527,56 @@ test('another website shows the video with the copied code, and only the embed',
     site?.closeAllConnections()
     site?.close()
   }
+})
+
+test('a corrected public address of the bucket reaches the video’s page, once nobody can list it there', async ({
+  browser,
+}) => {
+  const before = await published()
+  const { right, other: corrected } = publicAddresses()
+  const folder = before.hlsUrl.split('/').at(-2) as string
+
+  const kept = async () =>
+    JSON.parse(
+      await readFile(join(rig.streamsDir, folder, 'video.json'), 'utf8'),
+    )
+
+  // One that opens nothing is tried, and moves nothing.
+  const { pathname } = new URL(before.hlsUrl.replace(`/${BUCKET}/`, '/'))
+  await savePublicAddress(rig.s3.endpoint)
+  await expect
+    .poll(() => rig.s3.requests.some((asked) => asked.endsWith(` ${pathname}`)))
+    .toBe(true)
+  expect(await published()).toEqual(before)
+  expect((await kept()).video.hlsUrl).toBe(before.hlsUrl)
+
+  // One that lists the bucket waits.
+  rig.s3.listsPublicly = ''
+  await savePublicAddress(corrected)
+  await expect.poll(kept).toMatchObject({
+    isPublished: false,
+    video: { hlsUrl: before.hlsUrl.replace(right, corrected) },
+  })
+  expect(await published()).toEqual(before)
+
+  rig.s3.listsPublicly = null
+  await savePublicAddress(corrected)
+  await expect.poll(published).toEqual({
+    ...before,
+    hlsUrl: before.hlsUrl.replace(right, corrected),
+    posterUrl: before.posterUrl.replace(right, corrected),
+  })
+  const watch = await openPage(browser)
+  const playlist = watch.waitForResponse(
+    before.hlsUrl.replace(right, corrected),
+  )
+  await watch.goto(watchUrl)
+  expect((await playlist).status()).toBe(200)
+  await play(watch)
+  await expectPlaying(watch)
+
+  await savePublicAddress(right)
+  await expect.poll(published).toEqual(before)
 })
 
 test('a video’s page gives away nothing else of the church', async ({

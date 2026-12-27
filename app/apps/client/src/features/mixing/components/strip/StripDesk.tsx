@@ -27,8 +27,10 @@ export function StripDesk({
 }: StripDeskProps) {
   const { selectedKey, select } = useMixSelection()
   useMeterWatch(LEVELS)
+  // On a computer the desk takes the room it is given (contain): the web view
+  // of Linux and the Mac laid out the whole page for a change inside a strip.
   return (
-    <div className="flex min-h-72 flex-1 gap-2 max-md:min-h-[55dvh]">
+    <div className="flex min-h-72 flex-1 gap-2 max-md:min-h-[55dvh] lg:contain-layout lg:contain-size">
       <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1 scrollbar-thin">
         {children}
       </div>

@@ -75,7 +75,7 @@ const openSong = (title: string) =>
 
 test('dropped PowerPoint and OpenSong files are imported', async ({ page }) => {
   // PPT (1997-2003 binary format) parsing is slow, especially on CI.
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
 
   await test.step('a .pptx becomes a song', async () => {
     await deleteMatchingSongs(page.request, 'Isus Hristos')
@@ -124,9 +124,11 @@ test('dropped PowerPoint and OpenSong files are imported', async ({ page }) => {
       `opensong-${ts}.chsongs`,
     )
     await expect(page).toHaveURL(/\/songs\/discover\?source=file-/)
+    // The first comparison with a new database's library takes a fingerprint
+    // of each of its 26,000 songs before it answers.
     for (const [, , shown] of songs) {
       await expect(page.getByRole('checkbox', { name: shown })).toBeVisible({
-        timeout: 30_000,
+        timeout: 90_000,
       })
     }
   })

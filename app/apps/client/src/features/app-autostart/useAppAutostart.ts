@@ -1,4 +1,5 @@
-import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
+import { invoke } from '@tauri-apps/api/core'
+import { disable, isEnabled } from '@tauri-apps/plugin-autostart'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -29,7 +30,7 @@ export function useAppAutostart() {
 
   const change = async (on: boolean) => {
     try {
-      if (on) await enable()
+      if (on) await invoke('enable_autostart')
       else await disable()
       setEnabled(await isEnabled())
     } catch (error) {
