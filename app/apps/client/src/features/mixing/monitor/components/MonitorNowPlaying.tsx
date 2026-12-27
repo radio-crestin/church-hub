@@ -1,5 +1,5 @@
 import { Play, Square, Volume2 } from 'lucide-react'
-import { type CSSProperties, useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
@@ -37,7 +37,9 @@ const codeKey = (code: string) =>
  * The top of Monitor audio, like a console's phones section: what this
  * device hears, its level and clip light, the volume, the delay, and Stop;
  * "Reconnecting…" while the stream comes back, a button to resume what the
- * browser or the device holds back, and a word when the mix is silent. Only this re-renders with the stats, twice a second.
+ * browser or the device holds back, and a word when the mix is silent. Why
+ * nothing is heard is brought into view when it was scrolled away. Only this
+ * re-renders with the stats, twice a second.
  */
 export function MonitorNowPlaying({
   player,
@@ -55,8 +57,17 @@ export function MonitorNowPlaying({
   const playing = state.kind === 'playing' ? state : null
   const name =
     playing?.mixKey === 'broadcast' ? t('monitor.virtualMixer') : playing?.label
+  const notHeard =
+    state.kind === 'error' ||
+    (player.listening !== null && suspended) ||
+    (playing !== null && silent)
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (notHeard) card.current?.scrollIntoView({ block: 'nearest' })
+  }, [notHeard])
   return (
     <section
+      ref={card}
       data-testid="monitor-now"
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
     >
