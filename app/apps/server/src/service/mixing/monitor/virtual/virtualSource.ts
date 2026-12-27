@@ -12,13 +12,17 @@ export function virtualSource(part: VirtualPart | null): {
   if (!broadcastRun().running) {
     throw new MonitorRefusal('mixOff', "The virtual mixer isn't running.")
   }
-  if (!part) return { label: 'Broadcast mix', params: { source: BROADCAST_MIX } }
+  if (!part)
+    return { label: 'Broadcast mix', params: { source: BROADCAST_MIX } }
   const { kind, name } = part
   const index = partsOf(readBroadcast().config, kind).findIndex(
     (it) => it.name === name,
   )
   if (index < 0) {
-    throw new MonitorRefusal('noPart', `The virtual mixer has no ${kind} "${name}".`)
+    throw new MonitorRefusal(
+      'noPart',
+      `The virtual mixer has no ${kind} "${name}".`,
+    )
   }
   return {
     label: name,

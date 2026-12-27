@@ -167,9 +167,8 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     request,
     baseURL,
   }) => {
-    const { config } = (
-      await (await tool(request, 'broadcast_get', {})).json()
-    ).data
+    const { config } = (await (await tool(request, 'broadcast_get', {})).json())
+      .data
     const applied = await tool(request, 'broadcast_apply', {
       label: 'One voice',
       config: {

@@ -21,11 +21,7 @@ export async function copyAiMixing(
   const ready = whyNotCopy(mixerId)
   if (ready.why) return ready.why
   const { setup, consoleId } = ready
-  const { changes, left } = await broughtOverChanges(
-    setup,
-    consoleId,
-    mixerId,
-  )
+  const { changes, left } = await broughtOverChanges(setup, consoleId, mixerId)
   // Asked again: checking the setup took a moment, and a service may have started in it.
   const { why } = whyNotCopy(mixerId)
   if (why) return why

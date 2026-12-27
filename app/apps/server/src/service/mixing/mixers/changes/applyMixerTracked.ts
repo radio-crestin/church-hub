@@ -36,7 +36,8 @@ export async function applyMixerTracked({
       // A configuration of a mixer that is gone can't come back alone.
       findMixer({ kind, id })
       writeConfigurationRow({ kind, id }, configId, String(change.value))
-    } else if (change.target.mixer === 'virtual') await writeVirtualValue(change)
+    } else if (change.target.mixer === 'virtual')
+      await writeVirtualValue(change)
     else await writeConsoleValue(change)
     const { target, param } = change
     const after = readMixerValue(change) ?? ''

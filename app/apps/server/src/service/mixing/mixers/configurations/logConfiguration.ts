@@ -15,7 +15,11 @@ import type { MixerTag } from '../types'
 export function logConfiguration(
   mixer: MixerTag,
   id: number,
-  { what, name, before }: {
+  {
+    what,
+    name,
+    before,
+  }: {
     what: 'saved' | 'renamed' | 'deleted'
     name: string
     before: string

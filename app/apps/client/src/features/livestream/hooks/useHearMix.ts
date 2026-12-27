@@ -49,7 +49,9 @@ export function useHearMix(switching: boolean) {
     // Read now, not what this page last showed: someone may have sent the mix out meanwhile.
     callMixingTool<BroadcastSaved>('broadcast_get', { mixer })
       .then(({ config }) =>
-        config.output.target === 'none' ? enable({ enabled: false, mixer }) : null,
+        config.output.target === 'none'
+          ? enable({ enabled: false, mixer })
+          : null,
       )
       .catch((error: unknown) =>
         logger.warn('The mix started to be heard did not stop', error),

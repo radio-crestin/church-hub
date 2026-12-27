@@ -14,8 +14,10 @@ function configurationChangeText(
   const [was, is] = [nameOf(before), nameOf(after)]
   const text = (key: string) => t(`mixing:mixers.changes.${key}`)
   const param = t('mixing:mixers.changes.configuration', { name: is ?? was })
-  if (was === null) return { param, before: text('notThere'), after: text('saved') }
-  if (is === null) return { param, before: text('there'), after: text('deleted') }
+  if (was === null)
+    return { param, before: text('notThere'), after: text('saved') }
+  if (is === null)
+    return { param, before: text('there'), after: text('deleted') }
   return was === is
     ? {
         param,

@@ -1,7 +1,7 @@
 import { applyObsSound } from './applyObsSound'
+import { whyNotMix } from './routes/whyNotMix'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
-import { whyNotMix } from './routes/whyNotMix'
 import { isConsoleConnected } from '../../broadcast/follow/isConsoleConnected'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
@@ -36,7 +36,8 @@ export async function applyWaiting(now = Date.now()): Promise<void> {
     return
   }
   // The console is off, as after most services: the choice waits for it, once OBS had no sound straight from it either.
-  const why = waiting === 'church-hub' ? whyNotMix(waitingMixer ?? undefined) : failed
+  const why =
+    waiting === 'church-hub' ? whyNotMix(waitingMixer ?? undefined) : failed
   if (!isConsoleConnected() && why) return
   await applyObsSound(
     waiting,

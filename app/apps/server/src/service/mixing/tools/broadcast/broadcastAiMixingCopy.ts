@@ -27,10 +27,7 @@ export const broadcastAiMixingCopyTool = defineTool({
     const why =
       readBroadcast(mixerId).config.channels.length > 0
         ? text('aiMixing.cannot.notEmpty')
-        : await copyAiMixing(
-            broadcastWriter(caller, COPY_REASON),
-            mixerId,
-          )
+        : await copyAiMixing(broadcastWriter(caller, COPY_REASON), mixerId)
     if (why) {
       throw new MixingConflictError(
         `AI Mixing's virtual mixer can't be copied: ${why.key}`,

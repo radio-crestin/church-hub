@@ -34,8 +34,7 @@ export async function applyObsSound(
     const isNow =
       source === (await obsSoundSource(obs)) &&
       (source !== 'church-hub' || mixerId === playingMixerId())
-    const why =
-      source === 'church-hub' && !isNow ? whyEmptyMix(mixerId) : null
+    const why = source === 'church-hub' && !isNow ? whyEmptyMix(mixerId) : null
     if (why) throw why
     upsertObsSound({
       waiting: isNow ? null : source,

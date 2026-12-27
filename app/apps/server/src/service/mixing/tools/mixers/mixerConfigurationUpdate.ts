@@ -17,10 +17,5 @@ export const mixerConfigurationUpdateTool = defineTool({
   }),
   permission: 'mixing.control',
   run: ({ mixer, configId, name }, caller) =>
-    renameConfiguration(
-      namedMixer(mixer),
-      configId,
-      name,
-      mixerWriter(caller),
-    ),
+    renameConfiguration(namedMixer(mixer), configId, name, mixerWriter(caller)),
 })

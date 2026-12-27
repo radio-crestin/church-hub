@@ -331,54 +331,54 @@ function MixingWorkspace({
     : allPanels
   return (
     <VirtualMixerContext value={showsVirtual ? openMixer.id : null}>
-    <ControlBarSlotContext.Provider value={barSlots}>
-      <Page testId="mixing-page">
-        {!isPhone ? (
-          <h1 className="sr-only">{t('title')}</h1>
-        ) : (
-          !sectionHasHeader && (
-            <MixingPhoneHeader
-              showsDesk={showsDesk}
-              showsStrips={showsStrips}
-            />
-          )
-        )}
-        <ControlBar
-          view={view}
-          onView={onView}
-          showsDesk={showsDesk}
-          showsStrips={showsStrips}
-          isWide={isWide}
-          showViews={showViews}
-          tabsRef={setBarTabs}
-          toolsRef={setBarTools}
-        />
-        <MapBar isConnected={isConnected} canControl={canControl} />
-        {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
-        <div
-          className={`flex min-h-0 flex-1 flex-col lg:-mt-1 lg:-mb-3 ${
-            layout.detail && !showsVirtual
-              ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
-              : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
-          }`}
-        >
-          <Workspace
-            id="mixing"
-            panels={panels}
-            centerPanelId="view"
-            defaultLayout={MIXING_LAYOUT}
-            defaultColumnSizes={columnSizes}
-            stacked={!isWide}
-            stackedAsTabs
-            activeTab={tab}
-            onActiveTabChange={(id) => setTab(id as PaneTab)}
-            onHiddenPanelsChange={onHiddenPanelsChange}
-            controlRef={workspaceRef}
-            className="min-h-0 flex-1"
+      <ControlBarSlotContext.Provider value={barSlots}>
+        <Page testId="mixing-page">
+          {!isPhone ? (
+            <h1 className="sr-only">{t('title')}</h1>
+          ) : (
+            !sectionHasHeader && (
+              <MixingPhoneHeader
+                showsDesk={showsDesk}
+                showsStrips={showsStrips}
+              />
+            )
+          )}
+          <ControlBar
+            view={view}
+            onView={onView}
+            showsDesk={showsDesk}
+            showsStrips={showsStrips}
+            isWide={isWide}
+            showViews={showViews}
+            tabsRef={setBarTabs}
+            toolsRef={setBarTools}
           />
-        </div>
-      </Page>
-    </ControlBarSlotContext.Provider>
+          <MapBar isConnected={isConnected} canControl={canControl} />
+          {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+          <div
+            className={`flex min-h-0 flex-1 flex-col lg:-mt-1 lg:-mb-3 ${
+              layout.detail && !showsVirtual
+                ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
+                : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+            }`}
+          >
+            <Workspace
+              id="mixing"
+              panels={panels}
+              centerPanelId="view"
+              defaultLayout={MIXING_LAYOUT}
+              defaultColumnSizes={columnSizes}
+              stacked={!isWide}
+              stackedAsTabs
+              activeTab={tab}
+              onActiveTabChange={(id) => setTab(id as PaneTab)}
+              onHiddenPanelsChange={onHiddenPanelsChange}
+              controlRef={workspaceRef}
+              className="min-h-0 flex-1"
+            />
+          </div>
+        </Page>
+      </ControlBarSlotContext.Provider>
     </VirtualMixerContext>
   )
 }

@@ -147,9 +147,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
   test('an empty mixer is refused, and OBS keeps its sound', async ({
     request,
   }) => {
-    expect((await sound(request, empty)).problem?.key).toBe(
-      'obsSound.emptyMix',
-    )
+    expect((await sound(request, empty)).problem?.key).toBe('obsSound.emptyMix')
     expect((await sound(request, small)).problem).toBeNull()
     const before = await places(request)
     const { status, body } = await tryTool(request, 'obs_sound_set', {

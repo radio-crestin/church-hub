@@ -7,8 +7,4 @@ export type PartKind = (typeof PART_KINDS)[number]
 
 /** The mixer's parts of one kind, in its order. */
 export const partsOf = (config: BroadcastConfig, kind: PartKind) =>
-  kind === 'group'
-    ? config.groups
-    : kind === 'fx'
-      ? config.fx
-      : config.channels
+  kind === 'group' ? config.groups : kind === 'fx' ? config.fx : config.channels

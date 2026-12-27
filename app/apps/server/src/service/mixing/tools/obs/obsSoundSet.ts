@@ -26,11 +26,7 @@ export const obsSoundSetTool = defineTool({
   run: async ({ source, mixer }, caller) => {
     const mixerId = virtualMixerId(mixer)
     if (source) {
-      await applyObsSound(
-        source,
-        broadcastWriter(caller, 'OBS sound'),
-        mixerId,
-      )
+      await applyObsSound(source, broadcastWriter(caller, 'OBS sound'), mixerId)
     } else {
       upsertObsSound({ waiting: null, waitingMixer: null, failed: null })
     }

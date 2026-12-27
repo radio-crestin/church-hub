@@ -41,10 +41,6 @@ export const Route = createFileRoute('/mixing/')({
       typeof search.mixer === 'string' && search.mixer
         ? search.mixer
         : undefined,
-    mixer:
-      typeof search.mixer === 'string' && search.mixer
-        ? search.mixer
-        : undefined,
   }),
   component: MixingRoute,
   loader: () => warmMixingPage(),

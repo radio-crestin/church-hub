@@ -44,9 +44,13 @@ export async function answerMixingMixers(
   const action = match[3]
   if (configId === null) {
     if (req.method !== 'POST') return null
-    const saved = await saveConfiguration(mixer, {
-      name: requiredName(await readBody(req)),
-    }, mixerWriter(caller))
+    const saved = await saveConfiguration(
+      mixer,
+      {
+        name: requiredName(await readBody(req)),
+      },
+      mixerWriter(caller),
+    )
     return Response.json({ data: saved }, { status: 201 })
   }
   switch (`${req.method} ${action ?? ''}`) {

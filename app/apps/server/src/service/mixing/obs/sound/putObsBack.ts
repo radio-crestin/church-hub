@@ -71,7 +71,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
       waitingMixer: null,
       failed: null,
     })
-    if (!mixAgain) await churchHubRoute.stop(writer, before.source ?? 'mixer')
+    if (!mixAgain) await churchHubRoute.stop(writer)
     if (there.has(OBS_STRAIGHT)) {
       await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
     }

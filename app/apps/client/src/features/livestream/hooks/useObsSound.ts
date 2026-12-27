@@ -37,7 +37,12 @@ const SWITCH_TIMEOUT_MS = 40_000
 export function useObsSound(enabled: boolean, mixer?: string) {
   // Only screens that ask hear of the mix: a service gone live, a switch made elsewhere.
   useMixingSubscription()
-  const sound = useMixingTool<ObsSound>('broadcast', 'obs_sound', mixer ? { mixer } : {}, enabled)
+  const sound = useMixingTool<ObsSound>(
+    'broadcast',
+    'obs_sound',
+    mixer ? { mixer } : {},
+    enabled,
+  )
   const change = useMixingToolAction<
     /** null: what waits for the service to end is forgotten. */
     { source: ObsSoundSource | null; mixer?: string },

@@ -16,7 +16,10 @@ const isConsoles = (mixerId: string, id: number) =>
     eq(mixingScenes.consoleId, mixerId),
   )
 const isVirtuals = (mixerId: string, id: number) =>
-  and(eq(mixingVirtualConfigs.id, id), eq(mixingVirtualConfigs.mixerId, mixerId))
+  and(
+    eq(mixingVirtualConfigs.id, id),
+    eq(mixingVirtualConfigs.mixerId, mixerId),
+  )
 
 /** A mixer's saved configuration whole, as the change log keeps it; '' : it has none by this id. */
 export function readConfigurationRow(
@@ -26,7 +29,11 @@ export function readConfigurationRow(
   const db = getDatabase()
   const row =
     kind === 'virtual'
-      ? db.select().from(mixingVirtualConfigs).where(isVirtuals(mixerId, id)).get()
+      ? db
+          .select()
+          .from(mixingVirtualConfigs)
+          .where(isVirtuals(mixerId, id))
+          .get()
       : db.select().from(mixingScenes).where(isConsoles(mixerId, id)).get()
   return row ? JSON.stringify(row) : ''
 }

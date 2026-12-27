@@ -1,4 +1,9 @@
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
@@ -124,10 +129,9 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
       .getByRole('dialog')
       .getByRole('button', { name: 'Put OBS back' })
       .click()
-    await expect(bar.getByTestId('mixer-in-obs-state')).toHaveText(
-      STRAIGHT,
-      { timeout: 15_000 },
-    )
+    await expect(bar.getByTestId('mixer-in-obs-state')).toHaveText(STRAIGHT, {
+      timeout: 15_000,
+    })
     await expect(bar.getByTestId('obs-sound-put-back')).toHaveCount(0)
     expect(obs.inputs.map((i) => i.inputName)).not.toContain(MIX)
     await mix.stop(request)

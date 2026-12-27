@@ -58,7 +58,9 @@ async function switchVirtual(
     writer: { ...writer, reason: `${CONFIGURATION_REASON}${name}` },
     groupId: randomUUID(),
   }
-  const applied = dryRun ? 0 : await applyVirtualSettings(mixer.id, settings, log)
+  const applied = dryRun
+    ? 0
+    : await applyVirtualSettings(mixer.id, settings, log)
   return {
     ...NOTHING_TO_WRITE,
     mixer,
