@@ -42,6 +42,17 @@ async function levelOf(request: APIRequestContext, number: number) {
   return channels[number - 1]?.level as number
 }
 
+/** The console in use: other specs leave theirs in the list. */
+async function activeConsoleId(request: APIRequestContext): Promise<string> {
+  const res = await request.get('/api/mixing/mixers')
+  const { data } = (await res.json()) as {
+    data: { id: string; kind: string; active: boolean }[]
+  }
+  const active = data.find((m) => m.kind === 'console' && m.active)
+  if (!active) throw new Error('no console in use')
+  return active.id
+}
+
 async function openPicker(page: Page) {
   await page.getByTestId('mixing-console-badge').click()
   const picker = page.getByTestId('mixer-picker')
@@ -66,8 +77,8 @@ async function saveNew(page: Page, name: string) {
   await expect(page.getByTestId('mixer-configuration-name')).toHaveText(name)
 }
 
-/** The tools a page only reads with. */
-const READS = /\/(\w+_(get|status|effects)|meters\/ticket)$/
+/** The tools a page only reads with; broadcast_ai_mixing says whether AI Mixing's setup can be copied. */
+const READS = /\/(\w+_(get|status|effects|ai_mixing)|meters\/ticket)$/
 
 /** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {
@@ -215,6 +226,7 @@ test.describe('Mixing: the mixer picker', () => {
       const stream = page.getByTestId('broadcast-view')
       await expect(desk).toBeVisible()
       await expect(shown).toContainText('Practice mixer')
+      const consoleId = await activeConsoleId(request)
       const lastChange = await lastChangeId(request)
       const writes = writesOf(page)
 
@@ -229,7 +241,7 @@ test.describe('Mixing: the mixer picker', () => {
         await expect(page).toHaveURL(/mixer=virtual/)
 
         await (await openPicker(page))
-          .locator('[data-testid^="mixer-picker-console-"]')
+          .getByTestId(`mixer-picker-console-${consoleId}`)
           .click()
         await expect(desk).toBeVisible()
         await expect(stream).toHaveCount(0)
