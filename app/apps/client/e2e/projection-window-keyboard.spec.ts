@@ -216,6 +216,10 @@ test.describe('The projection window walks a live program', () => {
       await expect
         .poll(() => readLiveSong(request))
         .toMatchObject({ currentSlideIndex: 1, scheduleId: undefined })
+      // On the projection too: a key moves on from what it shows.
+      await expect(
+        page.locator('[data-line]', { hasText: 'Second slide' }),
+      ).toBeVisible()
       await page.keyboard.press('ArrowRight')
       await expect
         .poll(() => readLiveSong(request))
