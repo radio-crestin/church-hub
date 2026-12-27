@@ -1,13 +1,10 @@
-import { statSync } from 'node:fs'
-
+import { journalFile, LARGE_JOURNAL_BYTES } from './journalFile'
 import { runHeavyJob } from '../../service/heavy-work/runHeavyJob'
 import { createLogger } from '../../utils/logger'
-import { getDatabasePath } from '../../utils/paths'
 
 const logger = createLogger('db')
 
 const EVERY_MS = 5_000
-const LARGE_JOURNAL_BYTES = 4 * 1024 * 1024
 /** During a service only a journal this large: a church's library, four times. */
 const HUGE_JOURNAL_BYTES = 512 * 1024 * 1024
 
@@ -20,9 +17,7 @@ export function startCheckpoints(isServiceOn: () => boolean): void {
   let done = ''
   let running = false
   const run = async () => {
-    const journal = statSync(`${getDatabasePath()}-wal`, {
-      throwIfNoEntry: false,
-    })
+    const journal = journalFile()
     const large = isServiceOn() ? HUGE_JOURNAL_BYTES : LARGE_JOURNAL_BYTES
     if (running || !journal || journal.size < large) return
     // Nothing saved since the last time. Its size too: Windows may keep the

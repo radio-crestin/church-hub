@@ -154,7 +154,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
   {
     files:
-      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/apps\/server\/src\/db\/closeDatabaseForExit|^app\/tauri\/src\/server\.rs/,
     specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
     addsToNames: true,
   },
