@@ -210,6 +210,8 @@ test('a scheduled backup shows its progress and, gone well, is only listed', asy
 
 /** Stop, Previous and Next get their own taps, from their top to their foot. */
 async function expectTapsReachLiveBar(bar: string) {
+  // The start-up picture fades out over a page just loaded.
+  await expect(page.locator('#loading-screen:visible')).toHaveCount(0)
   for (const button of ['hide', 'prev', 'next']) {
     const target = page.getByTestId(`${bar}-${button}`)
     await expect(target).toBeInViewport()
