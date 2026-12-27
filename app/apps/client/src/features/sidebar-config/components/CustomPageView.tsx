@@ -13,6 +13,7 @@ import {
   showCustomPageWebview,
 } from '../service/webviewManager'
 import type { CustomPageMenuItem } from '../types'
+import { FRAME_ALLOW } from '../utils/frameAllow'
 import { frameSandbox } from '../utils/frameSandbox'
 import { hasPageWebviews } from '../utils/hasPageWebviews'
 import { isHiddenOnPhone } from '../utils/isHiddenOnPhone'
@@ -147,7 +148,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
           title={page.title}
           className="flex-1 w-full border-0"
           sandbox={frameSandbox(page.url)}
-          allow="clipboard-write; clipboard-read; fullscreen"
+          allow={FRAME_ALLOW}
         />
       </div>
     )

@@ -2,11 +2,11 @@ import { holdHiddenPage } from '~/features/app-runtime/service/unsavedText'
 import { leftPages } from './leftPages'
 import { withoutOpenDialogs } from './withoutOpenDialogs'
 import type { KeptPage } from '../types'
+import { staysInDocument } from '../utils/staysInDocument'
 
 /**
  * Takes a page out of the document, so it costs no layout and no paint, and
- * no lookup finds it. A page with a website in it stays, undrawn: an iframe
- * moved in the document loads again.
+ * no lookup finds it; one with a website in it may stay, undrawn.
  */
 export function hidePage(page: KeptPage): void {
   leftPages.add(page)
@@ -17,7 +17,7 @@ export function hidePage(page: KeptPage): void {
     (video) => video.autoplay && video.muted && !video.paused,
   )
   withoutOpenDialogs(page.box, () => {
-    if (!page.box.querySelector('iframe')) return page.box.remove()
+    if (!staysInDocument(page.box)) return page.box.remove()
     page.box.style.display = 'none'
     // Out of the document they stop by themselves.
     for (const media of page.box.querySelectorAll('video')) media.pause()

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { getApiUrl } from '~/config'
+import { SILENT_WHILE_HIDDEN } from '~/features/kept-pages/utils/silentWhileHidden'
 import type { AgentPage } from '../../types'
 
 interface LocalPageFrameProps {
@@ -32,6 +33,7 @@ export function LocalPageFrame({ page }: LocalPageFrameProps) {
       key={page.version}
       title={page.title}
       src={`${getApiUrl() ?? ''}${page.path}`}
+      allow={SILENT_WHILE_HIDDEN}
       sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"
       referrerPolicy="no-referrer"
       data-testid="mixing-page-local-frame"
