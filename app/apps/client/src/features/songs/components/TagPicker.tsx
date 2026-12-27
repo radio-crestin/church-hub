@@ -1,8 +1,8 @@
 import { Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { ClearSearchButton } from '~/ui/search'
 import { useTags, useUpsertTag } from '../hooks'
 
@@ -162,7 +162,7 @@ export function TagPicker({
       </div>
 
       {isOpen &&
-        createPortal(
+        createPagePortal(
           <div
             ref={dropdownRef}
             data-testid="tag-picker-dropdown"

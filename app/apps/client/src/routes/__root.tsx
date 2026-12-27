@@ -20,6 +20,7 @@ import { ChatKeySync } from '~/features/chat-keys'
 import { DataNoticeBanner } from '~/features/data-notice'
 import { DemoMusicSound } from '~/features/demo/components/DemoMusicSound'
 import { HistoryNavigationManager } from '~/features/history-navigation'
+import { KeptPages } from '~/features/kept-pages'
 import {
   GlobalAppShortcutManager,
   KeyboardNavigationProvider,
@@ -219,9 +220,11 @@ function MainLayout() {
                               <CloudChatSync />
                               <OnboardingGate>
                                 <AppLayout>
-                                  <PcOnlyPageGate>
-                                    <Outlet />
-                                  </PcOnlyPageGate>
+                                  <KeptPages>
+                                    <PcOnlyPageGate>
+                                      <Outlet />
+                                    </PcOnlyPageGate>
+                                  </KeptPages>
                                 </AppLayout>
                                 <UsageDataPrompt />
                                 <AfterUpdateHost />

@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { Suspense, useState } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { usePermissions } from '~/provider/permissions-provider'
 import { AgentWaitingCard } from './AgentWaitingCard'
 import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
@@ -38,7 +38,7 @@ export function AgentWaitingNotice() {
     .at(-1)
   const waiting = terminal?.waiting
   if (!terminal || !waiting) return null
-  return createPortal(
+  return createPagePortal(
     <Suspense fallback={null}>
       <AgentWaitingCard
         agent={terminal.label}

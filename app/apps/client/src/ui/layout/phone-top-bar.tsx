@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import { createPortal } from 'react-dom'
 
 import { ChurchPcStatus } from '~/features/app-runtime'
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { InPhoneTopBarContext } from './in-phone-top-bar'
 import { PhoneMenuButton } from './phone-menu-button'
 import { usePhoneTopBarMount } from './usePhoneTopBarMount'
@@ -48,7 +48,7 @@ export function PhoneTopBar({
   const slot = useContext(PhoneTopBarSlotContext)
   usePhoneTopBarMount(!standalone)
   if (!slot) return null
-  return createPortal(
+  return createPagePortal(
     <InPhoneTopBarContext.Provider value>
       <header
         data-testid="page-header"

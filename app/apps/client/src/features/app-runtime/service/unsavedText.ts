@@ -7,6 +7,8 @@
 const typed = new Map<HTMLElement, number>()
 /** Editors that say themselves they hold unsaved changes. */
 const editors = new Set<symbol>()
+/** Pages out of the document that come back as they were left (kept-pages). */
+const hiddenPages = new Set<HTMLElement>()
 /** Told while the page waits, its server gone (PcGoneNotice). */
 let waitingShown: (waiting: boolean) => void = () => {}
 /** The user goes on without what they wrote. */
@@ -17,15 +19,16 @@ let wentOn = false
 const LINE_IDLE_MS = 2 * 60 * 1000
 const CHECK_MS = 1000
 
-/** Remembers the fields the user types in (once, at the start). */
+function noteTyped({ target }: Event) {
+  if (target instanceof HTMLElement) typed.set(target, Date.now())
+}
+
+/** Remembers the fields the user types in, from the start. */
 export function watchTypedText(): void {
-  document.addEventListener(
-    'input',
-    ({ target }) => {
-      if (target instanceof HTMLElement) typed.set(target, Date.now())
-    },
-    { capture: true, passive: true },
-  )
+  document.addEventListener('input', noteTyped, {
+    capture: true,
+    passive: true,
+  })
 }
 
 /** An editor holds unsaved changes until the returned function is called. */
@@ -39,12 +42,15 @@ export function holdUnsaved(): () => void {
 const isSearch = (field: HTMLElement) =>
   field.matches('[type=search], [role=combobox], input[data-slide-navigation]')
 
+const isOnPage = (field: HTMLElement) =>
+  field.isConnected || [...hiddenPages].some((page) => page.contains(field))
+
 function isUnsaved(
   field: HTMLElement,
   typedAt: number,
   lineIdleMs: number,
 ): boolean {
-  if (!field.isConnected || isSearch(field)) return false
+  if (!isOnPage(field) || isSearch(field)) return false
   if (field instanceof HTMLInputElement) {
     return field.value !== '' && Date.now() - typedAt < lineIdleMs
   }
@@ -53,11 +59,44 @@ function isUnsaved(
   return Boolean(text?.trim())
 }
 
-function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
+function forgetSaved(lineIdleMs = LINE_IDLE_MS) {
   for (const [field, typedAt] of typed) {
     if (!isUnsaved(field, typedAt, lineIdleMs)) typed.delete(field)
   }
+}
+
+function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
+  forgetSaved(lineIdleMs)
   return typed.size > 0 || editors.size > 0
+}
+
+/** What the user wrote on a page that is hidden, not closed. */
+export interface HiddenPageText {
+  hasUnsaved: () => boolean
+  release: () => void
+}
+
+/**
+ * Keeps in mind the unsaved text of a page about to be hidden: its fields
+ * leave the document and its editors let go, yet it all comes back with it.
+ */
+export function holdHiddenPage(page: HTMLElement): HiddenPageText {
+  hiddenPages.add(page)
+  forgetSaved()
+  const letGoOfEditors = editors.size > 0 ? holdUnsaved() : undefined
+  return {
+    hasUnsaved() {
+      forgetSaved()
+      return (
+        letGoOfEditors !== undefined ||
+        [...typed.keys()].some((field) => page.contains(field))
+      )
+    },
+    release() {
+      hiddenPages.delete(page)
+      letGoOfEditors?.()
+    },
+  }
 }
 
 /**

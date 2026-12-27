@@ -11,12 +11,12 @@ import {
   Plus,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
 import { hasChurchPc } from '~/features/app-runtime'
 import { DeviceAppearanceChoices } from '~/features/device-appearance'
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { leavePhoneAccount } from '~/features/phone-accounts/service/leavePhoneAccount'
 import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
 import { nameOfJoinedChurch } from '~/features/phone-join/service/nameOfJoinedChurch'
@@ -509,7 +509,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
         )}
       </button>
 
-      {panel && createPortal(panel, document.body)}
+      {panel && createPagePortal(panel, document.body)}
       {/* The user made is listed in the menu, which opens again on it. */}
       <NewUserDialog
         open={adding}

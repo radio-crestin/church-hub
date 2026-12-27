@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
 import { callMixingTool } from '../../agents/service/callMixingTool'
@@ -103,7 +103,7 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
     }
   }
 
-  return createPortal(
+  return createPagePortal(
     <div
       className={`dark fixed inset-0 z-[60] flex items-center justify-center ${frame.lit ? 'bg-flash' : 'bg-slide'}`}
       data-testid="obs-flash-screen"

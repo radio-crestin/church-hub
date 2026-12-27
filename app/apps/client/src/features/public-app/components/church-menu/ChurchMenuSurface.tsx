@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useIsPhone } from '~/hooks/useIsPhone'
 
 const PANEL_MIN_WIDTH = 320
@@ -82,7 +82,7 @@ export function ChurchMenuSurface({
     ? 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl border-t p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]'
     : 'max-h-[min(36rem,calc(100dvh-5rem))] rounded-[10px] border p-1'
 
-  return createPortal(
+  return createPagePortal(
     <>
       <div
         className={`fixed inset-0 z-[60] ${isPhone ? 'bg-black/50' : ''}`}
