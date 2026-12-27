@@ -44,15 +44,18 @@ test.describe('the full run', () => {
     }
   })
 
-  test('the last parts are short, so no lane is left working alone', () => {
-    const lanes = 6
+  test('the lanes end close together, so none is left working alone', () => {
     const seconds = new Map(
       Array.from({ length: 480 }, (_, i) => [`${i}.spec.ts`, 11] as const),
     )
     const queue = [...seconds.keys()]
-    let last: string[] = []
-    while (queue.length > 0) last = takePart(queue, seconds, lanes)
-    expect(last.length * 11).toBeLessThanOrEqual(45)
+    // When each lane is free again: the first one takes the next part.
+    const lanes = Array.from({ length: 6 }, () => 0)
+    while (queue.length > 0) {
+      const part = takePart(queue, seconds, lanes.length)
+      lanes[lanes.indexOf(Math.min(...lanes))] += part.length * 11
+    }
+    expect(Math.max(...lanes) - Math.min(...lanes)).toBeLessThanOrEqual(60)
   })
 
   test('lanes open while the machine is calm, close while others need it, and stay within the run’s share and the most it may have', () => {
