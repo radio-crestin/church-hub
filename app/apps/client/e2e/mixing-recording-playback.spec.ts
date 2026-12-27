@@ -449,16 +449,14 @@ test('a section dragged over the tracks repeats; its ends move while it plays; c
   const y = lanes.y + 20
   await page.mouse.click(lanes.x + 300, y)
   await expect(times).toHaveCount(0)
-  const clicked = await page
-    .getByTestId('mixing-recordings-position')
-    .textContent()
+  const position = page.getByTestId('mixing-recordings-position')
+  await expect(position).not.toHaveText('0:00.0')
+  const clicked = await position.textContent()
   // A drag selects, to the left too, and doesn't jump.
   await drag(lanes.x + 220, lanes.x + 200, y)
   await expect(times).toBeVisible()
   await expect(repeat).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('mixing-recordings-position')).toHaveText(
-    clicked!,
-  )
+  await expect(position).toHaveText(clicked!)
 
   // Play starts in it, though the playhead was past it, and goes round.
   await page.getByTestId('mixing-recordings-play').click()
