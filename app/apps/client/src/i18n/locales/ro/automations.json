@@ -315,6 +315,10 @@
       "tryingHint": "Se încearcă acum pe {{mixer}}. Revine singur."
     }
   },
+  "value": {
+    "on": "Pornit",
+    "muted": "Oprit"
+  },
   "links": {
     "offHere": "Oprit în Automatizări.",
     "pausedHere": "În pauză în Automatizări.",

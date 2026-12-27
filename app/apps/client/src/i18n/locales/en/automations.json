@@ -304,6 +304,10 @@
       "tryingHint": "Trying it on {{mixer}} now. It goes back by itself."
     }
   },
+  "value": {
+    "on": "On",
+    "muted": "Muted"
+  },
   "links": {
     "offHere": "Off in Automations.",
     "pausedHere": "Paused in Automations.",

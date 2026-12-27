@@ -48,7 +48,7 @@ export function MixerValues({ draft, onChange }: MixerValuesProps) {
   const change = (next: MixValue[]) => onChange({ values: next })
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-3">
+    <div className="flex flex-col gap-3 border-line not-first:border-t not-first:pt-3">
       <MixerChoice mixer={ref} onChange={(next) => onChange({ mixer: next })} />
       {!mixer.connected && (
         <p className="text-sm text-fg-hint">{t('editor.do.notConnected')}</p>

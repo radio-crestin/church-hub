@@ -43,7 +43,7 @@ export function RunRow({ run, context, canUndo }: RunRowProps) {
     >
       <time
         dateTime={new Date(run.at).toISOString()}
-        className="w-10 shrink-0 pt-px text-xs tabular-nums leading-5 text-fg-hint"
+        className="min-w-10 shrink-0 whitespace-nowrap pt-px text-xs tabular-nums leading-5 text-fg-hint"
       >
         {formatClock(run.at, i18n.language)}
       </time>
