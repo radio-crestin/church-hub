@@ -12,7 +12,7 @@ import type { BroadcastConfig, InputDevice } from '../types'
 export interface MixCards {
   /** Card 0: its clock paces the mix; the console's where the mix has one, since the console's mutes go by it. */
   master: EngineCard
-  /** Cards 1, 2, …; one that isn't there now has no id and is silent. */
+  /** Cards 1, 2, …; one that isn't there now is silent, and tried every few seconds. null: the console's, with none connected. */
   others: { deviceId: string | null }[]
   /** Where the console's inputs come on; null: no console now. */
   consoleDeviceId: string | null
@@ -50,13 +50,13 @@ export async function mixCards(
 ): Promise<MixCards> {
   const onConsole = await consoleCardFor(config, run)
   const inputs = await Promise.all(
-    inputsOf(config).map(async (device) => ({
-      device,
-      deviceId: (await findInputDevice(device))?.id ?? null,
-    })),
+    inputsOf(config).map(async (device) => {
+      const found = await findInputDevice(device)
+      return { device, isThere: !!found, deviceId: found?.id ?? device.id }
+    }),
   )
   const running = run.running && run.deviceId ? run.deviceId : null
-  const first = running ?? inputs.find((i) => i.deviceId)?.deviceId ?? null
+  const first = running ?? inputs.find((i) => i.isThere)?.deviceId ?? null
   const master = onConsole ?? (first ? { deviceId: first } : null)
   if (!master) {
     if (inputs.length > 0) {
@@ -70,7 +70,7 @@ export async function mixCards(
   const ids: (string | null)[] = [master.deviceId]
   const cards = new Map<string, number>()
   for (const { device, deviceId } of inputs) {
-    const at = deviceId === null ? -1 : ids.indexOf(deviceId)
+    const at = ids.indexOf(deviceId)
     cards.set(device.id, at < 0 ? ids.push(deviceId) - 1 : at)
   }
   const consoleAt = onConsole

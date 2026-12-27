@@ -189,6 +189,16 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
     plugSoundCards([MICROPHONE, LINE_IN])
     await expect(lost).toHaveCount(0, { timeout: 20_000 })
+
+    // Its first card, which the mix runs on: the others play on, and it joins them again.
+    plugSoundCards([{ ...MICROPHONE, unplugged: true }, LINE_IN])
+    await expect(lost).toContainText('No sound comes from USB microphone', {
+      timeout: 20_000,
+    })
+    await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
+
+    plugSoundCards([MICROPHONE, LINE_IN])
+    await expect(lost).toHaveCount(0, { timeout: 20_000 })
   })
 
   test('it is renamed, removed after a question, and brought back with Undo', async ({
