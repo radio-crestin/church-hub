@@ -6,6 +6,7 @@
 mod trigger;
 
 use super::menu_entry::APP_ID;
+use super::on_wayland;
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
 use ashpd::desktop::Session;
 use futures_util::StreamExt;
@@ -80,10 +81,6 @@ pub async fn hold_system_keys(
     }
     held.asked = keys.into_iter().map(|key| key.shortcut).collect();
     Ok(Some(held.granted.clone()))
-}
-
-fn on_wayland() -> bool {
-    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
 }
 
 async fn ask(

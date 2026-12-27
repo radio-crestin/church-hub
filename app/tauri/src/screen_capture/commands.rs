@@ -84,6 +84,8 @@ pub async fn screen_capture_stop<R: Runtime>(app: AppHandle<R>) -> Result<(), St
             session.stop();
             log(Level::Info, "capture stopped");
         };
+        #[cfg(target_os = "linux")]
+        capture::portal::forget();
         #[cfg(not(target_os = "linux"))]
         app.state::<ShareSurfaces<R>>().hide_all();
     })

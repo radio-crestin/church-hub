@@ -24,6 +24,7 @@ permissions = [
   "allow-prepare-update-install",
   "allow-abort-update-install",
   "allow-take-update-outcome",
+  "allow-screen-capture-ask-desktop",
   "allow-screen-capture-sources",
   "allow-screen-capture-start",
   "allow-screen-capture-stop",

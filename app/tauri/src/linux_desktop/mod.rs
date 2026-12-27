@@ -10,6 +10,12 @@ pub mod system_keys;
 
 pub use prefer_x11::prefer_x11;
 
+/// Whether the desktop is a Wayland one: there it guards the screen and the
+/// keys, and an app asks it (its portals).
+pub fn on_wayland() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
+}
+
 /// A path as a program in a desktop entry's `Exec`, whatever it holds.
 fn exec_path(path: &str) -> String {
     let mut quoted = String::from("\"");

@@ -134,7 +134,7 @@ export function SourcePickerDialog({
             </p>
           ) : (
             <>
-              {noPreviews && (
+              {noPreviews && getCurrentPlatform() === 'macos' && (
                 <p className="text-sm text-fg-body">
                   {t(
                     'presentation:controlRoom.screenShare.picker.permissionHint',

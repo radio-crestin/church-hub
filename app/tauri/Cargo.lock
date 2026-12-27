@@ -701,6 +701,7 @@ dependencies = [
  "objc2-web-kit",
  "parking_lot",
  "percent-encoding",
+ "pipewire",
  "pollster",
  "regex",
  "reqwest 0.12.28",

@@ -606,6 +606,8 @@ pub fn run() {
         updater::prepare_update_install,
         updater::abort_update_install,
         updater::take_update_outcome,
+        #[cfg(target_os = "linux")]
+        screen_capture::capture::portal::screen_capture_ask_desktop,
         screen_capture::commands::screen_capture_sources,
         screen_capture::commands::screen_capture_start,
         screen_capture::commands::screen_capture_stop,

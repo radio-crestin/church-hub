@@ -49,12 +49,17 @@ const SOURCES = [
 /**
  * Makes the page believe it runs in the desktop shell as window `label`; the
  * screen-capture commands answer as Rust would, `gpu` saying whether the GPU
- * can draw on the projector windows.
+ * can draw on the projector windows. `chosen`: a Linux desktop that asks
+ * itself what to share, and whether the person chose, each time it asks.
  */
-async function fakeDesktopShell(page: Page, label: string, gpu = true) {
+async function fakeDesktopShell(
+  page: Page,
+  label: string,
+  { gpu = true, chosen = [] as boolean[] } = {},
+) {
   await pinShellServerPort(page)
   await page.addInitScript(
-    ({ label, sources, gpu }) => {
+    ({ label, sources, gpu, chosen }) => {
       const calls: Array<{ command: string; args: unknown }> = []
       const callbacks = new Map<number, (message: unknown) => void>()
       let thumbnails = { channel: -1, sent: 0 }
@@ -95,6 +100,8 @@ async function fakeDesktopShell(page: Page, label: string, gpu = true) {
                 thumbnails = { channel: onThumbnail.id, sent: 0 }
                 return sources
               }
+              case 'screen_capture_ask_desktop':
+                return chosen.shift() ?? null
               case 'screen_share_surface_show':
                 return gpu
               default:
@@ -104,7 +111,7 @@ async function fakeDesktopShell(page: Page, label: string, gpu = true) {
         },
       })
     },
-    { label, sources: SOURCES, gpu },
+    { label, sources: SOURCES, gpu, chosen },
   )
 }
 
@@ -251,4 +258,40 @@ test('the desktop app captures a picked window natively, and its projector windo
     await request.delete(`/api/screens/${screenId}`)
     await projection.close()
   }
+})
+
+test('a Linux desktop that asks itself what to share is asked at once, without our own list', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const [name, value] of [
+      ['platform', 'Linux x86_64'],
+      ['userAgent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15'],
+    ])
+      Object.defineProperty(navigator, name, { get: () => value })
+  })
+  await fakeDesktopShell(page, 'main', { chosen: [false, true] })
+  await setAppLanguage(page, 'en')
+  await page.goto('/present')
+  const project = page.getByRole('button', { name: 'Project my screen' })
+  const asked = () => shellCalls(page, 'screen_capture_ask_desktop')
+
+  // The person says no to the desktop: nothing starts, and nothing is an error.
+  await project.click()
+  await expect.poll(async () => (await asked()).length).toBe(1)
+  await expect(project).toBeEnabled()
+  expect(await shellCalls(page, 'screen_capture_start')).toHaveLength(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  // They choose: the share starts with what the desktop holds for the app.
+  await project.click()
+  await expect
+    .poll(async () =>
+      (await shellCalls(page, 'screen_capture_start')).map(
+        (call) => call.args.sourceId,
+      ),
+    )
+    .toEqual(['desktop'])
+  await expect(page.getByText(/up to 10 pictures a second/)).toBeVisible()
+  expect(await shellCalls(page, 'screen_capture_sources')).toHaveLength(0)
 })

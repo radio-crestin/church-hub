@@ -87,10 +87,12 @@ bytemuck = { version = "1.25.2", features = ["derive"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 libc = "0.2"
-# Keys that work from any program on a Wayland desktop (src/linux_desktop/
-# system_keys/), and the app's name in its permission windows. The version and
+# On a Wayland desktop: keys that work from any program (src/linux_desktop/
+# system_keys/), a shared screen or window and its stream (src/screen_capture/
+# capture/), and the app's name in the desktop's questions. The versions and
 # runtime xcap builds.
-ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts"] }
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts", "screencast"] }
+pipewire = "0.10"
 futures-util = { version = "0.3", default-features = false }
 
 # macOS: the app hands WebKit the key it wraps stored CryptoKeys with
