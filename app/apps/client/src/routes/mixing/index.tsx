@@ -25,6 +25,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** Stream's place opened full width: the broadcast mix's desk. */
   place?: StreamPlace
+  /** Monitor audio, open over the page. */
+  monitor?: boolean
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -38,6 +40,7 @@ export const Route = createFileRoute('/mixing/')({
       search.view === 'stream' && search.place === 'broadcast'
         ? 'broadcast'
         : undefined,
+    monitor: search.monitor === true ? true : undefined,
   }),
   // The Service view became the Automations page (v0.1.120): its old links still open.
   beforeLoad: ({ location }) => {

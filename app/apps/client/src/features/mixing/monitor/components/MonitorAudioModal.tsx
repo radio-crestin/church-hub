@@ -1,17 +1,13 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
-import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsPhone } from '~/hooks/useIsPhone'
-import { BackButton, Button } from '~/ui/button'
-import { PageHeader } from '~/ui/page'
+import { Button } from '~/ui/button'
 import { MonitorMixerLine } from './MonitorMixerLine'
 import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorNoMixer } from './MonitorNoMixer'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { planText } from '../../utils/planText'
 import { useMonitorMixes } from '../hooks/useMonitorMixes'
@@ -28,24 +24,19 @@ const NOTICE =
   'rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-body'
 
 /**
- * Monitor audio (`/mixing/monitor`): a mix from the console heard live on
- * this phone or computer, in headphones. The solo first (what the console
- * solos, through its solo loop), then Main L/R and the buses; a mix not on
- * USB can be routed there by whoever may change the console. With no mixer
- * connected, it finds one (MonitorNoMixer).
+ * Monitor audio, a modal over the Mixer page (a bottom sheet on a phone): a
+ * mix from the console heard live on this phone or computer, in headphones,
+ * until it is closed; while one plays, a tap outside doesn't close it. The
+ * solo first (what the console solos, through its solo loop), then Main L/R
+ * and the buses; a mix not on USB can be routed there by whoever may change
+ * the console. With no mixer connected, it finds one (MonitorNoMixer).
  */
-export function MonitorAudioPage() {
+export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('mixing')
-  const isPhone = useIsPhone()
-  const navigate = useNavigate()
   const { status, canControl, canSetup } = useMixingConsole()
   const { data, error, isFetching, refetch } = useMonitorMixes()
   const player = useMonitorPlayer()
   const routing = useMonitorRouting(data?.consoleId, data?.mixes)
-
-  useEffect(() => {
-    document.title = `${t('monitor.title')} · Church Hub`
-  }, [t])
 
   const listening = player.listening
   const errorStatus =
@@ -94,44 +85,20 @@ export function MonitorAudioPage() {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-app px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-      <main
-        data-testid="monitor-page"
-        className="mx-auto flex w-full max-w-md flex-col gap-4"
-      >
-        {isPhone ? (
-          <PageHeader
-            back={
-              <BackButton
-                destination={t('title')}
-                onClick={() => void navigate({ to: '/mixing' })}
-                testId="monitor-back"
-              />
-            }
-            title={t('monitor.title')}
-            description={t('monitor.intro')}
-          />
-        ) : (
-          <header className="flex flex-col gap-1">
-            <Link
-              to="/mixing"
-              className="-ml-2 flex h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-            >
-              <ChevronLeft
-                aria-hidden="true"
-                strokeWidth={1.5}
-                className="h-4 w-4"
-              />
-              {t('monitor.back')}
-            </Link>
-            <h1 className="text-lg font-semibold text-fg">
-              {t('monitor.title')}
-            </h1>
-            <p className="text-sm text-fg-hint">{t('monitor.intro')}</p>
-          </header>
+    <HostFxDialog
+      title={t('monitor.title')}
+      description={t('monitor.intro')}
+      onClose={onClose}
+      closesOutside={!listening}
+      testId="monitor-modal"
+    >
+      <div className="flex flex-col gap-4">
+        {/* What plays, its volume and Stop stay in reach while the mixes scroll under them. */}
+        {(mixer || player.state.kind !== 'idle') && (
+          <div className="sticky -top-4 z-10 -mx-5 -my-4 bg-panel px-5 py-4">
+            <MonitorNowPlaying player={player} />
+          </div>
         )}
-
-        <MonitorNowPlaying player={player} />
 
         {errorStatus === 403 ? (
           <p role="alert" className={NOTICE}>
@@ -159,7 +126,7 @@ export function MonitorAudioPage() {
         )}
 
         {!noMixer && data?.mixes && (
-          <section className="rounded-xl border border-line bg-panel px-3">
+          <section className="border-t border-line">
             <h2 className="sr-only">{t('monitor.mixes')}</h2>
             <ul className="divide-y divide-line">
               {data.solo && (
@@ -215,7 +182,7 @@ export function MonitorAudioPage() {
             </ul>
           </section>
         )}
-      </main>
-    </div>
+      </div>
+    </HostFxDialog>
   )
 }

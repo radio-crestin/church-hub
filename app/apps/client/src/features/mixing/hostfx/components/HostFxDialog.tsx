@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface HostFxDialogProps {
@@ -9,6 +9,8 @@ interface HostFxDialogProps {
   onClose: () => void
   /** The buttons at the bottom, the primary one last; none when there is nothing to confirm. */
   footer?: ReactNode
+  /** False while a stray tap beside it would lose something: then only Escape and the X close it. */
+  closesOutside?: boolean
   children: ReactNode
   testId: string
 }
@@ -22,6 +24,7 @@ export function HostFxDialog({
   description,
   onClose,
   footer,
+  closesOutside = true,
   children,
   testId,
 }: HostFxDialogProps) {
@@ -29,7 +32,9 @@ export function HostFxDialog({
   const ref = useRef<HTMLDialogElement>(null)
   const downOnBackdrop = useRef(false)
 
-  useEffect(() => {
+  // A layout effect: it closes while still in the page, so focus goes back to
+  // the button that opened it.
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
@@ -48,6 +53,7 @@ export function HostFxDialog({
         downOnBackdrop.current = event.target === ref.current
       }}
       onClick={(event) => {
+        if (!closesOutside) return
         if (downOnBackdrop.current && event.target === ref.current) onClose()
       }}
       className="m-auto w-[min(36rem,calc(100vw-2rem))] max-h-[85dvh] rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-app/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"
@@ -69,7 +75,7 @@ export function HostFxDialog({
             <X size={16} strokeWidth={1.5} />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
           {children}
         </div>
         {footer && (

@@ -4,7 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The Monitor audio page (/mixing/monitor) on the practice mixer, heard
+ * Monitor audio, open over the Mixer page, on the practice mixer, heard
  * through its own sound card: a mix not on USB is routed there after its
  * plan is shown, heard live on this device (decoded and played through the
  * jitter buffer, its level and delay shown), stopped, and released. On a
@@ -86,14 +86,41 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(main).toContainText('Not on USB')
   })
 
-  test('opens from the Mixing control bar', async ({ page }) => {
+  test('opens over the Mixer from its control bar, and closes with the X, Escape, Back or a click outside', async ({
+    page,
+  }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing')
-    await page.getByTestId('mixing-open-monitor').click()
-    await expect(page).toHaveURL(/\/mixing\/monitor/)
-    await expect(
-      page.getByRole('heading', { name: 'Monitor audio' }),
-    ).toBeVisible()
+    await page.goto('/mixing?view=console')
+    const opener = page.getByTestId('mixing-open-monitor')
+    const modal = page.getByRole('dialog', { name: 'Monitor audio' })
+    const closings = {
+      'the X': () => modal.getByRole('button', { name: 'Close' }).click(),
+      Escape: () => page.keyboard.press('Escape'),
+      Back: () => page.goBack(),
+      'a click outside': () => page.mouse.click(5, 5),
+    }
+    for (const [name, close] of Object.entries(closings)) {
+      await test.step(name, async () => {
+        await opener.click()
+        await expect(modal.getByTestId('monitor-mix-main')).toBeVisible()
+        await expect(page).toHaveURL(/view=console&monitor=true/)
+        await close()
+        await expect(modal).toHaveCount(0)
+        await expect(page).toHaveURL(/\/mixing\?view=console$/)
+        await expect(opener).toBeFocused()
+      })
+    }
+  })
+
+  test('a refusal is seen over the modal, not behind it', async ({ page }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/monitor')
+    await page.route('**/api/mixing/tools/monitor_routing_plan', (route) =>
+      route.fulfill({ status: 500, json: { error: 'failed' } }),
+    )
+    await page.getByTestId('monitor-route-bus-1').click()
+    const toasts = page.locator('[popover]:popover-open')
+    await expect(toasts.locator('.bg-danger-fill')).toBeVisible()
   })
 
   test('on a phone every control is a 44px target', async ({
@@ -117,6 +144,16 @@ test.describe('Mixing: the Monitor audio page', () => {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)
     }
+    // A sheet across the bottom, its top still on the screen; what plays stays in it, however far the mixes scroll.
+    const sheet = await page.getByTestId('monitor-modal').boundingBox()
+    expect(sheet).toMatchObject({ x: 0, width: 390 })
+    expect((sheet?.y ?? 0) + (sheet?.height ?? 0)).toBeCloseTo(844, 0)
+    expect(sheet?.y).toBeGreaterThan(44)
+    await page
+      .locator('[data-testid^="monitor-mix-"]')
+      .last()
+      .scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('monitor-stop')).toBeInViewport({ ratio: 1 })
     await page.getByTestId('monitor-stop').click()
   })
 

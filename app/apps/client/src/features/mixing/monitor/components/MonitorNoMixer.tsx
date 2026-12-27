@@ -37,7 +37,6 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
         icon={Unplug}
         title={t('empty.disconnectedTitle')}
         hint={t('empty.askToConnect')}
-        panel
         testId="monitor-no-mixer"
       />
     )
@@ -47,17 +46,13 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
       <EmptyState
         icon={isPending ? Cable : Search}
         title={t(isPending ? 'empty.connecting' : 'monitor.mixer.searching')}
-        panel
         testId="monitor-finding-mixer"
       />
     )
   }
   if (data && data.mixers.length > 0) {
     return (
-      <section
-        className="rounded-xl border border-line bg-panel p-3"
-        data-testid="monitor-choose-mixer"
-      >
+      <section className="-mx-2" data-testid="monitor-choose-mixer">
         <h2 className="px-2 text-base font-medium text-fg">
           {t('monitor.mixer.choose')}
         </h2>
@@ -107,7 +102,6 @@ export function MonitorNoMixer({ canSetup }: { canSetup: boolean }) {
             ? t('monitor.mixer.silentHint', { names: known.join(', ') })
             : t('monitor.mixer.noneHint')
       }
-      panel
       testId="monitor-no-mixer"
       action={
         <div className="mt-2 flex flex-wrap justify-center gap-2">

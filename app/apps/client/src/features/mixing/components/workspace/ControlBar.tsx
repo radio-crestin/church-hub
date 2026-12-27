@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { AudioLines } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,6 +12,7 @@ import { ViewSwitcher } from './ViewSwitcher'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
 import type { useUndoRedo } from '../../hooks/useUndoRedo'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
+import { useMonitorModal } from '../../monitor/hooks/useMonitorModal'
 import type { MixingPane, MixingView, SetupSection } from '../../types'
 
 interface ControlBarProps {
@@ -45,7 +45,7 @@ export function ControlBar({
   toolsRef,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
-  const navigate = useNavigate()
+  const { openMonitor } = useMonitorModal()
   const isPhone = useIsPhone()
   return (
     <div
@@ -75,7 +75,7 @@ export function ControlBar({
             <AgentActivity onOpen={() => onTogglePane('agent', true)} />
             <BarIconButton
               label={t('monitor.open')}
-              onClick={() => void navigate({ to: '/mixing/monitor' })}
+              onClick={openMonitor}
               testId="mixing-open-monitor"
             >
               <AudioLines

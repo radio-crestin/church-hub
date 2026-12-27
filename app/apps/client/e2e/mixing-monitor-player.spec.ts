@@ -66,12 +66,21 @@ test.describe('Mixing: the Monitor audio player', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('leaving Monitor audio closes its stream', async ({ page, request }) => {
+  test('closing Monitor audio closes its stream; a click outside leaves it playing', async ({
+    page,
+    request,
+  }) => {
     await setAppLanguage(page, 'en')
     await listenToMain(page)
     expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
 
-    await page.getByRole('link', { name: 'Back to Mixing' }).click()
+    const modal = page.getByTestId('monitor-modal')
+    await page.mouse.click(5, 5)
+    await expect(modal).toBeVisible()
+    expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
+
+    await modal.getByRole('button', { name: 'Close' }).click()
+    await expect(modal).toHaveCount(0)
     await expect(page).toHaveURL(/\/mixing$/)
     await expect.poll(() => streams(request)).toEqual([])
   })

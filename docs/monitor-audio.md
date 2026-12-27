@@ -19,8 +19,9 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 
 ## Using it
 
-1. **Open it.** Mixing › **Monitor audio** (the sound-wave button in the control bar), or `/mixing/monitor` on any phone signed in to Church
-   Hub (it needs `mixing.view`).
+1. **Open it.** Mixing › **Monitor audio** (the sound-wave button in the control bar; on a phone, in the Mixer's ⋯ menu). It opens over
+   the Mixer, as a sheet on a phone, and closing it stops the sound. `/mixing/monitor` opens it on any device signed in
+   to Church Hub (it needs `mixing.view`).
 2. **The mixer.** With none chosen, the page looks for one: the only one that answers is connected by itself, several
    are picked there, and none gives a button to where a mixer is added. It never picks the practice mixer, and someone
    without `mixing.setup` is told whom to ask. With several saved, **Change** picks another.

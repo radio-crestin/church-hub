@@ -70,7 +70,7 @@ export const SCREENS: Screen[] = [
     'settings',
     'agents',
   ].map((view) => ({ id: `mixing/${view}`, path: `/mixing?view=${view}` })),
-  { id: 'mixing/monitor', path: '/mixing/monitor' },
+  { id: 'mixing/monitor', path: '/mixing?monitor=true' },
   { id: 'chat', path: '/chat', type: true, words: 'Pace tuturor' },
   { id: 'notifications', path: '/notifications' },
   { id: 'settings', path: '/settings' },

@@ -1,6 +1,5 @@
 import { endMonitorStream } from './endMonitorStream'
 import { monitorEndOf } from './monitorEndOf'
-import { MonitorRefusal } from './monitorRefusal'
 import { monitorSource } from './monitorSource'
 import { monitorStreams } from './monitorStreams'
 import type { MonitorSink, MonitorStreamStart } from './types'

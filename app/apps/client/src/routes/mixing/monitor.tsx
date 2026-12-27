@@ -1,8 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { MonitorAudioPage } from '~/features/mixing/monitor/components/MonitorAudioPage'
-
-/** Monitor audio: a mix from the console heard live on this phone or computer (features/mixing/monitor). */
+/** The address people saved and share for Monitor audio: it opens over the Mixer page. */
 export const Route = createFileRoute('/mixing/monitor')({
-  component: MonitorAudioPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/mixing', search: { monitor: true } })
+  },
 })

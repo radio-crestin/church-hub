@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { AudioLines, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +6,7 @@ import { PANE_ICONS, PANES, SECTION_ICONS } from './barIcons'
 import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
+import { useMonitorModal } from '../../monitor/hooks/useMonitorModal'
 import type { MixingPane, MixingView } from '../../types'
 import { BAR_SECTIONS, barSectionsSetting } from '../../utils/mixingSettings'
 
@@ -26,7 +26,7 @@ export function MixingPhoneMenu({
   onTogglePane,
 }: MixingPhoneMenuProps) {
   const { t } = useTranslation(['mixing', 'common'])
-  const navigate = useNavigate()
+  const { openMonitor } = useMonitorModal()
   const agentIsMixing = useAgentIsMixing()
   const [shown, setShown] = usePersistedStore(barSectionsSetting)
 
@@ -72,7 +72,7 @@ export function MixingPhoneMenu({
           label: t('monitor.title'),
           description: t('monitor.intro'),
           icon: <AudioLines strokeWidth={1.5} />,
-          onSelect: () => void navigate({ to: '/mixing/monitor' }),
+          onSelect: openMonitor,
           testId: 'mixing-open-monitor',
         },
         ...(view === 'mixer' ? sectionItems : []),

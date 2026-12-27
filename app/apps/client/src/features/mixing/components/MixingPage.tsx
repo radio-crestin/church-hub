@@ -41,6 +41,8 @@ import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { MonitorAudioModal } from '../monitor/components/MonitorAudioModal'
+import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -161,6 +163,7 @@ function MixingWorkspace({
     tab === 'view' &&
     ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
+  const monitor = useMonitorModal()
   // The control bar's places for the view's own controls (ControlBarPortal)
   const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
   const [barTools, setBarTools] = useState<HTMLElement | null>(null)
@@ -345,6 +348,7 @@ function MixingWorkspace({
           />
         </div>
         {infoLine && <InfoLine />}
+        {monitor.isOpen && <MonitorAudioModal onClose={monitor.closeMonitor} />}
       </Page>
     </ControlBarSlotContext.Provider>
   )

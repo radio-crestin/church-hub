@@ -25,10 +25,7 @@ export function MonitorMixerLine({ console, canSetup }: MonitorMixerLineProps) {
   const canChange = canSetup && consoles.length > 1
 
   return (
-    <section
-      data-testid="monitor-mixer"
-      className="rounded-xl border border-line bg-panel px-3 py-1"
-    >
+    <section data-testid="monitor-mixer">
       <div className="flex min-h-11 items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-sm text-fg-label">
           {t('monitor.mixer.from')}{' '}
