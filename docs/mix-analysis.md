@@ -12,6 +12,8 @@ taps).
 | --- | --- | --- |
 | `audio_capture {channels?, main?, at?, seconds, audioDevice?}` | `mixing.control` | Takes the channels' audio and returns a `captureId`. The last 10 captures are kept. With `at` (X32), it takes the channels at that point of their processing. |
 | `audio_listen {sources[1-8], seconds?, audioDevice?}` | `mixing.control` | Listens to a channel on its own, the main, a bus, a matrix, an output, a speaker by name or a part of the virtual mixer, each as a track of one capture (CH-413, below). |
+| `solo_buses` | `mixing.view` | The console's solo bus: whether and how it reaches this computer, what is soloed now, whether to ask first, and mix buses named as solo buses. |
+| `solo_loop_find {personAgreed?}` | `mixing.control` | Finds the X Air inputs its headphones output is cabled into. |
 | `audio_analyze {captureId \| recordingId, tracks?, startS?, durationS?, pairs?, masking?}` | `mixing.view` | Measures a capture or a recording (the audio process's `acoustics.analyzeMix`). |
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
@@ -74,8 +76,8 @@ It is `mixAnalysis/taps/`:
 ## Listening to one channel or speaker (CH-413)
 
 `audio_listen` is what an agent uses first: it says what it wants to hear, and `mixAnalysis/listen/` finds how the
-computer can get it. It asks the person nothing, and never uses the solo, the headphones, an output, a tap someone
-hears or a fader. Only what the computer gets over USB is set, for the listen's seconds.
+computer can get it. It asks the person nothing, and never uses an output, a tap someone
+hears or a fader; the solo and the headphones only when asked for `{solo}` (below). Only what the computer gets over USB is set, for the listen's seconds.
 
 - **What was asked** (`listenWants.ts`): each source is one mix or channel. An output (`{port, number}`) or a speaker
   (its `output` in the active room) is the mix the console's routing sends to that socket now.
@@ -104,6 +106,30 @@ Out tabs) and was tried on the practice mixer and the XR18 emulator, never on a 
 
 The practice mixer's sound card plays its band on fixed inputs. For a capture's seconds `mixAnalysis/practice/` tells
 it (`devices.practice`) what the console's routing and mix send to each USB input, so a listen can be measured.
+
+### Through the solo
+
+`audio_listen {sources: [{solo: "ch/05"}]}` hears one strip as the operator's headphones play it (`mixAnalysis/listen/solo/`).
+It is for what no send gives alone: a DCA's group, an effect's return, an X32 channel no output carries.
+
+- **How the solo bus reaches the computer** (`soloRoute.ts`): an X32 or M32 has it on the card beside its aux outputs,
+  as channels 7-8 of the `AUX1-6/Mon` block, so a free block is pointed there and no output changes. An X Air's USB
+  sends have no solo or monitor source, so it needs the solo loop: the headphones output cabled into one or two
+  inputs, kept muted and off the main.
+- **Finding that cable** (`findSoloLoop.ts`): the solo bus is muted three times for about a second, and the inputs that
+  go quiet each time are the loop. Nothing is soloed, so an input that is still on the main can't feed back.
+- **When it is refused**: while someone has something soloed or a service is live, until the person agrees
+  (`personAgreed`); while anyone listens already; while a recording runs; while the solo bus is muted or the loop
+  could feed back; and in a session where the person approves each change.
+- **What it changes**: the solo switches, PFL or AFL when asked, and at most one block of what the computer gets.
+  `withSolo.ts` puts the solos back when it ends, fails, is stopped or gives way to a recording. After a crash,
+  `endInterruptedSolo.ts` does when the console connects. A person's own listen is never ended.
+- **What the level is worth**: the solo bus has its own level, so loudness is judged from the console's meters.
+- The conversation says it goes through the solo and that the headphones play it.
+
+The practice mixer's sound card plays the solo bus too (`practice/practiceSolo.ts`). None of this was tried on a real
+console: that the X32 card's channels 7-8 are Monitor L/R follows from the block's name and size, and an XR18's solo mute reaching its
+headphones output from its routing.
 
 ## Every capture
 
