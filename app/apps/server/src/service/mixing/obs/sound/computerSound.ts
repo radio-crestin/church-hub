@@ -1,5 +1,5 @@
-import { getOBSConfig } from '../../../livestream/obs/config'
 import { isLoopbackHostname } from '../../../../middleware/origins/isLoopbackHostname'
+import { getOBSConfig } from '../../../livestream/obs/config'
 import { COMPUTER_AUDIO_KINDS } from '../inventory/inputKinds'
 import { readAudioState } from '../inventory/readAudioState'
 import type { ObsRequester } from '../obsRequester'
@@ -16,7 +16,8 @@ export async function computerSound(obs: ObsRequester): Promise<string | null> {
   }>('GetInputList')
   for (const { inputName, unversionedInputKind } of inputs) {
     if (!COMPUTER_AUDIO_KINDS.has(unversionedInputKind)) continue
-    if ((await readAudioState(obs, inputName))?.muted === false) return inputName
+    if ((await readAudioState(obs, inputName))?.muted === false)
+      return inputName
   }
   return null
 }
