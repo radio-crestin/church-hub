@@ -2,8 +2,11 @@ import { getBackupConfig, upsertBackupConfig } from './backupConfig'
 import { runScheduledCloudBackupIfDue } from './cloud'
 import { getDriveAuth } from './driveAuthStore'
 import { runLocalBackup } from './localBackup'
+import { noteBackup } from './noteBackup'
 import { uploadBackup } from './uploadBackup'
 import { createLogger } from '../../utils/logger'
+import { mayRun } from '../automations/gate/mayRun'
+import { DRIVE_BACKUP } from '../automations/providers/backupKeys'
 import { serviceInProgress } from '../heavy-work/serviceInProgress'
 
 const logger = createLogger('backup')
@@ -26,6 +29,7 @@ export async function runScheduledBackupIfDue(): Promise<void> {
 
   const config = await getBackupConfig()
   if (!config.autoBackupEnabled) return
+  if (!mayRun('background', DRIVE_BACKUP)) return
 
   const intervalMs = config.intervalHours * 60 * 60 * 1000
   const isDue = (lastAt: number | null) =>
@@ -41,8 +45,10 @@ export async function runScheduledBackupIfDue(): Promise<void> {
       const localResult = await runLocalBackup({ scheduled: true })
       if (localResult.success) {
         logger.info(`Scheduled local backup completed: ${localResult.path}`)
+        noteBackup(DRIVE_BACKUP, null)
       } else {
         logger.warning(`Scheduled local backup failed: ${localResult.error}`)
+        noteBackup(DRIVE_BACKUP, localResult.error ?? 'unknown')
       }
     }
 
@@ -53,8 +59,10 @@ export async function runScheduledBackupIfDue(): Promise<void> {
     if (result.success) {
       await upsertBackupConfig({ lastBackupAt: Date.now() })
       logger.info(`Scheduled backup completed: ${result.fileName}`)
+      noteBackup(DRIVE_BACKUP, null)
     } else {
       logger.warning(`Scheduled backup failed: ${result.error}`)
+      noteBackup(DRIVE_BACKUP, result.error ?? 'unknown')
     }
   } finally {
     isRunning = false

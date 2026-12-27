@@ -169,7 +169,7 @@ test.describe
         on: before.on,
         level: expect.closeTo(lowered, 0),
       })
-      await openMixingView(page, 'service')
+      await openMixingView(page, 'mixer')
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-level`),
       ).toHaveText(`${lowered.toFixed(1)} dB`)

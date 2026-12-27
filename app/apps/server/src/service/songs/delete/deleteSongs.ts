@@ -1,6 +1,7 @@
 import { countSongsToDelete, deleteNextSongs } from './deleteNextSongs'
 import type { SongsToDelete } from './types'
 import { getRawDatabase } from '../../../db'
+import { automationsChanged } from '../../automations/automationsChanged'
 import { runHeavyJob } from '../../heavy-work/runHeavyJob'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import { announceWrittenSongs } from '../../presented-song/announceWrittenSongs'
@@ -30,6 +31,6 @@ export async function deleteSongs(which: SongsToDelete): Promise<number> {
   // now, and a mix of its own for one stays, without its song.
   emitMixingEvent({ type: 'performers' })
   emitMixingEvent({ type: 'notes' })
-  emitMixingEvent({ type: 'mixes' })
+  automationsChanged()
   return deleted
 }
