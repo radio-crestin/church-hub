@@ -388,18 +388,24 @@ test.describe('Mixing: the Recordings view', () => {
     test.setTimeout(60_000)
     const take = await shortTake(request, `Lost ${Date.now()}`)
     // As the audio process reports it when the computer falls behind: 1.8 s at 48 kHz.
-    withDatabase(TEST_DB_PATH, (db) => {
-      db.exec('PRAGMA busy_timeout = 5000')
-      db.prepare(
-        'UPDATE mixing_recordings SET dropped_frames = ? WHERE id = ?',
-      ).run(86_400, take.id)
-    })
+    const lose = () =>
+      withDatabase(TEST_DB_PATH, (db) => {
+        db.exec('PRAGMA busy_timeout = 5000')
+        db.prepare(
+          'UPDATE mixing_recordings SET dropped_frames = ? WHERE id = ?',
+        ).run(86_400, take.id)
+      })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing/?view=recordings')
     const warning = page
       .getByTestId(`mixing-recordings-row-${take.id}`)
       .getByTestId('mixing-recordings-dropped')
-    await expect(warning).toHaveText('1.8 sec lost')
+    await expect(async () => {
+      lose()
+      await page.goto('/mixing/?view=recordings')
+      // Short: the server saves the take once more as its files close, over what was written here; the next try writes
+      // it again.
+      await expect(warning).toHaveText('1.8 sec lost', { timeout: 5_000 })
+    }).toPass()
     await expect(warning).toHaveAttribute(
       'data-tooltip',
       '1.8 sec of audio lost: the computer fell behind while recording',
