@@ -4126,7 +4126,7 @@
     "newConfiguration": "Configurație nouă",
     "deleteTitle": "Ștergi {{name}}?",
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
-    "deleteOther": "Pe mixer nu se schimbă nimic. Anulează, din Schimbări, readuce configurația.",
+    "deleteOther": "Pe mixer nu se schimbă nimic. Anulează, din Modificări, readuce configurația.",
     "choose": "Alege-o",
     "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "onComputer": "Se mixează pe acest calculator",
@@ -4423,8 +4423,8 @@
       "remove": "Elimină",
       "removeHint": "Elimină mixerul cu tot cu canale, efecte și configurații.",
       "removeTitle": "Elimini {{name}}?",
-      "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
-      "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
+      "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Modificări, le aduce pe toate înapoi.",
+      "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Modificări, le aduce pe toate înapoi.",
       "removed": "{{name}} a fost eliminat."
     },
     "obs": {
