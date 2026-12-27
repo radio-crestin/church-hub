@@ -1506,7 +1506,9 @@
       "delete": "Delete",
       "cancelImport": "Cancel import",
       "listen": "Listen",
-      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop"
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop",
+      "playing": "Playing",
+      "paused": "Paused"
     },
     "delete": {
       "title": "Delete this recording?",
@@ -1523,9 +1525,9 @@
       "play": "Play",
       "pause": "Pause",
       "stop": "Stop",
-      "loop": "Loop",
-      "loopHint": "Drag along the band above the times to choose a loop",
-      "loopBand": "Drag to choose the loop; click to clear it",
+      "loop": "Repeat the section",
+      "loopHint": "Drag here to select a section",
+      "loopBand": "Drag to select the section that repeats; click to clear it",
       "ruler": "Playhead: click or drag to move it",
       "channel": "Ch {{number}}",
       "channelOf": "Channel {{name}} plays into",
@@ -1534,11 +1536,17 @@
       "notFinished": "It can be played once it is finished.",
       "playKey": "Play (Space)",
       "pauseKey": "Pause (Space)",
-      "loopSet": "Set a loop of 10 s at the playhead",
+      "loopSet": "Select a section from the playhead and repeat it",
+      "loopClear": "Clear the section",
       "loopEdge": {
-        "start": "Loop start",
-        "end": "Loop end"
-      }
+        "start": "Section start",
+        "end": "Section end"
+      },
+      "zoomIn": "Zoom in",
+      "zoomInHint": "Zoom in (Ctrl + scroll or Ctrl +)",
+      "zoomOut": "Zoom out",
+      "zoomOutHint": "Zoom out (Ctrl + scroll or Ctrl −)",
+      "toPlayhead": "Back to the playhead"
     },
     "notes": {
       "title": "Notes",
@@ -1634,27 +1642,29 @@
     },
     "info": {
       "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
-      "loopBand": "Loop band: drag over the part to repeat; click to clear it",
-      "lane": "{{name}}: click to play from that moment",
+      "loopBand": "Section: drag here, or with the mouse over the tracks, across the part to repeat; drag its ends to move them",
+      "lane": "{{name}}: click to play from that moment; drag to select a section",
       "mute": "Mute {{name}}: silence this track in the playback",
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",
       "play": "Play or pause the recording (Space)",
       "stop": "Stop the playback",
-      "loop": "Loop is on: the chosen part repeats; click to turn it off",
+      "loop": "The section repeats; click to play on past it",
+      "loopOff": "The section is kept, not repeated; click to repeat it",
       "note": "Note: {{note}}. Click to go to it",
-      "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
+      "loopEdge": "Section end: drag it, or move it with the arrow keys by 1 s, with Shift 10 s; Delete clears the section",
+      "zoom": "Zoom the timeline (Ctrl or Cmd with the wheel, a pinch, or + and −; 0 shows it all); then scroll sideways through the recording"
     },
     "align": {
       "open": "Line up two mics",
       "title": "Line up two mics",
-      "hint": "Two mics on one source (kick in and out, snare top and bottom): loop a part where only that source plays.",
+      "hint": "Two mics on one source (kick in and out, snare top and bottom): select a section where only that source plays.",
       "trackA": "Mic A",
       "trackB": "Mic B",
       "measure": "Measure",
       "measuring": "Measuring…",
-      "overLoop": "Over the loop",
-      "overPlayhead": "Over 5 s from the playhead (or loop a part)",
+      "overLoop": "Over the section",
+      "overPlayhead": "Over 5 s from the playhead (or select a section)",
       "measured": "measured {{from}}–{{to}}",
       "later": "{{late}} arrives {{ms, number}} ms after {{early}} (about {{cm}} cm)",
       "together": "They arrive together",

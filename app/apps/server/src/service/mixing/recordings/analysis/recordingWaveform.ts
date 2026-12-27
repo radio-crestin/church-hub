@@ -4,7 +4,7 @@ import type { Peaks } from './types'
 import { getRecording } from '../getRecording'
 
 export interface RecordingWaveform {
-  /** Each track read so far, by track number: PEAK_BINS peaks (0..1), none when its file is missing or damaged. */
+  /** Each track read so far, by track number: 2000 peaks (0..1) or, over 17 minutes, two a second; none when its file is missing or damaged. */
   tracks: Peaks
   /** Still being read: the `waveform` event says when there is more. */
   reading: boolean
@@ -21,7 +21,7 @@ const ANSWERS_MS = 5000
  */
 export function recordingWaveform(id: string): RecordingWaveform {
   const recording = getRecording(id)
-  const kept = isFinished(recording) ? keptPeaks(id) : {}
+  const kept = isFinished(recording) ? keptPeaks(recording) : {}
   if (kept) return { tracks: kept, reading: false, error: null }
   const last = lastPeaksRead(id)
   if (last?.endedAt && Date.now() - last.endedAt < ANSWERS_MS) {

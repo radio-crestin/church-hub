@@ -67,9 +67,16 @@ interface MixingPageProps {
   section: SetupSection | undefined
   /** A place of the view opened full width: Stream's broadcast mix. */
   place: StreamPlace | undefined
+  /** The recording open in Recordings. */
+  recording: string | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection; place?: StreamPlace },
+    options?: {
+      layer?: LayerRef
+      section?: SetupSection
+      place?: StreamPlace
+      recording?: string
+    },
   ) => void
 }
 
@@ -142,6 +149,7 @@ function MixingWorkspace({
   layer,
   section,
   place,
+  recording,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
@@ -267,7 +275,12 @@ function MixingWorkspace({
           )}
           {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
-          {view === 'recordings' && <RecordingsView />}
+          {view === 'recordings' && (
+            <RecordingsView
+              selectedId={recording}
+              onSelect={(id) => onNavigate('recordings', { recording: id })}
+            />
+          )}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (
             <StreamView

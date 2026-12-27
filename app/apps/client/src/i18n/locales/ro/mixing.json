@@ -1533,7 +1533,9 @@
       "delete": "Șterge",
       "cancelImport": "Anulează importul",
       "listen": "Ascultare",
-      "listenHint": "Cum se auzea {{label}} în căști, prin bucla de solo"
+      "listenHint": "Cum se auzea {{label}} în căști, prin bucla de solo",
+      "playing": "Se redă",
+      "paused": "În pauză"
     },
     "delete": {
       "title": "Ștergi înregistrarea?",
@@ -1550,9 +1552,9 @@
       "play": "Redă",
       "pause": "Pauză",
       "stop": "Oprește",
-      "loop": "Buclă",
-      "loopHint": "Trage pe banda de deasupra timpilor ca să alegi bucla",
-      "loopBand": "Trage ca să alegi bucla; un clic o șterge",
+      "loop": "Repetă secțiunea",
+      "loopHint": "Trage aici ca să alegi o secțiune",
+      "loopBand": "Trage ca să alegi secțiunea care se repetă; un clic o șterge",
       "ruler": "Cursorul de redare: dă clic sau trage ca să-l muți",
       "channel": "Can. {{number}}",
       "channelOf": "Canalul în care se redă {{name}}",
@@ -1561,11 +1563,17 @@
       "notFinished": "Se poate reda după ce se termină.",
       "playKey": "Redă (Spațiu)",
       "pauseKey": "Pauză (Spațiu)",
-      "loopSet": "Pune o buclă de 10 s de la cursorul de redare",
+      "loopSet": "Alege o secțiune de la cursorul de redare și repet-o",
+      "loopClear": "Șterge secțiunea",
       "loopEdge": {
-        "start": "Începutul buclei",
-        "end": "Sfârșitul buclei"
-      }
+        "start": "Începutul secțiunii",
+        "end": "Sfârșitul secțiunii"
+      },
+      "zoomIn": "Mărește",
+      "zoomInHint": "Mărește (Ctrl + rotița sau Ctrl +)",
+      "zoomOut": "Micșorează",
+      "zoomOutHint": "Micșorează (Ctrl + rotița sau Ctrl −)",
+      "toPlayhead": "Înapoi la redare"
     },
     "notes": {
       "title": "Notițe",
@@ -1673,27 +1681,29 @@
     },
     "info": {
       "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s",
-      "loopBand": "Banda buclei: trage peste partea de repetat; un clic o șterge",
-      "lane": "{{name}}: dă clic ca să redai din acel moment",
+      "loopBand": "Secțiune: trage peste partea de repetat, aici sau, cu mouse-ul, pe piste; trage de capete ca să le muți",
+      "lane": "{{name}}: dă clic ca să redai din acel moment; trage ca să alegi o secțiune",
       "mute": "Mut {{name}}: pista nu se aude la redare",
       "solo": "Solo {{name}}: se aud doar pistele cu solo",
       "channel": "Canalul mixerului în care se redă {{name}}",
       "play": "Redă sau pune pauză (Spațiu)",
       "stop": "Oprește redarea",
-      "loop": "Bucla e pornită: partea aleasă se repetă; un clic o oprește",
+      "loop": "Secțiunea se repetă; un clic și redarea merge mai departe",
+      "loopOff": "Secțiunea e păstrată, dar nu se repetă; un clic și se repetă",
       "note": "Notiță: {{note}}. Dă clic ca să mergi la ea",
-      "loopEdge": "Capătul buclei: săgețile îl mută cu 1 s, cu Shift 10 s; Delete șterge bucla"
+      "loopEdge": "Capătul secțiunii: trage de el sau mută-l cu săgețile cu 1 s, cu Shift 10 s; Delete șterge secțiunea",
+      "zoom": "Mărește sau micșorează cronologia (Ctrl sau Cmd cu rotița, două degete, ori + și −; 0 o arată toată); apoi derulează în lateral prin înregistrare"
     },
     "align": {
       "open": "Aliniază două microfoane",
       "title": "Aliniază două microfoane",
-      "hint": "Două microfoane pe aceeași sursă (toba mare în față și în spate, toba mică sus și jos): pune în buclă o parte în care cântă doar sursa aceea.",
+      "hint": "Două microfoane pe aceeași sursă (toba mare în față și în spate, toba mică sus și jos): alege o secțiune în care cântă doar sursa aceea.",
       "trackA": "Microfonul A",
       "trackB": "Microfonul B",
       "measure": "Măsoară",
       "measuring": "Se măsoară…",
-      "overLoop": "Pe buclă",
-      "overPlayhead": "Pe 5 s de la cursor (sau pune o parte în buclă)",
+      "overLoop": "Pe secțiune",
+      "overPlayhead": "Pe 5 s de la cursor (sau alege o secțiune)",
       "measured": "măsurat {{from}}–{{to}}",
       "later": "{{late}} ajunge cu {{ms, number}} ms după {{early}} (cam {{cm}} cm)",
       "together": "Ajung în același timp",

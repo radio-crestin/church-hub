@@ -31,6 +31,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** Stream's place opened full width: the broadcast mix's desk. */
   place?: StreamPlace
+  /** Recordings' open recording, by its id. */
+  recording?: string
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -45,6 +47,10 @@ export const Route = createFileRoute('/mixing/')({
       search.view === 'stream' && search.place === 'broadcast'
         ? 'broadcast'
         : undefined,
+    recording:
+      search.view === 'recordings' && typeof search.recording === 'string'
+        ? search.recording
+        : undefined,
   }),
   component: MixingRoute,
   loader: () => warmMixingPage(),
@@ -56,6 +62,7 @@ function MixingRoute() {
     layer,
     section,
     place,
+    recording,
   } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
@@ -64,6 +71,7 @@ function MixingRoute() {
       layer={layerFromParam(layer)}
       section={section}
       place={place}
+      recording={recording}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
@@ -74,6 +82,9 @@ function MixingRoute() {
               : {}),
             ...(next === 'stream' && options.place
               ? { place: options.place }
+              : {}),
+            ...(next === 'recordings' && options.recording
+              ? { recording: options.recording }
               : {}),
           },
         })

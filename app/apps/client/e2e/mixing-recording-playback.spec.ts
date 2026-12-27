@@ -1,0 +1,589 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import {
+  AI_MIXING_RECORDINGS,
+  makeAiMixingRecording,
+  removeAiMixingRecordings,
+  tone,
+} from './helpers/ai-mixing-recordings'
+import { setAppLanguage } from './helpers/app-language'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
+
+/**
+ * The recording that plays (CH-430): it stands out in the list and has its own
+ * section in the side menu, on every page, with play or pause and its name to
+ * open it; it stops by itself at its end, and starting another one stops it.
+ * Its timeline zooms (Ctrl or Cmd with the wheel or + - 0, two fingers) and
+ * scrolls sideways under the tracks' names, following the playhead until the
+ * person scrolls away. A section dragged over the tracks or the band above the
+ * times repeats, until its repeat is off or it is cleared.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+const RATE = 48_000
+const LONG_MS = 600_000
+const LONG = 'playback-long'
+const SHORT = 'playback-short'
+const OTHER = 'playback-other'
+
+async function tool<T>(
+  request: APIRequestContext,
+  name: string,
+  data = {},
+): Promise<T> {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data })
+  expect(res.status(), `${name}: ${await res.text()}`).toBe(200)
+  return (await res.json()).data
+}
+
+interface Playback {
+  recordingId: string
+  status: string
+  positionMs: number
+  loop: { startMs: number; endMs: number } | null
+}
+
+const playback = async (request: APIRequestContext) =>
+  (await tool<{ playback: Playback | null }>(request, 'playback_status'))
+    .playback
+
+/** What waits to be put back on the console, by who changed it. */
+const pending = async (request: APIRequestContext) =>
+  (
+    await tool<{ pending: { label: string }[] }>(request, 'usb_routing_pending')
+  ).pending.map((p) => p.label)
+
+async function forget(request: APIRequestContext) {
+  await request.post('/api/mixing/tools/playback_stop', { data: {} })
+  const { recordings } = await tool<{ recordings: { id: string }[] }>(
+    request,
+    'recording_list',
+  )
+  for (const { id } of recordings.filter((r) => r.id.startsWith('playback-'))) {
+    await tool(request, 'recording_delete', { recordingId: id })
+  }
+  removeAiMixingRecordings()
+}
+
+test.beforeAll(async ({ request }) => {
+  test.setTimeout(120_000)
+  await connectFreshPracticeMixer(request)
+  await forget(request)
+  const kick = { index: 1, name: 'Kick', channel: 1, data: tone(60, 6) }
+  const vocal = { index: 2, name: 'Lead Vox', channel: 13, data: tone(440, 6) }
+  makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+    id: LONG,
+    name: 'Evening service',
+    createdAt: '2026-10-18T16:00:00.000Z',
+    tracks: [{ ...kick, silence: (RATE * 3 * LONG_MS) / 1000 }, vocal],
+    manifest: { durationMs: LONG_MS },
+  })
+  makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+    id: SHORT,
+    name: 'Short take',
+    createdAt: '2026-10-17T16:00:00.000Z',
+    tracks: [kick, vocal],
+  })
+  makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+    id: OTHER,
+    name: 'Other take',
+    createdAt: '2026-10-16T16:00:00.000Z',
+    tracks: [{ ...vocal, channel: 14 }],
+  })
+  await tool(request, 'recording_import_ai_mixing', { ids: 'all' })
+  await expect
+    .poll(
+      async () =>
+        (await tool<{ aiMixingImport: unknown }>(request, 'recording_list'))
+          .aiMixingImport,
+      { timeout: 60_000 },
+    )
+    .toBeNull()
+})
+
+test.beforeEach(({ request }) =>
+  request.post('/api/mixing/tools/playback_stop', { data: {} }),
+)
+
+test.afterAll(async ({ request }) => {
+  await forget(request)
+  await resetPracticeMixer(request)
+})
+
+const row = (page: Page, id: string) =>
+  page.getByTestId(`mixing-recordings-row-${id}`)
+const section = (page: Page) => page.getByTestId('sidebar-recording')
+const toggle = (page: Page) => page.getByTestId('sidebar-recording-play-pause')
+
+async function openRecording(page: Page, id: string) {
+  await setAppLanguage(page, 'en')
+  await page.goto(`/mixing/?view=recordings&recording=${id}`)
+  await expect(page.getByTestId('mixing-recordings-player')).toBeVisible()
+}
+
+test('the side menu plays and pauses it from any page, and its name opens it, marked in the list', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await setAppLanguage(page, 'en')
+  await page.goto('/songs')
+  await expect(page.getByTestId('sidebar-link-songs')).toBeVisible()
+  await expect(section(page)).toHaveCount(0)
+  const songs = page.getByTestId('sidebar-link-songs')
+  const width = (await songs.boundingBox())!.width
+
+  // Started elsewhere: this page hears of it by itself.
+  await tool(request, 'playback_start', { recordingId: LONG })
+  await expect(section(page)).toHaveAttribute('data-state', 'playing')
+  expect((await songs.boundingBox())!.width, 'the menu grew').toBe(width)
+  await expect(section(page)).toContainText('Evening service')
+  await expect(toggle(page)).toHaveAccessibleName(
+    'Pause the recording: Evening service',
+  )
+  await toggle(page).click()
+  await expect(section(page)).toHaveAttribute('data-state', 'paused')
+  expect((await playback(request))?.status).toBe('paused')
+
+  // Narrow, the button alone stays, inside the menu.
+  await page.getByTestId('sidebar-collapse-toggle').click()
+  await expect(page.getByTestId('sidebar-recording-open')).toBeHidden()
+  await toggle(page).click()
+  await expect(section(page)).toHaveAttribute('data-state', 'playing')
+  await page.getByTestId('sidebar-collapse-toggle').click()
+
+  await page.getByTestId('sidebar-recording-open').click()
+  await expect(page.getByTestId('mixing-recordings-player')).toContainText(
+    'Evening service',
+  )
+  await expect(row(page, LONG)).toHaveAttribute('data-playback', 'playing')
+  await expect(row(page, LONG)).toContainText('Playing')
+  await expect(row(page, SHORT)).not.toHaveAttribute('data-playback')
+  await toggle(page).click()
+  await expect(row(page, LONG)).toHaveAttribute('data-playback', 'paused')
+  await expect(row(page, LONG)).toContainText('Paused')
+
+  await page.getByTestId('sidebar-recording-stop').click()
+  await expect(section(page)).toHaveCount(0)
+  await expect(row(page, LONG)).not.toHaveAttribute('data-playback')
+  expect(await playback(request)).toBeNull()
+})
+
+/** Whether a tap where Play stands now reaches it (a click would scroll first). */
+const playIsUncovered = (page: Page) =>
+  page.getByTestId('mixing-recordings-play').evaluate((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+    return button.contains(hit)
+  })
+
+test('on a phone it is in the menu, and opening it closes the menu', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await tool(request, 'playback_start', { recordingId: LONG })
+  await setAppLanguage(page, 'en')
+  await page.goto('/songs')
+  await page.getByTestId('phone-menu-button').click()
+  const box = (await section(page).boundingBox())!
+  const button = (await toggle(page).boundingBox())!
+  expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width)
+  await page.getByTestId('sidebar-recording-open').click()
+  await expect(section(page)).not.toBeInViewport()
+  const player = page.getByTestId('mixing-recordings-player')
+  // Its buttons too: under the tabs that stay at the top, not behind them.
+  await expect.poll(() => playIsUncovered(page)).toBe(true)
+
+  // Open already, but scrolled off: the list stands above it on a phone.
+  await page.getByTestId('mixing-recordings').evaluate((all) => {
+    all.scrollIntoView({ block: 'start' })
+  })
+  await page.getByTestId('phone-menu-button').click()
+  await page.getByTestId('sidebar-recording-open').click()
+  await expect(player).toBeInViewport({ ratio: 0.5 })
+  await expect.poll(() => playIsUncovered(page)).toBe(true)
+})
+
+test('at its end it stops by itself, everywhere, back at the start', async ({
+  page,
+  context,
+  request,
+}) => {
+  const elsewhere = await context.newPage()
+  await elsewhere.goto('/songs')
+  await openRecording(page, SHORT)
+  // Near its end, from the ruler: the position it would go back to on Stop.
+  await tool(request, 'playback_start', { recordingId: SHORT, startMs: 3500 })
+  await expect(row(page, SHORT)).toHaveAttribute('data-playback', 'playing')
+  await expect(section(elsewhere)).toHaveAttribute('data-state', 'playing')
+  expect(await pending(request)).toHaveLength(1)
+
+  await expect.poll(() => playback(request), { timeout: 15_000 }).toBeNull()
+  expect(await pending(request)).toEqual([])
+  await expect(row(page, SHORT)).not.toHaveAttribute('data-playback')
+  await expect(section(page)).toHaveCount(0)
+  await expect(section(elsewhere)).toHaveCount(0)
+  await expect(page.getByTestId('mixing-recordings-stop')).toBeDisabled()
+  await expect(page.getByTestId('mixing-recordings-position')).toHaveText(
+    '0:00.0',
+  )
+  // Play starts it over.
+  await page.getByTestId('mixing-recordings-play').click()
+  await expect
+    .poll(async () => (await playback(request))?.status)
+    .toBe('playing')
+  expect((await playback(request))!.positionMs).toBeLessThan(3000)
+})
+
+test('starting another one stops the first, playing, paused or in its last second', async ({
+  page,
+  request,
+}) => {
+  await openRecording(page, OTHER)
+  for (const before of ['playing', 'paused', 'ending'] as const) {
+    await tool(request, 'playback_start', {
+      recordingId: SHORT,
+      startMs: before === 'ending' ? 5500 : 0,
+    })
+    if (before === 'paused') {
+      await tool(request, 'playback_update', { paused: true })
+      await expect(row(page, SHORT)).toHaveAttribute('data-playback', 'paused')
+    }
+    await page.getByTestId('mixing-recordings-play').click()
+    await expect
+      .poll(async () => (await playback(request))?.recordingId, before)
+      .toBe(OTHER)
+    await expect(row(page, OTHER)).toHaveAttribute('data-playback', 'playing')
+    await expect(row(page, SHORT)).not.toHaveAttribute('data-playback')
+    // Only the new one's channels wait to be put back.
+    expect(await pending(request)).toEqual(['Playing "Other take"'])
+    await tool(request, 'playback_stop')
+    expect(await pending(request)).toEqual([])
+  }
+
+  // Two devices at once: one after the other, the last one plays.
+  await Promise.all(
+    [SHORT, OTHER].map((recordingId) =>
+      tool(request, 'playback_start', { recordingId }),
+    ),
+  )
+  expect(await pending(request)).toHaveLength(1)
+  await tool(request, 'playback_stop')
+  expect(await pending(request)).toEqual([])
+})
+
+const timeline = (page: Page) => page.getByTestId('mixing-recordings-timeline')
+const ruler = (page: Page) => page.getByTestId('mixing-recordings-ruler')
+const lane = (page: Page) => page.getByTestId('mixing-recordings-lane-1')
+
+/** The moment of the recording under a place on the screen. */
+async function momentAt(page: Page, x: number) {
+  const box = (await ruler(page).boundingBox())!
+  return ((x - box.x) / box.width) * LONG_MS
+}
+const zoomedWidth = async (page: Page) =>
+  (await ruler(page).boundingBox())!.width
+const pageZoomLeft = (page: Page) =>
+  page.evaluate(() => {
+    const seen = window as unknown as { left: number }
+    seen.left = 0
+    window.addEventListener('wheel', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.defaultPrevented) seen.left++
+    })
+    window.addEventListener('keydown', (e) => {
+      if ('+=-0'.includes(e.key) && !e.defaultPrevented) seen.left++
+    })
+  })
+/** How many zooms were left to the browser. */
+const leftToBrowser = (page: Page) =>
+  page.evaluate(() => (window as unknown as { left: number }).left)
+
+test('Ctrl or Cmd with the wheel zooms around the pointer, and + - 0 zoom, only over the player', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  await pageZoomLeft(page)
+  const fit = await zoomedWidth(page)
+  const box = (await timeline(page).boundingBox())!
+  const x = box.x + box.width * 0.7
+  await page.mouse.move(x, box.y + 90)
+
+  for (const key of ['Control', 'Meta']) {
+    const before = await zoomedWidth(page)
+    const moment = await momentAt(page, x)
+    await page.keyboard.down(key)
+    for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -60)
+    await page.keyboard.up(key)
+    await expect.poll(() => zoomedWidth(page)).toBeGreaterThan(before * 1.8)
+    // The moment under the pointer stays there, to a pixel or two.
+    const perPx = LONG_MS / (await zoomedWidth(page))
+    expect(Math.abs((await momentAt(page, x)) - moment)).toBeLessThan(
+      3 * perPx + (LONG_MS / before) * 0.5,
+    )
+  }
+  const wheeled = await zoomedWidth(page)
+  await page.keyboard.press('Control+-')
+  await expect.poll(() => zoomedWidth(page)).toBeCloseTo(wheeled / 2, -1)
+  await page.keyboard.press('Meta+=')
+  await expect.poll(() => zoomedWidth(page)).toBeCloseTo(wheeled, -1)
+  await page.keyboard.press('Control+0')
+  await expect.poll(() => zoomedWidth(page)).toBeCloseTo(fit, 0)
+  expect(await leftToBrowser(page)).toBe(0)
+
+  // Over the list, they are the browser's.
+  await row(page, SHORT).hover()
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -60)
+  await page.keyboard.up('Control')
+  await page.keyboard.press('Control+0')
+  await expect.poll(() => leftToBrowser(page)).toBe(2)
+  expect(await zoomedWidth(page)).toBeCloseTo(fit, 0)
+})
+
+test('zoomed in it scrolls sideways under the names, and follows the playhead until scrolled away', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  const zoomIn = page.getByTestId('mixing-recordings-zoom-in')
+  for (let i = 0; i < 3; i++) await zoomIn.click()
+  await expect(zoomIn).toBeDisabled()
+  const nameX = (await lane(page).boundingBox())!.x
+  const back = page.getByTestId('mixing-recordings-to-playhead')
+  const playhead = page.getByTestId('mixing-recordings-playhead')
+
+  // To its end with the wheel: the names stay, the page doesn't move, the last moment shows.
+  await timeline(page).hover()
+  await page.mouse.wheel(20_000, 0)
+  await expect
+    .poll(() =>
+      timeline(page).evaluate(
+        (e) => e.scrollWidth - e.clientWidth - e.scrollLeft,
+      ),
+    )
+    .toBeLessThan(2)
+  expect((await lane(page).boundingBox())!.x).toBe(nameX)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBe(0)
+  await expect(ruler(page).getByText('9:50', { exact: true })).toBeInViewport()
+  await expect(playhead).not.toBeInViewport()
+
+  // Playing elsewhere in time leaves the view where the person put it; one tap goes back.
+  await tool(request, 'playback_start', { recordingId: LONG })
+  await expect(row(page, LONG)).toHaveAttribute('data-playback', 'playing')
+  await expect(playhead).not.toBeInViewport()
+  await back.click()
+  await expect(back).toHaveCount(0)
+  await expect(playhead).toBeInViewport()
+
+  // Following: it turns with the playhead, wherever it goes.
+  await tool(request, 'playback_update', { seekMs: 400_000 })
+  await expect
+    .poll(() => timeline(page).evaluate((e) => e.scrollLeft))
+    .toBeGreaterThan(1000)
+  await expect(playhead).toBeInViewport()
+  await expect(back).toHaveCount(0)
+})
+
+/** How often the position went back over `ms`, and the furthest it was. */
+async function roundsIn(request: APIRequestContext, ms: number) {
+  const until = Date.now() + ms
+  let rounds = 0
+  let last = 0
+  let furthest = 0
+  while (Date.now() < until) {
+    const { positionMs } = (await playback(request))!
+    if (positionMs < last) rounds++
+    last = positionMs
+    furthest = Math.max(furthest, positionMs)
+  }
+  return { rounds, furthest }
+}
+
+test('a section dragged over the tracks repeats; its ends move while it plays; cleared, playback goes on', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  const zoomIn = page.getByTestId('mixing-recordings-zoom-in')
+  for (let i = 0; i < 3; i++) await zoomIn.click()
+  await expect(zoomIn).toBeDisabled()
+  const repeat = page.getByTestId('mixing-recordings-loop')
+  const times = page.getByTestId('mixing-recordings-section')
+  const shade = page.getByTestId('mixing-recordings-section-shade')
+  const lanes = (await page
+    .getByTestId('mixing-recordings-lanes')
+    .boundingBox())!
+  const drag = async (from: number, to: number, y: number) => {
+    await page.mouse.move(from, y)
+    await page.mouse.down()
+    await page.mouse.move(to, y, { steps: 5 })
+    await page.mouse.up()
+  }
+
+  // A click jumps, and selects nothing.
+  const y = lanes.y + 20
+  await page.mouse.click(lanes.x + 300, y)
+  await expect(times).toHaveCount(0)
+  const clicked = await page
+    .getByTestId('mixing-recordings-position')
+    .textContent()
+  // A drag selects, to the left too, and doesn't jump.
+  await drag(lanes.x + 220, lanes.x + 200, y)
+  await expect(times).toBeVisible()
+  await expect(repeat).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('mixing-recordings-position')).toHaveText(
+    clicked!,
+  )
+
+  // Play starts in it, though the playhead was past it, and goes round.
+  await page.getByTestId('mixing-recordings-play').click()
+  await expect.poll(async () => (await playback(request))?.loop).toBeTruthy()
+  const { startMs, endMs } = (await playback(request))!.loop!
+  expect(endMs - startMs).toBeGreaterThan(1000)
+  expect(endMs - startMs).toBeLessThan(4000)
+  const first = await roundsIn(request, 3 * (endMs - startMs))
+  expect(first.rounds).toBeGreaterThanOrEqual(2)
+  expect(first.furthest).toBeLessThanOrEqual(endMs + 250)
+
+  // Its end moves while it plays: over the tracks, then on the band; its start stays.
+  const right = async () => {
+    const box = (await shade.boundingBox())!
+    return box.x + box.width
+  }
+  await drag(await right(), (await right()) + 30, y)
+  await expect
+    .poll(async () => (await playback(request))!.loop!.endMs)
+    .toBeGreaterThan(endMs + 1500)
+  const band = (await page
+    .getByTestId('mixing-recordings-loop-band')
+    .boundingBox())!
+  await drag(await right(), (await right()) - 30, band.y + band.height / 2)
+  await expect
+    .poll(async () => (await playback(request))!.loop!.endMs)
+    .toBeLessThan(endMs + 500)
+  expect((await playback(request))!.loop!.startMs).toBe(startMs)
+  expect((await playback(request))!.status).toBe('playing')
+
+  // Repeat off: it stays in view, and playback goes on past it. On again, it goes back in.
+  await repeat.click()
+  await expect(repeat).toHaveAttribute('aria-pressed', 'false')
+  await expect
+    .poll(async () => (await playback(request))!.positionMs)
+    .toBeGreaterThan(endMs + 700)
+  await expect(shade).toBeVisible()
+  await repeat.click()
+  await expect
+    .poll(async () => (await playback(request))!.positionMs)
+    .toBeLessThan(endMs + 250)
+
+  // Cleared: nothing is left of it, and playback goes on.
+  await page.getByTestId('mixing-recordings-section-clear').click()
+  await expect(shade).toHaveCount(0)
+  await expect
+    .poll(async () => (await playback(request))!.positionMs)
+    .toBeGreaterThan(endMs + 700)
+  expect((await playback(request))!.loop).toBeNull()
+
+  // Another recording starts without the first one's section, and ends.
+  await drag(lanes.x + 220, lanes.x + 200, y)
+  await expect.poll(async () => (await playback(request))!.loop).toBeTruthy()
+  await row(page, SHORT).click()
+  await expect(times).toHaveCount(0)
+  await page.getByTestId('mixing-recordings-play').click()
+  await expect
+    .poll(async () => (await playback(request))?.recordingId)
+    .toBe(SHORT)
+  expect((await playback(request))!.loop).toBeNull()
+  await expect.poll(() => playback(request), { timeout: 15_000 }).toBeNull()
+})
+
+test('two fingers zoom it on a phone, and one scrolls it sideways', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await openRecording(page, LONG)
+  await timeline(page).scrollIntoViewIfNeeded()
+  const fit = await zoomedWidth(page)
+  const nameX = (await lane(page).boundingBox())!.x
+  const box = (await timeline(page).boundingBox())!
+  const y = box.y + 100
+  const x = box.x + 250
+  const cdp = await context.newCDPSession(page)
+  const touch = (type: string, points: number[]) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: type as 'touchStart',
+      touchPoints: points.map((px, id) => ({ x: px, y, id })),
+    })
+  // A finger selects on the band, and moves the section's end there.
+  const band = (await page
+    .getByTestId('mixing-recordings-loop-band')
+    .boundingBox())!
+  const slide = async (from: number, to: number) => {
+    const on = { y: band.y + band.height / 2, id: 0 }
+    const send = (type: string, at?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: type as 'touchStart',
+        touchPoints: at === undefined ? [] : [{ x: at, ...on }],
+      })
+    await send('touchStart', from)
+    for (let i = 1; i <= 5; i++)
+      await send('touchMove', from + ((to - from) * i) / 5)
+    await send('touchEnd')
+  }
+  const shade = page.getByTestId('mixing-recordings-section-shade')
+  await slide(x - 40, x)
+  await expect(shade).toBeVisible()
+  const selected = (await shade.boundingBox())!
+  // Taken well outside the end: a finger isn't exact.
+  await slide(selected.x + selected.width + 20, x + 50)
+  await expect
+    .poll(async () => (await shade.boundingBox())!.width)
+    .toBeGreaterThan(selected.width + 40)
+  expect((await shade.boundingBox())!.x).toBeCloseTo(selected.x, 0)
+  await page.getByTestId('mixing-recordings-section-clear').click()
+  await expect(shade).toHaveCount(0)
+
+  await touch('touchStart', [x - 20, x + 20])
+  for (let d = 24; d <= 80; d += 4) await touch('touchMove', [x - d, x + d])
+  await touch('touchEnd', [])
+  await expect.poll(() => zoomedWidth(page)).toBeGreaterThan(fit * 3)
+
+  const before = await timeline(page).evaluate((e) => e.scrollLeft)
+  await touch('touchStart', [x + 60])
+  for (let d = 0; d <= 120; d += 10) await touch('touchMove', [x + 60 - d])
+  await touch('touchEnd', [])
+  await expect
+    .poll(() => timeline(page).evaluate((e) => e.scrollLeft))
+    .toBeGreaterThan(before + 50)
+  expect((await lane(page).boundingBox())!.x).toBe(nameX)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0)
+  await context.close()
+})

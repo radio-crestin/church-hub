@@ -8,10 +8,17 @@ import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import type { Recording } from '../types'
 
-/** The peaks a finished recording's waveform is read at once; fewer are taken from them. */
+/** The peaks any finished recording is read at, at least; fewer are taken from them. */
 export const PEAK_BINS = 2000
 
-const KEY = `peaks:${PEAK_BINS}`
+/** A long one gets a peak for each half second, so its waveform still shows words when zoomed in, up to two hours' worth. */
+const PEAK_MS = 500
+const MAX_BINS = 14_400
+
+const binsOf = ({ durationMs }: Recording) =>
+  Math.min(MAX_BINS, Math.max(PEAK_BINS, Math.ceil(durationMs / PEAK_MS)))
+
+const keyOf = (recording: Recording) => `peaks:${binsOf(recording)}`
 
 /** How often a read under way is told of: a short take's tracks come all at once. */
 const TELL_MS = 300
@@ -33,8 +40,8 @@ const reads = new Map<string, PeaksRead>()
 const isWhole = (peaks: Peaks) => Object.values(peaks).every((p) => p.length)
 
 /** The peaks kept for a recording; null while they aren't read, or when a file couldn't be. */
-export function keptPeaks(recordingId: string): Peaks | null {
-  const kept = getRecordingAnalysis<Peaks>(recordingId, KEY)
+export function keptPeaks(recording: Recording): Peaks | null {
+  const kept = getRecordingAnalysis<Peaks>(recording.id, keyOf(recording))
   return kept && isWhole(kept) ? kept : null
 }
 
@@ -42,7 +49,7 @@ export function keptPeaks(recordingId: string): Peaks | null {
 export const lastPeaksRead = (recordingId: string) => reads.get(recordingId)
 
 /**
- * Reads a finished recording's tracks as PEAK_BINS peaks each, from the audio, once, and keeps them with its analyses
+ * Reads a finished recording's tracks as peaks (binsOf), from the audio, once, and keeps them with its analyses
  * (deleted with it) unless a file couldn't be read. Callers asking meanwhile share that one read, and the pages are
  * told as its tracks come (`waveform`).
  */
@@ -55,7 +62,11 @@ export function readPeaks(recording: Recording): PeaksRead {
   const run = async () => {
     try {
       const all = await runAnalysis(
-        { kind: 'peaks', tracks: trackFiles(recording), bins: PEAK_BINS },
+        {
+          kind: 'peaks',
+          tracks: trackFiles(recording),
+          bins: binsOf(recording),
+        },
         undefined,
         (track) => {
           read.peaks[track.index] = track.peaks
@@ -65,7 +76,9 @@ export function readPeaks(recording: Recording): PeaksRead {
         },
       )
       if (isWhole(all)) {
-        await saveInBackground(() => upsertRecordingAnalysis(id, KEY, all))
+        await saveInBackground(() =>
+          upsertRecordingAnalysis(id, keyOf(recording), all),
+        )
         reads.delete(id)
       }
       return all
@@ -96,5 +109,5 @@ export function readPeaks(recording: Recording): PeaksRead {
 export async function finishedRecordingPeaks(
   recording: Recording,
 ): Promise<Peaks> {
-  return keptPeaks(recording.id) ?? readPeaks(recording).done
+  return keptPeaks(recording) ?? readPeaks(recording).done
 }

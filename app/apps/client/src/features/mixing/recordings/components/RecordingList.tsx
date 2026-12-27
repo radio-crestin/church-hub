@@ -8,12 +8,14 @@ import { RenameField } from './RenameField'
 import { ToolError } from './ToolError'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import { useShowRecordingFolder } from '../hooks/useShowRecordingFolder'
-import type { Recording } from '../types'
+import type { PlaybackState, Recording } from '../types'
 import { recordingName } from '../utils/recordingName'
 
 interface RecordingListProps {
   recordings: Recording[]
-  selectedId: string | null
+  selectedId: string | undefined
+  /** What plays through the console now. */
+  playing: PlaybackState | null
   onSelect: (id: string) => void
   canControl: boolean
 }
@@ -26,6 +28,7 @@ interface RecordingListProps {
 export function RecordingList({
   recordings,
   selectedId,
+  playing,
   onSelect,
   canControl,
 }: RecordingListProps) {
@@ -64,6 +67,9 @@ export function RecordingList({
             key={recording.id}
             recording={recording}
             selected={recording.id === selectedId}
+            playback={
+              playing?.recordingId === recording.id ? playing.status : undefined
+            }
             onSelect={() => onSelect(recording.id)}
             renaming={
               renaming === recording.id && (

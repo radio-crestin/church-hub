@@ -107,6 +107,8 @@ export function refreshMixingQueries(
       for (const id of targets ?? [])
         refresh(agentQueryKey('pages', 'page', id))
       return
+    case 'playback':
+      return refresh(agentQueryKey('recordings', 'playback_status'))
     case 'waveform':
       for (const id of targets ?? [])
         refresh([...RECORDING_WAVEFORM_QUERY_KEY, id])

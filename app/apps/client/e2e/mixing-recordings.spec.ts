@@ -455,12 +455,12 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(
       page.getByTestId('mixing-recordings-loop-region'),
     ).toBeVisible()
-    const start = page.getByRole('slider', { name: 'Loop start' })
+    const start = page.getByRole('slider', { name: 'Section start' })
     await expect(start).toBeFocused()
     await expect(start).toHaveAttribute('aria-valuenow', '0')
     await page.keyboard.press('ArrowRight')
     await expect(start).toHaveAttribute('aria-valuenow', '1000')
-    const end = page.getByRole('slider', { name: 'Loop end' })
+    const end = page.getByRole('slider', { name: 'Section end' })
     const endMs = Number(await end.getAttribute('aria-valuenow'))
     await end.focus()
     await page.keyboard.press('ArrowLeft')

@@ -269,6 +269,8 @@ export type RecordingLiveFrame =
       recordingId: string | null
       positionMs: number
       paused: boolean
+      /** It played to its end: the next Play starts over. */
+      ended?: true
     }
 
 export interface BrowseEntry {

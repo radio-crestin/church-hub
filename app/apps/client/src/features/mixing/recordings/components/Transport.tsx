@@ -1,10 +1,19 @@
-import { AlignStartVertical, Pause, Play, Repeat, Square } from 'lucide-react'
+import {
+  AlignStartVertical,
+  Pause,
+  Play,
+  Square,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
 import { LiveClock } from './LiveClock'
+import { SectionControls } from './SectionControls'
 import { useInfo } from '../../hooks/useInfoLine'
 import type { Player } from '../hooks/usePlayer'
+import type { TimelineView } from '../hooks/useTimelineView'
 import { formatDuration } from '../utils/formatDuration'
 
 interface TransportProps {
@@ -13,6 +22,8 @@ interface TransportProps {
   durationMs: number
   /** Why it can't play now; null: it can. */
   blocked: string | null
+  /** The timeline below: its zoom, and how much of it is on screen. */
+  view: Pick<TimelineView, 'zoomIn' | 'zoomOut' | 'visibleMs'>
   /** Line up two mics: open, and how to open or close it; absent while it can't be read. */
   align?: { open: boolean; onToggle: () => void }
 }
@@ -20,12 +31,13 @@ interface TransportProps {
 const button =
   'flex h-8 w-8 items-center justify-center rounded-lg bg-field text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-40 disabled:hover:bg-field max-md:h-11 max-md:w-11'
 
-/** Play/pause, stop, the position over the length, and the loop over the region chosen on the ruler. */
+/** Play/pause, stop, the position over the length, the section that repeats, and the timeline's zoom. */
 export function Transport({
   player,
   title,
   durationMs,
   blocked,
+  view,
   align,
 }: TransportProps) {
   const { t } = useTranslation('mixing')
@@ -33,9 +45,7 @@ export function Transport({
   const disabled = blocked !== null || player.busy
   const playInfo = useInfo(blocked ?? t('recordings.info.play'))
   const stopInfo = useInfo(t('recordings.info.stop'))
-  const loopInfo = useInfo(
-    player.loop ? t('recordings.info.loop') : t('recordings.player.loopHint'),
-  )
+  const zoomInfo = useInfo(t('recordings.info.zoom'))
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
       <button
@@ -80,20 +90,26 @@ export function Transport({
         />
         <span className="text-fg-hint"> / {formatDuration(durationMs)}</span>
       </span>
+      <SectionControls player={player} visibleMs={view.visibleMs} />
       <HeaderIconButton
-        label={t('recordings.player.loop')}
-        tooltip={
-          player.loop
-            ? t('recordings.player.loop')
-            : t('recordings.player.loopHint')
-        }
-        pressed={player.loopOn}
-        disabled={!player.loop}
-        onClick={player.toggleLoop}
-        {...loopInfo}
-        data-testid="mixing-recordings-loop"
+        label={t('recordings.player.zoomOut')}
+        tooltip={t('recordings.player.zoomOutHint')}
+        disabled={!view.zoomOut}
+        onClick={view.zoomOut}
+        {...zoomInfo}
+        data-testid="mixing-recordings-zoom-out"
       >
-        <Repeat strokeWidth={1.5} className="h-4 w-4" />
+        <ZoomOut strokeWidth={1.5} className="h-4 w-4" />
+      </HeaderIconButton>
+      <HeaderIconButton
+        label={t('recordings.player.zoomIn')}
+        tooltip={t('recordings.player.zoomInHint')}
+        disabled={!view.zoomIn}
+        onClick={view.zoomIn}
+        {...zoomInfo}
+        data-testid="mixing-recordings-zoom-in"
+      >
+        <ZoomIn strokeWidth={1.5} className="h-4 w-4" />
       </HeaderIconButton>
       {align && (
         <HeaderIconButton

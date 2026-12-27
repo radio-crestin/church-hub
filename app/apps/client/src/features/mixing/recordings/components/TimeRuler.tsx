@@ -11,6 +11,8 @@ import { timeAtX } from '../utils/timeAtX'
 interface TimeRulerProps {
   durationMs: number
   width: number
+  /** The part of it to draw, in px: a zoomed one has thousands of times. */
+  drawn: { from: number; width: number }
   notes: RecordingNote[]
   /** Where the playhead is now, for the arrow keys and screen readers. */
   positionAt: (now: number) => number
@@ -30,6 +32,7 @@ const KEY_STEP_MS = 5000
 export function TimeRuler({
   durationMs,
   width,
+  drawn,
   notes,
   positionAt,
   onScrub,
@@ -42,7 +45,10 @@ export function TimeRuler({
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const step = rulerStep(durationMs, width)
   const ticks: number[] = []
-  for (let at = 0; at < durationMs; at += step) ticks.push(at)
+  const msPerPx = durationMs / Math.max(1, width)
+  const first = Math.floor((drawn.from * msPerPx) / step) * step
+  const last = Math.min(durationMs, (drawn.from + drawn.width) * msPerPx)
+  for (let at = first; at < last; at += step) ticks.push(at)
   const at = (event: React.PointerEvent) =>
     timeAtX(event.clientX, ref.current!, durationMs)
   const position = Math.round(positionAt(performance.now()))
