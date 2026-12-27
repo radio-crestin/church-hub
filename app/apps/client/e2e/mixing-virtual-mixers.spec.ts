@@ -43,11 +43,13 @@ interface Mixer {
   name: string
 }
 
-const others = async (request: APIRequestContext) => {
-  const res = await request.get('/api/mixing/mixers')
-  const mixers = (await res.json()).data as Mixer[]
-  return mixers.filter(({ kind, id }) => kind === 'virtual' && id !== 'virtual')
-}
+const mixers = async (request: APIRequestContext) =>
+  (await (await request.get('/api/mixing/mixers')).json()).data as Mixer[]
+
+const others = async (request: APIRequestContext) =>
+  (await mixers(request)).filter(
+    ({ kind, id }) => kind === 'virtual' && id !== 'virtual',
+  )
 
 async function openNewMixer(page: Page) {
   await page.goto('/mixing?view=mixer')
@@ -189,6 +191,32 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
     plugSoundCards([MICROPHONE, LINE_IN])
     await expect(lost).toHaveCount(0, { timeout: 20_000 })
+
+    // Its first card, which the mix runs on: the others play on, and it joins them again.
+    plugSoundCards([{ ...MICROPHONE, unplugged: true }, LINE_IN])
+    await expect(lost).toContainText('No sound comes from USB microphone', {
+      timeout: 20_000,
+    })
+    await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
+
+    plugSoundCards([MICROPHONE, LINE_IN])
+    await expect(lost).toHaveCount(0, { timeout: 20_000 })
+  })
+
+  test('with no console chosen, it is heard in Monitor audio', async ({
+    page,
+    request,
+  }) => {
+    for (const { kind, id } of await mixers(request)) {
+      if (kind === 'console')
+        await runTool(request, 'device_remove', { deviceId: id })
+    }
+    await page.goto('/mixing/monitor')
+    const mixer = page.getByTestId('monitor-virtual')
+    await mixer.getByRole('button', { name: /Small hall/ }).click()
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Small hall')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.getByTestId('monitor-stop').click()
   })
 
   test('it is renamed, removed after a question, and brought back with Undo', async ({

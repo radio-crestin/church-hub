@@ -14,7 +14,10 @@ const mixRef = {
 const monitorStatus = {
   type: 'object',
   properties: {
-    consoleId: { type: 'string' },
+    consoleId: {
+      type: ['string', 'null'],
+      description: 'null: no console is chosen',
+    },
     routings: {
       type: 'array',
       description:
@@ -111,11 +114,10 @@ export const mixingMonitorPaths = {
       tags: ['Mixing'],
       summary: 'Monitor audio: the mixes',
       description:
-        'Every mix the chosen console has and where it is on USB now, the solo loop as a mix, the monitor routings saved for it, and the streams running. Route a mix with the monitor_routing_apply tool. Needs `mixing.view`.',
+        'The virtual mixer that plays, with or without a console; and every mix the chosen console has and where it is on USB now, the solo loop as a mix, the monitor routings saved for it, and the streams running. Route a mix with the monitor_routing_apply tool. Needs `mixing.view`.',
       security,
       responses: {
         '200': { description: 'The mixes', content: data(monitorStatus) },
-        '409': { description: 'No console chosen', content: errorBody },
       },
     },
   },

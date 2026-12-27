@@ -36,7 +36,8 @@ export interface MonitorSoloMix {
 }
 
 export interface MonitorStatus {
-  consoleId: string
+  /** null: no console is chosen. */
+  consoleId: string | null
   routings: {
     mixKey: string
     label: string

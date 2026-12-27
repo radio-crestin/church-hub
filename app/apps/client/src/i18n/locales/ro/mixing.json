@@ -3296,7 +3296,7 @@
     "cancel": "Anulează",
     "release": "Eliberează",
     "releaseLabel": "Scoate {{name}} de pe USB și readu mixerul cum era",
-    "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
+    "connectFirst": "Ca să asculți o consolă, conecteaz-o mai întâi (Setări › Dispozitive).",
     "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
     "player": {
       "reconnecting": "Se reconectează…",

@@ -3225,7 +3225,7 @@
     "cancel": "Cancel",
     "release": "Release",
     "releaseLabel": "Take {{name}} off USB and put the console back",
-    "connectFirst": "Connect a console first (Settings › Devices).",
+    "connectFirst": "To hear a console, connect it first (Settings › Devices).",
     "lost": "The console lost this routing (a scene load?). Route it again.",
     "player": {
       "reconnecting": "Reconnecting…",
