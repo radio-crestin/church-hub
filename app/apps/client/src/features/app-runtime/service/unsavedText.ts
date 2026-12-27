@@ -50,9 +50,10 @@ export function holdUnsaved(): () => void {
   return () => editors.delete(editor)
 }
 
-const isOnPage = (field: HTMLElement) =>
-  field.isConnected ||
+const isHidden = (field: HTMLElement) =>
   [...hiddenPages.keys()].some((page) => page.contains(field))
+
+const isOnPage = (field: HTMLElement) => field.isConnected || isHidden(field)
 
 function textOf(field: HTMLElement): string {
   const isInput =
@@ -63,14 +64,24 @@ function textOf(field: HTMLElement): string {
 /** Requests that only try what was typed, or look for it. */
 const NOT_SAVES = /\/(test|search-history|ai-search)$/
 
-/** Each value in a request's JSON, whole, as a field shows it. */
-function valuesIn(sent: string): Set<string> {
-  const values = new Set<string>()
-  JSON.parse(sent, (_key, value) => {
-    if (typeof value !== 'object') values.add(String(value).trim())
+/**
+ * Adds each value in `json`, whole, as a field shows it. A setting's value is
+ * JSON of its own; a text that only looks like it is taken as it is.
+ */
+function addValues(json: string, values: Set<string>): void {
+  JSON.parse(json, (_key, value) => {
+    if (typeof value === 'object') return value
+    const text = String(value).trim()
+    values.add(text)
+    if (/^[[{]/.test(text)) {
+      try {
+        addValues(text, values)
+      } catch {
+        // "[Chorus]": a text, not JSON.
+      }
+    }
     return value
   })
-  return values
 }
 
 /**
@@ -84,9 +95,10 @@ export function savingText(url: string, sent: RequestInit['body']): () => void {
   if (typeof sent !== 'string' || !typed.size || NOT_SAVES.test(url)) {
     return () => {}
   }
-  const values = valuesIn(sent)
+  const values = new Set<string>()
+  addValues(sent, values)
   const saving = [...typed]
-    .filter((field) => field.isConnected && values.has(textOf(field)))
+    .filter((field) => !isHidden(field) && values.has(textOf(field)))
     .map((field) => ({ field, text: textOf(field) }))
   return () => {
     for (const { field, text } of saving) {

@@ -475,6 +475,18 @@ test.describe('on a computer', () => {
       await leave()
       expect(await asksOnClosing()).toBe(false)
 
+      // Sent as a setting of its own, JSON inside JSON.
+      await openPath(page, '/settings/songs/song-search')
+      const model = page.getByPlaceholder('gpt-5.2')
+      const saveModel = model.locator(
+        'xpath=following::button[normalize-space()="Save"]',
+      )
+      await model.fill('made-up-model')
+      await saveModel.click()
+      await expect(saveModel).toHaveCount(0)
+      await leave()
+      expect(await asksOnClosing()).toBe(false)
+
       // Tried, not saved.
       await openPath(page, '/settings/livestream/hls')
       const storage = page.getByTestId('hls-settings-storage')
@@ -492,6 +504,7 @@ test.describe('on a computer', () => {
     } finally {
       const { host, port, autoConnect } = before
       await request.put(config, { data: { host, port, autoConnect } })
+      await request.delete('/api/settings/app_settings/songs_ai_search_config')
     }
   })
 
