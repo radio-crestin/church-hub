@@ -120,10 +120,15 @@ It is for what no send gives alone: a DCA's group, an effect's return, an X32 ch
   go quiet each time are the loop. Nothing is soloed, so an input that is still on the main can't feed back.
 - **When it is refused**: while someone has something soloed or a service is live, until the person agrees
   (`personAgreed`); while anyone listens already; while a recording runs; while the solo bus is muted or the loop
-  could feed back; and in a session where the person approves each change.
+  could feed back; and in a session where the person approves each change. An agent's other ways to the headphones
+  (`listen`, `mixing_listen`, `mixing_clear_solo`, a solo switch or setting by its address) wait for the same yes
+  (`listen/agentAsksFirst.ts`); a person in the app is never held back.
+- **Someone solos something else meanwhile**: their listen stays on, and the agent is given nothing, since what came in
+  isn't only what it asked for.
 - **What it changes**: the solo switches, PFL or AFL when asked, and at most one block of what the computer gets.
   `withSolo.ts` puts the solos back when it ends, fails, is stopped or gives way to a recording. After a crash,
-  `endInterruptedSolo.ts` does when the console connects. A person's own listen is never ended.
+  `endInterruptedSolo.ts` does when the console connects; the search for the cable keeps the muted solo bus the same way
+  (`keptForCrash.ts`). A person's own listen is never ended.
 - **What the level is worth**: the solo bus has its own level, so loudness is judged from the console's meters.
 - The conversation says it goes through the solo and that the headphones play it.
 

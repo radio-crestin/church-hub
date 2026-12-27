@@ -1,9 +1,8 @@
 import type { ConsoleSession } from '../../../console/consoleSession'
 import { MixingConflictError } from '../../../console/mixingErrors'
+import { askFirst, phonesInUse } from '../../../listen/phonesInUse'
 import { readSoloState } from '../../../listen/readSoloState'
-import { soloedIn } from '../../../listen/soloedIn'
 import type { SoloState } from '../../../listen/types'
-import { serviceLiveNow } from '../../../measure/live/serviceLiveNow'
 
 /**
  * The console has one solo bus, and whoever wears its headphones hears it: while they have something soloed, or a
@@ -20,17 +19,9 @@ export async function refuseSoloInUse(
     )
   }
   if (personAgreed) return state
-  const soloed = soloedIn(state, session.address.kind)
-  const why = [
-    ...(serviceLiveNow() ? ['a service is live'] : []),
-    ...(soloed.length > 0
-      ? [`someone has ${soloed.join(', ')} soloed on the headphones`]
-      : []),
-  ]
-  if (why.length === 0) return state
-  throw new MixingConflictError(
-    `Not soloed: ${why.join(' and ')}, and a solo changes what the headphones play for these seconds. Ask the person first (ask_user); when they say yes, call again with personAgreed: true.`,
-  )
+  const why = phonesInUse(state, session.address.kind)
+  if (why.length > 0) throw askFirst(why)
+  return state
 }
 
 export const isMuted = (state: SoloState) =>

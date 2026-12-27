@@ -1,3 +1,4 @@
+import { agentAsksFirst } from './agentAsksFirst'
 import { beginListen } from './beginListen'
 import { captureLoop } from './captureLoop'
 import { capturesNow } from './capturesNow'
@@ -31,6 +32,8 @@ export interface ListenRequest {
   audioDevice?: string
   /** Keep what it heard as a recording (the default): a later listen can be compared with it. */
   record: boolean
+  /** The person said yes to it, the headphones being in use or a service live (agentAsksFirst). */
+  personAgreed: boolean
   /** The recording's name; Church Hub's own ("Listen: Ch 5") when left out. */
   name?: string
 }
@@ -56,13 +59,14 @@ export async function listenThroughLoop(
   const card = await loopAudioDevice(request.audioDevice)
   // A take is a recording: refused before any solo moves while another recording or the playback holds the console.
   if (request.record) refuseWhileHeld()
-  const mine = await inConsoleTurn(() => {
+  const mine = await inConsoleTurn(async () => {
     const held = currentListen()
     if (held && held.by.agent === null) {
       throw new MixingInputError(
         `Someone is listening to ${held.label} on the phones now: ask them before listening to something else.`,
       )
     }
+    await agentAsksFirst(by, request.personAgreed)
     return beginListen(request.strip, request.mode, by, caller.permissions)
   })
   capturesNow.add(mine.id)

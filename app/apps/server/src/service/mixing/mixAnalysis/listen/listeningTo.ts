@@ -24,7 +24,7 @@ export function listeningTo(
   want?: Pick<ListenWant, 'goesTo' | 'solo'>,
 ): string {
   if (want?.solo)
-    return `${track.label} alone, through the console's solo ${SOLOED[want.solo]}`
+    return `${track.label} alone, through the console's solo${SOLOED[want.solo]}`
   if (want?.goesTo)
     return `What ${want.goesTo} gets: ${track.label}, ${AT[track.point]}`
   return track.point === 'mix'

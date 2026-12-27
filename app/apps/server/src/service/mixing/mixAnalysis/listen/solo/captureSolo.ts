@@ -119,7 +119,11 @@ export async function captureSolo(
     signal,
     starting,
     during: (run, warnings) =>
-      withSolo({ strip, mode, userId, agent, permissions }, run, warnings),
+      withSolo(
+        { strip, mode, userId, agent, permissions, personAgreed },
+        run,
+        warnings,
+      ),
   })
   const level = state.settings.find(
     (s) => s.address === '/config/solo/level',

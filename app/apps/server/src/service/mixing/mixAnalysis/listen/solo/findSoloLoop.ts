@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { keptForCrash } from './keptForCrash'
 import { refuseSoloInUse } from './refuseSoloInUse'
 import { inConsoleTurn } from '../../../changes/consoleTurn'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { readConsoleValues } from '../../../console/readStripValues'
 import { currentListen } from '../../../listen/currentListen'
-import type { Listener } from '../../../listen/types'
+import type { Listener, SoloState } from '../../../listen/types'
 import { writeSoloValues } from '../../../listen/writeSoloValues'
 import { currentConsole } from '../../../recordings/currentConsole'
 import { checkSoloLoop } from '../../../soloLoop/checkSoloLoop'
@@ -54,11 +55,11 @@ export async function findSoloLoop(
         'Someone is listening on the headphones now: wait until they are done.',
       )
     }
-    await refuseSoloInUse(session, personAgreed)
+    const state = await refuseSoloInUse(session, personAgreed)
     const falls = new Map<number, number>()
     let before = await loudest()
     for (let round = 1; round <= ROUNDS; round++) {
-      const during = await whileMuted(by, loudest)
+      const during = await whileMuted(by, state, loudest)
       await sleep(SETTLE_MS)
       const after = await loudest()
       for (let ch = 1; ch <= 16; ch++) {
@@ -91,7 +92,11 @@ export async function findSoloLoop(
   })
 }
 
-async function whileMuted<T>(by: Listener, run: () => Promise<T>): Promise<T> {
+async function whileMuted<T>(
+  by: Listener,
+  state: SoloState,
+  run: () => Promise<T>,
+): Promise<T> {
   const group = randomUUID()
   const reason = 'Finding which inputs the headphones come back on'
   const mute = async (value: 'ON' | 'OFF') => {
@@ -104,12 +109,14 @@ async function whileMuted<T>(by: Listener, run: () => Promise<T>): Promise<T> {
     if (failed)
       throw new MixingConflictError(`The console refused it: ${failed.error}`)
   }
+  const forget = keptForCrash(by, state)
   try {
     await mute('ON')
     await sleep(SETTLE_MS)
     return await run()
   } finally {
     await mute('OFF')
+    forget()
   }
 }
 

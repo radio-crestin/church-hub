@@ -3,9 +3,15 @@ import {
   startXr18Emulator,
   type Xr18Emulator,
 } from '@church-hub/mixer-osc/testing'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { startFakeObsSync } from './helpers/fake-obs-sync'
 import {
   bandPrints,
   LISTEN_SECONDS,
@@ -55,6 +61,40 @@ async function read(request: APIRequestContext, addresses: string[]) {
   )
   return Object.fromEntries(values.map((v) => [v.address, v.value]))
 }
+
+/** The tools as an agent on this computer calls them, not a person in the app. */
+async function asAgent(request: APIRequestContext) {
+  const res = await request.get('/api/mixing/agents/connection')
+  expect(res.status(), await res.text()).toBe(200)
+  return playwrightRequest.newContext({
+    baseURL: test.info().project.use.baseURL,
+    extraHTTPHeaders: {
+      Authorization: `Bearer ${(await res.json()).data.token}`,
+      'X-Church-Hub-Agent': 'claude-code',
+    },
+  })
+}
+
+/** Every way an agent has to change what the headphones play, the solo loop's own `listen` aside. */
+const ONTO_THE_PHONES: [string, object][] = [
+  ['audio_listen', { sources: [{ solo: 'ch/05' }], seconds: 1 }],
+  ['mixing_listen', { strip: 'ch/05' }],
+  ['mixing_clear_solo', {}],
+  ['osc_set_parameter', { address: '/-stat/solosw/05', value: true }],
+  [
+    'osc_set_parameter',
+    {
+      changes: [
+        {
+          target: 'console',
+          param: '/config/solo/mute',
+          value: true,
+        },
+      ],
+    },
+  ],
+  ['osc_set_live', { address: '/-stat/solosw/02', value: false }],
+]
 
 interface Listened {
   captureId: string
@@ -282,18 +322,17 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     )
     await expect
       .poll(async () => (await read(request, SOLOS))['/-stat/solosw/05'])
-      .toBe('ON')
+      .toBe(true)
     // Only the solos and a block of what the computer gets have moved: no output, fader or send.
     const during = await read(request, all)
-    const moved = all.filter((a) => during[a] !== before[a])
-    expect(moved.sort()).toEqual(
-      [
-        '/-stat/solosw/02',
-        '/-stat/solosw/05',
-        '/config/routing/CARD/25-32',
-      ].sort(),
-    )
-    expect(during['/config/routing/CARD/25-32']).toBe('AUX1-6/Mon')
+    const moved = [...new Set(all)].filter((a) => during[a] !== before[a])
+    const block = moved.filter((a) => a.startsWith('/config/routing/CARD/'))
+    expect(block).toHaveLength(1)
+    expect(during[block[0] as string]).toBe('AUX1-6/Mon')
+    expect(moved.filter((a) => a !== block[0]).sort()).toEqual([
+      '/-stat/solosw/02',
+      '/-stat/solosw/05',
+    ])
     const channel = await listening
     expect(channel.listeningTo).toEqual([
       expect.objectContaining({
@@ -326,7 +365,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     }).catch(() => 'closed')
     await expect
       .poll(async () => (await read(request, SOLOS))['/-stat/solosw/03'])
-      .toBe('ON')
+      .toBe(true)
     // Two agents can't take the one solo bus from each other.
     const second = await call(request, 'audio_listen', {
       sources: [{ solo: 'ch/01' }],
@@ -334,7 +373,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       personAgreed: true,
     })
     expect(second.status()).toBe(409)
-    expect((await read(request, SOLOS))['/-stat/solosw/03']).toBe('ON')
+    expect((await read(request, SOLOS))['/-stat/solosw/03']).toBe(true)
 
     const { recording } = await tool<{ recording: { id: string } }>(
       request,
@@ -368,6 +407,112 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       const res = await call(request, 'audio_listen', input)
       expect(res.status(), JSON.stringify(input)).toBe(400)
     }
+    expect(await read(request, all)).toEqual(before)
+  })
+
+  test('an agent changes nothing on the headphones someone uses, or during a service, until the person agreed', async ({
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    const agent = await asAgent(request)
+    const refuseAll = async (why: string) => {
+      const before = await read(request, SOLOS)
+      for (const [name, input] of ONTO_THE_PHONES) {
+        const res = await call(agent, name, input)
+        const said = await res.text()
+        expect(res.status(), `${name}: ${said}`).toBe(409)
+        expect(said, name).toContain(why)
+        expect(said, name).toContain('Ask the person first')
+      }
+      expect(await read(request, SOLOS)).toEqual(before)
+    }
+    await set(request, { '/-stat/solosw/02': true })
+    await refuseAll('Ch 2 soloed')
+
+    // With their yes it listens, moves its own listen and ends it; then their solo is back.
+    await tool(agent, 'mixing_listen', { strip: 'ch/05', personAgreed: true })
+    await tool(agent, 'mixing_listen', { strip: 'ch/03' })
+    await tool(agent, 'mixing_listen', { stop: true })
+    expect((await read(request, SOLOS))['/-stat/solosw/02']).toBe(true)
+    await tool(agent, 'mixing_listen', { strip: 'ch/05', personAgreed: true })
+    // Clearing every solo would take the one it remembers for them too.
+    expect((await call(agent, 'mixing_clear_solo')).status()).toBe(409)
+    expect((await read(request, SOLOS))['/-stat/solosw/02']).toBe(true)
+    await set(request, { '/-stat/solosw/02': false })
+
+    // A person's own listen isn't an agent's to move or end.
+    const theirs = await request.post('/api/mixing/listen', {
+      data: { strip: 'ch/01' },
+    })
+    expect(theirs.status(), await theirs.text()).toBe(200)
+    for (const input of [{ strip: 'ch/05' }, { stop: true }]) {
+      expect((await call(agent, 'mixing_listen', input)).status()).toBe(409)
+    }
+    expect((await read(request, SOLOS))['/-stat/solosw/01']).toBe(true)
+    await request.delete('/api/mixing/listen')
+
+    const obs = await startFakeObsSync()
+    const savedObs = (
+      await (await request.get('/api/livestream/obs/config')).json()
+    ).data as { host: string; port: number }
+    await request.put('/api/livestream/obs/scene-automation', {
+      data: { enabled: false },
+    })
+    try {
+      await tool(request, 'obs_connect', {
+        host: '127.0.0.1',
+        port: obs.port,
+        password: '',
+      })
+      obs.setStreaming(true)
+      await expect
+        .poll(
+          async () =>
+            (await tool<{ serviceLive: boolean }>(request, 'solo_buses'))
+              .serviceLive,
+        )
+        .toBe(true)
+      await refuseAll('a service is live')
+      // What it began with their yes it may always end.
+      await tool(agent, 'mixing_listen', { strip: 'ch/05', personAgreed: true })
+      await tool(agent, 'mixing_listen', { stop: true })
+      expect((await read(request, SOLOS))['/-stat/solosw/05']).toBe(false)
+    } finally {
+      obs.setStreaming(false)
+      await request.post('/api/livestream/obs/disconnect')
+      await obs.close()
+      await request.put('/api/livestream/obs/config', {
+        data: { host: savedObs.host, port: savedObs.port },
+      })
+      await request.put('/api/livestream/obs/scene-automation', {
+        data: { enabled: true },
+      })
+      await agent.dispose()
+    }
+  })
+
+  test('a person who listens to something else meanwhile keeps it, and the agent is given nothing in its place', async ({
+    request,
+  }) => {
+    await set(request, { '/-stat/solosw/02': false })
+    const all = [...CARD, ...SOLOS]
+    const before = await read(request, all)
+    const listening = call(request, 'audio_listen', {
+      sources: [{ solo: 'ch/05' }],
+      seconds: LISTEN_SECONDS,
+    })
+    await expect
+      .poll(async () => (await read(request, SOLOS))['/-stat/solosw/05'])
+      .toBe(true)
+    const theirs = await request.post('/api/mixing/listen', {
+      data: { strip: 'ch/02' },
+    })
+    expect(theirs.status(), await theirs.text()).toBe(200)
+    const answer = await listening
+    expect(answer.status(), await answer.text()).toBe(409)
+    expect(await answer.text()).toContain('Ch 2')
+    expect((await read(request, SOLOS))['/-stat/solosw/02']).toBe(true)
+    await request.delete('/api/mixing/listen')
     expect(await read(request, all)).toEqual(before)
   })
 
@@ -684,6 +829,20 @@ test.describe('Mixing agents: listening on an XR18', () => {
     expect(await partsIn(request, heard.captureId)).toEqual(['bass'])
     expect(heard.setForThis).toBe('Nothing.')
     expect(await read(request, all)).toEqual(before)
+
+    // The solo loop's own tool waits for the person's yes as well.
+    await set(request, { '/-stat/solosw/02': true })
+    const agent = await asAgent(request)
+    const take = { strip: 'ch/05', seconds: 1, record: false, ...onCard }
+    const asked = await call(agent, 'listen', take)
+    expect(asked.status(), await asked.text()).toBe(409)
+    expect(await asked.text()).toContain('Ask the person first')
+    await tool(agent, 'listen', { ...take, personAgreed: true })
+    expect(await read(request, ['/-stat/solosw/02'])).toEqual({
+      '/-stat/solosw/02': true,
+    })
+    await agent.dispose()
+    await set(request, { '/-stat/solosw/02': false })
     await tool(request, 'device_update', { deviceId, soloLoop: null })
   })
 
@@ -749,7 +908,7 @@ test.describe('Mixing agents: Church Hub crashes while an agent listens', () => 
     }).catch(() => null)
     await expect
       .poll(async () => (await read(first, SOLOS))['/-stat/solosw/05'])
-      .toBe('ON')
+      .toBe(true)
     await server.crash()
     await listening
 
@@ -758,5 +917,32 @@ test.describe('Mixing agents: Church Hub crashes while an agent listens', () => 
     await expect
       .poll(() => read(again, all), { timeout: 30_000 })
       .toEqual(before)
+  })
+
+  test('the solo bus plays again when it starts after a crash in the middle of looking for the headphones’ cable', async () => {
+    test.setTimeout(240_000)
+    const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    try {
+      const first = await server.adminRequest()
+      const connected = await first.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
+      })
+      expect(connected.status(), await connected.text()).toBe(200)
+      const muted = async (on: APIRequestContext) =>
+        (await read(on, ['/config/solo/mute']))['/config/solo/mute']
+      expect(await muted(first)).toBe(false)
+      const finding = call(first, 'solo_loop_find', {}).catch(() => null)
+      await expect.poll(() => muted(first), { intervals: [50] }).toBe(true)
+      await server.crash()
+      await finding
+
+      await server.start()
+      const again = await server.adminRequest()
+      await expect
+        .poll(() => muted(again).catch(() => null), { timeout: 30_000 })
+        .toBe(false)
+    } finally {
+      await emulator.close()
+    }
   })
 })

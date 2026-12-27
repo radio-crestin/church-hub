@@ -44,7 +44,7 @@ export const oscSetParameterTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        "Only after the person said the console's solo loop may change: writes what the loop guard refused (a loop channel on the main or a send, its input re-patched, the USB send carrying it moved)",
+        "Only after the person said the console's solo loop may change: writes what the loop guard refused (a loop channel on the main or a send, its input re-patched, the USB send carrying it moved), and a solo while someone is on the headphones or a service is live",
       ),
   }),
   permission: 'mixing.control',
