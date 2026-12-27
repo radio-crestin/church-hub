@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
-import { SwitchRow } from '~/ui/switch/SwitchRow'
+import { ListedItemsField } from './ListedItemsField'
 import type { SetSetting, YouTubeSettingsDraft } from './useYouTubeSettingsForm'
 import { useVideoCategories } from '../../hooks'
 import { SettingField } from '../settings-page/SettingField'
@@ -15,7 +15,7 @@ interface YouTubeDetailsSectionProps {
   set: SetSetting
 }
 
-/** What viewers read: title, description (and its chapters), category, tags. */
+/** What viewers read: title, description, what the stream adds to it, category, tags. */
 export function YouTubeDetailsSection({
   draft,
   set,
@@ -59,13 +59,24 @@ export function YouTubeDetailsSection({
           />
         )}
       </SettingField>
-      <SwitchRow
-        label={t('youtubeSettings.details.chapters')}
-        description={t('youtubeSettings.details.chaptersHint')}
-        checked={draft.descriptionChapters}
-        onCheckedChange={(checked) => set('descriptionChapters', checked)}
-        testId="youtube-description-chapters"
-      />
+      <SettingFieldRow>
+        <ListedItemsField
+          label={t('youtubeSettings.details.listedInDescription')}
+          description={t('youtubeSettings.details.listedInDescriptionHint')}
+          verses={draft.descriptionVerses}
+          songs={draft.descriptionSongs}
+          onVersesChange={(checked) => set('descriptionVerses', checked)}
+          onSongsChange={(checked) => set('descriptionSongs', checked)}
+        />
+        <ListedItemsField
+          label={t('youtubeSettings.details.listedInTimeline')}
+          description={t('youtubeSettings.details.listedInTimelineHint')}
+          verses={draft.timelineVerses}
+          songs={draft.timelineSongs}
+          onVersesChange={(checked) => set('timelineVerses', checked)}
+          onSongsChange={(checked) => set('timelineSongs', checked)}
+        />
+      </SettingFieldRow>
       <SettingFieldRow>
         <SettingField
           label={t('youtubeSettings.details.category')}

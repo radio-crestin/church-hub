@@ -57,7 +57,11 @@ export class HlsRig {
     })
     expect(tokens.ok()).toBe(true)
     await this.api.put('/api/livestream/youtube/config', {
-      data: { titleTemplate: 'Serviciu divin', descriptionChapters: false },
+      data: {
+        titleTemplate: 'Serviciu divin',
+        descriptionVerses: false,
+        timelineVerses: false,
+      },
     })
     await this.api.put('/api/livestream/obs/config', {
       data: { host: '127.0.0.1', port: this.obs.port, password: '' },

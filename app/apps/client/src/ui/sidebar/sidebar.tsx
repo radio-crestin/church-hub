@@ -10,7 +10,6 @@ import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
-import { SidebarSettingsButton } from './sidebar-settings-button'
 import { useKeepScroll } from './use-keep-scroll'
 import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
@@ -37,10 +36,8 @@ import {
   usePageUnreadCounts,
   useSidebarConfig,
 } from '../../features/sidebar-config'
-import type {
-  CustomPageMenuItem,
-  NativeWindowSettings,
-} from '../../features/sidebar-config/types'
+import type { CustomPageMenuItem } from '../../features/sidebar-config/types'
+import { nativeWindowOf } from '../../features/sidebar-config/utils/nativeWindowOf'
 import { groupSidebarItems } from '../../features/sidebar-config/utils/sidebarGroups'
 import { LibraryLoadingIndicator } from '../../features/sync'
 import { usePermissions } from '../../provider/permissions-provider'
@@ -81,15 +78,6 @@ export function Sidebar({
     chat: useChatUnreadBadge(),
   }
 
-  // Get native window settings and icon name for an item
-  const getItemNativeWindowSettings = useCallback(
-    (itemId: string): NativeWindowSettings | undefined => {
-      const item = config?.items.find((i) => i.id === itemId)
-      return item?.settings?.nativeWindow
-    },
-    [config],
-  )
-
   const getItemIconName = useCallback(
     (itemId: string): string | undefined => {
       const item = config?.items.find((i) => i.id === itemId)
@@ -125,9 +113,6 @@ export function Sidebar({
   useScrollbarInPadding(listRef)
   useKeepScroll(listRef, roomRef, mixingViews.open)
 
-  // Check if user has permission to view settings
-  const canViewSettings = hasPermission('settings.view')
-
   // Kiosk is shown when kiosk mode is enabled and user has settings permission
   const showKiosk =
     kioskSettings?.enabled === true && hasPermission('settings.view')
@@ -145,25 +130,6 @@ export function Sidebar({
       />
       <AgentWaitingNotice />
     </>
-  )
-
-  // Settings, a gear beside the bell.
-  const settingsButton = canViewSettings && (
-    <SidebarSettingsButton
-      menuTriggerProps={pageMenu.triggerProps(() =>
-        getPageMenu(
-          {
-            pageId: 'settings',
-            label: t('sidebar:navigation.settings'),
-            to: '/settings',
-            nativeWindowSettings: getItemNativeWindowSettings('settings'),
-          },
-          [],
-        ),
-      )}
-      nativeWindowSettings={getItemNativeWindowSettings('settings')}
-      onClick={(e) => handleSidebarItemClick('/settings', e)}
-    />
   )
 
   // Close mobile menu on route change
@@ -243,12 +209,7 @@ export function Sidebar({
           isCollapsed={isCollapsed}
           action={
             <>
-              <div
-                className={`flex shrink-0 ${isCollapsed ? 'md:flex-col' : ''}`}
-              >
-                {bell}
-                {settingsButton}
-              </div>
+              {bell}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -287,9 +248,7 @@ export function Sidebar({
                           label: item.label,
                           to: item.to,
                           group: item.group,
-                          nativeWindowSettings: getItemNativeWindowSettings(
-                            item.id,
-                          ),
+                          nativeWindowSettings: nativeWindowOf(config, item.id),
                           iconName: getItemIconName(item.id),
                           externalUrl: getItemExternalUrl(item.id),
                           customIconUrl: item.customIconUrl,
@@ -308,7 +267,7 @@ export function Sidebar({
                     className: 'md:flex',
                     onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
                       handleSidebarItemClick(item.to, e),
-                    nativeWindowSettings: getItemNativeWindowSettings(item.id),
+                    nativeWindowSettings: nativeWindowOf(config, item.id),
                     iconName: getItemIconName(item.id),
                     externalUrl: getItemExternalUrl(item.id),
                     customIconUrl: item.customIconUrl,
@@ -332,6 +291,10 @@ export function Sidebar({
                 submenu={mixingViews}
                 isUnderItsPage={mixing === groups.at(-1)?.items.at(-1)}
                 isCollapsed={isCollapsed}
+                pageLabel={mixing.label}
+                menuTriggerProps={(view) =>
+                  pageMenu.triggerProps(() => getPageMenu(view))
+                }
                 onNavigate={() => {
                   handleSidebarItemClick(mixing.to)
                   setIsMobileMenuOpen(false)
@@ -354,7 +317,7 @@ export function Sidebar({
                 isActive={false}
                 className="md:flex"
                 onClick={(e) => handleSidebarItemClick('/kiosk', e)}
-                nativeWindowSettings={getItemNativeWindowSettings('kiosk')}
+                nativeWindowSettings={nativeWindowOf(config, 'kiosk')}
               />
             )}
             {/* Only while the backend doesn't answer: changes not synced */}
