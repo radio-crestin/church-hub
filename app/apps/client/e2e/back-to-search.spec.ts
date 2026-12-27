@@ -218,7 +218,7 @@ test.describe('Back goes to the section’s own search', () => {
     await expect(async () => {
       await search.fill('Isus a zis')
       await search.press('Enter')
-      await expect(result).toBeVisible()
+      await expect(result).toBeVisible({ timeout: 5_000 })
     }).toPass({ timeout: 45_000 })
     await result.click()
     await expect(title(page)).not.toHaveText('Bible')

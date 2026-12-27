@@ -142,9 +142,12 @@ test.describe('Mixing: X32 meters over OSC', () => {
       expect(bins[0]).toBe(0)
       expect(bins[99]).toBeCloseTo(-49.5, 1)
 
-      // A subscription lasts 10 s: the driver asks again before then.
+      // A subscription lasts 10 s: the driver asks again before then, which is
+      // what the limit of its own holds.
       const first = x32.subscriptions.length
-      await expect.poll(() => x32.subscriptions.length).toBeGreaterThan(first)
+      await expect
+        .poll(() => x32.subscriptions.length, { timeout: 9_000 })
+        .toBeGreaterThan(first)
 
       // Nobody watching: no more requests.
       driver.stopMeters()

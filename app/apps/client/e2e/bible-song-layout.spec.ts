@@ -178,7 +178,7 @@ test.describe('The Bible keeps the song page layout', () => {
       await expect(async () => {
         await search.fill('Isus a zis')
         await search.press('Enter')
-        await expect(result).toBeVisible()
+        await expect(result).toBeVisible({ timeout: 5_000 })
       }).toPass({ timeout: 45000 })
       // A search is a level of its own: Back clears it.
       await expect(back(page)).toHaveAccessibleName('Înapoi la Biblia')
