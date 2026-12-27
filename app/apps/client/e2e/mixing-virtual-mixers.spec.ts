@@ -221,6 +221,8 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 })
+    // Romanian has the longer words.
+    await setAppLanguage(page, 'ro')
     const window = await openNewMixer(page)
     const box = await window.boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
@@ -228,6 +230,15 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(window.getByTestId('new-virtual-mixer-create')).toBeInViewport(
       { ratio: 1 },
     )
+    const question = await window.getByText(/^Ce sunete intră/).boundingBox()
+    const again = await window
+      .getByTestId('virtual-inputs-look-again')
+      .boundingBox()
+    const beside =
+      (question?.x ?? 0) + (question?.width ?? 999) <= (again?.x ?? 0)
+    const under =
+      (question?.y ?? 0) + (question?.height ?? 999) <= (again?.y ?? 0)
+    expect(beside || under).toBe(true)
     const row = await window
       .getByTestId('virtual-input-test:mic')
       .getByRole('checkbox')
