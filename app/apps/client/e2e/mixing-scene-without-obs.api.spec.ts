@@ -1,14 +1,18 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import {
+  clearMixerAutomations,
+  readAutomation,
+  saveMixerAutomation,
+} from './helpers/automations'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * A church without OBS still has scenes: the ones it creates in Church Hub.
- * Switching one in the app applies its sound override, and leaving it for a
- * scene with no override goes back to the default mix (or, for what the
- * default doesn't set, to what the console had before). Deleting a scene
- * or a song keeps its override, shown as orphaned, until someone who may
- * edit mixing removes it.
+ * Switching one in the app sets off its mixer automation, and leaving it for
+ * a scene with none goes back to the normal mix (or, for what that doesn't
+ * set, to what the console had before). Deleting a scene or a song keeps its
+ * automation, which says what it lost, until someone who may removes it.
  */
 
 type Request = APIRequestContext
@@ -66,12 +70,10 @@ async function switchScene(request: Request, sceneName: string) {
   expect(res.ok()).toBe(true)
 }
 
-async function saveMix(request: Request, path: string, values: unknown[]) {
-  const res = await request.put(`/api/mixing/mixes/${path}`, {
-    data: { values },
-  })
-  expect(res.status(), await res.text()).toBe(200)
-}
+const problemsOf = async (request: Request, id: number) =>
+  (await readAutomation(request, `mixer:${id}`))?.problems
+
+let sermonId: number
 
 test.describe.configure({ mode: 'serial' })
 
@@ -85,7 +87,7 @@ test.describe('Mixing scenes without OBS', () => {
 
     const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
-    await request.put('/api/mixing/following', { data: { following: true } })
+    await clearMixerAutomations(request)
     await request.post('/api/mixing/apply', {
       data: {
         changes: [CHOIR, SPARE].flatMap((n) => [
@@ -97,47 +99,38 @@ test.describe('Mixing scenes without OBS', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    await request.delete('/api/mixing/mixes/default')
-    await request.delete(
-      `/api/mixing/mixes/scene/${encodeURIComponent(SERMON)}`,
-    )
+    await clearMixerAutomations(request)
     for (const id of sceneIds) {
       await request.delete(`/api/livestream/obs/scenes/${id}`)
     }
     await request.post('/api/mixing/disconnect')
   })
 
-  test('the sermon mutes the choir; a break with no rule brings it back to the default mix', async ({
+  test('the sermon mutes the choir; a break with no rule brings it back to the normal mix', async ({
     request,
   }) => {
     await createScene(request, SERMON)
     await createScene(request, BREAK)
-    await saveMix(request, 'default', [on(CHOIR, true), level(CHOIR, -5)])
-    await saveMix(request, `scene/${encodeURIComponent(SERMON)}`, [
-      on(CHOIR, false),
-      level(SPARE, -30),
-    ])
+    await saveMixerAutomation(request, {
+      trigger: { kind: 'always' },
+      values: [on(CHOIR, true), level(CHOIR, -5)],
+    })
+    sermonId = await saveMixerAutomation(request, {
+      trigger: { kind: 'scene', scenes: [SERMON] },
+      values: [on(CHOIR, false), level(SPARE, -30)],
+    })
     await expectStrip(request, CHOIR, { on: true, level: -5 })
 
     await switchScene(request, SERMON)
     await expectStrip(request, CHOIR, { on: false, level: -5 })
     await expectStrip(request, SPARE, { on: true, level: -30 })
-    const following = (
-      await (await request.get('/api/mixing/following')).json()
-    ).data
-    expect(following.moment.obsScene).toBe(SERMON)
-    expect(following.activeLayers).toEqual([
-      { scope: 'default', key: '' },
-      { scope: 'scene', key: SERMON },
-    ])
-
     await switchScene(request, BREAK)
-    // The choir: the default mix's value. The spare channel: as it was.
+    // The choir: the normal mix's value. The spare channel: as it was.
     await expectStrip(request, CHOIR, { on: true, level: -5 })
     await expectStrip(request, SPARE, START)
   })
 
-  test('a deleted scene keeps its override until someone who may edit mixing removes it', async ({
+  test('a deleted scene keeps its automation, flagged, until someone who may removes it', async ({
     request,
     baseURL,
   }) => {
@@ -155,31 +148,26 @@ test.describe('Mixing scenes without OBS', () => {
         headers: { 'X-User-Auth': token },
       })
     try {
-      const mixes = async () =>
-        (await (await as('GET', '/api/mixing/mixes')).json()).data as {
-          key: string
-          orphaned: boolean
-        }[]
-      const sermon = async () => (await mixes()).find((m) => m.key === SERMON)
-      expect(await sermon()).toMatchObject({ orphaned: false })
-
+      expect(await problemsOf(request, sermonId)).toEqual([])
       const id = sceneIds.shift() as number
       expect((await as('DELETE', `/api/livestream/obs/scenes/${id}`)).ok).toBe(
         true,
       )
-      expect(await sermon()).toMatchObject({ orphaned: true })
-      const path = `/api/mixing/mixes/scene/${encodeURIComponent(SERMON)}`
+      expect(await problemsOf(request, sermonId)).toEqual([
+        { kind: 'lostScene', scene: SERMON },
+      ])
+      const path = `/api/automations/mixer/${sermonId}`
       expect((await as('DELETE', path)).status).toBe(403)
 
-      // The scene made again under its name uses the override again.
+      // The scene made again under its name sets it off again.
       await createScene(request, SERMON)
-      expect(await sermon()).toMatchObject({ orphaned: false })
+      expect(await problemsOf(request, sermonId)).toEqual([])
     } finally {
       await request.delete(`/api/users/${created.id}`)
     }
   })
 
-  test('an override of a deleted song can still be removed', async ({
+  test('the automation of a deleted song says so, and can still be removed', async ({
     request,
   }) => {
     const song = await request.post('/api/songs', {
@@ -189,14 +177,16 @@ test.describe('Mixing scenes without OBS', () => {
       },
     })
     const songId = (await song.json()).data.id
-    await saveMix(request, `song/${songId}`, [level(SPARE, -20)])
+    const id = await saveMixerAutomation(request, {
+      trigger: { kind: 'song', songIds: [songId] },
+      values: [level(SPARE, -20)],
+    })
     await request.delete(`/api/songs/${songId}`)
-    const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
-    expect(
-      mixes.find((m: { key: string }) => m.key === String(songId)),
-    ).toMatchObject({ scope: 'song', orphaned: true })
-    expect(
-      (await request.delete(`/api/mixing/mixes/song/${songId}`)).status(),
-    ).toBe(200)
+    expect(await problemsOf(request, id)).toEqual([
+      { kind: 'lostSong', songId },
+    ])
+    expect((await request.delete(`/api/automations/mixer/${id}`)).ok()).toBe(
+      true,
+    )
   })
 })

@@ -6,9 +6,8 @@ import { expect, test } from '@playwright/test'
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 /**
- * tsc crashed on the server (audify's module-private RtAudioFormat const enum
- * named through `typeof import('audify')`), so the server had no working
- * type-check and its errors piled up unseen (T-146). It must run clean.
+ * tsc once crashed on the server (a library's typings), so the server had no
+ * working type-check and its errors piled up unseen (T-146). It must run clean.
  */
 test.describe('server type-check', () => {
   test('tsc --noEmit -p apps/server finishes without errors', () => {

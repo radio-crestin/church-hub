@@ -58,6 +58,7 @@ import { findJoinedChurch } from './features/phone-join/service/findJoinedChurch
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
+import { getCurrentPlatform } from './features/presentation/utils/platform'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -516,6 +517,10 @@ if (typeof window !== 'undefined') {
   // See `vite.config.ts` for all defined values.
   window.__appVersion = __appVersion
   window.__envMode = __envMode
+  // styles.css: what the desktop would draw in its own colours.
+  if (isTauri && getCurrentPlatform() === 'linux') {
+    document.documentElement.dataset.desktop = 'linux'
+  }
 
   const guestChatLink = isTauri
     ? null

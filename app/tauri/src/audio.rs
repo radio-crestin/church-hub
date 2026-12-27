@@ -2,6 +2,7 @@ mod fader;
 mod player;
 mod smooth_seek;
 
+use std::net::TcpListener;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -49,17 +50,30 @@ struct SystemVolumeAnswer {
     version: u64,
 }
 
-/// Start the internal audio HTTP server for the sidecar to communicate with.
-pub fn start_audio_server(player: AudioPlayer, port: u16) {
+/// The installed app's port. The server's own default too, for `tauri dev`,
+/// where the server runs apart from the shell.
+const MUSIC_PORT: u16 = 3199;
+
+/// Listens for this copy's server. Two copies on one computer each get a port
+/// of their own: the second one finds 3199 taken and takes any free one, and a
+/// review build always does, so it never holds the installed app's.
+fn listen() -> std::io::Result<TcpListener> {
+    let any_free = || TcpListener::bind(("127.0.0.1", 0));
+    if crate::review::server_port().is_some() {
+        return any_free();
+    }
+    TcpListener::bind(("127.0.0.1", MUSIC_PORT)).or_else(|_| any_free())
+}
+
+/// Starts the internal audio HTTP server for the sidecar to communicate with,
+/// and says on which port; None when it can't listen.
+pub fn start_audio_server(player: AudioPlayer) -> Option<u16> {
+    let listener = listen()
+        .map_err(|e| eprintln!("[audio-server] Failed to listen: {e}"))
+        .ok()?;
+    let port = listener.local_addr().ok()?.port();
+    println!("[audio-server] Listening on 127.0.0.1:{port}");
     std::thread::spawn(move || {
-        let listener = match std::net::TcpListener::bind(format!("127.0.0.1:{port}")) {
-            Ok(l) => l,
-            Err(e) => {
-                eprintln!("[audio-server] Failed to bind port {port}: {e}");
-                return;
-            }
-        };
-        println!("[audio-server] Listening on 127.0.0.1:{port}");
         let system_volume = Arc::new(SystemVolume::new());
 
         for stream in listener.incoming() {
@@ -74,6 +88,7 @@ pub fn start_audio_server(player: AudioPlayer, port: u16) {
             });
         }
     });
+    Some(port)
 }
 
 /// Asks the system's volume; without one, says only whether it is supported.

@@ -18,6 +18,9 @@ export type CustomPagePermission = `custom_page.${string}.view`
  */
 export type Permission = BuiltInPermission | CustomPagePermission
 
+/** What opens a page: one permission, or any of several. */
+export type PagePermission = Permission | readonly Permission[]
+
 /**
  * Check if a permission string is a custom page permission
  */

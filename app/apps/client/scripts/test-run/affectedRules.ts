@@ -104,7 +104,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
-    specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
+    specs: /sidecar|startup-kills-only-the-port-listener/,
   },
   // What a window that makes invitations knows of the Google sign-in, and
   // what an update offers whoever isn't signed in.
@@ -244,6 +244,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
     addsToNames: true,
   },
+  // What Church Hub does by itself: every kind goes through the engine's gate.
+  {
+    files:
+      /^app\/apps\/(client\/src\/(features|routes)\/automations|server\/src\/(service\/automations\/|routes\/automations|openapi\/paths\/automations))/,
+    specs:
+      /^(automations-|mixing-scene-|presentation-(automation|triggers)\.|obs-scene-automation)/,
+  },
   // The presentation page's specs are named after programs, not schedules.
   {
     files:
@@ -263,8 +270,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
-    files: /^churchhub-backend\/src\/(signal|live)\//,
-    specs: /signal|webrtc|live-mesh|shared-screen|relay/,
+    files: /^churchhub-backend\/src\/(signal|live|legacy-relay)\//,
+    specs: /signal|webrtc|live-mesh|shared-screen|relay|remote-access/,
   },
   {
     files: /^churchhub-backend\/src\/(node\/)?releases\//,

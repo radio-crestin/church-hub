@@ -12,6 +12,8 @@ import { mixingViewPath } from '../../utils/mixingViewPath'
 
 interface MixingSidebarSubmenuProps
   extends Omit<ComponentProps<typeof SidebarSubmenu>, 'label' | 'children'> {
+  /** The sidebar shows icons only: so do the views. */
+  isCollapsed: boolean
   /** Mixing's own name in the sidebar. */
   pageLabel: string
   /** Opens a view's right-click menu, the pages' own. */
@@ -20,19 +22,20 @@ interface MixingSidebarSubmenuProps
   onNavigate: () => void
 }
 
-/** Mixing's views in the sidebar, in their order (the keys 1-8): one place to switch them. */
+/** Mixing's views in the sidebar, in their order (the keys 1-7): one place to switch them. */
 export function MixingSidebarSubmenu({
+  submenu,
+  isCollapsed,
   pageLabel,
   menuTriggerProps,
   onNavigate,
-  ...submenu
 }: MixingSidebarSubmenuProps) {
   const { t } = useTranslation('sidebar')
   const { config } = useSidebarConfig()
   const current = useCurrentMixingView()
   const views = useVisibleMixingViews(current ?? undefined)
   return (
-    <SidebarSubmenu {...submenu} label={t('mixingViews.label')}>
+    <SidebarSubmenu submenu={submenu} label={t('mixingViews.label')}>
       {views.map((view) => {
         const pageId = `mixing-${view}`
         const name = t(`mixingViews.${view}`)
@@ -51,7 +54,7 @@ export function MixingSidebarSubmenu({
             target={target}
             menuTriggerProps={menuTriggerProps(target)}
             isCurrent={view === current}
-            isCollapsed={submenu.isCollapsed}
+            isCollapsed={isCollapsed}
             onNavigate={onNavigate}
           />
         )

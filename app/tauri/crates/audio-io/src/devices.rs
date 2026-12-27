@@ -2,11 +2,12 @@
 //! second per input to say its formats), and the silent `null` device last.
 //!
 //! Hosts: CoreAudio on macOS; WASAPI on Windows, plus ASIO with the `asio` feature (listed first: a mixer's ASIO
-//! driver carries every USB channel on one clock, where its WASAPI endpoints may carry only 8); ALSA on Linux, which
-//! PipeWire and PulseAudio serve through their ALSA plug-ins.
+//! driver carries every USB channel on one clock, where its WASAPI endpoints may carry only 8); the sound server on
+//! Linux (PulseAudio, or PipeWire in its place), or ALSA where none runs.
 
+use crate::card::{card_by_id, cards, hosts, id_of, Card};
 use crate::null::{NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
-use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::traits::HostTrait;
 use serde::Serialize;
 use std::sync::{Mutex, MutexGuard};
 
@@ -16,7 +17,7 @@ pub struct DeviceInfo {
     /// Stable id to save and open by: `<host>:<device>` (cpal's DeviceId), or `null`.
     pub id: String,
     pub name: String,
-    /// The host API it comes through: "CoreAudio", "WASAPI", "ASIO", "ALSA", "Null".
+    /// The host API it comes through: "CoreAudio", "WASAPI", "ASIO", "PulseAudio", "ALSA", "Null".
     pub host: String,
     pub inputs: u16,
     pub outputs: u16,
@@ -81,13 +82,6 @@ pub(crate) fn asio_lock(host: cpal::HostId) -> Option<MutexGuard<'static, ()>> {
     (host.name() == "ASIO").then(|| ASIO_DRIVERS.lock().unwrap_or_else(|p| p.into_inner()))
 }
 
-/// The hosts this build has, ASIO first.
-fn hosts() -> Vec<cpal::HostId> {
-    let mut ids = cpal::available_hosts();
-    ids.sort_by_key(|id| id.name() != "ASIO");
-    ids
-}
-
 fn asio_built() -> bool {
     cpal::available_hosts().iter().any(|h| h.name() == "ASIO")
 }
@@ -133,43 +127,35 @@ pub(crate) fn null_device() -> DeviceInfo {
     }
 }
 
-/// A host's devices, described; none when the host can't start.
+/// A host's cards, described; none when the host can't start.
 fn host_devices(host_id: cpal::HostId) -> Vec<DeviceInfo> {
     let _asio = asio_lock(host_id);
     let Ok(host) = cpal::host_from_id(host_id) else {
         return Vec::new();
     };
-    let id_of = |d: Option<cpal::Device>| d.and_then(|d| d.id().ok()).map(|i| i.to_string());
-    let default_input = id_of(host.default_input_device());
-    let default_output = id_of(host.default_output_device());
-    let Ok(devices) = host.devices() else {
-        return Vec::new();
-    };
-    devices
-        .filter_map(|device| describe(host_id.name(), &device))
-        .map(|mut info| {
-            info.default_input = default_input.as_deref() == Some(info.id.as_str());
-            info.default_output = default_output.as_deref() == Some(info.id.as_str());
-            info
+    let default_input = host.default_input_device().as_ref().and_then(id_of);
+    let default_output = host.default_output_device().as_ref().and_then(id_of);
+    cards(host_id, &host)
+        .iter()
+        .filter_map(|card| {
+            let mut info = describe(card)?;
+            info.default_input = card.records_by(default_input.as_deref());
+            info.default_output = card.plays_by(default_output.as_deref());
+            Some(info)
         })
         .collect()
 }
 
-fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
-    let id = device.id().ok()?.to_string();
-    let name = device
-        .description()
-        .ok()
-        .map(|d| d.name().to_string())
-        .unwrap_or_else(|| id.clone());
-    let inputs: Vec<_> = device
-        .supported_input_configs()
-        .map(|c| c.collect())
-        .unwrap_or_default();
-    let outputs: Vec<_> = device
-        .supported_output_configs()
-        .map(|c| c.collect())
-        .unwrap_or_default();
+fn describe(card: &Card) -> Option<DeviceInfo> {
+    let host = card.host.name();
+    let id = card.id()?;
+    let name = card.name().unwrap_or_else(|| id.clone());
+    let inputs = card.input_configs();
+    let outputs = card.output_configs();
+    // A device whose formats can't be read (busy, say) can't be opened either.
+    if inputs.is_empty() && outputs.is_empty() {
+        return None;
+    }
     let max_channels = |configs: &[cpal::SupportedStreamConfigRange]| {
         configs.iter().map(|c| c.channels()).max().unwrap_or(0)
     };
@@ -190,16 +176,6 @@ fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
             }),
             cpal::SupportedBufferSize::Unknown => None,
         });
-    let default_sample_rate = device
-        .default_output_config()
-        .or_else(|_| device.default_input_config())
-        .ok()
-        .map(|c| c.sample_rate());
-    // A device whose formats can't be read (busy, its sound server not running for this user) can't be opened
-    // either; ALSA's own `null` PCM is what the null device already is.
-    if (inputs.is_empty() && outputs.is_empty()) || (host == "ALSA" && id.ends_with(":null")) {
-        return None;
-    }
     let mixer = looks_like_mixer(&name);
     let mut notes = Vec::new();
     if mixer && host == "WASAPI" && !asio_built() {
@@ -212,7 +188,7 @@ fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
         inputs: max_channels(&inputs),
         outputs: max_channels(&outputs),
         sample_rates,
-        default_sample_rate,
+        default_sample_rate: card.rate().ok(),
         buffer_sizes,
         mixer,
         default_input: false,
@@ -221,34 +197,25 @@ fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
     })
 }
 
-/// Opens a cpal device by its saved id, in the host the id names, else by name in every host.
-pub(crate) fn find_cpal_device(id: &str) -> Option<(cpal::HostId, cpal::Device)> {
+/// Opens a card by its saved id, in the host the id names, else by name in every host.
+pub(crate) fn find_card(id: &str) -> Option<Card> {
     if let Ok(device_id) = id.parse::<cpal::DeviceId>() {
         let host_id = device_id.host();
         let _asio = asio_lock(host_id);
-        if let Some(device) = cpal::host_from_id(host_id)
+        if let Some(card) = cpal::host_from_id(host_id)
             .ok()
-            .and_then(|h| h.device_by_id(&device_id))
+            .and_then(|host| card_by_id(&host, &device_id))
         {
-            return Some((host_id, device));
+            return Some(card);
         }
     }
-    let name = find_device_info(id)
-        .map(|d| d.name)
-        .unwrap_or_else(|| id.to_string());
+    let name = find_device_info(id).map_or_else(|| id.to_string(), |d| d.name);
     hosts().into_iter().find_map(|host_id| {
         let _asio = asio_lock(host_id);
         let host = cpal::host_from_id(host_id).ok()?;
-        let mut devices = host.devices().ok()?;
-        devices
-            .find(|d| {
-                d.description()
-                    .ok()
-                    .map(|n| n.name().to_string())
-                    .as_deref()
-                    == Some(name.as_str())
-            })
-            .map(|d| (host_id, d))
+        cards(host_id, &host)
+            .into_iter()
+            .find(|card| card.name().as_deref() == Some(name.as_str()))
     })
 }
 

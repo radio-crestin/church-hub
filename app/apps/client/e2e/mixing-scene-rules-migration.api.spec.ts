@@ -1,16 +1,17 @@
 import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { readAutomations } from './helpers/automations'
 import { ExtraServer } from './helpers/extra-server'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The livestream's old mixer rules move into Mixing: each OBS scene's
- * channel mute/unmute lists become that scene's override with the same
- * channels and the same `mix/on` states (marked as affecting the room), the
- * old mixer's address becomes Mixing's console, and the old tables go. This
- * takes a fresh install back to the old schema with old rules, starts the
- * new version on it, and checks the overrides do what the rules did.
+ * The livestream's old mixer rules become mixer automations: each OBS scene's
+ * channel mute/unmute lists one automation for that scene, with the same
+ * channels and the same `mix/on` states, the old mixer's address Mixing's
+ * console, and the old tables go. This takes a fresh install back to the old
+ * schema with old rules, starts the new version on it, and checks the
+ * automations do what the rules did.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 })
@@ -58,6 +59,7 @@ function toOldMixerRules(databasePath: string) {
         updated_at integer DEFAULT (unixepoch()) NOT NULL
       );
       DELETE FROM app_settings WHERE key = 'mixing_console';
+      DROP TABLE mixer_automations;
     `)
     db.prepare(
       'INSERT INTO mixer_config (host, port, is_enabled, channel_count) VALUES (?, ?, 1, 32)',
@@ -81,7 +83,7 @@ function oldSchemaLeft(databasePath: string) {
   try {
     const tables = db
       .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'mixer_%'",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('mixer_config', 'mixer_channels', 'mix_layers')",
       )
       .all()
     const columns = db
@@ -118,24 +120,34 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('each scene’s mute rules become its override, with the same channels and states', async () => {
-  expect(server.log).toContain('Moved 3 OBS scene mixer rule(s) into Mixing')
-  const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
-  const scenes = Object.fromEntries(
-    mixes
-      .filter((mix: { scope: string }) => mix.scope === 'scene')
-      .map((mix: { key: string; values: unknown; affectsRoom: boolean }) => [
-        mix.key,
-        { values: mix.values, affectsRoom: mix.affectsRoom },
-      ]),
+/** The mixer automations, by the scenes they wait for. */
+async function byScene() {
+  const { items } = await readAutomations(api)
+  return Object.fromEntries(
+    items
+      .filter(({ type }) => type === 'mixer')
+      .map(({ what, enabled }) => {
+        const { trigger, values, atEnd, mixer } = what.automation as {
+          trigger: { scenes: string[] }
+          values: unknown
+          atEnd: string
+          mixer: unknown
+        }
+        return [trigger.scenes.join(), { enabled, values, atEnd, mixer }]
+      }),
   )
-  expect(scenes).toEqual({
+}
+
+test('each scene’s mute rules become its automation, with the same channels and states', async () => {
+  expect(server.log).toContain('Moved 3 OBS scene mixer rule(s) into Mixing')
+  const same = { enabled: true, atEnd: 'restore', mixer: null }
+  expect(await byScene()).toEqual({
     'E2E Predica': {
+      ...same,
       values: [on(1, true), on(3, false), on(5, false)],
-      affectsRoom: true,
     },
-    'E2E Cantare': { values: [on(3, true), on(5, true)], affectsRoom: true },
-    'E2E Both': { values: [on(7, false)], affectsRoom: true },
+    'E2E Cantare': { ...same, values: [on(3, true), on(5, true)] },
+    'E2E Both': { ...same, values: [on(7, false)] },
   })
 })
 
@@ -171,8 +183,5 @@ test('the rules move once', async () => {
   await server.start()
   api = await server.adminRequest()
   expect(server.log).not.toContain('mixer rule(s) into Mixing')
-  const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
-  expect(
-    mixes.filter((m: { scope: string }) => m.scope === 'scene'),
-  ).toHaveLength(3)
+  expect(Object.keys(await byScene())).toHaveLength(3)
 })

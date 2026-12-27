@@ -9,12 +9,11 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * hand, from the arrow on Mixing's row, with the mouse, the keyboard or touch.
  * It stays as they left it, on every page and after a restart; hovering or
  * pressing Mixing itself never opens it. Collapsed to icons, the sidebar shows
- * the views as icons. That nothing else moves: sidebar-submenu-no-shift.
+ * the views as icons. Where they open and what moves: sidebar-submenu-no-shift.
  */
 
 const VIEWS = [
   'mixer',
-  'service',
   'console',
   'recordings',
   'rooms',
@@ -58,7 +57,6 @@ test.describe('Sidebar: Mixing views', () => {
       page.getByTestId('main-sidebar').locator('[data-submenu-row]'),
     ).toHaveText([
       'Mixer',
-      'Service',
       'Routing & FX',
       'Recordings',
       'Rooms',
@@ -181,9 +179,9 @@ test.describe('Sidebar: Mixing views', () => {
       await page.keyboard.press('ArrowRight')
       await expect(rowOf(page, 'mixer')).toBeFocused()
       await page.keyboard.press('ArrowDown')
-      await expect(rowOf(page, 'service')).toBeFocused()
+      await expect(rowOf(page, 'console')).toBeFocused()
       await page.keyboard.press('Enter')
-      await expect(page).toHaveURL(/view=service/)
+      await expect(page).toHaveURL(/view=console/)
       await page.keyboard.press('End')
       await expect(rowOf(page, 'agents')).toBeFocused()
       await page.keyboard.press('ArrowLeft')
@@ -207,11 +205,14 @@ test.describe('Sidebar: Mixing views', () => {
     for (const view of VIEWS) {
       await expect(rowOf(page, view).locator('svg')).toBeVisible()
     }
-    const service = page.getByRole('link', { name: 'Service', exact: true })
-    await expect(service).toHaveAttribute('data-tooltip', 'Service')
-    await service.click()
-    await expect(page).toHaveURL(/view=service/)
-    await expect(service).toHaveAttribute('aria-current', 'page')
+    const routing = page.getByRole('link', {
+      name: 'Routing & FX',
+      exact: true,
+    })
+    await expect(routing).toHaveAttribute('data-tooltip', 'Routing & FX')
+    await routing.click()
+    await expect(page).toHaveURL(/view=console/)
+    await expect(routing).toHaveAttribute('aria-current', 'page')
   })
 
   for (const theme of ['light', 'dark'] as const) {
@@ -240,7 +241,7 @@ test.describe('Sidebar: Mixing views', () => {
           document.querySelector(`[data-testid="sidebar-mixing-view-${view}"]`)
         return {
           panel: fillBehind(sidebar),
-          view: css(row('service'), 'color'),
+          view: css(row('console'), 'color'),
           current: css(row('mixer'), 'color'),
           currentFill: css(row('mixer'), 'backgroundColor'),
         }

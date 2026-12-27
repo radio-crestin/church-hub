@@ -201,7 +201,7 @@
     },
     "mixer": {
       "title": "Set up the sound in Mixing",
-      "description": "With a digital mixer such as the Behringer X32 or XR18, Church Hub can set the mix for each scene and each song. Connect the mixer and choose its default mix and overrides in Mixing.",
+      "description": "With a digital mixer such as the Behringer X32 or XR18, Church Hub can set the mix for each scene and each song. Connect the mixer in Mixing, then add what it should do in Automations.",
       "openSetup": "Open Mixing"
     },
     "youtube": {
