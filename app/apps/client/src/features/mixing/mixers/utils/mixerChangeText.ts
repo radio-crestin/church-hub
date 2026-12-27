@@ -39,7 +39,7 @@ export function mixerChangeText(
   }
   return {
     ...said,
-    before: t('mixing:broadcast.changes.earlier'),
-    after: t('mixing:broadcast.changes.new'),
+    before: '',
+    after: t('mixing:broadcast.changes.changed'),
   }
 }

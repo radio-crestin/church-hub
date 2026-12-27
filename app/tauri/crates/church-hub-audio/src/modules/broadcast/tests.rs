@@ -41,6 +41,11 @@ fn mixes_the_practice_card_live_and_changes_without_stopping() {
         json!({ "deviceId": "practice", "config": setup(false) }),
     );
     assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+    let first = status(&mut server, &lines);
+    assert!(
+        first["loudness"]["truePeakDbtp"].as_f64().unwrap() < -0.5,
+        "nothing measured yet is silence, not full scale: {first}"
+    );
     std::thread::sleep(Duration::from_millis(800));
 
     let s = status(&mut server, &lines);
