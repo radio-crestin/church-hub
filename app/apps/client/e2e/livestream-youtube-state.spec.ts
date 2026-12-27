@@ -52,6 +52,22 @@ async function shows(
   await expect(button()).toHaveAttribute('data-state', 'live')
 }
 
+/** YouTube is asked nothing more about the livestream's video. */
+async function isAskedNoMore() {
+  const asked = () =>
+    youtube.requests.filter(
+      ({ method, path, query }) =>
+        method === 'GET' &&
+        path === '/youtube/v3/liveBroadcasts' &&
+        query.get('id') === CREATED_BROADCAST_ID,
+    ).length
+  // One read may still be under way.
+  await page.waitForTimeout(400)
+  const before = asked()
+  await page.waitForTimeout(1_500)
+  expect(asked()).toBe(before)
+}
+
 test.beforeAll(async ({ browser }) => {
   youtube = await startMockYouTubeApi()
   obs = await startMockObs()
@@ -89,7 +105,7 @@ test.afterAll(async () => {
   await youtube?.close()
 })
 
-test('the page follows the video from its start on YouTube to its end', async () => {
+test('the page follows the video from its start on YouTube', async () => {
   youtube.video = { lifeCycleStatus: 'ready', streamStatus: 'ready' }
   await page.goto('/livestream')
   await button().click()
@@ -130,9 +146,6 @@ test('the page follows the video from its start on YouTube to its end', async ()
     ready: true,
   })
   await shows('down', 'unknown', { ready: true })
-  await shows({ lifeCycleStatus: 'complete', ...arriving }, 'ended', {
-    ready: true,
-  })
 })
 
 test('a page opened mid-stream hears the state too', async () => {
@@ -147,16 +160,21 @@ test('once stopped, the page is clear and YouTube is asked no more', async () =>
   await expect(button()).toHaveAttribute('data-state', 'idle')
   await expect(status()).toHaveCount(0)
   await expect(link()).toHaveCount(0)
-  const asked = () =>
-    youtube.requests.filter(
-      ({ method, path, query }) =>
-        method === 'GET' &&
-        path === '/youtube/v3/liveBroadcasts' &&
-        query.get('id') === CREATED_BROADCAST_ID,
-    ).length
-  // One read may still be under way as the stream stops.
-  await page.waitForTimeout(400)
-  const before = asked()
-  await page.waitForTimeout(1_500)
-  expect(asked()).toBe(before)
+  await isAskedNoMore()
+})
+
+test('a video YouTube ended says so, and YouTube is asked no more', async () => {
+  await button().click()
+  await expect(button()).toHaveAttribute('data-state', 'live', {
+    timeout: 30_000,
+  })
+  await shows({ lifeCycleStatus: 'live', streamStatus: 'active' }, 'live', {
+    ready: true,
+  })
+  await shows(
+    { lifeCycleStatus: 'complete', streamStatus: 'active' },
+    'ended',
+    { ready: true },
+  )
+  await isAskedNoMore()
 })

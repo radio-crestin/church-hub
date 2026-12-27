@@ -26,11 +26,14 @@ const FAILURES_FOR_UNKNOWN = 2
 
 function nextReadMs(state: YouTubeVideoState, startedAt: number) {
   if (FIXED_MS) return FIXED_MS
-  if (state === 'live' || state === 'ended') return LIVE_MS
+  if (state === 'live') return LIVE_MS
   return Date.now() - startedAt < STARTING_FOR_MS ? STARTING_MS : SLOW_MS
 }
 
-/** Asks YouTube about one broadcast until the returned function is called. */
+/**
+ * Asks YouTube about one broadcast until YouTube ended it or the returned
+ * function is called.
+ */
 function watchBroadcast(broadcastId: string): () => void {
   const startedAt = Date.now()
   let state: YouTubeVideoState = 'waiting'
@@ -58,6 +61,8 @@ function watchBroadcast(broadcastId: string): () => void {
     }
     if (stopped) return
     if (next !== state) show(next)
+    // YouTube never brings an ended broadcast back.
+    if (state === 'ended') return
     timer = setTimeout(read, nextReadMs(state, startedAt))
   }
 
