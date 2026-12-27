@@ -1076,6 +1076,7 @@
       "title": "Commands on this computer",
       "description": "Claude Code and Codex can run any command on the computer that runs Church Hub, not only Church Hub’s own tools. Those never ask. A change counts from an agent’s next start.",
       "adminOnly": "Only an administrator who may use the terminals on this computer can change this.",
+      "codexSetsApproval": "Codex’s own settings file on this computer says when it asks (approval_policy), so in Terminal it runs no commands. In Conversation it asks first as usual. To have Terminal ask too, delete that line from Codex’s config.toml.",
       "failed": "Couldn’t save. Try again.",
       "modes": {
         "ask": {

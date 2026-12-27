@@ -40,14 +40,11 @@ export const CODEX_POLICY: Record<CommandMode, CodexPolicy> = {
 }
 
 /**
- * The same in Codex's own terminal. Its config refuses `untrusted`, so to ask
- * first it opens the session's folder as one it doesn't trust, where it asks
- * for every command (launchPlan). Only where the person's own Codex config
- * says when to ask, which wins over that, does this `ask` count: a command
- * that only reads goes on, and one that would change anything or use the
- * network can't, unless the person allows it.
+ * The same as Codex's config takes it, which refuses `untrusted`: a
+ * conversation's thread asks for that by itself (codexProtocol), and Codex's
+ * own terminal opens its folder as one it doesn't trust (launchPlan).
  */
-export const CODEX_TERMINAL_POLICY: Record<CommandMode, CodexPolicy> = {
+export const CODEX_CONFIG_POLICY: Record<CommandMode, CodexPolicy> = {
   ...CODEX_POLICY,
   ask: { approvalPolicy: 'on-request', sandbox: 'read-only' },
 }

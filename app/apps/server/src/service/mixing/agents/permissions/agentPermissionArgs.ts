@@ -1,6 +1,6 @@
 import {
   type AgentPermissionModes,
-  CODEX_TERMINAL_POLICY,
+  CODEX_CONFIG_POLICY,
 } from './agentPermissionModes'
 import { OTHERS_CODE_TOOLS } from './othersCodeTools'
 import { MCP_SERVER_NAME } from '../../terminals/constants'
@@ -44,7 +44,7 @@ export function agentPermissionArgs(
     return ['-c', "sandbox_mode='danger-full-access'"]
   }
   if (agentId === 'codex') {
-    const { approvalPolicy, sandbox } = CODEX_TERMINAL_POLICY[modes.codex]
+    const { approvalPolicy, sandbox } = CODEX_CONFIG_POLICY[modes.codex]
     return [
       `approval_policy='${approvalPolicy}'`,
       `sandbox_mode='${sandbox}'`,

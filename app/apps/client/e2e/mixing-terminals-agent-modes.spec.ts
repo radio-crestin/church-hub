@@ -104,7 +104,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     )
   })
 
-  test('asking first: Claude Code gets the list of what asks, and a Codex whose own config says when to ask keeps to that, held back', async ({
+  test('asking first: Claude Code gets the list of what asks, and a Codex whose own config says when to ask runs no commands in its terminal', async ({
     request,
   }) => {
     await closeAll(request)
@@ -130,9 +130,9 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     await start('codex')
     const codex = await lastCall('codex', codexCalls + 1)
     expect(codex).toMatch(
-      /^-c approval_policy='on-request' -c sandbox_mode='read-only' -c /,
+      /^-c approval_policy='never' -c sandbox_mode='read-only' -c features\.shell_tool=false -c /,
     )
-    expect(codex).toContain("trust_level = 'trusted'")
+    expect(codex).toContain("disabled_tools=['python_install']")
 
     await setModes(request, { claudeCode: 'ask', codex: 'off' })
     await start('codex')

@@ -50,6 +50,11 @@ const modesAnswer = json({
       type: 'object',
       properties: {
         ...modeProperties,
+        codexSetsApproval: {
+          type: 'boolean',
+          description:
+            "The person's own Codex config sets `approval_policy`, which wins over Church Hub's: with `ask`, Codex's own terminal then runs no commands (its conversation still asks).",
+        },
         canChange: {
           type: 'boolean',
           description: 'The caller is an administrator.',

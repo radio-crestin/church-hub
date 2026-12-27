@@ -1092,6 +1092,7 @@
       "title": "Comenzi pe acest calculator",
       "description": "Claude Code și Codex pot rula orice comandă pe calculatorul pe care rulează Church Hub, nu doar uneltele Church Hub. Acestea nu întreabă niciodată. O schimbare se aplică de la următoarea pornire a agentului.",
       "adminOnly": "Doar un administrator care poate folosi terminalele de pe acest calculator poate schimba asta.",
+      "codexSetsApproval": "Fișierul de setări al lui Codex de pe acest calculator stabilește când întreabă (approval_policy), așa că în Terminal nu rulează comenzi. În Conversație întreabă întâi, ca de obicei. Ca să întrebe și în Terminal, șterge acea linie din config.toml al lui Codex.",
       "failed": "Nu s-a putut salva. Încearcă din nou.",
       "modes": {
         "ask": {

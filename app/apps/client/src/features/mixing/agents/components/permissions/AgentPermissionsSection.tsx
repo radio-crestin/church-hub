@@ -42,6 +42,11 @@ export function AgentPermissionsSection() {
         value={data?.codex}
         disabled={disabled}
         onChange={(codex) => change.mutate({ codex })}
+        note={
+          data?.codex === 'ask' && data.codexSetsApproval
+            ? t('agents.permissions.codexSetsApproval')
+            : undefined
+        }
       />
       {(modes.isError || change.isError) && (
         <p className="mt-2 text-sm text-fg-hint">

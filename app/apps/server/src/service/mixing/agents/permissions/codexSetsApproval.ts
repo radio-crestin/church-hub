@@ -5,8 +5,8 @@ import { readConfigText } from '../cli/readConfigText'
 /**
  * Whether the person's own Codex config already says when it asks
  * (`approval_policy`, at its top or in a profile). It then wins over what
- * Codex does in a folder it doesn't trust. A config that can't be read
- * counts as one that does.
+ * Codex does in a folder it doesn't trust, and no flag wins over it (Codex
+ * 0.180). A config that can't be read counts as one that does.
  */
 export function codexSetsApproval(): boolean {
   const text = readConfigText(agentConfigFile('codex'))

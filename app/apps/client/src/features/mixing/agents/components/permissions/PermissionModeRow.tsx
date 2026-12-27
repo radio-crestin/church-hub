@@ -10,6 +10,8 @@ interface PermissionModeRowProps {
   value: CommandMode | undefined
   disabled: boolean
   onChange: (mode: CommandMode) => void
+  /** Where this computer keeps the agent from doing as chosen. */
+  note?: string
 }
 
 /** Whether one agent runs commands: the choice, and a line on what it lets the agent do. */
@@ -19,6 +21,7 @@ export function PermissionModeRow({
   value,
   disabled,
   onChange,
+  note,
 }: PermissionModeRowProps) {
   const { t } = useTranslation('mixing')
   const id = `mixing-permission-${agent}`
@@ -44,6 +47,11 @@ export function PermissionModeRow({
         {value && (
           <p className="text-sm text-fg-hint" data-testid={`${id}-description`}>
             {t(`agents.permissions.modes.${value}.description`)}
+          </p>
+        )}
+        {note && (
+          <p className="text-sm text-warning" data-testid={`${id}-note`}>
+            {note}
           </p>
         )}
       </div>

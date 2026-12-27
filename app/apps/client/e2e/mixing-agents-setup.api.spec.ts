@@ -95,6 +95,7 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     const read = await request.get('/api/mixing/agents/permissions')
     expect((await read.json()).data).toEqual({
       ...DEFAULT_MODES,
+      codexSetsApproval: false,
       canChange: true,
     })
 

@@ -7,6 +7,7 @@ import type { RequestContext } from '../middleware/types'
 import { AGENT_IDS, CLI_AGENTS } from '../service/mixing/agents/cli/agentIds'
 import { connectAgent } from '../service/mixing/agents/connect/connectAgent'
 import { COMMAND_MODES } from '../service/mixing/agents/permissions/agentPermissionModes'
+import { codexSetsApproval } from '../service/mixing/agents/permissions/codexSetsApproval'
 import { readAgentPermissionModes } from '../service/mixing/agents/permissions/readAgentPermissionModes'
 import { upsertAgentPermissionModes } from '../service/mixing/agents/permissions/upsertAgentPermissionModes'
 import { agentStatus } from '../service/mixing/agents/status/agentStatus'
@@ -52,6 +53,7 @@ function modesAnswer(req: Request, context: RequestContext | null) {
   return Response.json({
     data: {
       ...readAgentPermissionModes(),
+      codexSetsApproval: codexSetsApproval(),
       canChange: canRunShell(terminalCaller(req, context)),
     },
   })

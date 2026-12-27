@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { removeFakeAgents } from './helpers/fake-agents'
+import { removeFakeAgents, writeFakeAgentConfig } from './helpers/fake-agents'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -114,10 +114,22 @@ test.describe('Settings › Mixing', () => {
       page.getByTestId('mixing-permission-codex-description'),
     ).toContainText('waits for Allow, Allow always or Deny')
 
+    // A person's own rule in Codex's settings wins over ours, so its terminal is held back, and that is said.
+    const note = page.getByTestId('mixing-permission-codex-note')
+    await expect(note).toHaveCount(0)
+    writeFakeAgentConfig('codex', "approval_policy = 'on-request'\n")
+    try {
+      await page.reload()
+      await expect(note).toContainText('in Terminal it runs no commands')
+    } finally {
+      removeFakeAgents()
+    }
+
     await codex.selectOption('free')
+    await expect(note).toHaveCount(0)
     await expect(
       page.getByTestId('mixing-permission-codex-description'),
-    ).toContainText('without asking')
+    ).toContainText('Runs every command at once')
     await expect
       .poll(
         async () =>

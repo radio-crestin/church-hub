@@ -72,13 +72,19 @@ function codexArgs(ctx: LaunchContext): string[] {
       'app-server',
     ]
   }
+  // Its own terminal asks before every command in a folder it doesn't trust,
+  // but where the person's config says when to ask: there it runs none.
   const untrusted = ctx.modes.codex === 'ask' && !codexSetsApproval()
+  const modes: AgentPermissionModes =
+    ctx.modes.codex === 'ask' && !untrusted
+      ? { ...ctx.modes, codex: 'off' }
+      : ctx.modes
   const resume =
     ctx.resumable && ctx.agentSessionId ? ['resume', ctx.agentSessionId] : []
   return [
     ...resume,
-    ...agentPermissionArgs('codex', ctx.modes, untrusted),
-    ...codexConfig(ctx, !untrusted),
+    ...agentPermissionArgs('codex', modes, untrusted),
+    ...codexConfig({ ...ctx, modes }, !untrusted),
   ]
 }
 
