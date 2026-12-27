@@ -502,10 +502,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       measuredAt: expect.any(String),
     })
 
-    // It played the mix before anyone chose: put back, it still does.
+    // Put back, it plays the mixer's own input, as before the mix got there.
     await mixingTool(request, 'obs_sound_put_back')
     expect(await mixingTool(request, 'obs_sound')).toMatchObject({
-      source: 'church-hub',
+      source: 'mixer',
       setSince: null,
     })
   })
