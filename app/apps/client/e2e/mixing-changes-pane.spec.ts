@@ -11,6 +11,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { signedInUser } from './helpers/signed-in-user'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -374,5 +375,44 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )
+  })
+
+  test('Undo passes over what someone else set up, for who may only mix', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const token = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+      'mixing.control',
+    ])
+    await setLevels(request, { 11: -20 })
+    await setLevels(request, { 11: -6 })
+    await data(
+      request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'headamp', number: 6 },
+              param: 'phantom',
+              value: true,
+            },
+          ],
+        },
+      }),
+    )
+    const phantom = await newestChangeId(request)
+
+    await page
+      .context()
+      .addCookies([{ name: 'user_auth', value: token, url: baseURL as string }])
+    await page.goto('/mixing?view=mixer')
+    const row = page.getByTestId(`mixing-change-${phantom}`)
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId(`mixing-change-${phantom}-undo`)).toHaveCount(
+      0,
+    )
+    await page.getByTestId('mixing-undo').click()
+    await expect.poll(() => level(request, 11)).toBe(-20)
   })
 })
