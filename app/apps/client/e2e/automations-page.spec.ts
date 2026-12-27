@@ -233,11 +233,17 @@ test.describe('The Automations page', () => {
 
     const attempt = page.getByTestId('automation-try')
     await expect(attempt).toHaveText('Try it for 30 seconds')
+    const wouldChange = page.getByRole('heading', {
+      name: 'What would change now',
+    })
+    await expect(wouldChange).toBeVisible()
     await attempt.click()
     await expect(attempt).toHaveText(/^Put everything back \(\d+ s\)$/)
     await expectVoices(request, [false, true, false])
+    await expect(wouldChange).toHaveCount(0)
     await attempt.click()
     await expect(attempt).toHaveText('Try it for 30 seconds')
+    await expect(wouldChange).toBeVisible()
     await expectVoices(request, [true, true, false])
 
     // Changed: one more voice and one more scene; it was off, and stays off.
