@@ -19,6 +19,7 @@ import {
  * song, or a black one under the reading, means a slide was drawn in the
  * other one's template mid-transition. Between the two the screen is black:
  * the page behind it is light in the light theme, a flash in a dark room.
+ * One that comes just as a fade ends shows too, however busy the computer.
  */
 
 const RED = 'rgb(255, 0, 0)'
@@ -103,6 +104,38 @@ function readingBody(templateId: number) {
   }
 }
 
+/**
+ * The page's timers of at least `ms` wait from now on, and `release` runs those due at once: how a busy computer
+ * catches up after it stalled.
+ */
+async function holdTimers(page: Page) {
+  await page.addInitScript(() => {
+    const real = window.setTimeout.bind(window)
+    const held: (() => void)[] = []
+    const timers = { from: Number.POSITIVE_INFINITY, held }
+    Object.assign(window, { heldTimers: timers })
+    window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
+      if (ms < timers.from) return real(run, ms, ...rest)
+      held.push(run)
+      return real(() => {}, 0)
+    }) as typeof window.setTimeout
+  })
+  type Held = { heldTimers: { from: number; held: (() => void)[] } }
+  const hold = (ms: number) =>
+    page.evaluate((from) => {
+      ;(window as unknown as Held).heldTimers.from = from
+    }, ms)
+  const count = () =>
+    page.evaluate(() => (window as unknown as Held).heldTimers.held.length)
+  const release = () =>
+    page.evaluate(() => {
+      const timers = (window as unknown as Held).heldTimers
+      timers.from = Number.POSITIVE_INFINITY
+      for (const run of timers.held.splice(0)) run()
+    })
+  return { hold, count, release }
+}
+
 /** Old and new are never on screen together, text or background. */
 function expectNoOverlap(
   frames: TransitionFrame[],
@@ -154,6 +187,45 @@ test.describe('A slide in another template replaces the slide', () => {
     if (screenId) await request.delete(`/api/screens/${screenId}`)
     if (songId) await request.delete(`/api/songs/${songId}`)
     if (templateId) await request.delete(`/api/slide-templates/${templateId}`)
+  })
+
+  test('back to the song just as its fade before a reading ends: the song shows, in the same moment', async ({
+    page,
+    request,
+  }) => {
+    const showSong = () =>
+      request.post('/api/presentation/temporary-song', {
+        data: { songId, slideIndex: 0 },
+      })
+    await request.post('/api/presentation/stop')
+    const timers = await holdTimers(page)
+    const socket = page.waitForEvent('websocket')
+    await page.goto(`/screen/${screenId}`)
+    await expect(page.locator(ROOT)).toBeVisible()
+    await showSong()
+    await expect(page.locator(ROOT).getByText(lyric).last()).toBeVisible()
+    await atRest(page, lyric)
+
+    // The song fades out before the reading, and the fade's end is held.
+    await timers.hold(100)
+    await request.post('/api/presentation/temporary-versete-tineri', {
+      data: readingBody(templateId as number),
+    })
+    const leaving = page.locator(`${ROOT} [aria-hidden="true"]`, {
+      has: page.locator('[data-style-anchor]', { hasText: lyric }),
+    })
+    await expect(leaving).toBeAttached()
+    // The song again: the page is told, and that is held too.
+    await timers.hold(0)
+    const before = await timers.count()
+    const told = (await socket).waitForEvent('framereceived', {
+      predicate: ({ payload }) => String(payload).includes(lyric),
+    })
+    await Promise.all([told, showSong()])
+    await expect.poll(timers.count).toBeGreaterThan(before)
+    await timers.release()
+    await atRest(page, lyric)
+    await expect(leaving).toHaveCount(0)
   })
 
   test('a song, a reading in its own theme, and back: each fades out in its own template, through black', async ({
