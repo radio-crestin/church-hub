@@ -16,7 +16,7 @@ $desk stop                       # ends it and all that runs in it
 - **The screens**: the operator's on the left, the projector on the right, 1920x1080 each (`start x11 1280x720` for others).
 - **Two at once** in one checkout: `DESK=second app/scripts/linux/desk.sh start`.
 - **No root needed**, once `scripts/setup/linux.sh` has installed its packages (`warning: missing Linux system libraries` names what is not there yet).
-- **What it keeps**: its home folder and logs in `$TMPDIR/desk-<checkout>/`, kept from one start to the next. Delete the folder to begin again.
+- **What it keeps**: its home folder and logs in `$TMPDIR/desk-<checkout>/`, kept from one start to the next. Delete the folder to begin again. The app's saved sign-ins are locked with that desk's keyring: opened in another desk, the same data loses them (made-up ones, so set them up again).
 
 ## The app in it
 
@@ -35,11 +35,13 @@ $desk run pw-record --target desk-speakers -P '{ stream.capture.sink = true }' h
 
 ## Camera
 
-A camera is a device of the computer itself, not of the desk. Ask your lead for the pretend one (`v4l2loopback`, `/dev/video10`), and give it a picture:
+A camera is a device of the computer itself, not of the desk. Ask your lead for the pretend one (`v4l2loopback`, `/dev/video10`, with `setfacl -m u:sf-session:rw /dev/video10`), and give it a picture before you open the app, which sees it only while one goes in:
 
 ```sh
 ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 -pix_fmt yuv420p -f v4l2 /dev/video10
 ```
+
+The livestream's Camera source works with it. A website inside the app doesn't find it: Linux lists it as an output there.
 
 ## What only another system can show
 
