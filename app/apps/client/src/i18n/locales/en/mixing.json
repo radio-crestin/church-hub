@@ -1248,8 +1248,7 @@
     },
     "listen": {
       "title": "Listen to any mix in your headphones",
-      "detail": "Hear a channel or a monitor mix on the phone.",
-      "later": "Comes later"
+      "detail": "Hear the main mix or a monitor mix on the phone."
     }
   },
   "cameras": {

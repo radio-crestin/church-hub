@@ -130,6 +130,10 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     await expect(page.locator('body')).not.toContainText('Settings ›')
     await page.getByTestId('monitor-add-mixer').click()
     await expect(page.getByTestId('mixing-search-network')).toBeInViewport()
+
+    // The same settings page leads back to it.
+    await page.getByTestId('mixing-phones-listen').click()
+    await expect(page.getByTestId('monitor-modal')).toBeVisible()
   })
 
   test('without the right to set up Mixing, it says whom to ask, in Romanian too', async ({

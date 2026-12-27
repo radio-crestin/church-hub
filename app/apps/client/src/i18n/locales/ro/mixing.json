@@ -1265,8 +1265,7 @@
     },
     "listen": {
       "title": "Ascultă orice mix în căști",
-      "detail": "Ascultă pe telefon un canal sau un mix de monitor.",
-      "later": "Vine mai târziu"
+      "detail": "Ascultă pe telefon mixul principal sau un mix de monitor."
     }
   },
   "cameras": {

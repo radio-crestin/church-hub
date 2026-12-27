@@ -31,7 +31,8 @@ const LINK =
 /**
  * Settings › Devices › Phones and tablets: a phone mixes through this computer
  * once it is paired (Settings › Phones, Church Hub's own pairing and remote
- * access), and plays test tones from a link with no pairing at all.
+ * access), plays test tones from a link with no pairing at all, and hears a
+ * mix in Monitor audio.
  */
 export function PhonesCard() {
   const { t } = useTranslation('mixing')
@@ -78,9 +79,19 @@ export function PhonesCard() {
           title={t('phones.listen.title')}
           detail={t('phones.listen.detail')}
           action={
-            <span className="text-xs text-fg-hint">
-              {t('phones.listen.later')}
-            </span>
+            <Link
+              to="/mixing"
+              search={{ monitor: true }}
+              className={LINK}
+              data-testid="mixing-phones-listen"
+            >
+              {t('monitor.title')}
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4"
+                strokeWidth={1.5}
+              />
+            </Link>
           }
         />
       </ul>
