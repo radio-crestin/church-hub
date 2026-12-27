@@ -128,7 +128,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     request,
   }) => {
     const [mixer] = await others(request)
-    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     const desk = page.getByTestId('broadcast-view')
     await desk.getByTestId('virtual-add-inputs-open').click()
     const add = page.getByTestId('virtual-add-inputs')
@@ -174,7 +174,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     request,
   }) => {
     const [mixer] = await others(request)
-    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     const desk = page.getByTestId('broadcast-view')
     const lost = desk.getByTestId('broadcast-lost-card')
     await expect(desk.getByTestId('broadcast-strip-1')).toBeVisible()
@@ -196,7 +196,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     request,
   }) => {
     const [mixer] = await others(request)
-    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     const desk = page.getByTestId('broadcast-view')
     await desk.getByTestId('virtual-mixer-open-settings').click()
     const name = page.getByTestId('virtual-mixer-name')

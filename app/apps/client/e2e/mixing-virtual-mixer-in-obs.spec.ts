@@ -28,7 +28,7 @@ const heardNow = () => obs.heard.at(-1)?.names
 
 async function openDesk(page: Page, mixer: string) {
   await setAppLanguage(page, 'en')
-  await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer}`)
+  await page.goto(`/mixing?view=mixer&mixer=${mixer}`)
   const bar = page.getByTestId('mixer-in-obs')
   await expect(bar).toBeVisible({ timeout: 15_000 })
   return bar
