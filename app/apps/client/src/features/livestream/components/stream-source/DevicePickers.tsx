@@ -12,8 +12,8 @@ interface DevicePickersProps {
   onChange: (change: Partial<CameraSettings>) => void
 }
 
-const toOptions = (devices: CaptureDevice[] = []) =>
-  devices.map(({ id, name }) => ({ value: id, label: name }))
+const nameOf = (devices: CaptureDevice[] = [], id: string) =>
+  devices.find((device) => device.id === id)?.name ?? null
 
 /** The camera and the microphone to stream, as this computer lists them. */
 export function DevicePickers({
@@ -24,6 +24,23 @@ export function DevicePickers({
 }: DevicePickersProps) {
   const { t } = useTranslation('livestream')
   const noCamera = devices?.video.length === 0
+  /** The devices here now, and the chosen one when it is unplugged. */
+  const toOptions = (
+    listed: CaptureDevice[] | undefined,
+    chosen: string | null,
+    chosenName: string | null,
+  ) => {
+    const options = (listed ?? []).map(({ id, name }) => ({
+      value: id,
+      label: name,
+    }))
+    if (!listed || !chosen || chosen === 'none' || nameOf(listed, chosen))
+      return options
+    const label = chosenName
+      ? t('sourceSettings.camera.notConnected', { name: chosenName })
+      : t('sourceSettings.camera.chosenNotConnected')
+    return [...options, { value: chosen, label }]
+  }
 
   return (
     <SettingFieldRow>
@@ -41,9 +58,18 @@ export function DevicePickers({
                   ? t('sourceSettings.camera.noCamera')
                   : t('sourceSettings.camera.firstCamera'),
               },
-              ...toOptions(devices?.video),
+              ...toOptions(
+                devices?.video,
+                camera.videoDevice,
+                camera.videoDeviceName,
+              ),
             ]}
-            onChange={(value) => onChange({ videoDevice: value || null })}
+            onChange={(value) =>
+              onChange({
+                videoDevice: value || null,
+                videoDeviceName: nameOf(devices?.video, value),
+              })
+            }
           />
         )}
       </SettingField>
@@ -57,9 +83,18 @@ export function DevicePickers({
             options={[
               { value: '', label: t('sourceSettings.camera.firstMicrophone') },
               { value: 'none', label: t('sourceSettings.camera.noSound') },
-              ...toOptions(devices?.audio),
+              ...toOptions(
+                devices?.audio,
+                camera.audioDevice,
+                camera.audioDeviceName,
+              ),
             ]}
-            onChange={(value) => onChange({ audioDevice: value || null })}
+            onChange={(value) =>
+              onChange({
+                audioDevice: value || null,
+                audioDeviceName: nameOf(devices?.audio, value),
+              })
+            }
           />
         )}
       </SettingField>

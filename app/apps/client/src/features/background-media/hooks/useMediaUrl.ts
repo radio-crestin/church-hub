@@ -59,6 +59,8 @@ export function useMediaUrl(url: string | null | undefined): MediaSource {
     return () => {
       abort.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
+      // Asked for again, it starts anew: never with the last answer.
+      setSource(NONE)
     }
   }, [fetched, url])
 

@@ -225,12 +225,13 @@ async function leftToTheProcessor(page: Page, change: () => Promise<void>) {
 
 /** Waits until `lines` stand on the screen as a plain slide does. */
 async function expectAtRest(page: Page, root: string, lines: string[]) {
-  // The app may still be on its loading page, with nothing to look into yet
-  await expect(page.locator(root)).toBeAttached()
   await expect
     .poll(() =>
       page.evaluate((root) => {
-        const area = document.querySelector(root) as HTMLElement
+        const area = document.querySelector(root)
+        // Not there yet, or gone while its screen loads: poll stops at an
+        // error, so say so and be asked again
+        if (!area) return null
         const texts = [
           ...area.querySelectorAll<HTMLElement>('[data-style-anchor]'),
         ].filter((text) => text.textContent)

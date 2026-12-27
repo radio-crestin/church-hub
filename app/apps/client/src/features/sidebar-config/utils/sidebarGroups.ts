@@ -13,11 +13,12 @@ const DEFAULT_GROUP: Record<string, SidebarGroupId> = {
   gallery: 'library',
 }
 
-/** The pages the footer draws (Settings, Kiosk) belong to no group. */
-const FOOTER_PAGES = new Set(['settings', 'kiosk'])
+/** The pages whose place is fixed: Settings (right below Mixing) and Kiosk (under the pages). */
+const FIXED_PAGES = new Set(['settings', 'kiosk'])
 
-export function isGroupable(id: string): boolean {
-  return !FOOTER_PAGES.has(id)
+/** Whether the operator may move the page: to another place or section. */
+export function isArrangeable(id: string): boolean {
+  return !FIXED_PAGES.has(id)
 }
 
 export function groupOf(item: { id: string; group?: SidebarGroupId }) {
