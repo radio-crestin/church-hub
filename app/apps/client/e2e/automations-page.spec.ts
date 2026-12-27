@@ -219,6 +219,40 @@ test.describe('The Automations page', () => {
     })
   })
 
+  test('a row shows the button that opens it, right of its switch; its words open it too, the switch never does', async ({
+    page,
+    request,
+  }) => {
+    const id = await save(request, {
+      trigger: during(SERMON),
+      values: [on(LEAD, false)],
+      enabled: false,
+    })
+    await openAutomations(page)
+    const row = rowOf(page, id)
+    const open = row.getByRole('link', { name: /^Open: When the scene/ })
+    await expect(open.getByText('Open', { exact: true })).toBeVisible()
+    const openBox = (await open.boundingBox())!
+    const switchBox = (await switchOf(page, id).boundingBox())!
+    expect(switchBox.x + switchBox.width).toBeLessThan(openBox.x)
+
+    await switchOf(page, id).click()
+    await expect(switchOf(page, id)).toHaveAttribute('aria-checked', 'true')
+    // Beside the switch, a near miss does nothing.
+    await page.mouse.click(switchBox.x - 6, switchBox.y + switchBox.height / 2)
+    await expect(page.getByTestId('automations-mixer')).toBeVisible()
+    await expect(page).toHaveURL(/\/automations$/)
+
+    const editor = page.getByTestId('automation-editor')
+    await open.click()
+    await expect(editor).toBeVisible()
+    await page.goBack()
+    await expect(editor).toHaveCount(0)
+    const rowBox = (await row.boundingBox())!
+    await page.mouse.click(rowBox.x + 40, rowBox.y + rowBox.height / 2)
+    await expect(editor).toBeVisible()
+  })
+
   test('a try is heard, says how long it lasts, and is put back at a press; then it changes and is deleted', async ({
     page,
     request,
@@ -407,7 +441,14 @@ test.describe('The Automations page', () => {
       const saveOn = page.getByTestId('automation-save-on')
       await expect(saveOn).toBeInViewport()
       await saveOn.tap()
-      await expect(page.getByTestId('automations-mixer')).toContainText(SERMON)
+      const row = page
+        .getByTestId('automations-mixer')
+        .getByRole('listitem')
+        .filter({ hasText: SERMON })
+      await expect(row).toBeVisible()
+      const open = await row.getByRole('link', { name: /^Open/ }).boundingBox()
+      expect(open?.width).toBeGreaterThanOrEqual(44)
+      expect(open?.height).toBeGreaterThanOrEqual(44)
 
       await selectScene(request, SERMON)
       await expectVoices(request, [false, true, false])

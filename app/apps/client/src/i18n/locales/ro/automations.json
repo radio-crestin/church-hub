@@ -31,6 +31,8 @@
     "somePaused": "În pauză: {{groups}}. Până le reiei, doar oamenii schimbă ceva aici."
   },
   "row": {
+    "open": "Deschide",
+    "openThis": "Deschide: {{sentence}}",
     "switch": "Pornită sau oprită: {{sentence}}",
     "off": "Oprită",
     "never": "Încă nu s-a întâmplat",
