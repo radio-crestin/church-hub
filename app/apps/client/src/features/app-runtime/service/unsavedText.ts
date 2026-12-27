@@ -60,29 +60,39 @@ function textOf(field: HTMLElement): string {
   return ((isInput ? field.value : field.textContent) ?? '').trim()
 }
 
-const LETTER = /[\p{L}\p{N}]/u
+/** Requests that only try what was typed, or look for it. */
+const NOT_SAVES = /\/(test|search-history|ai-search)$/
 
-/** Whether `text` is in the JSON sent, whole: "5" is not in 15. */
-function isIn(sent: string, text: string): boolean {
-  const written = JSON.stringify(text).slice(1, -1)
-  let at = sent.indexOf(written)
-  while (at >= 0) {
-    const around = [sent[at - 1], sent[at + written.length]]
-    if (!around.some((letter) => letter && LETTER.test(letter))) return true
-    at = sent.indexOf(written, at + 1)
-  }
-  return false
+/** Each value in a request's JSON, whole, as a field shows it. */
+function valuesIn(sent: string): Set<string> {
+  const values = new Set<string>()
+  JSON.parse(sent, (_key, value) => {
+    if (typeof value !== 'object') values.add(String(value).trim())
+    return value
+  })
+  return values
 }
 
 /**
- * The server took a save: the fields whose text is in it are saved. Any
- * other stays unsaved, however long ago it was written: most forms wait
- * for their Save button.
+ * A request is about to leave: which fields it saves, on the page that shows
+ * (a hidden one saves nothing) and with their text in it whole. Call what it
+ * returns once the server took it. Any other field stays unsaved, however
+ * long ago it was written: most forms wait for their Save button.
  */
-export function noteSaved(sent: RequestInit['body']): void {
-  if (typeof sent !== 'string') return
+export function savingText(url: string, sent: RequestInit['body']): () => void {
   forgetGone()
-  for (const field of typed) if (isIn(sent, textOf(field))) typed.delete(field)
+  if (typeof sent !== 'string' || !typed.size || NOT_SAVES.test(url)) {
+    return () => {}
+  }
+  const values = valuesIn(sent)
+  const saving = [...typed]
+    .filter((field) => field.isConnected && values.has(textOf(field)))
+    .map((field) => ({ field, text: textOf(field) }))
+  return () => {
+    for (const { field, text } of saving) {
+      if (textOf(field) === text) typed.delete(field)
+    }
+  }
 }
 
 function forgetGone() {

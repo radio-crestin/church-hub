@@ -1,5 +1,5 @@
 import { isMobile, isTauri } from '~/config'
-import { noteSaved } from '~/features/app-runtime/service/unsavedText'
+import { savingText } from '~/features/app-runtime/service/unsavedText'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { phoneFetch } from './phoneFetch'
 
@@ -16,10 +16,11 @@ export async function apiFetch(
   init?: RequestInit,
 ): Promise<Response> {
   const isPhoneApp = isTauri() && isMobile()
+  const noteSaved = savingText(input, init?.body)
   const response =
     isPhoneApp && !isTunnelOpen()
       ? await phoneFetch(input, init)
       : await window.fetch(input, init)
-  if (response.ok) noteSaved(init?.body)
+  if (response.ok) noteSaved()
   return response
 }

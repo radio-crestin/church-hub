@@ -80,6 +80,24 @@ const letTenMinutesPass = (page: Page) =>
 const openPath = (page: Page, path: string) =>
   page.evaluate((to) => history.pushState({}, '', to), path)
 
+/** The page that shows, its own box. */
+const shownBox = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-page-area] > * > *')].find(
+    (el) => el.style.display !== 'none',
+  )
+
+/** Opens another page, and waits until it is the one that shows. */
+async function showPath(page: Page, path: string) {
+  const left = await page.evaluateHandle(shownBox)
+  await openPath(page, path)
+  await expect
+    .poll(async () => {
+      const shown = await page.evaluateHandle(shownBox)
+      return shown.evaluate((el, left) => el === left, left)
+    })
+    .toBe(false)
+}
+
 const presentation = async (request: APIRequestContext) =>
   (await (await request.get('/api/presentation/state')).json()).data
 
@@ -395,7 +413,7 @@ test.describe('on a computer', () => {
     }
   })
 
-  test('text that waits for its Save button is asked about, however long ago it was typed; saved text and a search never are', async ({
+  test('text that waits for its Save button is asked about, whatever else was sent since; saved text and a search never are', async ({
     page,
     request,
   }) => {
@@ -414,6 +432,8 @@ test.describe('on a computer', () => {
     const before = (await (await request.get(config)).json()).data
     const access = page.getByTestId('obs-settings-access')
     const address = access.getByLabel('OBS address', { exact: true })
+    // Also in the songs' titles, so a search for it finds some.
+    const typed = String(stamp)
     try {
       await page.goto('/settings/livestream/obs')
       await expect(address).toHaveValue(before.host)
@@ -422,9 +442,19 @@ test.describe('on a computer', () => {
       expect(await asksOnClosing()).toBe(false)
 
       await link(page, 'settings').click()
-      await address.fill('obs.example')
+      await address.fill(typed)
       await letTenMinutesPass(page)
       await leave()
+      expect(await asksOnClosing()).toBe(true)
+
+      // Sent by another page, the same words are not this field's save.
+      const isSearchKept = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/search-history') && response.ok(),
+      )
+      await openPath(page, '/songs')
+      await page.getByPlaceholder('Search songs…').fill(typed)
+      await isSearchKept
       expect(await asksOnClosing()).toBe(true)
       await page.getByRole('button', { name: 'Account' }).click()
       await page
@@ -437,13 +467,28 @@ test.describe('on a computer', () => {
       await page.keyboard.press('Escape')
 
       await link(page, 'settings').click()
-      await expect(address).toHaveValue('obs.example')
+      await expect(address).toHaveValue(typed)
       const save = access.getByRole('button', { name: 'Save' })
       await save.click()
       await expect(save).toBeDisabled()
-      await expect(address).toHaveValue('obs.example')
+      await expect(address).toHaveValue(typed)
       await leave()
       expect(await asksOnClosing()).toBe(false)
+
+      // Tried, not saved.
+      await openPath(page, '/settings/livestream/hls')
+      const storage = page.getByTestId('hls-settings-storage')
+      const fields = storage.locator('input[required]')
+      await expect(fields).not.toHaveCount(0)
+      for (const field of await fields.all()) {
+        const isUrl = (await field.getAttribute('type')) === 'url'
+        await field.fill(isUrl ? 'http://127.0.0.1:1' : 'mine')
+      }
+      const isTried = page.waitForResponse('**/api/livestream/hls/test')
+      await storage.getByRole('button', { name: 'Test connection' }).click()
+      expect((await isTried).ok()).toBe(true)
+      await leave()
+      expect(await asksOnClosing()).toBe(true)
     } finally {
       const { host, port, autoConnect } = before
       await request.put(config, { data: { host, port, autoConnect } })
@@ -661,8 +706,7 @@ test.describe('on a phone', () => {
 
     const others = ['/chat', '/music', '/gallery', '/automations', '/song-key']
     for (const path of others) {
-      await openPath(page, path)
-      await page.waitForTimeout(400)
+      await showPath(page, path)
       await markPage(page, path)
     }
     await test.step('the one before the last is as it was', async () => {
