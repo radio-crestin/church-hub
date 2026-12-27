@@ -125,6 +125,10 @@ test.describe('Sidebar: a submenu opens right below its page', () => {
     const heightWas = await list.evaluate((el) => el.scrollHeight)
     await toggleOf(page).click()
     await expectOpen(page, true)
+    // Only once it has unfolded: before that Settings still shows anyway.
+    await page
+      .locator('[data-sidebar-submenu]')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     await expect
       .poll(() =>
         list.evaluate((el) => {
