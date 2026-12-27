@@ -168,6 +168,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
     specs: /mixing-obs-/,
   },
+  // What a stream writes into the YouTube video's description.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/livestream\/youtube\/|service\/bible\/findPassageByText|db\/migrations\/add-youtube-broadcast-settings)|^app\/apps\/client\/src\/features\/livestream\/components\/youtube-settings\//,
+    specs: /^youtube-description/,
+    addsToNames: true,
+  },
   {
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,

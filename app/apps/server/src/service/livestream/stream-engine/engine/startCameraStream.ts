@@ -1,7 +1,9 @@
 import { FFMPEG_BASE_ARGS } from './ffmpegBaseArgs'
-import { startStreamEngine } from './streamEngine'
+import { StreamStartError } from './StreamStartError'
+import { endProblemSearch, startStreamEngine } from './streamEngine'
 import { createLogger } from '../../../../utils/logger'
 import { relayBroadcastArgs } from '../../../mixing/broadcast/output/relayBroadcastArgs'
+import { findCaptureProblem } from '../capture-problem/findCaptureProblem'
 import { captureFilters, captureInputArgs } from '../devices/captureInputArgs'
 import { listCaptureDevices } from '../devices/listCaptureDevices'
 import { isTestCamera } from '../devices/testCamera'
@@ -83,23 +85,19 @@ function cameraArgs(
   }
 }
 
-/**
- * The `camera` source: FFmpeg captures the camera and microphone, encodes
- * them (the GPU's encoder when there is one) and sends them to YouTube and
- * the local HLS folder. `signal` (Stop) ends it between steps: no further
- * attempt starts once it is aborted.
- */
-export async function startCameraStream({
-  hlsDir,
-  youtubeUrl,
-  camera,
-  signal,
-}: {
+interface CameraStream {
   hlsDir: string
   youtubeUrl: string | null
   camera: CameraSettings
   signal: AbortSignal
-}): Promise<void> {
+}
+
+async function tryToStart({
+  hlsDir,
+  youtubeUrl,
+  camera,
+  signal,
+}: CameraStream): Promise<void> {
   const devices = await chosenDevices(camera)
   const attempts = attemptsFor(await pickVideoEncoder())
   for (const [index, attempt] of attempts.entries()) {
@@ -112,6 +110,7 @@ export async function startCameraStream({
         encoder: attempt.encoder,
         secrets: youtubeUrl ? [youtubeUrl.split('/').at(-1) as string] : [],
         args: cameraArgs(camera, devices, youtubeUrl, attempt),
+        findProblem: (search) => findCaptureProblem(camera, search),
       })
       return
     } catch (error) {
@@ -120,5 +119,23 @@ export async function startCameraStream({
         `The camera did not start (${attempt.encoder}, ${attempt.deviceMode ? `${camera.resolution} ${camera.fps} fps` : 'its own size'}): ${error instanceof Error ? error.message : error}`,
       )
     }
+  }
+}
+
+/**
+ * The `camera` source: FFmpeg captures the camera and microphone, encodes
+ * them (the GPU's encoder when there is one) and sends them to YouTube and
+ * the local HLS folder. `signal` (Stop) ends it between steps: no further
+ * attempt starts once it is aborted. A failed start throws a
+ * StreamStartError with what is wrong with the camera or the microphone.
+ */
+export async function startCameraStream(stream: CameraStream): Promise<void> {
+  const { camera, signal } = stream
+  await endProblemSearch()
+  try {
+    await tryToStart(stream)
+  } catch (error) {
+    if (signal.aborted) throw error
+    throw new StreamStartError(error, await findCaptureProblem(camera, signal))
   }
 }

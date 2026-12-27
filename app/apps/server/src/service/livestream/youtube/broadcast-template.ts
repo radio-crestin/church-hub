@@ -1,3 +1,4 @@
+import { withoutListedItems } from './chapters'
 import { youtubeApiFetch } from './client'
 import type { YouTubeConfig } from '../types'
 
@@ -47,7 +48,8 @@ interface VideoResponse {
 /**
  * Reads a past broadcast's settings: title, description, privacy, stream
  * key, latency, auto-start/stop (the broadcast), category, tags, audience
- * and thumbnail (its video). DVR is not copied: it stays the operator's
+ * and thumbnail (its video). The verses and songs shown during it are not
+ * part of the description. DVR is not copied: it stays the operator's
  * choice, off by default.
  */
 export async function getBroadcastTemplate(
@@ -72,7 +74,7 @@ export async function getBroadcastTemplate(
   return {
     selectedBroadcastId: broadcastId,
     titleTemplate: broadcast.snippet?.title ?? '',
-    description: broadcast.snippet?.description ?? '',
+    description: withoutListedItems(broadcast.snippet?.description ?? ''),
     privacyStatus: broadcast.status?.privacyStatus ?? 'unlisted',
     streamKeyId: details?.boundStreamId,
     categoryId: video?.snippet?.categoryId,

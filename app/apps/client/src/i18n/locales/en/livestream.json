@@ -285,8 +285,12 @@
       "streamTitleHint": "Church Hub updates dates such as 16.11.2025 or 16 November 2025 in the title to match the livestream date.",
       "streamDescription": "Description",
       "streamDescriptionHint": "Shown under the video.",
-      "chapters": "Songs and verses in the description",
-      "chaptersHint": "Each song or Bible verse shown during the livestream becomes a video chapter. Its full text goes below the description.",
+      "listedInDescription": "Listed in the description",
+      "listedInDescriptionHint": "What you show during the livestream is added once, with its full text.",
+      "listedInTimeline": "Listed in the video timeline",
+      "listedInTimelineHint": "Each becomes a video chapter from when it was first shown. The timeline needs at least three chapters.",
+      "listedVerses": "Bible verses",
+      "listedSongs": "Songs",
       "category": "Category",
       "categoryHint": "Helps YouTube recommend your livestream.",
       "categoryPlaceholder": "Channel default",
@@ -486,7 +490,9 @@
       "encoderHardware": "{{name}} uses hardware encoding to reduce processor load.",
       "encoderSoftware": "{{name}} uses the processor because hardware encoding is unavailable on this computer.",
       "encoderChecking": "Checking the encoder…",
-      "videoBitrateInvalid": "Choose a video bitrate from 500 to 20000 kbit/s."
+      "videoBitrateInvalid": "Choose a video bitrate from 500 to 20000 kbit/s.",
+      "notConnected": "{{name}} (not connected)",
+      "chosenNotConnected": "Chosen device (not connected)"
     },
     "cancel": "Cancel",
     "saveFailed": "Couldn’t save the settings ({{error}}). Try again.",
@@ -504,7 +510,29 @@
     "webOnly": "Only the web (HLS): YouTube is not set up",
     "restarts_one": "Restarted once",
     "restarts_other": "Restarted {{count}} times",
-    "stopped": "Stopped: {{error}}"
+    "stopped": "Stopped. {{reason}}",
+    "stoppedByError": "Stopped by an error. Try starting it again."
+  },
+  "problem": {
+    "camera": {
+      "usedByObs": "OBS is using the camera “{{name}}”. Close OBS, or choose OBS as the livestream source.",
+      "busy": "The camera “{{name}}” is probably in use by another program. Close that program (OBS, Zoom or Teams, for example), then try again.",
+      "missing": "The camera “{{name}}” is not connected. Plug it in, or choose another one in the source settings.",
+      "chosenMissing": "The chosen camera is not connected. Plug it in, or choose another one in the source settings.",
+      "denied": "Church Hub is not allowed to use the camera “{{name}}”. Allow it in the computer’s privacy settings, then try again.",
+      "silent": "The camera “{{name}}” sends no picture. Check that it is turned on and its cable is connected, then try again.",
+      "failed": "The camera “{{name}}” didn’t open. Unplug it and plug it back in, then try again.",
+      "none": "No camera found. Connect one, then try again."
+    },
+    "microphone": {
+      "busy": "The microphone “{{name}}” is probably in use by another program. Close that program, then try again.",
+      "missing": "The microphone “{{name}}” is not connected. Plug it in, or choose another one in the source settings.",
+      "chosenMissing": "The chosen microphone is not connected. Plug it in, or choose another one in the source settings.",
+      "denied": "Church Hub is not allowed to use the microphone “{{name}}”. Allow it in the computer’s privacy settings, then try again.",
+      "silent": "The microphone “{{name}}” sends no sound. Check that it is turned on and its cable is connected, then try again.",
+      "failed": "The microphone “{{name}}” didn’t open. Unplug it and plug it back in, then try again.",
+      "none": "No microphone found. Connect one, or choose “No sound” in the source settings."
+    }
   },
   "sceneSettingsPage": {
     "notFound": "This scene no longer exists."
