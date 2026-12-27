@@ -39,10 +39,7 @@ async function listenToMain(page: Page) {
   await page.goto('/mixing/monitor')
   await page.getByTestId('monitor-listen-main').click()
   await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
-  await expect(page.getByTestId('monitor-stats')).toContainText(
-    /Delay \d+ ms/,
-    { timeout: 10_000 },
-  )
+  await expect(page.getByTestId('monitor-stats')).toContainText(/Delay \d+ ms/)
 }
 
 test.describe('Mixing: the Monitor audio player', () => {
@@ -112,12 +109,9 @@ test.describe('Mixing: the Monitor audio player', () => {
     await expect.poll(() => sockets.length).toBe(2)
 
     await drop(1)
-    await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R', {
-      timeout: 10_000,
-    })
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
     await expect(page.getByTestId('monitor-stats')).toContainText(
       /Delay \d+ ms/,
-      { timeout: 10_000 },
     )
     expect(sockets).toHaveLength(3)
     await expect

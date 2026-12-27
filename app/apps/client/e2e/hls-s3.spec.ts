@@ -108,9 +108,11 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
 
   const songAt = (Date.now() - producer.startedAt) / 1000
   const lyric = await rig.presentSong()
+  // The song's time on screen: the captions' cues are checked against it.
   await sleep(4500)
   const verseAt = (Date.now() - producer.startedAt) / 1000
   await rig.presentVerse(VERSE)
+  // The verse's time on screen.
   await sleep(4500)
   producer.stop()
   await rig.stopStream()

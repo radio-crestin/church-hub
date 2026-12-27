@@ -207,9 +207,7 @@ test.describe('The Show chords switch', () => {
       card.getByText(label('settings', 'sections.screens.groups.more')).click()
     await openMoreOptions()
     const toggle = card.getByTestId('screen-show-chords')
-    await expect(toggle).toHaveAttribute('aria-checked', 'false', {
-      timeout: 10000,
-    })
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await expect(
       card.getByText(
         label('settings', 'sections.screens.showChords.description'),
@@ -220,9 +218,7 @@ test.describe('The Show chords switch', () => {
 
     await page.reload()
     await openMoreOptions()
-    await expect(toggle).toHaveAttribute('aria-checked', 'true', {
-      timeout: 10000,
-    })
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
 
     // In the editor: on with its chord size, then off.
     await card
@@ -231,9 +227,7 @@ test.describe('The Show chords switch', () => {
       })
       .click()
     const editorToggle = page.getByTestId('screen-editor-show-chords')
-    await expect(editorToggle).toHaveAttribute('aria-checked', 'true', {
-      timeout: 10000,
-    })
+    await expect(editorToggle).toHaveAttribute('aria-checked', 'true')
     const chordScale = page.getByTestId('screen-editor-chord-scale')
     await expect(chordScale).toHaveValue('60')
     // The preview draws sample chords, so the chord size can be tuned on it.

@@ -57,7 +57,7 @@ async function openStage(page: Page, songId: number, slideCount: number) {
   })
   await page.goto(`/songs/${songId}`)
   const thumbs = page.getByTestId('stage-thumbnail')
-  await expect(thumbs).toHaveCount(slideCount, { timeout: 10000 })
+  await expect(thumbs).toHaveCount(slideCount)
   return thumbs
 }
 
@@ -87,7 +87,7 @@ test('the stage edits a slide in place and saves every word typed', async ({
       delay: 60,
     })
     await expect
-      .poll(() => slideContent(request, songId, 0), { timeout: 10000 })
+      .poll(() => slideContent(request, songId, 0))
       .toContain(
         'Verse one EDITED and every word typed after it, one at a time',
       )
@@ -115,7 +115,7 @@ test('the stage edits a slide in place and saves every word typed', async ({
         )
       })
       await expect
-        .poll(() => slideContent(request, songId, 0), { timeout: 10000 })
+        .poll(() => slideContent(request, songId, 0))
         .toContain('<p>Verse one</p><p></p><p>Verse two</p>')
       const content = await slideContent(request, songId, 0)
       expect(content).not.toContain('\t')
@@ -175,9 +175,7 @@ test('Next/Prev, the arrow keys, a remote and the shortcuts move the live slide 
     })
 
     await page.getByTestId('stage-present').click()
-    await expect(page.getByTestId('stage-hide')).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(page.getByTestId('stage-hide')).toBeVisible()
     await isLive(0)
 
     await test.step('arrow keys and a presenter remote (PageDown, Space, PageUp)', async () => {
@@ -201,7 +199,7 @@ test('Next/Prev, the arrow keys, a remote and the shortcuts move the live slide 
       await isLive(2)
       await expect(stage).toHaveAttribute('data-editing', 'false')
       await expect
-        .poll(() => slideContent(request, songId, 1), { timeout: 10000 })
+        .poll(() => slideContent(request, songId, 1))
         .toContain('edited')
     })
 
@@ -240,7 +238,7 @@ test('the stage follows the live slide moved from anywhere, but not while a slid
 }) => {
   const screens = await (await request.get('/api/screens')).json()
   const screenId = (screens.data as Array<{ id: number }>)[0]?.id
-  test.skip(!screenId, 'no screens configured')
+  expect(screenId, 'the seeded screen').toBeTruthy()
   const songId = await createSong(request, [
     'Slide one',
     'Slide two',
@@ -261,9 +259,7 @@ test('the stage follows the live slide moved from anywhere, but not while a slid
     await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
     })
-    await expect(page.getByTestId('stage-hide')).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(page.getByTestId('stage-hide')).toBeVisible()
     await moveProjector('next')
     await expect(thumbs.nth(1)).toHaveAttribute('aria-current', 'true')
 

@@ -138,7 +138,7 @@ test.describe('Mixing: an X Air console over OSC', () => {
       otherApp.send('/ch/01/mix/on', 1)
       otherApp.sendFloat('/ch/01/mix/fader', 0.75) // 0 dB
       await expect
-        .poll(() => channel(request, 1), { timeout: 10_000 })
+        .poll(() => channel(request, 1))
         .toMatchObject({ on: true, level: 0 })
     } finally {
       otherApp.close()
@@ -166,9 +166,7 @@ test.describe('Mixing: an X Air console over OSC', () => {
       // A fader moved after it: once its change is in, the solo's reports were read too.
       desk.sendFloat('/ch/03/mix/fader', fader)
       await expect
-        .poll(async () => (await channel(request, 3)).level, {
-          timeout: 10_000,
-        })
+        .poll(async () => (await channel(request, 3)).level)
         .toBeCloseTo(fader === 0.5 ? -10 : -30, -1)
     } finally {
       desk.close()
@@ -176,12 +174,10 @@ test.describe('Mixing: an X Air console over OSC', () => {
     // The desk's knob turn is logged once it stops: the solo before it would be too.
     const since = async () => (await newest()).filter((c) => c.id > before)
     await expect
-      .poll(
-        async () =>
-          (await since()).some(
-            (c) => c.change.target.number === 3 && c.change.param === 'level',
-          ),
-        { timeout: 10_000 },
+      .poll(async () =>
+        (await since()).some(
+          (c) => c.change.target.number === 3 && c.change.param === 'level',
+        ),
       )
       .toBe(true)
     expect(

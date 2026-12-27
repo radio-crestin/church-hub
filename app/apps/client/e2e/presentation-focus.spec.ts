@@ -45,12 +45,10 @@ test.describe('Keyboard stays live after presenting', () => {
       await page.goto(`/songs/${song.id}`)
       await page.waitForLoadState('networkidle')
       const thumbs = page.getByTestId('stage-thumbnail')
-      await expect(thumbs).toHaveCount(3, { timeout: 10000 })
+      await expect(thumbs).toHaveCount(3)
 
       await page.getByTestId('stage-present').click()
-      await expect(page.getByTestId('stage-hide')).toBeVisible({
-        timeout: 10000,
-      })
+      await expect(page.getByTestId('stage-hide')).toBeVisible()
       // The button that was clicked no longer holds the keyboard — the live
       // slide's thumbnail does.
       await expect(thumbs.nth(0)).toBeFocused()
@@ -78,6 +76,7 @@ test.describe('Keyboard stays live after presenting', () => {
       await expect(page.getByTestId('slide-style-toolbar')).toBeVisible()
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowDown')
+      // The slide may not move: longer than a move takes.
       await page.waitForTimeout(500)
       expect(await liveSlideIndex(request)).toBe(2)
     } finally {

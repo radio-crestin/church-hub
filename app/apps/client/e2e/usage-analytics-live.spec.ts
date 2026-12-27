@@ -60,6 +60,7 @@ test('a no stops this window at once, queued data included; the switch turned of
     await page.goto('/settings/privacy')
     const toggle = page.getByTestId('device-usage-data-toggle')
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    // What the page sends as it opens is out by then.
     await page.waitForTimeout(SETTLE_MS)
 
     const atNo = traffic.requests.length
@@ -73,6 +74,7 @@ test('a no stops this window at once, queued data included; the switch turned of
         throw new Error('E2E error after a no')
       })
     })
+    // Nothing may be sent: longer than a batch waits.
     await page.waitForTimeout(SETTLE_MS)
     // Not even the press on the switch, or the recording up to it, both
     // captured before the no and still queued.
@@ -89,6 +91,7 @@ test('a no stops this window at once, queued data included; the switch turned of
     await quietFrom(phoneTraffic, () => phonePage.waitForTimeout(SETTLE_MS))
     await phonePage.locator('a[href="/settings/privacy"]').first().click()
     await phonePage.keyboard.press('PageDown')
+    // Nothing may be sent: longer than a batch waits.
     await phonePage.waitForTimeout(SETTLE_MS)
     expect(phoneTraffic.requests).toEqual([])
   })

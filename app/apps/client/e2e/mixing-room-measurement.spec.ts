@@ -284,9 +284,7 @@ test.describe('Mixing: measuring a room', () => {
 
     cancel.abort()
     expect(await sweep).toBe('AbortError')
-    await expect(page.getByTestId('room-measure-running')).toHaveCount(0, {
-      timeout: 10_000,
-    })
+    await expect(page.getByTestId('room-measure-running')).toHaveCount(0)
     await expect(measure).toBeEnabled()
   })
 })

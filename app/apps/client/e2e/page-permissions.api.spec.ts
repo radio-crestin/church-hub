@@ -149,7 +149,7 @@ test.describe('Music commands check the account', () => {
               setVolume(allowed, initialVolume)
               return refusals(allowed).length
             },
-            { intervals: [1000], timeout: 10_000 },
+            { intervals: [1000] },
           )
           .toBeGreaterThan(0)
       } finally {

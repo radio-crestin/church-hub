@@ -68,9 +68,6 @@ test.describe('Mixing: the Monitor audio page', () => {
     // The player reports its jitter buffer: decoded packets are playing.
     await expect(page.getByTestId('monitor-stats')).toContainText(
       /Delay \d+ ms/,
-      {
-        timeout: 10_000,
-      },
     )
     await expect(page.getByTestId('monitor-level')).toBeVisible()
     await expect(main).toContainText('1 listening')
