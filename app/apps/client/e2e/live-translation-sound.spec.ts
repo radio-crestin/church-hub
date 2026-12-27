@@ -98,8 +98,7 @@ test('a microphone that is gone is said on the page, and another one starts', as
   await context.close()
 })
 
-test('cards are saved by name; the numbers of the old sound library become the default', async () =>
-{
+test('cards are saved by name; the numbers of the old sound library become the default', async () => {
   const saved = await save({ inputDeviceId: 3, outputDeviceId: 'null' })
   expect(saved.inputDeviceId).toBeNull()
   expect(saved.outputDeviceId).toBe('null')
@@ -108,5 +107,4 @@ test('cards are saved by name; the numbers of the old sound library become the d
   ).json()
   for (const device of devices) expect(typeof device.id).toBe('string')
   expect(devices.map((d: { id: string }) => d.id)).not.toContain('null')
-}
-)
+})
