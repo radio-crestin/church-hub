@@ -82,6 +82,7 @@
     "quota_exceeded": "The {{engine}} account has reached its usage limit. Check your plan and billing with {{engine}}, then try again.",
     "network": "Couldn't connect to the translation service. Check the internet connection and try again.",
     "no_target_language": "Choose at least one language to translate into.",
+    "sound_card": "The microphone or the speakers can't be used. Check that they are connected, or choose others in Settings, then start the translation again.",
     "not_allowed": "You don't have permission to start the translation. Ask an administrator.",
     "unknown": "Translation failed. Try again. If the problem continues, check your translation settings."
   },

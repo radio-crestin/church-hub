@@ -101,7 +101,6 @@ test('the start-up loading page: a failed step says why and offers a retry; a st
 
     await expect(loadingMessage(stopped)).toHaveText(
       "Church Hub's local server stopped",
-      { timeout: 5000 },
     )
     const restart = stopped.locator('#loading-retry')
     await expect(restart).toHaveText('Restart the server')

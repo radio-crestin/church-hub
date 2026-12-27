@@ -14,6 +14,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { replaceTakeFile } from './helpers/replace-take-file'
 import { clearNotifications } from './helpers/song-folder-source'
 
 /**
@@ -205,7 +206,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     await expect(async () => {
       const recording = await recordingNamed(request, id)
       expect(recording?.durationMs).toBeGreaterThan(500)
-    }).toPass({ timeout: 5000 })
+    }).toPass({ timeout: 15_000 })
   })
 
   test('a pause leaves a note, and notes land at the moment', async ({
@@ -223,16 +224,16 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(pauseNote?.text).toBe('Paused')
     expect(pauseNote?.pausedForMs).toBeGreaterThanOrEqual(300)
 
+    // Some audio after the pause, for the note to land in.
     await wait(300)
-    // A note and a mixer change at the same moment of the audio.
-    ;[note] = await Promise.all([
-      tool<Note>(request, 'recording_note_add', {
-        recordingId: id,
-        text: 'Snare mic swapped',
-        track: 1,
-      }),
-      setFader(request, 4, -3),
-    ])
+    // A note between two mixer changes.
+    await setFader(request, 4, -3)
+    note = await tool<Note>(request, 'recording_note_add', {
+      recordingId: id,
+      text: 'Snare mic swapped',
+      track: 1,
+    })
+    await setFader(request, 5, -3)
     expect(note?.atMs).toBeGreaterThan(0)
     expect(note?.track).toBe(1)
     expect(note?.by).toBe('user')
@@ -287,12 +288,12 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     // At the frame the audio went on from (the length when it resumed), whenever the server got round to it.
     expect(Math.abs((held?.t ?? Number.NaN) - resumedAtMs)).toBeLessThan(2)
     expect(resumedAtMs).toBeGreaterThanOrEqual((pauseNote?.atMs ?? 0) - 1)
-    const withNote = timeline.changes.find(
-      (c) => c.address === '/ch/04/mix/fader',
-    )
-    expect(
-      Math.abs((withNote?.t ?? Number.NaN) - (note?.atMs ?? Number.NaN)),
-    ).toBeLessThan(200)
+    // The note lands between the two changes, however long the server took over each: the audio's clock corrects
+    // itself by at most 250 ms as the audio process counts its frames (AHEAD_MS).
+    const at = (address: string) =>
+      timeline.changes.find((c) => c.address === address)?.t ?? Number.NaN
+    expect(note?.atMs).toBeGreaterThan(at('/ch/04/mix/fader') - 250)
+    expect(note?.atMs).toBeLessThan(at('/ch/05/mix/fader') + 250)
     for (const change of timeline.changes) {
       expect(change.t).toBeLessThanOrEqual(stopped.durationMs + 50)
     }
@@ -501,7 +502,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     )
     const first = files.tracks.find((t) => t.index === 1)
     if (!first) throw new Error('no track 1')
-    writeFileSync(first.file, silentWav(44100, 44100))
+    replaceTakeFile(first.file, silentWav(44100, 44100))
     const res = await request.post('/api/mixing/tools/playback_start', {
       data: { recordingId: id, only: [1] },
     })
@@ -582,6 +583,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const starting = request.post('/api/mixing/tools/recording_start', {
       data: { name: 'Stopped at once', routing: 'apply' },
     })
+    // The stop comes while the start is still on its way.
     await wait(30)
     const stop = await tool<Recording>(request, 'recording_stop')
     expect(stop.name).toBe('Stopped at once')

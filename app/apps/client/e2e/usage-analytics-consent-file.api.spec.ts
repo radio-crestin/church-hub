@@ -180,6 +180,7 @@ async function serverReportsOnlyOnTheAnswer() {
     })
     const { installId } = JSON.parse(readFileSync(configPath, 'utf8'))
     expect(installId).toBe(data.installId)
+    // Nothing may be sent: longer than a batch waits.
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
     expect(standIn.events).toEqual([])
 
@@ -216,11 +217,13 @@ async function serverReportsOnlyOnTheAnswer() {
     })
     expect(posted.ok()).toBeTruthy()
     await device.dispose()
+    // Nothing of it may be sent: longer than a batch waits.
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
     expect(JSON.stringify(standIn.events)).not.toContain(CLIENT_ERROR)
 
     standIn.events.length = 0
     await boot({ ...accepted, enabled: false })
+    // Nothing may be sent: longer than a batch waits.
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
     expect(standIn.events).toEqual([])
   } finally {

@@ -1,8 +1,8 @@
-import { writeFileSync } from 'node:fs'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { replaceTakeFile } from './helpers/replace-take-file'
 
 /**
  * The console setup's three options from AI Mixing (CH-339), on the practice
@@ -284,6 +284,7 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
       routing: 'apply',
     })
     recordingId = started.recording.id
+    // The take's length: enough of the tone to read its peak.
     await new Promise((r) => setTimeout(r, 1500))
     await tool(request, 'recording_stop', { recordingId })
     // The first track: a tone peaking at -6 dBFS, above the -18…-12 target, so its gain goes down.
@@ -296,7 +297,7 @@ test.describe('Mixing: the console setup options hostFx, houseTap and gainsFrom'
     )
     const file = files.tracks.find((t) => t.index === first?.index)?.file
     expect(file).toBeTruthy()
-    writeFileSync(file as string, toneWav(-6, 2))
+    replaceTakeFile(file as string, toneWav(-6, 2))
     const setup = await plan(request, { gainsFrom: recordingId })
     expect(setup.plan.gains?.recording?.id).toBe(recordingId)
     const tone = setup.plan.gains?.channels.find(

@@ -44,6 +44,8 @@ export function useVerseSlideshow(
 
   return {
     isPlaying: playing !== null,
+    /** Asked for, but not on screen yet as far as this page knows. */
+    isStarting: present.isPending,
     isLooping: !!playing?.loop,
     isAutoAdvancing: !!playing?.autoAdvance,
     position: playing

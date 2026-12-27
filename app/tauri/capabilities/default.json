@@ -33,7 +33,7 @@
     "process:allow-exit",
     "process:allow-restart",
     "updater:default",
-    "autostart:allow-enable",
+    "allow-enable-autostart",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
     "core:webview:default",
@@ -81,6 +81,7 @@
     "global-shortcut:allow-unregister",
     "global-shortcut:allow-unregister-all",
     "global-shortcut:allow-is-registered",
+    "allow-hold-system-keys",
     "keep-screen-on:default",
     "screen-brightness:default"
   ]

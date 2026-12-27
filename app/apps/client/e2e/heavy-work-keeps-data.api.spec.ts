@@ -10,7 +10,9 @@ import { makeTempDir, removeTempDir } from './helpers/temp-dir'
  * closing, a job stopped between two of its writes.
  */
 
-test.describe.configure({ mode: 'parallel' })
+// Over runOnServerCode's own 90 s: the journal is looked at every 5 s, several
+// times, and a busy computer took over 30 s for it.
+test.describe.configure({ mode: 'parallel', timeout: 100_000 })
 
 test('a job stopped because the app closes is not started again', async () => {
   // Longer than the wait before a crashed job's next try.

@@ -9,11 +9,21 @@ pub mod review;
 #[cfg(desktop)]
 pub mod audio;
 #[cfg(desktop)]
+mod autostart;
+#[cfg(desktop)]
+mod bring_forward;
+#[cfg(target_os = "linux")]
+mod linux_desktop;
+#[cfg(desktop)]
 mod main_window;
 #[cfg(desktop)]
 pub mod page_area;
+#[cfg(target_os = "linux")]
+mod page_overlay;
 #[cfg(desktop)]
 pub mod page_title;
+#[cfg(target_os = "linux")]
+mod port_listeners;
 #[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
@@ -103,42 +113,11 @@ fn window_state_flags() -> tauri_plugin_window_state::StateFlags {
         | StateFlags::VISIBLE
 }
 
-/// "Open Church Hub when the computer starts": a LaunchAgent on macOS, the
-/// Run registry key on Windows, an XDG autostart entry on Linux. The entry
-/// keeps the name church-hub (the product name up to v0.1.109; the plugin
-/// defaults to the current one), so an install that switched it on before
-/// the rename still reads it as on and can switch it off.
-#[cfg(desktop)]
-fn autostart_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    let builder = tauri_plugin_autostart::Builder::new().app_name("church-hub");
-    #[cfg(target_os = "macos")]
-    let builder = builder.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
-    builder.build()
-}
-
-/// The LaunchAgent names the app's path, which a new install can change: a
-/// DMG puts "Church Hub.app" beside a church-hub.app from before the rename,
-/// which then goes to the Trash. While autostart is on, point it at the copy
-/// that runs. Never from a dev or review build, which share the entry's name.
-#[cfg(all(target_os = "macos", not(debug_assertions)))]
-fn refresh_autostart_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    use tauri_plugin_autostart::ManagerExt;
-    if crate::review::data_dir().is_some() {
-        return;
-    }
-    let autolaunch = app.autolaunch();
-    let refreshed = match autolaunch.is_enabled() {
-        Ok(true) => autolaunch.enable(),
-        other => other.map(|_| ()),
-    };
-    if let Err(err) = refreshed {
-        let message = format!("[autostart] could not refresh its path: {err}");
-        logging::log_line("WARN", &message);
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    linux_desktop::prefer_x11();
+
     // File logging — initialize before anything else so we capture startup
     // events. Best-effort: a logging failure must never block the app.
     logging::init();
@@ -148,6 +127,8 @@ pub fn run() {
     #[cfg(desktop)]
     updater_plugin::ask_own_release_first(context.config_mut());
     review::apply(&mut context);
+    #[cfg(target_os = "linux")]
+    linux_desktop::video_plugins::set_path(&context.config().identifier);
 
     // PostHog, while the user shares anonymous usage data (posthog/mod.rs).
     posthog::start(&context.package_info().version.to_string());
@@ -230,12 +211,12 @@ pub fn run() {
 
     // Start the embedded audio player (rodio) with internal HTTP API
     #[cfg(desktop)]
-    {
+    let music_port = {
         let t = std::time::Instant::now();
-        let audio_player = audio::AudioPlayer::new();
-        audio::start_audio_server(audio_player, 3199);
+        let music_port = audio::start_audio_server(audio::AudioPlayer::new());
         println!("[startup] audio_server: {:?}", t.elapsed());
-    }
+        music_port
+    };
 
     // Global shortcut plugin is desktop-only
     #[cfg(desktop)]
@@ -257,7 +238,7 @@ pub fn run() {
 
     // "Open Church Hub when the computer starts", switched from Settings.
     #[cfg(desktop)]
-    let builder = builder.plugin(autostart_plugin());
+    let builder = builder.plugin(autostart::plugin());
 
     // New messages as the system's notifications, on Windows and Linux; only
     // the main window may send them (capabilities/notifications-plugin.json).
@@ -289,29 +270,20 @@ pub fn run() {
         let b = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             println!("[single-instance] Second instance launched with args: {args:?}");
 
-            // Check if any argument is a file we handle
-            for arg in args.iter().skip(1) {
-                // Skip first arg (exe path)
-                let path = PathBuf::from(arg);
-                if is_opened_file(&path) {
-                    println!("[single-instance] File detected: {path:?}");
-
-                    // Emit event to frontend so it can import the file
-                    if let Err(e) = app.emit("file-opened", path.to_string_lossy().to_string()) {
-                        println!("[single-instance] Failed to emit file-opened: {e}");
-                    }
-
-                    // Focus the main window (a plain window lookup: with an
-                    // in-app page open it holds two webviews)
-                    if let Some(window) = app.get_window("main") {
-                        // Unminimize if minimized
-                        let _ = window.unminimize();
-                        // Bring to front and focus
-                        let _ = window.set_focus();
-                    }
-
-                    break; // Only handle first file
+            // A file we handle, opened with the app: the page imports it.
+            // Skip first arg (exe path)
+            let opened = args.iter().skip(1).map(PathBuf::from).find(|path| is_opened_file(path));
+            if let Some(path) = opened {
+                println!("[single-instance] File detected: {path:?}");
+                if let Err(e) = app.emit("file-opened", path.to_string_lossy().to_string()) {
+                    println!("[single-instance] Failed to emit file-opened: {e}");
                 }
+            }
+
+            // Opened again, the app that runs comes to the front (a plain
+            // window lookup: with an in-app page open it holds two webviews).
+            if let Some(window) = app.get_window("main") {
+                let _ = bring_forward::bring_forward(&window);
             }
         }));
         println!("[startup] plugin_single_instance: {:?}", t.elapsed());
@@ -385,8 +357,15 @@ pub fn run() {
         }
         println!("[startup] main_window_open: {:?}", t.elapsed());
 
-        #[cfg(all(target_os = "macos", not(debug_assertions)))]
-        refresh_autostart_path(app.handle());
+        #[cfg(all(any(target_os = "macos", target_os = "linux"), not(debug_assertions)))]
+        autostart::refresh_path(app.handle());
+        #[cfg(target_os = "linux")]
+        {
+            linux_desktop::video_plugins::list(&app.config().identifier);
+            linux_desktop::menu_entry::write(app.handle());
+            linux_desktop::system_keys::introduce_app();
+            app.manage(linux_desktop::system_keys::SystemKeys::default());
+        }
 
         // In dev the server runs on the port from `build.devUrl` (3001, so it
         // never takes the installed app's 3000; worktree configs override it,
@@ -409,6 +388,7 @@ pub fn run() {
         let app_state = AppState {
             server: Arc::new(Mutex::new(None)),
             server_port,
+            music_port,
             shutting_down: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             server_exited: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         };
@@ -426,7 +406,9 @@ pub fn run() {
         };
         app.manage(zoom_state);
         #[cfg(desktop)]
-        app.manage(screen_capture::ScreenCapture::<tauri::Wry>::default());
+        app.manage(screen_capture::ScreenCapture::default());
+        #[cfg(not(target_os = "linux"))]
+        app.manage(screen_capture::gpu::share_surface::ShareSurfaces::<tauri::Wry>::default());
         println!("[startup] setup_app_state: {:?}", t.elapsed());
 
         // Handle file association - check CLI args for PPTX file
@@ -467,8 +449,9 @@ pub fn run() {
                     ))
                     .title("Port Conflict")
                     .kind(tauri_plugin_dialog::MessageDialogKind::Error)
-                    .blocking_show();
-                std::process::exit(1);
+                    // Never blocking here: this is the thread that draws it.
+                    .show(|_| std::process::exit(1));
+                return Ok(());
             }
             println!("[startup] port_cleanup: {:?}", t.elapsed());
 
@@ -623,14 +606,21 @@ pub fn run() {
         zoom_out,
         reset_zoom,
         restart_server,
+        autostart::enable_autostart,
+        #[cfg(target_os = "linux")]
+        bring_forward::bring_window_forward,
+        #[cfg(target_os = "linux")]
+        linux_desktop::system_keys::hold_system_keys,
         updater::prepare_update_install,
         updater::abort_update_install,
         updater::take_update_outcome,
+        #[cfg(target_os = "linux")]
+        screen_capture::capture::portal::screen_capture_ask_desktop,
         screen_capture::commands::screen_capture_sources,
         screen_capture::commands::screen_capture_start,
         screen_capture::commands::screen_capture_stop,
-        screen_capture::commands::screen_share_surface_show,
-        screen_capture::commands::screen_share_surface_hide,
+        screen_capture::surface_commands::screen_share_surface_show,
+        screen_capture::surface_commands::screen_share_surface_hide,
         file_dialogs::save_file::save_file_with_dialog,
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
         file_dialogs::pick_path::pick_path_with_dialog,

@@ -52,7 +52,7 @@ async function openCard(page: Page, id: number): Promise<Locator> {
   const card = page.locator(
     `[data-testid="screen-card"][data-screen-id="${id}"]`,
   )
-  await expect(card).toBeVisible({ timeout: 10000 })
+  await expect(card).toBeVisible()
   return card
 }
 
@@ -188,7 +188,7 @@ test.describe("Settings › Screens puts the screen's theme first", () => {
     for (const expected of [!clockInitially, clockInitially]) {
       await clock.click()
       await expect.poll(clockOn).toBe(expected)
-      await expect(time).toHaveCount(expected ? 1 : 0, { timeout: 10000 })
+      await expect(time).toHaveCount(expected ? 1 : 0)
     }
     await projector.close()
   })

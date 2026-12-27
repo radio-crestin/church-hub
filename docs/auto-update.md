@@ -5,7 +5,8 @@ sees "Version X is available", presses Download, then Install and restart.
 Everything after that is automatic: the app closes, the new version is
 installed, the app opens again. Songs, schedules, settings and logs live in
 the per-user data directory (`%APPDATA%\church-hub` on Windows,
-`~/Library/Application Support/church-hub` on macOS) and are never touched.
+`~/Library/Application Support/church-hub` on macOS, `~/.config/church-hub`
+on Linux) and are never touched.
 
 ## What happens, step by step
 
@@ -43,6 +44,8 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    - *macOS*: the plugin extracts the `.app.tar.gz` into a temporary
      directory, moves the current bundle aside and the new one into place
      (two renames on the same volume), then the client calls `relaunch()`.
+   - *Linux*: the plugin writes the new AppImage over the old file's name, then
+     the client calls `relaunch()` ([Linux](#linux)).
 5. **Verify** — on the next launch the Rust side reads the marker. If the
    running version is the one that was installed, a toast says "Updated to
    vX". If it is not, the update did not land and the operator is told so,
@@ -134,10 +137,24 @@ How an install from before the rename takes the first Church Hub update:
   and renames its Start menu and desktop shortcuts to Church Hub. The
   executable's path does not change, so taskbar pins and the autostart
   entry keep working.
-- **Linux**: there is no in-app update. The .deb keeps the package name
-  `church-hub` (Tauri kebab-cases the product name), so installing the new
-  one upgrades the old; its resources move from `/usr/lib/church-hub` to
-  `/usr/lib/Church Hub`, where Tauri's `resource_dir` looks for them.
+- **Linux**: the first in-app update came with v0.1.120, long after the rename.
+
+## Linux
+
+Church Hub ships as an AppImage, one file the user keeps where they like. The
+updater downloads the new AppImage, checks its signature like on the other
+systems, and puts it in the old file's place (`tauri-plugin-updater`,
+`install_appimage`), under the old file's name.
+
+- Its entry in `latest.json` is `linux-x86_64-appimage`. CI doesn't write it:
+  `scripts/release.sh promote` adds it (`app/scripts/release/publishLinuxUpdater.ts`),
+  after checking the AppImage's signature against the app's own key. A release
+  without a Linux build gets no entry: the app then says a newer version exists
+  and links to the download page.
+- The file must be in a folder the user may write to. `prepare_update_install`
+  asks before it stops anything, and the update page says to move the file.
+- To try an update without a release: `app/scripts/linux/update-trial.ts`
+  (`docs/linux-desk.md`).
 
 ## Release workflow
 

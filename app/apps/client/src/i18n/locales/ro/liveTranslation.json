@@ -83,6 +83,7 @@
     "quota_exceeded": "Contul {{engine}} a atins limita de utilizare. Verifică abonamentul și plățile la {{engine}}, apoi încearcă din nou.",
     "network": "Nu s-a putut stabili legătura cu serviciul de traducere. Verifică conexiunea la internet și încearcă din nou.",
     "no_target_language": "Alege cel puțin o limbă pentru traducere.",
+    "sound_card": "Microfonul sau difuzoarele nu pot fi folosite. Verifică dacă sunt conectate sau alege altele în Setări, apoi pornește din nou traducerea.",
     "not_allowed": "Nu ai permisiunea să pornești traducerea. Cere ajutorul unui administrator.",
     "unknown": "Traducerea nu a reușit. Încearcă din nou. Dacă problema se repetă, verifică setările traducerii."
   },

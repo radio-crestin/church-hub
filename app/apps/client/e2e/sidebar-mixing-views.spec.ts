@@ -111,6 +111,7 @@ test.describe('Sidebar: Mixing views', () => {
       await page.mouse.move(x, row.y - 60)
       await page.mouse.move(x, row.y + 90, { steps: 3 })
       await page.mouse.move(x, row.y - 60, { steps: 60 })
+      // Nothing may open, however long it rests: longer than a hover takes to act.
       await mixing.hover()
       await page.waitForTimeout(700)
       await toggleOf(page).hover()

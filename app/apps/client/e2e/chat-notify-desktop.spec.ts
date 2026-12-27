@@ -56,6 +56,11 @@ const DESKTOP_OS = {
     userAgent:
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
   },
+  linux: {
+    platform: 'Linux x86_64',
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  },
 } as const
 
 const createdUsers: number[] = []
@@ -213,6 +218,38 @@ test('chat-notify-desktop: on macOS the shell shows it, and a click on it opens 
     await expectRoomOpen(page, room.name)
     const asked = (await shellCalls(page)).map((call) => call.command)
     expect(asked).toContain('plugin:window|set_focus')
+  } finally {
+    await page.context().close()
+  }
+})
+
+test('chat-notify-desktop: on Linux a click on it opens the room, and the shell brings the minimised app back', async ({
+  browser,
+  request,
+}) => {
+  const page = await desktopWindow(
+    browser,
+    { notification_permission: 'granted' },
+    'linux',
+  )
+  try {
+    const room = await ownRoom(request, 'E2E Desktop Linux')
+    await postWhileHidden(page, request, room, 'Song 245 next')
+    await expect.poll(async () => (await notices(page)).length).toBe(1)
+
+    await setHidden(page, false)
+    await emitShellEvent(page, 'actionPerformed', {
+      actionId: 'tap',
+      notification: { id: room.id },
+    })
+    await expect(page).toHaveURL(/\/chat$/)
+    await expectRoomOpen(page, room.name)
+    expect(await shellCalls(page)).toContainEqual(
+      expect.objectContaining({
+        command: 'bring_window_forward',
+        args: { label: 'main' },
+      }),
+    )
   } finally {
     await page.context().close()
   }

@@ -51,7 +51,7 @@ test.describe('PowerPoint layout', () => {
     try {
       await openInPowerPointLayout(page, song.id)
       const thumbs = thumbnails(page)
-      await expect(thumbs).toHaveCount(3, { timeout: 10000 })
+      await expect(thumbs).toHaveCount(3)
       const next = page.getByTestId('stage-next')
       const prev = page.getByTestId('stage-prev')
 

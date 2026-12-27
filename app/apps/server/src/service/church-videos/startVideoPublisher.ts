@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
+import { findMovedVideos } from './findMovedVideos'
 import { findUnfinishedVideos } from './findUnfinishedVideos'
 import { hubVideosRequest } from './hubVideosRequest'
 import type { HubVideo } from './types'
@@ -7,6 +8,7 @@ import { saveVideoFile, type VideoFile } from './videoFile'
 import { watchUrlOf } from './videoUrls'
 import { createLogger } from '../../utils/logger'
 import { toErrorMessage } from '../../utils/toErrorMessage'
+import { onHlsConfigSaved } from '../livestream/hls'
 import {
   getStreamSession,
   onStreamSession,
@@ -55,7 +57,8 @@ function videoOf(
  * hub: its watch address goes on the session as it starts, and the hub
  * hears when it changes (a picture, its end). Each video waits in its
  * stream's folder until the hub has it, across restarts, and until its
- * bucket stops listing its files. Without the cloud nothing is published.
+ * bucket stops listing its files; one whose public address is corrected later
+ * goes there again. Without the cloud nothing is published.
  * Returns the function that stops it.
  */
 export function startVideoPublisher(): () => void {
@@ -168,16 +171,35 @@ export function startVideoPublisher(): () => void {
     if (!item) return
     const video = videoOf(item.video.id, change, session.hlsUrl, at)
     if (JSON.stringify(video) === JSON.stringify(item.video)) return
+    // Another address is another bucket's to list, as far as anyone knows.
+    if (video.hlsUrl !== item.video.hlsUrl) item.isAlone = false
     item.video = video
     item.isPublished = false
     await saveVideoFile(item.localDir, item)
     await publishWaiting()
   }
 
+  /** Ended videos whose public address was corrected: their pages get the new one. */
+  const publishMoved = async () => {
+    const waiting = new Map(
+      [...publishing.values()].map((item) => [item.localDir, item]),
+    )
+    for (const { localDir, file } of await findMovedVideos(waiting)) {
+      const item = waiting.get(localDir)
+      if (item) Object.assign(item, file)
+      else publishing.set(localDir, { localDir, ...file })
+      await saveVideoFile(localDir, file)
+    }
+    await publishWaiting()
+  }
+
   for (const { localDir, file } of findUnfinishedVideos()) {
     publishing.set(localDir, { localDir, ...file })
   }
-  if (publishing.size > 0) inOrder('Finishing earlier videos', publishWaiting)
+  inOrder('Finishing earlier videos', publishMoved)
+  const stopConfig = onHlsConfigSaved(() =>
+    inOrder('Publishing videos at their new address', publishMoved),
+  )
   const stopSessions = onStreamSession((change) => {
     const at = Date.now()
     inOrder(`Publishing on stream ${change.type}`, () => onChange(change, at))
@@ -186,5 +208,6 @@ export function startVideoPublisher(): () => void {
     isStopped = true
     clearTimeout(retry)
     stopSessions()
+    stopConfig()
   }
 }

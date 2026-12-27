@@ -210,7 +210,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
               c.change.param === 'level' &&
               c.change.target.number === 12,
           )?.after,
-        { timeout: 5000 },
       )
       .toBeCloseTo(desk, 0)
 
@@ -339,6 +338,7 @@ test.describe('Mixing: changes, undo and the operator', () => {
     ).data as { changes: { status: string; at: number }[] }
     const lastAi = ai.find((change) => change.status === 'applied')?.at ?? 0
     const settle = lastAi + limits.minAiSetIntervalMs - Date.now()
+    // The server lets an agent apply one set per this interval.
     if (settle > 0) await new Promise((resolve) => setTimeout(resolve, settle))
     // A person's move just before holds nothing from the agent.
     const { on } = await strip(request, 3)

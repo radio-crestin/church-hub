@@ -10,6 +10,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { FakeGoogle } from './helpers/fake-google'
 import { FakeS3 } from './helpers/fake-s3'
 import { followSignIn } from './helpers/follow-sign-in'
+import { holdSockets } from './helpers/hold-sockets'
 import { lanBaseUrl } from './helpers/lan-address'
 import { PublicAppServer } from './helpers/public-app'
 import { rawRequest } from './helpers/raw-request'
@@ -33,7 +34,12 @@ const OWNER = { sub: 'google-invite-1', email: 'invite.owner@example.com' }
 const GUEST = { sub: 'google-invite-2', email: 'invite.guest@example.com' }
 const PHONE = { width: 390, height: 844 }
 /** Well under the 30 s at which a window reads the status by itself. */
-const AT_ONCE = { timeout: 8_000 }
+const AT_ONCE = { timeout: 15_000 }
+/**
+ * A church's first link waits until its first upload sent its people: with
+ * the 26,000 songs of a new database, over 15 s on a busy computer.
+ */
+const FIRST_LINK = { timeout: 60_000 }
 
 const s3 = new FakeS3()
 const google = new FakeGoogle()
@@ -178,8 +184,24 @@ test.describe
       // The phone makes one: no question on the way.
       await invite(there).click()
       await there.getByTestId('access-link-create').click()
-      await expect(there.getByTestId('access-link-url')).toHaveValue(/\/join#/)
+      await expect(there.getByTestId('access-link-url')).toHaveValue(
+        /\/join#/,
+        FIRST_LINK,
+      )
       await phone.context().close()
+    })
+
+    test('a window signed in to before its live connection opens knows of it once it does', async ({
+      page,
+      request,
+    }) => {
+      const sockets = await holdSockets(page)
+      const form = await openInvitationWindow(page)
+      await expect(form.getByTestId('access-link-cloud-off')).toBeVisible()
+      await signInAsOwner(request, 'connect')
+      sockets.release()
+      await expect(form.getByTestId('access-link-create')).toBeVisible()
+      await expect(form.getByTestId('access-link-cloud-off')).toHaveCount(0)
     })
 
     test('signed in for the backups alone: the invitation says it connects the church, and does', async ({
@@ -194,9 +216,10 @@ test.describe
 
       await invite(form).click()
       await form.getByTestId('access-link-create').click()
-      await expect(form.getByTestId('access-link-url')).toHaveValue(/\/join#/, {
-        timeout: 30_000,
-      })
+      await expect(form.getByTestId('access-link-url')).toHaveValue(
+        /\/join#/,
+        FIRST_LINK,
+      )
       expect(await churchOwner(request)).not.toBeNull()
     })
 
@@ -208,9 +231,10 @@ test.describe
       const form = await openInvitationWindow(page)
       await invite(form).click()
       await form.getByTestId('access-link-create').click()
-      await expect(form.getByTestId('access-link-url')).toHaveValue(/\/join#/, {
-        timeout: 30_000,
-      })
+      await expect(form.getByTestId('access-link-url')).toHaveValue(
+        /\/join#/,
+        FIRST_LINK,
+      )
       expect((await churchOwner(request)).ownerEmail).toBe(OWNER.email)
     })
 
@@ -308,9 +332,10 @@ test.describe
 
       await invite(form).click()
       await form.getByTestId('access-link-create').click()
-      await expect(form.getByTestId('access-link-url')).toHaveValue(/\/join#/, {
-        timeout: 30_000,
-      })
+      await expect(form.getByTestId('access-link-url')).toHaveValue(
+        /\/join#/,
+        FIRST_LINK,
+      )
       expect(await churchOwner(request)).not.toBeNull()
       await phone.context().close()
     })

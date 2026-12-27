@@ -27,7 +27,7 @@ export function AppUpdateNotification({
   closeLabel,
   onActed,
 }: AppUpdateNotificationProps) {
-  const { t } = useTranslation('sidebar')
+  const { t } = useTranslation(['sidebar', 'settings'])
   const navigate = useNavigate()
   const { state, progress, startDownload, install } = useUpdateDownload()
   const { version, movesToAppleSilicon = false } = notification.data as {
@@ -38,6 +38,17 @@ export function AppUpdateNotification({
     state.version === version &&
     state.movesToAppleSilicon === movesToAppleSilicon
   const isReady = isInstallable && state.phase === 'ready'
+
+  const description = () => {
+    if (isReady) return t('version.clickToInstall')
+    if (isInstallable && state.phase === 'error') {
+      return t(
+        `settings:sections.updates.available.errors.${state.errorCode ?? 'unknown'}`,
+      )
+    }
+    if (movesToAppleSilicon) return t('version.appleSiliconDescription')
+    return t('version.updateDescription')
+  }
 
   const action = () => {
     if (!isInstallable) {
@@ -102,13 +113,7 @@ export function AppUpdateNotification({
             ? t('version.appleSilicon')
             : t('version.updateAvailable', { version })
       }
-      description={
-        isReady
-          ? t('version.clickToInstall')
-          : movesToAppleSilicon
-            ? t('version.appleSiliconDescription')
-            : t('version.updateDescription')
-      }
+      description={description()}
       createdAt={notification.createdAt}
       isNew={isNew}
       onClose={onClose}

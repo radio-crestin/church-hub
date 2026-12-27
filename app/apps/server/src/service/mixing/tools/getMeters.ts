@@ -1,6 +1,7 @@
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
 import { CONSOLE_METER_CATEGORIES } from '../meters/consoleMeterCategories'
+import { leaseLevels } from '../meters/leaseLevels'
 import { leaseMeters } from '../meters/meterLease'
 
 export const METER_CATEGORIES = [
@@ -36,7 +37,8 @@ const flagOf = (db: number, category: string): MeterReading['flag'] => {
 
 /** Whether a reading of this category is asked for. */
 function wanted(asked: MeterCategory, category: string): boolean {
-  if (asked === 'all') return !CONSOLE_SET.has(category)
+  // An X Air's other banks have readings nobody shows, too: no strip's either (`console_fx_internal`).
+  if (asked === 'all') return !category.startsWith('console_')
   if (asked === 'console') return CONSOLE_SET.has(category)
   return asked === category
 }
@@ -69,10 +71,10 @@ export async function getMeters(category: MeterCategory = 'all'): Promise<{
   }
   if (consoleSet) {
     await leaseMeters('console', () =>
-      others.some((address) => driver.meterState.getBank(address)),
+      others.every((address) => driver.meterState.getBank(address)),
     )
   } else {
-    await leaseMeters('levels', () => driver.meterState.age < 1000)
+    await leaseLevels(driver)
   }
   const snapshot = driver.meterState.getAll()
   const meters: Record<string, MeterReading[]> = {}

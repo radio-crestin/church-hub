@@ -48,6 +48,14 @@
     "macOS": {
       "minimumSystemVersion": "13.0"
     },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true,
+        "files": {
+          "/usr/bin/xdg-open": "linux/appimage/xdg-open"
+        }
+      }
+    },
     "resources": {
       "../apps/client/dist": "client-dist",
       "../apps/server/python": "python",
@@ -85,8 +93,7 @@
         "name": "Church Program",
         "description": "Church Hub Schedule",
         "role": "Editor"
-      }
-,
+      },
       {
         "ext": ["chsongs"],
         "name": "Church Hub Songs",

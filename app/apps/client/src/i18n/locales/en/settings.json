@@ -272,6 +272,8 @@
         "otherPagesDescription": "Use a key or MIDI button to open another sidebar page or go to its search box.",
         "pagesDescription": "Set shortcuts to open a page, go to its search box, or use actions while it’s open."
       },
+      "pageSlideKey": "Slide keys on the open page",
+      "refusedByDesktop": "This Linux desktop didn’t let Church Hub use these keys in other apps, so they work only while Church Hub is active: {{keys}}",
       "scope": {
         "app": "Church Hub only",
         "system": "Any app",
@@ -1984,6 +1986,7 @@
           "http": "Couldn’t download the installer from hub.radiocrestin.ro. Wait a moment and try again.",
           "unknown": "Couldn’t download the update. Try again.",
           "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the installer from hub.radiocrestin.ro.",
+          "folder": "Church Hub can’t replace its own file in this folder. Move the file to a folder of yours, such as Applications in your home folder, open it from there, and try again.",
           "install": "Couldn’t install the update. You’re still using the current version. Try again or download the installer from hub.radiocrestin.ro. Development builds can’t update themselves."
         }
       },
@@ -2030,7 +2033,7 @@
       },
       "audioProcess": {
         "title": "Audio process and ASIO",
-        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
+        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer; ASIO exists only there, and on a Mac or on Linux the app uses the system's own sound. ASIO is a trademark of Steinberg Media Technologies GmbH."
       },
       "opus": {
         "title": "Opus",
@@ -2165,7 +2168,8 @@
     },
     "unknown": {
       "macos": "Church Hub can't tell yet whether this Mac lets phones in. If it asks, choose Allow. If a phone can't open the link, turn Church Hub on in System Settings › Privacy & Security › Local Network.",
-      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too."
+      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too.",
+      "linux": "This computer's firewall is on, and Church Hub can't tell whether it lets phones in. If a phone can't open the link, allow port {{port}} (TCP) in the firewall's settings."
     }
   }
 }
