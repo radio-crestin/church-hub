@@ -35,10 +35,7 @@ function DownloadMenuItem({ platform }: { platform: Platform }) {
       </span>
       <span className="download-menu-meta">
         <span data-cta-menu-version>
-          {installer && installerVersion(installer, locale)}
-        </span>
-        <span data-cta-menu-test hidden={!installer?.prerelease}>
-          {` · ${download.testVersion}`}
+          {installer && installerVersion(strings, installer, locale)}
         </span>
       </span>
     </a>

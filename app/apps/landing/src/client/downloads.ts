@@ -55,7 +55,11 @@ function showReleaseLines(downloads: Downloads) {
 }
 
 /** Each system's row: its link, version and size; the visitor's row marked. */
-function showRows(downloads: Downloads, choice: InstallerChoice | null) {
+function showRows(
+  { text }: ClientData,
+  downloads: Downloads,
+  choice: InstallerChoice | null,
+) {
   for (const platform of PLATFORMS) {
     const row = document.querySelector<HTMLElement>(
       `[data-platform="${platform}"]`,
@@ -68,12 +72,16 @@ function showRows(downloads: Downloads, choice: InstallerChoice | null) {
     const link = row.querySelector<HTMLAnchorElement>('[data-download]')
     const version = row.querySelector('[data-download-version]')
     if (link) link.href = installerHref(platform, installer)
-    if (version) version.textContent = installerVersion(installer, lang())
+    if (version) version.textContent = installerVersion(text, installer, lang())
   }
 }
 
 /** Each download menu's entries: their links and versions; the visitor's marked. */
-function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
+function showMenuItems(
+  { text }: ClientData,
+  downloads: Downloads,
+  choice: InstallerChoice | null,
+) {
   for (const platform of PLATFORMS) {
     const installer = downloads.byPlatform[platform]
     for (const item of document.querySelectorAll<HTMLAnchorElement>(
@@ -84,9 +92,8 @@ function showMenuItems(downloads: Downloads, choice: InstallerChoice | null) {
       if (!installer) continue
       item.href = installerHref(platform, installer)
       const version = item.querySelector('[data-cta-menu-version]')
-      const test = item.querySelector<HTMLElement>('[data-cta-menu-test]')
-      if (version) version.textContent = installerVersion(installer, lang())
-      if (test) test.hidden = !installer.prerelease
+      if (version)
+        version.textContent = installerVersion(text, installer, lang())
     }
   }
 }
@@ -146,8 +153,8 @@ function show(
 ) {
   const choice = chooseInstaller(system, downloads.byPlatform)
   showReleaseLines(downloads)
-  showRows(downloads, choice)
-  showMenuItems(downloads, choice)
+  showRows(data, downloads, choice)
+  showMenuItems(data, downloads, choice)
   showButtons(data, downloads, system, choice)
 }
 
