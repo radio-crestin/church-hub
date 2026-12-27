@@ -51,6 +51,13 @@ async function inDesktopWindow(page: Page, baseURL: string) {
     })
     await route.fulfill({ response })
   })
+  // Signed in as the window keeps it: with other accounts on the server it would ask which one.
+  const cookies = await page.context().cookies(baseURL)
+  const token = cookies.find(({ name }) => name === 'user_auth')?.value ?? ''
+  await page.addInitScript(
+    (value) => localStorage.setItem('church-hub-user-auth', value),
+    token,
+  )
   const config = { serverPort: Number(new URL(baseURL).port) }
   await fakeDesktopShell(page, { answers: { get_server_config: config } })
   await page.addInitScript((serverConfig) => {

@@ -456,6 +456,8 @@ test.describe('Mixing terminals', () => {
     }
     const save = (value: string) => {
       const db = new DatabaseSync(TEST_DB_PATH)
+      // The server writes to it too: wait for its turn.
+      db.exec('PRAGMA busy_timeout = 10000')
       db.exec("DELETE FROM app_settings WHERE key = 'mixing_terminals'")
       if (value) {
         db.prepare(
