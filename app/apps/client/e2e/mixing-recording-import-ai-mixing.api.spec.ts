@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -687,7 +688,10 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
         tracks: [kick, vocal],
         ...more,
       })
-    for (const id of ['whole', 'broken', 'silent', 'removed']) make(id)
+    const ids = ['blocked', 'whole', 'broken', 'silent', 'removed']
+    for (const id of ids) make(id)
+    // The newest is looked at first.
+    make('blocked', { createdAt: '2026-10-19T07:30:00.000Z' })
     await start()
     let api = await server.adminRequest()
     await bring(api, 'all')
@@ -697,7 +701,7 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
       name: 'Harvest service',
     })
     const files = new Map<string, string[]>()
-    for (const id of ['whole', 'broken', 'silent', 'removed']) {
+    for (const id of ids) {
       const { tracks } = await tool<{ tracks: { file: string }[] }>(
         api,
         'recording_files',
@@ -720,6 +724,9 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
         `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent')`,
       ).run()
     })
+    // One whose sound the system refuses to read doesn't keep the others from their repair.
+    rmSync(file('blocked', 0))
+    mkdirSync(file('blocked', 0))
     rmSync(file('broken', 1))
     truncateSync(file('broken', 0), 5000)
     make('silent', {
@@ -750,9 +757,15 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
           ),
         { timeout: 30_000 },
       )
-      .toEqual({ whole: false, broken: false, silent: true, removed: false })
+      .toEqual({
+        blocked: 'unchecked',
+        whole: false,
+        broken: false,
+        silent: true,
+        removed: false,
+      })
     const { recordings } = await list(api)
-    expect(recordings).toHaveLength(4)
+    expect(recordings).toHaveLength(ids.length)
     expect(recordings.find((r) => r.id === 'broken')).toMatchObject({
       name: 'Harvest service',
       status: 'done',

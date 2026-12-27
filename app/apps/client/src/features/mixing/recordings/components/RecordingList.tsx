@@ -7,6 +7,7 @@ import { RecordingRowMenu } from './RecordingRowMenu'
 import { RenameField } from './RenameField'
 import { ToolError } from './ToolError'
 import { useRecordingAction } from '../hooks/useRecordingAction'
+import { useShowRecordingFolder } from '../hooks/useShowRecordingFolder'
 import type { Recording } from '../types'
 import { recordingName } from '../utils/recordingName'
 
@@ -40,7 +41,7 @@ export function RecordingList({
     { recordingId: string },
     { folder: string }
   >('recording_export_stems')
-  const reveal = useRecordingAction<{ recordingId: string }>('recording_reveal')
+  const showFolder = useShowRecordingFolder()
 
   const confirmDelete = () => {
     if (!deleting) return
@@ -87,7 +88,7 @@ export function RecordingList({
                       { onSuccess: ({ folder }) => setExported(folder) },
                     )
                   }
-                  onReveal={() => reveal.mutate({ recordingId: recording.id })}
+                  onReveal={() => showFolder.mutate(recording.id)}
                   onDelete={() => setDeleting(recording)}
                 />
               )
@@ -103,7 +104,10 @@ export function RecordingList({
       <div className="px-3">
         <ToolError
           error={
-            rename.error ?? remove.error ?? exportStems.error ?? reveal.error
+            rename.error ??
+            remove.error ??
+            exportStems.error ??
+            showFolder.error
           }
         />
       </div>

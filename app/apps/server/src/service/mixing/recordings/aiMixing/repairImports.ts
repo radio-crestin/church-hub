@@ -75,7 +75,8 @@ async function repair(
   // Deleted while it was looked at.
   if (!listRecordings().some((r) => r.id === recording.id)) return
   const bytes = plan.copies.reduce((sum, c) => sum + c.from.wav.dataBytes, 0)
-  const fits = bytes <= diskSpace().freeBytes - KEEP_FREE_BYTES
+  const fits =
+    !plan.copies.length || bytes <= diskSpace().freeBytes - KEEP_FREE_BYTES
   if (fits) await copyAgain(plan, signal)
   if (signal.aborted) return
   await saveInBackground(() => {
@@ -94,6 +95,32 @@ async function repair(
   })
 }
 
+/** What one recording needs; null when its files can't be read: it is looked at again at the next start. */
+async function planOf(recording: Recording): Promise<RepairPlan | null> {
+  try {
+    const [plan] = await runAnalysis({
+      kind: 'repairs',
+      recordings: [
+        {
+          id: recording.id,
+          from: (recording.imported as ImportedFrom).from,
+          tracks: recording.tracks.map((track) => ({
+            index: track.index,
+            path: trackPath(recording, track),
+          })),
+        },
+      ],
+    })
+    return plan ?? null
+  } catch (error) {
+    mixingLogger.error("An import from AI Mixing's files can't be checked", {
+      id: recording.id,
+      error: String(error),
+    })
+    return null
+  }
+}
+
 /**
  * Looks once at each recording brought from AI Mixing before its sound was checked: tracks missing or cut short here
  * are copied again from AI Mixing's files, in place, and one with no sound in AI Mixing either is marked so. Waits
@@ -110,22 +137,11 @@ export async function repairImports(): Promise<void> {
   if (!unchecked.length) return
   for (const recording of unchecked) {
     await whenFree(new AbortController().signal)()
-    const [plan] = await runAnalysis({
-      kind: 'repairs',
-      recordings: [
-        {
-          id: recording.id,
-          from: (recording.imported as ImportedFrom).from,
-          tracks: recording.tracks.map((track) => ({
-            index: track.index,
-            path: trackPath(recording, track),
-          })),
-        },
-      ],
-    })
+    const plan = await planOf(recording)
+    if (!plan) continue
     // Deleting the recording stops its repair and waits for its files (deleteRecording).
     const abort = new AbortController()
-    const done = repair(plan as RepairPlan, recording, abort.signal)
+    const done = repair(plan, recording, abort.signal)
       .catch((error) =>
         mixingLogger.error('Repairing an import from AI Mixing failed', {
           id: recording.id,

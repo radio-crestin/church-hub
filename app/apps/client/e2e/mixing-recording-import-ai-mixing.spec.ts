@@ -87,9 +87,24 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
       id: 'rehearsal',
       name: 'Friday rehearsal',
       createdAt: '2026-10-16T17:05:10.000Z',
-      tracks: [vocal],
+      tracks: [vocal, { ...kick, data: Buffer.alloc(kick.data.length) }],
+    })
+    makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: 'nothing',
+      name: 'Nothing came in',
+      createdAt: '2026-10-15T17:05:10.000Z',
+      tracks: [{ ...kick, data: Buffer.alloc(kick.data.length) }],
     })
     await openList(page, 'en')
+    // One of pure silence says so, and can't be chosen.
+    await expect(aiRow(page, 'nothing')).toContainText('No sound')
+    await expect(aiRow(page, 'nothing')).toContainText(
+      'AI Mixing recorded only silence on every track.',
+    )
+    await expect(aiRow(page, 'nothing').getByRole('checkbox')).toBeDisabled()
+    await expect(
+      page.getByTestId('mixing-recordings-ai-mixing-left-out'),
+    ).toHaveText('1 recording has no sound to bring. The list says why.')
     await expect(aiRow(page, 'sunday')).toContainText('1 track · 1 note')
     await expect(aiRow(page, 'sunday')).toContainText(
       'No sound was found for: Lead Vox.',
@@ -120,6 +135,14 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
       )
       .toBeGreaterThan(0)
     await tool(request, 'playback_stop')
+
+    // A track of silence says so on its lane; one with sound says nothing.
+    await tool(request, 'recording_import_ai_mixing', { ids: ['rehearsal'] })
+    await expect(row(page, 'rehearsal')).toBeVisible()
+    await row(page, 'rehearsal').locator('button[aria-pressed]').click()
+    await expect(player.getByTestId('mixing-recordings-lane-sound')).toHaveText(
+      ['No sound on this track'],
+    )
 
     // It is not offered again.
     await page.getByRole('button', { name: 'Import' }).click()

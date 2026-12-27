@@ -2866,7 +2866,7 @@ export function createFetchHandler(): (
       }
       const denied = checkPermission('logs.view')
       if (denied) return denied
-      const result = openLogsFolder()
+      const result = await openLogsFolder()
       return handleCors(
         req,
         new Response(JSON.stringify({ data: result }), {

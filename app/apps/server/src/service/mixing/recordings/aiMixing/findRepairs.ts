@@ -27,7 +27,8 @@ export function findRepairs(
     const isHeard = checked.some(({ path, here, copy }) => {
       beforeTrack()
       if (copy) return hasSound(copy.path, copy.wav)
-      return here ? hasSound(path, here) : false
+      // Its file is gone, here and there: what it held isn't known, so it isn't called silent.
+      return here ? hasSound(path, here) : true
     })
     return {
       id,

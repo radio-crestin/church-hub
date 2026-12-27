@@ -22,4 +22,4 @@ Recordings are copied one after another, in 4 MB blocks. Ahead of each block (at
 ## Code and tests
 - Server: `service/mixing/recordings/aiMixing/` and the tools `recording_import_ai_mixing_scan`, `recording_import_ai_mixing` and `recording_import_ai_mixing_cancel` (all `mixing.control`); `recording_list` gives the import under way as `aiMixingImport`.
 - Client: `features/mixing/recordings/components/AiMixing*.tsx`.
-- e2e: `mixing-recording-import-ai-mixing.api.spec.ts` and `mixing-recording-import-ai-mixing.spec.ts`, on made-up recordings (`helpers/ai-mixing-recordings.ts`).
+- e2e: `mixing-recording-import-ai-mixing.api.spec.ts` and `mixing-recording-import-ai-mixing.spec.ts`, on made-up recordings (`helpers/ai-mixing-recordings.ts`). `mixing-recording-folder.api.spec.ts` and `mixing-recording-folder.spec.ts`: Show folder, also for files left in their own folder; on Windows the real Explorer's windows are read.

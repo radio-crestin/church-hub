@@ -2479,6 +2479,10 @@
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
       }
     },
+    "recordingFolder": {
+      "missing": "This recording's folder isn't on the computer running Church Hub anymore: {{folder}}",
+      "failed": "The folder {{folder}} couldn't be opened: {{why}}"
+    },
     "aiMixingRecordings": {
       "missing": {
         "details": "Its details file was missing or damaged, so its tracks are named after their files.",

@@ -2539,6 +2539,10 @@
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
       }
     },
+    "recordingFolder": {
+      "missing": "Dosarul acestei înregistrări nu mai este pe calculatorul cu Church Hub: {{folder}}",
+      "failed": "Dosarul {{folder}} nu s-a putut deschide: {{why}}"
+    },
     "aiMixingRecordings": {
       "missing": {
         "details": "Fișierul cu detaliile ei lipsea sau era stricat, așa că pistele au numele fișierelor lor.",
