@@ -85,7 +85,10 @@ test.describe('Mixing › Agents: what the agent changed', () => {
       'aria-selected',
       'true',
     )
-    await expect(rows(page).first()).toBeVisible()
+    // One row for the faders moved together, not one for each.
+    await expect(
+      pane(page).getByTestId('mixing-change-group').first(),
+    ).toBeVisible()
 
     // It only read the mixer: nothing to see under that step, and its own
     // session says so, though others changed a lot.
