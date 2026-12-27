@@ -157,7 +157,7 @@ impl Card {
         let State::Running(running) = &mut self.state else {
             return;
         };
-        let stream = ctx.engine.stream(&self.device);
+        let stream = ctx.engine.stream_of(&self.device, running.node);
         let frames = stream.map_or(0, |s| s.stats.frames.load(Ordering::Relaxed));
         if frames != running.frames.0 {
             running.frames = (frames, Instant::now());

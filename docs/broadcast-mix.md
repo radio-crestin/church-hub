@@ -65,6 +65,9 @@ which is a dropped or repeated piece of sound every few seconds if nothing is do
   others up where it matters, as when two microphones hear the same voice.
 - **One that is late, unplugged or taken** never holds up the mix: its channels fade out in 5 ms and it is tried again
   every 3 s, then fades back in. Each change is in the mix's events and `broadcast.state {cards}`.
+- **What plays on the master card meanwhile** (a recording back through the console, a speaker's sweep, Host FX) has a
+  stream of its own beside the mix's, which takes only the inputs: neither its start nor its end is heard in the mix. On
+  an ASIO card the driver restarts for it, a short pause in the mix, so play back and measure before or after a service.
 - **ASIO.** Its drivers run one card at a time, so an ASIO card can't join a mix that runs on another ASIO card: it is
   shown as lost with that reason.
 - **Changing cards** (or anything else that needs a new graph) keeps the others playing: the new graph hears the last

@@ -220,7 +220,7 @@ impl Module for Play {
         let lost: Vec<String> = self
             .players
             .iter()
-            .filter(|(_, p)| p.device == device)
+            .filter(|(_, p)| p.device == device && !ctx.engine.runs(device, p.run.node))
             .map(|(id, _)| id.clone())
             .collect();
         for id in lost {
@@ -303,6 +303,14 @@ impl Play {
         if let Some(buffer) = a.buffer_frames {
             options.buffer_frames = buffer;
         }
+        // Beside a mix or a recording that runs it plays at their rate.
+        let open = ctx.engine.info(&a.device_id);
+        if let Some(open) = open.filter(|open| open.sample_rate != rate) {
+            return Err(Failure::failed(format!(
+                "{} already runs at {} Hz; the tracks are at {rate} Hz",
+                open.device_name, open.sample_rate
+            )));
+        }
         let end = a.end_frame.unwrap_or(frames).min(frames);
         let gains: Vec<f32> = a.tracks.iter().map(|t| t.gain.unwrap_or(1.0)).collect();
         let span = Span {
@@ -310,7 +318,7 @@ impl Play {
             end,
             looping: a.looping,
         };
-        let run = launch(
+        let mut run = launch(
             ctx,
             &a.id,
             &a.device_id,
@@ -322,25 +330,10 @@ impl Play {
         )?;
         let info = ctx
             .engine
-            .stream(&a.device_id)
-            .expect("opened")
+            .stream_of(&a.device_id, run.node)
+            .expect("runs the feed")
             .info
             .clone();
-        let refuse = |run: &mut Run, ctx: &mut Ctx, why: String| {
-            run.stop(ctx, &a.device_id);
-            Err(Failure::failed(why))
-        };
-        let mut run = run;
-        if info.sample_rate != rate {
-            return refuse(
-                &mut run,
-                ctx,
-                format!(
-                    "{} already runs at {} Hz; the tracks are at {rate} Hz",
-                    info.device_name, info.sample_rate
-                ),
-            );
-        }
         if let Some(max) = a
             .tracks
             .iter()
@@ -348,16 +341,13 @@ impl Play {
             .max()
             .filter(|m| *m >= info.output_channels as usize)
         {
-            return refuse(
-                &mut run,
-                ctx,
-                format!(
-                    "{} has {} outputs: there is no output {}",
-                    info.device_name,
-                    info.output_channels,
-                    max + 1
-                ),
-            );
+            run.stop(ctx, &a.device_id);
+            return Err(Failure::failed(format!(
+                "{} has {} outputs: there is no output {}",
+                info.device_name,
+                info.output_channels,
+                max + 1
+            )));
         }
         let position_every = Duration::from_millis(a.position_ms.unwrap_or(200));
         spawn_position_events(ctx.out.clone(), a.id.clone(), &run, position_every);
@@ -693,7 +683,10 @@ mod tests {
         .unwrap();
         // What the stream sends to the device, after the feed.
         let (tap, mut reader) = Tap::new(vec![3, 7, 0], TapSource::Output, 48_000);
-        let options = StreamOptions::default();
+        let options = StreamOptions {
+            input: false,
+            ..Default::default()
+        };
         rig.engine
             .add_node("null", &options, Box::new(tap))
             .unwrap();
@@ -839,9 +832,13 @@ mod tests {
             json!({ "id": "p", "deviceId": "null", "tracks": [{ "path": a, "output": 0 }] }),
         )
         .unwrap();
+        let plays = StreamOptions {
+            input: false,
+            ..Default::default()
+        };
         let callbacks = |rig: &Rig| {
             rig.engine
-                .stream("null")
+                .stream("null", &plays)
                 .expect("open")
                 .stats
                 .callbacks

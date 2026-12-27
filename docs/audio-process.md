@@ -12,7 +12,7 @@ starts it on first use and talks to it over stdin and stdout.
                               ◀─ stdout ──    {"id":1,"result":{...}}
  onAudioEvent(listener)       ◀─ stdout ──    {"event":"process.busy","busy":true}
  mixingLogger                 ◀─ stderr ──    [info] ...
-                                              Engine: one stream per device, opened as
+                                              Engine: a stream per device, opened as
                                               its first node asks (in, out or both),
                                               running a graph of the modules' nodes
 ```
@@ -41,9 +41,13 @@ The server adds its own codes on `AudioProcessError`: `unavailable` (the binary 
 ## Modules
 
 Each module owns one namespace of actions and is listed in `src/modules/mod.rs`. A module adds nodes to a device's graph
-through the engine; the engine opens a device's stream with its first node and closes it with its last. Besides
-`handle`, a module may take `stream_lost(device, reason)`, `tick` (the request loop's round, twice a second) and
-`busy` (work it keeps going with no stream open, which keeps the process up).
+through the engine; the engine opens a device's stream with its first node and closes it with its last. A stream opens
+with the sides its first node needs, mostly the inputs alone. A node that needs a side it hasn't (a recording played
+back, Host FX, a sweep) gets a stream of its own beside it, at the same rate and buffer: the one that runs goes on as
+it is. Whoever needs a side joins the first stream that has it. An ASIO driver has one stream for both sides: adding the
+other restarts it, so what runs pauses for a moment, and both close together. Besides `handle`, a module may take
+`stream_lost(device, reason)` (one of the device's: `engine.runs` says whether its own node is gone), `tick` (the
+request loop's round, twice a second) and `busy` (work it keeps going with no stream open, which keeps the process up).
 
 | Namespace | Owner | Actions |
 | --- | --- | --- |

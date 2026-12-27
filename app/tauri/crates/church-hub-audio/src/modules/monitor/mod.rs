@@ -179,7 +179,7 @@ impl Monitor {
             ..Default::default()
         };
         // The stream may already run (a recording on the same card): its rate is the one that counts.
-        let rate_now = ctx.engine.stream(&device).map(|s| s.info.sample_rate);
+        let rate_now = ctx.engine.rate(&device);
         let ring = rate_now
             .or(a.sample_rate)
             .unwrap_or(SAMPLE_RATE)
@@ -190,7 +190,8 @@ impl Monitor {
             .engine
             .add_node(&device, &options, Box::new(tap))
             .map_err(Failure::failed)?;
-        let info = &ctx.engine.stream(&device).expect("opened by add_node").info;
+        let stream = ctx.engine.stream_of(&device, node);
+        let info = &stream.expect("opened by add_node").info;
         let card_rate = info.sample_rate;
         let inputs = info.input_channels as usize;
         let refusal = a.channels.iter().find(|c| **c > inputs).map(|beyond| {
@@ -240,7 +241,10 @@ impl Module for Monitor {
         let lost: Vec<u64> = self
             .running
             .iter()
-            .filter(|(_, r)| r.tap.as_ref().is_some_and(|(d, _)| d == device))
+            .filter(|(_, r)| {
+                let tap = r.tap.as_ref().filter(|(on, _)| on == device);
+                tap.is_some_and(|(_, node)| !ctx.engine.runs(device, *node))
+            })
             .map(|(id, _)| *id)
             .collect();
         for id in lost {

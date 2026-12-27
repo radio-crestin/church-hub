@@ -95,8 +95,14 @@ impl Levels {
                 let mut heard = self.heard.lock().expect("levels lock");
                 heard.levels.remove(device);
             }
+            let options = StreamOptions {
+                buffer_frames: BUFFER_FRAMES,
+                input: true,
+                output: false,
+                ..Default::default()
+            };
             // Its driver would be loaded, which can take the card from another program: only one that runs is heard.
-            if is_asio(device) && ctx.engine.stream(device).is_none() {
+            if is_asio(device) && ctx.engine.stream(device, &options).is_none() {
                 self.heard
                     .lock()
                     .expect("levels lock")
@@ -104,12 +110,6 @@ impl Levels {
                     .insert(device.clone(), "asio".into());
                 continue;
             }
-            let options = StreamOptions {
-                buffer_frames: BUFFER_FRAMES,
-                input: true,
-                output: false,
-                ..Default::default()
-            };
             let mut peaks = None;
             let polled = ctx.engine.poll_node(device, &options, true, |info| {
                 let (node, heard) = PeaksNode::new(usize::from(info.input_channels));

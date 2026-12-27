@@ -4,11 +4,16 @@ use super::super::config::ChannelConfig;
 use super::super::model::Model;
 use super::Cards;
 use crate::engine::Engine;
+use audio_io::StreamOptions;
 use serde_json::{json, Value};
 
 /// How long the sound that reaches a card takes to its stream, in ms, as the host says.
 fn input_ms(engine: &Engine, device: &str) -> f64 {
-    engine.stream(device).map_or(0.0, |stream| {
+    let input = StreamOptions {
+        output: false,
+        ..Default::default()
+    };
+    engine.stream(device, &input).map_or(0.0, |stream| {
         f64::from(stream.latency().input_frames) * 1_000.0 / f64::from(stream.info.sample_rate)
     })
 }

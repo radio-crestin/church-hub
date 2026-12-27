@@ -107,15 +107,17 @@ impl Broadcast {
             ..Default::default()
         };
         // The tap takes every input; its ring holds a second of them (the mix thread reads it every few ms).
-        let open_now = ctx.engine.stream(&a.device_id).map(|s| s.info.clone());
-        let (rate_guess, width) = match &open_now {
+        let open_now = ctx.engine.stream(&a.device_id, &options);
+        let (rate_guess, width) = match open_now.map(|s| &s.info) {
             Some(info) => (info.sample_rate, info.input_channels as usize),
             // Not open yet: the listed card's inputs, or (the practice card, not listed) as many as a console's
             // card has; inputs past the card's own read as silence, and opening fails on an unknown device.
             None => {
                 let info = audio_io::find_device_info(&a.device_id);
-                let rate = a
-                    .sample_rate
+                let rate = ctx
+                    .engine
+                    .rate(&a.device_id)
+                    .or(a.sample_rate)
                     .or(info.as_ref().and_then(|i| i.default_sample_rate))
                     .unwrap_or(48_000);
                 (
@@ -136,7 +138,7 @@ impl Broadcast {
             .map_err(Failure::failed)?;
         let info = ctx
             .engine
-            .stream(&a.device_id)
+            .stream_of(&a.device_id, node)
             .expect("opened by add_node")
             .info
             .clone();
@@ -704,10 +706,10 @@ impl Module for Broadcast {
         let Some(run) = self.running.as_mut() else {
             return;
         };
-        if run.device == device {
+        if run.device == device && !ctx.engine.runs(device, run.tap) {
             return self.stop(ctx, Some("streamLost"));
         }
-        run.cards.stream_lost(device, reason);
+        run.cards.stream_lost(device, reason, ctx.engine);
         self.say_cards(false, ctx);
     }
 

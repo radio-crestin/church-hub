@@ -16,6 +16,7 @@ use super::layout::Layout;
 use super::model::Model;
 use super::run::commands::Command;
 use super::run::mix_thread::BLOCK;
+use crate::engine::Engine;
 use crate::registry::Ctx;
 use audio_io::{ClockedTap, NodeId, Pulse, StreamInfo, StreamOptions};
 use card::Card;
@@ -159,8 +160,10 @@ impl Cards {
         self.stop_clock(ctx);
     }
 
-    pub fn stream_lost(&mut self, device: &str, reason: &str) {
-        if let Some(card) = self.cards.iter_mut().find(|c| c.device == device) {
+    pub fn stream_lost(&mut self, device: &str, reason: &str, engine: &Engine) {
+        let runs = |card: &Card| card.running().is_some_and(|r| engine.runs(device, r.node));
+        let mut its = self.cards.iter_mut().filter(|c| c.device == device);
+        if let Some(card) = its.find(|card| !runs(card)) {
             card.lose(match reason {
                 "gone" => "it was unplugged or switched off".into(),
                 _ => "its format changed".into(),
