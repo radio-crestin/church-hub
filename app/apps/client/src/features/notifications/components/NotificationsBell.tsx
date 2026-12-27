@@ -13,8 +13,8 @@ interface NotificationsBellProps {
 }
 
 /**
- * The bell beside the Settings gear in the sidebar's header, with a dot while something is
- * unread; it opens the notifications page.
+ * The bell in the sidebar's header, with a dot while something is unread; it
+ * opens the notifications page.
  */
 export function NotificationsBell({ onClick }: NotificationsBellProps) {
   const { t } = useTranslation('sidebar')

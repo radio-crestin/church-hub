@@ -1,13 +1,26 @@
-import type { PresentedItem } from './presented-item'
+import type { PresentedItem, PresentedVerses } from './presented-item'
 
 /** YouTube ignores every chapter when one is shorter than this. */
 export const MIN_CHAPTER_MS = 10_000
 
 /** An item in the log: shown from `at` (ms since the epoch) until the next. */
-export interface ChapterEntry extends PresentedItem {
-  at: number
-  /** Verses only: the first and last verse shown, one after the other. */
-  verses?: { first: number; last: number }
+export type ChapterEntry = PresentedItem & { at: number }
+
+/** Whether `entry` lists the verses, or now does: they are the next ones. */
+function takesVerses(
+  entry: PresentedVerses,
+  verses: PresentedVerses['verses'],
+) {
+  const isListed = verses.every(({ chapter, verse }) =>
+    entry.verses.some((v) => v.chapter === chapter && v.verse === verse),
+  )
+  if (isListed) return true
+  const last = entry.verses.at(-1)
+  const [next] = verses
+  const isNext =
+    next?.chapter === last?.chapter && next?.verse === (last?.verse ?? 0) + 1
+  if (isNext) entry.verses.push(...verses)
+  return isNext
 }
 
 /**
@@ -23,27 +36,13 @@ export function addPresentedItem(
 ): void {
   const last = log.at(-1)
   if (last?.key === item.key) {
-    if (!item.verse || !last.verses) return
-    const { first, last: lastVerse } = last.verses
-    if (item.verse.number >= first && item.verse.number <= lastVerse) return
-    if (item.verse.number === lastVerse + 1) {
-      last.verses.last = item.verse.number
-      last.title = `${item.verse.chapterTitle}:${first}-${item.verse.number}`
-      last.text = `${last.text}\n${item.text}`
-      return
-    }
+    if (!('verses' in item) || !('verses' in last)) return
+    if (takesVerses(last, item.verses)) return
   }
   if (last && at - last.at < MIN_CHAPTER_MS) {
     log.pop()
     addPresentedItem(log, item, at)
     return
   }
-  log.push({
-    ...item,
-    at,
-    verses: item.verse && {
-      first: item.verse.number,
-      last: item.verse.number,
-    },
-  })
+  log.push({ ...item, at })
 }

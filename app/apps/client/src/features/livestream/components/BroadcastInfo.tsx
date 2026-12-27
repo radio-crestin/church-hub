@@ -7,6 +7,7 @@ import { Button } from '../../../ui/button/Button'
 import { useBroadcastMessage, useStreaming } from '../hooks'
 import type { StreamStartProgress } from '../types'
 import { openExternalUrl } from '../utils/openInBrowser'
+import { streamProblemMessage } from '../utils/streamProblemMessage'
 
 function YouTubeIcon({ className }: { className?: string }) {
   return (
@@ -63,7 +64,10 @@ const REFUSED = {
   'obs-still-on-church-hub': 'stream.refused.stillOnChurchHub',
 } as const
 
-function streamStartError(error: string | undefined, t: TFunction) {
+function streamStartError(
+  error: string | undefined,
+  t: TFunction<'livestream'>,
+) {
   switch (error) {
     case 'Please connect to OBS first':
     case 'OBS is not connected':
@@ -85,12 +89,16 @@ function StreamStartProgressUI({
   onDismiss,
 }: {
   progress: StreamStartProgress
-  t: TFunction
+  t: TFunction<'livestream'>
   onRetry?: () => void
   onDismiss?: () => void
 }) {
   if (progress.step === 'error') {
     const refused = progress.errorCode && REFUSED[progress.errorCode]
+    const { problem } = progress
+    const message = problem
+      ? streamProblemMessage(problem, t)
+      : streamStartError(progress.error, t)
     return (
       <div
         className="rounded-xl border border-line bg-panel p-4"
@@ -98,17 +106,16 @@ function StreamStartProgressUI({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span role="alert" className="text-sm font-medium text-fg">
-            {refused ? t(refused) : streamStartError(progress.error, t)}
+            {refused ? t(refused) : message}
           </span>
-          <div className="flex gap-2 shrink-0">
-            {refused ? (
+          <div className="flex flex-wrap gap-2">
+            {!refused && onRetry && (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                {t('errors.retry')}
+              </Button>
+            )}
+            {(refused || problem) && (
               <OpenStreamSourceButton label={t('stream.refused.open')} />
-            ) : (
-              onRetry && (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  {t('errors.retry')}
-                </Button>
-              )
             )}
             {onDismiss && (
               <Button variant="ghost" size="sm" onClick={onDismiss}>
