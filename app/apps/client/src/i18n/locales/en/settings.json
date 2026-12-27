@@ -1979,6 +1979,7 @@
           "http": "Couldn’t download the installer from hub.radiocrestin.ro. Wait a moment and try again.",
           "unknown": "Couldn’t download the update. Try again.",
           "signature": "Church Hub couldn’t verify the update’s signature, so it didn’t install the update. Try again. If the problem continues, download the installer from hub.radiocrestin.ro.",
+          "folder": "Church Hub can’t replace its own file in this folder. Move the file to a folder of yours, such as Applications in your home folder, open it from there, and try again.",
           "install": "Couldn’t install the update. You’re still using the current version. Try again or download the installer from hub.radiocrestin.ro. Development builds can’t update themselves."
         }
       },
@@ -2160,7 +2161,8 @@
     },
     "unknown": {
       "macos": "Church Hub can't tell yet whether this Mac lets phones in. If it asks, choose Allow. If a phone can't open the link, turn Church Hub on in System Settings › Privacy & Security › Local Network.",
-      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too."
+      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too.",
+      "linux": "This computer's firewall is on, and Church Hub can't tell whether it lets phones in. If a phone can't open the link, allow port {{port}} (TCP) in the firewall's settings."
     }
   }
 }
