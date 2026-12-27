@@ -1,6 +1,6 @@
 import { type RefObject, useId, useRef, useState } from 'react'
 
-/** What a sidebar row and its submenu, further down the list, share. */
+/** What a sidebar row and its submenu, right below it, share. */
 export interface SidebarSubmenuState {
   /** The submenu's id. */
   id: string

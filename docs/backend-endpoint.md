@@ -49,7 +49,7 @@ The Node backend answers on every base in `PUBLIC_BASE_URL` (the one new links n
 
 | Host | Who calls it | Works after the hub |
 |---|---|---|
-| `churchub-backend.radiocrestin.ro` (the Worker) | released versions; join links without `s=` | unchanged, nothing deployed there |
+| `churchub-backend.radiocrestin.ro` (the Worker) | released versions; join links without `s=` | yes: the Worker is unchanged, and its `/signal/*` calls are passed on to the hub (“The old address”) |
 | `church-hub-api.radiocrestin.ro` | development and review builds made before the hub; churches that joined cloud sync through it (their stored `serviceUrl`) | yes: the same backend, as an alias, links and callbacks on that host |
 | `hub.radiocrestin.ro/api` | current versions | yes |
 | bucket's own public URL | read URLs handed out before `S3_PUBLIC_URL` moved to `/cdn` (stored by PCs and phones) | yes: the bucket stays public-read on `churches/` and `libraries/` |
@@ -73,19 +73,38 @@ To roll back, `gh variable set BACKEND_PUBLIC_URL --body https://churchub-backen
 - A church already connected to cloud sync keeps the service it joined (its stored `serviceUrl`), on any version.
 - A join link without `s=`.
 
+## The old address
+`churchub-backend.radiocrestin.ro/signal/*` is passed on to the hub's backend by a small Worker of its own, `churchhub-legacy-relay` (`churchhub-backend/src/legacy-relay/worker.ts`, `wrangler.legacy-relay.toml`). It runs on a route, which goes before the old Worker's custom domain, so every other path still reaches the old Worker, which stays as deployed.
+
+Why: the old Worker keeps its rooms in Cloudflare KV and can't hold a request, so a released computer with phone access on asked it for phones every 2 s, one KV read each: about 46,000 a day per computer, of the 100,000 a day the whole Cloudflare account has for free. Past that limit KV fails for every project on the account.
+
+- **Put it live**, never during a service: in `churchhub-backend`, `bunx wrangler deploy -c wrangler.legacy-relay.toml` (its token needs Workers Scripts and, on the zone, Workers Routes). Never deploy `wrangler.toml` for this: that is the old Worker. The rooms start empty on the hub: v0.1.109 to v0.1.119 open theirs again within about 35 s (and have the same room open on the hub already), v0.1.107 within 30 minutes, and a live translation running on v0.1.102 or older has to be stopped and started.
+- **Check it**, with `R` any 45 letters (`-4` throughout: the hub counts an IPv4 and an IPv6 address apart):
+  - `curl -4 https://churchub-backend.radiocrestin.ro/signal/$R/ice-servers` answers 200 (the old Worker: 404);
+  - `curl -4 -o /dev/null -w '%{http_code}' https://churchub-backend.radiocrestin.ro/sync/owner/callback` still answers 503, the old Worker's (the hub: 302);
+  - the hub still counts each visitor on their own (300 a minute per address): `for i in $(seq 310); do curl -4 -s -o /dev/null https://hub.radiocrestin.ro/api/signal/$R/ice-servers & sleep 0.1; done; wait`, then in the same minute the first check answers 429, also with `-H 'X-Forwarded-For: 192.0.2.1'`. Never faster than 10 a second: the ingress refuses more than 30 a second before the hub counts them, and the check then wrongly answers 200. If it answers 200 (run it once more, in case the minute rolled over), all visitors of the old address share one limit, which one person could use up for every church: undo it, before v0.1.120 ships;
+  - a phone paired with a test computer connects through the old address, on a released version;
+  - the KV reads in Cloudflare's dashboard stop rising.
+- **Undo it**: in Cloudflare's dashboard, Workers & Pages > `churchhub-legacy-relay` > Settings > Domains & Routes, delete the route; the old Worker gets its calls back, with the same wait for rooms as above. Then `bunx wrangler delete -c wrangler.legacy-relay.toml`. Not once computers run a version that opens its rooms on the new relay only (from v0.1.120): phones paired on the old address reach those through it alone.
+
+What a church with v0.1.102 notices (v0.1.102's own relay code tried against the forwarder and the hub, with a test tone as the sound), the same when it is put live and when it is undone:
+- app open, no live translation running: nothing. It makes no relay call until a translation starts, and listener pages already open join as usual;
+- a translation running: whoever listens keeps hearing it, computer to phone. New listeners wait until it is stopped and started; pages already open then reconnect by themselves.
+
+Limits to know when a church says listeners can't join:
+- The hub takes 300 counted calls a minute from one internet address, which the old Worker didn't limit. Someone joining on the church's own Wi-Fi costs two (their offer, the computer's answer), so about 150 can join in one minute; the others get in as their page tries again.
+- v0.1.102 opens its room once, when the translation starts, and a room lasts an hour (`ROOM_TTL`), on the old Worker as on the hub. After that hour nobody new can join until the translation is stopped and started; whoever listens keeps hearing it.
+
 ## Phones and listeners across versions
-After the switch, an updated computer opens its rooms on the new relay and also on the legacy one (`getSignalingRelayUrls`), so phones paired and listener links shared before the switch keep reaching it. Its pairing code and listener link name the new relay. A backend set on the machine (`CHURCH_HUB_BACKEND_URL` or `CHURCH_HUB_SIGNALING_URL`) is the only relay used.
+A computer opens its rooms on one relay, its own backend's (`getSignalingBaseUrl`), which its pairing code and listener link name. Released versions up to v0.1.119 also open them on the old address. Both addresses lead to the same rooms, so phones paired and listener links shared on the old one keep reaching every version.
 
-Every phone app with remote access (v0.1.102 on) reads the relay from the pairing code, and a listener page talks to the host it was opened from, so both follow whichever relay the computer named.
+A phone app reads the relay from the pairing code, and a listener page talks to the host it was opened from, so both follow whichever address the computer named.
 
-| Computer | Phone or listener | Meets on | Works |
+| Computer | Phone or listener names | Meets on | Works |
 |---|---|---|---|
-| released | released | legacy relay | yes |
-| released | updated | legacy relay (from the computer's code or link) | yes |
-| updated, before the switch | either | legacy relay | yes |
-| updated, after the switch | paired or linked before the switch | legacy relay (the computer announces there too) | yes |
-| updated, after the switch | paired or linked after the switch, released or updated | new relay (from the code or link) | yes |
+| released, before the switch to the hub | the old address | the hub, through the old address | yes |
+| released, after the switch (up to v0.1.119) | either | the hub | yes |
+| from v0.1.120 | the old address (paired or linked before the switch) | the hub, through the old address | yes |
+| from v0.1.120 | the hub | the hub | yes |
 
-Remote access and live translation both open their rooms through `startSignalingRelay`, so both are announced on the two relays. The rooms are hosted rooms (`h1` ids, #283): the computer proves itself with its host key on each relay, and the Worker accepts them as well as released versions' rooms. Phone pairings and listener links made by a version before #283 already stopped when the computer updated to it (it serves only its hosted rooms), whichever relay they name.
-
-Delete the legacy announcing (`getSignalingRelayUrls`) once no paired phone or shared link names the legacy relay any more.
+The rooms are hosted rooms (`h1` ids, #283): the computer proves itself with its host key. The hub also accepts the rooms of released versions before #283. Phone pairings and listener links made by a version before #283 already stopped when the computer updated to it (it serves only its hosted rooms), whichever address they name.
