@@ -1,5 +1,5 @@
 import { LocateFixed } from 'lucide-react'
-import type { RefObject } from 'react'
+import { type RefObject, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LaneHeader } from './LaneHeader'
@@ -8,6 +8,8 @@ import { LoopBand } from './LoopBand'
 import { Playhead } from './Playhead'
 import { SectionShade } from './SectionShade'
 import { TimeRuler } from './TimeRuler'
+import type { AddMarker } from '../hooks/useAddMarker'
+import { useNoteMenu } from '../hooks/useNoteMenu'
 import type { Player } from '../hooks/usePlayer'
 import { useSectionDrag } from '../hooks/useSectionDrag'
 import type { TimelineView } from '../hooks/useTimelineView'
@@ -26,6 +28,9 @@ interface TimelineProps {
   waveform: RecordingWaveform | undefined
   /** Channel choices for a lane: number and name. */
   channels: { value: number; label: string }[]
+  marker: AddMarker
+  /** May add notes and markers. */
+  canEdit: boolean
 }
 
 /**
@@ -43,6 +48,8 @@ export function Timeline({
   headers,
   waveform,
   channels,
+  marker,
+  canEdit,
 }: TimelineProps) {
   const { t } = useTranslation('mixing')
   const anySolo = Object.values(player.lanes).some((lane) => lane.solo)
@@ -53,6 +60,15 @@ export function Timeline({
     onSection: (section, edge) => setLoop(section, !edge || loopOn),
   })
   const section = drag.draft ?? loop
+  const area = useRef<HTMLDivElement>(null)
+  const noteMenu = useNoteMenu({
+    recording,
+    durationMs,
+    area,
+    positionAt: player.positionAt,
+    marker,
+    canEdit,
+  })
   return (
     <div className="@container relative flex min-h-0 flex-1 flex-col">
       <div
@@ -87,10 +103,12 @@ export function Timeline({
             })}
           </div>
           <div
+            ref={area}
             className={`relative ${view.zoomedWidth ? 'shrink-0' : 'min-w-0 flex-1'}`}
             style={{ width: view.zoomedWidth }}
           >
             <div
+              {...noteMenu.triggerProps(null)}
               className={`sticky top-0 z-20 flex flex-col border-b border-line bg-panel ${TIMELINE_HEAD_HEIGHT}`}
             >
               <LoopBand
@@ -123,6 +141,7 @@ export function Timeline({
                 return (
                   <LaneWaveform
                     key={track.index}
+                    index={track.index}
                     name={track.name}
                     peaks={waveform?.tracks[track.index]}
                     width={view.width}
@@ -134,6 +153,7 @@ export function Timeline({
                     )}
                     durationMs={durationMs}
                     onSeek={player.seek}
+                    noteMenu={noteMenu.triggerProps(track)}
                   />
                 )
               })}
@@ -149,6 +169,7 @@ export function Timeline({
           </div>
         </div>
       </div>
+      {noteMenu.element}
       {view.away && (
         <button
           type="button"

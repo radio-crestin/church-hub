@@ -8,6 +8,7 @@ import { Timeline } from './Timeline'
 import { ToolError } from './ToolError'
 import { Transport } from './Transport'
 import { WaveformStatus } from './WaveformStatus'
+import { useAddMarker } from '../hooks/useAddMarker'
 import { usePlayer } from '../hooks/usePlayer'
 import { useRecordingWaveform } from '../hooks/useRecordingWaveform'
 import { useShowWhenOpened } from '../hooks/useShowWhenOpened'
@@ -41,6 +42,7 @@ export function PlayerPanel({
 }: PlayerPanelProps) {
   const { t } = useTranslation('mixing')
   const player = usePlayer(recording, playing)
+  const marker = useAddMarker(recording)
   const panel = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const headers = useRef<HTMLDivElement>(null)
@@ -83,6 +85,7 @@ export function PlayerPanel({
         durationMs={recording.durationMs}
         blocked={blocked}
         view={view}
+        marker={canControl ? marker : undefined}
         align={
           canAlign
             ? { open: aligning, onToggle: () => setAligning(!aligning) }
@@ -103,7 +106,7 @@ export function PlayerPanel({
         />
       )}
       <div className="px-3 empty:hidden">
-        <ToolError error={player.error ?? waveform.error} />
+        <ToolError error={player.error ?? marker.error ?? waveform.error} />
       </div>
       <Timeline
         recording={recording}
@@ -114,6 +117,8 @@ export function PlayerPanel({
         headers={headers}
         waveform={waveform.data}
         channels={channels}
+        marker={marker}
+        canEdit={canControl}
       />
       {!finished && (
         <p className="border-t border-line px-3 py-3 text-sm text-fg-hint">

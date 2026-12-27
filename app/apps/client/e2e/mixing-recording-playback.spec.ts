@@ -593,3 +593,161 @@ test('two fingers zoom it on a phone, and one scrolls it sideways', async ({
   ).toBeLessThanOrEqual(0)
   await context.close()
 })
+
+interface Note {
+  id: string
+  text: string
+  track: number | null
+  atMs: number
+}
+/** The long recording's notes, in time order. */
+const notesOf = async (request: APIRequestContext) =>
+  (
+    await tool<{ recordings: { id: string; notes: Note[] }[] }>(
+      request,
+      'recording_list',
+    )
+  ).recordings
+    .find(({ id }) => id === LONG)!
+    .notes.sort((a, b) => a.atMs - b.atMs)
+
+async function dropNotes(request: APIRequestContext) {
+  for (const { id: noteId } of await notesOf(request))
+    await tool(request, 'recording_note_delete', { recordingId: LONG, noteId })
+}
+
+const noteMenu = (page: Page) => page.getByTestId('mixing-recordings-note-menu')
+const menuRow = (page: Page, name: 'note' | 'track-note' | 'marker') =>
+  page.getByTestId(`mixing-recordings-note-menu-${name}`)
+const noteHere = (page: Page) => page.getByTestId('mixing-recordings-note-here')
+/** A pixel or two of the timeline, in ms. */
+const NEAR_MS = 3000
+
+test('a right-click on the timeline adds a note or a marker at that moment, and Add a marker one at the playhead', async ({
+  page,
+  request,
+}) => {
+  await dropNotes(request)
+  await openRecording(page, LONG)
+  const wave = page.getByTestId('mixing-recordings-waveform-1')
+  const box = (await wave.boundingBox())!
+  const y = box.y + box.height / 2
+  const position = page.getByTestId('mixing-recordings-position')
+  const flags = ruler(page).getByRole('button')
+
+  // About the track, typed right there; the playhead stays where it was.
+  const first = box.x + box.width * 0.25
+  await page.mouse.click(first, y, { button: 'right' })
+  await expect(noteMenu(page)).toBeVisible()
+  await menuRow(page, 'track-note').click()
+  await expect(noteHere(page)).toBeFocused()
+  await page.keyboard.type('Rings here')
+  await page.keyboard.press('Enter')
+  await expect(noteHere(page)).toHaveCount(0)
+  await expect(flags).toHaveCount(1)
+  await expect(position).toHaveText('0:00.0')
+
+  // About every track, kept by a press elsewhere; Escape keeps nothing.
+  const second = box.x + box.width * 0.5
+  await page.mouse.click(second, y, { button: 'right' })
+  await menuRow(page, 'note').click()
+  await page.keyboard.type('Dropped')
+  await page.keyboard.press('Escape')
+  await expect(noteHere(page)).toHaveCount(0)
+  await page.mouse.click(second, y, { button: 'right' })
+  await menuRow(page, 'note').click()
+  await page.keyboard.type('Sermon starts')
+  await page
+    .getByTestId('mixing-recordings-player')
+    .getByRole('heading', { name: 'Notes' })
+    .click()
+  await expect(noteHere(page)).toHaveCount(0)
+  await expect(flags).toHaveCount(2)
+
+  // A marker, from the ruler too, needs no words.
+  const head = (await ruler(page).boundingBox())!
+  const third = box.x + box.width * 0.75
+  await page.mouse.click(third, head.y + 5, { button: 'right' })
+  await expect(menuRow(page, 'track-note')).toHaveCount(0)
+  await menuRow(page, 'marker').click()
+  await expect(flags).toHaveCount(3)
+  await expect(position).toHaveText('0:00.0')
+
+  // The button's goes at the playhead, with the next free name.
+  await page.mouse.click(box.x + box.width * 0.9, y)
+  await expect(position).not.toHaveText('0:00.0')
+  await page.getByTestId('mixing-recordings-marker').click()
+  await expect(flags).toHaveCount(4)
+  await expect(
+    page.getByTestId('mixing-recordings-notes').getByText('Marker 2'),
+  ).toBeVisible()
+
+  const notes = await notesOf(request)
+  expect(notes.map(({ text, track }) => [text, track])).toEqual([
+    ['Rings here', 1],
+    ['Sermon starts', null],
+    ['Marker 1', null],
+    ['Marker 2', null],
+  ])
+  for (const [i, part] of [0.25, 0.5, 0.75, 0.9].entries()) {
+    expect(Math.abs(notes[i]!.atMs - part * LONG_MS)).toBeLessThan(NEAR_MS)
+  }
+  await dropNotes(request)
+})
+
+test('from the keyboard the menu is about the playhead, and on a phone a long press opens it', async ({
+  browser,
+  baseURL,
+  page,
+  request,
+}) => {
+  await dropNotes(request)
+  await openRecording(page, LONG)
+  await ruler(page).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Shift+F10')
+  await expect(noteMenu(page)).toBeVisible()
+  await expect(menuRow(page, 'note')).toHaveText('Add a note at 0:05')
+  await page.keyboard.press('Escape')
+  await expect(noteMenu(page)).toHaveCount(0)
+
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const phone = await context.newPage()
+  await openRecording(phone, LONG)
+  const wave = phone.getByTestId('mixing-recordings-waveform-1')
+  await wave.scrollIntoViewIfNeeded()
+  const box = (await wave.boundingBox())!
+  const x = box.x + box.width / 2
+  const cdp = await context.newCDPSession(phone)
+  const touch = (
+    type: 'touchStart' | 'touchEnd',
+    at: { x: number; y: number }[],
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at })
+  await touch('touchStart', [{ x, y: box.y + box.height / 2 }])
+  await expect(noteMenu(phone)).toBeVisible()
+  await touch('touchEnd', [])
+  await menuRow(phone, 'track-note').tap()
+  await expect(noteHere(phone)).toBeFocused()
+  const field = (await phone
+    .getByTestId('mixing-recordings-note-popover')
+    .boundingBox())!
+  expect(field.x).toBeGreaterThanOrEqual(0)
+  expect(field.x + field.width).toBeLessThanOrEqual(390)
+  // Above where the phone's keyboard comes.
+  expect(field.y + field.height).toBeLessThanOrEqual(844 / 2 + 50)
+  await phone.keyboard.type('Too loud')
+  await phone.keyboard.press('Enter')
+  await expect(noteHere(phone)).toHaveCount(0)
+  await expect
+    .poll(async () => (await notesOf(request)).map(({ text }) => text))
+    .toEqual(['Too loud'])
+  const [note] = await notesOf(request)
+  expect(Math.abs(note!.atMs - LONG_MS / 2)).toBeLessThan(5000)
+  await context.close()
+  await dropNotes(request)
+})

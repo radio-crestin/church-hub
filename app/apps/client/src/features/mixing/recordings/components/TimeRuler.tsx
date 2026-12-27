@@ -83,6 +83,8 @@ export function TimeRuler({
       {...info}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
+        // A right-click (Ctrl and a click on a Mac) opens the menu: the playhead stays.
+        if (event.button !== 0 || event.ctrlKey) return
         event.currentTarget.setPointerCapture(event.pointerId)
         onScrub(at(event))
       }}

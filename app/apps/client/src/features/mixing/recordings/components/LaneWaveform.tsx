@@ -5,6 +5,7 @@ import { LaneNoteMarker } from './LaneNoteMarker'
 import { LaneSoundText } from './LaneSoundText'
 import { useInfo } from '../../hooks/useInfoLine'
 import { meterColors } from '../../meters/utils/meterColors'
+import type { NoteMenuTrigger } from '../hooks/useNoteMenu'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
 import type { RecordingNote } from '../types'
 import { peakAtColumn } from '../utils/peakAtColumn'
@@ -12,6 +13,8 @@ import { timeAtX } from '../utils/timeAtX'
 import { waveformHeight } from '../utils/waveformHeight'
 
 interface LaneWaveformProps {
+  /** The track's number. */
+  index: number
   /** The track's name: a label on the lane on a phone, where the header has no room for it. */
   name: string
   /** Peaks 0..1 in equal slices; none when its file can't be read, undefined while they load or before it is finished. */
@@ -23,6 +26,8 @@ interface LaneWaveformProps {
   notes: RecordingNote[]
   durationMs: number
   onSeek: (ms: number) => void
+  /** What opens the menu that adds a note here. */
+  noteMenu: NoteMenuTrigger
 }
 
 /**
@@ -30,6 +35,7 @@ interface LaneWaveformProps {
  * not heard (muted, another soloed) fades. A click moves the playhead there.
  */
 export function LaneWaveform({
+  index,
   name,
   peaks,
   width,
@@ -38,6 +44,7 @@ export function LaneWaveform({
   notes,
   durationMs,
   onSeek,
+  noteMenu,
 }: LaneWaveformProps) {
   const { t } = useTranslation('mixing')
   const lane = useRef<HTMLDivElement>(null)
@@ -61,7 +68,9 @@ export function LaneWaveform({
   return (
     <div
       ref={lane}
+      data-testid={`mixing-recordings-waveform-${index}`}
       {...info}
+      {...noteMenu}
       onClick={(event) =>
         onSeek(timeAtX(event.clientX, lane.current!, durationMs))
       }

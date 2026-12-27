@@ -1,5 +1,6 @@
 import {
   AlignStartVertical,
+  Flag,
   Pause,
   Play,
   Square,
@@ -12,6 +13,7 @@ import { HeaderIconButton } from '~/ui/button'
 import { LiveClock } from './LiveClock'
 import { SectionControls } from './SectionControls'
 import { useInfo } from '../../hooks/useInfoLine'
+import type { AddMarker } from '../hooks/useAddMarker'
 import type { Player } from '../hooks/usePlayer'
 import type { TimelineView } from '../hooks/useTimelineView'
 import { formatDuration } from '../utils/formatDuration'
@@ -24,6 +26,8 @@ interface TransportProps {
   blocked: string | null
   /** The timeline below: its zoom, and how much of it is on screen. */
   view: Pick<TimelineView, 'zoomIn' | 'zoomOut' | 'visibleMs'>
+  /** Puts a marker at the playhead; absent for who may only look. */
+  marker?: AddMarker
   /** Line up two mics: open, and how to open or close it; absent while it can't be read. */
   align?: { open: boolean; onToggle: () => void }
 }
@@ -31,13 +35,14 @@ interface TransportProps {
 const button =
   'flex h-8 w-8 items-center justify-center rounded-lg bg-field text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-40 disabled:hover:bg-field max-md:h-11 max-md:w-11'
 
-/** Play/pause, stop, the position over the length, the section that repeats, and the timeline's zoom. */
+/** Play/pause, stop, the position over the length, the section that repeats, a marker at the playhead, and the timeline's zoom. */
 export function Transport({
   player,
   title,
   durationMs,
   blocked,
   view,
+  marker,
   align,
 }: TransportProps) {
   const { t } = useTranslation('mixing')
@@ -45,6 +50,7 @@ export function Transport({
   const disabled = blocked !== null || player.busy
   const playInfo = useInfo(blocked ?? t('recordings.info.play'))
   const stopInfo = useInfo(t('recordings.info.stop'))
+  const markerInfo = useInfo(t('recordings.info.marker'))
   const zoomInfo = useInfo(t('recordings.info.zoom'))
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
@@ -91,6 +97,18 @@ export function Transport({
         <span className="text-fg-hint"> / {formatDuration(durationMs)}</span>
       </span>
       <SectionControls player={player} visibleMs={view.visibleMs} />
+      {marker && (
+        <HeaderIconButton
+          label={t('changes.addMarker')}
+          tooltip={t('recordings.player.markerHint')}
+          disabled={marker.isPending}
+          onClick={() => marker.add(player.positionAt(performance.now()))}
+          {...markerInfo}
+          data-testid="mixing-recordings-marker"
+        >
+          <Flag strokeWidth={1.5} className="h-4 w-4" />
+        </HeaderIconButton>
+      )}
       <HeaderIconButton
         label={t('recordings.player.zoomOut')}
         tooltip={t('recordings.player.zoomOutHint')}
