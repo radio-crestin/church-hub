@@ -58,7 +58,7 @@ CONF
   xrandr >/dev/null
   # No bar, and no wallpaper, which it would ask for in a window.
   mkdir -p "$HOME/.fluxbox"
-  echo 'background: none' >"$HOME/.fluxbox/overlay"
+  echo 'background: unset' >"$HOME/.fluxbox/overlay"
   printf 'session.%s\n' 'styleOverlay: ~/.fluxbox/overlay' 'screen0.toolbar.visible: false' >"$HOME/.fluxbox/init"
   background fluxbox fluxbox
 else
