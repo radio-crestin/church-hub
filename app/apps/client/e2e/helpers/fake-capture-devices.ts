@@ -7,6 +7,7 @@ import { TEST_FFMPEG } from './test-ffmpeg'
  * How a stand-in device answers:
  * - `free`: it works (FFmpeg's test pattern, its test tone);
  * - `own-size`: it works, but not at a size it's asked for;
+ * - `slow`: it works, 11 s after it's opened;
  * - `busy`, `denied`, `broken`: it doesn't open, in V4L2's own words;
  * - `silent`: it opens alone and never sends anything;
  * - `gone`: it isn't in the device list, and doesn't open.
@@ -14,6 +15,7 @@ import { TEST_FFMPEG } from './test-ffmpeg'
 export type DeviceState =
   | 'free'
   | 'own-size'
+  | 'slow'
   | 'busy'
   | 'denied'
   | 'broken'
@@ -51,6 +53,7 @@ open() { # which device, what plays it
     broken) fail "[error] ioctl(VIDIOC_G_INPUT): Protocol error" ;;
     gone) fail "[error] Cannot open video device: No such file or directory" ;;
     own-size) [[ -z "$sized" ]] || fail "[error] Could not set video options" ;;
+    slow) sleep 11 ;;
     silent) [[ "$all" == *"-frames:"* ]] && exec sleep 60; fail "[error] Input/output error" ;;
   esac
   args+=(-re -f lavfi -i "$2")

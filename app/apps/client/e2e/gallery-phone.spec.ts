@@ -134,6 +134,7 @@ function watchPcAnswers(request: APIRequestContext) {
       const start = performance.now()
       await request.get('/api/presentation/state')
       slowest = Math.max(slowest, performance.now() - start)
+      // How often it asks, not a wait for anything.
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
   })()

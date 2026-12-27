@@ -175,7 +175,7 @@ test.describe('Mixing meters against an X Air console', () => {
     test.setTimeout(90_000)
     await page.goto('/mixing?view=mixer')
     await expect
-      .poll(async () => (await meterLog(page)).length, { timeout: 10_000 })
+      .poll(async () => (await meterLog(page)).length)
       .toBeGreaterThan(10)
     // The console's 20 a second, none held back (a 50 ms throttle dropped some).
     const rate = await frameRate(page, 'mixing_meters', 3000)
@@ -205,6 +205,7 @@ test.describe('Mixing meters against an X Air console', () => {
     await openMixingView(page, 'recordings')
     await page.waitForTimeout(1000)
     const sent = emulator.sent.get('/meters/1')
+    // Nothing may come: twenty frames' time.
     await page.waitForTimeout(1000)
     expect(emulator.sent.get('/meters/1')).toBe(sent)
   })
@@ -215,7 +216,7 @@ test.describe('Mixing meters against an X Air console', () => {
     await slowDisplay(page)
     await page.goto('/mixing?view=mixer')
     await expect
-      .poll(async () => (await meterLog(page)).length, { timeout: 10_000 })
+      .poll(async () => (await meterLog(page)).length)
       .toBeGreaterThan(10)
     // Each jump comes a quarter of a frame later than the one before, so they can't all fall right before one.
     for (let jump = 0; jump < 8; jump++) {
@@ -240,7 +241,6 @@ test.describe('Mixing meters against an X Air console', () => {
       .poll(
         async () =>
           (await meterLog(page)).filter((f) => f.type === 'mixing_rta').length,
-        { timeout: 10_000 },
       )
       .toBeGreaterThan(10)
     const rate = await frameRate(page, 'mixing_rta', 2000)

@@ -7,6 +7,7 @@ use super::gpu_context::{gpu_context, GpuContext};
 use super::surface_renderer::{SurfaceLayout, SurfaceRenderer};
 use crate::screen_capture::frame_hub::FrameHub;
 use crate::screen_capture::log::{log, Level};
+use crate::screen_capture::ScreenCapture;
 use parking_lot::Mutex;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -128,24 +129,26 @@ impl<R: Runtime> ShareSurfaces<R> {
         let app = display.app_handle().clone();
         let watched = display.clone();
         display.on_window_event(move |event| {
-            let Some(state) = app.try_state::<crate::screen_capture::ScreenCapture<R>>() else {
+            let (Some(capture), Some(surfaces)) = (
+                app.try_state::<ScreenCapture>(),
+                app.try_state::<ShareSurfaces<R>>(),
+            ) else {
                 return;
             };
             match event {
                 WindowEvent::Moved(_) => {
-                    let current = state
-                        .surfaces
+                    let current = surfaces
                         .surfaces
                         .lock()
                         .get(watched.label())
                         .map(|s| (s.rect, s.fit));
                     if let Some((rect, fit)) = current {
-                        let _ = state.surfaces.show(&watched, rect, fit, state.hub.clone());
+                        let _ = surfaces.show(&watched, rect, fit, capture.hub.clone());
                     }
                 }
                 WindowEvent::Destroyed => {
-                    state.surfaces.hide(watched.label());
-                    state.surfaces.followed.lock().remove(watched.label());
+                    surfaces.hide(watched.label());
+                    surfaces.followed.lock().remove(watched.label());
                 }
                 _ => {}
             }

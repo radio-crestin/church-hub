@@ -61,7 +61,7 @@ test.describe('Presenter remote', () => {
         (document.activeElement as HTMLElement | null)?.blur(),
       )
       await page.keyboard.press('F5')
-      await expect.poll(slideIndex, { timeout: 10000 }).toBe(0)
+      await expect.poll(slideIndex).toBe(0)
       await expect(liveSlide).toHaveCount(1)
     }
 
@@ -74,26 +74,24 @@ test.describe('Presenter remote', () => {
 
       // Forward (PageDown) → next slide; back (PageUp) → the first.
       await page.keyboard.press('PageDown')
-      await expect.poll(slideIndex, { timeout: 10000 }).toBe(1)
+      await expect.poll(slideIndex).toBe(1)
       await page.keyboard.press('PageUp')
-      await expect.poll(slideIndex, { timeout: 10000 }).toBe(0)
+      await expect.poll(slideIndex).toBe(0)
       // Back again at the first slide stays there, open: forward still steps.
       await page.keyboard.press('PageUp')
       await page.keyboard.press('PageDown')
-      await expect.poll(slideIndex, { timeout: 10000 }).toBe(1)
+      await expect.poll(slideIndex).toBe(1)
 
       // Forward past the last slide → presentation is hidden (content cleared).
       await page.keyboard.press('PageDown')
-      await expect.poll(songTemp, { timeout: 10000 }).toBeNull()
+      await expect.poll(songTemp).toBeNull()
       await expect(liveSlide).toHaveCount(0)
 
       // Present again, then the black button ("b") hides it like Escape:
       // isHidden becomes true but the temporary content is kept (restorable).
       await presentWithF5()
       await page.keyboard.press('b')
-      await expect
-        .poll(async () => (await rawState())?.isHidden, { timeout: 10000 })
-        .toBe(true)
+      await expect.poll(async () => (await rawState())?.isHidden).toBe(true)
       // Content is kept (Escape-style blank, not a full close).
       expect(await songTemp()).not.toBeNull()
     } finally {

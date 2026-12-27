@@ -122,7 +122,7 @@ export const livestreamHlsPaths = {
       tags,
       summary: 'Save the HLS & S3 settings',
       description:
-        'An empty secret keeps the stored one, but only for the same endpoint: with a new endpoint the secret must be sent again (400 otherwise). Requires `settings.edit`.',
+        'An empty secret keeps the stored one, but only for the same endpoint: with a new endpoint the secret must be sent again (400 otherwise). A corrected public URL also corrects the last livestream’s link and its watch page. Requires `settings.edit`.',
       security,
       requestBody: {
         required: true,
@@ -166,9 +166,21 @@ export const livestreamHlsPaths = {
               success: { type: 'boolean' },
               watchPage: {
                 type: 'string',
-                enum: ['ready', 'not_public', 'no_cors', 'lists_files'],
+                enum: [
+                  'ready',
+                  'wrong_address',
+                  'not_public',
+                  'no_cors',
+                  'lists_files',
+                ],
                 description:
-                  'Whether the hub’s watch pages can play from the bucket: ready; its public URL answers nobody; its CORS rules refuse the hub; or anyone can list its files',
+                  'Whether the hub’s watch pages can play from the bucket: ready; its public URL doesn’t open the files, which open at `publicAddress`; its public URL answers nobody; its CORS rules refuse the hub; or anyone can list its files',
+              },
+              publicAddress: {
+                type: 'string',
+                format: 'uri',
+                description:
+                  'With wrong_address: the public URL that opens the bucket’s files',
               },
               hubOrigin: {
                 type: 'string',

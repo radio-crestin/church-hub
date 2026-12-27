@@ -134,7 +134,7 @@ test.describe('Workspace layout', () => {
       )
 
       await expect
-        .poll(async () => (await readArrangement(page))?.[0], { timeout: 5000 })
+        .poll(async () => (await readArrangement(page))?.[0])
         .toEqual(['slides', 'bookmarks'])
 
       await page.reload()
@@ -175,9 +175,7 @@ test.describe('Workspace layout', () => {
 
       // Marcaje is back in the right-hand column, and nothing is left stored.
       await expect
-        .poll(async () => (await panelBox(page, 'bookmarks')).x, {
-          timeout: 5000,
-        })
+        .poll(async () => (await panelBox(page, 'bookmarks')).x)
         .toBeGreaterThan(slides.x + 100)
       expect(await readArrangement(page)).toBeNull()
       // Nothing left to undo, so the button says so.

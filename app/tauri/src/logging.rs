@@ -34,10 +34,9 @@ pub fn data_dir() -> Option<PathBuf> {
         // dirs::config_dir() on Windows returns %APPDATA%, matching the TS side.
         dirs::config_dir().unwrap_or(home).join("church-hub")
     } else {
-        // Linux + everything else
-        dirs::config_dir()
-            .unwrap_or_else(|| home.join(".config"))
-            .join("church-hub")
+        // Linux: like the sidecar, whatever XDG_CONFIG_HOME says, so both
+        // keep one folder.
+        home.join(".config").join("church-hub")
     };
     Some(dir)
 }

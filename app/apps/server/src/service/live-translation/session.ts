@@ -1,11 +1,5 @@
-import {
-  playAudioChunk,
-  startAudioCapture,
-  startAudioPlayback,
-  stopAudioCapture,
-  stopAudioPlayback,
-} from './audio-io'
 import { createEngineSession, type EngineSession } from './engines'
+import { playTranslation, startSound, stopSound } from './sound'
 import { translationErrorCode } from './translationErrorCode'
 import type {
   LiveTranslationConfig,
@@ -55,7 +49,8 @@ let audioLevelCallback: AudioLevelCallback | null = null
 let transcriptionIdCounter = 0
 let currentOutputMode: OutputMode = 'device'
 let primaryTargetId: string | undefined
-let capturing = false
+/** Every engine is ready for what the microphone hears. */
+let listening = false
 
 export function setStateCallback(cb: StateCallback) {
   stateCallback = cb
@@ -154,6 +149,7 @@ function appendOrCreateEntry(
 }
 
 function handleMicInput(pcmBuffer: Buffer): void {
+  if (!listening) return
   const level = calculateAudioLevel(pcmBuffer)
   audioLevelCallback?.(level, 'input')
   // Audio level fires ~50 Hz — use the dedicated translation_audio_level
@@ -220,7 +216,17 @@ export async function startTranslation(
     outputModality === 'audio_text' &&
     (currentOutputMode === 'device' || currentOutputMode === 'both')
   try {
-    if (useDevice) await startAudioPlayback(config.outputDeviceId)
+    // First, so a microphone that can't be opened is told at once.
+    await startSound({
+      inputDeviceId: config.inputDeviceId,
+      outputDeviceId: config.outputDeviceId,
+      plays: useDevice,
+      onHeard: handleMicInput,
+      onLost: (reason) => {
+        logger.error('The sound card was lost', { reason })
+        updateState({ error: reason, errorCode: 'sound_card' })
+      },
+    })
     for (const target of config.targets) {
       const engine = await createEngineSession(
         {
@@ -258,17 +264,13 @@ export async function startTranslation(
       runningTargets.set(target.id, { target, engine, outputLevel: 0 })
     }
 
-    // Start mic capture only after all engines are ready
-    await startAudioCapture((pcmBuffer) => {
-      handleMicInput(pcmBuffer)
-    }, config.inputDeviceId)
-    capturing = true
+    listening = true
   } catch (err) {
     logger.error('Failed to start translation', { error: String(err) })
     // Tear down anything started so far, and tell the pages it is not running
     for (const rt of runningTargets.values()) await rt.engine.close()
     runningTargets.clear()
-    if (useDevice) stopAudioPlayback()
+    await stopSound()
     currentState = { ...DEFAULT_TRANSLATION_STATE }
     stateCallback?.(currentState)
     throw err
@@ -293,20 +295,17 @@ function handleEngineAudio(target: TranslationTarget, pcm: Buffer): void {
   const useDevice =
     currentOutputMode === 'device' || currentOutputMode === 'both'
   if (useDevice && target.id === primaryTargetId) {
-    playAudioChunk(pcm)
+    playTranslation(pcm)
   }
 }
 
 export async function stopTranslation(): Promise<void> {
-  if (runningTargets.size === 0 && !capturing) return
+  if (runningTargets.size === 0) return
 
   logger.info('Stopping live translation session')
 
-  if (capturing) {
-    stopAudioCapture()
-    capturing = false
-  }
-  stopAudioPlayback()
+  listening = false
+  await stopSound()
 
   for (const rt of runningTargets.values()) {
     try {

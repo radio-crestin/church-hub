@@ -82,6 +82,7 @@ async function measure(
       timeout: 60_000,
     })
     .toBe(true)
+  // What the viewers' start costs is before the measure.
   await sleep(1000)
 
   const latencies: number[] = []
@@ -97,7 +98,7 @@ async function measure(
     await expect
       .poll(
         () => watching.every((viewer, i) => viewer.arrivals.size > counts[i]),
-        { timeout: 10_000, intervals: [5] },
+        { intervals: [5] },
       )
       .toBe(true)
     for (const viewer of watching) {
@@ -161,6 +162,7 @@ test('shared screens under load', async ({ request }) => {
           const room = await sharedScreenRoom(SIGNALING_RELAY_URL, channel)
           for (let i = 0; i < count; i++) {
             viewers.push(await directViewer(SIGNALING_RELAY_URL, room, channel))
+            // One viewer after another, as people open a link.
             await sleep(300)
           }
           return viewers

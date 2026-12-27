@@ -18,7 +18,7 @@ async function openStage(page: Page, songId: number, firstLine: string) {
   await page.goto(`/songs/${songId}`)
   await page.waitForLoadState('networkidle')
   const stage = page.locator('[data-editing]')
-  await expect(stage).toContainText(firstLine, { timeout: 10000 })
+  await expect(stage).toContainText(firstLine)
   await stage.click()
   await expect(page.getByTestId('slide-style-toolbar')).toBeVisible()
 }
@@ -78,9 +78,7 @@ test.describe('Auto-correct the selected lyrics', () => {
 
         // No provider is configured here, and the operator is told rather than
         // left watching a button that did nothing.
-        await expect(page.getByText('AI is not configured')).toBeVisible({
-          timeout: 10000,
-        })
+        await expect(page.getByText('AI is not configured')).toBeVisible()
         // The verses are untouched by a correction that could not run.
         await expect
           .poll(async () => {

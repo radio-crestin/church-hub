@@ -51,7 +51,7 @@ async function openStage(page: Page, songId: number, firstLine: string) {
   await page.goto(`/songs/${songId}`)
   await page.waitForLoadState('networkidle')
   const stage = page.locator('[data-editing]')
-  await expect(stage).toContainText(firstLine, { timeout: 10000 })
+  await expect(stage).toContainText(firstLine)
   await stage.click()
   await expect(page.getByTestId('slide-style-toolbar')).toBeVisible()
 }
@@ -89,7 +89,7 @@ test.describe('Change case on a selection', () => {
       // Shrink one word, so the slide carries a run at fixed offsets.
       await selectInEditor(page, 'doua')
       await page.getByTestId('slide-style-font-decrease').click()
-      await expect.poll(storedRanges, { timeout: 10000 }).toHaveLength(1)
+      await expect.poll(storedRanges).toHaveLength(1)
       const before = await storedRanges()
 
       // Re-case the whole slide. The transform keeps the text exactly as long,
@@ -100,7 +100,7 @@ test.describe('Change case on a selection', () => {
         .poll(async () => await slideText(page))
         .toBe('PRIMA LINIE\nA DOUA LINIE')
 
-      await expect.poll(storedRanges, { timeout: 10000 }).toEqual(before)
+      await expect.poll(storedRanges).toEqual(before)
     } finally {
       await request.delete(`/api/songs/${songId}`)
     }

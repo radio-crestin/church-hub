@@ -173,9 +173,7 @@ test('a song presented from its page: Esc keeps its slide, preview stages, the l
       .toBe(0)
 
     await listRow(page, clicked.title).click()
-    await expect(page.getByText('Clicked slide 1').first()).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(page.getByText('Clicked slide 1').first()).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${clicked.id}(\\?|$)`))
   })
 })

@@ -40,7 +40,7 @@ import ro from '../../src/i18n/locales/ro/releaseNotes.json' with {
   type: 'json',
 }
 import { newSignedInPage, seedDemo } from '../screenshot-demo'
-import { ensureClientBuild } from '../test-run/ensureClientBuild'
+import { ensureBuild } from '../test-run/ensureBuild'
 
 const {
   values: { 'keep-clips': keepClips },
@@ -183,7 +183,7 @@ const say = (text: string) => process.stdout.write(`[whats-new] ${text}\n`)
 
 const highlights = readHighlights()
 mkdirSync(workDir, { recursive: true })
-ensureClientBuild()
+ensureBuild('client')
 const [clips] = await Promise.all([
   Promise.all(LANGUAGES.map(filmLanguage)),
   drawAndSpeak(highlights),

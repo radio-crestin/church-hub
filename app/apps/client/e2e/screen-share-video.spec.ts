@@ -66,12 +66,12 @@ test('a browser screen decodes the H.264 stream with WebCodecs', async ({
     const lastViewers = async () =>
       (await sharerControls(page)).filter((c) => c.type === 'viewers').at(-1)
     await expect
-      .poll(lastViewers, { timeout: 10_000 })
+      .poll(lastViewers)
       .toEqual(expect.objectContaining({ mjpeg: 0, maxWidth: 800 }))
     expect((await lastViewers())?.video).toBeGreaterThanOrEqual(1)
 
     await stopShare(request)
-    await expect(view).toBeHidden({ timeout: 10_000 })
+    await expect(view).toBeHidden()
   } finally {
     await page.evaluate(() =>
       (

@@ -12,7 +12,8 @@ export async function mixLeavesObs(): Promise<void> {
   if (source !== 'church-hub') return
   if (hidden.length > 0) {
     await showHidden()
-    upsertObsSound({ source: 'ai-mixing' })
+    // OBS's own sound again: none that Church Hub sets.
+    upsertObsSound({ source: null })
     return
   }
   const hadMixer = muted.some((input) => input.for === source && input.mixer)

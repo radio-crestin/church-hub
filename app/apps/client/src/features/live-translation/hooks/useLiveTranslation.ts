@@ -58,13 +58,12 @@ export interface LiveTranslationState {
 }
 
 export interface AudioDevice {
-  id: number
+  id: string
   name: string
   inputChannels: number
   outputChannels: number
   isDefaultInput: boolean
   isDefaultOutput: boolean
-  sampleRates: number[]
 }
 
 /** The languages a translation speaks or reads, named by useLanguageName. */
@@ -138,8 +137,8 @@ export interface LiveTranslationSettings {
   /** Sent instead of the keys to users who may not change settings. */
   openaiKeySet?: boolean
   geminiKeySet?: boolean
-  inputDeviceId: number | null
-  outputDeviceId: number | null
+  inputDeviceId: string | null
+  outputDeviceId: string | null
   outputMode: OutputMode
 }
 

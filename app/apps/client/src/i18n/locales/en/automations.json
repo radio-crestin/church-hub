@@ -31,6 +31,8 @@
     "somePaused": "Paused: {{groups}}. Until you resume, only people change them."
   },
   "row": {
+    "open": "Open",
+    "openThis": "Open: {{sentence}}",
     "switch": "On or off: {{sentence}}",
     "off": "Off",
     "never": "Hasn’t happened yet",

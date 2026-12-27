@@ -46,7 +46,7 @@ import {
   isPhoneDemo,
   needsApiUrlConfiguration,
 } from './config'
-import { trackPageView } from './features/analytics'
+import { followRoute, trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
 import {
   hideConnectingActions,
@@ -58,6 +58,7 @@ import { findJoinedChurch } from './features/phone-join/service/findJoinedChurch
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
+import { getCurrentPlatform } from './features/presentation/utils/platform'
 import { signInWithScreenLink } from './features/screen-links/service/signInWithScreenLink'
 import {
   hideLoadingScreen,
@@ -101,6 +102,7 @@ const router = createRouter({
 })
 
 followPageTrail(router)
+followRoute(() => router.state.matches.at(-1)?.routeId)
 keepSearchBehind(router)
 
 declare module '@tanstack/react-router' {
@@ -116,8 +118,7 @@ try {
   router.subscribe('onResolved', (event) => {
     const path = event.toLocation?.pathname
     if (path) captureActivity('navigate', { source: 'router', path })
-    const routeId = router.state.matches.at(-1)?.routeId
-    if (routeId) trackPageView(routeId, event.pathChanged)
+    trackPageView(event.pathChanged)
   })
 } catch {
   // Non-fatal — navigation logging is best-effort.
@@ -516,6 +517,10 @@ if (typeof window !== 'undefined') {
   // See `vite.config.ts` for all defined values.
   window.__appVersion = __appVersion
   window.__envMode = __envMode
+  // styles.css: what the desktop would draw in its own colours.
+  if (isTauri && getCurrentPlatform() === 'linux') {
+    document.documentElement.dataset.desktop = 'linux'
+  }
 
   const guestChatLink = isTauri
     ? null

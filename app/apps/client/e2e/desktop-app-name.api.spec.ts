@@ -65,7 +65,7 @@ test('the desktop app is named Church Hub, keeps church-hub where installs find 
   })
 
   await test.step('the autostart entry keeps the name it had before the rename', () => {
-    expect(read('src/lib.rs')).toMatch(
+    expect(read('src/autostart.rs')).toMatch(
       /tauri_plugin_autostart::Builder::new\(\)\.app_name\("church-hub"\)/,
     )
   })

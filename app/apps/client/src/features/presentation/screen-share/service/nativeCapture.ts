@@ -1,6 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
 
 import type { VideoElementConfig } from '../../types'
+import { getCurrentPlatform } from '../../utils/platform'
 
 type ObjectFit = VideoElementConfig['objectFit']
 
@@ -30,6 +31,19 @@ export function listCaptureSources(
   return invoke<CaptureSource[]>('screen_capture_sources', {
     onThumbnail: new Channel<CaptureThumbnail>(onThumbnail),
   })
+}
+
+/** The source id of what the person chose when the desktop asked. */
+export const DESKTOP_CHOICE = 'desktop'
+
+/**
+ * Newer Linux desktops (Wayland) ask the person themselves which screen or
+ * window to share. Whether one was chosen; null where the desktop doesn't
+ * ask, and the picker does.
+ */
+export async function askDesktopForSource(): Promise<boolean | null> {
+  if (getCurrentPlatform() !== 'linux') return null
+  return invoke<boolean | null>('screen_capture_ask_desktop')
 }
 
 /** What Rust fails a capture with when macOS's screen-recording permission is missing. */

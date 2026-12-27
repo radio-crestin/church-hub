@@ -1,3 +1,6 @@
+import { toErrorMessage } from '../../utils/toErrorMessage'
+import { AudioProcessError } from '../mixing/audio/audioProcessError'
+
 /**
  * Why a translation could not start or stopped working, as a code the
  * client turns into a message in the operator's language.
@@ -8,6 +11,7 @@ export type TranslationErrorCode =
   | 'quota_exceeded'
   | 'network'
   | 'no_target_language'
+  | 'sound_card'
   | 'unknown'
 
 /** Each provider's wording for a code, most specific first. */
@@ -26,7 +30,9 @@ const PATTERNS: [TranslationErrorCode, RegExp][] = [
   ],
 ]
 
-/** The code for an engine's error text (OpenAI and Gemini word them differently). */
-export function translationErrorCode(message: string): TranslationErrorCode {
+/** The code for what failed: a sound card, or an engine by its error text (OpenAI and Gemini word them differently). */
+export function translationErrorCode(error: unknown): TranslationErrorCode {
+  if (error instanceof AudioProcessError) return 'sound_card'
+  const message = typeof error === 'string' ? error : toErrorMessage(error)
   return PATTERNS.find(([, pattern]) => pattern.test(message))?.[0] ?? 'unknown'
 }

@@ -1,5 +1,6 @@
 import { createHlsUpload } from './createHlsUpload'
 import { publishHlsStatus } from './hlsStatus'
+import { readdressUpload } from './readdressUpload'
 import { recordLiveEvent } from './recordLiveEvent'
 import { resumeLeftoverUploads } from './resumeLeftoverUploads'
 import { runUpload } from './runUpload'
@@ -14,6 +15,7 @@ import {
   type StreamSession,
   updateStreamSession,
 } from '../../stream-session'
+import { onHlsConfigSaved } from '../address/onHlsConfigSaved'
 import { getHlsConfig } from '../config/getHlsConfig'
 import { hlsUrlOf } from '../config/hlsUrlOf'
 import { openStorageToHub } from '../config/openStorageToHub'
@@ -45,7 +47,8 @@ function textOnScreen(at: number) {
  */
 export function startHlsUploader(): () => void {
   const uploads = new Map<string, HlsUpload>()
-  let latest: string | null = null
+  /** The last one to start, kept once it is done: the page shows it. */
+  let latest: HlsUpload | null = null
 
   /**
    * Gives the running session its HLS URL, remembers it, and lets the hub's
@@ -64,12 +67,12 @@ export function startHlsUploader(): () => void {
       // appeared anyway: it has an HLS URL from now on.
       announceHlsUrl(upload)
     }
-    if (upload.session.id === latest) publishHlsStatus(toHlsStatus(upload))
+    if (upload === latest) publishHlsStatus(toHlsStatus(upload))
   }
 
   const run = (upload: HlsUpload) => {
     uploads.set(upload.session.id, upload)
-    latest = upload.session.id
+    latest = upload
     void runUpload(upload, onPass).finally(() =>
       uploads.delete(upload.session.id),
     )
@@ -109,6 +112,18 @@ export function startHlsUploader(): () => void {
       if (upload) recordLiveEvent(upload, event)
     }),
   )
+  const stopConfig = onHlsConfigSaved(() => {
+    for (const upload of new Set([...uploads.values(), latest])) {
+      if (!upload) continue
+      readdressUpload(upload)
+        .then(() => {
+          if (upload === latest) publishHlsStatus(toHlsStatus(upload))
+        })
+        .catch((error) =>
+          logger.error(`New public address for the uploads failed: ${error}`),
+        )
+    }
+  })
 
   resumeLeftoverUploads()
     .then((leftover) => {
@@ -120,5 +135,6 @@ export function startHlsUploader(): () => void {
   return () => {
     stopSessions()
     stopEvents()
+    stopConfig()
   }
 }

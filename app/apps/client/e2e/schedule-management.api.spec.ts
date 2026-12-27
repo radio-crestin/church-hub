@@ -2,10 +2,14 @@ import { expect, test } from '@playwright/test'
 
 test.describe('Schedule Management - API', () => {
   const testScheduleIds: number[] = []
+  const testSongIds: number[] = []
 
   test.afterAll(async ({ request }) => {
     for (const id of testScheduleIds) {
       await request.delete(`/api/schedules/${id}`)
+    }
+    for (const id of testSongIds) {
+      await request.delete(`/api/songs/${id}`)
     }
   })
 
@@ -65,17 +69,14 @@ test.describe('Schedule Management - API', () => {
       const { data: schedule } = await scheduleResponse.json()
       testScheduleIds.push(schedule.id)
 
-      // Get a song to add
-      const songsResponse = await request.get('/api/songs?limit=1')
-      const songsJson = await songsResponse.json()
-
-      const songs = songsJson.data.songs || songsJson.data
-      if (!songs || songs.length === 0) {
-        test.skip(true, 'No songs available')
-        return
-      }
-
-      const songId = songs[0].id
+      const songResponse = await request.post('/api/songs', {
+        data: {
+          title: `E2E Scheduled Song ${Date.now()}`,
+          slides: [{ content: 'Slide one', type: 'verse' }],
+        },
+      })
+      const songId = (await songResponse.json()).data.id
+      testSongIds.push(songId)
 
       // Add the song to the schedule
       const addResponse = await request.post(

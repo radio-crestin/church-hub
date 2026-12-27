@@ -82,21 +82,16 @@ test.describe('Mixing: the practice room rings', () => {
     await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
 
     await set(request, { '/bus/01/mix/fader': 2 })
-    await expect
-      .poll(() => ringAt2500(request), { timeout: 10_000 })
-      .toBeGreaterThan(20)
-    await expect.poll(() => micLevel(request), { timeout: 10_000 }).toBe(0)
+    await expect.poll(() => ringAt2500(request)).toBeGreaterThan(20)
+    await expect.poll(() => micLevel(request)).toBe(0)
 
     await set(request, { '/bus/01/mix/fader': 0 })
-    await expect
-      .poll(() => ringAt2500(request), { timeout: 5_000 })
-      .toBeLessThan(6)
+    await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
   })
 
   test("a notch on the wedge's EQ keeps the same level quiet", async ({
     request,
   }) => {
-    test.setTimeout(30_000)
     await set(request, {
       '/bus/01/eq/on': true,
       '/bus/01/eq/1/type': 'PEQ',
@@ -107,7 +102,9 @@ test.describe('Mixing: the practice room rings', () => {
     })
     // Long enough for a runaway to grow past 20 dB, were there one.
     await new Promise((r) => setTimeout(r, 2500))
-    expect(await ringAt2500(request)).toBeLessThan(6)
+    // The singer's own note can stand out for a beat; a runaway stays over 20 dB, and the mic clipped.
+    await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
+    expect(await micLevel(request)).toBeLessThan(0)
     await set(request, { '/bus/01/mix/fader': 0 })
   })
 })

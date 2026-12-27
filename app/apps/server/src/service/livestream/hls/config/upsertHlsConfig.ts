@@ -3,10 +3,12 @@ import type { HlsConfig, HlsConfigInput } from './types'
 import { getRawDatabase } from '../../../../db'
 import { resolveS3Storage } from '../../../s3-storage'
 import { sealSecret, secretPlaces } from '../../../secret-store'
+import { tellHlsConfigSaved } from '../address/onHlsConfigSaved'
 
 /**
  * Saves the HLS bucket and whether streams upload to it. A missing secret
  * keeps the stored one, but only for the same endpoint (resolveS3Storage).
+ * What shows streams' addresses hears of it (onHlsConfigSaved).
  */
 export function upsertHlsConfig(input: HlsConfigInput): HlsConfig {
   const stored = getHlsConfig()
@@ -45,5 +47,6 @@ export function upsertHlsConfig(input: HlsConfigInput): HlsConfig {
       sealSecret(config.secretAccessKey, secretPlaces.hlsSecretAccessKey),
       config.publicBaseUrl,
     )
+  tellHlsConfigSaved()
   return config
 }

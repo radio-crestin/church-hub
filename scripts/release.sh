@@ -179,6 +179,7 @@ if [[ "$ARG" == "promote" ]]; then
   # CI's unsigned macOS files to churches.
   bun "$HOMEBREW_CASK" "v$VERSION" --check
   confirm "Make v$VERSION Latest, so the in-app updater offers it to every church?"
+  bun "$REPO_ROOT/app/scripts/release/publishLinuxUpdater.ts" "v$VERSION"
   gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest
   # What v0.1.118 and older ask.
   SERVED=$(served_version "https://github.com/$REPO/releases/latest/download/latest.json")

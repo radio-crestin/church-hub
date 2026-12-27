@@ -84,8 +84,9 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
 }
 
 /**
- * Browser: a tab controlling the app from another machine cannot install
- * anything, but it can still say a newer release exists.
+ * What the hub says of the latest release, with nothing to install: for a
+ * browser tab, which controls the app from another machine, and for a computer
+ * the updater has no installer for.
  */
 async function checkWithHub(currentVersion: string): Promise<UpdateInfo> {
   const { latest, releases } = await readHubReleases()
@@ -113,8 +114,9 @@ export async function checkForUpdates(): Promise<UpdateCheck> {
     try {
       return await checkWithUpdater()
     } catch (error) {
-      logger.warn('Update check failed (offline?):', error)
-      return { info: upToDate(await getCurrentVersion()), update: null }
+      // Offline, or a release with no installer for this computer: the hub
+      // tells which, so the second never reads as "up to date".
+      logger.warn('The updater could not check:', error)
     }
   }
 
