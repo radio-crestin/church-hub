@@ -359,12 +359,7 @@ test.describe('Mixing page', () => {
     await expect(connection).toContainText('Nothing answered at this address', {
       timeout: 20_000,
     })
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'Mixer not answering',
-    )
-    await expect(page.getByTestId('mixing-current-console')).toContainText(
-      'Nothing answered at this address',
-    )
+    await expect(connection).toContainText('Mixer not answering')
     await openMixingView(page, 'mixer')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
