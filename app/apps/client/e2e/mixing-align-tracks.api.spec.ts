@@ -1,7 +1,7 @@
-import { writeFileSync } from 'node:fs'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { replaceTakeFile } from './helpers/replace-take-file'
 
 /**
  * align_tracks on the practice mixer: two tracks of one recording replaced by
@@ -116,11 +116,11 @@ test.describe('Mixing: align_tracks', () => {
     ;[a, b] = recording.tracks.filter((t) => t.channels.length === 1)
     const source = noise()
     const late = source.map((_, i) => -(source[i - LAG] ?? 0))
-    writeFileSync(
+    replaceTakeFile(
       files.tracks.find((t) => t.index === a.index)!.file,
       wav(source),
     )
-    writeFileSync(
+    replaceTakeFile(
       files.tracks.find((t) => t.index === b.index)!.file,
       wav(late),
     )

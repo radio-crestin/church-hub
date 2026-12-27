@@ -1,7 +1,7 @@
-import { writeFileSync } from 'node:fs'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { replaceTakeFile } from './helpers/replace-take-file'
 
 /**
  * A recording's mixer timeline and the analysis of its audio, on the practice
@@ -192,7 +192,7 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
       { recordingId: recording.id },
     )
     const file = files.tracks.find((t) => t.index === first.index)!.file
-    writeFileSync(file, toneWav(1000, -6, 2))
+    replaceTakeFile(file, toneWav(1000, -6, 2))
 
     const analysis = await tool<{
       tracks: TrackReport[]
