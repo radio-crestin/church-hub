@@ -1,32 +1,30 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
+import { useRevealSubmenu } from './use-reveal-submenu'
 import type { SidebarSubmenuState } from './use-sidebar-submenu'
 
 interface SidebarSubmenuProps {
   submenu: SidebarSubmenuState
   /** Its name ("Mixing views"). */
   label: string
-  /** Its page is the last one, right above it; else it is a group of its own, titled. */
-  isUnderItsPage: boolean
-  isCollapsed: boolean
   children: ReactNode
 }
 
 /**
- * A sidebar page's submenu: rows at the end of the sidebar's list, after every
- * page, so that opening or closing it moves and covers none of them. Its rows
- * never widen the sidebar (`contain`).
+ * A sidebar page's submenu: rows right below the page's own, which unfold and
+ * push the pages after it down. Its rows never widen the sidebar (`contain`).
  */
 export function SidebarSubmenu({
   submenu: { id, open, toggleRef },
   label,
-  isUnderItsPage,
-  isCollapsed,
   children,
 }: SidebarSubmenuProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  useRevealSubmenu(ref, open)
   return (
     <div
+      ref={ref}
       id={id}
       hidden={!open}
       data-sidebar-submenu
@@ -35,16 +33,14 @@ export function SidebarSubmenu({
       onKeyDown={(event) =>
         moveInSubmenu(event, () => toggleRef.current?.focus())
       }
-      className={`flex shrink-0 flex-col gap-0.5 [contain:inline-size] ${
-        isUnderItsPage ? 'mt-0.5' : 'mt-2 border-t border-line pt-2'
+      className={`grid shrink-0 [contain:inline-size] transition-[grid-template-rows,display] transition-discrete duration-200 ease-out motion-reduce:transition-none starting:grid-rows-[0fr] ${
+        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
       }`}
     >
-      {!isUnderItsPage && !isCollapsed && (
-        <h2 className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-fg md:px-2.5">
-          {label}
-        </h2>
-      )}
-      {children}
+      {/* `clip`, not `hidden`: a view reached while it unfolds must not scroll it. */}
+      <div className="flex min-h-0 min-w-0 flex-col gap-0.5 overflow-clip">
+        {children}
+      </div>
     </div>
   )
 }
