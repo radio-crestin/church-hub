@@ -82,8 +82,12 @@ export interface YouTubeConfig {
   enableAutoStart: boolean
   enableAutoStop: boolean
   thumbnailUrl?: string
-  /** The songs and verses shown go into the description: chapters and full text. */
-  descriptionChapters: boolean
+  /** Shown during the stream, added to the description with their full text. */
+  descriptionVerses: boolean
+  descriptionSongs: boolean
+  /** Shown during the stream, each a chapter in the video's timeline. */
+  timelineVerses: boolean
+  timelineSongs: boolean
 }
 
 export type LatencyPreference = 'normal' | 'low' | 'ultraLow'
