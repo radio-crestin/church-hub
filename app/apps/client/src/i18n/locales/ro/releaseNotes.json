@@ -16,6 +16,8 @@
     "watch": "Vezi videoclipul",
     "loadingVideo": "Se încarcă videoclipul",
     "needsInternet": "Ai nevoie de internet pentru videoclip.",
+    "videoNotThere": "Videoclipul nu e disponibil încă.",
+    "videoFailed": "Videoclipul nu a putut fi încărcat.",
     "tryAgain": "Încearcă din nou",
     "fullNotes": "Toate noutățile versiunii",
     "done": "Am înțeles",

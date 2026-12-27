@@ -49,7 +49,10 @@ function toConfig(row: ConfigRow): YouTubeConfig {
     enableAutoStart: row.enableAutoStart,
     enableAutoStop: row.enableAutoStop,
     thumbnailUrl: row.thumbnailUrl || undefined,
-    descriptionChapters: row.descriptionChapters,
+    descriptionVerses: row.descriptionVerses,
+    descriptionSongs: row.descriptionSongs,
+    timelineVerses: row.timelineVerses,
+    timelineSongs: row.timelineSongs,
   }
 }
 

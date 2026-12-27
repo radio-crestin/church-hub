@@ -30,6 +30,7 @@ const IDLE: StreamEngineStatus = {
   fps: null,
   restarts: 0,
   error: null,
+  problem: null,
 }
 
 let job: EngineJob | null = null
@@ -45,6 +46,8 @@ let respawnTimer: ReturnType<typeof setTimeout> | null = null
 let stoppingNow: Promise<void> | null = null
 /** A restart asked for (its inputs changed), not a crash: it starts again at once and counts no failure. */
 let restartAsked = false
+/** Looking for why a stream ended by itself: it opens the devices, so a new start ends it first. */
+let problemSearch: { abort: () => void; ended: Promise<void> } | null = null
 const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
@@ -130,7 +133,32 @@ function giveUp(reason: string) {
   // The page still says which stream stopped, and why.
   status = { ...IDLE, source: ended?.source ?? null, error: reason }
   if (ended) appendEndList(ended.hlsDir)
+  if (ended?.findProblem) searchProblem(ended.findProblem)
   for (const listener of gaveUpListeners) listener(reason)
+}
+
+/** Finds why the stream just ended; the status says it, unless another stream or setting replaced it. */
+function searchProblem(find: NonNullable<EngineJob['findProblem']>) {
+  const stopped = status
+  const search = new AbortController()
+  const ended = find(search.signal)
+    .then((problem) => {
+      stopped.problem = problem
+    })
+    .catch((error) => logger.warning(`Why it stopped is not known: ${error}`))
+  problemSearch = { abort: () => search.abort(), ended }
+}
+
+/** Ends a search for an earlier stream's problem, so its devices are free. */
+export async function endProblemSearch(): Promise<void> {
+  problemSearch?.abort()
+  await problemSearch?.ended
+  problemSearch = null
+}
+
+/** The stream's source or its settings changed: an earlier stream's error is over. */
+export function clearStreamEngineError(): void {
+  if (!job) status = { ...IDLE }
 }
 
 function handleExit(ended: FfmpegProcess, code: number) {
@@ -232,6 +260,8 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   } catch (error) {
     job = null
     proc?.kill()
+    // It lets go of its camera only then: the next attempt opens it again.
+    await proc?.exited
     status = {
       ...IDLE,
       error: String(error instanceof Error ? error.message : error),

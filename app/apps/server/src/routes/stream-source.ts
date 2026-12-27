@@ -6,8 +6,12 @@ import {
   type RoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { isStreamStartInProgress } from '../service/livestream/stream-control'
 import {
+  clearStartError,
+  isStreamStartInProgress,
+} from '../service/livestream/stream-control'
+import {
+  clearStreamEngineError,
   getIngestKey,
   getStreamEngineStatus,
   getStreamSourceConfig,
@@ -137,6 +141,8 @@ async function route(
     } catch (error) {
       return Response.json({ error: toErrorMessage(error) }, { status: 400 })
     }
+    clearStreamEngineError()
+    clearStartError()
     if (body?.ingestPort !== undefined) await followInObs()
     return configResponse(context)
   }
