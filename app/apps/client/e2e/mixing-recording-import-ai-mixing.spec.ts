@@ -1,3 +1,5 @@
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   type APIRequestContext,
   expect,
@@ -6,12 +8,15 @@ import {
 } from '@playwright/test'
 
 import {
+  AI_MIXING_IN_HOME,
   AI_MIXING_RECORDINGS,
   makeAiMixingRecording,
   removeAiMixingRecordings,
   tone,
 } from './helpers/ai-mixing-recordings'
 import { setAppLanguage } from './helpers/app-language'
+import { ExtraServer } from './helpers/extra-server'
+import { withDatabase } from './helpers/plain-secrets'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -199,5 +204,91 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
     await expect(strip).toHaveCount(0)
     await expect(row(page, 'short')).toBeVisible()
     await expect(row(page, 'long')).toHaveCount(0)
+  })
+})
+
+test.describe('Mixing: a recording brought empty, on screen while it is repaired', () => {
+  const server = new ExtraServer()
+  const home = join(server.dataDir, 'home')
+  const theirs = join(home, AI_MIXING_IN_HOME)
+  test.afterAll(() => server.dispose())
+
+  test('the open player shows its sound once it is back, and asks for nothing again and again before', async ({
+    browser,
+  }) => {
+    const make = (id: string, createdAt: string, manifest = {}) =>
+      makeAiMixingRecording(theirs, {
+        id,
+        name: id,
+        createdAt,
+        tracks: [kick, vocal],
+        manifest,
+      })
+    make('empty', '2026-10-18T07:30:00.000Z')
+    await server.start({ CHURCH_HUB_USER_HOME: home })
+    let api = await server.adminRequest()
+    await tool(api, 'recording_import_ai_mixing', { ids: 'all' })
+    await expect
+      .poll(async () => (await tool(api, 'recording_list')).aiMixingImport)
+      .toBeNull()
+    const { tracks } = (await tool(api, 'recording_files', {
+      recordingId: 'empty',
+    })) as { tracks: { file: string }[] }
+    await api.dispose()
+    await server.stop()
+
+    // As an older version left it: only silence, never checked.
+    for (const { file } of tracks) {
+      writeFileSync(file, readFileSync(file).fill(0, 80))
+    }
+    withDatabase(server.databasePath, (db) => {
+      db.prepare(
+        `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent')`,
+      ).run()
+    })
+    // AI Mixing records, so the repair waits.
+    const running = make('now', new Date().toISOString(), {
+      status: 'recording',
+      pid: process.pid,
+    })
+    await server.start({ CHURCH_HUB_USER_HOME: home })
+    api = await server.adminRequest()
+    const context = await browser.newContext({
+      baseURL: server.baseURL,
+      storageState: await api.storageState(),
+    })
+    try {
+      const page = await context.newPage()
+      await setAppLanguage(page, 'en')
+      await page.goto('/mixing/?view=recordings&recording=empty')
+      const nothing = page.getByText('No sound on this track')
+      await expect(nothing).toHaveCount(2)
+
+      let lists = 0
+      page.on('request', (request) => {
+        if (request.url().endsWith('/tools/recording_list')) lists++
+      })
+      // Time is what is tested: nothing changes while the repair waits, so the page has nothing to read.
+      await page.waitForTimeout(2000)
+      expect(lists).toBeLessThanOrEqual(1)
+
+      rmSync(running, { recursive: true })
+      await expect
+        .poll(
+          async () =>
+            (
+              (await tool(api, 'recording_list')) as {
+                recordings: { imported: { silent?: boolean } }[]
+              }
+            ).recordings.map((r) => r.imported.silent),
+          { timeout: 30_000 },
+        )
+        .toEqual([false])
+      // Nothing here asks the server for the waveform: that alone would make the page read it again.
+      await expect(nothing).toHaveCount(0)
+    } finally {
+      await context.close()
+      await api.dispose()
+    }
   })
 })
