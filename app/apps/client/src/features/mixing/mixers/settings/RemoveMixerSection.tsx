@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
-import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
+import { useMixingMutation } from '../../hooks/useMixingMutation'
+import { forgetSavedConsole } from '../../service/forgetSavedConsole'
 import type { SavedConsole } from '../../types'
 
 interface RemoveMixerSectionProps {
@@ -18,7 +19,12 @@ export function RemoveMixerSection({
   onRemoved,
 }: RemoveMixerSectionProps) {
   const { t } = useTranslation('mixing')
-  const { forget } = useSavedConsoleActions()
+  // Leaves the page before the list is read again: without the mixer in it,
+  // this section is gone, and an onSuccess of its own would never run.
+  const forget = useMixingMutation(async (id: string) => {
+    await forgetSavedConsole(id)
+    onRemoved()
+  }, 'consoles')
   const [asking, setAsking] = useState(false)
 
   return (
@@ -52,7 +58,7 @@ export function RemoveMixerSection({
         isLoading={forget.isPending}
         onConfirm={() => {
           setAsking(false)
-          forget.mutate(saved.id, { onSuccess: onRemoved })
+          forget.mutate(saved.id)
         }}
         onCancel={() => setAsking(false)}
         testId="mixer-remove-confirm"

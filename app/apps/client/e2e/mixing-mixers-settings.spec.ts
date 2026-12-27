@@ -242,11 +242,22 @@ test('a demo is marked, leaves the real mixer in use, connects and is removed', 
   ).toBeVisible()
 
   await page.getByTestId('mixer-remove-button').click()
+  // The list is read again before the rest of the page: held here, so the
+  // way back can't lean on which answer comes first.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/mixing/status', async (route) => {
+    await held
+    await route.continue()
+  })
   await page
     .getByTestId('mixer-remove-confirm')
     .getByRole('button', { name: 'Remove mixer' })
     .click()
   await expect(page).toHaveURL(new RegExp(`${LIST}$`))
+  release()
   await expect(row).toHaveCount(0)
   expect((await savedMixers(request)).map((m) => m.kind)).toEqual(['x32'])
 })
