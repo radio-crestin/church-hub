@@ -152,7 +152,7 @@ export function SongList({
   const [sortBy, setSortBy] = useState<SongSortBy | undefined>(readStoredSortBy)
 
   // Sync with props when they change
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (propCategoryIds !== undefined) {
       setCategoryIds(propCategoryIds)
     }

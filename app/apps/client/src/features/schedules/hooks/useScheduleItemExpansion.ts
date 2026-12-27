@@ -91,7 +91,7 @@ export function useScheduleItemExpansion({
   }, [collapseAllTrigger, items])
 
   // Follow the projector: open the item whose flat range holds the live step.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!presentedInfo || presentedInfo.scheduleItemIndex < 0) return
 
     const presentedItem = items.find((item) => {

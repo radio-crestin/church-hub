@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { PROGRAM_PROPOSAL_NOTE_MAX, type ProgramChangeInput } from '../types'
 import { changeSummary } from '../utils/changeSummary'
@@ -24,7 +25,7 @@ export function ProposeChangeDialog({
 }: ProposeChangeDialogProps) {
   const { t } = useTranslation('schedules')
   const [note, setNote] = useState('')
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (change) setNote('')
   }, [change])
 

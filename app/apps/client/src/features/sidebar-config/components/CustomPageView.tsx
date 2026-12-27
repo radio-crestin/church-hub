@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { BrowserCustomPage } from './BrowserCustomPage'
 import { PhoneCustomPage } from './PhoneCustomPage'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
@@ -55,7 +56,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
   const shouldUseIframe = !hasWebviews || page?.useIframeEmbedding
 
   // Reset loading state when pageId changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     setIsWebviewLoading(true)
     setWebviewError(null)
   }, [pageId])
