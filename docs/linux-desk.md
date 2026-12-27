@@ -7,11 +7,12 @@ desk=app/scripts/linux/desk.sh
 $desk start                      # or: $desk start gnome   (Wayland, GNOME's own shell and portals)
 $desk run <command…>             # anything, inside it
 $desk shot both-screens.png      # a picture of both screens, side by side
-$desk film 20 clip.mp4           # 20 seconds of them
+$desk click 640 360              # one click there; also: $desk key ctrl+shift+n, $desk type "Psalm 23"
+$desk film 20 clip.mp4           # 20 seconds of them (x11)
 $desk stop                       # ends it and all that runs in it
 ```
 
-- **Which one**: `x11` (the default) is light and can be driven, photographed and filmed: `$desk run xdotool …`. `gnome` is what most people have at church; use it for what only a real desktop offers: keys while another app is in front, the system's questions, sharing a screen on Wayland.
+- **Which one**: `x11` (the default) is light; it can be filmed, and `$desk run xdotool …` does all a mouse can. `gnome` is what most people have at church; use it for what only a real desktop offers: keys while another app is in front, the system's questions, sharing a screen on Wayland. It asks what GNOME asks a person: answer with `click`.
 - **The screens**: the operator's on the left, the projector on the right, 1920x1080 each (`start x11 1280x720` for others).
 - **Two at once** in one checkout: `DESK=second app/scripts/linux/desk.sh start`.
 - **No root needed**, once `scripts/setup/linux.sh` has installed its packages (`warning: missing Linux system libraries` names what is not there yet).
@@ -21,7 +22,7 @@ $desk stop                       # ends it and all that runs in it
 
 - **Your branch**: the review build (`bun app/scripts/review-build.ts <task>`), which has its own port and data, then `$desk run "<the file it prints>"`.
 - **The AppImage**, the file a church installs: only through the update trial below. A plain release build uses port 3000 and stops whatever holds that port.
-- **An update**: `bun app/scripts/linux/update-trial.ts <task>` builds 0.1.900 and 0.1.901 with a key of its own and serves the second one as the update of the first. With `--wrong-key` the app must refuse it.
+- **An update**: `bun app/scripts/linux/update-trial.ts <task>` builds 0.1.900 and 0.1.901 with a key of its own and serves the second one as the update of the first. With `--wrong-key` the app must refuse it; `--built` serves the last two again.
 
 ## Sound
 

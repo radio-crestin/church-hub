@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the private D-Bus session desk.sh starts: the sound, the keyring and the screens.
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 state=$1 kind=$2 size=$3
 width=${size%x*} height=${size#*x}
 background() { "${@:2}" >"$state/log/$1.log" 2>&1 & }
@@ -63,18 +64,28 @@ CONF
   # Its own keys would reach the app's shortcuts first; one of them ends the window in front.
   printf '%s\n' 'OnTitlebar Mouse1 :MacroCmd {Focus} {Raise}' 'OnTitlebar Move1 :StartMoving' \
     'OnRightGrip Move1 :StartResizing bottomright' 'Mod1 F4 :Close' >"$HOME/.fluxbox/keys"
-  # Without the console-switch keys, or xdotool types Alt+F5 for F5.
-  setxkbmap -option '' -option srvrkeys:none
+  # With ș and ț, which xdotool loses on a keyboard that lacks them; without the console-switch keys, or
+  # it types Alt+F5 for F5.
+  setxkbmap -layout us,ro -option '' -option srvrkeys:none
   background fluxbox fluxbox
 else
   export WAYLAND_DISPLAY=desk XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
-  background gnome-shell gnome-shell --headless --wayland-display desk \
+  # Before the shell starts: the first program to ask the portal starts it, and it reads them once.
+  dbus-update-activation-environment WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP
+  # Unsafe until gnome-hands.js is in it, which puts GNOME's checks back on.
+  background gnome-shell gnome-shell --unsafe-mode --headless --wayland-display desk \
     --virtual-monitor "$size" --virtual-monitor "$size"
   wait_for "$XDG_RUNTIME_DIR/desk"
   # Its X display, for what runs through Xwayland, as in a person's own session.
   DISPLAY=$(sed -n 's/.*Using public X11 display \(:[0-9]*\),.*/\1/p' "$state/log/gnome-shell.log")
   XAUTHORITY=$(echo "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.*)
   export DISPLAY XAUTHORITY
+  for _ in $(seq 100); do
+    order=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+      --method org.gnome.Shell.Eval "$(cat "$here/gnome-hands.js")" 2>&1) && [[ $order == "(true"* ]] && break
+    sleep 0.05
+  done
+  echo "gnome-hands: $order"
 fi
 
 # The keyring, open: the app keeps its keys in it, and nobody is here to type a password.

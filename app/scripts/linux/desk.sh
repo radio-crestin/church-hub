@@ -4,7 +4,8 @@
 # so several agents work side by side (docs/linux-desk.md).
 #   desk.sh start [x11|gnome] [WxH]    start it (x11: light, the default; gnome: Wayland with its portals)
 #   desk.sh run <command…>             run a command in it
-#   desk.sh shot <file.png>            a picture of both screens (x11)
+#   desk.sh shot <file.png>            a picture of both screens
+#   desk.sh click <x> <y> | key <F5, ctrl+shift+n…> | type <text>
 #   desk.sh film <seconds> <file.mp4>  a film of both screens (x11)
 #   desk.sh stop                       end it and everything in it
 # DESK names another one: DESK=second desk.sh start
@@ -59,19 +60,40 @@ clear_runtime() {
   rm -rf --one-file-system "$state/run" "$state/pid" "$state/ready" "$state/env"
 }
 
+# One thing a person at the desk does. GNOME takes it only from its own shell (gnome-hands.js).
+hand() {
+  enter
+  if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    local answer
+    answer=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+      --method org.gnome.Shell.Eval "$1 $2")
+    [[ $answer == "(true"* ]] || fail "$answer"
+    return
+  fi
+  case $1 in
+    shot) grab -i "$DISPLAY" -frames:v 1 "$2" ;;
+    click) xdotool mousemove ${2/ */} ${2/* /} sleep 0.1 click 1 sleep 0.2 ;;
+    key) xdotool key "$2" ;;
+    type) xdotool type "$2" ;;
+  esac
+}
+
 # ffmpeg reads the X screen, which holds both pretend screens side by side.
-grab() { enter; [ -n "${DISPLAY:-}" ] || fail "pictures work in an x11 desk"; exec ffmpeg -v error -y -f x11grab "$@"; }
+grab() { enter; [ -z "${WAYLAND_DISPLAY:-}" ] || fail "films work in an x11 desk"; exec ffmpeg -v error -y -f x11grab "$@"; }
 
 command=${1:-}; [ $# = 0 ] || shift
 case $command in
   start) start "$@" ;;
   stop) stop ;;
-  run | shot | film)
+  run | shot | click | key | type | film)
     running || fail "not running; start it first: desk.sh start"
     case $command in
       run) [ $# -gt 0 ] || fail "run <command…>"; enter; exec "$@" ;;
-      shot) [ $# = 1 ] || fail "shot <file.png>"; enter; grab -i "${DISPLAY:-}" -frames:v 1 "$1" ;;
+      shot) [ $# = 1 ] || fail "shot <file.png>"; hand shot "$(realpath "$1")" ;;
+      click) [ $# = 2 ] || fail "click <x> <y>"; hand click "$1 $2" ;;
+      key) [ $# = 1 ] || fail "key <F5, ctrl+shift+n…>"; hand key "$1" ;;
+      type) [ $# = 1 ] || fail "type <text>"; hand type "$1" ;;
       film) [ $# = 2 ] || fail "film <seconds> <file.mp4>"; enter; grab -framerate 30 -i "${DISPLAY:-}" -t "$1" -pix_fmt yuv420p "$2" ;;
     esac ;;
-  *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac

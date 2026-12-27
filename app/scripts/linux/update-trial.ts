@@ -7,8 +7,9 @@
  * never meets an installed Church Hub.
  *
  * Usage (run worktree-setup.ts first; open the app in a desk, docs/linux-desk.md):
- *   bun app/scripts/linux/update-trial.ts T-434 [--wrong-key]
+ *   bun app/scripts/linux/update-trial.ts T-434 [--wrong-key] [--built]
  * --wrong-key signs the update with another key: the app must refuse it.
+ * --built serves the two versions of the last run again.
  */
 import {
   chmodSync,
@@ -31,7 +32,7 @@ import {
 } from '../worktree-common'
 
 const USAGE =
-  'usage: bun app/scripts/linux/update-trial.ts <task id, e.g. T-434> [--wrong-key]'
+  'usage: bun app/scripts/linux/update-trial.ts <task id, e.g. T-434> [--wrong-key] [--built]'
 const OLD = '0.1.900'
 const NEW = '0.1.901'
 
@@ -101,12 +102,14 @@ function build(version: string, pubkey: string, settings: string) {
   return fileOf(version)
 }
 
-mkdirSync(join(dir, 'data'), { recursive: true })
-const pubkey = makeKey('trusted.key')
-makeKey('other.key')
-const settings = writeSettings()
-for (const version of [OLD, NEW])
-  await stepAsync(version, async () => build(version, pubkey, settings))
+if (!process.argv.includes('--built')) {
+  mkdirSync(join(dir, 'data'), { recursive: true })
+  const pubkey = makeKey('trusted.key')
+  makeKey('other.key')
+  const settings = writeSettings()
+  for (const version of [OLD, NEW])
+    await stepAsync(version, async () => build(version, pubkey, settings))
+}
 
 const key = process.argv.includes('--wrong-key') ? 'other.key' : 'trusted.key'
 tauri(['signer', 'sign', '-f', join(dir, key), '-p', '', fileOf(NEW)])
