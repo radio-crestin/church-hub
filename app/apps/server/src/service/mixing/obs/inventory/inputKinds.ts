@@ -91,3 +91,6 @@ export const RENDER_DELAY_KIND = 'gpu_delay'
 
 /** obs-websocket's answer to an audio request for an input without audio ("does not support audio"). */
 export const NO_AUDIO = 604
+
+/** obs-websocket's answer about something it doesn't have (any more). */
+export const NOT_IN_OBS = 600

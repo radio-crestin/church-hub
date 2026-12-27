@@ -1,4 +1,4 @@
-import { NO_AUDIO } from './inputKinds'
+import { NO_AUDIO, NOT_IN_OBS } from './inputKinds'
 import { ObsRequestError } from '../../../livestream/obs/ObsRequestError'
 import type { ObsRequester } from '../obsRequester'
 
@@ -7,7 +7,7 @@ export interface AudioState {
   muted: boolean
 }
 
-/** An input's sync offset and mute, or null when it has no audio (OBS answers 604). */
+/** An input's sync offset and mute, or null when it has no audio or is no longer in OBS. */
 export async function readAudioState(
   obs: ObsRequester,
   inputName: string,
@@ -21,7 +21,11 @@ export async function readAudioState(
     ])
     return { syncOffsetMs: inputAudioSyncOffset, muted: inputMuted }
   } catch (error) {
-    if (error instanceof ObsRequestError && error.code === NO_AUDIO) return null
+    if (
+      error instanceof ObsRequestError &&
+      [NO_AUDIO, NOT_IN_OBS].includes(error.code)
+    )
+      return null
     throw error
   }
 }

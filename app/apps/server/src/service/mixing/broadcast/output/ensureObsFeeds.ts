@@ -2,6 +2,7 @@ import { addToScenes } from './addToScenes'
 import { createObsFeed } from './createObsFeed'
 import { OBS_FEED, OBS_FEED_NAMES, OLD_BACKUP_FEED } from './obsFeedNames'
 import { obsFeedSettings } from './obsFeedSettings'
+import { ifInObs } from '../../obs/inventory/ifInObs'
 import { readAudioState } from '../../obs/inventory/readAudioState'
 import type { ObsRequester } from '../../obs/obsRequester'
 import type { ObsFeedStatus } from '../types'
@@ -39,8 +40,10 @@ export async function ensureObsFeeds(
   if (existing.has(OLD_BACKUP_FEED)) {
     await obs.request('RemoveInput', { inputName: OLD_BACKUP_FEED })
   }
-  if (existing.has(OBS_FEED)) await pointAtFeed(obs, port)
-  else await createObsFeed(obs, scenes.currentProgramSceneName, port)
+  const kept =
+    existing.has(OBS_FEED) &&
+    (await ifInObs(pointAtFeed(obs, port).then(() => true)))
+  if (!kept) await createObsFeed(obs, scenes.currentProgramSceneName, port)
   await addToScenes(obs, OBS_FEED)
   const others = [...existing].filter((name) => !OBS_FEED_NAMES.has(name))
   const audio = await Promise.all(
