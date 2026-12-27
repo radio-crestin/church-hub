@@ -128,10 +128,10 @@ test('the page follows the video from its start on YouTube to its end', async ()
 })
 
 test('a page opened mid-stream hears the state too', async () => {
-  youtube.video = { lifeCycleStatus: 'ready', streamStatus: 'active' }
-  await expect(status()).toHaveAttribute('data-state', 'waiting')
+  const live = { lifeCycleStatus: 'live', streamStatus: 'active' }
+  await shows(live, 'live', { linked: true })
   await page.reload()
-  await shows(youtube.video, 'waiting', { linked: false })
+  await shows(live, 'live', { linked: true })
 })
 
 test('once stopped, the page is clear and YouTube is asked no more', async () => {
