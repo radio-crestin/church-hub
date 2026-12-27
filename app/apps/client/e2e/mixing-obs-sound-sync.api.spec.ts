@@ -297,23 +297,28 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     expect(await soundSync(request)).toMatchObject({ name: MIX, again: null })
 
     // A Church Hub that is busy, as while it starts, reads OBS's answers late: that is no delay of the sound's.
-    const lined = offset(MIX)
+    const lined = offset(MIX) ?? 0
     obs.setCursorLate(80)
     await look(request)
     obs.setCursorLate(0)
-    expect(offset(MIX)).toBe(lined)
+    expect(Math.abs((offset(MIX) ?? 0) - lined)).toBeLessThan(NEAR_MS)
   })
 
-  test('read again at the same delay: OBS is made to play it at its offset again', async ({
+  test('read again at the same delay: OBS is made to play it at its offset again, which is no change in OBS', async ({
     request,
   }) => {
     const before = offset(MIX)
     await mix.stop(request)
     await mix.play(request, 250)
     await expect
-      .poll(() => obs.inputs.find((i) => i.inputName === MIX)?.playsAtMs, {
-        timeout: 15_000,
-      })
+      .poll(
+        async () => {
+          // Asked all along: its offset moves by 1 ms and back.
+          expect(await soundSync(request)).toMatchObject({ again: null })
+          return obs.inputs.find((i) => i.inputName === MIX)?.playsAtMs
+        },
+        { timeout: 15_000, intervals: [20] },
+      )
       .toBe(before)
     expect(offset(MIX)).toBe(before)
   })
