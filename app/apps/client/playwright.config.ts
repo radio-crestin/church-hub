@@ -62,8 +62,9 @@ process.env.CHURCH_HUB_SECRET_STORE = 'file'
 nameE2eRunDir()
 
 /**
- * No sound cards for a server on Linux: listing them loaded PipeWire's ALSA
- * plug-in, which can hang the process for good (server-opens-no-sound-card).
+ * No sound cards for a server's audio process on Linux: a test never opens the
+ * computer's own, and listing them loads PipeWire's ALSA plug-in, which can
+ * hang a process for good (T-351).
  */
 export const NO_SOUND_CARDS_ENV = {
   ALSA_CONFIG_PATH: join(ROOT_DIR, 'e2e/fixtures/alsa-no-devices.conf'),

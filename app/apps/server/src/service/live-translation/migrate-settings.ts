@@ -15,8 +15,8 @@ export interface PersistedSettings {
   primaryTargetId?: string
   geminiApiKey?: string
   openaiApiKey?: string
-  inputDeviceId?: number | null
-  outputDeviceId?: number | null
+  inputDeviceId?: string | null
+  outputDeviceId?: string | null
   outputMode?: 'device' | 'webrtc' | 'both'
 }
 
@@ -117,10 +117,11 @@ export function migrateSettings(raw: unknown): PersistedSettings {
       typeof obj.geminiApiKey === 'string' ? obj.geminiApiKey : undefined,
     openaiApiKey:
       typeof obj.openaiApiKey === 'string' ? obj.openaiApiKey : undefined,
+    // Numbers name the cards of a sound library the app no longer has.
     inputDeviceId:
-      typeof obj.inputDeviceId === 'number' ? obj.inputDeviceId : null,
+      typeof obj.inputDeviceId === 'string' ? obj.inputDeviceId : null,
     outputDeviceId:
-      typeof obj.outputDeviceId === 'number' ? obj.outputDeviceId : null,
+      typeof obj.outputDeviceId === 'string' ? obj.outputDeviceId : null,
     outputMode:
       obj.outputMode === 'device' ||
       obj.outputMode === 'webrtc' ||

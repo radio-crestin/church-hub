@@ -24,7 +24,7 @@ export const liveTranslationSettingsQuery = () =>
       ),
   })
 
-/** The church computer's sound cards (none without its audio library). */
+/** The church computer's sound cards. */
 export const audioDevicesQuery = () =>
   queryOptions({
     queryKey: ['live-translation', 'devices'],

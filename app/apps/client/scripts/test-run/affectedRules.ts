@@ -104,7 +104,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
-    specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
+    specs: /sidecar|startup-kills-only-the-port-listener/,
   },
   // What a window that makes invitations knows of the Google sign-in, and
   // what an update offers whoever isn't signed in.
