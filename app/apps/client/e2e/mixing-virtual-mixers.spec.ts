@@ -218,26 +218,38 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
   })
 
   test('on a phone the window fits, and its buttons stay in reach', async ({
-    page,
+    browser,
   }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
+    const phone = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await phone.newPage()
     // Romanian has the longer words.
     await setAppLanguage(page, 'ro')
-    const window = await openNewMixer(page)
+    // From the mixer's selector, whose bar keeps its own words on one line.
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-console-badge').click()
+    await page.getByTestId('mixer-picker-new-virtual').click()
+    const window = page.getByTestId('new-virtual-mixer')
     const box = await window.boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
     expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(375)
     await expect(window.getByTestId('new-virtual-mixer-create')).toBeInViewport(
       { ratio: 1 },
     )
-    const question = await window.getByText(/^Ce sunete intră/).boundingBox()
+    const question = window.getByText(/^Ce sunete intră/)
+    expect(
+      await question.evaluate((line) => line.scrollWidth - line.clientWidth),
+      'the question runs out of its place',
+    ).toBeLessThanOrEqual(0)
+    const asked = await question.boundingBox()
     const again = await window
       .getByTestId('virtual-inputs-look-again')
       .boundingBox()
-    const beside =
-      (question?.x ?? 0) + (question?.width ?? 999) <= (again?.x ?? 0)
-    const under =
-      (question?.y ?? 0) + (question?.height ?? 999) <= (again?.y ?? 0)
+    const beside = (asked?.x ?? 0) + (asked?.width ?? 999) <= (again?.x ?? 0)
+    const under = (asked?.y ?? 0) + (asked?.height ?? 999) <= (again?.y ?? 0)
     expect(beside || under).toBe(true)
     const row = await window
       .getByTestId('virtual-input-test:mic')
@@ -245,5 +257,6 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .locator('xpath=ancestor::label')
       .boundingBox()
     expect(row?.height).toBeGreaterThanOrEqual(44)
+    await phone.close()
   })
 })
