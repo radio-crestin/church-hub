@@ -61,6 +61,10 @@ export function automationSentence(
     case 'screenOpen':
     case 'webhook':
       return say(what.kind, { name: bold(what.name) })
+    case 'youtubeText': {
+      if (!what.songs) return say('youtubeVerses')
+      return say(what.verses ? 'youtubeSongsAndVerses' : 'youtubeSongs')
+    }
     case 'musicFade':
       return say(what.kind, { count: what.seconds })
     case 'driveBackup':

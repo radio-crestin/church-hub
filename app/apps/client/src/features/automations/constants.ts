@@ -33,3 +33,6 @@ export const presentationKey = (
 
 export const STREAM_START_SCENE = 'streamScene:start'
 export const STREAM_STOP_SCENE = 'streamScene:stop'
+
+/** The songs and verses written in the YouTube description. */
+export const YOUTUBE_TEXT = 'youtube:chapters'

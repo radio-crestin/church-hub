@@ -15,7 +15,7 @@ export function settingsPlace({ key, what }: AutomationItem): Place {
     case 'streamStopScene':
     case 'youtubeStart':
     case 'youtubeStop':
-    case 'youtubeChapters':
+    case 'youtubeText':
       return { to: '/settings/livestream/youtube' }
     case 'streamUpload':
       return { to: '/settings/livestream/hls' }

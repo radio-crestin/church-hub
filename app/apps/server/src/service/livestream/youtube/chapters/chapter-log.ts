@@ -8,6 +8,8 @@ import { toPresentedItem } from './presented-item'
 import { withoutListedItems } from './without-listed-items'
 import { createLogger } from '../../../../utils/logger'
 import { onPresentationStateBroadcast } from '../../../../websocket'
+import { readSwitchedOff } from '../../../automations/gate/switchedOff'
+import { YOUTUBE_TEXT } from '../../../automations/providers/youtubeTextKey'
 import { getPresentationState } from '../../../presentation/presentation-state'
 import type { PresentationState } from '../../../presentation/types'
 import type { YouTubeConfig } from '../../types'
@@ -58,7 +60,9 @@ function record(state: PresentationState) {
   scheduleUpdate()
 }
 
+/** Writes what was shown so far, unless the Automations page holds it back now. */
 async function publish(current: Session) {
+  if (readSwitchedOff().has(YOUTUBE_TEXT)) return
   const description = buildDescription(
     current.snippet.description,
     current.snippet.title,

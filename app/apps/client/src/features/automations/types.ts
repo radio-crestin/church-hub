@@ -55,7 +55,9 @@ export type AutomationWhat =
     }
   | { kind: 'contentScene'; content: string; scene: string }
   | { kind: 'streamStartScene' | 'streamStopScene'; scene: string }
-  | { kind: 'youtubeStart' | 'youtubeStop' | 'youtubeChapters' }
+  | { kind: 'youtubeStart' | 'youtubeStop' }
+  /** Written in the YouTube description during a livestream; neither: nothing is chosen. */
+  | { kind: 'youtubeText'; verses: boolean; songs: boolean }
   | { kind: 'streamUpload' }
   | {
       kind: 'presentationStart' | 'presentationStop'

@@ -5,7 +5,8 @@ import { useAutomationsGate } from '../hooks/useAutomationsGate'
 import type { AutomationType } from '../types'
 
 interface HeldBackHintProps {
-  type: AutomationType
+  /** Their group; left out when pausing it doesn't stop them. */
+  type?: AutomationType
   /** The automations this setting makes, as the Automations page keys them. */
   keys: string[]
 }
@@ -20,7 +21,8 @@ export function HeldBackHint({ type, keys }: HeldBackHintProps) {
   const { data: gate } = useAutomationsGate()
   if (!gate || keys.length === 0) return null
   const off = keys.some((key) => gate.off.includes(key))
-  if (!off && !gate.paused.includes(type)) return null
+  const paused = type !== undefined && gate.paused.includes(type)
+  if (!off && !paused) return null
   return (
     <p
       className="py-1.5 text-xs text-warning"
