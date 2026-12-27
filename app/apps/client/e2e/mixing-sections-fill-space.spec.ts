@@ -454,6 +454,38 @@ test('with a microphone open, the stage list beside it still shows what is on ea
   }
 })
 
+test('at 1280 a Settings list stays beside what is open, however wide its names make the side menu', async ({
+  page,
+  request,
+}) => {
+  await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+  await clearStage(request)
+  try {
+    const made = await request.post('/api/mixing/tools/room_set_mic', {
+      data: { name: 'Mic Ana', input: { channel: 1 } },
+    })
+    expect(made.ok()).toBe(true)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    // As wide as its own names may stretch it (“Remote access unavailable”).
+    await page.addInitScript(() => localStorage.setItem('sidebar-width', '288'))
+    await page.goto('/mixing?view=settings&section=equipment')
+    const row = page.getByTestId('mixing-equipment-list-row-shure-sm58')
+    await row.click()
+    await expect(page.getByTestId('mixing-equipment-detail')).toBeVisible()
+    await expect(row).toBeVisible()
+
+    await page.goto('/mixing?view=settings&section=stage')
+    const mic = page
+      .locator('[data-testid^="mixing-stage-item-mic-"]')
+      .filter({ hasText: 'Mic Ana' })
+    await mic.click()
+    await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
+    await expect(mic).toBeVisible()
+  } finally {
+    await clearStage(request)
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
