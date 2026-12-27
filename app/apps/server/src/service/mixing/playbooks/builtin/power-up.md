@@ -28,7 +28,7 @@ Rules for this playbook:
 **Mixer:** console
 **Check:** console-connected
 **Opens:** settings/devices
-**Agent:** `osc_list_devices`; if the console isn't connected, `osc_connect_device`. `osc_get_state` and `osc_get_meters` to check the meters move. If this week's console setup still waits (`console_setup_get` status `awaiting-approval`), ask the user to apply it now in Mixing › Settings › Console setup. If the scene to start from was chosen in Prepare Sunday (`sound_notes_get`), offer to load it on the console with `osc_restore_snapshot` (`dryRun` first to show what changes).
+**Agent:** `osc_list_devices`; if the console isn't connected, `osc_connect_device`. `osc_get_state` and `osc_get_meters` to check the meters move. If this week's console setup still waits (`console_setup_get` status `awaiting-approval`), ask the user to apply it now in Settings › Mixing › Console setup. If the scene to start from was chosen in Prepare Sunday (`sound_notes_get`), offer to load it on the console with `osc_restore_snapshot` (`dryRun` first to show what changes).
 **User:** Apply the console setup and approve the scene, if asked.
 
 ### 3. Nothing playing into the live channels
@@ -46,7 +46,7 @@ Rules for this playbook:
 ### 5. Line check: pulpit and lapel
 **Mixer:** console
 **Playbook:** line-check
-**Agent:** Check the preacher's headset or lapel and the pulpit mic first, then the backup mic, as in the `line-check` playbook: ask for normal and loud speech, read `osc_get_meters` (category `input`) several times, and judge the peak (-18 to -12 dBFS is healthy). With the preacher not here yet, check the line with a phone signal and leave the gain for the soundcheck. If the preacher's channel isn't set in Mixing › Settings › Safety, ask the user to set it now.
+**Agent:** Check the preacher's headset or lapel and the pulpit mic first, then the backup mic, as in the `line-check` playbook: ask for normal and loud speech, read `osc_get_meters` (category `input`) several times, and judge the peak (-18 to -12 dBFS is healthy). With the preacher not here yet, check the line with a phone signal and leave the gain for the soundcheck. If the preacher's channel isn't set in Settings › Mixing › AI agents, ask the user to set it now.
 **User:** Talk into each speaking mic when asked.
 
 ### 6. Line check: vocals

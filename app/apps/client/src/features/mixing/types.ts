@@ -157,7 +157,7 @@ export interface MixParamInfo {
   value: MixParamValue | null
 }
 
-/** A console this computer knows (Settings › Consoles). */
+/** A console this computer knows (Settings › Mixing › Devices). */
 export interface SavedConsole extends ConsoleAddress {
   id: string
   name: string
@@ -184,11 +184,8 @@ export type MixingView =
   | 'recordings'
   | 'rooms'
   | 'stream'
-  | 'settings'
   | 'agents'
 
-/** Setup's sections, one per entry of SETUP_SECTIONS. */
-export type { SetupSection } from './components/setup/setupSectionKeys'
 
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'

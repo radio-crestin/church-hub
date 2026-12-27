@@ -9,6 +9,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { setMixingPane } from './helpers/mixing-panes'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
@@ -19,7 +20,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * changes with Undo, and two buttons. A snapshot and a marker go in the list,
  * and "Go back here" on either is one change you can undo; a line opens who
  * made it and selects its strip; a snapshot is compared from the browser;
- * Settings › Consoles keeps each console's backups.
+ * Settings › Mixing › Devices keeps each console's backups.
  */
 
 interface Scene {
@@ -347,20 +348,16 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(one.locator('..')).toContainText('Super Admin')
   })
 
-  test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
+  test("Settings › Mixing › Devices keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=settings')
-    const consoleRow = page.locator(
-      '[data-testid^="mixing-saved-console-"][data-active="true"]',
-    )
-    await consoleRow.locator('[data-testid$="-backups"]').click()
-    const list = consoleRow.locator('[data-testid$="-backup-list"]')
+    await openMixerSettings(page)
+    const list = page.getByTestId('mixer-backup-list')
     const rows = list.locator('li[data-testid^="mixing-scene-"]')
     await expect(rows.first()).toBeVisible()
     const count = await rows.count()
 
-    await list.locator('[data-testid$="-backup-list-take"]').click()
+    await page.getByTestId('mixer-backup-list-take').click()
     await expect(rows).toHaveCount(count + 1)
 
     const newest = rows.first()
@@ -374,7 +371,6 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(rows).toHaveCount(count + 1)
 
     await rows.first().getByRole('button').first().click()
-    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )

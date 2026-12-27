@@ -22,7 +22,6 @@ import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
-import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
@@ -42,11 +41,12 @@ import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
+import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
-import type { MixingPane, MixingView, SetupSection } from '../types'
+import type { MixingPane, MixingView } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { mixTargetKey } from '../utils/mixValueKey'
 import { stripTarget } from '../utils/stripTarget'
@@ -54,14 +54,9 @@ import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
   view: MixingView
-  /** Setup's open section. */
-  section: SetupSection | undefined
   /** The virtual mixer the address names. */
   mixerId: string | undefined
-  onNavigate: (
-    view: MixingView,
-    options?: { section?: SetupSection; mixerId?: string },
-  ) => void
+  onNavigate: (view: MixingView, options?: { mixerId?: string }) => void
 }
 
 const WIDE = '(min-width: 1024px)'
@@ -104,8 +99,6 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
   return shares.map((share) => `${(share / total) * 100}%`)
 }
 
-/** The panes that act on the selected strip: closed, they give Settings their edge, its lists need the width. */
-const STRIP_PANES: ReadonlySet<MixingPane> = new Set(['browser', 'detail'])
 
 /**
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
@@ -128,7 +121,9 @@ export function MixingPage(props: MixingPageProps) {
                 props.onNavigate('mixer', { mixerId: id ?? undefined })
               }
             >
-              <MixingWorkspace {...props} isWide={isWide} />
+              <AddMixerProvider>
+                <MixingWorkspace {...props} isWide={isWide} />
+              </AddMixerProvider>
             </OpenMixerProvider>
           </MixingPanesProvider>
         </MixComparisonProvider>
@@ -139,7 +134,6 @@ export function MixingPage(props: MixingPageProps) {
 
 function MixingWorkspace({
   view,
-  section,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
@@ -157,16 +151,13 @@ function MixingWorkspace({
   } = useMixingPanes()
   const isPhone = useIsPhone()
   const { part } = useSearch({ from: '/mixing/' })
-  // An open section of Setup or Routing & FX is a page inside this one: on a
+  // An open section of Routing & FX is a page inside this one: on a
   // phone the top bar is its own, with the way back.
-  const sectionHasHeader =
-    tab === 'view' &&
-    ((view === 'settings' && !!section) || (view === 'console' && !!part))
+  const sectionHasHeader = tab === 'view' && view === 'console' && !!part
   const history = useUndoRedo(true)
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
-  const hasNoStrip = view === 'settings'
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
   // The control bar's places for the view's own controls (ControlBarPortal)
@@ -182,8 +173,6 @@ function MixingWorkspace({
   // With Changes hidden too: undo needs what was moved on the console itself.
   useTimelineWatch()
   const selectedName = selected ? targetLabel(selected, mix, t) : ''
-  const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => {
       // On a phone, picking a view shows it, not the pane tab open before.
@@ -229,7 +218,7 @@ function MixingWorkspace({
     defaultSize,
     available: open[id],
     edgeTab:
-      layout[id] || (hasNoStrip && !open[id] && STRIP_PANES.has(id))
+      layout[id]
         ? null
         : {
             tooltip: t('bar.pane', {
@@ -271,14 +260,13 @@ function MixingWorkspace({
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
           {showsVirtual && <BroadcastView key={openMixer.id} />}
-          {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
+          {showsDesk && <MixerView />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (
             <StreamView onBrowse={() => toggle('browser', true)} />
           )}
-          {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
             <TerminalsView onOpenChanges={() => toggle('changes', true)} />
           )}

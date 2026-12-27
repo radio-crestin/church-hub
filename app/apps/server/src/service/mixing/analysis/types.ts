@@ -1,4 +1,4 @@
-/** Whether agents may install Python and Rust on this PC (Mixing › Settings › AI agents); nothing installs until a person allows it. */
+/** Whether agents may install Python and Rust on this PC (Settings › Mixing › Listening and analysis); nothing installs until a person allows it. */
 export interface AnalysisSettings {
   allowed: boolean
   /** Once allowed: install Python by itself (now, and at start when missing or its library list changed). */

@@ -42,8 +42,8 @@ The control bar is the top row, always visible. It has no row of icons: an actio
 On a phone the mixer (under the title "Mixing") is in the page's top bar, and all the rest under its ⋯ menu, Copy and Paste too; the control bar has the views and the view's own tabs.
 
 ### Views
-The views are swapped from the sidebar, where Mixing opens a submenu of them, and with the number keys (`1` to `7`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
-- **The submenu** lists the views in their order (Mixer, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
+The views are swapped from the sidebar, where Mixing opens a submenu of them, and with the number keys (`1` to `6`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
+- **The submenu** lists the views in their order (Mixer, Routing & FX, Recordings, Rooms, Stream, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't. Mixing's settings are not a view: they are in Settings › Mixing.
 - **Its place:** Mixing is the sidebar's last page, at the end of Tools, after the church's own pages too, unless someone moves it.
 - **Opened and closed by hand:** only by the arrow at the right of Mixing's row, with the mouse, touch or Enter. It starts closed, and stays as it was left, on every page and after a restart, on that device. A press on Mixing goes to Mixing and leaves the list as it is; a mouse over it does nothing. Closed on Mixing, the row itself is selected.
 - **Showing or hiding it moves and covers nothing:** the views come after the last page of the sidebar, right under Mixing, and appear at once. Where someone moved Mixing up the list, they are a group of their own at the end, titled "Mixing views". In a short window they are reached by scrolling the sidebar, which never scrolls by itself; closed while scrolled down to, they leave their room until the list is scrolled back up.
@@ -57,7 +57,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
-| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), with the preacher's channel in one row among them, **Playbooks** and **This device** (its strip size and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Settings | Preferences | Not a view: the link opens **Settings › Mixing**, in groups: Devices and recording, Band and stage, Agents, This device. A mixer is added from the mixer selector too, in the same window. |
 | Agents | (none) | Claude, Codex and Shell in terminals on this computer, each a tab in the control bar like an IDE's. One press switches; × (or `Delete`) closes, asking first while it runs. **+** starts the kind used last at once, and the arrow beside it offers the three kinds. No form, no folder: a terminal always works in Church Hub's own folder. `Ctrl+Shift+[` and `]` switch tabs and `Ctrl+Shift+T` starts one (`⇧⌘[`, `⇧⌘]`, `⌘T` on a Mac), even from inside a terminal, which takes every other key. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
@@ -84,7 +84,7 @@ One channel is selected at a time, with a grey `bg-selected` fill, never a colou
 Arrow keys move the selection along the strips.
 
 ## Strips
-Strips scale instead of opening more screens. Their size is a setting of the device (Settings › This device), 64, 72 or 88px wide; a phone always shows compact strips:
+Strips scale instead of opening more screens. Their size is a setting of the device (Settings › Mixing › Layout), 64, 72 or 88px wide; a phone always shows compact strips:
 - **Compact (the phone):** the name, mute, the fader and the meter.
 - **Standard:** adds pan, solo, a sends summary and the gain-reduction meter.
 - **Tall (the Mixer view on a large screen):** adds the EQ curve thumbnail and the device chain's on/off buttons.

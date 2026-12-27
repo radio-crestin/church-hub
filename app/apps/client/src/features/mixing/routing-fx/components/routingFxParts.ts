@@ -1,13 +1,12 @@
 /**
  * Routing & FX's sections, in the rail's order. Kept apart from what each
- * one shows (routingFxSections.ts), as Setup's are (setupSectionKeys.ts).
+ * one shows (routingFxSections.ts).
  */
 export const ROUTING_FX_PARTS = [
   'routing',
   'effects',
   'snapshots',
   'meters',
-  'preferences',
 ] as const
 
 export type RoutingFxPart = (typeof ROUTING_FX_PARTS)[number]

@@ -97,7 +97,7 @@ const OTHER_PAGES: PageCheck[] = [
   {
     id: 'mixing',
     url: /\/mixing/,
-    content: '[data-testid="mixing-open-setup"], [data-testid^="mixing-strip"]',
+    content: '[data-testid="mixing-add-mixer"], [data-testid^="mixing-strip"]',
   },
   {
     id: 'settings',

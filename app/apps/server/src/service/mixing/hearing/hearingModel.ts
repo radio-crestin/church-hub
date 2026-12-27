@@ -30,7 +30,9 @@ export function hearingModel(settings: HearingSettings): LanguageModel {
       }).chat(settings.model)
     case 'openrouter':
       if (!settings.openrouterApiKey) {
-        throw missingKey('an OpenRouter key in Settings › Mixing › Hearing')
+        throw missingKey(
+          'an OpenRouter key in Settings › Mixing › Listening and analysis',
+        )
       }
       return createOpenAI({
         apiKey: settings.openrouterApiKey,

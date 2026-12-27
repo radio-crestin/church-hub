@@ -18,7 +18,6 @@ const VIEWS = [
   'recordings',
   'rooms',
   'stream',
-  'settings',
   'agents',
 ] as const
 
@@ -61,7 +60,6 @@ test.describe('Sidebar: Mixing views', () => {
       'Recordings',
       'Rooms',
       'Stream',
-      'Settings',
       'Agents',
     ])
 
@@ -75,14 +73,6 @@ test.describe('Sidebar: Mixing views', () => {
         page.locator('[data-submenu-row][aria-current="page"]'),
       ).toHaveCount(1)
     }
-    // A section open in Settings still marks Settings.
-    await rowOf(page, 'settings').click()
-    await page.getByTestId('mixing-setup-section-console-setup').click()
-    await expect(page).toHaveURL(/section=console-setup/)
-    await expect(rowOf(page, 'settings')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
   })
 
   for (const collapsed of [false, true]) {

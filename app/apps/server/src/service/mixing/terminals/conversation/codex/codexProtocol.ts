@@ -29,7 +29,7 @@ export interface CodexProtocolOptions {
   mode: CodexMode
   /** The thread to continue; null starts one. */
   threadId: string | null
-  /** It runs on an audio model and may hear clips (Settings › Mixing › Hearing): audio_hear puts them in its turn. */
+  /** It runs on an audio model and may hear clips (Settings › Mixing › Listening and analysis): audio_hear puts them in its turn. */
   hearsAudio: boolean
 }
 

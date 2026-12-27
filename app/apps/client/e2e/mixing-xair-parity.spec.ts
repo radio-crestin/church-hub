@@ -10,6 +10,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixerSettings } from './helpers/open-mixer-settings'
 
 /**
  * What X AIR Edit does that the Mixing workspace gained in CH-336, against an
@@ -180,7 +181,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=console&part=preferences')
+    await openMixerSettings(page)
     const decay = page.getByTestId('mixing-detail-console---prefs-rta-decay')
     await expect(decay).toBeVisible({ timeout: 15_000 })
 
@@ -408,7 +409,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     })
     expect(wrong.status()).toBe(400)
 
-    await page.goto('/mixing?view=console&part=preferences')
+    await openMixerSettings(page)
     await page.getByTestId('mixing-preferences-initialise').click()
     const dialog = page.getByTestId('mixing-preferences-initialise-dialog')
     const confirm = dialog.getByRole('button', { name: 'Initialise' })
@@ -442,7 +443,7 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
         data: { kind: 'xair', host: '127.0.0.1', port: xr16.port },
       })
       expect(res.status()).toBe(200)
-      await page.goto('/mixing?view=console&part=preferences')
+      await page.goto('/mixing?view=recordings')
       const recorder = page.getByTestId('mixing-usb-recorder')
       await expect(recorder).toBeVisible({ timeout: 15_000 })
       await recorder.getByTestId('mixing-usb-recorder-record').click()

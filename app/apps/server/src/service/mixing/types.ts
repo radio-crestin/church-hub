@@ -186,7 +186,7 @@ export type MixingEvent =
   | { type: 'params'; targets: string[] }
   /** The change log grew, or a change was undone (service/mixing/changes). */
   | { type: 'changes' }
-  /** A console was saved, renamed or forgotten (Settings › Consoles). */
+  /** A console was saved, renamed or forgotten (Settings › Mixing › Devices). */
   | { type: 'consoles' }
   /** A mixer configuration was saved, renamed, deleted or switched to (the mixer picker). */
   | { type: 'mixers' }
@@ -215,7 +215,7 @@ export type MixingEvent =
     }
   /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
   | { type: 'rooms' }
-  /** The safety settings changed: the preacher's protected channel (Settings › Safety). */
+  /** The safety settings changed: the preacher's protected channel (Settings › Mixing › AI agents). */
   | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }

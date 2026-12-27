@@ -44,7 +44,6 @@ const VIEW_ROWS = [
   'recordings',
   'rooms',
   'stream',
-  'settings',
   'agents',
 ].map((view) => `mixing-view-${view}`)
 

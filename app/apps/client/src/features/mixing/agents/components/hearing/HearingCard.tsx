@@ -21,7 +21,7 @@ interface HearingCardProps {
 }
 
 /**
- * Settings › Mixing › Hearing: whether agents may send clips off this computer to an audio model (off until an
+ * Settings › Mixing › Listening and analysis: whether agents may send clips off this computer to an audio model (off until an
  * administrator allows it), which provider and model hear them, and whether Codex hears them itself on GPT-6.3 Astra.
  * While it is on, the card says plainly that audio leaves the computer, and where to.
  */
