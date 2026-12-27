@@ -123,9 +123,17 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
 
     computer.muted = true
     await bar.getByTestId('mixer-listen').click()
-    await expect(player).toBeVisible()
+    await expect(player.getByTestId('monitor-now-label')).toHaveText(
+      'Small hall',
+    )
     await expect(error).toHaveCount(0)
     computer.muted = false
+
+    // OBS settings name it too.
+    await page.goto('/settings/livestream/obs')
+    await expect(page.getByTestId('obs-sound-church-hub')).toHaveAccessibleName(
+      /^Small hall/,
+    )
   })
 
   test('another mixer’s desk says which one OBS plays; on a phone it fits', async ({
