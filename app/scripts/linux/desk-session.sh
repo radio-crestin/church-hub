@@ -56,6 +56,10 @@ CONF
   xrandr --output DUMMY0 --mode desk --pos 0x0 --primary --output DUMMY1 --mode desk --pos "${width}x0"
   # Asked to look again: until then the driver says the second one isn't connected, and GTK skips it.
   xrandr >/dev/null
+  # No bar, and no wallpaper, which it would ask for in a window.
+  mkdir -p "$HOME/.fluxbox"
+  echo 'background: none' >"$HOME/.fluxbox/overlay"
+  printf 'session.%s\n' 'styleOverlay: ~/.fluxbox/overlay' 'screen0.toolbar.visible: false' >"$HOME/.fluxbox/init"
   background fluxbox fluxbox
 else
   export WAYLAND_DISPLAY=desk XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
