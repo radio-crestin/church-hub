@@ -275,6 +275,40 @@ test.describe('Mixing: the mixer picker', () => {
       expect(await lastChangeId(request)).toBe(lastChange)
     })
 
+    test(`a tap in the selector brings what it opens to the front, from any page of Mixing: on ${screen.on}`, async ({
+      page,
+      request,
+    }) => {
+      const consoleRow = `mixer-picker-console-${await activeConsoleId(request)}`
+      const desk = page.getByTestId('mixing-desk')
+      const stream = page.getByTestId('broadcast-view')
+      /** On a phone the open pane hides the page: the tap must bring it back. */
+      const openChanges = async () => {
+        if (screen.width >= 768) return
+        await page.getByTestId('workspace-tab-changes').click()
+        await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+      }
+      await page.setViewportSize(screen)
+      for (const view of ['settings', 'recordings', 'console']) {
+        await page.goto(`/mixing?view=${view}`)
+        await openChanges()
+        await (await openPicker(page)).getByTestId(consoleRow).click()
+        await expect(desk).toBeVisible()
+      }
+      await openChanges()
+      await (await openPicker(page))
+        .getByTestId('mixer-picker-virtual-virtual')
+        .click()
+      await expect(stream).toBeVisible()
+      await openChanges()
+      await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
+      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      // Where a mixer is found or added, not only the page that holds it.
+      await expect(page.getByTestId('mixing-search-network')).toBeInViewport({
+        ratio: 1,
+      })
+    })
+
     test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({
       page,
     }) => {
