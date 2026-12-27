@@ -3,8 +3,8 @@
  * page over (the church computer went off, or is on again) waits for it.
  */
 
-/** Fields typed in, and when last. */
-const typed = new Map<HTMLElement, number>()
+/** Fields typed in, their text not in a save yet. */
+const typed = new Set<HTMLElement>()
 /** Editors that say themselves they hold unsaved changes. */
 const editors = new Set<symbol>()
 /** Pages out of the document that come back as they were left (kept-pages), and whether an editor in them holds changes. */
@@ -15,13 +15,22 @@ let waitingShown: (waiting: boolean) => void = () => {}
 let goOn = () => {}
 let wentOn = false
 
-/** A one-line field is done with this long after the last key in it (it saves by itself). */
-const LINE_IDLE_MS = 2 * 60 * 1000
 const CHECK_MS = 1000
 
+/** Choices, and searches (one that is no `type=search` says so to a phone's keyboard, or by the arrow keys it leaves to the slides): no text to save. */
+const NO_TEXT = [
+  'select',
+  ...['checkbox', 'radio', 'range', 'color', 'file', 'search'].map(
+    (type) => `[type=${type}]`,
+  ),
+  '[inputmode=search]',
+  '[role=combobox]',
+  'input[data-slide-navigation]',
+].join()
+
 function noteTyped({ target }: Event) {
-  if (!(target instanceof HTMLElement)) return
-  typed.set(target, Date.now())
+  if (!(target instanceof HTMLElement) || target.matches(NO_TEXT)) return
+  typed.add(target)
   wentOn = false
 }
 
@@ -41,37 +50,50 @@ export function holdUnsaved(): () => void {
   return () => editors.delete(editor)
 }
 
-/** A search is no text to save; a list's search field is told by its data-slide-navigation (isSearchFieldSlideKey). */
-const isSearch = (field: HTMLElement) =>
-  field.matches('[type=search], [role=combobox], input[data-slide-navigation]')
-
 const isOnPage = (field: HTMLElement) =>
   field.isConnected ||
   [...hiddenPages.keys()].some((page) => page.contains(field))
 
-function isUnsaved(
-  field: HTMLElement,
-  typedAt: number,
-  lineIdleMs: number,
-): boolean {
-  if (!isOnPage(field) || isSearch(field)) return false
-  if (field instanceof HTMLInputElement) {
-    return field.value !== '' && Date.now() - typedAt < lineIdleMs
-  }
-  const text =
-    field instanceof HTMLTextAreaElement ? field.value : field.textContent
-  return Boolean(text?.trim())
+function textOf(field: HTMLElement): string {
+  const isInput =
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+  return ((isInput ? field.value : field.textContent) ?? '').trim()
 }
 
-function forgetSaved(lineIdleMs = LINE_IDLE_MS) {
-  for (const [field, typedAt] of typed) {
-    if (!isUnsaved(field, typedAt, lineIdleMs)) typed.delete(field)
+const LETTER = /[\p{L}\p{N}]/u
+
+/** Whether `text` is in the JSON sent, whole: "5" is not in 15. */
+function isIn(sent: string, text: string): boolean {
+  const written = JSON.stringify(text).slice(1, -1)
+  let at = sent.indexOf(written)
+  while (at >= 0) {
+    const around = [sent[at - 1], sent[at + written.length]]
+    if (!around.some((letter) => letter && LETTER.test(letter))) return true
+    at = sent.indexOf(written, at + 1)
+  }
+  return false
+}
+
+/**
+ * The server took a save: the fields whose text is in it are saved. Any
+ * other stays unsaved, however long ago it was written: most forms wait
+ * for their Save button.
+ */
+export function noteSaved(sent: RequestInit['body']): void {
+  if (typeof sent !== 'string') return
+  forgetGone()
+  for (const field of typed) if (isIn(sent, textOf(field))) typed.delete(field)
+}
+
+function forgetGone() {
+  for (const field of typed) {
+    if (!isOnPage(field) || !textOf(field)) typed.delete(field)
   }
 }
 
 /** Whether anything written here isn't saved, on a hidden page too. */
-export function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
-  forgetSaved(lineIdleMs)
+export function hasUnsaved(): boolean {
+  forgetGone()
   return (
     typed.size > 0 ||
     editors.size > 0 ||
@@ -92,13 +114,11 @@ export interface HiddenPageText {
 export function holdHiddenPage(page: HTMLElement): HiddenPageText {
   const hasEditor = editors.size > 0
   hiddenPages.set(page, hasEditor)
-  forgetSaved()
+  forgetGone()
   return {
     hasUnsaved() {
-      forgetSaved()
-      return (
-        hasEditor || [...typed.keys()].some((field) => page.contains(field))
-      )
+      forgetGone()
+      return hasEditor || [...typed].some((field) => page.contains(field))
     },
     release() {
       hiddenPages.delete(page)
@@ -120,14 +140,13 @@ export async function untilNothingUnsaved({
   signal?: AbortSignal
 } = {}): Promise<void> {
   if (!hasUnsaved()) return
-  const lineIdleMs = sayWaiting ? Number.POSITIVE_INFINITY : LINE_IDLE_MS
   if (sayWaiting) waitingShown(true)
   const goneOn = new Promise<true>((resolve) => {
     goOn = () => resolve(true)
   })
   const nextCheck = () =>
     new Promise<false>((resolve) => setTimeout(() => resolve(false), CHECK_MS))
-  while (hasUnsaved(lineIdleMs) && !signal?.aborted) {
+  while (hasUnsaved() && !signal?.aborted) {
     if (await Promise.race([goneOn, nextCheck()])) break
   }
   waitingShown(false)

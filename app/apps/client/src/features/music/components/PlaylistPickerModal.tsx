@@ -80,6 +80,7 @@ export function PlaylistPickerModal({
           </div>
           <div className="px-4 pb-3">
             <Input
+              inputMode="search"
               value={query}
               aria-label={t('playlistPicker.search')}
               placeholder={t('playlistPicker.search')}

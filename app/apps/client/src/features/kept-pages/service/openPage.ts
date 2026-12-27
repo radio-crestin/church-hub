@@ -1,7 +1,5 @@
+import { holdsText } from './holdsText'
 import type { KeptEntry, KeptPage, OpenPage } from '../types'
-
-const holdsText = ({ page }: KeptEntry) =>
-  page.hasUnsavedEditor || Boolean(page.text?.hasUnsaved())
 
 /**
  * The kept pages, from the least to the most recently used, once `open` is
@@ -30,10 +28,10 @@ export function openPage(
     (entry) =>
       entry !== found &&
       !entry.page.isDiscarded &&
-      (entry.key !== open.key || holdsText(entry)),
+      (entry.key !== open.key || holdsText(entry.page)),
   )
   const letGo = others
-    .filter((entry) => !holdsText(entry))
+    .filter((entry) => !holdsText(entry.page))
     .slice(0, Math.max(0, others.length + 1 - limit))
   return [
     ...others.filter((entry) => !letGo.includes(entry)),

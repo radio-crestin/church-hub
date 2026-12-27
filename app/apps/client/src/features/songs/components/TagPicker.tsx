@@ -180,6 +180,7 @@ export function TagPicker({
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {

@@ -291,6 +291,7 @@ export function AddSongToScheduleModal({
             <input
               ref={searchInputRef}
               type="text"
+              inputMode="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('modal.searchSchedules')}

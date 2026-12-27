@@ -182,6 +182,7 @@ export function SongSearchPicker({
         <input
           ref={searchInputRef}
           type="text"
+          inputMode="search"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)

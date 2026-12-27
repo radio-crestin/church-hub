@@ -47,6 +47,7 @@ export function SettingsSearch({
         <input
           ref={inputRef}
           type="text"
+          inputMode="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {

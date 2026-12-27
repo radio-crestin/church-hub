@@ -244,6 +244,7 @@ export function MultiSelectCombobox({
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleKeyDown}

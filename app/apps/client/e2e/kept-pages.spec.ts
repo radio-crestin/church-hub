@@ -64,7 +64,17 @@ async function createSong(request: APIRequestContext, title: string) {
 const titleField = (page: Page) =>
   page.getByTestId('song-editor-details').locator('input').first()
 
+/** A new program's name, which only its Save button keeps. */
+const programName = (page: Page) => page.getByLabel('Title', { exact: true })
+
 const link = (page: Page, id: string) => page.getByTestId(`sidebar-link-${id}`)
+
+/** The clock is ten minutes later from here on. */
+const letTenMinutesPass = (page: Page) =>
+  page.evaluate(() => {
+    const now = Date.now
+    Date.now = () => now() + 10 * 60_000
+  })
 
 /** Another page of the app, as a link of its own would open it. */
 const openPath = (page: Page, path: string) =>
@@ -385,6 +395,61 @@ test.describe('on a computer', () => {
     }
   })
 
+  test('text that waits for its Save button is asked about, however long ago it was typed; saved text and a search never are', async ({
+    page,
+    request,
+  }) => {
+    const asksOnClosing = () =>
+      page.evaluate(
+        () =>
+          !window.dispatchEvent(
+            new Event('beforeunload', { cancelable: true }),
+          ),
+      )
+    const leave = async () => {
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+    }
+    const config = '/api/livestream/obs/config'
+    const before = (await (await request.get(config)).json()).data
+    const access = page.getByTestId('obs-settings-access')
+    const address = access.getByLabel('OBS address', { exact: true })
+    try {
+      await page.goto('/settings/livestream/obs')
+      await expect(address).toHaveValue(before.host)
+      await page.getByRole('textbox', { name: 'Search settings' }).fill('obs')
+      await leave()
+      expect(await asksOnClosing()).toBe(false)
+
+      await link(page, 'settings').click()
+      await address.fill('obs.example')
+      await letTenMinutesPass(page)
+      await leave()
+      expect(await asksOnClosing()).toBe(true)
+      await page.getByRole('button', { name: 'Account' }).click()
+      await page
+        .getByRole('menu')
+        .getByRole('button', { name: 'Sign out' })
+        .click()
+      await expect(page.getByRole('dialog')).toContainText('Unsaved changes')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await page.keyboard.press('Escape')
+
+      await link(page, 'settings').click()
+      await expect(address).toHaveValue('obs.example')
+      const save = access.getByRole('button', { name: 'Save' })
+      await save.click()
+      await expect(save).toBeDisabled()
+      await expect(address).toHaveValue('obs.example')
+      await leave()
+      expect(await asksOnClosing()).toBe(false)
+    } finally {
+      const { host, port, autoConnect } = before
+      await request.put(config, { data: { host, port, autoConnect } })
+    }
+  })
+
   test('a dialog left open is open again, with what was typed in it', async ({
     page,
   }) => {
@@ -584,10 +649,13 @@ test.describe('on a phone', () => {
     isMobile: true,
   })
 
-  test('the last four pages are kept, and one with text not saved', async ({
+  test('the last four pages are kept, and those with text not saved', async ({
     page,
   }) => {
-    await page.goto('/songs/new')
+    await page.goto('/schedules/new')
+    await programName(page).fill('Half a name')
+    await letTenMinutesPass(page)
+    await openPath(page, '/songs/new')
     const title = titleField(page)
     await title.fill('Half a title')
 
@@ -610,6 +678,8 @@ test.describe('on a phone', () => {
     await test.step('the text not saved is still there', async () => {
       await openPath(page, '/songs/new')
       await expect(title).toHaveValue('Half a title')
+      await openPath(page, '/schedules/new')
+      await expect(programName(page)).toHaveValue('Half a name')
     })
   })
 })
