@@ -4044,6 +4044,7 @@
     "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
     "deleteOther": "Nothing changes on the mixer. Undo, in Changes, brings the configuration back.",
     "choose": "Choose it",
+    "virtualFedBy": "From {{name}} over USB, processed for the stream",
     "onComputer": "Mixed on this computer",
     "asleep": "Mixed on this computer · asleep until you use it",
     "on": "On"

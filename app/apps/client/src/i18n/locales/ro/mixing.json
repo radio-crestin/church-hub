@@ -4130,6 +4130,7 @@
     "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
     "deleteOther": "Pe mixer nu se schimbă nimic. Anulează, din Schimbări, readuce configurația.",
     "choose": "Alege-o",
+    "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "onComputer": "Se mixează pe acest calculator",
     "asleep": "Se mixează pe acest calculator · doarme până îl folosești",
     "on": "Pornit"

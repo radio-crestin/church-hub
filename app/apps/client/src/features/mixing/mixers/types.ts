@@ -25,6 +25,8 @@ export interface Mixer extends MixerTag {
     playing: boolean
     enabled: boolean
     channels: number
+    /** None of its inputs is this computer's own: its sound comes from the console over USB. */
+    fromConsole: boolean
   }
   /** The chosen console: where changes go. */
   active: boolean

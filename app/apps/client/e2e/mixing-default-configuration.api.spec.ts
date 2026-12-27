@@ -50,13 +50,14 @@ test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)
 
   let emulator: Xr18Emulator
   let base: string
+  let mixerId: string
   let quiet: number
   let low: number
 
   /** The channels' levels, as the console itself holds them. */
   const levels = () =>
     CHANNELS.map((n) =>
-      Math.round(Number(emulator.mixer.scene.get(`/ch/0${n}/mix`)?.[2])),
+      Math.round(Number(emulator.mixer.scene.get(`/ch/0${n}/mix`)?.[1])),
     )
   const all = (value: number) => CHANNELS.map(() => value)
   const apply = (request: APIRequestContext, id: number) =>
@@ -79,7 +80,8 @@ test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)
       host: '127.0.0.1',
       port: emulator.port,
     })
-    base = `mixers/${(await activeMixer(request)).id}/configurations`
+    mixerId = (await activeMixer(request)).id
+    base = `mixers/${mixerId}/configurations`
     await setAll(request, -30)
     quiet = await save(request, 'Quiet')
     await setAll(request, -50)
@@ -97,6 +99,8 @@ test.describe('Mixing: the default configuration keeps its sound (XR18 emulator)
       if (id) await request.delete(`/api/mixing/${base}/${id}`)
     }
     await request.post('/api/mixing/disconnect')
+    // The console it saved would be a second one for the specs after it.
+    await request.delete(`/api/mixing/consoles/${mixerId}`)
     await emulator.close()
   })
 

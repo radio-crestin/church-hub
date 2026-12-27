@@ -1,7 +1,7 @@
-import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AddMixerRow } from './AddMixerRow'
 import { MixerRow } from './MixerRow'
 import { Picker } from './Picker'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
@@ -9,13 +9,18 @@ import { consoleTitle } from '../../utils/consoleTitle'
 import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import { NewVirtualMixerDialog } from '../virtual/components/NewVirtualMixerDialog'
+import { NewVirtualMixerRow } from '../virtual/components/NewVirtualMixerRow'
 import { useOpenVirtualMixer } from '../virtual/hooks/useOpenVirtualMixer'
 import { mixerName } from '../virtual/utils/mixerName'
 
-/** The mixer open now, and the list to open another one: the consoles (one connected at a time) and the virtual mixers, with a way to make one more. */
+/**
+ * The mixer open now, and the list to open another one: the consoles (one
+ * connected at a time) and the virtual mixers, then a way to make one more
+ * and Add mixer.
+ */
 export function MixerPicker() {
   const { t } = useTranslation('mixing')
-  const { status, canSetup } = useMixingConsole()
+  const { status } = useMixingConsole()
   const { data: mixers = [] } = useMixers()
   const { mixer } = useOpenMixer()
   const isVirtual = mixer?.kind === 'virtual'
@@ -55,24 +60,15 @@ export function MixerPicker() {
                 </li>
               ))}
             </ul>
-            {canSetup && (
-              <button
-                type="button"
-                onClick={() => {
+            <div className="mt-1 border-t border-line pt-1">
+              <NewVirtualMixerRow
+                onPicked={() => {
                   close()
                   setIsMaking(true)
                 }}
-                className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-lg border-t border-line px-2 py-1 text-left text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-                data-testid="mixer-picker-new-virtual"
-              >
-                <Plus
-                  aria-hidden="true"
-                  strokeWidth={1.5}
-                  className="h-4 w-4 shrink-0 text-fg-label"
-                />
-                {t('virtual.new.title')}
-              </button>
-            )}
+              />
+              <AddMixerRow onOpened={close} />
+            </div>
           </>
         )}
       >

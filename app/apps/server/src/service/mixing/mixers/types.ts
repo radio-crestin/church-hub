@@ -47,6 +47,8 @@ export interface VirtualMixerState {
   enabled: boolean
   /** How many inputs it mixes; none: nothing to hear yet. */
   channels: number
+  /** None of its inputs is this computer's own: its sound comes from the console over USB. */
+  fromConsole: boolean
 }
 
 /** A mixer with its configurations (GET /api/mixing/mixers, list_mixers). */

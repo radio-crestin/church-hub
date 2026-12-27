@@ -684,10 +684,10 @@ test.describe('Mixing page', () => {
       if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
         undos.push(req.url())
     })
-    await expect(watcher.getByTestId('mixing-undo')).toHaveAccessibleName(
-      /^Undo /,
-    )
-    await expect(watcher.getByTestId('mixing-undo')).toBeDisabled()
+    await expect(
+      watcher.getByTestId('mixing-change-group').first(),
+    ).toBeVisible()
+    await expect(watcher.getByTestId('mixing-undo')).toHaveCount(0)
     await watcher.evaluate(() =>
       (document.activeElement as HTMLElement | null)?.blur(),
     )

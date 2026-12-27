@@ -95,7 +95,7 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
     })
     await expect(ask).toContainText('Small hall is added to every scene.')
     await expect(ask).toContainText('Mixer (X32 USB)')
-    await ask.getByRole('button', { name: 'Leave it as it is' }).click()
+    await ask.getByRole('button', { name: 'Cancel' }).click()
     await expect(ask).toBeHidden()
     await expect(state).toHaveText(STRAIGHT)
     expect(obs.inputs.map((i) => i.inputName)).not.toContain(MIX)

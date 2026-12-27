@@ -15,10 +15,10 @@ import {
 /**
  * Which mixer Mixing shows and which configuration it is on (CH-324, CH-424),
  * on the practice mixer: the console and the virtual mixer switched both ways
- * with nothing written, Add mixer beside them, configurations in a selector
- * of their own with a Default that is always there, switched after a preview
- * as one undoable change, a second console, and the tag that says where each
- * change went. At a desktop and a phone size.
+ * with nothing written, Add mixer last in their list, configurations in a
+ * selector of their own with a Default that is always there, switched after a
+ * preview as one undoable change, a second console, and the tag that says
+ * where each change went. At a desktop and a phone size.
  */
 
 async function setLevel(
@@ -248,16 +248,36 @@ test.describe('Mixing: the mixer picker', () => {
       expect(await lastChangeId(request)).toBe(lastChange)
     })
 
-    test(`Add mixer is in view beside the selector and opens where one is added: on ${screen.on}`, async ({
+    test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({
       page,
     }) => {
       await page.setViewportSize(screen)
       await page.goto('/mixing')
       const add = page.getByTestId('mixing-add-mixer')
+      const devices = page.getByTestId('mixing-setup-devices')
+      await expect(page.getByTestId('mixing-console-badge')).toBeVisible()
+      await expect(add).toHaveCount(0)
+      const last = (await openPicker(page)).getByRole('button').last()
+      await expect(last).toHaveText('Add mixer')
       await expect(add).toBeInViewport()
-      await expect(add).toHaveText('Add mixer')
+      if (screen.width < 768) {
+        expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      }
       await add.click()
-      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      await expect(devices).toBeVisible()
+      await expect(add).toHaveCount(0)
+
+      await page.goto('/mixing')
+      await expect(devices).toHaveCount(0)
+      await page.getByTestId('mixing-console-badge').press('Enter')
+      const rows = page.getByTestId('mixer-picker').getByRole('button')
+      await expect(add).toBeVisible()
+      for (let row = await rows.count(); row > 0; row--) {
+        await page.keyboard.press('Tab')
+      }
+      await expect(add).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(devices).toBeVisible()
     })
   }
 
@@ -299,7 +319,8 @@ test.describe('Mixing: the mixer picker', () => {
     await panel.getByTestId(`${id}-name`).press('Enter')
     await expect(panel.getByTestId(`${id}-switch`)).toContainText('Baptism 2')
     await panel.getByTestId(`${id}-switch`).click()
-    await preview.getByRole('button', { name: 'Apply on the console' }).click()
+    // Saved at the level Default has: nothing to apply, only to choose.
+    await preview.getByRole('button', { name: 'Choose it' }).click()
     await expect(name).toHaveText('Baptism 2')
     const before = await lastChangeId(request)
     await openConfigurations(page)

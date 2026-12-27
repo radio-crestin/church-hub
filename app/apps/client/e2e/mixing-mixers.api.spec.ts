@@ -259,11 +259,14 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
       request.post(`${base}/${saved.configuration.id}/apply`, { data: {} }),
     )
     await setLevel(request, 5, -22)
-    const { length } = await changes(request, 'limit=200')
+    const [last] = await changes(request, '')
     await data(request.delete(`${base}/${saved.configuration.id}`))
     expect(await now()).toMatchObject({ activeConfigId: 0, editedSince: 0 })
     expect(await levelOf(request, 5)).toBeCloseTo(-22, 0)
-    expect(await changes(request, 'limit=200')).toHaveLength(length)
+    // Changes says so, and nothing else changed.
+    const [deleted, before] = await changes(request, '')
+    expect(deleted.reason).toBe('configuration-deleted:Baptism')
+    expect(before.id).toBe(last.id)
   })
 
   test('a second practice console is a mixer of its own; another console refuses writes and undo', async ({

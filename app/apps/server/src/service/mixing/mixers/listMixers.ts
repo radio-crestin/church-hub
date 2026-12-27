@@ -7,6 +7,7 @@ import { virtualTag } from './consoleTag'
 import type { MixerConfiguration, MixerRef, MixerSummary } from './types'
 import { readVirtualMixers } from './virtual/store/readVirtualMixers'
 import { listVirtualConfigs } from './virtual/virtualConfigs'
+import { hasOwnInput } from '../broadcast/cards/hasOwnInput'
 import { readBroadcast } from '../broadcast/store/readBroadcast'
 import { getMixingStatus } from '../console/consoleConnection'
 import { listSavedConsoles } from '../consoles/listSavedConsoles'
@@ -58,6 +59,7 @@ export function listMixers(): MixerSummary[] {
         playing: saved.id === playing,
         enabled: live.enabled,
         channels: config.channels.length,
+        fromConsole: !hasOwnInput(config),
       },
       active: false,
       ...configurationsOf(

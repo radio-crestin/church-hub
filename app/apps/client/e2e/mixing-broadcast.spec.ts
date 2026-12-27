@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -228,6 +229,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?mixer=virtual')
+    await setMixingPane(page, 'browser', true)
     await page.getByTestId('broadcast-strip-0-select').click()
     await expect(page.getByTestId('hostfx-browser-target')).toHaveText(
       'Click to add to Kick in the broadcast mix.',

@@ -2,6 +2,7 @@ import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
+import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
 import { mixerName } from '../virtual/utils/mixerName'
@@ -20,14 +21,19 @@ interface MixerRowProps {
  */
 export function MixerRow({ mixer, isOpen, onOpened }: MixerRowProps) {
   const { t } = useTranslation('mixing')
+  const { data: mixers } = useMixers()
   const { open } = useOpenMixer()
   const { connect } = useSavedConsoleActions()
   const isVirtual = mixer.kind === 'virtual'
   const needsConnecting = !isVirtual && !mixer.active
   const Icon = isVirtual ? Cpu : SlidersHorizontal
 
+  const feeding = mixers?.find((entry) => entry.active)
+
   const detail = mixer.virtual
-    ? t(mixer.virtual.channels > 0 ? 'mixers.onComputer' : 'mixers.asleep')
+    ? mixer.virtual.fromConsole && feeding
+      ? t('mixers.virtualFedBy', { name: feeding.name })
+      : t(mixer.virtual.channels > 0 ? 'mixers.onComputer' : 'mixers.asleep')
     : mixer.console?.kind === 'practice'
       ? t('setup.practice.title')
       : mixer.console?.host
