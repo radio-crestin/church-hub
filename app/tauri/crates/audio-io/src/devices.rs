@@ -9,6 +9,7 @@ use crate::null::{NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
 use crate::practice::PRACTICE_DEVICE_ID;
 use cpal::traits::{DeviceTrait, HostTrait};
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -96,12 +97,17 @@ fn asio_built() -> bool {
 /// The last listing, kept until a refresh.
 static LISTED: Mutex<Option<Vec<DeviceInfo>>> = Mutex::new(None);
 
+/// The name of every device ever listed, by its id: one that was unplugged is known by it in another socket.
+static NAMES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
 /// Every device, the null one last. `refresh` reads the hosts again (after a device was plugged in).
 pub fn list_devices(refresh: bool) -> Vec<DeviceInfo> {
     let mut listed = LISTED.lock().unwrap_or_else(|p| p.into_inner());
     if refresh || listed.is_none() {
         let mut devices: Vec<DeviceInfo> = hosts().into_iter().flat_map(host_devices).collect();
         devices.extend(made_up());
+        let mut names = NAMES.lock().unwrap_or_else(|p| p.into_inner());
+        names.extend(devices.iter().map(|d| (d.id.clone(), d.name.clone())));
         *listed = Some(devices);
     }
     listed.clone().unwrap_or_default()
@@ -114,11 +120,11 @@ fn made_up() -> Vec<DeviceInfo> {
     devices
 }
 
-/// The name of a device as last listed. Never asks the drivers, which can take seconds or not answer at all.
+/// The name of a device as last listed, unplugged since or not. Never asks the drivers, which can take seconds or not
+/// answer at all.
 pub fn listed_name(id: &str) -> Option<String> {
-    let listed = LISTED.try_lock().ok()?;
-    let device = listed.as_ref()?.iter().find(|d| d.id == id)?;
-    Some(device.name.clone())
+    let names = NAMES.lock().unwrap_or_else(|p| p.into_inner());
+    names.get(id).cloned()
 }
 
 /// One device from the listing, by id (else by name: some systems change ids across replugs). For one that is no
@@ -261,9 +267,7 @@ pub(crate) fn find_cpal_device(id: &str) -> Option<(cpal::HostId, cpal::Device)>
             return Some((host_id, device));
         }
     }
-    let name = find_device_info(id)
-        .map(|d| d.name)
-        .unwrap_or_else(|| id.to_string());
+    let name = listed_name(id).unwrap_or_else(|| id.to_string());
     let skip_asio = device_id.is_some_and(|id| id.host().name() != "ASIO");
     let hosts = hosts()
         .into_iter()
