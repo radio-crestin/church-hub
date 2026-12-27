@@ -5,7 +5,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 
 import { isTauri } from '~/config'
 import { AfterUpdateHost } from '~/features/after-update'
@@ -177,9 +177,10 @@ function ScreenLayout() {
 }
 
 /**
- * Full layout for main app routes
+ * Full layout for main app routes. Drawn once: what in it follows the address
+ * does so itself, so a page change draws the page, not the whole app.
  */
-function MainLayout() {
+const MainLayout = memo(function MainLayout() {
   return (
     <ThemeProvider>
       <QueryClientProvider>
@@ -250,7 +251,7 @@ function MainLayout() {
       </QueryClientProvider>
     </ThemeProvider>
   )
-}
+})
 
 function RootComponent() {
   const pathname = usePathname()

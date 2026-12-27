@@ -19,7 +19,6 @@ import { WebviewRouteManager } from '~/features/sidebar-config/components/Webvie
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useIsStandalone } from '~/hooks/useIsStandalone'
-import { usePathname } from '~/hooks/usePathname'
 import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
@@ -34,7 +33,6 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const pathname = usePathname()
   const { isDebugMode } = useDebugMode()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [phoneBottomBarSlot, setPhoneBottomBarSlot] =
@@ -84,11 +82,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(followKeyboard, [])
   // Only the app's own areas scroll while it shows.
   useEffect(lockPageScroll, [])
-
-  // Full-screen mode for screen/display windows
-  if (pathname.startsWith('/screen/')) {
-    return <>{children}</>
-  }
 
   // Standalone mode - hide sidebar for native page windows
   if (isStandalone) {
