@@ -257,6 +257,50 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     })
   })
 
+  test('during a service the agent gets no mixer into OBS, not even one it made', async ({
+    playwright,
+    request,
+  }) => {
+    const { token } = (
+      await (await request.get('/api/mixing/agents/connection')).json()
+    ).data
+    const agent = await playwright.request.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: {
+        Authorization: `Bearer ${token}`,
+        'X-Church-Hub-Agent': 'claude-code',
+      },
+    })
+    await runTool(request, 'obs_sound_put_back')
+    await goLive(request, true)
+    try {
+      const made = await create(agent, 'Made by the agent')
+      await runTool(agent, 'broadcast_output', { mixer: made, target: 'obs' })
+      const on = { mixer: made, enabled: true }
+      const refused = await tryTool(agent, 'broadcast_enable', on)
+      expect(refused.status, refused.body).toBe(409)
+      expect(refused.body).toContain('On air')
+      expect(input(MIX)).toBeUndefined()
+      expect(heardNow()).toEqual([MIC, MIXER])
+      // With no way out it is only heard here: that one it may switch on, and then not send out.
+      await runTool(agent, 'broadcast_output', { mixer: made, target: 'none' })
+      await runTool(agent, 'broadcast_enable', on)
+      const sent = await tryTool(agent, 'broadcast_output', {
+        mixer: made,
+        target: 'obs',
+      })
+      expect(sent.status, sent.body).toBe(409)
+      // A person may, also during a service.
+      await runTool(request, 'broadcast_enable', { ...on, enabled: false })
+      await runTool(request, 'device_remove', { deviceId: made })
+    } finally {
+      await goLive(request, false)
+      await agent.dispose()
+    }
+    await Promise.all([use(request, READY_MADE), mix.play(request)])
+  })
+
   test("OBS's earlier sound is put back", async ({ request }) => {
     await runTool(request, 'obs_sound_put_back')
     expect(input(MIX)).toBeUndefined()

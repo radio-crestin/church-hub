@@ -106,7 +106,8 @@ While the mix is **on air** (a service is live, or the mix runs with an output),
 writes are guarded:
 
 - **Structural changes are refused** (409, "On air: the operator applies this"): a new setup, inserts added or
-  removed, the output, switching the mix off, putting the backup on air, removing a profile.
+  removed, the output, switching the mix off, putting the backup on air, removing a profile. Switching on a mix that
+  goes to OBS or the stream is refused too, whichever mixer's: it would take the place of what the service is heard by.
 - **Skipped, with a reason:**
   - `protected`: the master pulled down, or a speech channel pulled down or set always off;
   - `step_too_large`: a level step over 10 dB;

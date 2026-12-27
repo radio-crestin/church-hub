@@ -2,6 +2,7 @@ import { type MixStates, mixStateOf } from './mixStates'
 import { onAirNow } from './onAirNow'
 import { targetMixerId } from './targetMixerId'
 import type { BroadcastApply, BroadcastValue } from './types'
+import { writeBroadcastValue } from './writeBroadcastValue'
 import {
   aiSetTooSoon,
   tooManyWrites,
@@ -12,7 +13,7 @@ import type { SkipReason } from '../../changes/types'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import type { MixParamValue } from '../../types'
-import type { BroadcastSaved } from '../types'
+import type { BroadcastSaved, BroadcastState } from '../types'
 
 /** Changes that rebuild the mix, take it off air or switch its output: only a person makes them on air. */
 function structural(change: BroadcastValue, saved: BroadcastSaved): boolean {
@@ -29,6 +30,25 @@ function structural(change: BroadcastValue, saved: BroadcastSaved): boolean {
     return JSON.parse(String(value)).length < saved.config.profiles.length
   }
   return false
+}
+
+/**
+ * It switches on a mix that goes out, to OBS or the stream, whichever mixer it is: the service would be heard through
+ * another sound, and OBS's own is muted for it.
+ */
+function goesOut(
+  change: BroadcastValue,
+  changes: BroadcastValue[],
+  saved: BroadcastState,
+): boolean {
+  const starts = change.param === 'enabled' && change.value === true
+  if (!starts || saved.live.enabled) return false
+  const mixerId = targetMixerId(change)
+  const after = structuredClone(saved)
+  for (const other of changes) {
+    if (targetMixerId(other) === mixerId) writeBroadcastValue(after, other)
+  }
+  return after.config.output.target !== 'none'
 }
 
 const isLevel = (param: string) =>
@@ -59,8 +79,8 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 /**
  * The assistant's and automation's changes to the mix that plays, while it is on air, held to the console's rules: the
  * master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
- * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"), an agent's undo
- * among them. Off air, for a person, and in a switch of OBS's sound, nothing is skipped; nor in an undo.
+ * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"), and so is
+ * switching on another mix that goes out; an agent's undo among them. Off air, for a person, and in a switch of OBS's sound, nothing is skipped; nor in an undo.
  */
 export function guardBroadcast(
   input: BroadcastApply,
@@ -75,9 +95,13 @@ export function guardBroadcast(
   }
   const playing = playingMixerId()
   const heard = (change: BroadcastValue) => targetMixerId(change) === playing
-  const refused = input.changes.find(
-    (change) => heard(change) && structural(change, mixStateOf(states, change)),
-  )
+  const refused = input.changes.find((change) => {
+    const saved = mixStateOf(states, change)
+    return (
+      (heard(change) && structural(change, saved)) ||
+      goesOut(change, input.changes, saved)
+    )
+  })
   if (refused) {
     throw new MixingConflictError(
       `On air: the operator applies this (${refused.target.label}, ${refused.param})`,
