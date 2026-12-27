@@ -1,9 +1,10 @@
 //! What only a Linux desktop needs of the app: X11 for its windows, an entry
-//! among the computer's apps, a start with the computer, and the keys that
-//! work from any program.
+//! among the computer's apps, a start with the computer, the keys that work
+//! from any program, and a clean environment for the programs it starts.
 
 pub mod autostart;
 pub mod menu_entry;
+pub mod outside_package;
 mod prefer_x11;
 pub mod system_keys;
 

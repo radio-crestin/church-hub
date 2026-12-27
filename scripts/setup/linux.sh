@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The Linux system libraries this project needs: Playwright's browsers (WebKit's above all), at the version
 # app/bun.lock pins, the Tauri shell's build libraries (WebKitGTK, tray, rodio's and the MIDI module's ALSA,
-# PipeWire, libclang and GBM for the screen capture), xdg-utils (the AppImage bundles xdg-open) and
-# patchelf (compile.ts sets the sidecar's RUNPATH, or the AppImage's own patchelf corrupts it), without which
+# PipeWire, libclang and GBM for the screen capture), xdg-utils, the media plug-ins an AppImage packs
+# (app/apps/server/scripts/checkMediaPlugins.ts) and patchelf (compile.ts sets the sidecar's RUNPATH, or the
+# AppImage's own patchelf corrupts it), without which
 # the review build (app/scripts/review-build.ts) fails to compile or bundle the shell, and ImageMagick 7
 # with AVIF for the landing page's screenshots, and ffmpeg and uv for a release's "What's new" videos.
 # Idempotent: only what isn't there yet, so a ready machine installs nothing. Never requires sudo:
@@ -85,11 +86,12 @@ dry_run=$(bun x "playwright@$version" install-deps --dry-run chromium webkit 2>&
 playwright=$(printf '%s\n' "$dry_run" | sed -n 's/.*--no-install-recommends \([^"]*\)".*/\1/p'
   printf '%s\n' "$dry_run" | awk '/Missing system dependencies/ { on = 1; next } on && NF == 1 && $1 ~ /^[a-z0-9][a-z0-9.+:-]+$/ { print $1 }')
 tauri="build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev libgbm-dev xdg-utils patchelf"
+media="gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl"
 # ImageMagick 7 (`magick`) with AVIF: the landing page's screenshots (app/apps/landing, `bun run images`).
 images="imagemagick libheif-plugin-aomenc"
 # A release's "What's new" videos (app/apps/client/scripts/whats-new), with uv for their voices.
 videos="ffmpeg"
-missing=$(for pkg in $playwright $tauri $images $videos; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
+missing=$(for pkg in $playwright $tauri $media $images $videos; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
 [ -z "$missing" ] && exit 0
 # shellcheck disable=SC2086
 apt_install $missing ||

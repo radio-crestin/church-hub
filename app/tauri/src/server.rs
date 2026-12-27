@@ -280,6 +280,10 @@ pub fn start_server(app_handle: &AppHandle, server_port: u16) -> Result<(), Stri
     let mut sidecar = shell
         .sidecar("church-hub-sidecar")
         .map_err(|err| err.to_string())?;
+    #[cfg(target_os = "linux")]
+    if let Some(environment) = crate::linux_desktop::outside_package::environment() {
+        sidecar = sidecar.env_clear().envs(environment);
+    }
     println!("[startup] sidecar_create: {:?}", t.elapsed());
 
     let t = Instant::now();
