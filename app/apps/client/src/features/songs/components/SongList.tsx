@@ -9,6 +9,7 @@ import {
   useSyncUpdatesMap,
 } from '~/features/sync'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import {
@@ -415,7 +416,7 @@ export function SongList({
   ])
 
   // Update AI results when initialAIResults is loaded (async fetch)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (initialAIResults && initialAIResults.length > 0) {
       setAiSearchResults(initialAIResults)
       setIsAISearchActive(true)
@@ -440,7 +441,7 @@ export function SongList({
   }, [localQuery, isAISearchActive])
 
   // Save regular searches to history when search completes
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (
       searchPath &&
       debouncedQuery.trim() &&

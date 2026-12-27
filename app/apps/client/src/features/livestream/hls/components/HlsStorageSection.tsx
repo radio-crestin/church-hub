@@ -1,9 +1,10 @@
 import { CloudUpload } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { S3StorageFields, useS3StorageForm } from '~/features/s3-storage'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
@@ -29,7 +30,7 @@ export function HlsStorageSection() {
   const isDirty = isChanged || isEnabled !== config?.isEnabled
   const [testResult, setTestResult] = useState<HlsTestResult | null>(null)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (config) setIsEnabled(config.isEnabled)
   }, [config])
 

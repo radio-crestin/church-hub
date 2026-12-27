@@ -10,6 +10,7 @@ import type {
 } from '~/features/presentation'
 import { usePreviewScreen } from '~/features/presentation'
 import { useDividerPosition } from '~/hooks/useDividerPosition'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useContextMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
@@ -198,7 +199,7 @@ export function SongStageEditor({
     const liveSlide = livePosition === null ? undefined : sl[livePosition]
     if (liveSlide) setActiveId(liveSlide.id)
   }, [])
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (navSeq === 0) return
     const { slides: sl, navLive: live, navDir: dir } = navStateRef.current
     if (live) {
@@ -225,7 +226,7 @@ export function SongStageEditor({
   const handleEditingChange = useCallback((editing: boolean) => {
     isEditingRef.current = editing
   }, [])
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (followSeq === 0 || isEditingRef.current) return
     selectLiveSlide()
   }, [followSeq, selectLiveSlide])
@@ -239,7 +240,7 @@ export function SongStageEditor({
   if (presentedSlidePosition !== null) {
     lastLivePositionRef.current = presentedSlidePosition
   }
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (restartSeq === 0 || isEditingRef.current) return
     const wasFollowing =
       lastActiveIndexRef.current === lastLivePositionRef.current

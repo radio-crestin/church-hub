@@ -70,7 +70,13 @@ export function useSlideAutosave(delayMs: number) {
     [flush],
   )
 
-  useEffect(() => clearTimer, [])
+  // Closed or left before its save, what was typed is saved now.
+  useEffect(
+    () => () => {
+      if (timer.current) void flush()
+    },
+    [flush],
+  )
 
   return { schedule, flush, failed }
 }

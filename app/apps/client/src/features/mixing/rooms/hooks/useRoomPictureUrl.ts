@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 import { fetchRoomPicture } from '../service/fetchRoomPicture'
 
@@ -15,12 +15,12 @@ export function useRoomPictureUrl(
     queryFn: () => fetchRoomPicture(roomId, pictureId, maxSize),
     staleTime: Number.POSITIVE_INFINITY,
   })
-  const url = useMemo(() => (data ? URL.createObjectURL(data) : null), [data])
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url)
-    },
-    [url],
-  )
-  return url
+  const [url, setUrl] = useState<string | null>(null)
+  useLayoutEffect(() => {
+    if (!data) return
+    const made = URL.createObjectURL(data)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [data])
+  return data ? url : null
 }

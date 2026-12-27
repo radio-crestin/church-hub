@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { ParamWrite } from './paramWrite'
 import { paramTestId } from './paramWrite'
 import { useInfo } from '../../hooks/useInfoLine'
@@ -28,7 +29,7 @@ export function ParamText({ info, disabled, onWrite, label }: ParamTextProps) {
   const [text, setText] = useState(value)
   // The console's name wins whenever it changes, unless it is being typed over.
   const [editing, setEditing] = useState(false)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!editing) setText(value)
   }, [value, editing])
   const infoProps = useInfo(

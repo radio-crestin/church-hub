@@ -16,7 +16,9 @@ export function hidePage(page: KeptPage): void {
     (video) => video.autoplay && video.muted && !video.paused,
   )
   withoutOpenDialogs(page.box, () => {
-    if (page.box.querySelector('iframe')) page.box.style.display = 'none'
-    else page.box.remove()
+    if (!page.box.querySelector('iframe')) return page.box.remove()
+    page.box.style.display = 'none'
+    // Out of the document they stop by themselves.
+    for (const media of page.box.querySelectorAll('video')) media.pause()
   })
 }

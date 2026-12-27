@@ -73,18 +73,12 @@ export function useDeckAutosave(
   const isSaved = status === 'saved'
   useEffect(() => (isSaved ? undefined : holdUnsaved()), [isSaved])
 
-  // Closing the editor saves what is still waiting.
+  // Closing the editor, or leaving its page, saves what is still waiting.
   useEffect(
     () => () => {
-      const toSave = pendingRef.current
-      if (!toSave) return
-      setScheduleItemConfig(scheduleId, itemId, toSave)
-        .then(() =>
-          queryClient.invalidateQueries({ queryKey: ['schedule', scheduleId] }),
-        )
-        .catch((error: unknown) => logger.error('Deck not saved', error))
+      queueRef.current = queueRef.current.then(save)
     },
-    [itemId, queryClient, scheduleId],
+    [save],
   )
 
   return status

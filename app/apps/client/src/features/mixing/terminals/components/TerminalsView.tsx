@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { useOnPageReturn } from '~/hooks/useOnPageReturn'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
@@ -59,6 +60,8 @@ export function TerminalsView({
   const [searching, setSearching] = useState(false)
   // The terminal opened on this screen: it takes the size and the keyboard.
   const [takesOver, setTakesOver] = useState<string | null>(null)
+  // On a page left and come back to, it only shows: another screen may have it.
+  useOnPageReturn(() => setTakesOver(null))
   const touch = useMediaQuery('(pointer: coarse)')
   const current =
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)

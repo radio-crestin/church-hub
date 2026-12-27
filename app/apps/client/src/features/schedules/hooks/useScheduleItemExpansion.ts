@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import type { ScheduleItem } from '../types'
 import type { PresentedScheduleInfo } from '../utils/presentedScheduleInfo'
@@ -67,7 +68,7 @@ export function useScheduleItemExpansion({
     })
   }, [items])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (expandAllTrigger === undefined || expandAllTrigger <= 0) return
     setExpanded(() => {
       const next: ExpandedState = {}
@@ -78,7 +79,7 @@ export function useScheduleItemExpansion({
     })
   }, [expandAllTrigger, items])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (collapseAllTrigger === undefined || collapseAllTrigger <= 0) return
     setExpanded(() => {
       const next: ExpandedState = {}

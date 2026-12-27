@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 
 interface UseSearchKeyboardNavigationOptions {
@@ -24,7 +25,7 @@ export function useSearchKeyboardNavigation({
   const itemRefs = useRef<Map<number, HTMLElement>>(new Map())
 
   // Reset selection when item count changes (new search results)
-  useEffect(() => {
+  useEffectOnChange(() => {
     setSelectedIndex(-1)
   }, [itemCount])
 

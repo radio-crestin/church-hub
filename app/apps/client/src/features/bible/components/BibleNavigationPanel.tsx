@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useSidebarItemShortcuts } from '~/features/sidebar-config'
 import { useDebouncedValue } from '~/hooks/useDebouncedValue'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
@@ -329,7 +330,7 @@ export function BibleNavigationPanel({
 
   // Clear search results when query changes. A search the address brings back
   // (Back from one of its results) shows its results again.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isAISearchActive) {
       setIsAISearchActive(false)
       setAiSearchResults([])
@@ -338,7 +339,7 @@ export function BibleNavigationPanel({
   }, [localQuery])
 
   // Reset focused index when search results change
-  useEffect(() => {
+  useEffectOnChange(() => {
     setFocusedResultIndex(-1)
   }, [searchResults, aiSearchResults])
 

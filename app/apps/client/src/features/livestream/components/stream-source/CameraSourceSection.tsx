@@ -1,8 +1,9 @@
 import { RefreshCw, Video } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { HeaderIconButton } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
@@ -44,7 +45,7 @@ export function CameraSourceSection({
     String(camera.videoBitrateKbps),
   )
   const [bitrateError, setBitrateError] = useState<string | null>(null)
-  useEffect(
+  useEffectOnChange(
     () => setVideoBitrate(String(camera.videoBitrateKbps)),
     [camera.videoBitrateKbps],
   )

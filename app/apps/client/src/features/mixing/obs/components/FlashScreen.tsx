@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
+import { useOnPageReturn } from '~/hooks/useOnPageReturn'
 import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
 import { callMixingTool } from '../../agents/service/callMixingTool'
@@ -58,6 +59,12 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
   }
   const closeRef = useRef(close)
   closeRef.current = close
+
+  // Left mid-test, its page comes back without the test.
+  useOnPageReturn(() => {
+    abort.current = new AbortController()
+    if (playingRef.current) onClose()
+  })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

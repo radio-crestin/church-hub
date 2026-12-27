@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Select, type SelectOption } from '~/ui/select'
 import type { BibleTranslation } from '../types'
 
@@ -28,10 +29,13 @@ export function AddTranslationModal({
 
     if (isOpen) {
       dialog.showModal()
-      setSelectedId(null)
     } else {
       dialog.close()
     }
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (isOpen) setSelectedId(null)
   }, [isOpen])
 
   const options: SelectOption<number | string>[] = useMemo(

@@ -2,6 +2,7 @@ import { Loader2, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ClearSearchButton } from '~/ui/search'
 import { useLinkSongs } from '../hooks/useLinkSongs'
 import { useSearchSongs } from '../hooks/useSearchSongs'
@@ -50,9 +51,13 @@ export function LinkVersionsModal({
       searchInputRef.current?.focus()
     } else {
       dialogRef.current?.close()
-      setQuery('')
-      setSelectedId(null)
     }
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (isOpen) return
+    setQuery('')
+    setSelectedId(null)
   }, [isOpen])
 
   // Intercept Escape so we can use our own onClose.

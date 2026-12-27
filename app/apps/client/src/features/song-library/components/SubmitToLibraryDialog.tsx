@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isServiceUnreachable } from '~/features/backend-status'
@@ -9,6 +9,7 @@ import {
   SongSelectionPicker,
 } from '~/features/songs/components/SongSelectionPicker'
 import { useCategories } from '~/features/songs/hooks'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 import { SongLibraryError, submitSongsToLibrary } from '../service/songLibrary'
@@ -39,7 +40,7 @@ export function SubmitToLibraryDialog({
   const [note, setNote] = useState('')
   const count = countSelectedSongs(selection, categories)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) setSelection(initial)
   }, [isOpen, initial])
 
