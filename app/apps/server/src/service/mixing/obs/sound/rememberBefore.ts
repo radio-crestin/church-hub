@@ -7,6 +7,7 @@ import {
   OBS_FEED_NAMES,
   OBS_STRAIGHT,
 } from '../../broadcast/output/obsFeedNames'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { readInventory } from '../inventory/readInventory'
 import type { ObsRequester } from '../obsRequester'
 import { syncState } from '../run/syncState'

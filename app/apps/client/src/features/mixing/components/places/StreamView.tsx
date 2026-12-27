@@ -1,5 +1,3 @@
-import { useSearch } from '@tanstack/react-router'
-
 import { PlacesColumn } from './PlacesColumn'
 import { BroadcastPlace } from '../../broadcast/components/BroadcastPlace'
 import { HostFxPlace } from '../../hostfx/components/HostFxPlace'
