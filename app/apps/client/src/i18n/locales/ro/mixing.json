@@ -4104,8 +4104,6 @@
     "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
     "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
     "changes": {
-      "there": "era",
-      "notThere": "nu era",
       "added": "adăugat",
       "removed": "eliminat",
       "param": {

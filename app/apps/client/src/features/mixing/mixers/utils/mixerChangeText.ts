@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import type { BroadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
 import type { MixerSettingTarget, MixParamValue } from '../../types'
 
-/** A saved configuration of a mixer: "not there → saved", "Sunday → Easter", "there → deleted", or saved over. */
+/** A saved configuration of a mixer: "saved", "Sunday → Easter", "deleted", or saved over. */
 function configurationChangeText(
   before: MixParamValue | null,
   after: MixParamValue | null,
@@ -14,10 +14,9 @@ function configurationChangeText(
   const [was, is] = [nameOf(before), nameOf(after)]
   const text = (key: string) => t(`mixing:mixers.changes.${key}`)
   const param = t('mixing:mixers.changes.configuration', { name: is ?? was })
-  if (was === null)
-    return { param, before: text('notThere'), after: text('saved') }
-  if (is === null)
-    return { param, before: text('there'), after: text('deleted') }
+  if (was === null || is === null) {
+    return { param, before: '', after: text(is === null ? 'deleted' : 'saved') }
+  }
   return was === is
     ? {
         param,
@@ -27,7 +26,7 @@ function configurationChangeText(
     : { param, before: was, after: is }
 }
 
-/** One of a mixer's own settings as Changes shows it: "not there → added", "Youth → Youth room", "192.168.1.5 → …". */
+/** One of a mixer's own settings as Changes shows it: "added", "Youth → Youth room", "192.168.1.5 → …". */
 export function mixerChangeText(
   target: MixerSettingTarget,
   param: string,
@@ -41,9 +40,11 @@ export function mixerChangeText(
   }
   const said = { param: text(`param.${param}`) }
   if (param === 'saved') {
-    return after === ''
-      ? { ...said, before: text('there'), after: text('removed') }
-      : { ...said, before: text('notThere'), after: text('added') }
+    return {
+      ...said,
+      before: '',
+      after: text(after === '' ? 'removed' : 'added'),
+    }
   }
   if (param === 'name') {
     const name = (value: MixParamValue | null) =>
