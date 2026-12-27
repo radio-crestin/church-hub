@@ -17,7 +17,8 @@ export const broadcastOutputTool = defineTool({
   description:
     'Where the broadcast mix goes, and how it is going. With no fields: the leg on air (the mix or the backup), its ' +
     'feed, failovers, latency and OBS\'s input. target: "obs" (Church Hub makes a Media Source in every OBS scene that ' +
-    'reads the mix from this computer, always the same time behind), "relay" (Church Hub\'s own stream takes the mix ' +
+    "reads the mix from this computer, always the same time behind, and mutes what else brings the room's sound into " +
+    'OBS once OBS reads it: obs_sound_put_back gives it back; obs_sound_set is the same in one step), "relay" (Church Hub\'s own stream takes the mix ' +
     'as its sound), or "none". port: the feed\'s port on 127.0.0.1 (0: one is picked). backup: one or two USB inputs ' +
     "the backup leg is made of: it takes the mix's place, at the same time, when the mix is late. " +
     'Changing it needs the mixing.setup permission; on air, only a person changes it.',

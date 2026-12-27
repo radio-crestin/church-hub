@@ -198,7 +198,10 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
   each later one those of what OBS got since (`rememberBefore`); `putObsBack` sets them again and removes what Church
   Hub added. AI Mixing's source is shown again exactly where it was hidden, before the mix leaves. An OBS that played the mix before anyone chose gets the mix back. Refused while live.
 - The mix reaching or leaving OBS any other way (its *Output*, Undo, Redo, switched off) does the same:
-  `mixFeedHeard()` mutes and hides the others, `mixLeavesObs()` brings them back first.
+  `mixFeedHeard()` remembers how OBS was, then mutes and hides the others, also in an OBS nobody set here before;
+  `mixLeavesObs()` brings them back first. An OBS that played the mix already as Church Hub started is left alone.
+- OBS lists an input for about 0.1 s after it answered that it is removed: what Church Hub asks about a listed input
+  goes through `ifInObs()` (or `readAudioState`), which reads "not in OBS" as gone, never as a failure.
 - Another sound for OBS is one more route in `obs/sound/routes/` (`start` resolves once OBS plays it, `stop`).
 - Its delay against the cameras: [obs-sync.md](obs-sync.md), "Two ways in, both held".
 

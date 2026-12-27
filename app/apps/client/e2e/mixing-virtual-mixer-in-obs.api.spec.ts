@@ -5,7 +5,12 @@ import {
   type FakeObsSync,
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
-import { connectMixAndObs, MIX, mixInObs } from './helpers/mix-in-obs'
+import {
+  connectMixAndObs,
+  forgetObsSound,
+  MIX,
+  mixInObs,
+} from './helpers/mix-in-obs'
 import { runTool, tryTool } from './helpers/mixing-tool'
 import { plugSoundCards } from './helpers/sound-cards'
 
@@ -13,7 +18,8 @@ import { plugSoundCards } from './helpers/sound-cards'
  * One step has OBS play a virtual mixer, whichever one (CH-421): it takes over from the mixer OBS played, the room is
  * heard once, and one undo brings the earlier one back. An empty mixer is refused before anything changes in OBS;
  * one that OBS never reads leaves both mixers as they were; one chosen during a service waits for its end; and OBS's
- * earlier sound is put back. Against the practice mixer, a test sound card and a stand-in OBS.
+ * earlier sound is put back. The room is heard once also when the mixer gets into OBS by an Undo or by its Output.
+ * Against the practice mixer, a test sound card and a stand-in OBS.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -263,6 +269,51 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
       mixer: null,
       setSince: null,
     })
+    await mix.stop(request)
+  })
+
+  test('undoing “Put OBS back” has OBS play the mixer again, once, and OBS can be put back again', async ({
+    request,
+  }) => {
+    const changes = await request.get('/api/mixing/changes?limit=1')
+    const [last] = (await changes.json()).data.changes
+    const from = obs.heard.length
+    const [undone] = await Promise.all([
+      request.post(`/api/mixing/changes/groups/${last.groupId}/undo`),
+      mix.play(request),
+    ])
+    expect(undone.ok(), await undone.text()).toBe(true)
+    await expect.poll(heardNow).toEqual([MIX])
+    heardOnce(from)
+    expect(await sound(request)).toMatchObject({
+      source: 'church-hub',
+      mixer: READY_MADE,
+      setSince: expect.any(Number),
+    })
+    await runTool(request, 'obs_sound_put_back')
+    expect(heardNow()).toEqual([MIC, MIXER])
+    await mix.stop(request)
+  })
+
+  test('sent to an OBS Church Hub never set, by the mixer’s Output, it is heard once too', async ({
+    request,
+  }) => {
+    await forgetObsSound(request)
+    const from = obs.heard.length
+    await runTool(request, 'broadcast_output', { mixer: small, target: 'obs' })
+    await Promise.all([
+      runTool(request, 'broadcast_enable', { mixer: small, enabled: true }),
+      mix.play(request),
+    ])
+    await expect.poll(heardNow).toEqual([MIX])
+    heardOnce(from)
+    expect(await sound(request)).toMatchObject({
+      source: 'church-hub',
+      mixer: small,
+      setSince: expect.any(Number),
+    })
+    await runTool(request, 'obs_sound_put_back')
+    expect(heardNow()).toEqual([MIC, MIXER])
     await mix.stop(request)
   })
 })
