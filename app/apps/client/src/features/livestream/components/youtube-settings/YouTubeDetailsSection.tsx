@@ -1,6 +1,8 @@
 import { FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { HeldBackHint } from '~/features/automations/components/HeldBackHint'
+import { YOUTUBE_TEXT } from '~/features/automations/constants'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
@@ -77,6 +79,7 @@ export function YouTubeDetailsSection({
           onSongsChange={(checked) => set('timelineSongs', checked)}
         />
       </SettingFieldRow>
+      <HeldBackHint keys={[YOUTUBE_TEXT]} />
       <SettingFieldRow>
         <SettingField
           label={t('youtubeSettings.details.category')}

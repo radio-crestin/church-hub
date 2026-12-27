@@ -25,7 +25,7 @@ import { visibleCategoryCondition } from './visibleCategoryCondition'
 import { getDatabase, getRawDatabase } from '../../db'
 import { songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
-import { emitMixingEvent } from '../mixing/mixingEvents'
+import { automationsChanged } from '../automations/automationsChanged'
 import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 import { generateExpandedPresentationOrder } from '../presentation/expand-song-slides'
 
@@ -598,8 +598,8 @@ export function deleteSong(id: number): OperationResult {
     // operator's "Other versions" panel would surface a "group of me alone"
     // (count 1, no other songs to compare against).
     cleanupGroupsAfterSongDelete(affectedGroupIds)
-    // A song override in Mixing stays, orphaned: an open Mixing page re-reads.
-    emitMixingEvent({ type: 'mixes' })
+    // An automation made for this song stays and says its song is gone.
+    automationsChanged()
 
     logger.info(`Song deleted: ${id}`)
     return { success: true }

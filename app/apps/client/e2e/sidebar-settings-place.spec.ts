@@ -12,7 +12,6 @@ import { readSidebar, writeSidebar } from './helpers/sidebar-setting'
 
 const VIEWS = [
   'mixer',
-  'service',
   'console',
   'recordings',
   'rooms',

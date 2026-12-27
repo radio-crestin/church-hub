@@ -3,11 +3,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import { refreshDiffs } from './refreshDiffs'
 import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
-  FOLLOW_STATUS_QUERY_KEY,
   LISTEN_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
   MIX_DIFF_QUERY_KEY,
-  MIX_LAYERS_QUERY_KEY,
   MIX_LOCATORS_QUERY_KEY,
   MIX_PARAMS_QUERY_KEY,
   MIX_SCENES_QUERY_KEY,
@@ -87,10 +85,6 @@ export function refreshMixingQueries(
       return refresh(LISTEN_QUERY_KEY)
     case 'monitor':
       return refresh(MONITOR_QUERY_KEY)
-    case 'mixes':
-      refresh(MIX_LAYERS_QUERY_KEY)
-      refresh(FOLLOW_STATUS_QUERY_KEY)
-      return
     case 'consoles':
       // Each saved console keeps its own room: the active room may change with it.
       refresh(SAVED_CONSOLES_QUERY_KEY)
