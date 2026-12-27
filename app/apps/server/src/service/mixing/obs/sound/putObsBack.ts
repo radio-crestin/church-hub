@@ -10,6 +10,7 @@ import { MixingConflictError } from '../../console/mixingErrors'
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
 import { text } from '../../planText/planText'
+import { ifInObs } from '../inventory/ifInObs'
 import { obsRequester } from '../obsRequester'
 import { saveSyncState, syncState } from '../run/syncState'
 import { placeCameras } from '../sync/placeCameras'
@@ -55,7 +56,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     // Together: never both, never none.
     await Promise.all([
       ...sounds.map(({ name, muted }) => setMuted(obs, name, muted)),
-      ...ours.map((name) => setMuted(obs, name, true)),
+      ...ours.map((name) => ifInObs(setMuted(obs, name, true))),
       // AI Mixing was hidden for the mix already.
       ...(mixAgain ? [] : [showHidden()]),
     ])
@@ -73,7 +74,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     })
     if (!mixAgain) await churchHubRoute.stop(writer)
     if (there.has(OBS_STRAIGHT)) {
-      await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
+      await ifInObs(obs.request('RemoveInput', { inputName: OBS_STRAIGHT }))
     }
     const state = syncState()
     state.sounds = before.held

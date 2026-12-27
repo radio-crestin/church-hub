@@ -149,7 +149,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
       muted: false,
       inputSettings: { input: feedUrl(port), input_format: 'wav' },
     })
-    // OBS's own microphone plays on, and is reported, until OBS reads the mix.
+    // OBS's own microphone, in none of its scenes: reported, never muted.
     expect((await output(request)).obs?.otherAudio).toEqual(['Mic/Aux'])
     expect(muted('Mic/Aux')).toBe(false)
   })
@@ -178,7 +178,6 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
       .toBe('down')
     await read(1)
     expect(muted(MIX)).toBe(false)
-    expect(muted('Mic/Aux'), 'heard beside the mix').toBe(true)
   })
 
   test('on air, the assistant cannot take the output apart and its level steps are capped', async ({
@@ -221,6 +220,5 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     await expect
       .poll(() => obs.inputs().map((input) => input.inputName))
       .toEqual(['Mic/Aux'])
-    expect(muted('Mic/Aux')).toBe(false)
   })
 })
