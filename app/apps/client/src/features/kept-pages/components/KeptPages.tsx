@@ -40,7 +40,7 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const [runningId, setRunningId] = useState<number>()
 
   const isAnotherUser = useIsAnotherUser()
-  const own = isAnotherUser ? kept.filter(({ page }) => page.isShown) : kept
+  const own = isAnotherUser ? [] : kept
   const next = open
     ? openPage(own, open, {
         limit,

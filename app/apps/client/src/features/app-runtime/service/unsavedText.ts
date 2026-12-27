@@ -20,7 +20,9 @@ const LINE_IDLE_MS = 2 * 60 * 1000
 const CHECK_MS = 1000
 
 function noteTyped({ target }: Event) {
-  if (target instanceof HTMLElement) typed.set(target, Date.now())
+  if (!(target instanceof HTMLElement)) return
+  typed.set(target, Date.now())
+  wentOn = false
 }
 
 /** Remembers the fields the user types in, from the start. */
@@ -35,6 +37,7 @@ export function watchTypedText(): void {
 export function holdUnsaved(): () => void {
   const editor = Symbol()
   editors.add(editor)
+  wentOn = false
   return () => editors.delete(editor)
 }
 
@@ -66,7 +69,8 @@ function forgetSaved(lineIdleMs = LINE_IDLE_MS) {
   }
 }
 
-function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
+/** Whether anything written here isn't saved, on a hidden page too. */
+export function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
   forgetSaved(lineIdleMs)
   return (
     typed.size > 0 ||
@@ -119,10 +123,7 @@ export async function untilNothingUnsaved({
   const lineIdleMs = sayWaiting ? Number.POSITIVE_INFINITY : LINE_IDLE_MS
   if (sayWaiting) waitingShown(true)
   const goneOn = new Promise<true>((resolve) => {
-    goOn = () => {
-      wentOn = true
-      resolve(true)
-    }
+    goOn = () => resolve(true)
   })
   const nextCheck = () =>
     new Promise<false>((resolve) => setTimeout(() => resolve(false), CHECK_MS))
@@ -140,8 +141,11 @@ export function onWaitingForText(show: (waiting: boolean) => void): () => void {
   }
 }
 
-/** Starts over without what the user wrote: they said so. */
-export const goOnWithoutText = (): void => goOn()
+/** Goes on without what the user wrote: they said so. */
+export function goOnWithoutText(): void {
+  wentOn = true
+  goOn()
+}
 
-/** Whether they said so: nothing asks them again on the way out. */
+/** Whether they said so, and wrote no more since: nothing asks them again. */
 export const goesOnWithoutText = (): boolean => wentOn
