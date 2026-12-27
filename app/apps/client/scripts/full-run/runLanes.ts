@@ -16,8 +16,8 @@ const CPUS_PER_LANE = 3
 export interface LanesRun {
   /** Seconds each spec file takes. */
   seconds: ReadonlyMap<string, number>
-  /** Specs that time the app: they run last, one at a time, with nothing beside them. */
-  timed: RegExp
+  /** Specs that time the app: they run last, a round after another; the parts of a round share a machine with room. */
+  timed: readonly (readonly RegExp[])[]
   /** How many lanes the run may always use. */
   floor: number
   firstPort: number
@@ -44,8 +44,13 @@ export async function runLanes({
     (a, b) =>
       (seconds.get(b) ?? 0) - (seconds.get(a) ?? 0) || a.localeCompare(b),
   )
-  const queue = slowestFirst.filter((file) => !timed.test(file))
-  const last = slowestFirst.filter((file) => timed.test(file))
+  const rounds = timed.map((parts) =>
+    parts
+      .map((part) => slowestFirst.filter((file) => part.test(file)))
+      .filter((files) => files.length > 0),
+  )
+  const last = rounds.flat(2)
+  const queue = slowestFirst.filter((file) => !last.includes(file))
   const most = Math.max(
     floor,
     Math.floor(availableParallelism() / CPUS_PER_LANE),
@@ -54,6 +59,7 @@ export async function runLanes({
   const used = new Set<number>()
   const open = new Map<number, Promise<void>>()
   const say = (text: string) => process.stdout.write(`[test] ${text}\n`)
+  const noPorts = () => new Error(`no free ports from ${firstPort} on`)
   let passed = true
   let parts = 0
   let tests = 0
@@ -77,13 +83,13 @@ export async function runLanes({
 
   stop.addEventListener('abort', () => {
     queue.length = 0
-    last.length = 0
+    for (const round of rounds) round.length = 0
     stopParts()
   })
 
-  let lanes = floor
-  const openLanes = async () => {
-    while (open.size < lanes && queue.length > 0 && free.length > 0) {
+  /** A lane nobody works on, whose ports are free; undefined when there is none. */
+  const takeLane = async (): Promise<number | undefined> => {
+    while (free.length > 0) {
       const lane = free.shift() as number
       const port = firstPort + lane * PORTS_PER_SERVER
       if (!(await portsAreFree(port))) {
@@ -97,6 +103,15 @@ export async function runLanes({
           force: true,
         })
       used.add(lane)
+      return lane
+    }
+  }
+
+  let lanes = floor
+  const openLanes = async () => {
+    while (open.size < lanes && queue.length > 0) {
+      const lane = await takeLane()
+      if (lane === undefined) return
       const work = async () => {
         while (queue.length > 0 && open.size <= lanes)
           await run(lane, takePart(queue, seconds, lanes))
@@ -107,9 +122,22 @@ export async function runLanes({
     }
   }
 
+  /** The round's parts, two at once unless the machine had room for one lane only. */
+  const runRound = async (parts: string[][]) => {
+    const work = async () => {
+      if (parts.length === 0) return
+      const lane = await takeLane()
+      if (lane === undefined) return
+      for (let part = parts.shift(); part; part = parts.shift())
+        await run(lane, part)
+      free.unshift(lane)
+    }
+    await Promise.all(Array.from({ length: Math.min(lanes, 2) }, work))
+    if (parts.length > 0) throw noPorts()
+  }
+
   await openLanes()
-  if (open.size === 0 && queue.length > 0)
-    throw new Error(`no free ports from ${firstPort} on`)
+  if (open.size === 0 && queue.length > 0) throw noPorts()
   const roomNow = watchMachine()
   while (open.size > 0) {
     await Promise.race([
@@ -126,6 +154,6 @@ export async function runLanes({
     lanes = next
     await openLanes()
   }
-  if (last.length > 0) await run(free[0] as number, last)
+  for (const round of rounds) await runRound(round)
   return passed
 }

@@ -27,9 +27,18 @@ import { buildAudioProcess } from '../e2e/helpers/build-audio-process'
 import { e2eWorkers } from '../e2e/helpers/e2e-workers'
 import { fullRunPort } from '../e2e/helpers/full-run-port'
 
-/** Specs that hold the app to milliseconds: beside others they'd time the machine. */
-const TIMED_SPECS =
-  /^(resource-budgets|relay-signalling-budget|mixing-meter-latency|slides-under-heavy-work\.api)\.spec\.ts$/
+/**
+ * Specs that hold the app to milliseconds: beside others they'd time the
+ * machine, so they run after them. The first round's two parts mostly wait,
+ * and share it; the heavy jobs keep it busy, and have it alone.
+ */
+const TIMED_SPECS = [
+  [
+    /^resource-budgets\.spec\.ts$/,
+    /^(relay-signalling-budget|mixing-meter-latency)\.spec\.ts$/,
+  ],
+  [/^slides-under-heavy-work\.api\.spec\.ts$/],
+]
 
 const args = process.argv.slice(2)
 const started = Date.now()
