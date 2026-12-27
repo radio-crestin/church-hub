@@ -201,7 +201,7 @@ test('on a phone it is in the menu, and opening it closes the menu', async ({
     const button = (await toggle(page).boundingBox())!
     expect(box.x).toBe(0)
     expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
   await page.getByTestId('sidebar-recording-open').click()
   await expect(section(page)).not.toBeInViewport()
   const player = page.getByTestId('mixing-recordings-player')

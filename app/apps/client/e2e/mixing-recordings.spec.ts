@@ -109,7 +109,7 @@ async function expectLanesAligned(page: Page) {
       .getByTestId('mixing-recordings-lane-1')
       .boundingBox())!
     expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 }
 
 /** How many of a canvas's pixels are clearly green: the `meter` colour. */
