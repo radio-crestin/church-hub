@@ -71,9 +71,9 @@ test.describe('in the desktop app on Windows', () => {
     rmSync(folder, { recursive: true })
     await showFolder(page)
     await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: "isn't on the computer running Church Hub anymore" }),
+      page.getByRole('alert').filter({
+        hasText: "isn't on the computer running Church Hub anymore",
+      }),
     ).toContainText(folder)
     expect(await revealed()).toHaveLength(1)
   })
