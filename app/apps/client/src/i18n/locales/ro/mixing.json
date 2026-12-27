@@ -4306,8 +4306,8 @@
       "remove": "Elimină",
       "removeHint": "Elimină mixerul cu tot cu canale, efecte și configurații.",
       "removeTitle": "Elimini {{name}}?",
-      "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
-      "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Schimbări, le aduce pe toate înapoi.",
+      "removeMessage": "Dispar și canalele, efectele și configurațiile lui. Anulează, din Modificări, le aduce pe toate înapoi.",
+      "removePlaying": "Merge acum: sunetul lui se oprește imediat. Dispar și canalele, efectele și configurațiile lui. Anulează, din Modificări, le aduce pe toate înapoi.",
       "removed": "{{name}} a fost eliminat."
     }
   }
