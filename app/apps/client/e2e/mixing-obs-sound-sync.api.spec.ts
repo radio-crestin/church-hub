@@ -9,6 +9,7 @@ import {
   mixingTool,
   mixOutput,
 } from './helpers/mix-in-obs'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The mixer's sound in OBS stays lined up with the cameras (CH-382): Church Hub's mix starts with the offset the
@@ -27,8 +28,14 @@ const CARD_LATER_MS = 20
 /** How long OBS ran when Church Hub connected, and the slow card's clock: its sound slipped by 36 ms since. */
 const UP_MS = 60 * 60_000
 const SLOW_PPM = -10
-/** A card so slow that by now OBS is about to put its sound back on the computer's clock: 62 of the 70 ms it lets pass. */
-const NEAR_RESET_PPM = (-62 / UP_MS) * 1e6
+/**
+ * A card so slow that by now OBS is about to put its sound back on the computer's clock: 58 of the 70 ms it lets pass.
+ * Its clock is read up to 4 ms off on a busy computer: 58 is that far from both the 65 ms where OBS may do so for
+ * sound that comes on time, and the 52 ms for sound that comes `LATE_MS` late.
+ */
+const NEAR_RESET_MS = 58
+const NEAR_RESET_PPM = (-NEAR_RESET_MS / UP_MS) * 1e6
+const LATE_MS = 20
 const SLIPPED_MS = -36
 /** The stand-in answers over a socket: its cursor is read a moment late. */
 const NEAR_MS = 15
@@ -129,6 +136,19 @@ async function mixDelay(request: APIRequestContext, behindMs: number) {
   return (latency?.mixMs ?? 0) + (latency?.queueMs ?? 0) + behindMs
 }
 
+/**
+ * The mix settles at the offset the mixer's input would have (`straightMs`), less what it is later. On a busy computer
+ * one look hears OBS up to 20 ms off, and the next puts that right.
+ */
+const mixSettles = (request: APIRequestContext, straightMs: number) =>
+  expect
+    .poll(async () => {
+      await look(request)
+      const later = (await mixDelay(request, 190)) + CARD_LATER_MS
+      return Math.abs((offset(MIX) ?? 0) - (straightMs - later))
+    })
+    .toBeLessThan(NEAR_MS)
+
 test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
   test.beforeAll(async ({ request }) => {
     obs = await startFakeObsSync()
@@ -169,10 +189,9 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await setOutput(request, 'obs')
     await mix.play(request, 190)
     await look(request)
-    await expect.poll(() => offset(MIX), { timeout: 15_000 }).not.toBe(0)
+    await mixSettles(request, 400 + SLIPPED_MS)
     const mixAt = offset(MIX) ?? 0
     const later = (await mixDelay(request, 190)) + CARD_LATER_MS
-    expect(Math.abs(mixAt - (400 + SLIPPED_MS - later))).toBeLessThan(NEAR_MS)
 
     // The other way: the mix is lined up, and the mixer's input never was.
     await mixingTool(request, 'obs_sync_undo')
@@ -183,6 +202,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await mixingTool(request, 'obs_sound_set', { source: 'mixer' })
     expect(
       Math.abs(mixer.syncOffsetMs - (mixAt + later - SLIPPED_MS)),
+      'the mixer’s input gets the mix’s, more what that is later',
     ).toBeLessThan(NEAR_MS)
 
     // As it was: nothing lined up, the mix out of OBS, the card's clock not known.
@@ -219,8 +239,8 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       .toMatch(/^watch \d+$/)
 
     expect(await usually(1), 'on time: not put back yet').toBe(400)
-    const halfWay = 400 - (62 - 35)
-    expect(Math.abs((await usually(12)) - halfWay)).toBeLessThan(NEAR_MS)
+    const halfWay = 400 - (NEAR_RESET_MS - 35)
+    expect(Math.abs((await usually(LATE_MS)) - halfWay)).toBeLessThan(NEAR_MS)
 
     obs.setStreaming(false)
     await mixingTool(request, 'obs_sync_undo')
@@ -247,12 +267,8 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
         requestData.inputAudioSyncOffset === 1,
     )
     expect(fromZero).toHaveLength(1)
-    const delay = await mixDelay(request, 190)
     // 1 ms is only on the way there: OBS ignores the first change from 0.
-    await expect.poll(() => offset(MIX), { timeout: 15_000 }).toBeGreaterThan(1)
-    expect(
-      Math.abs((offset(MIX) ?? 0) - (400 - delay - CARD_LATER_MS)),
-    ).toBeLessThan(NEAR_MS)
+    await mixSettles(request, 400)
     expect(offset(MIXER), 'the user’s input is left alone').toBe(400)
 
     mixer.muted = true
@@ -510,5 +526,15 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       source: 'church-hub',
       setSince: null,
     })
+  })
+
+  test('a mixer that was off is followed again as soon as it is back', async ({
+    request,
+  }) => {
+    await mix.stop(request)
+    await request.post('/api/mixing/disconnect')
+    expect(await look(request), 'no card to follow').toBeNull()
+    expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
+    await expect.poll(() => look(request)).toMatch(/^watch \d+$/)
   })
 })
