@@ -86,6 +86,7 @@ test('the screen recording keeps no name, email, address, link secret, request, 
       timeout: 30000,
     })
     .toBe(true)
+  // The last batch of the recording is in by then.
   await page.waitForTimeout(SETTLE_MS)
   const events = recorded(traffic)
   for (const { type, data } of events) {

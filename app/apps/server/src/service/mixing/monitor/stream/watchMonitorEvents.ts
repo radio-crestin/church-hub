@@ -33,6 +33,14 @@ export function watchMonitorEvents(): void {
     )
     if (!stream) return
     if (event.event === 'monitor.ended') {
+      if (event.reason === 'sourceStopped') {
+        endMonitorStream(
+          stream.mixKey,
+          { code: 'mixOff', message: 'The broadcast mix stopped.' },
+          true,
+        )
+        return
+      }
       // streamLost: the device went, and its monitor with it. encoderFailed: the monitor's tap is still there to stop.
       const lost = event.reason !== 'encoderFailed'
       endMonitorStream(

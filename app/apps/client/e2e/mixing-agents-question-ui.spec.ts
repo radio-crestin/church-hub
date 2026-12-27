@@ -245,6 +245,7 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
       'Last time this froze the app.',
     )
     await expect(again.getByTestId('question-ui-custom-frame')).toHaveCount(0)
+    // Past the render deadline (3 s), which must not run behind the card.
     await page.waitForTimeout(3500)
     await again.getByTestId('question-ui-custom-load').click()
     await expect(again.getByTestId('question-ui-custom')).toHaveAttribute(

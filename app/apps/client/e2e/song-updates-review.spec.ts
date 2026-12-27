@@ -88,7 +88,7 @@ async function forceCheck(request: APIRequestContext, sourceId: string) {
       (s: { sourceId: string }) => s.sourceId === sourceId,
     )
     expect(source).toBeTruthy()
-  }).toPass({ timeout: 60_000 })
+  }).toPass({ intervals: [100], timeout: 60_000 })
   return source as { changedCount: number; httpStatus?: string }
 }
 

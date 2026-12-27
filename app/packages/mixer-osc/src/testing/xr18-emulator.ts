@@ -30,6 +30,8 @@ export interface Xr18Emulator {
   sent: Map<string, number>;
   /** The meter banks some client is subscribed to now (`/meters/1`…), each until its 10 s run out. */
   meterBanks(): string[];
+  /** Banks that begin this many ms after they are asked for (`/meters/8`), as over a busy network; none by default. */
+  lateBanks: Map<string, number>;
   close(): Promise<void>;
 }
 
@@ -116,7 +118,8 @@ export async function startXr18Emulator(
   }
   const socket = dgram.createSocket('udp4');
   const remotes = new Map<string, { port: number; address: string; until: number }>();
-  const meters = new Map<string, { port: number; address: string; alias: string; name: string; bank: string; arg: number; factor: number; until: number }>();
+  const meters = new Map<string, { port: number; address: string; alias: string; name: string; bank: string; arg: number; factor: number; begins: number; until: number }>();
+  const lateBanks = new Map<string, number>();
   const overrides = new Map<number, number>();
   // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first;
   // the mixer's name answers as /info does.
@@ -137,8 +140,11 @@ export async function startXr18Emulator(
   /** Takes a subscription: a bank (`/meters/1`) under an alias (`meters/1`), its argument and time factor. */
   const subscribe = (from: { port: number; address: string }, alias: string, bank: string, arg: number, factor: number) => {
     const name = alias.replace(/^\//, '');
-    meters.set(`${from.address}:${from.port}|${name}`, {
-      port: from.port, address: from.address, alias, name, bank: '/' + bank.replace(/^\//, ''), arg, factor: Math.max(1, factor),
+    const key = `${from.address}:${from.port}|${name}`;
+    const address = '/' + bank.replace(/^\//, '');
+    meters.set(key, {
+      port: from.port, address: from.address, alias, name, bank: address, arg, factor: Math.max(1, factor),
+      begins: meters.get(key)?.begins ?? Date.now() + (lateBanks.get(address) ?? 0),
       until: Date.now() + METERS_MS,
     });
   };
@@ -233,7 +239,7 @@ export async function startXr18Emulator(
     let levels: number[] | null = null;
     for (const [key, sub] of meters) {
       if (sub.until < now) { meters.delete(key); continue; }
-      if (tick % sub.factor !== 0) continue;
+      if (sub.begins > now || tick % sub.factor !== 0) continue;
       levels ??= levelsBank(scene, t);
       const values =
         sub.bank === '/meters/1' ? levels
@@ -268,5 +274,5 @@ export async function startXr18Emulator(
 
   const meterBanks = () =>
     [...new Set([...meters.values()].filter((sub) => sub.until >= Date.now()).map((sub) => sub.bank))].sort();
-  return { ip, port: socket.address().port, mixer, sent, meterBanks, close };
+  return { ip, port: socket.address().port, mixer, sent, meterBanks, lateBanks, close };
 }

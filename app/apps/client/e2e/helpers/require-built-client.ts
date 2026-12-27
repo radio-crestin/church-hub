@@ -31,7 +31,9 @@ function buildProblem(port: string): string | null {
     newestUnder(join(CLIENT_DIR, 'src')),
     ...BUILD_INPUTS.map((file) => statSync(join(CLIENT_DIR, file)).mtimeMs),
   )
-  if (statSync(index).mtimeMs < source) {
+  // ensureBuild's own mark, written last and at each check that nothing changed.
+  const mark = join(DIST, '.build-stamp')
+  if (statSync(existsSync(mark) ? mark : index).mtimeMs < source) {
     return 'The client build in apps/client/dist is older than its source'
   }
   const stamp = join(DIST, BUILD_STAMP_FILE)

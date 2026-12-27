@@ -1,4 +1,5 @@
 import { type CardLook, noteCard } from './cardClock'
+import { cardLateness } from './cardLateness'
 import { straightInputs } from './straightInputs'
 import { noteStall } from './surePlace'
 import { stopCardWatch, watchCard } from './watchCard'
@@ -13,8 +14,6 @@ interface SeeAs {
   output?: OutputStatus | null
   /** A camera test begins: a sound nobody keeps in sync yet counts too. */
   testing?: boolean
-  /** A test's: how late the card's sound came, instead of what was measured. */
-  lateMs?: number
 }
 
 /**
@@ -24,13 +23,12 @@ interface SeeAs {
 export async function seeCard({
   output,
   testing = false,
-  lateMs,
 }: SeeAs = {}): Promise<CardLook | null> {
   const watches = testing || straightInputs().length > 0
   if (!watches) await stopCardWatch()
   const watched = watches ? await watchCard() : null
   const card = watched ?? (output ? mixLook(output) : null)
   noteCard(card)
-  noteStall(watched && (lateMs ?? watched.lateMs ?? null))
+  noteStall(watched && cardLateness(watched.lateMs))
   return card
 }

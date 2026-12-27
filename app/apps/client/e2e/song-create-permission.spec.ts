@@ -15,9 +15,7 @@ test.describe('Song create permission', () => {
     request,
   }, testInfo) => {
     await page.goto('/songs')
-    await expect(page.getByRole('button', { name: NEW_SONG })).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(page.getByRole('button', { name: NEW_SONG })).toBeVisible()
 
     const baseURL = testInfo.project.use.baseURL as string
     const create = await request.post('/api/users', {

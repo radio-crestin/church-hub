@@ -169,7 +169,7 @@ test('a screen keeps its content until the share’s first frame, then switches 
     expect((await postFrame(request, token, jpeg)).status()).toBe(204)
     const view = projection.getByTestId('screen-share-view')
     await expect
-      .poll(() => readCenterPixel(view.locator('img')), { timeout: 5_000 })
+      .poll(() => readCenterPixel(view.locator('img')))
       .toEqual(expect.objectContaining({ isGreen: true }))
 
     // The watcher records it on its next animation frame.
@@ -195,7 +195,7 @@ test('a screen keeps its content until the share’s first frame, then switches 
 
     // Stopping takes it off the screen.
     await stopShare(request)
-    await expect(view).toBeHidden({ timeout: 10_000 })
+    await expect(view).toBeHidden()
   } finally {
     await stopShare(request)
     await request.delete(`/api/screens/${screenId}`)

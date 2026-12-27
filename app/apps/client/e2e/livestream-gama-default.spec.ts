@@ -58,7 +58,7 @@ test('a fresh livestream screen hides the gama; primary and stage screens show i
     const shown = page.locator(':not([aria-hidden="true"])')
     await expect(
       root.getByText(firstVerse, { exact: true }).and(shown),
-    ).toBeVisible({ timeout: 10000 })
+    ).toBeVisible()
     return root.getByText(SONG_KEY, { exact: true }).and(shown)
   }
 

@@ -66,7 +66,7 @@ function drawnLyrics(screen: Page, lyrics: string) {
 /** The font the screen draws a slide's lyrics in, once that slide is up. */
 async function lyricsFont(screen: Page, lyrics: string): Promise<string> {
   const text = drawnLyrics(screen, lyrics)
-  await expect(text).toBeVisible({ timeout: 10000 })
+  await expect(text).toBeVisible()
   return text.evaluate((el) => getComputedStyle(el).fontFamily)
 }
 

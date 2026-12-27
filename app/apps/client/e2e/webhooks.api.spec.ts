@@ -452,6 +452,7 @@ test.describe('Webhooks API', () => {
         data: { songId, slideIndex: 0 },
       })
       expect(shown.ok()).toBe(true)
+      // Nothing may be sent: longer than a delivery takes.
       await new Promise((resolve) => setTimeout(resolve, 1500))
       expect(await deliveries(request, id)).toEqual([])
       expect(receiver.received).toEqual([])

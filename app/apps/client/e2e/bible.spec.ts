@@ -7,28 +7,18 @@ import { expect, type Page, test } from '@playwright/test'
  */
 async function searchBible(page: Page, query: string) {
   const searchInput = page.getByPlaceholder(/search|caută/i).first()
-  await expect(searchInput).toBeVisible({ timeout: 5000 })
+  await expect(searchInput).toBeVisible()
 
   const resultsCountLocator = page.locator(
     'text=/\\d+ (de )?(versete? găsite?|verses? found)/i',
   )
 
-  // Retry search up to 3 times — FTS index may still be building in CI
-  for (let attempt = 0; attempt < 3; attempt++) {
+  await expect(async () => {
+    await searchInput.fill('')
     await searchInput.fill(query)
     await page.keyboard.press('Enter')
-
-    try {
-      await expect(resultsCountLocator).toBeVisible({ timeout: 15000 })
-      return searchInput
-    } catch {
-      if (attempt === 2)
-        throw new Error('Bible search returned no results after 3 attempts')
-      // Clear search and retry — FTS index may not be ready yet
-      await searchInput.fill('')
-      await page.waitForTimeout(3000)
-    }
-  }
+    await expect(resultsCountLocator).toBeVisible()
+  }).toPass()
 
   return searchInput
 }
@@ -83,7 +73,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for verse list to show (search results disappear, verse list appears)
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // The highlighted verse number must match the clicked search result
       const highlightedVerseNumber = await highlightedVerse
@@ -127,7 +117,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for the verse list with highlighted verse to appear
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // The highlighted verse must match the SECOND result, not the first
       const highlightedVerseNumber = await highlightedVerse
@@ -150,20 +140,18 @@ test.describe('Bible Feature', () => {
       const genesisButton = page
         .getByRole('button', { name: 'Geneza', exact: true })
         .first()
-      await expect(genesisButton).toBeVisible({ timeout: 5000 })
+      await expect(genesisButton).toBeVisible()
       await genesisButton.click()
 
       // Click chapter 1
       const chapter1 = page.getByRole('button', { name: /^1$/ }).first()
-      await expect(chapter1).toBeVisible({ timeout: 5000 })
+      await expect(chapter1).toBeVisible()
       await chapter1.click()
 
       // Wait for verse buttons to load in the navigation panel
       await expect(
         page.locator('.space-y-1 button.w-full.text-left').first(),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
 
       // Now search for text
       await searchBible(page, 'Isus a zis')
@@ -192,7 +180,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for verse list with highlighted verse (not search results)
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // Verify the correct verse is highlighted (not the pre-search chapter's verse)
       const highlightedVerseNumber = await highlightedVerse
@@ -224,7 +212,7 @@ test.describe('Bible Feature', () => {
 
       // Type a Romanian reference to trigger smart search (mid-chapter verse)
       const searchInput = page.getByPlaceholder(/search|caută/i).first()
-      await expect(searchInput).toBeVisible({ timeout: 5000 })
+      await expect(searchInput).toBeVisible()
       // Use Evrei 2:14 - the exact user scenario (Hebrews in Romanian)
       await searchInput.fill('Evrei 2:14')
 
@@ -243,9 +231,7 @@ test.describe('Bible Feature', () => {
 
       // Present the verse via Enter
       await searchInput.press('Enter')
-      await expect(page.locator('button.ring-live')).toBeVisible({
-        timeout: 5000,
-      })
+      await expect(page.locator('button.ring-live')).toBeVisible()
 
       // Navigate with ArrowDown to the last verse of Evrei 2 (18 verses), from
       // verse 14. Poll for each verse to settle before the next press: each step
@@ -299,7 +285,6 @@ test.describe('Bible Feature', () => {
       const afterWait = page.locator('button.ring-live')
       await expect(afterWait.locator('span.font-semibold').first()).toHaveText(
         '1',
-        { timeout: 5000 },
       )
 
       // Re-verify scroll position after the wait
@@ -328,14 +313,14 @@ test.describe('Bible Feature', () => {
       const geneza = page
         .getByRole('button', { name: 'Geneza', exact: true })
         .first()
-      await expect(geneza).toBeVisible({ timeout: 10000 })
+      await expect(geneza).toBeVisible()
       await geneza.click()
 
       // Select chapter 3
       const chapter3 = page
         .getByRole('button', { name: '3', exact: true })
         .first()
-      await expect(chapter3).toBeVisible({ timeout: 5000 })
+      await expect(chapter3).toBeVisible()
       await chapter3.click()
 
       // The list loads the chapters around this one too, above it: keep to
@@ -350,7 +335,7 @@ test.describe('Bible Feature', () => {
       await chapter3Verse1.click()
 
       const greenHighlight = page.locator('button.ring-live')
-      await expect(greenHighlight).toBeVisible({ timeout: 5000 })
+      await expect(greenHighlight).toBeVisible()
 
       const verseNum = await greenHighlight
         .locator('span.font-semibold')
@@ -364,16 +349,13 @@ test.describe('Bible Feature', () => {
       // Should settle on the last verse of chapter 2 (number > 1), not stuck on
       // 3:1. Poll instead of a one-shot read after a fixed wait.
       await expect
-        .poll(
-          async () => {
-            const text = await page
-              .locator('button.ring-live span.font-semibold')
-              .first()
-              .textContent()
-            return parseInt(text?.trim() ?? '0', 10)
-          },
-          { timeout: 10000 },
-        )
+        .poll(async () => {
+          const text = await page
+            .locator('button.ring-live span.font-semibold')
+            .first()
+            .textContent()
+          return parseInt(text?.trim() ?? '0', 10)
+        })
         .toBeGreaterThan(1)
     })
   })
@@ -388,7 +370,7 @@ test.describe('Bible Feature', () => {
     await page.waitForLoadState('networkidle')
 
     const searchInput = page.getByPlaceholder(/search|caută/i).first()
-    await expect(searchInput).toBeVisible({ timeout: 5000 })
+    await expect(searchInput).toBeVisible()
     await searchInput.fill('Geneza 2:25')
     await expect(page.locator('button[data-verse].bg-selected')).toBeVisible({
       timeout: 15000,

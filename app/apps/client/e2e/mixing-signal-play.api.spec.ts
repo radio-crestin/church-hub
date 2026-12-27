@@ -129,7 +129,6 @@ test.describe('Mixing: test signals into channels', () => {
               'playback_status',
             )
           ).playback,
-        { timeout: 10_000 },
       )
       .toBeNull()
     expect(await pendingCount(request)).toBe(0)

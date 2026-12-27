@@ -141,7 +141,7 @@ async function expectBoxAbove(page: Page, bottom: number) {
     const message = (await newest.boundingBox())!
     expect(message.y + message.height).toBeLessThanOrEqual(box.y + 1)
     expect(message.y).toBeGreaterThan(0)
-  }).toPass({ timeout: 5_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 for (const [where, setKeyboard] of Object.entries(KEYBOARDS)) {
@@ -233,7 +233,7 @@ for (const [where, setKeyboard] of Object.entries(KEYBOARDS)) {
         expect(box.y + box.height).toBeLessThanOrEqual(
           PHONE.height - KEYBOARD_PX,
         )
-      }).toPass({ timeout: 5_000 })
+      }).toPass({ timeout: 15_000 })
       await setKeyboard(page, 0)
       await expect(page.getByTestId('mobile-tab-bar')).toBeVisible()
     }

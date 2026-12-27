@@ -91,15 +91,13 @@ test.describe('Presentation automation', () => {
             }
             return seen.size
           },
-          { timeout: 10_000, intervals: [200] },
+          { intervals: [200] },
         )
         .toBe(3)
 
       // Past the last step, without loop: stopped and off the screens.
       await expect
-        .poll(async () => (await runnerState(request)).running, {
-          timeout: 5_000,
-        })
+        .poll(async () => (await runnerState(request)).running)
         .toBe(false)
       expect(await liveStep(request)).toBeNull()
     })
@@ -115,13 +113,11 @@ test.describe('Presentation automation', () => {
       // its samples can keep landing beside a step and miss it.
       await expect
         .poll(async () => (await liveStep(request))?.index, {
-          timeout: 8_000,
           intervals: [200],
         })
         .toBe(2)
       await expect
         .poll(async () => (await liveStep(request))?.index, {
-          timeout: 5_000,
           intervals: [200],
         })
         .toBe(0)
@@ -145,9 +141,7 @@ test.describe('Presentation automation', () => {
       expect(manual.ok()).toBeTruthy()
 
       await expect
-        .poll(async () => (await runnerState(request)).running, {
-          timeout: 5_000,
-        })
+        .poll(async () => (await runnerState(request)).running)
         .toBe(false)
       // The operator's content stays up.
       expect((await liveStep(request))?.content).toContain(
@@ -229,7 +223,6 @@ test.describe('Presentation automation', () => {
         async () =>
           (await (await request.get(`/api/schedules/${id}`)).json()).data
             .automation,
-        { timeout: 5_000 },
       )
       .toMatchObject({ autoplaySeconds: 1, loop: true })
     await expect(section.getByTestId('schedule-automation-summary')).toHaveText(
@@ -250,9 +243,7 @@ test.describe('Presentation automation', () => {
     await runButton.click()
     await expect(runButton).toHaveAttribute('data-running', 'true')
     // The progress follows the server as it moves on.
-    await expect(page.getByTestId('schedule-run-progress')).toHaveText('2/3', {
-      timeout: 5_000,
-    })
+    await expect(page.getByTestId('schedule-run-progress')).toHaveText('2/3')
 
     await expect(section.getByTestId('schedule-automation-running')).toHaveText(
       /\d\/3/,

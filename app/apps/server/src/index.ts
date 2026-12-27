@@ -29,9 +29,10 @@ import { execFileSync, execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import process from 'node:process'
 
-import { closeDatabase, initializeDatabase } from './db'
+import { initializeDatabase } from './db'
 import { runAsRequest } from './db/actingUser'
 import { startCheckpoints } from './db/checkpoint/startCheckpoints'
+import { closeDatabaseForExit } from './db/closeDatabaseForExit'
 import { rebuildStaleSearchIndexes } from './db/rebuildStaleSearchIndexes'
 import { saveWaitingWrites } from './db/writeSoon'
 import { maySave, saveInTurn } from './db/writeTurns'
@@ -733,7 +734,7 @@ async function startRealServer(): Promise<void> {
 /**
  * Graceful shutdown: on a signal, or when the desktop shell that started this
  * sidecar is gone. A failed cleanup step must not keep the process (and its
- * port) alive: closeDatabase throws "database is locked" while prepared
+ * port) alive: closing throws "database is locked" while prepared
  * statements are alive, which left the server running (T-149).
  */
 const STREAM_STOP_ON_EXIT_MS = 10_000
@@ -758,7 +759,7 @@ async function shutdown(reason: ShutdownReason) {
     shutdownMusicPlayer()
     shutdownMIDI()
     saveWaitingWrites()
-    closeDatabase()
+    closeDatabaseForExit()
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: Shutdown failure for the logs
     console.error('[shutdown] Cleanup failed, exiting anyway:', error)

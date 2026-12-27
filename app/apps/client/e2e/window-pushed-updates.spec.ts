@@ -22,6 +22,11 @@ import {
  * preview shows a still of a video background instead of playing it.
  */
 
+/**
+ * Longer than the 10 s between two reads of what is live and its highlights,
+ * when polled. The slower polls (backend 15 s, OBS scenes 30 s,
+ * notifications 60 s) show here only when one falls due.
+ */
 const QUIET_MS = 12_000
 const PHONE = { width: 390, height: 844 }
 // Below lg, where the song page shows its compact stage (a phone shows only
@@ -104,7 +109,7 @@ test.describe('Windows get pushed updates', () => {
     })
 
     await page.goto(`/screen/${screenId}`)
-    await expect.poll(() => opened, { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => opened).toBe(1)
     await page.waitForLoadState('networkidle')
 
     // Open socket: nothing is polled.
@@ -134,9 +139,7 @@ test.describe('Windows get pushed updates', () => {
     highlightsAfterGap.seen.length = 0
     down = false
     await expect.poll(() => opened, { timeout: 20_000 }).toBe(2)
-    await expect
-      .poll(() => highlightsAfterGap.seen.length, { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(() => highlightsAfterGap.seen.length).toBeGreaterThan(0)
     highlightsAfterGap.stop()
     await page.waitForLoadState('networkidle')
     const afterReconnect = countRequests(page, POLLED)
@@ -162,14 +165,14 @@ test.describe('Windows get pushed updates', () => {
         ],
       },
     })
-    await expect(underlined).toHaveText('strofa', { timeout: 10_000 })
+    await expect(underlined).toHaveText('strofa')
 
     // Hide clears the highlights on the server with no message of its own.
     expect((await request.post('/api/presentation/clear')).ok()).toBe(true)
     expect((await request.post('/api/presentation/show')).ok()).toBe(true)
     await expect(
       page.getByText(`${title} strofa 0`).filter({ visible: true }),
-    ).toBeVisible({ timeout: 10_000 })
+    ).toBeVisible()
     await expect(underlined).toHaveCount(0)
   })
 
@@ -189,6 +192,7 @@ test.describe('Windows get pushed updates', () => {
 
     const library = countRequests(page, /^\/api\/songs\?.*limit=100000/)
     await goLive(request, songId)
+    // Nothing may be asked: longer than a reload would take to start.
     await page.waitForTimeout(3000)
     expect(library.seen, 'library reloads after going live').toEqual([])
 
@@ -197,9 +201,7 @@ test.describe('Windows get pushed updates', () => {
       data: { id: songId, title: renamed },
     })
     expect(saved.ok()).toBe(true)
-    await expect(page.getByText(renamed).first()).toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(page.getByText(renamed).first()).toBeVisible()
     library.stop()
     expect(library.seen, 'library reloads after an edit').toEqual([])
   })

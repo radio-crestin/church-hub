@@ -1,15 +1,19 @@
 /**
  * A release's full tests: every check and test the project has, in one
- * command. First what opens no browser, all at once (lint, the types of each
- * app and of the backend, the tests of the Rust crates and of the desktop shell), each one's output printed
- * whole as it ends; then app's own test:full (the kept unit tests and the
- * whole e2e suite), run even when a check failed, so one run tells everything.
+ * command, all at once: what opens no browser (lint, the types of each app
+ * and of the backend, the tests of the Rust crates and of the desktop shell),
+ * each one's output printed whole as it ends, and app's own test:full (the
+ * kept unit tests and the whole e2e suite). None waits for another or stops
+ * at another's failure, so one run tells everything. The checks give way to
+ * the suite, whose specs wait for a browser. The audio sidecar's tests count
+ * live sound against the clock: they are built meanwhile and run last, alone.
  *
  * It installs the dependencies first (nothing to do when they are there):
  * Superfactory runs a release's tests in a fresh copy that has none.
  *
  * Usage: bun app/scripts/full-tests.ts (the root package.json's test:full)
  */
+import { constants, getPriority, setPriority } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -30,7 +34,15 @@ const NOTHING_PACKED = JSON.stringify({
   bundle: { externalBin: null, resources: null },
 })
 
-const CHECKS: { cwd: string; command: string[]; env?: object }[] = [
+interface Check {
+  cwd: string
+  command: string[]
+  env?: object
+}
+
+const AUDIO = ['cargo', 'test', '-p', 'church-hub-audio', '--no-fail-fast']
+
+const CHECKS: Check[] = [
   { cwd: 'app', command: ['bun', 'run', 'lint'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/client'] },
   { cwd: 'app', command: ['bunx', 'tsc', '--noEmit', '-p', 'apps/server'] },
@@ -38,8 +50,12 @@ const CHECKS: { cwd: string; command: string[]; env?: object }[] = [
   { cwd: 'churchhub-backend', command: ['bun', 'run', 'typecheck'] },
   {
     cwd: 'app/tauri/crates',
-    command: ['cargo', 'test', '--workspace', '--no-fail-fast'],
+    command: [
+      ...['cargo', 'test', '--workspace', '--no-fail-fast'],
+      ...['--exclude', 'church-hub-audio'],
+    ],
   },
+  { cwd: 'app/tauri/crates', command: [...AUDIO, '--no-run'] },
   {
     cwd: 'app/tauri',
     command: ['cargo', 'test', '--no-fail-fast'],
@@ -47,29 +63,37 @@ const CHECKS: { cwd: string; command: string[]; env?: object }[] = [
   },
 ]
 
-const results = await Promise.all(
-  CHECKS.map(async ({ cwd, command, env }) => {
-    const child = Bun.spawn(command, {
-      cwd: `${REPO_ROOT}${cwd}`,
-      env: { ...process.env, ...env },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    })
-    const [out, err, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ])
-    process.stdout.write(
-      `\n[check] ${command.join(' ')} in ${cwd}: ${code === 0 ? 'passed' : `FAILED (exit ${code})`}\n${out}${err}`,
-    )
-    return code === 0
-  }),
-)
+/** Runs one check, prints its output whole as it ends, and says whether it passed. */
+async function run(
+  { cwd, command, env }: Check,
+  priority = constants.priority.PRIORITY_NORMAL,
+): Promise<boolean> {
+  const child = Bun.spawn(command, {
+    cwd: `${REPO_ROOT}${cwd}`,
+    env: { ...process.env, ...env },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (priority > getPriority()) setPriority(child.pid, priority)
+  const [out, err, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ])
+  process.stdout.write(
+    `\n[check] ${command.join(' ')} in ${cwd}: ${code === 0 ? 'passed' : `FAILED (exit ${code})`}\n${out}${err}`,
+  )
+  return code === 0
+}
 
 const suite = Bun.spawn(['bun', 'run', 'test:full'], {
   cwd: `${REPO_ROOT}app`,
   stdio: ['inherit', 'inherit', 'inherit'],
 })
-const suitePassed = (await suite.exited) === 0
-process.exit(suitePassed && results.every(Boolean) ? 0 : 1)
+const passed = await Promise.all([
+  suite.exited.then((code) => code === 0),
+  ...CHECKS.map((check) => run(check, constants.priority.PRIORITY_LOW)),
+])
+passed.push(await run({ cwd: 'app/tauri/crates', command: AUDIO }))
+
+process.exit(passed.every(Boolean) ? 0 : 1)

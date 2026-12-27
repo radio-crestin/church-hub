@@ -5,21 +5,19 @@
  * `--shard` splits by number of tests in file order, which put every phone
  * spec that waits for its first sync into the last shard (80 min of a
  * 90-min job against 12 for the first, 2026-12-14). A file not measured
- * yet counts SECONDS_PER_TEST per test.
+ * yet counts by its number of tests (specSeconds.ts).
  *
  *   bun scripts/e2e-shard.ts <current>/<total> <list-file> [playwright args]
  *
  * The playwright args (e.g. --grep-invert @obs) are the ones the run uses,
  * so the files listed are the ones it runs.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { balanceShards } from './e2e-shard/balanceShards'
 import { listSpecTests } from './e2e-shard/listSpecTests'
-
-/** A quick UI test's time on a CI runner, for a file not measured yet. */
-const SECONDS_PER_TEST = 3
+import { specSeconds } from './e2e-shard/specSeconds'
 
 const [shardArg, listFile, ...playwrightArgs] = process.argv.slice(2)
 const [current, total] = (shardArg ?? '').split('/').map(Number)
@@ -30,15 +28,7 @@ if (!listFile || !(total >= 1 && current >= 1 && current <= total)) {
 }
 
 const clientDir = fileURLToPath(new URL('..', import.meta.url))
-const measured = JSON.parse(
-  readFileSync(new URL('../e2e/shard-durations.json', import.meta.url), 'utf8'),
-) as Record<string, number>
-const weights = new Map(
-  [...listSpecTests(clientDir, playwrightArgs)].map(([file, tests]) => [
-    file,
-    measured[file] ?? tests * SECONDS_PER_TEST,
-  ]),
-)
+const weights = specSeconds(listSpecTests(clientDir, playwrightArgs))
 const shard = balanceShards(weights, total)[current - 1] as string[]
 const seconds = shard.reduce((sum, file) => sum + (weights.get(file) ?? 0), 0)
 writeFileSync(listFile, `${shard.join('\n')}\n`)
