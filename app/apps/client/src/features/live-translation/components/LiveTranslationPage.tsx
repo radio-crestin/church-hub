@@ -538,7 +538,7 @@ export function LiveTranslationPage() {
                       options={inputDeviceOptions}
                       value={settings.inputDeviceId}
                       onChange={(v) =>
-                        updateSetting('inputDeviceId', v as number | null)
+                        updateSetting('inputDeviceId', v as string | null)
                       }
                       placeholder={t('settings.defaultDevice')}
                       disabled={state.isActive}
@@ -557,7 +557,7 @@ export function LiveTranslationPage() {
                       options={outputDeviceOptions}
                       value={settings.outputDeviceId}
                       onChange={(v) =>
-                        updateSetting('outputDeviceId', v as number | null)
+                        updateSetting('outputDeviceId', v as string | null)
                       }
                       placeholder={t('settings.defaultDevice')}
                       disabled={state.isActive}

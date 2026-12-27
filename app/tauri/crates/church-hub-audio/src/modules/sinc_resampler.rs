@@ -1,5 +1,5 @@
-//! Stereo sound from the card's rate to the feed's, at a rate that may move while it runs (`ClockLock`): a windowed
-//! sinc, so what is heard stays as it was up to 20 kHz.
+//! Stereo sound from one rate to another, which may move while it runs (the broadcast feed's `ClockLock`): a windowed
+//! sinc, so what is heard stays as it was up to 20 kHz, or up to what the lower rate carries.
 
 /// Input frames on each side of an output frame at equal rates.
 const HALF: usize = 32;
@@ -151,5 +151,19 @@ mod tests {
             let db = worst_db(from, hz, stretch);
             assert!(db < -70.0, "{hz} Hz at {from}: {db} dB");
         }
+    }
+
+    #[test]
+    fn what_the_lower_rate_cannot_carry_is_left_out() {
+        let mut resampler = SincResampler::new(48_000.0, 16_000.0);
+        let hiss: Vec<f32> = (0..48_000)
+            .flat_map(|i| {
+                [(f64::from(i) / 48_000.0 * 10_000.0 * std::f64::consts::TAU).sin() as f32; 2]
+            })
+            .collect();
+        let mut out = Vec::new();
+        resampler.push(&hiss, 1.0, &mut out);
+        let loudest = out.iter().skip(400).fold(0.0f32, |a, s| a.max(s.abs()));
+        assert!(loudest < 0.001, "10 kHz folded into {loudest}");
     }
 }

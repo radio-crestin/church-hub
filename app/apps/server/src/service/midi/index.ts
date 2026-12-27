@@ -65,6 +65,18 @@ function loadMidiNativeModule(): typeof import('easymidi') | null {
 }
 
 /**
+ * A port's name to save and find it by. Linux ends it with the port's address
+ * (" 24:0"), which another USB socket or a restart changes.
+ */
+function portName(
+  device: { getPortName: (port: number) => string },
+  port: number,
+): string {
+  const name = device.getPortName(port)
+  return process.platform === 'linux' ? name.replace(/ \d+:\d+$/, '') : name
+}
+
+/**
  * Creates an easymidi-compatible wrapper around the raw @julusian/midi native module
  */
 function createEasymidiWrapper(nativeMidi: {
@@ -95,7 +107,7 @@ function createEasymidiWrapper(nativeMidi: {
       const count = tempInput.getPortCount()
       const names: string[] = []
       for (let i = 0; i < count; i++) {
-        names.push(tempInput.getPortName(i))
+        names.push(portName(tempInput, i))
       }
       tempInput.destroy()
       return names
@@ -111,7 +123,7 @@ function createEasymidiWrapper(nativeMidi: {
       const count = tempOutput.getPortCount()
       const names: string[] = []
       for (let i = 0; i < count; i++) {
-        names.push(tempOutput.getPortName(i))
+        names.push(portName(tempOutput, i))
       }
       tempOutput.destroy()
       return names
@@ -145,7 +157,7 @@ function createEasymidiWrapper(nativeMidi: {
       // Find and open the port by name
       const count = this.input.getPortCount()
       for (let i = 0; i < count; i++) {
-        if (this.input.getPortName(i) === name) {
+        if (portName(this.input, i) === name) {
           this.input.openPort(i)
           break
         }
@@ -202,7 +214,7 @@ function createEasymidiWrapper(nativeMidi: {
       // Find and open the port by name
       const count = this.output.getPortCount()
       for (let i = 0; i < count; i++) {
-        if (this.output.getPortName(i) === name) {
+        if (portName(this.output, i) === name) {
           this.output.openPort(i)
           break
         }

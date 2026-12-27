@@ -16,6 +16,21 @@ export interface CaptureInput {
   audio: string
 }
 
+/** How the camera is asked for its picture. */
+export interface CaptureMode {
+  /**
+   * At the size and rate picked; else at the camera's own (the output is
+   * scaled), for a camera that has not the one asked for.
+   */
+  deviceMode: boolean
+  /**
+   * Linux: as MJPEG. FFmpeg takes the first format there, a raw one, for
+   * which USB has no room in Full HD: many cameras then give 5 pictures a
+   * second. DirectShow and AVFoundation pick the format by the rate asked for.
+   */
+  compressed?: boolean
+}
+
 /** A silent track: YouTube wants sound, and the camera may have none. */
 const SILENCE = [
   '-f',
@@ -26,14 +41,12 @@ const SILENCE = [
 
 /**
  * FFmpeg's inputs for the camera and microphone `camera` picks (or the test
- * pattern in the e2e suite), and the streams to map. `deviceMode` false
- * leaves the camera at its own size and rate (the output is scaled), for a
- * camera that has not the one asked for.
+ * pattern in the e2e suite), and the streams to map.
  */
 export function captureInputArgs(
   camera: CameraSettings,
   devices: { video: string; audio: string | null },
-  deviceMode = true,
+  { deviceMode, compressed = false }: CaptureMode,
 ): CaptureInput {
   if (isTestCamera()) {
     // Stalled: an input nothing is ever sent to, which FFmpeg waits on.
@@ -93,6 +106,7 @@ export function captureInputArgs(
   return {
     args: [
       ...mode,
+      ...(compressed ? ['-input_format', 'mjpeg'] : []),
       '-f',
       'v4l2',
       '-i',

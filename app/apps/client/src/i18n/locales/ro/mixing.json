@@ -1882,7 +1882,7 @@
       "tooBig": "Fișierul e prea mare pentru un plugin (peste 1 GB, sau 4 GB dezarhivat).",
       "manageOpen": "Gestionează pluginurile…",
       "manage": "Pluginuri pe acest calculator",
-      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri.",
+      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri. Alege varianta făcută pentru acest calculator: pe Linux merg doar pluginurile făcute pentru Linux.",
       "ours": "Instalate din Church Hub",
       "noneOurs": "Niciunul încă: „Instalează un plugin” le pune aici.",
       "remove": "Elimină",
