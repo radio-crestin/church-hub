@@ -370,25 +370,28 @@ test('with a microphone open, the stage list beside it still shows what is on ea
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('a Mixing settings page starts right under the tabs, whatever its header holds', async ({
+  test('a page of Settings › Mixing starts right under the top bar, which holds the way back', async ({
     page,
   }) => {
-    for (const section of ['stage', 'people', 'equipment', 'devices']) {
+    const firstOf: Record<string, Locator> = {
+      stage: page.getByTestId('mixing-setup-stage').locator('p').first(),
+      people: page.getByTestId('mixing-setup-people').locator('p').first(),
+      equipment: page
+        .getByTestId('mixing-setup-equipment')
+        .locator('p')
+        .first(),
+      devices: page.getByTestId(/^mixers-(empty|list)$/),
+    }
+    for (const [section, first] of Object.entries(firstOf)) {
       await page.goto(`/settings/mixing/${section}`)
-      const tabs = page.getByTestId('workspace-pinned')
-      const way = page.getByRole('button', { name: 'Înapoi la Setări' })
+      const header = page.getByTestId('page-header')
+      await expect(
+        header.getByRole('button', { name: 'Înapoi la Mixer' }),
+      ).toBeVisible()
       await expect(async () => {
-        const above = await boxOf(page.getByTestId('mixing-control-bar'))
-        const [bar, back] = [await boxOf(tabs), await boxOf(way)]
-        const words = await boxOf(
-          page.getByTestId(`mixing-setup-${section}`).locator('p').first(),
-        )
-        expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        // The way back is in the phone's top bar; the page's own words are the
-        // first thing under the tabs, not behind them.
-        expect(bottom(back), section).toBeLessThanOrEqual(above.y)
-        expect(words.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
-        expect(words.y - bottom(bar), section).toBeLessThanOrEqual(24)
+        const gap = (await boxOf(first)).y - bottom(await boxOf(header))
+        expect(gap, section).toBeGreaterThanOrEqual(0)
+        expect(gap, section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 10_000 })
     }
   })
