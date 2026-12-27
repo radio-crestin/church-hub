@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -10,7 +10,6 @@ import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
-import { useKeepScroll } from './use-keep-scroll'
 import { useScrollbarInPadding } from './use-scrollbar-in-padding'
 import { useSidebarCollapsed } from './use-sidebar-collapsed'
 import { useSidebarItemClick } from './use-sidebar-item-click'
@@ -104,14 +103,10 @@ export function Sidebar({
   // Get kiosk settings to determine if kiosk menu item should be visible
   const { data: kioskSettings } = useKioskSettings()
 
-  const menuItems = useSidebarMenuItems()
-  const groups = groupSidebarItems(menuItems)
-  const mixing = menuItems.find((item) => item.id === 'mixing')
+  const groups = groupSidebarItems(useSidebarMenuItems())
   const mixingViews = useSidebarSubmenu('mixing')
   const listRef = useRef<HTMLDivElement>(null)
-  const roomRef = useRef<HTMLDivElement>(null)
   useScrollbarInPadding(listRef)
-  useKeepScroll(listRef, roomRef, mixingViews.open)
 
   // Kiosk is shown when kiosk mode is enabled and user has settings permission
   const showKiosk =
@@ -273,35 +268,29 @@ export function Sidebar({
                     customIconUrl: item.customIconUrl,
                     unreadCount: unreadCounts[item.id],
                   }
-                  // Its arrow opens its views, at the end of the list.
+                  // Its arrow opens its views, right below it.
                   return item.id === 'mixing' ? (
-                    <MixingSidebarItem
-                      key={item.id}
-                      {...itemProps}
-                      submenu={mixingViews}
-                    />
+                    <Fragment key={item.id}>
+                      <MixingSidebarItem {...itemProps} submenu={mixingViews} />
+                      <MixingSidebarSubmenu
+                        submenu={mixingViews}
+                        isCollapsed={isCollapsed}
+                        pageLabel={item.label}
+                        menuTriggerProps={(view) =>
+                          pageMenu.triggerProps(() => getPageMenu(view))
+                        }
+                        onNavigate={() => {
+                          handleSidebarItemClick(item.to)
+                          setIsMobileMenuOpen(false)
+                        }}
+                      />
+                    </Fragment>
                   ) : (
                     <SidebarItem key={item.id} {...itemProps} />
                   )
                 })}
               </section>
             ))}
-            {mixing && (
-              <MixingSidebarSubmenu
-                submenu={mixingViews}
-                isUnderItsPage={mixing === groups.at(-1)?.items.at(-1)}
-                isCollapsed={isCollapsed}
-                pageLabel={mixing.label}
-                menuTriggerProps={(view) =>
-                  pageMenu.triggerProps(() => getPageMenu(view))
-                }
-                onNavigate={() => {
-                  handleSidebarItemClick(mixing.to)
-                  setIsMobileMenuOpen(false)
-                }}
-              />
-            )}
-            <div ref={roomRef} aria-hidden="true" className="shrink-0" />
           </div>
 
           {/* Under the pages: rows that show only now and then (kiosk, sync,

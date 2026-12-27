@@ -50,7 +50,7 @@ export function SidebarSubmenuToggle({
         aria-hidden="true"
         size={16}
         strokeWidth={1.5}
-        className={open ? '' : '-rotate-90'}
+        className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '' : '-rotate-90'}`}
       />
     </button>
   )
