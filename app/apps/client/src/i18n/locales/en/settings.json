@@ -2028,7 +2028,7 @@
       },
       "audioProcess": {
         "title": "Audio process and ASIO",
-        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
+        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer; ASIO exists only there, and on a Mac or on Linux the app uses the system's own sound. ASIO is a trademark of Steinberg Media Technologies GmbH."
       },
       "opus": {
         "title": "Opus",

@@ -2056,7 +2056,7 @@
       },
       "audioProcess": {
         "title": "Procesul audio și ASIO",
-        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
+        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului; ASIO există doar acolo, iar pe Mac și pe Linux aplicația folosește sunetul sistemului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
       },
       "opus": {
         "title": "Opus",
