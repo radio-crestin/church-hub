@@ -35,11 +35,22 @@ const camera = {
       nullable: true,
       description: 'A camera id from /devices; null: the first camera',
     },
+    videoDeviceName: {
+      type: 'string',
+      nullable: true,
+      description:
+        'The camera’s name, sent with `videoDevice`: what the app calls it once it is unplugged',
+    },
     audioDevice: {
       type: 'string',
       nullable: true,
       description:
         'A microphone id from /devices; null: the first one; `none`: silence',
+    },
+    audioDeviceName: {
+      type: 'string',
+      nullable: true,
+      description: 'The microphone’s name, sent with `audioDevice`',
     },
     resolution: { type: 'string', enum: ['720p', '1080p'] },
     fps: { type: 'integer', enum: [25, 30] },
@@ -133,6 +144,30 @@ const encoder = {
   ],
 }
 
+const problem = {
+  type: 'object',
+  nullable: true,
+  description:
+    'Why the camera stream did not start or stopped; null: nothing found wrong',
+  properties: {
+    kind: { type: 'string', enum: ['capture'] },
+    device: { type: 'string', enum: ['camera', 'microphone'] },
+    reason: {
+      type: 'string',
+      enum: ['busy', 'missing', 'denied', 'silent', 'failed', 'none'],
+      description:
+        '`busy`: another program uses it; `missing`: unplugged; `denied`: the OS does not allow it; `silent`: it opens and sends nothing; `failed`: it does not open; `none`: the computer has none',
+    },
+    name: { type: 'string', nullable: true },
+    usedBy: {
+      type: 'string',
+      nullable: true,
+      enum: ['OBS', null],
+      description: '`OBS` when OBS has this camera among its sources',
+    },
+  },
+}
+
 const status = {
   type: 'object',
   properties: {
@@ -153,7 +188,12 @@ const status = {
     },
     fps: { type: 'number', nullable: true },
     restarts: { type: 'integer' },
-    error: { type: 'string', nullable: true },
+    error: {
+      type: 'string',
+      nullable: true,
+      description: 'FFmpeg’s own words; `problem` says it plainly',
+    },
+    problem,
     configuredSource: source,
   },
 }
@@ -330,9 +370,20 @@ export const livestreamSourcePaths = {
         ),
         '409': {
           description:
-            'A start is under way; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
+            'A start is under way, or a stream already runs; or it was refused (`refused`: `obs-not-on-church-hub`, `obs-still-on-church-hub`); or Stop cancelled it',
         },
-        '500': { description: 'It failed; `error` says why' },
+        '500': {
+          description:
+            'It failed; `error` says why, and `problem` what is wrong with the camera or microphone',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { error: { type: 'string' }, problem },
+              },
+            },
+          },
+        },
         ...errors,
       },
     },
