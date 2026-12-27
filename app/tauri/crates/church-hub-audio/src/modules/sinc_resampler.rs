@@ -157,7 +157,9 @@ mod tests {
     fn what_the_lower_rate_cannot_carry_is_left_out() {
         let mut resampler = SincResampler::new(48_000.0, 16_000.0);
         let hiss: Vec<f32> = (0..48_000)
-            .flat_map(|i| [(i as f32 / 48_000.0 * 10_000.0 * std::f32::consts::TAU).sin(); 2])
+            .flat_map(|i| {
+                [(f64::from(i) / 48_000.0 * 10_000.0 * std::f64::consts::TAU).sin() as f32; 2]
+            })
             .collect();
         let mut out = Vec::new();
         resampler.push(&hiss, 1.0, &mut out);
