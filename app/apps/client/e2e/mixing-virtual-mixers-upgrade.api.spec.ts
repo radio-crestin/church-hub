@@ -56,9 +56,12 @@ test.beforeAll(async () => {
   await server.start()
   api = await server.adminRequest()
   const { config } = await runTool<Mix>(api, 'broadcast_get')
-  await runTool(api, 'broadcast_channel_rename', {
-    channel: config.channels[0]?.name,
-    name: 'Pastor',
+  await runTool(api, 'broadcast_apply', {
+    label: 'As v0.1.119 kept it',
+    config: {
+      ...config,
+      channels: [{ name: 'Pastor', source: 9, follow: 'alwaysOn' }],
+    },
   })
   await runTool(api, 'mixer_configuration_save', {
     mixer: { kind: 'virtual', id: 'virtual' },
@@ -88,7 +91,7 @@ test('the one mix there was is the ready-made virtual mixer, as it was set up', 
   ])
   const mix = await runTool<Mix>(api, 'broadcast_get')
   expect(mix.config).toEqual(before.config)
-  expect(mix.config.channels[0]?.name).toBe('Pastor')
+  expect(mix.config.channels.map(({ name }) => name)).toEqual(['Pastor'])
   expect(mix.live).toEqual(before.live)
 })
 
