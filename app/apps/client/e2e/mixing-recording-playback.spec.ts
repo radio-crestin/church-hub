@@ -804,9 +804,10 @@ test('who may only look is not told of a right-click that adds notes', async ({
   page,
   request,
 }) => {
+  const wave = (of: Page) => of.getByTestId('mixing-recordings-waveform-1')
   const says = async (of: Page) => {
     await openRecording(of, LONG)
-    await lane(of).hover()
+    await wave(of).hover()
     const line = of.getByTestId('mixing-info-line')
     await expect(line).toContainText('click to play from that moment')
     return (await line.textContent())!
@@ -825,7 +826,7 @@ test('who may only look is not told of a right-click that adds notes', async ({
   const viewer = await context.newPage()
   expect(await says(viewer)).not.toContain('right-click')
   await expect(viewer.getByTestId('mixing-recordings-marker')).toHaveCount(0)
-  await lane(viewer).click({ button: 'right' })
+  await wave(viewer).click({ button: 'right' })
   await expect(noteMenu(viewer)).toHaveCount(0)
   await context.close()
 })
