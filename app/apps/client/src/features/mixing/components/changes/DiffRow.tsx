@@ -60,7 +60,7 @@ export function DiffRow({
         )}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-fg-label">
-        {own?.before ?? valueText(entry.before)} →{' '}
+        {own?.before !== '' && <>{own?.before ?? valueText(entry.before)} → </>}
         {own?.after ?? valueText(entry.after)}
         {entry.count > 1 && (
           <span className="text-fg-hint">

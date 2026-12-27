@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import type { BroadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
 import type { MixerSettingTarget, MixParamValue } from '../../types'
 
-/** One of a mixer's own settings as Changes shows it: "not there → added", "Youth → Youth room", "192.168.1.5 → …". */
+/** One of a mixer's own settings as Changes shows it: "added", "Youth → Youth room", "192.168.1.5 → …". */
 export function mixerChangeText(
   target: MixerSettingTarget,
   param: string,
@@ -14,9 +14,11 @@ export function mixerChangeText(
   const text = (key: string) => t(`mixing:mixers.changes.${key}`)
   const said = { param: text(`param.${param}`) }
   if (param === 'saved') {
-    return after === ''
-      ? { ...said, before: text('there'), after: text('removed') }
-      : { ...said, before: text('notThere'), after: text('added') }
+    return {
+      ...said,
+      before: '',
+      after: text(after === '' ? 'removed' : 'added'),
+    }
   }
   if (param === 'name') {
     const name = (value: MixParamValue | null) =>

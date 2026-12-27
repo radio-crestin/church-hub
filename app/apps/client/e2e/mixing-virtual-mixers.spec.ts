@@ -215,6 +215,10 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect
       .poll(async () => (await others(request)).map((m) => m.name))
       .toEqual(['Youth hall'])
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
+      'Small hall · Mixer added',
+    )
   })
 
   test('on a phone the window fits, and its buttons stay in reach', async ({

@@ -3930,8 +3930,6 @@
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
     "switchedSame": "Already on {{name}}: nothing differs.",
     "changes": {
-      "there": "there",
-      "notThere": "not there",
       "added": "added",
       "removed": "removed",
       "param": {

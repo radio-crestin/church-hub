@@ -6,6 +6,7 @@ import { formatDb } from '../../utils/formatDb'
 
 export interface BroadcastChangeText {
   param: string
+  /** Empty: what happened to it, not a value it had ("Mixer added"). */
   before: string
   after: string
 }
