@@ -1,4 +1,4 @@
-import { mkdir, rename, rm } from 'node:fs/promises'
+import { access, mkdir, rename, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 import { copySound } from './copySound'
@@ -95,23 +95,27 @@ async function repair(
   })
 }
 
-/** What one recording needs; null when its files can't be read: it is looked at again at the next start. */
+/** Whether AI Mixing's folder it came from is there: it may be on a disk that isn't plugged in now. */
+const isSourceThere = (recording: Recording) =>
+  access((recording.imported as ImportedFrom).from).then(
+    () => true,
+    () => false,
+  )
+
+/** What one recording needs; null when there is no telling (its files can't be read): it is looked at again next time. */
 async function planOf(recording: Recording): Promise<RepairPlan | null> {
   try {
-    const [plan] = await runAnalysis({
+    return await runAnalysis({
       kind: 'repairs',
-      recordings: [
-        {
-          id: recording.id,
-          from: (recording.imported as ImportedFrom).from,
-          tracks: recording.tracks.map((track) => ({
-            index: track.index,
-            path: trackPath(recording, track),
-          })),
-        },
-      ],
+      recording: {
+        id: recording.id,
+        from: (recording.imported as ImportedFrom).from,
+        tracks: recording.tracks.map((track) => ({
+          index: track.index,
+          path: trackPath(recording, track),
+        })),
+      },
     })
-    return plan ?? null
   } catch (error) {
     mixingLogger.error("An import from AI Mixing's files can't be checked", {
       id: recording.id,
@@ -122,9 +126,10 @@ async function planOf(recording: Recording): Promise<RepairPlan | null> {
 }
 
 /**
- * Looks once at each recording brought from AI Mixing before its sound was checked: tracks missing or cut short here
- * are copied again from AI Mixing's files, in place, and one with no sound in AI Mixing either is marked so. Waits
- * while a service is live or a recording runs.
+ * Looks once at each recording brought from AI Mixing before its sound was checked: tracks missing, cut short or
+ * empty here are copied again from AI Mixing's files, in place, and one with no sound in AI Mixing either is marked
+ * so. One whose AI Mixing folder isn't there now waits for a start that finds it. Waits while a service is live or a
+ * recording runs.
  */
 export async function repairImports(): Promise<void> {
   const unchecked = listRecordings().filter(
@@ -137,6 +142,7 @@ export async function repairImports(): Promise<void> {
   if (!unchecked.length) return
   for (const recording of unchecked) {
     await whenFree(new AbortController().signal)()
+    if (!(await isSourceThere(recording))) continue
     const plan = await planOf(recording)
     if (!plan) continue
     // Deleting the recording stops its repair and waits for its files (deleteRecording).

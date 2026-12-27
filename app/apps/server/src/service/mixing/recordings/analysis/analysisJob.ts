@@ -32,7 +32,7 @@ export const analysisJob: HeavyJob<AnalysisTask, AnalysisResult> = (
     case 'sources':
       return listSources(task.folder, task.heard, nextTrack)
     case 'repairs':
-      return findRepairs(task.recordings, nextTrack)
+      return findRepairs(task.recording, nextTrack)
     case 'align':
       return alignTrackFiles(task)
     case 'spectrogram':

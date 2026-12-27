@@ -114,7 +114,7 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
     await expect(start).toHaveText('Import 2 recordings')
     await expect(
       page.getByTestId('mixing-recordings-ai-mixing-space'),
-    ).toContainText('1.2 MB needed')
+    ).toContainText('1.7 MB needed')
     await aiRow(page, 'rehearsal').getByRole('checkbox').uncheck()
     await expect(start).toHaveText('Import 1 recording')
     await start.click()

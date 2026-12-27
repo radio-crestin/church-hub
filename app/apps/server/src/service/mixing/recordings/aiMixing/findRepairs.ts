@@ -7,35 +7,42 @@ import { readWavInfo } from '../analysis/readWavInfo'
 
 /**
  * What a recording already brought from AI Mixing needs, from its files here beside AI Mixing's: the tracks that are
- * missing or shorter here, to copy again, and whether there is any sound in it at all. Only reads; runs in a helper.
+ * missing, cut short or empty here, to copy again, and whether AI Mixing recorded any sound at all; null when AI Mixing's
+ * folder isn't there to tell (an unplugged disk). Only reads; runs in a helper.
  */
 export function findRepairs(
-  recordings: ToCheck[],
+  { id, from, tracks }: ToCheck,
   beforeTrack: () => void,
-): RepairPlan[] {
-  return recordings.map(({ id, from, tracks }) => {
+): RepairPlan | null {
+  if (!existsSync(from)) return null
+  const theirs = new Map(readSource(from).tracks.map((t) => [t.index, t]))
+  const checked = tracks.map(({ index, path }) => {
     beforeTrack()
-    const there = existsSync(from) ? readSource(from) : null
-    const checked = tracks.map(({ index, path }) => {
-      const here = readWavInfo(path)
-      const source = there?.tracks.find((track) => track.index === index)
-      const isShort = source && (here?.dataBytes ?? 0) < source.wav.dataBytes
-      return isShort
-        ? { index, path, copy: { path: source.path, wav: source.wav } }
-        : { index, path, here }
-    })
-    const isHeard = checked.some(({ path, here, copy }) => {
-      beforeTrack()
-      if (copy) return hasSound(copy.path, copy.wav)
-      // Its file is gone, here and there: what it held isn't known, so it isn't called silent.
-      return here ? hasSound(path, here) : true
-    })
+    const source = theirs.get(index)
+    // Its file is gone from AI Mixing: what it held isn't known, so it isn't called silent.
+    if (!source) return { isHeard: true, copies: [] }
+    const here = readWavInfo(path)
+    const isCut = (here?.dataBytes ?? 0) < source.wav.dataBytes
+    if (here && !isCut && hasSound(path, here)) {
+      return { isHeard: true, copies: [] }
+    }
+    beforeTrack()
+    // Left where it was, it is AI Mixing's own file.
+    const isHeard = source.path !== path && hasSound(source.path, source.wav)
+    const { wav } = source
     return {
-      id,
-      silent: !isHeard,
-      copies: checked.flatMap(({ index, path, copy }) =>
-        copy ? [{ index, to: path, from: copy }] : [],
-      ),
+      isHeard,
+      copies:
+        isCut || isHeard
+          ? [{ index, to: path, from: { path: source.path, wav } }]
+          : [],
     }
   })
+  // Taken out while it was read: what couldn't be read says nothing.
+  if (!existsSync(from)) return null
+  return {
+    id,
+    silent: !checked.some((track) => track.isHeard),
+    copies: checked.flatMap((track) => track.copies),
+  }
 }

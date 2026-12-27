@@ -234,6 +234,7 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
         state: 'new',
         missing: [],
         interrupted: false,
+        noSound: null,
       },
       expect.objectContaining({ id: REHEARSAL, tracks: 1, state: 'new' }),
     ])
@@ -678,7 +679,7 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
   const start = () => server.start({ CHURCH_HUB_USER_HOME: home })
   test.afterAll(() => server.dispose())
 
-  test('are repaired in place as Church Hub starts, once, and a silent one says so', async () => {
+  test("are repaired in place as Church Hub starts, once AI Mixing's folder is there, and a silent one says so", async () => {
     const from = { createdAt: '2026-10-18T07:30:00.000Z' }
     const make = (id: string, more: object = {}) =>
       makeAiMixingRecording(theirs, {
@@ -739,8 +740,12 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
       const wav = readFileSync(file('silent', i))
       writeFileSync(file('silent', i), wav.fill(0, 80))
     }
-    // AI Mixing's own is gone, and so is a track here: nothing to copy it from.
-    rmSync(join(theirs, 'removed'), { recursive: true })
+    // AI Mixing's folder is away (an unplugged disk): a track gone here and one of only zeros wait for it.
+    const away = `${server.dataDir}/away`
+    renameSync(join(theirs, 'removed'), away)
+    rmSync(file('removed', 1))
+    const zeros = readFileSync(file('removed', 0)).fill(0, 80)
+    writeFileSync(file('removed', 0), zeros)
     const before = folderPrint(theirs)
     const whole = folderPrint(dirname(file('whole', 0)))
 
@@ -762,7 +767,7 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
         whole: false,
         broken: false,
         silent: true,
-        removed: false,
+        removed: 'unchecked',
       })
     const { recordings } = await list(api)
     expect(recordings).toHaveLength(ids.length)
@@ -780,6 +785,37 @@ test.describe('Mixing: recordings brought from AI Mixing before their sound was 
     expect(Math.max(...(peaks[vocal.index] ?? []))).toBeCloseTo(0.3, 2)
     expect(folderPrint(dirname(file('whole', 0)))).toEqual(whole)
     expect(folderPrint(theirs), "AI Mixing's files").toEqual(before)
+    await api.dispose()
+    await server.stop()
+
+    // Back again, it is repaired; one whole here in size but with nothing in it too.
+    renameSync(away, join(theirs, 'removed'))
+    withDatabase(server.databasePath, (db) => {
+      db.prepare(
+        `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent') WHERE id = 'whole'`,
+      ).run()
+    })
+    for (const i of [0, 1]) {
+      const wav = readFileSync(file('whole', i))
+      writeFileSync(file('whole', i), wav.fill(0, 80))
+    }
+    await start()
+    api = await server.adminRequest()
+    await expect
+      .poll(
+        async () =>
+          (await list(api)).recordings
+            .filter((r) => r.imported?.silent === false)
+            .map((r) => r.id)
+            .sort(),
+        { timeout: 30_000 },
+      )
+      .toEqual(['broken', 'removed', 'whole'])
+    for (const id of ['removed', 'whole']) {
+      const again = await samples(api, id)
+      expect(again.get(kick.index)?.equals(kick.data), id).toBe(true)
+      expect(again.get(vocal.index)?.equals(vocal.data), id).toBe(true)
+    }
     await api.dispose()
   })
 

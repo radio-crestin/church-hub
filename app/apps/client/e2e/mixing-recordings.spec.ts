@@ -102,13 +102,16 @@ async function openInPlayer(page: Page, recording: Recording) {
 
 /** The lane headers start where the waveforms do: under the timeline's head (band, ruler and its 1px border). */
 async function expectLanesAligned(page: Page) {
-  const ruler = (await page
-    .getByTestId('mixing-recordings-ruler')
-    .boundingBox())!
-  const lane = (await page
-    .getByTestId('mixing-recordings-lane-1')
-    .boundingBox())!
-  expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
+  // Measured one after the other: what shows above the player as it opens may move them in between.
+  await expect(async () => {
+    const ruler = (await page
+      .getByTestId('mixing-recordings-ruler')
+      .boundingBox())!
+    const lane = (await page
+      .getByTestId('mixing-recordings-lane-1')
+      .boundingBox())!
+    expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
+  }).toPass({ timeout: 5000 })
 }
 
 /** How many of a canvas's pixels are clearly green: the `meter` colour. */

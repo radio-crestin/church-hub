@@ -117,7 +117,7 @@ export type AnalysisTask =
     }
   | { kind: 'peaks'; tracks: TrackFile[]; bins: number }
   | { kind: 'sources'; folder: string | undefined; heard: HeardBefore }
-  | { kind: 'repairs'; recordings: ToCheck[] }
+  | { kind: 'repairs'; recording: ToCheck }
   | { kind: 'spectrogram'; path: string; fromMs: number; toMs?: number }
   | {
       kind: 'align'
@@ -163,7 +163,7 @@ export type AnalysisResult<T extends AnalysisTask = AnalysisTask> = T extends {
     : T extends { kind: 'sources' }
       ? SourceRecording[]
       : T extends { kind: 'repairs' }
-        ? RepairPlan[]
+        ? RepairPlan | null
         : T extends { kind: 'align' }
           ? Alignment | { refused: string }
           : SpectrogramPicture
