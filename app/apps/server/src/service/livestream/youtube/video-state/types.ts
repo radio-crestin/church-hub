@@ -20,4 +20,6 @@ export type YouTubeVideoState =
 export interface YouTubeVideoStatus {
   broadcastId: string
   state: YouTubeVideoState
+  /** Viewers can watch it, or could: its link is ready, whatever came since. */
+  watchable: boolean
 }

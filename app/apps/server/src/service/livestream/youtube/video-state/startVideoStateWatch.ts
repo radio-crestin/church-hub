@@ -6,6 +6,9 @@ import { onStreamSession } from '../../stream-session'
 
 const logger = createLogger('youtube-video-state')
 
+/** The states YouTube gives only once viewers can open the video. */
+const WATCHABLE = new Set<YouTubeVideoState>(['live', 'no-signal', 'ended'])
+
 /**
  * How often YouTube is asked: each time takes 2 units of the daily quota
  * all the churches share, so seldom once the video is live. The e2e suite
@@ -31,6 +34,7 @@ function nextReadMs(state: YouTubeVideoState, startedAt: number) {
 function watchBroadcast(broadcastId: string): () => void {
   const startedAt = Date.now()
   let state: YouTubeVideoState = 'waiting'
+  let watchable = false
   let failures = 0
   let stopped = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -38,7 +42,8 @@ function watchBroadcast(broadcastId: string): () => void {
   const show = (next: YouTubeVideoState) => {
     logger.info(`YouTube video ${broadcastId}: ${next}`)
     state = next
-    broadcastYouTubeVideoStatus({ broadcastId, state })
+    watchable ||= WATCHABLE.has(state)
+    broadcastYouTubeVideoStatus({ broadcastId, state, watchable })
   }
 
   const read = async () => {

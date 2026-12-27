@@ -32,7 +32,7 @@ export function StreamControls() {
     isStopping,
     streamStartProgress,
     isLive,
-    videoState,
+    videoStatus,
   } = useStreaming()
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
 
@@ -56,6 +56,7 @@ export function StreamControls() {
     return isStarting || canCancel ? 'starting' : 'idle'
   })()
   // Live only once viewers see it: on YouTube, by YouTube's word.
+  const videoState = videoStatus?.state
   const isOnAir = state === 'live' && (!videoState || videoState === 'live')
   const icon = ((): StreamState => {
     if (state !== 'live' || isOnAir) return state

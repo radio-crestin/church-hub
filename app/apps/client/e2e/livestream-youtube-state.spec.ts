@@ -112,6 +112,8 @@ test('the page follows the video from its start on YouTube to its end', async ()
     'needs-go-live',
     { ready: false },
   )
+  // YouTube can't be asked before it ever said viewers can watch.
+  await shows('down', 'unknown', { ready: false })
   await shows({ lifeCycleStatus: 'live', ...arriving }, 'live', {
     ready: true,
   })

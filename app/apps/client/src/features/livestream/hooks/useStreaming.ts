@@ -12,7 +12,7 @@ import { createLogger } from '~/utils/logger'
 import { useLivestreamSocketState } from './useLivestreamSocketState'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
 import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
-import type { BroadcastInfo, YouTubeVideoState } from '../types'
+import type { BroadcastInfo, YouTubeVideoStatus } from '../types'
 import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 import { youTubeVideoUrl } from '../utils/youTubeVideoUrl'
 
@@ -109,17 +109,20 @@ export function useStreaming() {
   // Another stream's status says nothing of this one. Without one, a stream
   // Church Hub runs waits for YouTube's word; one it doesn't run is live
   // because YouTube's own list says so.
-  const videoState = ((): YouTubeVideoState | null => {
+  const videoStatus = ((): YouTubeVideoStatus | null => {
     if (!isLive || !activeBroadcast) return null
-    if (youtubeVideoStatus?.broadcastId === activeBroadcast.broadcastId)
-      return youtubeVideoStatus.state
-    return livestreamStatus?.isLive ? 'waiting' : 'live'
+    const { broadcastId } = activeBroadcast
+    if (youtubeVideoStatus?.broadcastId === broadcastId)
+      return youtubeVideoStatus
+    return livestreamStatus?.isLive
+      ? { broadcastId, state: 'waiting', watchable: false }
+      : { broadcastId, state: 'live', watchable: true }
   })()
 
   return {
     activeBroadcast,
     /** How the video does on YouTube; null: no stream there. */
-    videoState,
+    videoStatus,
     isLoadingBroadcast: broadcastQuery.isLoading,
     isLive,
     start: startMutation.mutate,

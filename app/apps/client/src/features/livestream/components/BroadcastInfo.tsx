@@ -138,7 +138,7 @@ export function BroadcastInfo() {
   const { t } = useTranslation('livestream')
   const {
     activeBroadcast,
-    videoState,
+    videoStatus,
     isLoadingBroadcast,
     isStopping,
     streamStartProgress,
@@ -171,9 +171,9 @@ export function BroadcastInfo() {
     )
   }
 
-  if (!activeBroadcast || !videoState || isStopping) {
+  if (!activeBroadcast || !videoStatus || isStopping) {
     return null
   }
 
-  return <YouTubeVideoCard broadcast={activeBroadcast} state={videoState} />
+  return <YouTubeVideoCard broadcast={activeBroadcast} status={videoStatus} />
 }

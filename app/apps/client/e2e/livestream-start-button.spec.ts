@@ -35,7 +35,11 @@ async function openLivestream(page: Page, { connected = true } = {}) {
   return {
     button,
     live: (isLive: boolean, state = 'live') => {
-      send('youtube_video_status', { broadcastId: 'e2e-broadcast', state })
+      send('youtube_video_status', {
+        broadcastId: 'e2e-broadcast',
+        state,
+        watchable: state === 'live',
+      })
       send('livestream_status', {
         isLive,
         broadcastId: isLive ? 'e2e-broadcast' : null,

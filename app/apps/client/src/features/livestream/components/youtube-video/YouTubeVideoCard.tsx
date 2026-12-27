@@ -4,11 +4,8 @@ import { BroadcastLink } from './BroadcastLink'
 import { StudioIcon, YouTubeIcon } from './videoIcons'
 import { YouTubeVideoStatusLine } from './YouTubeVideoStatusLine'
 import { Button } from '../../../../ui/button/Button'
-import type { BroadcastInfo, YouTubeVideoState } from '../../types'
+import type { BroadcastInfo, YouTubeVideoStatus } from '../../types'
 import { openExternalUrl } from '../../utils/openInBrowser'
-
-/** Viewers can't watch the video yet, and its link says so. */
-const NOT_READY = new Set<YouTubeVideoState>(['waiting', 'needs-go-live'])
 
 /**
  * The livestream on YouTube: how its video does there, and the link to share
@@ -16,10 +13,10 @@ const NOT_READY = new Set<YouTubeVideoState>(['waiting', 'needs-go-live'])
  */
 export function YouTubeVideoCard({
   broadcast,
-  state,
+  status,
 }: {
   broadcast: BroadcastInfo
-  state: YouTubeVideoState
+  status: YouTubeVideoStatus
 }) {
   const { t } = useTranslation('livestream')
   const studioUrl = `https://studio.youtube.com/video/${broadcast.broadcastId}/livestreaming`
@@ -27,7 +24,7 @@ export function YouTubeVideoCard({
   return (
     <div className="space-y-2 rounded-xl border border-line bg-panel px-4 py-2.5">
       <div className="flex items-center gap-3">
-        <YouTubeVideoStatusLine state={state} />
+        <YouTubeVideoStatusLine state={status.state} />
         <div className="flex shrink-0 gap-2">
           <Button
             aria-label={t('broadcast.openOnYouTube')}
@@ -49,7 +46,7 @@ export function YouTubeVideoCard({
           </Button>
         </div>
       </div>
-      <BroadcastLink url={broadcast.url} isReady={!NOT_READY.has(state)} />
+      <BroadcastLink url={broadcast.url} isReady={status.watchable} />
     </div>
   )
 }
