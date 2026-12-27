@@ -221,7 +221,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     browser,
   }) => {
     const phone = await browser.newContext({
-      viewport: { width: 375, height: 667 },
+      viewport: { width: 320, height: 667 },
       hasTouch: true,
       isMobile: true,
     })
@@ -235,7 +235,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     const window = page.getByTestId('new-virtual-mixer')
     const box = await window.boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
-    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(375)
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(320)
     await expect(window.getByTestId('new-virtual-mixer-create')).toBeInViewport(
       { ratio: 1 },
     )
