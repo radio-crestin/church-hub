@@ -252,7 +252,7 @@ for (const [type, viewport] of Object.entries(VIEWPORTS)) {
             // 0.5%: the last line's box is taller than its letters
             return !!now && now.wordsBottom <= now.titleTop + 0.5
           },
-          { message: `${where}: words above the title`, timeout: 10000 },
+          { message: `${where}: words above the title` },
         )
         .toBe(true)
       const at = await drawn(page, title)

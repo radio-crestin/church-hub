@@ -85,9 +85,7 @@ test.describe('Bible topic autoplay controls', () => {
       await expect
         .poll(async () => (await verseTimer(request))?.durationMs ?? slow)
         .toBeLessThan(slow / 5)
-      await expect
-        .poll(() => slideshowIndex(request), { timeout: 10_000 })
-        .toBe(1)
+      await expect.poll(() => slideshowIndex(request)).toBe(1)
       const saved = (
         await (
           await request.get(`/api/settings/app_settings/${READING_SPEED}`)
@@ -128,7 +126,7 @@ test.describe('Bible topic autoplay controls', () => {
       // The next verse goes up as the ring closes, and its ring starts over.
       await expect(
         passages.nth(1).getByTestId('bible-topic-progress'),
-      ).toBeVisible({ timeout: 10_000 })
+      ).toBeVisible()
       await expect(ring).toHaveCount(1)
       expect(await progress()).toBeLessThan(50)
 

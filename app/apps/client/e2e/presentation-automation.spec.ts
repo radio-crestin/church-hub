@@ -91,7 +91,7 @@ test.describe('Presentation automation', () => {
             }
             return seen.size
           },
-          { timeout: 10_000, intervals: [200] },
+          { intervals: [200] },
         )
         .toBe(3)
 
@@ -113,13 +113,11 @@ test.describe('Presentation automation', () => {
       // its samples can keep landing beside a step and miss it.
       await expect
         .poll(async () => (await liveStep(request))?.index, {
-          timeout: 8_000,
           intervals: [200],
         })
         .toBe(2)
       await expect
         .poll(async () => (await liveStep(request))?.index, {
-          timeout: 5_000,
           intervals: [200],
         })
         .toBe(0)

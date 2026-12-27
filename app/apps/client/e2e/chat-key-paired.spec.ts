@@ -164,9 +164,8 @@ test.describe
           await expect(async () => {
             await app.reload()
             await expect
-              .poll(
-                async () => (await pcChatKeys(request)).keys.map((k) => k.id),
-                { timeout: 5_000 },
+              .poll(async () =>
+                (await pcChatKeys(request)).keys.map((k) => k.id),
               )
               .toEqual([lost.id, ...before.keys.map((k) => k.id)])
           }).toPass({ timeout: 60_000 })

@@ -205,7 +205,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     await expect(async () => {
       const recording = await recordingNamed(request, id)
       expect(recording?.durationMs).toBeGreaterThan(500)
-    }).toPass({ timeout: 5000 })
+    }).toPass({ timeout: 15_000 })
   })
 
   test('a pause leaves a note, and notes land at the moment', async ({

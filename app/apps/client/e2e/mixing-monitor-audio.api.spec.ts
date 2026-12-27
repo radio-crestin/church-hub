@@ -88,9 +88,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     const cookie = await cookieOf(request)
     const first = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => first.packets.length, { timeout: 10_000 })
-      .toBeGreaterThan(10)
+    await expect.poll(() => first.packets.length).toBeGreaterThan(10)
     expect(first.texts[0]).toEqual({
       type: 'start',
       mixKey: 'main',

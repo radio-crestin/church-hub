@@ -310,9 +310,7 @@ test.describe
 
         // Revoked, it ends on the direct connection, video and all.
         await request.delete(`/api/shared-screens/${link.id}`)
-        await expect(viewer.getByTestId('shared-screen-notice')).toBeVisible({
-          timeout: 10_000,
-        })
+        await expect(viewer.getByTestId('shared-screen-notice')).toBeVisible()
         await expect(video).toHaveCount(0)
       } finally {
         await feed.stop()

@@ -74,7 +74,7 @@ test.describe('Programe panel on the song page', () => {
         await page.waitForLoadState('networkidle')
 
         const panel = page.getByTestId('schedule-songs-panel')
-        await expect(panel).toBeVisible({ timeout: 10000 })
+        await expect(panel).toBeVisible()
 
         const rowA = panel
           .getByTestId('schedule-song-item')
@@ -82,22 +82,19 @@ test.describe('Programe panel on the song page', () => {
         const rowB = panel
           .getByTestId('schedule-song-item')
           .filter({ hasText: `E2E Panel B ${uniq}` })
-        await expect(rowA).toBeVisible({ timeout: 10000 })
+        await expect(rowA).toBeVisible()
         await expect(rowB).toBeVisible()
 
         // Mark A sung from the panel; it reaches the server.
         await rowA.getByTestId('schedule-song-sung-toggle').click()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items.find(
-                (i: { songId: number }) => i.songId === songA.id,
-              )?.isSung
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items.find(
+              (i: { songId: number }) => i.songId === songA.id,
+            )?.isSung
+          })
           .toBe(true)
 
         // Search hides behind the header magnifier and narrows the list; closing
@@ -117,14 +114,11 @@ test.describe('Programe panel on the song page', () => {
         // The X drops the song from the program.
         await rowB.getByTestId('schedule-song-remove').click()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items.length
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items.length
+          })
           .toBe(1)
       } finally {
         await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -174,23 +168,20 @@ test.describe('Programe panel on the song page', () => {
         await page.waitForLoadState('networkidle')
 
         const panel = page.getByTestId('schedule-songs-panel')
-        await expect(panel).toBeVisible({ timeout: 10000 })
+        await expect(panel).toBeVisible()
 
         const row = panel.getByTestId('schedule-versete-tineri-item').first()
-        await expect(row).toBeVisible({ timeout: 10000 })
+        await expect(row).toBeVisible()
         await expect(row).toContainText('Ioan 3:16')
 
         // The read marker is the same per-program marker songs use.
         await row.getByTestId('schedule-slide-sung-toggle').click()
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items[0]?.isSung
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items[0]?.isSung
+          })
           .toBe(true)
       } finally {
         await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -312,7 +303,7 @@ test.describe('Programe modal from the song toolbar', () => {
         // Cancel must not touch anything.
         await page.getByTestId('song-add-to-schedule').click()
         const modal = page.getByTestId('add-song-to-schedule-modal')
-        await expect(modal).toBeVisible({ timeout: 10000 })
+        await expect(modal).toBeVisible()
 
         await modal
           .getByTestId('add-song-to-schedule-search')
@@ -342,18 +333,15 @@ test.describe('Programe modal from the song toolbar', () => {
           .filter({ hasText: `E2E Modal BBB ${uniq}` })
           .click()
         await modal.getByTestId('add-song-to-schedule-save').click()
-        await expect(modal).toBeHidden({ timeout: 10000 })
+        await expect(modal).toBeHidden()
 
         for (const schedule of [scheduleA, scheduleB]) {
           await expect
-            .poll(
-              async () => {
-                const res = await request.get(`/api/schedules/${schedule.id}`)
-                const { data } = await res.json()
-                return data.items.map((i: { songId: number }) => i.songId)
-              },
-              { timeout: 10000 },
-            )
+            .poll(async () => {
+              const res = await request.get(`/api/schedules/${schedule.id}`)
+              const { data } = await res.json()
+              return data.items.map((i: { songId: number }) => i.songId)
+            })
             .toEqual([song.id])
         }
       } finally {
@@ -375,7 +363,7 @@ test.describe('Programe modal from the song toolbar', () => {
 
         await page.getByTestId('song-add-to-schedule').click()
         const modal = page.getByTestId('add-song-to-schedule-modal')
-        await expect(modal).toBeVisible({ timeout: 10000 })
+        await expect(modal).toBeVisible()
 
         await modal.getByTestId('add-song-to-schedule-new').click()
         const draft = modal.getByTestId('schedule-draft-row')
@@ -383,22 +371,19 @@ test.describe('Programe modal from the song toolbar', () => {
         await draft.locator('input').fill(newProgramTitle)
 
         await modal.getByTestId('add-song-to-schedule-save').click()
-        await expect(modal).toBeHidden({ timeout: 10000 })
+        await expect(modal).toBeHidden()
 
         // The program exists and holds the song.
         await expect
-          .poll(
-            async () => {
-              const res = await request.get('/api/schedules')
-              const { data } = await res.json()
-              const created = data.find(
-                (s: { title: string }) => s.title === newProgramTitle,
-              )
-              createdId = created?.id ?? null
-              return created?.songCount ?? 0
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get('/api/schedules')
+            const { data } = await res.json()
+            const created = data.find(
+              (s: { title: string }) => s.title === newProgramTitle,
+            )
+            createdId = created?.id ?? null
+            return created?.songCount ?? 0
+          })
           .toBe(1)
       } finally {
         if (createdId) {
@@ -427,7 +412,7 @@ test.describe('Add-item modal on the program page', () => {
 
         await page.getByTestId('schedule-add-item').click()
         const modal = page.getByTestId('add-schedule-item-modal')
-        await expect(modal).toBeVisible({ timeout: 10000 })
+        await expect(modal).toBeVisible()
 
         // Step 1: the type menu.
         await expect(modal.getByTestId('add-schedule-item-song')).toBeVisible()
@@ -451,7 +436,7 @@ test.describe('Add-item modal on the program page', () => {
         const row = modal
           .getByTestId('song-picker-row')
           .filter({ hasText: `E2E Picker Song ${uniq}` })
-        await expect(row).toBeVisible({ timeout: 10000 })
+        await expect(row).toBeVisible()
         await row.click()
 
         // Picking shows the song rather than adding it; adding is the footer.
@@ -461,14 +446,11 @@ test.describe('Add-item modal on the program page', () => {
         await modal.getByTestId('add-schedule-item-preview-add').click()
 
         await expect
-          .poll(
-            async () => {
-              const res = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await res.json()
-              return data.items.map((i: { songId: number }) => i.songId)
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const res = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await res.json()
+            return data.items.map((i: { songId: number }) => i.songId)
+          })
           .toEqual([song.id])
       } finally {
         await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -503,7 +485,7 @@ test.describe('Add-item modal on the program page', () => {
         const row = modal
           .getByTestId('song-picker-row')
           .filter({ hasText: title })
-        await expect(row).toBeVisible({ timeout: 10000 })
+        await expect(row).toBeVisible()
         await row.click()
 
         // The content is shown in the same dialog — no second modal.
@@ -532,14 +514,11 @@ test.describe('Add-item modal on the program page', () => {
         await modal.getByTestId('add-schedule-item-preview-add').click()
 
         await expect
-          .poll(
-            async () => {
-              const r = await request.get(`/api/schedules/${schedule.id}`)
-              const { data } = await r.json()
-              return data.items.map((i: { songId: number }) => i.songId)
-            },
-            { timeout: 10000 },
-          )
+          .poll(async () => {
+            const r = await request.get(`/api/schedules/${schedule.id}`)
+            const { data } = await r.json()
+            return data.items.map((i: { songId: number }) => i.songId)
+          })
           .toEqual([song.id])
       } finally {
         await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -612,12 +591,12 @@ test.describe('Programe panel - reordering a mixed list', () => {
       await page.waitForLoadState('networkidle')
 
       const panel = page.getByTestId('schedule-songs-panel')
-      await expect(panel).toBeVisible({ timeout: 10000 })
+      await expect(panel).toBeVisible()
 
       const songRow = panel.getByTestId('schedule-song-item')
       const verseRow = panel.getByTestId('schedule-versete-tineri-item')
       const announcementRow = panel.getByTestId('schedule-announcement-item')
-      await expect(songRow).toHaveCount(1, { timeout: 10000 })
+      await expect(songRow).toHaveCount(1)
       await expect(verseRow).toHaveCount(1)
       // The announcement is listed too, with a grip of its own.
       await expect(announcementRow).toHaveCount(1)
@@ -647,19 +626,16 @@ test.describe('Programe panel - reordering a mixed list', () => {
       // The song was dropped onto the passage at the end, so it lands last and
       // everything it passed shuffles up.
       await expect
-        .poll(
-          async () => {
-            const res = await request.get(`/api/schedules/${schedule.id}`)
-            const { data } = await res.json()
-            // A passage is a `versete_tineri` slide now, so the item type
-            // alone no longer tells the announcement and the reading apart.
-            return data.items.map(
-              (i: { itemType: string; slideType: string | null }) =>
-                i.slideType ?? i.itemType,
-            )
-          },
-          { timeout: 10000 },
-        )
+        .poll(async () => {
+          const res = await request.get(`/api/schedules/${schedule.id}`)
+          const { data } = await res.json()
+          // A passage is a `versete_tineri` slide now, so the item type
+          // alone no longer tells the announcement and the reading apart.
+          return data.items.map(
+            (i: { itemType: string; slideType: string | null }) =>
+              i.slideType ?? i.itemType,
+          )
+        })
         .toEqual(['announcement', 'versete_tineri', 'song'])
     } finally {
       await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
@@ -696,7 +672,7 @@ test.describe('Marking a song and adding it to a program from the list', () => {
           await page.waitForLoadState('networkidle')
 
           const card = page.getByTestId('song-card').filter({ hasText: title })
-          await expect(card).toBeVisible({ timeout: 10000 })
+          await expect(card).toBeVisible()
 
           const mark = card.getByTestId('song-card-bookmark')
           await expect(mark).toBeVisible()
@@ -705,19 +681,19 @@ test.describe('Marking a song and adding it to a program from the list', () => {
           await mark.click()
 
           // It reached the server...
-          await expect.poll(countBookmarks, { timeout: 10000 }).toBe(1)
+          await expect.poll(countBookmarks).toBe(1)
 
           // ...the row says so, it shows up in Marcaje, and the song stays in the
           // list it was marked from.
           await expect(mark).toHaveAttribute('aria-pressed', 'true')
           await expect(
             page.getByTestId('bookmark-item').filter({ hasText: title }),
-          ).toBeVisible({ timeout: 10000 })
+          ).toBeVisible()
           await expect(card).toBeVisible()
 
           // A strict toggle: pressing it again clears the mark.
           await mark.click()
-          await expect.poll(countBookmarks, { timeout: 10000 }).toBe(0)
+          await expect.poll(countBookmarks).toBe(0)
           await expect(mark).toHaveAttribute('aria-pressed', 'false')
         } finally {
           const listed = await request.get('/api/song-bookmarks')
@@ -754,19 +730,16 @@ test.describe('Marking a song and adding it to a program from the list', () => {
           await page.waitForLoadState('networkidle')
 
           const card = page.getByTestId('song-card').filter({ hasText: title })
-          await expect(card).toBeVisible({ timeout: 10000 })
+          await expect(card).toBeVisible()
 
           await card.getByTestId('song-card-add-to-schedule').click()
 
           await expect
-            .poll(
-              async () => {
-                const res = await request.get(`/api/schedules/${schedule.id}`)
-                const { data } = await res.json()
-                return data.items.map((i: { songId: number }) => i.songId)
-              },
-              { timeout: 10000 },
-            )
+            .poll(async () => {
+              const res = await request.get(`/api/schedules/${schedule.id}`)
+              const { data } = await res.json()
+              return data.items.map((i: { songId: number }) => i.songId)
+            })
             .toEqual([song.id])
 
           // One press, no dialog in the way, and the song stays in the list.
@@ -797,13 +770,13 @@ test.describe('Marking a song and adding it to a program from the list', () => {
           await page.waitForLoadState('networkidle')
 
           const card = page.getByTestId('song-card').filter({ hasText: title })
-          await expect(card).toBeVisible({ timeout: 10000 })
+          await expect(card).toBeVisible()
           await expect(page.getByTestId('schedule-songs-panel')).toHaveCount(0)
 
           await card.getByTestId('song-card-add-to-schedule').click()
 
           const modal = page.getByTestId('add-song-to-schedule-modal')
-          await expect(modal).toBeVisible({ timeout: 10000 })
+          await expect(modal).toBeVisible()
           await modal.getByTestId('add-song-to-schedule-cancel').click()
           await expect(modal).toBeHidden()
         } finally {
@@ -894,21 +867,18 @@ test.describe('Marking a song and adding it to a program from the list', () => {
           await page.waitForLoadState('networkidle')
 
           const card = page.getByTestId('song-card').filter({ hasText: title })
-          await expect(card).toBeVisible({ timeout: 10000 })
+          await expect(card).toBeVisible()
           const addToProgram = card.getByTestId('song-card-add-to-schedule')
 
           for (let attempt = 0; attempt < 2; attempt++) {
             await addToProgram.click()
 
             await expect
-              .poll(
-                async () => {
-                  const res = await request.get(`/api/schedules/${schedule.id}`)
-                  const { data } = await res.json()
-                  return data.items.length
-                },
-                { timeout: 10000 },
-              )
+              .poll(async () => {
+                const res = await request.get(`/api/schedules/${schedule.id}`)
+                const { data } = await res.json()
+                return data.items.length
+              })
               .toBe(attempt + 1)
           }
 

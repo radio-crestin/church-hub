@@ -270,7 +270,7 @@ test.describe
       expect(await liveView(pages.c)).toEqual({ title: songTitle, slide: 3 })
       for (const page of [pages.b, pages.a]) {
         await expect
-          .poll(() => liveView(page), { timeout: 10_000 })
+          .poll(() => liveView(page))
           .toEqual({ title: songTitle, slide: 3 })
       }
     })

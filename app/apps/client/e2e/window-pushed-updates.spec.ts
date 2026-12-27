@@ -109,7 +109,7 @@ test.describe('Windows get pushed updates', () => {
     })
 
     await page.goto(`/screen/${screenId}`)
-    await expect.poll(() => opened, { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => opened).toBe(1)
     await page.waitForLoadState('networkidle')
 
     // Open socket: nothing is polled.
@@ -139,9 +139,7 @@ test.describe('Windows get pushed updates', () => {
     highlightsAfterGap.seen.length = 0
     down = false
     await expect.poll(() => opened, { timeout: 20_000 }).toBe(2)
-    await expect
-      .poll(() => highlightsAfterGap.seen.length, { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(() => highlightsAfterGap.seen.length).toBeGreaterThan(0)
     highlightsAfterGap.stop()
     await page.waitForLoadState('networkidle')
     const afterReconnect = countRequests(page, POLLED)
@@ -167,14 +165,14 @@ test.describe('Windows get pushed updates', () => {
         ],
       },
     })
-    await expect(underlined).toHaveText('strofa', { timeout: 10_000 })
+    await expect(underlined).toHaveText('strofa')
 
     // Hide clears the highlights on the server with no message of its own.
     expect((await request.post('/api/presentation/clear')).ok()).toBe(true)
     expect((await request.post('/api/presentation/show')).ok()).toBe(true)
     await expect(
       page.getByText(`${title} strofa 0`).filter({ visible: true }),
-    ).toBeVisible({ timeout: 10_000 })
+    ).toBeVisible()
     await expect(underlined).toHaveCount(0)
   })
 
@@ -203,9 +201,7 @@ test.describe('Windows get pushed updates', () => {
       data: { id: songId, title: renamed },
     })
     expect(saved.ok()).toBe(true)
-    await expect(page.getByText(renamed).first()).toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(page.getByText(renamed).first()).toBeVisible()
     library.stop()
     expect(library.seen, 'library reloads after an edit').toEqual([])
   })

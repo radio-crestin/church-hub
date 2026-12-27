@@ -17,7 +17,7 @@ async function searchBible(page: Page, query: string) {
     await searchInput.fill('')
     await searchInput.fill(query)
     await page.keyboard.press('Enter')
-    await expect(resultsCountLocator).toBeVisible({ timeout: 10000 })
+    await expect(resultsCountLocator).toBeVisible()
   }).toPass()
 
   return searchInput
@@ -73,7 +73,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for verse list to show (search results disappear, verse list appears)
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // The highlighted verse number must match the clicked search result
       const highlightedVerseNumber = await highlightedVerse
@@ -117,7 +117,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for the verse list with highlighted verse to appear
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // The highlighted verse must match the SECOND result, not the first
       const highlightedVerseNumber = await highlightedVerse
@@ -151,9 +151,7 @@ test.describe('Bible Feature', () => {
       // Wait for verse buttons to load in the navigation panel
       await expect(
         page.locator('.space-y-1 button.w-full.text-left').first(),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
 
       // Now search for text
       await searchBible(page, 'Isus a zis')
@@ -182,7 +180,7 @@ test.describe('Bible Feature', () => {
 
       // Wait for verse list with highlighted verse (not search results)
       const highlightedVerse = page.locator('button[data-verse].bg-selected')
-      await expect(highlightedVerse).toBeVisible({ timeout: 10000 })
+      await expect(highlightedVerse).toBeVisible()
 
       // Verify the correct verse is highlighted (not the pre-search chapter's verse)
       const highlightedVerseNumber = await highlightedVerse
@@ -315,7 +313,7 @@ test.describe('Bible Feature', () => {
       const geneza = page
         .getByRole('button', { name: 'Geneza', exact: true })
         .first()
-      await expect(geneza).toBeVisible({ timeout: 10000 })
+      await expect(geneza).toBeVisible()
       await geneza.click()
 
       // Select chapter 3
@@ -351,16 +349,13 @@ test.describe('Bible Feature', () => {
       // Should settle on the last verse of chapter 2 (number > 1), not stuck on
       // 3:1. Poll instead of a one-shot read after a fixed wait.
       await expect
-        .poll(
-          async () => {
-            const text = await page
-              .locator('button.ring-live span.font-semibold')
-              .first()
-              .textContent()
-            return parseInt(text?.trim() ?? '0', 10)
-          },
-          { timeout: 10000 },
-        )
+        .poll(async () => {
+          const text = await page
+            .locator('button.ring-live span.font-semibold')
+            .first()
+            .textContent()
+          return parseInt(text?.trim() ?? '0', 10)
+        })
         .toBeGreaterThan(1)
     })
   })

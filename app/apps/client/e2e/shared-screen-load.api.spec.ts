@@ -98,7 +98,7 @@ async function measure(
     await expect
       .poll(
         () => watching.every((viewer, i) => viewer.arrivals.size > counts[i]),
-        { timeout: 10_000, intervals: [5] },
+        { intervals: [5] },
       )
       .toBe(true)
     for (const viewer of watching) {

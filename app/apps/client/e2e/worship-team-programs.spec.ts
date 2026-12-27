@@ -140,9 +140,7 @@ test('the worship team lead makes a presentation, fills it in and reorders it, a
   await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 10 })
   await page.mouse.up()
   await expect
-    .poll(async () => (await programItems(request))[1]?.songId, {
-      timeout: 10_000,
-    })
+    .poll(async () => (await programItems(request))[1]?.songId)
     .toBe(songId)
 
   // Presenting is not theirs: no control for it, and a click on a step

@@ -99,18 +99,14 @@ test.describe('slide right-click menu and editor dialog', () => {
       await projection.goto(`/screen/${screenId}`)
       await expect(
         projection.getByText('Slide doi').filter({ visible: true }),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
 
       await editFromMenu(page, page.getByTestId('song-slide-1'))
       await retype(page, 'Refren schimbat')
       // Saved and on the screen while the dialog is still open.
       await expect(
         projection.getByText('Refren schimbat').filter({ visible: true }),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(editModal(page)).toHaveCount(0)
       expect(await liveSlideIndex(request)).toBe(1)
@@ -159,7 +155,7 @@ test.describe('slide right-click menu and editor dialog', () => {
         expect(signedIn.ok()).toBeTruthy()
         await openSong(page, song.id, 'normal')
         const row = page.getByTestId('song-slide-2')
-        await expect(row).toBeVisible({ timeout: 10000 })
+        await expect(row).toBeVisible()
 
         await row.click({ button: 'right' })
         if (role.canPresent) {

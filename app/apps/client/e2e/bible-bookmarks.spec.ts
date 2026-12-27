@@ -48,9 +48,7 @@ test.describe('Bible bookmarks', () => {
       .first()
       .click()
 
-    await expect(page.getByTestId('bible-bookmark-toggle')).toBeEnabled({
-      timeout: 10000,
-    })
+    await expect(page.getByTestId('bible-bookmark-toggle')).toBeEnabled()
   }
 
   test.beforeEach(async ({ page }) => {

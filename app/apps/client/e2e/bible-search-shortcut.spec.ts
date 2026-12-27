@@ -40,9 +40,7 @@ async function searchAndShow(page: Page) {
     page.getByTestId('bible-verses-scroll').locator('[data-verse="16"]').last(),
   ).toBeVisible()
   await search.press('Enter')
-  await expect(page.locator('button.ring-live')).toBeVisible({
-    timeout: 10000,
-  })
+  await expect(page.locator('button.ring-live')).toBeVisible()
 }
 
 async function expectSearchFocusedAndSelected(page: Page, value: string) {

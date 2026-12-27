@@ -39,7 +39,7 @@ test.describe('Per-slide text styling', () => {
       await page.waitForLoadState('networkidle')
 
       const stage = page.locator('[data-editing]')
-      await expect(stage).toContainText('First slide', { timeout: 10000 })
+      await expect(stage).toContainText('First slide')
 
       // The formatting bar belongs to the editor: it is absent until the
       // operator clicks the stage to start editing.
@@ -71,7 +71,7 @@ test.describe('Per-slide text styling', () => {
 
       // The autosave that persists slide edits persists the styling too.
       await expect
-        .poll(readOverride, { timeout: 10000 })
+        .poll(readOverride)
         .toMatchObject({ bold: true, alignment: 'left' })
 
       const stored = await readOverride()
@@ -80,22 +80,16 @@ test.describe('Per-slide text styling', () => {
       // The override survives a reload and the toolbar reflects it.
       await page.reload()
       await page.waitForLoadState('networkidle')
-      await expect(page.locator('[data-editing]')).toContainText(
-        'First slide',
-        {
-          timeout: 10000,
-        },
-      )
+      await expect(page.locator('[data-editing]')).toContainText('First slide')
       await page.locator('[data-editing]').click()
       await expect(page.getByTestId('slide-style-bold')).toHaveAttribute(
         'aria-pressed',
         'true',
-        { timeout: 10000 },
       )
 
       // Restore default drops the override entirely.
       await page.getByTestId('slide-style-reset').click()
-      await expect.poll(readOverride, { timeout: 10000 }).toBeNull()
+      await expect.poll(readOverride).toBeNull()
     } finally {
       await request.delete(`/api/songs/${created.id}`)
     }
@@ -127,9 +121,7 @@ test.describe('Per-slide text styling', () => {
       await page.waitForLoadState('networkidle')
 
       await page.getByTestId('stage-present').click()
-      await expect
-        .poll(async () => (await liveRanges()).length, { timeout: 10000 })
-        .toBe(0)
+      await expect.poll(async () => (await liveRanges()).length).toBe(0)
 
       // Open the projection the way a screen window does, then style a word.
       const screensResponse = await request.get('/api/screens')
@@ -162,14 +154,10 @@ test.describe('Per-slide text styling', () => {
       // The live snapshot carries the run, and the already-open projection
       // picks it up without being reloaded.
       await expect
-        .poll(async () => (await liveRanges())[0]?.fontScale ?? 1, {
-          timeout: 10000,
-        })
+        .poll(async () => (await liveRanges())[0]?.fontScale ?? 1)
         .toBeLessThan(1)
       await expect
-        .poll(async () => projection.locator('body').innerHTML(), {
-          timeout: 10000,
-        })
+        .poll(async () => projection.locator('body').innerHTML())
         .toContain('slide-style-0-5')
       await projection.close()
     } finally {

@@ -234,7 +234,7 @@ test('the desktop app captures a picked window natively, and its projector windo
     await expect
       .poll(async () => (await shellCalls(page, 'screen_capture_stop')).length)
       .toBeGreaterThan(0)
-    await expect(view).toBeHidden({ timeout: 10_000 })
+    await expect(view).toBeHidden()
     await expect
       .poll(
         async () =>

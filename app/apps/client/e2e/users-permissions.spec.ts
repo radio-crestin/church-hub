@@ -163,7 +163,7 @@ test.describe('Users & permissions', () => {
           // Appearance is open (the page's title; its card is titled the same)…
           await expect(
             page.getByTestId('settings-panel').getByTestId('page-title'),
-          ).toHaveText(/appearance|aspect/i, { timeout: 10000 })
+          ).toHaveText(/appearance|aspect/i)
           // …but edit-only sections (Developer tools, Sidebar config, MIDI) are not.
           await expect(
             page.getByRole('heading', { name: /developer|dezvoltator/i }),

@@ -126,9 +126,7 @@ test.describe('The projection window holds its own keyboard', () => {
       // Left/Right.
       await page.keyboard.press('F5')
       await page.keyboard.press('ArrowDown')
-      await expect
-        .poll(() => liveSlideIndex(request), { timeout: 10000 })
-        .toBe(1)
+      await expect.poll(() => liveSlideIndex(request)).toBe(1)
       await page.keyboard.press('ArrowUp')
       await expect.poll(() => liveSlideIndex(request)).toBe(0)
       expect(
@@ -185,7 +183,7 @@ test.describe('The projection window walks a live program', () => {
         await page.keyboard.press('ArrowRight')
       }
       await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .poll(() => readLiveSong(request))
         .toEqual({
           songId: program.second.id,
           currentSlideIndex: 1,
@@ -198,11 +196,11 @@ test.describe('The projection window walks a live program', () => {
       // item before it.
       await page.keyboard.press('ArrowLeft')
       await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .poll(() => readLiveSong(request))
         .toMatchObject({ songId: program.second.id, scheduleItemIndex: 3 })
       await page.keyboard.press('ArrowLeft')
       await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .poll(() => readLiveSong(request))
         .toEqual({
           songId: program.first.id,
           currentSlideIndex: 2,
@@ -220,7 +218,7 @@ test.describe('The projection window walks a live program', () => {
         .toMatchObject({ currentSlideIndex: 1, scheduleId: undefined })
       await page.keyboard.press('ArrowRight')
       await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .poll(() => readLiveSong(request))
         .toEqual({
           songId: program.first.id,
           currentSlideIndex: 2,

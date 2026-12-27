@@ -41,28 +41,25 @@ async function scheduleTitles(request: APIRequestContext) {
 /** Drives the modal the two entry points share: name a new program, save. */
 async function createProgramFromModal(page: Page, title: string) {
   const modal = page.getByTestId('add-song-to-schedule-modal')
-  await expect(modal).toBeVisible({ timeout: 10000 })
+  await expect(modal).toBeVisible()
   await modal.getByTestId('add-song-to-schedule-new').click()
   const draft = modal.getByTestId('schedule-draft-row')
   await expect(draft).toBeVisible()
   await draft.locator('input').fill(title)
   await modal.getByTestId('add-song-to-schedule-save').click()
-  await expect(modal).toBeHidden({ timeout: 10000 })
+  await expect(modal).toBeHidden()
 }
 
 /** The program that test made, once the server has it. */
 async function pollCreatedProgram(request: APIRequestContext, title: string) {
   let created: { id: number; title: string; songCount: number } | undefined
   await expect
-    .poll(
-      async () => {
-        created = (await scheduleTitles(request)).find(
-          (schedule) => schedule.title === title,
-        )
-        return created?.songCount ?? 0
-      },
-      { timeout: 10000 },
-    )
+    .poll(async () => {
+      created = (await scheduleTitles(request)).find(
+        (schedule) => schedule.title === title,
+      )
+      return created?.songCount ?? 0
+    })
     .toBe(2)
   return created
 }
@@ -96,7 +93,7 @@ test.describe('Marcaje to a program', () => {
         await page.waitForLoadState('networkidle')
 
         const addAll = page.getByTestId('schedule-add-all-bookmarks')
-        await expect(addAll).toBeVisible({ timeout: 10000 })
+        await expect(addAll).toBeVisible()
         await addAll.click()
 
         await createProgramFromModal(page, programTitle)
@@ -130,7 +127,7 @@ test.describe('Marcaje to a program', () => {
         await page.waitForLoadState('networkidle')
 
         const addAll = page.getByTestId('bookmarks-add-all-to-schedule')
-        await expect(addAll).toBeVisible({ timeout: 10000 })
+        await expect(addAll).toBeVisible()
         await addAll.click()
 
         await createProgramFromModal(page, programTitle)

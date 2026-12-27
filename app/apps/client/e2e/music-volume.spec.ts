@@ -217,7 +217,7 @@ test('Stop fades out for as long as the settings say; Play brings the music back
 
   // Left alone, the fade ends with nothing playing and the volume as it was.
   await stop(page).click()
-  await expect(stop(page)).toBeHidden({ timeout: 10_000 })
+  await expect(stop(page)).toBeHidden()
   expect((await audioState(page)).current_file).toBeNull()
   await expect(volumeOn(page)).toHaveValue('0.6')
 

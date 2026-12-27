@@ -129,9 +129,7 @@ test('a camera OBS uses: the page names both, in English and Romanian, and anoth
   // To the settings from the card; another source there leaves no old error.
   await card.getByRole('button', { name: /setările sursei/ }).click()
   await page.getByTestId('stream-source-obs-direct').click()
-  await expect
-    .poll(async () => (await engine()).error, { timeout: 10_000 })
-    .toBeNull()
+  await expect.poll(async () => (await engine()).error).toBeNull()
   await page.goBack()
   await expect(
     page.getByRole('button', { name: /^Pornește transmisiunea/ }),

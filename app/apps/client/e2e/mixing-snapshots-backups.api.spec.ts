@@ -267,9 +267,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
           request.get(`/api/mixing/scenes?kind=backup&consoleId=${consoleId}`),
         )
       ).filter((scene) => scene.origin === 'connect')
-    await expect
-      .poll(async () => (await backups()).length, { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(async () => (await backups()).length).toBeGreaterThan(0)
     const [first] = await backups()
     expect(first).toMatchObject({
       kind: 'backup',
@@ -907,9 +905,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     request,
   }) => {
     // A page that just closed keeps watching a few seconds (PAGE_GRACE_MS).
-    await expect
-      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
-      .toBe(false)
+    await expect.poll(async () => (await watch(request, 0)).watched).toBe(false)
     // Somewhere it isn't (a run before may have left it anywhere).
     const away = (await level(request, 14)) > -20 ? -25 : -12
     const toward = (await level(request, 15)) > -15 ? -18 : -6
@@ -961,9 +957,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test('a console left just as it answered holds up no catching up after', async ({
     request,
   }) => {
-    await expect
-      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
-      .toBe(false)
+    await expect.poll(async () => (await watch(request, 0)).watched).toBe(false)
     // Another console, left at once: its scene read must end with it, not
     // keep the next console's baseline waiting.
     const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })

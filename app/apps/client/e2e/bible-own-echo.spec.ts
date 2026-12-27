@@ -163,7 +163,7 @@ test('late answers never step the page back, also into the next chapter', async 
       .catch(() => null)
     lastVerseSent.open()
 
-    await expect(liveVerse(page)).toHaveText('1', { timeout: 10000 })
+    await expect(liveVerse(page)).toHaveText('1')
     await expect.poll(() => screenVerse(page)).toBe('3:1')
   })
 })

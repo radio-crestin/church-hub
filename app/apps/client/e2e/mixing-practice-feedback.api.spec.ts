@@ -82,10 +82,8 @@ test.describe('Mixing: the practice room rings', () => {
     await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
 
     await set(request, { '/bus/01/mix/fader': 2 })
-    await expect
-      .poll(() => ringAt2500(request), { timeout: 10_000 })
-      .toBeGreaterThan(20)
-    await expect.poll(() => micLevel(request), { timeout: 10_000 }).toBe(0)
+    await expect.poll(() => ringAt2500(request)).toBeGreaterThan(20)
+    await expect.poll(() => micLevel(request)).toBe(0)
 
     await set(request, { '/bus/01/mix/fader': 0 })
     await expect.poll(() => ringAt2500(request)).toBeLessThan(6)
@@ -94,7 +92,6 @@ test.describe('Mixing: the practice room rings', () => {
   test("a notch on the wedge's EQ keeps the same level quiet", async ({
     request,
   }) => {
-    test.setTimeout(30_000)
     await set(request, {
       '/bus/01/eq/on': true,
       '/bus/01/eq/1/type': 'PEQ',

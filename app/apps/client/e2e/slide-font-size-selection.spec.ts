@@ -55,7 +55,7 @@ test.describe('Font size on a selection', () => {
     await page.waitForLoadState('networkidle')
 
     const stage = page.locator('[data-editing]')
-    await expect(stage).toContainText(LINES[0], { timeout: 10000 })
+    await expect(stage).toContainText(LINES[0])
     await stage.click()
     await expect(page.getByTestId('slide-style-toolbar')).toBeVisible()
   })
@@ -119,7 +119,7 @@ test.describe('Font size on a selection', () => {
     const expectedEnd =
       LAST_LINE_START + LINES[2].indexOf('treia') + 'treia'.length
     await expect
-      .poll(async () => await storedRanges(request), { timeout: 10000 })
+      .poll(async () => await storedRanges(request))
       .toEqual([
         expect.objectContaining({ start: expectedStart, end: expectedEnd }),
       ])
@@ -133,7 +133,7 @@ test.describe('Font size on a selection', () => {
     await field.fill('24')
     await field.press('Enter')
     await expect
-      .poll(async () => await storedRanges(request), { timeout: 10000 })
+      .poll(async () => await storedRanges(request))
       .toEqual([expect.objectContaining({ start: 0, end: TEXT_LENGTH })])
     await expect.poll(async () => await field.inputValue()).toMatch(/^\d+$/)
   })

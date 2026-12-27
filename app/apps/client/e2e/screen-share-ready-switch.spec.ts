@@ -195,7 +195,7 @@ test('a screen keeps its content until the share’s first frame, then switches 
 
     // Stopping takes it off the screen.
     await stopShare(request)
-    await expect(view).toBeHidden({ timeout: 10_000 })
+    await expect(view).toBeHidden()
   } finally {
     await stopShare(request)
     await request.delete(`/api/screens/${screenId}`)
