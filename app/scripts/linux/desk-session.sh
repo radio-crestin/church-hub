@@ -60,6 +60,11 @@ CONF
   mkdir -p "$HOME/.fluxbox"
   echo 'background: unset' >"$HOME/.fluxbox/overlay"
   printf 'session.%s\n' 'styleOverlay: ~/.fluxbox/overlay' 'screen0.toolbar.visible: false' >"$HOME/.fluxbox/init"
+  # Its own keys would reach the app's shortcuts first; one of them ends the window in front.
+  printf '%s\n' 'OnTitlebar Mouse1 :MacroCmd {Focus} {Raise}' 'OnTitlebar Move1 :StartMoving' \
+    'OnRightGrip Move1 :StartResizing bottomright' 'Mod1 F4 :Close' >"$HOME/.fluxbox/keys"
+  # Without the console-switch keys, or xdotool types Alt+F5 for F5.
+  setxkbmap -option '' -option srvrkeys:none
   background fluxbox fluxbox
 else
   export WAYLAND_DISPLAY=desk XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
