@@ -320,7 +320,8 @@ test('a restore shows its progress in every window, which reloads once it is don
   expect((await restored).status()).toBe(200)
 
   await expect(news()).toContainText(words.done.restore.drive, SLOW)
-  expect(await page.evaluate(() => 'beforeRestore' in window)).toBe(false)
+  // The notice can still reach the page it is starting over from.
+  await page.waitForFunction(() => !('beforeRestore' in window))
 })
 
 test('the server goes on answering while the whole library is backed up', async () => {
