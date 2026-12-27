@@ -195,12 +195,12 @@ test.describe('Song background', () => {
     expect(state.temporaryContent.data.background).toEqual(background)
 
     const stage = await openProjection(context, stageScreenId)
-    await expect(lyric(stage, lyrics[1])).toBeVisible({ timeout: 10000 })
+    await expect(lyric(stage, lyrics[1])).toBeVisible()
     await expectColorBackground(projectionBackground(stage), SCREEN_COLOR_CSS)
     await stage.close()
 
     const projection = await openProjection(context, primaryScreenId)
-    await expect(lyric(projection, lyrics[1])).toBeVisible({ timeout: 10000 })
+    await expect(lyric(projection, lyrics[1])).toBeVisible()
     await expectImageBackground(projectionBackground(projection), media.url)
     // Marks this document: a reload would drop it.
     await projection.evaluate(() => {

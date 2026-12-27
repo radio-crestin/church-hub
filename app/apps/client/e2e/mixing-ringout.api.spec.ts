@@ -211,9 +211,7 @@ test.describe('Mixing: ring-out', () => {
     expect(undoRunning.status).toBe(409)
 
     await expect
-      .poll(async () => (await read(request, [FADER]))[0], {
-        timeout: 10_000,
-      })
+      .poll(async () => (await read(request, [FADER]))[0])
       .toBeGreaterThan(0)
     const stopped = await tool<RingOut>(request, 'ringout_stop')
     expect(stopped.stoppedBecause).toBe('stopped')

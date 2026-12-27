@@ -32,10 +32,7 @@ test.describe('Health & Connectivity', () => {
       const listResponse = await request.get('/api/screens')
       const listJson = await listResponse.json()
 
-      if (listJson.data.length === 0) {
-        test.skip(true, 'No screens available')
-        return
-      }
+      expect(listJson.data, 'No screens available').not.toHaveLength(0)
 
       const id = listJson.data[0].id
       const response = await request.get(`/api/screens/${id}`)
@@ -125,11 +122,7 @@ test.describe('Health & Connectivity', () => {
           name: `E2E Cat ${Date.now()} ${Math.random().toString(36).slice(2)}`,
         },
       })
-      expect([200, 201, 409]).toContain(createResponse.status())
-      if (![200, 201].includes(createResponse.status())) {
-        test.skip(true, 'Could not create category')
-        return
-      }
+      expect([200, 201]).toContain(createResponse.status())
 
       const { data: created } = await createResponse.json()
       expect(created).toHaveProperty('id')
@@ -179,14 +172,14 @@ test.describe('Bible API', () => {
     const translationsResponse = await request.get('/api/bible/translations')
     const translationsJson = await translationsResponse.json()
 
-    if (translationsJson.data.length === 0) return
+    expect(translationsJson.data, 'the seeded translation').not.toHaveLength(0)
 
     const booksResponse = await request.get(
       `/api/bible/books/${translationsJson.data[0].id}`,
     )
     const booksJson = await booksResponse.json()
 
-    if (booksJson.data.length === 0) return
+    expect(booksJson.data, 'its books').not.toHaveLength(0)
     testBookId = booksJson.data[0].id
 
     const versesResponse = await request.get(
@@ -194,9 +187,8 @@ test.describe('Bible API', () => {
     )
     const versesJson = await versesResponse.json()
 
-    if (versesJson.data.length > 0) {
-      testVerseId = versesJson.data[0].id
-    }
+    expect(versesJson.data, 'the first chapter').not.toHaveLength(0)
+    testVerseId = versesJson.data[0].id
   })
 
   test('the Bible answers: translations, books, chapters, verses, the next verse and the search', async ({
@@ -204,11 +196,6 @@ test.describe('Bible API', () => {
   }) => {
     await test.step('verses, the next verse and the search answer', async () => {
       await test.step('GET /api/bible/verses/:bookId/:chapter returns verses', async () => {
-        if (!testBookId) {
-          test.skip(true, 'No test book available')
-          return
-        }
-
         const response = await request.get(`/api/bible/verses/${testBookId}/1`)
         expect(response.status()).toBe(200)
 
@@ -221,11 +208,6 @@ test.describe('Bible API', () => {
         expect(json.data[0]).toHaveProperty('text')
       })
       await test.step('GET /api/bible/verse/:id returns single verse', async () => {
-        if (!testVerseId) {
-          test.skip(true, 'No test verse available')
-          return
-        }
-
         const response = await request.get(`/api/bible/verse/${testVerseId}`)
         expect(response.status()).toBe(200)
 
@@ -234,11 +216,6 @@ test.describe('Bible API', () => {
         expect(json.data.id).toBe(testVerseId)
       })
       await test.step('GET /api/bible/next-verse/:verseId returns next verse', async () => {
-        if (!testVerseId) {
-          test.skip(true, 'No test verse available')
-          return
-        }
-
         const response = await request.get(
           `/api/bible/next-verse/${testVerseId}`,
         )
@@ -278,10 +255,7 @@ test.describe('Bible API', () => {
         const listResponse = await request.get('/api/bible/translations')
         const listJson = await listResponse.json()
 
-        if (listJson.data.length === 0) {
-          test.skip(true, 'No translations available')
-          return
-        }
+        expect(listJson.data, 'No translations available').not.toHaveLength(0)
 
         const id = listJson.data[0].id
         const response = await request.get(`/api/bible/translations/${id}`)
@@ -301,10 +275,10 @@ test.describe('Bible API', () => {
         )
         const translationsJson = await translationsResponse.json()
 
-        if (translationsJson.data.length === 0) {
-          test.skip(true, 'No translations available')
-          return
-        }
+        expect(
+          translationsJson.data,
+          'No translations available',
+        ).not.toHaveLength(0)
 
         const translationId = translationsJson.data[0].id
         const response = await request.get(`/api/bible/books/${translationId}`)
@@ -324,20 +298,17 @@ test.describe('Bible API', () => {
         )
         const translationsJson = await translationsResponse.json()
 
-        if (translationsJson.data.length === 0) {
-          test.skip(true, 'No translations available')
-          return
-        }
+        expect(
+          translationsJson.data,
+          'No translations available',
+        ).not.toHaveLength(0)
 
         const booksResponse = await request.get(
           `/api/bible/books/${translationsJson.data[0].id}`,
         )
         const booksJson = await booksResponse.json()
 
-        if (booksJson.data.length === 0) {
-          test.skip(true, 'No books available')
-          return
-        }
+        expect(booksJson.data, 'No books available').not.toHaveLength(0)
 
         const bookId = booksJson.data[0].id
         const response = await request.get(`/api/bible/chapters/${bookId}`)
@@ -363,11 +334,10 @@ test.describe('Songs and slides API', () => {
         slides: [{ content: 'Original slide', type: 'verse' }],
       },
     })
-    if ([200, 201].includes(createResponse.status())) {
-      const json = await createResponse.json()
-      songId = json.data.id
-      slideId = json.data.slides[0].id
-    }
+    expect([200, 201]).toContain(createResponse.status())
+    const json = await createResponse.json()
+    songId = json.data.id
+    slideId = json.data.slides[0].id
   })
 
   test.afterAll(async ({ request }) => {
@@ -381,11 +351,6 @@ test.describe('Songs and slides API', () => {
   }) => {
     await test.step('a song slide is created, cloned and deleted', async () => {
       await test.step('POST /api/song-slides creates a slide', async () => {
-        if (!songId) {
-          test.skip(true, 'No test song created')
-          return
-        }
-
         const response = await request.post('/api/song-slides', {
           data: {
             songId,
@@ -399,11 +364,6 @@ test.describe('Songs and slides API', () => {
         expect(json.data).toHaveProperty('id')
       })
       await test.step('POST /api/song-slides/:id/clone clones a slide', async () => {
-        if (!slideId) {
-          test.skip(true, 'No test slide created')
-          return
-        }
-
         const response = await request.post(`/api/song-slides/${slideId}/clone`)
         expect([200, 201]).toContain(response.status())
 
@@ -412,11 +372,6 @@ test.describe('Songs and slides API', () => {
         expect(json.data.id).not.toBe(slideId)
       })
       await test.step('DELETE /api/song-slides/:id deletes a slide', async () => {
-        if (!songId) {
-          test.skip(true, 'No test song created')
-          return
-        }
-
         // Create a slide to delete
         const createResponse = await request.post('/api/song-slides', {
           data: {
@@ -473,20 +428,13 @@ test.describe('Songs and slides API', () => {
           },
         })
 
-        expect([200, 201, 409]).toContain(response.status())
-        if (response.status() === 409) {
-          test.skip(true, 'Duplicate song title detected')
-          return
-        }
+        expect([200, 201]).toContain(response.status())
         const json = await response.json()
         expect(json.data).toHaveProperty('id')
         createdSongId = json.data.id
       })
       await test.step('GET /api/songs/:id returns song with slides', async () => {
-        if (!createdSongId) {
-          test.skip(true, 'No test song created')
-          return
-        }
+        expect(createdSongId, 'No test song created').toBeTruthy()
 
         const response = await request.get(`/api/songs/${createdSongId}`)
         expect(response.status()).toBe(200)
@@ -501,10 +449,7 @@ test.describe('Songs and slides API', () => {
         expect(response.status()).toBe(404)
       })
       await test.step('DELETE /api/songs/:id deletes the song', async () => {
-        if (!createdSongId) {
-          test.skip(true, 'No test song to delete')
-          return
-        }
+        expect(createdSongId, 'No test song to delete').toBeTruthy()
 
         const response = await request.delete(`/api/songs/${createdSongId}`)
         expect(response.status()).toBe(200)

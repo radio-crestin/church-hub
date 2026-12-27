@@ -103,7 +103,6 @@ async function expectSaved(page: Page) {
   await expect(page.getByTestId('deck-editor-status')).toHaveAttribute(
     'data-status',
     'saved',
-    { timeout: 10_000 },
   )
 }
 

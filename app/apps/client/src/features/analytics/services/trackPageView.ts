@@ -1,11 +1,10 @@
 import { trackEvent } from './trackEvent'
-import { getCurrentFeature, setCurrentRoute } from '../utils/currentRoute'
+import { getCurrentFeature, markRouteKnown } from '../utils/currentRoute'
 
 /**
- * A page resolved: remember its route pattern, and send a `$pageview` when
- * the path changed (not when only its search, like a song search, did).
+ * A page resolved: send a `$pageview` when the path changed (not when only its search, like a song search, did).
  */
-export function trackPageView(routeId: string, pathChanged: boolean): void {
-  setCurrentRoute(routeId)
+export function trackPageView(pathChanged: boolean): void {
+  markRouteKnown()
   if (pathChanged) trackEvent('$pageview', { feature: getCurrentFeature() })
 }

@@ -2,6 +2,9 @@
 # Playwright auth state
 e2e/.auth/
 
+# The full suite's parts: each one's log and report
+e2e-parts/
+
 # e2e isolated test database
 e2e/.test-data/
 

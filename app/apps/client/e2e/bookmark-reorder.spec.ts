@@ -105,7 +105,7 @@ test.describe('Bookmark reordering', () => {
         const mine = page
           .getByTestId('bookmark-item')
           .filter({ hasText: `${uniq}` })
-        await expect(mine).toHaveCount(3, { timeout: 10000 })
+        await expect(mine).toHaveCount(3)
 
         await dragRowBelow(page, mine.nth(0), mine.nth(1))
 
@@ -116,7 +116,7 @@ test.describe('Bookmark reordering', () => {
         // depends on where the operator drops it; what matters here is that the
         // other bookmarks did not disappear along the way.
         await expect
-          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
+          .poll(() => orderOfMine(request, songIds))
           .not.toEqual(songIds)
         expect(await orderOfMine(request, songIds)).toHaveLength(3)
         // The bookmark toggle beside the page menu still reads as marked.
@@ -154,22 +154,20 @@ test.describe('Bookmark reordering', () => {
         await page.goto(`/songs/${songs[0].id}`)
         await page.waitForLoadState('networkidle')
 
-        await expect
-          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
-          .toEqual(songIds)
+        await expect.poll(() => orderOfMine(request, songIds)).toEqual(songIds)
 
         await page.getByTestId('bookmark-filter-pending').click()
         const mine = page
           .getByTestId('bookmark-item')
           .filter({ hasText: `${uniq}` })
-        await expect(mine).toHaveCount(2, { timeout: 10000 })
+        await expect(mine).toHaveCount(2)
 
         // Dragging works in a filtered tab — the grip used to be dropped there.
         await dragRowBelow(page, mine.nth(0), mine.nth(1))
 
         // The two pending songs swapped; the sung one kept its middle slot.
         await expect
-          .poll(() => orderOfMine(request, songIds), { timeout: 10000 })
+          .poll(() => orderOfMine(request, songIds))
           .toEqual([songIds[2], songIds[1], songIds[0]])
       } finally {
         await cleanup(request, songs)

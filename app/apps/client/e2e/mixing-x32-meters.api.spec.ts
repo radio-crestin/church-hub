@@ -95,7 +95,6 @@ const sample = (driver: X32Driver, label: string) =>
 
 test.describe('Mixing: X32 meters over OSC', () => {
   test('subscribes with /meters, renews, and reads each bank where the console puts it', async () => {
-    test.setTimeout(30_000)
     const x32 = await startFakeX32()
     const driver = new X32Driver()
     try {
@@ -143,7 +142,8 @@ test.describe('Mixing: X32 meters over OSC', () => {
       expect(bins[0]).toBe(0)
       expect(bins[99]).toBeCloseTo(-49.5, 1)
 
-      // A subscription lasts 10 s: the driver asks again before then.
+      // A subscription lasts 10 s: the driver asks again before then, which is
+      // what the limit of its own holds.
       const first = x32.subscriptions.length
       await expect
         .poll(() => x32.subscriptions.length, { timeout: 9_000 })
@@ -153,7 +153,8 @@ test.describe('Mixing: X32 meters over OSC', () => {
       driver.stopMeters()
       driver.stopRta()
       const stoppedAt = x32.subscriptions.length
-      await new Promise((resolve) => setTimeout(resolve, 300))
+      // Past the 7 s between two requests: one still running would ask by then.
+      await new Promise((resolve) => setTimeout(resolve, 7500))
       expect(x32.subscriptions.length).toBe(stoppedAt)
     } finally {
       await driver.disconnect()

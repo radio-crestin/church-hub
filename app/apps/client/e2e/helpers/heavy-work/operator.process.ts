@@ -81,6 +81,7 @@ await ask('POST', '/api/presentation/temporary-song', {
   songId: Number(OPERATOR_SONG),
   slideIndex: 0,
 })
+// What the first show still sends goes by before the presses are timed.
 await sleep(300)
 toShow.length = 0
 
