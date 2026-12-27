@@ -1,5 +1,3 @@
-//! Linux: which display system the app runs on.
-
 /// Runs the app through X11, also on a Wayland desktop (its XWayland): Wayland
 /// lets no app choose where a window goes, so slides would open on whichever
 /// screen the desktop picked. Wayland alone where there is no X11, and whatever

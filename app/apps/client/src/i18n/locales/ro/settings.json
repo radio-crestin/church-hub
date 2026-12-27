@@ -272,6 +272,8 @@
         "otherPagesDescription": "Folosește o tastă sau un buton MIDI ca să deschizi altă pagină din bara laterală sau să mergi direct la căutarea ei.",
         "pagesDescription": "Alege scurtături ca să deschizi o pagină, să mergi direct la căutare sau să folosești comenzi pe pagina deschisă."
       },
+      "pageSlideKey": "Slide-uri, pe pagina deschisă",
+      "refusedByDesktop": "Linux-ul de pe acest calculator nu lasă Church Hub să folosească aceste taste în alte aplicații, așa că funcționează doar cât timp fereastra Church Hub e activă: {{keys}}",
       "scope": {
         "app": "Doar în Church Hub",
         "system": "În orice aplicație",

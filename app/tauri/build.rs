@@ -9,7 +9,9 @@
 /// file dialog commands: only the app's own pages may open them (default.json,
 /// and file_dialogs/mod.rs for the windows on the app's server port); and the
 /// notification commands, the main window's alone
-/// (notifications.json); and the phone apps' launch link (mobile.json).
+/// (notifications.json); the phone apps' launch link (mobile.json); and
+/// starting with the computer and the Linux desktop's keys, the app's own
+/// pages' alone, as the plugins that do them elsewhere (default.json).
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
     "get_pending_import",
@@ -41,6 +43,8 @@ const APP_COMMANDS: &[&str] = &[
     "request_notification_permission",
     "show_notification",
     "launch_link",
+    "enable_autostart",
+    "hold_system_keys",
 ];
 
 fn main() {

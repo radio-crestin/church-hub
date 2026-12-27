@@ -18,6 +18,9 @@ import { pinShellServerPort } from './helpers/desktop-shell-port'
  *  - Other Church Hub only keys are held while a Church Hub window has the
  *    keyboard, and let go as soon as none has it, whichever window lost it.
  *  - An any-program key is held all the time.
+ *  - On a Linux desktop that lets no app listen for keys (Wayland), the desktop
+ *    is asked for the any-program keys. The ones it refuses work inside Church
+ *    Hub only, and Settings says so.
  *
  * A browser cannot press OS-wide keys, so the desktop shell is stood in for by
  * a recording `__TAURI_INTERNALS__`: the test reads which keys the app asks the
@@ -52,18 +55,21 @@ type FocusedWindow = 'main' | 'screen-1' | null
 
 interface FakeShell {
   held: Set<string>
+  /** The keys the desktop itself holds for the app, on Wayland. */
+  heldByDesktop: string[]
   focused: FocusedWindow
-  emit: (event: string, windowLabel: string) => void
+  emit: (event: string, windowLabel: string, payload?: unknown) => void
 }
 
 /**
  * Stands in for the desktop shell: records the keys it is asked to hold, and
  * moves the keyboard between the main window, a projection and another
  * program, sending each window's focus and blur events as Tauri does.
+ * `granted` makes it a Wayland desktop, which grants those keys when asked.
  */
-async function fakeDesktopShell(page: Page) {
+async function fakeDesktopShell(page: Page, granted: string[] | null = null) {
   await pinShellServerPort(page)
-  await page.addInitScript(() => {
+  await page.addInitScript((grantedKeys) => {
     type Target = { kind: string; label?: string }
     const callbacks = new Map<number, (event: unknown) => void>()
     const listeners: Array<{ event: string; target: Target; id: number }> = []
@@ -71,8 +77,9 @@ async function fakeDesktopShell(page: Page) {
 
     const shell = {
       held: new Set<string>(),
+      heldByDesktop: [] as string[],
       focused: 'main' as string | null,
-      emit(event: string, windowLabel: string) {
+      emit(event: string, windowLabel: string, payload: unknown = null) {
         for (const listener of listeners) {
           const hears =
             listener.target.kind === 'Any' ||
@@ -81,7 +88,7 @@ async function fakeDesktopShell(page: Page) {
           callbacks.get(listener.id)?.({
             event,
             id: listener.id,
-            payload: null,
+            payload,
           })
         }
       },
@@ -105,6 +112,7 @@ async function fakeDesktopShell(page: Page) {
         command: string,
         args?: {
           shortcuts?: string[]
+          keys?: Array<{ shortcut: string; description: string }>
           label?: string
           event?: string
           target?: Target
@@ -122,6 +130,14 @@ async function fakeDesktopShell(page: Page) {
           case 'plugin:global-shortcut|unregister_all':
             shell.held.clear()
             return null
+          case 'hold_system_keys': {
+            if (!grantedKeys) return null
+            const asked = (args?.keys ?? []).map(({ shortcut }) => shortcut)
+            shell.heldByDesktop = asked.filter((key) =>
+              grantedKeys.includes(key),
+            )
+            return shell.heldByDesktop
+          }
           case 'plugin:event|listen':
             listeners.push({
               event: args?.event ?? '',
@@ -138,7 +154,15 @@ async function fakeDesktopShell(page: Page) {
         }
       },
     }
-  })
+    if (grantedKeys) {
+      Object.defineProperty(navigator, 'platform', {
+        get: () => 'Linux x86_64',
+      })
+      Object.defineProperty(navigator, 'userAgent', {
+        get: () => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15',
+      })
+    }
+  }, granted)
 }
 
 /** Hands the keyboard to `to`, with the blur and focus events that go with it. */
@@ -286,5 +310,69 @@ test.describe('Shortcut scopes: where each key works', () => {
       expect(await heldKeys(page)).not.toContain(pad)
       expect(await padAction()).toEqual({ type: 'global', action: 'nextSlide' })
     })
+  })
+
+  test('on a Linux desktop that holds the keys itself, it is asked for the any-program ones, and Settings names those it refused', async ({
+    page,
+    request,
+  }) => {
+    // F4 opens Songs; the desktop grants it, but not F1. F2 stays with
+    // Church Hub, so the desktop is never asked for it.
+    const sidebar = JSON.parse(sidebarBefore) as {
+      items: Array<{ id: string; settings?: Record<string, unknown> }>
+    }
+    for (const item of sidebar.items) {
+      if (item.id === 'songs') {
+        item.settings = { ...item.settings, shortcuts: ['F4'] }
+      }
+    }
+    await request.post('/api/settings/app_settings', {
+      data: { key: 'sidebar_configuration', value: JSON.stringify(sidebar) },
+    })
+    const actions = (original?.actions as object | undefined) ?? {}
+    await saveShortcuts(
+      request,
+      withScopes(
+        { F2: 'app', F4: 'system' },
+        {
+          actions: {
+            ...actions,
+            startLive: { shortcuts: [], enabled: false },
+            stopLive: { shortcuts: [], enabled: false },
+            showSlide: { shortcuts: [], enabled: false },
+            nextSlide: { shortcuts: ['F2'], enabled: true },
+            prevSlide: { shortcuts: ['F1'], enabled: true },
+          },
+        },
+      ),
+    )
+    const heldByDesktop = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __shell: FakeShell }).__shell.heldByDesktop,
+      )
+
+    await fakeDesktopShell(page, ['F4', 'F2'])
+    await page.goto('/settings/shortcuts')
+    await expect.poll(heldByDesktop).toEqual(['F4'])
+    await expect
+      .poll(async () => (await heldKeys(page)).sort())
+      .toEqual(['F1', 'F2'])
+    const refused = page.getByTestId('refused-desktop-keys')
+    await expect(refused).toContainText('F1')
+    await expect(refused).not.toContainText('F4')
+
+    // Another program in front: the desktop still sends the key it holds
+    await moveKeyboard(page, null)
+    await expect.poll(() => heldKeys(page)).toEqual(['F1'])
+    expect(await heldByDesktop()).toEqual(['F4'])
+    await page.evaluate(() =>
+      (window as unknown as { __shell: FakeShell }).__shell.emit(
+        'system-key',
+        'main',
+        'F4',
+      ),
+    )
+    await expect(page).toHaveURL(/\/songs/)
   })
 })

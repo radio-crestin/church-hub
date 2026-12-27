@@ -1,0 +1,40 @@
+//! What only a Linux desktop needs of the app: X11 for its windows, an entry
+//! among the computer's apps, a start with the computer, and the keys that
+//! work from any program.
+
+pub mod autostart;
+pub mod menu_entry;
+mod prefer_x11;
+pub mod system_keys;
+
+pub use prefer_x11::prefer_x11;
+
+/// A path as a program in a desktop entry's `Exec`, whatever it holds.
+fn exec_path(path: &str) -> String {
+    let mut quoted = String::from("\"");
+    for c in path.chars() {
+        match c {
+            '"' | '`' | '$' => quoted.extend(['\\', c]),
+            // A backslash is escaped for the quotes, then for the entry's file.
+            '\\' => quoted.push_str(r"\\\\"),
+            '%' => quoted.push_str("%%"),
+            _ => quoted.push(c),
+        }
+    }
+    quoted.push('"');
+    quoted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::exec_path;
+
+    #[test]
+    fn any_folder_can_hold_the_app() {
+        assert_eq!(
+            exec_path("/home/ana/Church Stuff/Church.Hub.AppImage"),
+            r#""/home/ana/Church Stuff/Church.Hub.AppImage""#
+        );
+        assert_eq!(exec_path(r#"/a"b$c%d"#), r#""/a\"b\$c%%d""#);
+    }
+}

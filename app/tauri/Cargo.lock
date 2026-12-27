@@ -676,12 +676,14 @@ dependencies = [
 name = "church-hub"
 version = "0.1.40"
 dependencies = [
+ "ashpd",
  "base64 0.22.1",
  "block2",
  "bytemuck",
  "chrono",
  "dirs 5.0.1",
  "dispatch2",
+ "futures-util",
  "gtk",
  "image",
  "libc",

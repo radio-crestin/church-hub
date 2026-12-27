@@ -272,6 +272,8 @@
         "otherPagesDescription": "Use a key or MIDI button to open another sidebar page or go to its search box.",
         "pagesDescription": "Set shortcuts to open a page, go to its search box, or use actions while it’s open."
       },
+      "pageSlideKey": "Slide keys on the open page",
+      "refusedByDesktop": "This Linux desktop didn’t let Church Hub use these keys in other apps, so they work only while Church Hub is active: {{keys}}",
       "scope": {
         "app": "Church Hub only",
         "system": "Any app",
