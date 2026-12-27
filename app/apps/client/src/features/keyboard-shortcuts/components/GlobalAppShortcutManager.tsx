@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useOBSScenes, useStreaming } from '~/features/livestream/hooks'
+import { useOpenSection } from '~/features/navigation/hooks/useOpenSection'
 import {
   useNavigateTemporary,
   useShowSlide,
@@ -11,7 +12,6 @@ import {
   usePageShortcuts,
   useSidebarItemShortcuts,
 } from '~/features/sidebar-config'
-import { useOpenSongsSection } from '~/features/songs/hooks'
 import { usePathname } from '~/hooks/usePathname'
 import { createLogger } from '~/utils/logger'
 import { useShortcutRecording } from '../context'
@@ -53,7 +53,7 @@ export function GlobalAppShortcutManager() {
   const showSlide = useShowSlide()
   const sidebarShortcuts = useSidebarItemShortcuts()
   const pageShortcuts = usePageShortcuts()
-  const openSongsSection = useOpenSongsSection()
+  const openSection = useOpenSection()
   const pageShortcutKeys = useMemo(
     () => pageShortcuts.map((entry) => entry.shortcut),
     [pageShortcuts],
@@ -209,12 +209,12 @@ export function GlobalAppShortcutManager() {
       } else if (focusSearch) {
         // Navigating to a different route with focus
         navigate({ to: route, search: { focus: true } })
-        // Songs' own key reopens the song last open there, as its link does.
-      } else if (normalizedRoute !== '/songs' || !openSongsSection(pathname)) {
+        // Its own key opens a page as it was left, as its link does.
+      } else if (!openSection(normalizedRoute)) {
         navigate({ to: route })
       }
     },
-    [navigate, pathname, openSongsSection],
+    [navigate, pathname, openSection],
   )
 
   // A page-scoped key means whatever the OPEN page bound it to — and nothing
