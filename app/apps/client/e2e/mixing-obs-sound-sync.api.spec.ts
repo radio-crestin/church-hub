@@ -189,6 +189,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     await mixingTool(request, 'obs_sound_put_back')
     await mix.stop(request)
     await setOutput(request, 'none')
+    await mixingTool(request, 'broadcast_enable', { enabled: true })
     await mixingTool(request, 'obs_sync_undo')
     await mixingTool(request, 'obs_sync_profile_delete', profile)
     await look(request, undefined, null)
