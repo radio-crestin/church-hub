@@ -18,7 +18,7 @@ echo "context.objects = [ $(sink desk-speakers 'Desk speakers' 2000) $(sink desk
 context.modules = [ { name = libpipewire-module-loopback args = {
   audio.position = [ FL FR ]
   capture.props = { node.name = desk-voice-heard target.object = desk-voice stream.capture.sink = true node.passive = true }
-  playback.props = { node.name = desk-microphone node.description = \"Desk microphone\" media.class = Audio/Source }
+  playback.props = { node.name = desk-microphone node.description = \"Desk microphone\" media.class = Audio/Source priority.session = 3000 }
 } } ]" >"$HOME/.config/pipewire/pipewire.conf.d/desk.conf"
 echo "wireplumber.profiles = { main = { hardware.audio = disabled hardware.bluetooth = disabled } }" \
   >"$HOME/.config/wireplumber/wireplumber.conf.d/desk.conf"
