@@ -186,10 +186,7 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     ).toBeLessThan(NEAR_MS)
 
     // As it was: nothing lined up, the mix out of OBS, the card's clock not known.
-    await Promise.all([
-      mixingTool(request, 'obs_sound_put_back'),
-      mix.play(request),
-    ])
+    await mixingTool(request, 'obs_sound_put_back')
     await mix.stop(request)
     await setOutput(request, 'none')
     await mixingTool(request, 'obs_sync_undo')

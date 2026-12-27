@@ -339,6 +339,8 @@ test.describe('Mixing: where OBS gets its sound', () => {
     mixer.muted = true
     // A camera with a sound of its own, beside the mix as the microphone is.
     closeUp.audio = true
+    await mixingTool(request, 'broadcast_enable', { enabled: true })
+    await mixingTool(request, 'broadcast_output', { target: 'obs' })
     // As v0.1.119 left it: the mix went to OBS by its Output, and nobody chose OBS's sound here.
     const played = await request.post('/api/settings/app_settings', {
       data: {
@@ -347,8 +349,6 @@ test.describe('Mixing: where OBS gets its sound', () => {
       },
     })
     expect(played.ok(), await played.text()).toBe(true)
-    await mixingTool(request, 'broadcast_enable', { enabled: true })
-    await mixingTool(request, 'broadcast_output', { target: 'obs' })
     await mix.play(request)
     await expect
       .poll(async () => (await sound(request)).source)
