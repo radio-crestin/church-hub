@@ -3946,7 +3946,8 @@
     "title": "Broadcast mix",
     "back": "Stream",
     "desk": "Broadcast desk",
-    "noChannels": "No sounds yet: add this computer's, or switch the mix on to take the console's USB inputs.",
+    "noChannels": "No sounds yet: add this computer's.",
+    "noChannelsConsole": "No sounds yet: add this computer's, or switch the mix on to take the console's USB inputs.",
     "place": {
       "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
       "enable": "Broadcast mix",

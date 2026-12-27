@@ -4029,7 +4029,8 @@
     "title": "Mixajul transmisiunii",
     "back": "Transmisiune",
     "desk": "Pupitrul transmisiunii",
-    "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
+    "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
+    "noChannelsConsole": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",

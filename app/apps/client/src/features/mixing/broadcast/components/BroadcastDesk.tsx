@@ -44,7 +44,7 @@ export function BroadcastDesk({
   onAddInputs,
 }: BroadcastDeskProps) {
   const { t } = useTranslation('mixing')
-  const { canControl } = useMixingConsole()
+  const { canControl, isConnected } = useMixingConsole()
   const writeChannel = useBroadcastWrite<ChannelInput>('broadcast_channel_set')
   const writeBus = useBroadcastWrite<{ at: string; faderDb: number }>(
     'broadcast_bus_set',
@@ -104,7 +104,11 @@ export function BroadcastDesk({
         {config.channels.length === 0 && (
           <div className="m-auto flex max-w-72 flex-col items-center gap-3 px-2 py-4">
             <p className="text-balance text-center text-sm text-fg-hint">
-              {t('broadcast.noChannels')}
+              {t(
+                isConnected
+                  ? 'broadcast.noChannelsConsole'
+                  : 'broadcast.noChannels',
+              )}
             </p>
             {canControl && (
               <Button
