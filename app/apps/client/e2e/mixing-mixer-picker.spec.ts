@@ -332,7 +332,8 @@ test.describe('Mixing: the mixer picker', () => {
       .getByRole('button', { name: 'Delete' })
       .click()
     await expect(name).toHaveText('Default')
-    expect(await lastChangeId(request)).toBe(before)
+    // Changes says it was deleted, and nothing else changed.
+    expect(await lastChangeId(request)).toBe(before + 1)
     expect(await levelOf(request, 5)).toBeCloseTo(-12, 0)
   })
 })
