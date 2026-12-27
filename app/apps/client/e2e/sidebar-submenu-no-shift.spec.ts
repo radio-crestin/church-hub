@@ -6,10 +6,11 @@ import { stopMusic } from './helpers/stop-music'
 import { watchForShifts } from './helpers/watch-for-shifts'
 
 /**
- * Opening or closing Mixing's views moves and covers nothing else (CH-369):
- * not a row of the sidebar, its footer or the page, with the sidebar open or
- * collapsed to icons, in a tall or a short window, on a phone, and wherever
- * Mixing sits in the list. Every view can still be reached.
+ * Mixing's views open right below its row, and the rows after them move down
+ * to make room (CH-422). Nothing else moves, and nothing is covered (CH-369):
+ * not a row above, the footer or the page, with the sidebar open or collapsed
+ * to icons, in a tall or a short window, on a phone, and wherever Mixing sits
+ * in the list. Closing them puts every row back.
  */
 
 // Playwright hides scrollbars; here one that appears must narrow no row.
@@ -23,38 +24,59 @@ async function expectOpen(page: Page, open: boolean) {
   await expect(viewsOf(page).first()).toBeVisible({ visible: open })
 }
 
-/** The rows, groups and footer parts the open views lie over. */
-const coveredByViews = (page: Page) =>
-  page.evaluate(() => {
-    const menu = document.querySelector('[data-sidebar-submenu]')!
-    const list = document.querySelector('[data-testid="sidebar-pages"]')!
-    const at = menu.getBoundingClientRect()
-    return [...list.querySelectorAll('section, section a, section button')]
-      .filter((el) => {
-        const { top, bottom } = el.getBoundingClientRect()
-        return top < at.bottom && bottom > at.top
-      })
-      .map((el) => el.getAttribute('data-testid') ?? el.tagName)
+/** The list's rows, from top to bottom as they are drawn; "covered" where two overlap. */
+const rowsDrawn = (page: Page) =>
+  page.getByTestId('sidebar-pages').evaluate((list) => {
+    const rows = [...list.querySelectorAll('a')]
+      .map((el) => ({ el, at: el.getBoundingClientRect() }))
+      .filter(({ at }) => at.height > 0)
+      .sort((a, b) => a.at.top - b.at.top)
+    return rows.flatMap(({ el, at }, i) => {
+      const name = el.dataset.testid!.replace(/^sidebar-(link-)?/, '')
+      const above = rows[i - 1]?.at.bottom ?? Number.NEGATIVE_INFINITY
+      return at.top < above - 0.5 ? ['covered', name] : [name]
+    })
   })
+
+const VIEW_ROWS = [
+  'mixer',
+  'service',
+  'console',
+  'recordings',
+  'rooms',
+  'stream',
+  'agents',
+].map((view) => `mixing-view-${view}`)
+
+/** The open views are Mixing's next rows, then come the rows that followed it. */
+async function expectRightBelowMixing(page: Page, closed: string[]) {
+  const at = closed.indexOf('mixing') + 1
+  await expect
+    .poll(() => rowsDrawn(page))
+    .toEqual([...closed.slice(0, at), ...VIEW_ROWS, ...closed.slice(at)])
+}
 
 /** Opens and closes the views, by mouse and keyboard, and gives what moved. */
 async function shiftsWhileToggling(page: Page) {
   await toggleOf(page).scrollIntoViewIfNeeded()
-  const stop = await watchForShifts(page)
+  const closed = await rowsDrawn(page)
+  expect(closed).not.toContain('covered')
+  const stop = await watchForShifts(page, 'sidebar-link-mixing')
   for (const press of [
     () => toggleOf(page).click(),
     () => toggleOf(page).press('Enter'),
   ]) {
     await press()
     await expectOpen(page, true)
-    expect(await coveredByViews(page)).toEqual([])
+    await expectRightBelowMixing(page, closed)
+    await expect(toggleOf(page)).toBeInViewport({ ratio: 1 })
     await press()
     await expectOpen(page, false)
   }
   return stop()
 }
 
-test.describe('Sidebar: opening a submenu moves nothing', () => {
+test.describe('Sidebar: a submenu opens right below its page', () => {
   test.beforeEach(async ({ page }) => {
     await setAppLanguage(page, 'en')
     // Rows that come and go by themselves are not the submenu's doing: the
@@ -87,54 +109,62 @@ test.describe('Sidebar: opening a submenu moves nothing', () => {
         await viewsOf(page).last().click()
         await expect(page).toHaveURL(/view=agents/)
         await expect(viewsOf(page).last()).toBeInViewport({ ratio: 1 })
-        expect(await coveredByViews(page)).toEqual([])
+        expect(await rowsDrawn(page)).not.toContain('covered')
       })
     }
   }
 
-  test('closed while the list is scrolled down to them, in a short window', async ({
+  test('shows the views and Settings, as far as they fit, in a short window, and leaves no empty room', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 640 })
+    await page.goto('/songs')
+    const list = page.getByTestId('sidebar-pages')
+    await expect(toggleOf(page)).toBeVisible()
+    const heightWas = await list.evaluate((el) => el.scrollHeight)
+    await toggleOf(page).click()
+    await expectOpen(page, true)
+    // Only once it has unfolded: before that Settings still shows anyway.
+    await page
+      .locator('[data-sidebar-submenu]')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    await expect
+      .poll(() =>
+        list.evaluate((el) => {
+          const { top, bottom } = el.getBoundingClientRect()
+          const edge = (of: string, side: 'top' | 'bottom') =>
+            el.querySelector(of)!.getBoundingClientRect()[side]
+          const toSettings =
+            edge('[data-testid="sidebar-link-settings"]', 'bottom') - bottom
+          const toMixing =
+            edge('[data-testid="sidebar-link-mixing"]', 'top') - top
+          return Math.min(toSettings, toMixing)
+        }),
+      )
+      .toBeLessThanOrEqual(1)
+    await expect(toggleOf(page)).toBeInViewport({ ratio: 1 })
+    await toggleOf(page).click()
+    await expectOpen(page, false)
+    await expect(toggleOf(page)).toBeInViewport({ ratio: 1 })
+    expect(await list.evaluate((el) => el.scrollHeight)).toBe(heightWas)
+  })
+
+  test('already open as the page loads, scrolls nothing by itself', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 640 })
     await page.goto('/songs')
     await toggleOf(page).click()
     await expectOpen(page, true)
-    const list = page.getByTestId('sidebar-pages')
-    // Mixing's row is at the top of what shows, its views under it.
-    await toggleOf(page).evaluate((el) => el.scrollIntoView({ block: 'start' }))
-    const scrolled = await list.evaluate((el) => el.scrollTop)
-    expect(scrolled).toBeGreaterThan(100)
-    const stop = await watchForShifts(page)
-    await toggleOf(page).click()
-    await expectOpen(page, false)
-    await toggleOf(page).click()
+    await page.reload()
     await expectOpen(page, true)
-    await toggleOf(page).click()
-    await expectOpen(page, false)
-    expect(await stop()).toEqual([])
-
-    // The room they left goes as the list is scrolled back up.
-    await list.hover()
-    await page.mouse.wheel(0, -2000)
-    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0)
-    await expect
-      .poll(() =>
-        list.evaluate((el) => {
-          const last = [...el.querySelectorAll('section')].at(-1)!
-          const end = last.getBoundingClientRect().bottom
-          return Math.round(
-            el.scrollHeight -
-              Math.max(
-                el.clientHeight,
-                end - el.getBoundingClientRect().top + 8,
-              ),
-          )
-        }),
-      )
-      .toBeLessThanOrEqual(1)
+    await expect(page.getByTestId('sidebar-pages')).toHaveJSProperty(
+      'scrollTop',
+      0,
+    )
   })
 
-  test('with Mixing moved up the list, its views are a group at the end', async ({
+  test('with Mixing moved up the list, its views open there too', async ({
     page,
     request,
   }) => {
@@ -161,9 +191,6 @@ test.describe('Sidebar: opening a submenu moves nothing', () => {
       await expect(toggleOf(page)).toBeVisible()
       expect(await shiftsWhileToggling(page)).toEqual([])
       await toggleOf(page).click()
-      await expect(
-        page.getByRole('heading', { name: 'Mixing views' }),
-      ).toBeVisible()
       await viewsOf(page).nth(1).click()
       await expect(page).toHaveURL(/view=service/)
     } finally {
@@ -180,10 +207,11 @@ test.describe('Sidebar: opening a submenu moves nothing', () => {
       const sidebar = page.getByTestId('main-sidebar')
       await expect.poll(async () => (await sidebar.boundingBox())!.x).toBe(0)
       await toggleOf(page).scrollIntoViewIfNeeded()
-      const stop = await watchForShifts(page)
+      const closed = await rowsDrawn(page)
+      const stop = await watchForShifts(page, 'sidebar-link-mixing')
       await toggleOf(page).tap()
       await expectOpen(page, true)
-      expect(await coveredByViews(page)).toEqual([])
+      await expectRightBelowMixing(page, closed)
       await toggleOf(page).tap()
       await expectOpen(page, false)
       expect(await stop()).toEqual([])

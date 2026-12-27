@@ -6,7 +6,9 @@ export const DEFAULT_STREAM_SOURCE_CONFIG: StreamSourceConfig = {
   ingestPort: 1935,
   camera: {
     videoDevice: null,
+    videoDeviceName: null,
     audioDevice: null,
+    audioDeviceName: null,
     resolution: '1080p',
     fps: 30,
     videoBitrateKbps: 4500,
@@ -31,9 +33,9 @@ function integerIn(value: unknown, min: number, max: number, name: string) {
   return value as number
 }
 
-const deviceId = (value: unknown, name: string) => {
+const textOrNull = (value: unknown, name: string) => {
   if (value === null || typeof value === 'string') return value
-  return fail(`${name} must be a device id or null`)
+  return fail(`${name} must be a text or null`)
 }
 
 /**
@@ -59,8 +61,10 @@ export function parseStreamSourceConfig(input: unknown): StreamSourceConfig {
       'ingestPort',
     ),
     camera: {
-      videoDevice: deviceId(camera.videoDevice, 'videoDevice'),
-      audioDevice: deviceId(camera.audioDevice, 'audioDevice'),
+      videoDevice: textOrNull(camera.videoDevice, 'videoDevice'),
+      videoDeviceName: textOrNull(camera.videoDeviceName, 'videoDeviceName'),
+      audioDevice: textOrNull(camera.audioDevice, 'audioDevice'),
+      audioDeviceName: textOrNull(camera.audioDeviceName, 'audioDeviceName'),
       resolution: camera.resolution,
       fps: camera.fps,
       videoBitrateKbps: integerIn(

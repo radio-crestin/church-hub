@@ -1,11 +1,9 @@
 import { fetchIceServers, type RoomIceServers } from './fetchIceServers'
-import { getSignalingRelayUrls } from './getSignalingRelayUrls'
 import { ICE_SERVERS, type IceServer } from './iceServers'
 import { getSignalingBaseUrl } from './signalingBaseUrl'
 import { log } from '../../utils/fileLogger'
 import { createLogger } from '../../utils/logger'
 import {
-  type BackendService,
   isServiceUnreachable,
   markReachable,
   markUnreachable,
@@ -50,44 +48,25 @@ interface SignalingRelayOptions {
    * connecting through `iceServers` (the relay's: fetchIceServers).
    */
   answer: (offerSdp: string, iceServers: IceServer[]) => Promise<string>
-  /** The relays to open it on; every one this computer announces on by default. */
-  relays?: string[]
 }
 
 /**
- * Keeps this computer's room open on every signaling relay it announces on
- * (getSignalingRelayUrls) and answers each device's WebRTC offer; returns the
- * function that closes the room everywhere. A relay that is down never holds
- * anything up: every call has a deadline, it is retried with backoff, and the
- * room is opened again as soon as the relay answers. A relay that can hold
- * the request for offers answers as soon as a phone leaves one, so an idle
- * room asks it a few times a minute; one that can't (the legacy Worker) is
- * polled every `pollMs`.
+ * Keeps this computer's room open on its signaling relay (getSignalingBaseUrl)
+ * and answers each device's WebRTC offer; returns the function that closes
+ * the room. A relay that is down never holds anything up: every call has a
+ * deadline, it is retried with backoff, and the room is opened again as soon
+ * as the relay answers. A relay that can hold the request for offers answers
+ * as soon as a phone leaves one, so an idle room asks it a few times a
+ * minute; one that can't is polled every `pollMs`.
  */
-export function startSignalingRelay(
-  options: SignalingRelayOptions,
-): () => Promise<void> {
-  const relays = options.relays ?? getSignalingRelayUrls()
-  const closers = relays.map((base) => openRoomOn(base, options))
-  return async () => {
-    await Promise.all(closers.map((close) => close()))
-  }
-}
-
-/** Which relay this is, for the backend status (`relay` is our own). */
-function serviceOf(base: string): BackendService {
-  return base === getSignalingBaseUrl()
-    ? 'relay'
-    : `relay:${new URL(base).host}`
-}
-
-/** The room on one relay; returns the function that closes it there. */
-function openRoomOn(
-  base: string,
-  { secret, hostKey, pollMs, answer }: SignalingRelayOptions,
-): () => Promise<void> {
+export function startSignalingRelay({
+  secret,
+  hostKey,
+  pollMs,
+  answer,
+}: SignalingRelayOptions): () => Promise<void> {
+  const base = getSignalingBaseUrl()
   const relay = new URL(base).host
-  const service = serviceOf(base)
   // Closing the room ends a held request at once.
   const closing = new AbortController()
   // Host calls carry the host key; listeners only ever hold the room id.
@@ -211,11 +190,11 @@ function openRoomOn(
       if (await needsRegister()) await register()
       again = await answerOffers()
       failures = 0
-      markReachable(service)
+      markReachable('relay')
     } catch (error) {
       if (closed) return
       failures++
-      if (isServiceUnreachable(error)) markUnreachable(service, error)
+      if (isServiceUnreachable(error)) markUnreachable('relay', error)
       else if (failures === 1)
         logger.error('Relay refused the room', { relay, error: String(error) })
       askAfter(retryDelay(failures, { firstMs: pollMs, maxMs: MAX_RETRY_MS }))
