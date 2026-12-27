@@ -11,6 +11,7 @@
     "videos": "Videouri",
     "music": "Muzică",
     "songKey": "Gamele cântărilor",
+    "automations": "Automatizări",
     "mixing": "Mixer",
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
@@ -142,7 +143,6 @@
   "mixingViews": {
     "label": "Vederile paginii Mixer",
     "shortcut": "{{view}} ({{key}})",
-    "service": "Slujbă",
     "mixer": "Mixer",
     "console": "Rutare și efecte",
     "stream": "Transmisiune",

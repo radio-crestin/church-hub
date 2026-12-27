@@ -170,8 +170,6 @@ export type MixingEvent =
   | { type: 'params'; targets: string[] }
   /** The change log grew, or a change was undone (service/mixing/changes). */
   | { type: 'changes' }
-  /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
-  | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Settings › Mixing › Devices). */
   | { type: 'consoles' }
   /** A mixer configuration was saved, renamed, deleted or switched to (the mixer picker). */

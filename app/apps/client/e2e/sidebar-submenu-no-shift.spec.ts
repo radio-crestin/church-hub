@@ -40,7 +40,6 @@ const rowsDrawn = (page: Page) =>
 
 const VIEW_ROWS = [
   'mixer',
-  'service',
   'console',
   'recordings',
   'rooms',
@@ -192,7 +191,7 @@ test.describe('Sidebar: a submenu opens right below its page', () => {
       expect(await shiftsWhileToggling(page)).toEqual([])
       await toggleOf(page).click()
       await viewsOf(page).nth(1).click()
-      await expect(page).toHaveURL(/view=service/)
+      await expect(page).toHaveURL(/view=console/)
     } finally {
       await writeSidebar(request, original)
     }

@@ -12,15 +12,7 @@ import { readSidebar, writeSidebar } from './helpers/sidebar-setting'
  * move to or hide from, so those rows are left out.
  */
 
-const VIEWS = [
-  'mixer',
-  'service',
-  'console',
-  'recordings',
-  'rooms',
-  'stream',
-  'agents',
-]
+const VIEWS = ['mixer', 'console', 'recordings', 'rooms', 'stream', 'agents']
 
 const rowOf = (page: Page, view: string) =>
   page.getByTestId(`sidebar-mixing-view-${view}`)

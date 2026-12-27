@@ -7,6 +7,11 @@ import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes, sceneAutomationState } from '../../../db/schema'
 import { writeSoon } from '../../../db/writeSoon'
+import { mayRun } from '../../automations/gate/mayRun'
+import { isPaused } from '../../automations/gate/pausedTypes'
+import { contentSceneKey } from '../../automations/providers/contentSceneKey'
+import { recordRun } from '../../automations/runs/recordRun'
+import type { RunResult } from '../../automations/types'
 import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
 import type { OBSScene, SceneAutomationState } from '../types'
 
@@ -130,6 +135,15 @@ function updateAutomationState(change: Partial<SceneAutomationState>): void {
   })
 }
 
+/** Notes in Automations what a kind of content did to OBS. */
+const noteSwitch = (content: ContentType, result: RunResult) =>
+  recordRun({
+    type: 'scenes',
+    automations: [contentSceneKey(content)],
+    cause: { kind: 'content', content },
+    result,
+  })
+
 /**
  * Handles content type changes and automatically switches scenes if configured
  * This is the main entry point called when presentation state changes
@@ -147,6 +161,14 @@ export async function handleContentTypeChange(
   // Skip if automation is disabled
   if (!state.isEnabled) {
     log('debug', 'Scene automation is disabled, skipping')
+    return
+  }
+
+  // Paused in Automations: people switch the scenes, and nothing goes back to one from before.
+  if (isPaused('scenes')) {
+    if (state.currentAutoScene || state.lastContentType) {
+      updateAutomationState(NO_SCENE)
+    }
     return
   }
 
@@ -196,7 +218,9 @@ export async function handleContentTypeChange(
   )
 
   // Find scene configured for this content type
-  const targetScene = getSceneForContentType(contentType)
+  const targetScene = mayRun('scenes', contentSceneKey(contentType))
+    ? getSceneForContentType(contentType)
+    : null
   const currentOBSScene = obsConnection.getCurrentScene()
 
   if (targetScene) {
@@ -220,8 +244,13 @@ export async function handleContentTypeChange(
           currentAutoScene: targetScene.obsSceneName,
           lastContentType: contentType,
         })
+        noteSwitch(contentType, {
+          kind: 'sceneSwitched',
+          scene: targetScene.obsSceneName,
+        })
       } catch (error) {
         log('error', `Failed to switch scene: ${error}`)
+        noteSwitch(contentType, { kind: 'failed', error: String(error) })
       }
     } else {
       // Already on the correct scene - save previous scene if we don't have one

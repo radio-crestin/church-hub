@@ -11,17 +11,11 @@ import {
   DEFAULT_MIXING_VIEW,
   isMixingView,
 } from '~/features/mixing/utils/isMixingView'
-import {
-  layerFromParam,
-  layerToParam,
-} from '~/features/mixing/utils/layerParam'
 import { mixingSettingsPath } from '~/features/mixing/utils/mixingSettingsPages'
 
 interface MixingSearch {
   /** `settings` only in an old link: Mixing's settings are in Settings now. */
   view?: MixingView | 'settings'
-  /** The mix open in the Service view: `default`, `scene:<name>`, `song:<id>`. */
-  layer?: string
   /** The section an old `settings` link names. */
   section?: string
   /** Routing & FX's open section. */
@@ -35,11 +29,6 @@ const isOldSettingsLink = (search: Record<string, unknown>) =>
   search.view === 'settings' || search.part === 'preferences'
 
 export const Route = createFileRoute('/mixing/')({
-  // An old link to Mixing's own settings opens their page in Settings.
-  beforeLoad: ({ search }) => {
-    if (search.view === 'settings')
-      throw redirect({ to: mixingSettingsPath(search.section), replace: true })
-  },
   // Each key is set, to undefined when it isn't valid: a key left out would
   // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
@@ -48,7 +37,6 @@ export const Route = createFileRoute('/mixing/')({
       : isMixingView(search.view)
         ? search.view
         : undefined,
-    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
     section:
       search.part === 'preferences'
         ? 'devices'
@@ -61,23 +49,30 @@ export const Route = createFileRoute('/mixing/')({
         ? 'broadcast'
         : undefined,
   }),
+  // Views that moved out of Mixing in v0.1.120: their old links still open. Its
+  // settings are in Settings now, and the Service view became the Automations page.
+  beforeLoad: ({ search, location }) => {
+    if (search.view === 'settings')
+      throw redirect({ to: mixingSettingsPath(search.section), replace: true })
+    if (new URLSearchParams(location.searchStr).get('view') === 'service') {
+      throw redirect({ to: '/automations', replace: true })
+    }
+  },
   component: MixingRoute,
   loader: () => warmMixingPage(),
 })
 
 function MixingRoute() {
-  const { view, layer, place } = Route.useSearch()
+  const { view, place } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
       view={isMixingView(view) ? view : DEFAULT_MIXING_VIEW}
-      layer={layerFromParam(layer)}
       place={place}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
             ...(next === DEFAULT_MIXING_VIEW ? {} : { view: next }),
-            ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
             ...(next === 'stream' && options.place
               ? { place: options.place }
               : {}),

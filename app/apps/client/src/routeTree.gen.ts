@@ -28,6 +28,7 @@ import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as ChatIndexRouteImport } from './routes/chat/index'
 import { Route as BibleIndexRouteImport } from './routes/bible/index'
+import { Route as AutomationsIndexRouteImport } from './routes/automations/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
@@ -200,6 +201,11 @@ const ChatIndexRoute = ChatIndexRouteImport.update({
 const BibleIndexRoute = BibleIndexRouteImport.update({
   id: '/bible/',
   path: '/bible/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AutomationsIndexRoute = AutomationsIndexRouteImport.update({
+  id: '/automations/',
+  path: '/automations/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -648,6 +654,7 @@ export interface FileRoutesByFullPath {
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/automations/': typeof AutomationsIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -740,6 +747,7 @@ export interface FileRoutesByTo {
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/automations': typeof AutomationsIndexRoute
   '/bible': typeof BibleIndexRoute
   '/chat': typeof ChatIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -840,6 +848,7 @@ export interface FileRoutesById {
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/automations/': typeof AutomationsIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/chat/': typeof ChatIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -941,6 +950,7 @@ export interface FileRouteTypes {
     | '/songs/discover'
     | '/'
     | '/admin/'
+    | '/automations/'
     | '/bible/'
     | '/chat/'
     | '/dashboard/'
@@ -1033,6 +1043,7 @@ export interface FileRouteTypes {
     | '/songs/discover'
     | '/'
     | '/admin'
+    | '/automations'
     | '/bible'
     | '/chat'
     | '/dashboard'
@@ -1132,6 +1143,7 @@ export interface FileRouteTypes {
     | '/songs/discover'
     | '/(root)/'
     | '/admin/'
+    | '/automations/'
     | '/bible/'
     | '/chat/'
     | '/dashboard/'
@@ -1206,6 +1218,7 @@ export interface RootRouteChildren {
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AutomationsIndexRoute: typeof AutomationsIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
   ChatIndexRoute: typeof ChatIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -1358,6 +1371,13 @@ declare module '@tanstack/react-router' {
       path: '/bible'
       fullPath: '/bible/'
       preLoaderRoute: typeof BibleIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/automations/': {
+      id: '/automations/'
+      path: '/automations'
+      fullPath: '/automations/'
+      preLoaderRoute: typeof AutomationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -2127,6 +2147,7 @@ const rootRouteChildren: RootRouteChildren = {
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AutomationsIndexRoute: AutomationsIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
   ChatIndexRoute: ChatIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,

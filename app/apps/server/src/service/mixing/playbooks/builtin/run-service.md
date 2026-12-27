@@ -30,8 +30,8 @@ Rules for this playbook:
 ### 2. Ready for the doors
 **Mixer:** console
 **Check:** console-connected
-**Opens:** service
-**Agent:** `osc_get_state` and `osc_get_scene`: the console is connected, the soundcheck scene is what it holds, the preacher's channel is set (Settings › Mixing › AI agents) and its mic and the backup are on their channels. List anything still open from the line check. Ask the user to open Mixing's Service view and keep it open.
+**Opens:** mixer
+**Agent:** `osc_get_state` and `osc_get_scene`: the console is connected, the soundcheck scene is what it holds, the preacher's channel is set (Settings › Mixing › AI agents) and its mic and the backup are on their channels. List anything still open from the line check. Ask the user to open Mixing's Mixer view and keep it open.
 **User:** Check the batteries once more, put the backup mic in reach, and start the background music.
 
 ### 3. Start the recording
@@ -49,22 +49,22 @@ Rules for this playbook:
 
 ### 5. Worship
 **Mixer:** console
-**Opens:** service
+**Opens:** mixer
 **Agent:** Every minute or so read `osc_get_meters` (inputs and the main). Speak only for clipping (an input past -6 dBFS again and again), a singer's channel silent while they should sing, a mute that looks wrong, or the operator reporting a ring. Suggest a fix in one line ("Vox 2 is buried: +2 dB on its fader?"); with a yes, apply it on the console with `mixing_channels`.
 **User:** Mix the songs; say when something sounds wrong.
 
 ### 6. Hand over to the sermon
 **Mixer:** console
-**Opens:** service
+**Opens:** mixer
 **Agent:** Before the sermon, remind the operator: the preacher's mic open, the band and singers' mics down, reverb off on speech. You never open, close or lower the preacher's channel yourself. Once they speak, check with `osc_get_meters` that the preacher's input sits around -18 to -12 dBFS and say so in one line.
 **User:** Open the preacher's mic by hand and bring the music channels down.
 
 ### 7. Watch the preacher and for feedback
 **Mixer:** console
-**Opens:** service
+**Opens:** mixer
 **Agent:** During the sermon read the preacher's input and the main often. If the signal drops to nothing while they speak, say at once: "The preacher's mic has no signal: switch to the backup mic on channel N." If the operator hears a ring, suggest pulling the nearest wedge or the preacher's fader back by 3 dB by hand, then find the frequency later from the recording. Stay silent otherwise.
 
 ### 8. The next item and the close
 **Mixer:** console
-**Opens:** service
+**Opens:** mixer
 **Agent:** Before each change of item (a reading, a video, a closing song), remind the operator in one line what opens and what closes. For the closing song, the same as worship; at the end, remind them of the walk-out music. When the service is over, call `playbook_progress` with status "done" and suggest the `shut-down` playbook.

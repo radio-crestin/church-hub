@@ -22,7 +22,7 @@ interface MixingSidebarSubmenuProps
   onNavigate: () => void
 }
 
-/** Mixing's views in the sidebar, in their order (the keys 1-7): one place to switch them. */
+/** Mixing's views in the sidebar, in their order (the keys 1-6): one place to switch them. */
 export function MixingSidebarSubmenu({
   submenu,
   isCollapsed,

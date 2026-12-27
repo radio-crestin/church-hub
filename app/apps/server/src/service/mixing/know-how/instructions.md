@@ -33,7 +33,7 @@ A session started as a Mix review (the person's prompt says what to listen to) f
 - Every write (yours, the operator's, the saved mixes') is in one change log: `osc_list_changes` shows who changed what (old → new); `osc_undo_change` puts one back. Undo newest first.
 - The person marks moments in Changes and writes what they heard there: `osc_list_markers`. Read them before you look for what to fix. One put while a recording ran is also among that recording's notes (`recording_list`), at its moment in the audio.
 - Snapshots and backups of the whole console are coming (not yet): before a big job, read `osc_get_state` so you can say what it was.
-- Saved mixes (the default mix, overrides per scene and per song) are the person's: a value one of them sets is written when its scene or song starts or ends, and stays as moved in between.
+- The mixer's automations (what it sets for an OBS scene, a song, or all the time; made on the Automations page) are the person's: a value one of them sets is written when its scene or song starts or ends, and stays as moved in between. Only a person makes, changes or tries them.
 
 ## The operator always wins
 - Nothing stops you from writing a parameter the operator just moved (`osc_list_changes` shows their moves): change it only when they asked for it, and say so.

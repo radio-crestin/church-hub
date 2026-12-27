@@ -90,6 +90,11 @@ const OTHER_PAGES: PageCheck[] = [
     content: '[data-testid="chat-message"], [data-testid="chat-empty"]',
   },
   {
+    id: 'automations',
+    url: /\/automations/,
+    content: '[data-testid^="automation-switch-"]',
+  },
+  {
     id: 'mixing',
     url: /\/mixing/,
     content: '[data-testid="mixing-add-mixer"], [data-testid^="mixing-strip"]',
