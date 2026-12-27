@@ -5,7 +5,7 @@
 # (app/apps/server/scripts/checkMediaPlugins.ts) and patchelf (compile.ts sets the sidecar's RUNPATH, or the
 # AppImage's own patchelf corrupts it), without which
 # the review build (app/scripts/review-build.ts) fails to compile or bundle the shell, and ImageMagick 7
-# with AVIF for the landing page's screenshots, and ffmpeg and uv for a release's "What's new" videos.
+# with AVIF for the landing page's screenshots, the private desktop agents try the app in, and ffmpeg and uv for a release's "What's new" videos.
 # Idempotent: only what isn't there yet, so a ready machine installs nothing. Never requires sudo:
 # gitleaks and the CodeQL bundle (release.sh's security check) go to ~/.local/bin, and libraries apt can't
 # install are reported as a warning.
@@ -87,11 +87,14 @@ playwright=$(printf '%s\n' "$dry_run" | sed -n 's/.*--no-install-recommends \([^
   printf '%s\n' "$dry_run" | awk '/Missing system dependencies/ { on = 1; next } on && NF == 1 && $1 ~ /^[a-z0-9][a-z0-9.+:-]+$/ { print $1 }')
 tauri="build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev libgbm-dev xdg-utils patchelf"
 media="gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl"
+# The private desktop agents try the app in (app/scripts/linux/desk.sh, docs/linux-desk.md); its GNOME one
+# also needs gnome-shell, which a desktop computer has.
+desk="xvfb fluxbox xdotool x11-xserver-utils dbus-daemon dbus-bin pipewire-bin pipewire-pulse wireplumber gnome-keyring"
 # ImageMagick 7 (`magick`) with AVIF: the landing page's screenshots (app/apps/landing, `bun run images`).
 images="imagemagick libheif-plugin-aomenc"
 # A release's "What's new" videos (app/apps/client/scripts/whats-new), with uv for their voices.
 videos="ffmpeg"
-missing=$(for pkg in $playwright $tauri $media $images $videos; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
+missing=$(for pkg in $playwright $tauri $media $desk $images $videos; do dpkg -s "$pkg" >/dev/null 2>&1 || echo "$pkg"; done)
 [ -z "$missing" ] && exit 0
 # shellcheck disable=SC2086
 apt_install $missing ||

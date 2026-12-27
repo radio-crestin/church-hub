@@ -5,7 +5,8 @@ sees "Version X is available", presses Download, then Install and restart.
 Everything after that is automatic: the app closes, the new version is
 installed, the app opens again. Songs, schedules, settings and logs live in
 the per-user data directory (`%APPDATA%\church-hub` on Windows,
-`~/Library/Application Support/church-hub` on macOS) and are never touched.
+`~/Library/Application Support/church-hub` on macOS, `~/.config/church-hub`
+on Linux) and are never touched.
 
 ## What happens, step by step
 
@@ -43,6 +44,8 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    - *macOS*: the plugin extracts the `.app.tar.gz` into a temporary
      directory, moves the current bundle aside and the new one into place
      (two renames on the same volume), then the client calls `relaunch()`.
+   - *Linux*: the plugin writes the new AppImage over the old file's name, then
+     the client calls `relaunch()` ([Linux](#linux)).
 5. **Verify** — on the next launch the Rust side reads the marker. If the
    running version is the one that was installed, a toast says "Updated to
    vX". If it is not, the update did not land and the operator is told so,
@@ -137,7 +140,8 @@ systems, and puts it in the old file's place (`tauri-plugin-updater`,
   and links to the download page.
 - The file must be in a folder the user may write to. `prepare_update_install`
   asks before it stops anything, and the update page says to move the file.
-- To try an update without a release: `app/scripts/linux/update-trial.ts`.
+- To try an update without a release: `app/scripts/linux/update-trial.ts`
+  (`docs/linux-desk.md`).
 
 ## Release workflow
 
