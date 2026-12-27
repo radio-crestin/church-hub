@@ -1,7 +1,7 @@
-import { type ReactNode, useContext, useLayoutEffect, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { KeptPageContext } from '../context/KeptPageContext'
+import { useKeptPage } from '../hooks/useKeptPage'
 import { withoutOpenDialogs } from '../service/withoutOpenDialogs'
 import { createContentsBox } from '../utils/createContentsBox'
 
@@ -15,7 +15,7 @@ interface PagePortalProps {
  * the container while its page is hidden and is back with it.
  */
 export function PagePortal({ children, container }: PagePortalProps) {
-  const page = useContext(KeptPageContext)
+  const page = useKeptPage()
   const [box] = useState(createContentsBox)
 
   useLayoutEffect(() => {

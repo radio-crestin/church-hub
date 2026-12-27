@@ -127,7 +127,7 @@ export function SongEditor({
         }
         onDelete={isNew ? undefined : () => setConfirmDelete(true)}
         canDelete={!deleteSong.isPending && !isLoading}
-        onCancel={onClose}
+        onCancel={() => guard.close(onClose)}
         onSave={() => void handleSave()}
         isSaving={isSaving}
       />

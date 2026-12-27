@@ -8,6 +8,8 @@ export function letGoOfPage(page: KeptPage): void {
   page.stopFollowingScroll()
   page.data?.release()
   page.text?.release()
+  for (const free of page.onLetGo) free()
+  page.onLetGo.clear()
   for (const box of page.portals.keys()) box.remove()
   page.portals.clear()
   page.scrolled.clear()

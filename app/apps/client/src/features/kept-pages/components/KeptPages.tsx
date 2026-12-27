@@ -1,9 +1,4 @@
-import {
-  Outlet,
-  useMatches,
-  useRouter,
-  useRouterState,
-} from '@tanstack/react-router'
+import { Outlet, useRouter, useRouterState } from '@tanstack/react-router'
 import {
   type ReactNode,
   startTransition,
@@ -15,11 +10,12 @@ import {
 
 import { watchTypedText } from '~/features/app-runtime/service/unsavedText'
 import { KeptPageView } from './KeptPageView'
+import { useOpenPage } from '../hooks/useOpenPage'
 import { afterPaint } from '../service/afterPaint'
+import { askBeforeClosing } from '../service/askBeforeClosing'
 import { createKeptPage } from '../service/createKeptPage'
 import { openPage } from '../service/openPage'
 import type { KeptEntry } from '../types'
-import { openPageOf } from '../utils/openPageOf'
 import { pagesToKeep } from '../utils/pagesToKeep'
 
 /**
@@ -30,7 +26,7 @@ import { pagesToKeep } from '../utils/pagesToKeep'
  */
 export function KeptPages({ children }: { children: ReactNode }) {
   const router = useRouter()
-  const open = useMatches({ select: openPageOf, structuralSharing: true })
+  const open = useOpenPage()
   const address = useRouterState({
     // While another page is on its way, this is already that one's.
     select: ({ status, resolvedLocation }) =>
@@ -44,7 +40,7 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const next = open
     ? openPage(kept, open, {
         limit,
-        create: () => createKeptPage(router, open.key),
+        create: () => createKeptPage(router, open),
       })
     : kept
   if (next !== kept) {
@@ -58,6 +54,7 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const shown = open && next.at(-1)?.page
   const shownId = shown?.id
   useEffect(watchTypedText, [])
+  useEffect(askBeforeClosing, [])
   useLayoutEffect(() => {
     if (shown && address) shown.address = address
   }, [shown, address])

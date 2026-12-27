@@ -27,11 +27,17 @@ export interface KeptPage {
   isShown: boolean
   /** Not kept any more: nothing may be held for it. */
   isLetGo: boolean
+  /** The user threw its unsaved changes away on leaving: it isn't kept. */
+  isDiscarded: boolean
+  /** An editor in it has changes that only its Save keeps. */
+  hasUnsavedEditor: boolean
   /** Its portals (menus, a phone's bars), by the box they render in. */
   portals: Map<HTMLElement, PagePortalPlace>
   /** Where each area scrolled in it was left: [top, left]. */
   scrolled: Map<Element, [number, number]>
   stopFollowingScroll: () => void
+  /** Frees what it holds besides, once it isn't kept any more. */
+  onLetGo: Set<() => void>
   /** The backgrounds that were playing when it was left. */
   playing: HTMLVideoElement[]
   /** While it is hidden. */

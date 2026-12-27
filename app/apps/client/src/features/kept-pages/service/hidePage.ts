@@ -10,7 +10,8 @@ import type { KeptPage } from '../types'
  */
 export function hidePage(page: KeptPage): void {
   leftPages.add(page)
-  page.text = holdHiddenPage(page.box)
+  // Left again before it ran, it still holds what it held.
+  page.text ??= holdHiddenPage(page.box)
   page.stopFollowingScroll()
   page.playing = [...page.box.querySelectorAll('video')].filter(
     (video) => video.autoplay && video.muted && !video.paused,
@@ -21,4 +22,6 @@ export function hidePage(page: KeptPage): void {
     // Out of the document they stop by themselves.
     for (const media of page.box.querySelectorAll('video')) media.pause()
   })
+  // Portals take their boxes away themselves, unless the page never ran.
+  for (const box of page.portals.keys()) box.remove()
 }

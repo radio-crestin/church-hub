@@ -7,8 +7,8 @@
 const typed = new Map<HTMLElement, number>()
 /** Editors that say themselves they hold unsaved changes. */
 const editors = new Set<symbol>()
-/** Pages out of the document that come back as they were left (kept-pages). */
-const hiddenPages = new Set<HTMLElement>()
+/** Pages out of the document that come back as they were left (kept-pages), and whether an editor in them holds changes. */
+const hiddenPages = new Map<HTMLElement, boolean>()
 /** Told while the page waits, its server gone (PcGoneNotice). */
 let waitingShown: (waiting: boolean) => void = () => {}
 /** The user goes on without what they wrote. */
@@ -43,7 +43,8 @@ const isSearch = (field: HTMLElement) =>
   field.matches('[type=search], [role=combobox], input[data-slide-navigation]')
 
 const isOnPage = (field: HTMLElement) =>
-  field.isConnected || [...hiddenPages].some((page) => page.contains(field))
+  field.isConnected ||
+  [...hiddenPages.keys()].some((page) => page.contains(field))
 
 function isUnsaved(
   field: HTMLElement,
@@ -67,7 +68,11 @@ function forgetSaved(lineIdleMs = LINE_IDLE_MS) {
 
 function hasUnsaved(lineIdleMs = LINE_IDLE_MS): boolean {
   forgetSaved(lineIdleMs)
-  return typed.size > 0 || editors.size > 0
+  return (
+    typed.size > 0 ||
+    editors.size > 0 ||
+    [...hiddenPages.values()].some(Boolean)
+  )
 }
 
 /** What the user wrote on a page that is hidden, not closed. */
@@ -81,20 +86,18 @@ export interface HiddenPageText {
  * leave the document and its editors let go, yet it all comes back with it.
  */
 export function holdHiddenPage(page: HTMLElement): HiddenPageText {
-  hiddenPages.add(page)
+  const hasEditor = editors.size > 0
+  hiddenPages.set(page, hasEditor)
   forgetSaved()
-  const letGoOfEditors = editors.size > 0 ? holdUnsaved() : undefined
   return {
     hasUnsaved() {
       forgetSaved()
       return (
-        letGoOfEditors !== undefined ||
-        [...typed.keys()].some((field) => page.contains(field))
+        hasEditor || [...typed.keys()].some((field) => page.contains(field))
       )
     },
     release() {
       hiddenPages.delete(page)
-      letGoOfEditors?.()
     },
   }
 }
