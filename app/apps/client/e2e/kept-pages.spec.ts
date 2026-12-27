@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
+import { inAppPage, withPage } from './helpers/sidebar-setting'
 
 /**
  * A page the user leaves is hidden, not closed (features/kept-pages): going
@@ -336,7 +337,7 @@ test.describe('on a computer', () => {
     await expect(title).toHaveValue('')
   })
 
-  test('another person signing in finds no page as the one before left it', async ({
+  test('another person signing in finds no page as the one before left it; text not saved is asked about first', async ({
     page,
     request,
   }) => {
@@ -347,19 +348,36 @@ test.describe('on a computer', () => {
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()).data.user
     try {
+      const kept = page.locator('input[value="A private title"]')
+      const menu = page.getByRole('menu')
+      const question = page.getByRole('dialog')
       await page.goto('/songs/new')
       await titleField(page).fill('A private title')
       await link(page, 'gallery').click()
       await expect(page).toHaveURL(/gallery/)
+
+      // Nothing not saved is lost without a question.
       await page.getByRole('button', { name: 'Account' }).click()
-      await page.getByRole('menu').getByRole('button', { name }).click()
-      await expect(page.getByRole('menu')).toHaveCount(0)
+      for (const leave of [name, 'Sign out']) {
+        await menu.getByRole('button', { name: leave }).click()
+        await expect(question).toContainText('Unsaved changes')
+        await page.keyboard.press('Escape')
+        await expect(question).toBeHidden()
+        await expect(menu).toBeVisible()
+      }
+      await page.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
+      await link(page, 'songs').click()
+      await expect(titleField(page)).toHaveValue('A private title')
+
+      await page.getByRole('button', { name: 'Account' }).click()
+      await menu.getByRole('button', { name }).click()
+      await question.getByRole('button', { name: /discard/i }).click()
+      await expect(menu).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Account' })).toContainText(
         name,
       )
-      await expect(page.locator('input[value="A private title"]')).toHaveCount(
-        0,
-      )
+      await expect(kept).toHaveCount(0)
       await openPath(page, '/songs/new')
       await expect(titleField(page)).toHaveValue('')
     } finally {
@@ -388,10 +406,68 @@ test.describe('on a computer', () => {
     await expect(page).toHaveURL(/gallery/)
     await expect(dialog).toHaveCount(0)
     await page.goForward()
-    await expect(name).toHaveValue('Another name')
-    expect(await dialog.evaluate((it) => it.matches('dialog:modal'))).toBe(true)
+    // It opens as the page starts to run, right after its first paint.
+    await expect(
+      page.locator('dialog:modal').getByTestId('rename-schedule-input'),
+    ).toHaveValue('Another name')
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
+  })
+
+  test('a website page is as it was left, and plays nothing meanwhile', async ({
+    page,
+  }) => {
+    const id = `custom_e2e_kept_${stamp}`
+    const url = 'https://site.e2e.test/'
+    await page.route(
+      '**/api/settings/app_settings/sidebar_configuration',
+      async (route) => {
+        const response = await route.fetch()
+        const body = await response.json()
+        const value = withPage(body.data.value, inAppPage(id, 'Site', url))
+        await route.fulfill({
+          response,
+          json: { ...body, data: { ...body.data, value } },
+        })
+      },
+    )
+    await page.route(url, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<input><button onclick="
+          sound = new AudioContext()
+          const tone = sound.createOscillator()
+          tone.connect(sound.destination)
+          tone.start()">Play</button>`,
+      }),
+    )
+    await page.goto('/songs')
+    const site = page.frameLocator('iframe[title="Site"]')
+    const sound = () =>
+      page
+        .frame({ url })
+        ?.evaluate(
+          () => (window as unknown as { sound: AudioContext }).sound.state,
+        )
+
+    await link(page, id).click()
+    await site.locator('input').fill('Half a word')
+    await site.getByRole('button', { name: 'Play' }).click()
+    await expect.poll(sound).toBe('running')
+    await link(page, 'songs').click()
+    await expect.poll(sound).toBe('interrupted')
+    await link(page, id).click()
+    await expect(site.locator('input')).toHaveValue('Half a word')
+    await expect.poll(sound).toBe('running')
+
+    // A browser that can't keep it silent closes it, and it loads again.
+    await page.evaluate(() =>
+      Object.defineProperty(document, 'featurePolicy', { value: undefined }),
+    )
+    await link(page, 'songs').click()
+    await expect.poll(() => page.frame({ url })).toBeNull()
+    await link(page, id).click()
+    await expect(site.locator('input')).toHaveValue('')
   })
 
   test('what changed meanwhile is there on return, and what changes next', async ({
