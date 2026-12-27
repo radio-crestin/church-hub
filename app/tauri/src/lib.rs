@@ -8,12 +8,18 @@ pub mod review;
 // Desktop-only modules
 #[cfg(desktop)]
 pub mod audio;
+#[cfg(target_os = "linux")]
+mod linux_desktop;
 #[cfg(desktop)]
 mod main_window;
 #[cfg(desktop)]
 pub mod page_area;
+#[cfg(target_os = "linux")]
+mod page_overlay;
 #[cfg(desktop)]
 pub mod page_title;
+#[cfg(target_os = "linux")]
+mod port_listeners;
 #[cfg(desktop)]
 pub mod screen_capture;
 #[cfg(desktop)]
@@ -139,6 +145,9 @@ fn refresh_autostart_path<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    linux_desktop::prefer_x11();
+
     // File logging — initialize before anything else so we capture startup
     // events. Best-effort: a logging failure must never block the app.
     logging::init();
@@ -228,12 +237,12 @@ pub fn run() {
 
     // Start the embedded audio player (rodio) with internal HTTP API
     #[cfg(desktop)]
-    {
+    let music_port = {
         let t = std::time::Instant::now();
-        let audio_player = audio::AudioPlayer::new();
-        audio::start_audio_server(audio_player, 3199);
+        let music_port = audio::start_audio_server(audio::AudioPlayer::new());
         println!("[startup] audio_server: {:?}", t.elapsed());
-    }
+        music_port
+    };
 
     // Global shortcut plugin is desktop-only
     #[cfg(desktop)]
@@ -407,6 +416,7 @@ pub fn run() {
         let app_state = AppState {
             server: Arc::new(Mutex::new(None)),
             server_port,
+            music_port,
             shutting_down: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             server_exited: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         };
@@ -424,7 +434,9 @@ pub fn run() {
         };
         app.manage(zoom_state);
         #[cfg(desktop)]
-        app.manage(screen_capture::ScreenCapture::<tauri::Wry>::default());
+        app.manage(screen_capture::ScreenCapture::default());
+        #[cfg(not(target_os = "linux"))]
+        app.manage(screen_capture::gpu::share_surface::ShareSurfaces::<tauri::Wry>::default());
         println!("[startup] setup_app_state: {:?}", t.elapsed());
 
         // Handle file association - check CLI args for PPTX file
@@ -465,8 +477,9 @@ pub fn run() {
                     ))
                     .title("Port Conflict")
                     .kind(tauri_plugin_dialog::MessageDialogKind::Error)
-                    .blocking_show();
-                std::process::exit(1);
+                    // Never blocking here: this is the thread that draws it.
+                    .show(|_| std::process::exit(1));
+                return Ok(());
             }
             println!("[startup] port_cleanup: {:?}", t.elapsed());
 
@@ -627,8 +640,8 @@ pub fn run() {
         screen_capture::commands::screen_capture_sources,
         screen_capture::commands::screen_capture_start,
         screen_capture::commands::screen_capture_stop,
-        screen_capture::commands::screen_share_surface_show,
-        screen_capture::commands::screen_share_surface_hide,
+        screen_capture::surface_commands::screen_share_surface_show,
+        screen_capture::surface_commands::screen_share_surface_hide,
         file_dialogs::save_file::save_file_with_dialog,
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
         file_dialogs::pick_path::pick_path_with_dialog,

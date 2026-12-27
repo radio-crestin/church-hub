@@ -1,8 +1,9 @@
-//! The screen-capture commands the operator UI and the projector pages call.
+//! The screen-capture commands the operator UI calls; the projector pages' are
+//! in surface_commands.
 
 use super::capture::{self, CaptureOptions};
-use super::gpu::fit_quad::ObjectFit;
-use super::gpu::share_surface::SurfaceRect;
+#[cfg(not(target_os = "linux"))]
+use super::gpu::share_surface::ShareSurfaces;
 use super::list_sources::{list_sources, CaptureSource};
 use super::log::{log, Level};
 use super::source_id::SourceId;
@@ -11,7 +12,7 @@ use super::thumbnails::{self, Target, Thumbnail};
 use super::{CaptureSession, ScreenCapture};
 use crate::domain::AppState;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 /// Emitted when the shared window or screen goes away on its own.
 pub const CAPTURE_ENDED_EVENT: &str = "screen-capture-ended";
@@ -51,7 +52,7 @@ pub async fn screen_capture_start<R: Runtime>(
         cursor: cursor.unwrap_or(true),
     };
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ScreenCapture<R>>();
+        let state = app.state::<ScreenCapture>();
         let server_port = app.state::<AppState>().server_port;
         if let Some(previous) = state.session.lock().take() {
             previous.stop();
@@ -78,40 +79,14 @@ pub async fn screen_capture_start<R: Runtime>(
 #[tauri::command]
 pub async fn screen_capture_stop<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<ScreenCapture<R>>();
+        let state = app.state::<ScreenCapture>();
         if let Some(session) = state.session.lock().take() {
             session.stop();
             log(Level::Info, "capture stopped");
         }
-        state.surfaces.hide_all();
+        #[cfg(not(target_os = "linux"))]
+        app.state::<ShareSurfaces<R>>().hide_all();
     })
     .await
     .map_err(|e| e.to_string())
-}
-
-/// Called by a projector page showing the share: draws it with the GPU over
-/// `rect`. false when it can't (no capture in this app, no GPU): the page
-/// shows the stream itself.
-#[tauri::command]
-pub async fn screen_share_surface_show<R: Runtime>(
-    window: Window<R>,
-    state: State<'_, ScreenCapture<R>>,
-    rect: SurfaceRect,
-    object_fit: ObjectFit,
-) -> Result<bool, String> {
-    if state.session.lock().is_none() {
-        return Ok(false);
-    }
-    state
-        .surfaces
-        .show(&window, rect, object_fit, state.hub.clone())
-}
-
-#[tauri::command]
-pub async fn screen_share_surface_hide<R: Runtime>(
-    window: Window<R>,
-    state: State<'_, ScreenCapture<R>>,
-) -> Result<(), String> {
-    state.surfaces.hide(window.label());
-    Ok(())
 }

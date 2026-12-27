@@ -682,6 +682,7 @@ dependencies = [
  "chrono",
  "dirs 5.0.1",
  "dispatch2",
+ "gtk",
  "image",
  "libc",
  "mac-usernotifications",
