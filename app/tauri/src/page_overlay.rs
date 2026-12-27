@@ -47,20 +47,31 @@ pub async fn add_page(
         .map_err(|e| format!("Failed to create child webview: {e}"))
 }
 
-/// Places an in-app page over the app's page. GTK's pixels are the window's
-/// logical ones.
+/// Places an in-app page over the app's page.
 pub fn place_page(page: &tauri::Webview, rect: LogicalRect) -> tauri::Result<()> {
+    page.with_webview(move |webview| lay_over(&webview.inner().upcast(), rect))
+}
+
+/// Shows a hidden in-app page at `rect`. Shown first and placed second: a page
+/// placed while it is hidden keeps the picture of its old size.
+pub fn show_page(page: &tauri::Webview, rect: LogicalRect) -> tauri::Result<()> {
     page.with_webview(move |webview| {
-        let page = webview.inner().upcast::<gtk::Widget>();
-        if !lies_on_overlay(&page) {
-            return eprintln!("[webview] no overlay to place the page on");
-        }
-        page.set_halign(gtk::Align::Start);
-        page.set_valign(gtk::Align::Start);
-        page.set_margin_start(rect.x.round() as i32);
-        page.set_margin_top(rect.y.round() as i32);
-        page.set_size_request(rect.width.round() as i32, rect.height.round() as i32);
+        let page: gtk::Widget = webview.inner().upcast();
+        page.show();
+        lay_over(&page, rect);
     })
+}
+
+/// GTK's pixels are the window's logical ones.
+fn lay_over(page: &gtk::Widget, rect: LogicalRect) {
+    if !lies_on_overlay(page) {
+        return eprintln!("[webview] no overlay to place the page on");
+    }
+    page.set_halign(gtk::Align::Start);
+    page.set_valign(gtk::Align::Start);
+    page.set_margin_start(rect.x.round() as i32);
+    page.set_margin_top(rect.y.round() as i32);
+    page.set_size_request(rect.width.round() as i32, rect.height.round() as i32);
 }
 
 /// Moves a page Tauri has just packed into the window's box onto the overlay

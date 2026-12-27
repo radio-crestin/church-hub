@@ -1,4 +1,6 @@
 use std::time::Duration;
+#[cfg(target_os = "linux")]
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{
     webview::{NewWindowResponse, WebviewBuilder},
     Manager, WebviewUrl,
@@ -131,6 +133,22 @@ fn place_over_page_area(
     }
 }
 
+/// Shows a hidden child webview over the page area its host measured.
+fn show_over_page_area(
+    webview: &tauri::Webview,
+    host: &tauri::Webview,
+    area: PageArea,
+) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    let shown = crate::page_overlay::show_page(webview, page_area_in_window(host, area)?);
+    #[cfg(not(target_os = "linux"))]
+    let shown = {
+        place_over_page_area(webview, host, area)?;
+        webview.show()
+    };
+    shown.map_err(|e| format!("Failed to show webview: {}", e))
+}
+
 /// Creates a child webview over the page area the calling webview (the app's
 /// page) measured, in its own CSS pixels.
 #[tauri::command]
@@ -150,11 +168,7 @@ pub async fn create_child_webview(
     // Check if webview already exists - if so, update position and show it
     if let Some(existing) = app.get_webview(&label) {
         println!("[webview] Webview '{}' already exists, updating position and showing it", label);
-        place_over_page_area(&existing, &host, area)?;
-        existing
-            .show()
-            .map_err(|e| format!("Failed to show webview: {}", e))?;
-        return Ok(());
+        return show_over_page_area(&existing, &host, area);
     }
     let rect = page_area_in_window(&host, area)?;
 
@@ -218,6 +232,15 @@ pub async fn create_child_webview(
             emit_page_title(webview.app_handle(), webview.label(), title)
         });
 
+    // The church chose this page, and it can't leave its own address: a call or
+    // a voice message in it may use the microphone and the camera, as on a Mac.
+    // Without an answer WebKitGTK refuses them; Windows asks by itself.
+    #[cfg(target_os = "linux")]
+    let webview_builder = webview_builder.on_permission_request(|_, kind| match kind {
+        PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Allow,
+        _ => PermissionResponse::Default,
+    });
+
     #[cfg(target_os = "linux")]
     crate::page_overlay::add_page(&main_window, webview_builder, rect).await?;
     #[cfg(not(target_os = "linux"))]
@@ -247,11 +270,7 @@ pub async fn show_child_webview(
         .get_webview(&label)
         .ok_or_else(|| format!("Webview '{}' not found", label))?;
 
-    place_over_page_area(&webview, &host, area)?;
-
-    webview
-        .show()
-        .map_err(|e| format!("Failed to show webview: {}", e))?;
+    show_over_page_area(&webview, &host, area)?;
 
     println!("[webview] Webview '{}' shown", label);
     Ok(())
