@@ -89,7 +89,7 @@ tauri="build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3
 media="gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl"
 # The private desktop agents try the app in (app/scripts/linux/desk.sh, docs/linux-desk.md); its GNOME one
 # also needs gnome-shell, which a desktop computer has.
-desk="xvfb fluxbox xdotool x11-xserver-utils dbus-daemon dbus-bin pipewire-bin pipewire-pulse wireplumber gnome-keyring"
+desk="xserver-xorg-core xserver-xorg-video-dummy fluxbox xdotool x11-xserver-utils dbus-daemon dbus-bin pipewire-bin pipewire-pulse wireplumber gnome-keyring"
 # ImageMagick 7 (`magick`) with AVIF: the landing page's screenshots (app/apps/landing, `bun run images`).
 images="imagemagick libheif-plugin-aomenc"
 # A release's "What's new" videos (app/apps/client/scripts/whats-new), with uv for their voices.
@@ -98,4 +98,4 @@ missing=$(for pkg in $playwright $tauri $media $desk $images $videos; do dpkg -s
 [ -z "$missing" ] && exit 0
 # shellcheck disable=SC2086
 apt_install $missing ||
-  echo "warning: missing Linux system libraries (WebKit e2e and the review build need them): sudo apt-get install -y $(echo $missing)" >&2
+  echo "warning: missing Linux system libraries (WebKit e2e, the review build and the private desktop need them): sudo apt-get install -y $(echo $missing)" >&2

@@ -14,6 +14,7 @@ $desk stop                       # ends it and all that runs in it
 - **Which one**: `x11` (the default) is light and can be driven, photographed and filmed: `$desk run xdotool …`. `gnome` is what most people have at church; use it for what only a real desktop offers: keys while another app is in front, the system's questions, sharing a screen on Wayland.
 - **The screens**: the operator's on the left, the projector on the right, 1920x1080 each (`start x11 1280x720` for others).
 - **Two at once** in one checkout: `DESK=second app/scripts/linux/desk.sh start`.
+- **No root needed**, once `scripts/setup/linux.sh` has installed its packages (`warning: missing Linux system libraries` names what is not there yet).
 - **What it keeps**: its home folder and logs in `$TMPDIR/desk-<checkout>/`, kept from one start to the next. Delete the folder to begin again.
 
 ## The app in it

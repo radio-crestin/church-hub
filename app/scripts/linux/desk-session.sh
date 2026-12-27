@@ -28,13 +28,32 @@ background wireplumber wireplumber
 background pipewire-pulse pipewire-pulse
 
 if [ "$kind" = x11 ]; then
-  # One X screen split into two monitors, as GTK and the app see them.
+  # Xorg with its driver for pretend screens: Xvfb has a single output, and GTK counts outputs.
+  cat >"$state/xorg.conf" <<CONF
+Section "ServerFlags"
+  Option "AutoAddDevices" "false"
+EndSection
+Section "Device"
+  Identifier "desk"
+  Driver "dummy"
+  VideoRam $((2 * width * height * 4 / 1024 + 1024))
+EndSection
+Section "Screen"
+  Identifier "desk"
+  Device "desk"
+  DefaultDepth 24
+EndSection
+CONF
   mkfifo "$XDG_RUNTIME_DIR/display"
-  background xvfb Xvfb -displayfd 3 -screen 0 "$((2 * width))x${height}x24" -nolisten tcp 3<>"$XDG_RUNTIME_DIR/display"
+  background xorg /usr/lib/xorg/Xorg -displayfd 3 -config "$state/xorg.conf" -logfile "$state/log/xorg-server.log" \
+    -noreset -novtswitch -nolisten tcp 3<>"$XDG_RUNTIME_DIR/display"
   read -r -t 10 number <"$XDG_RUNTIME_DIR/display"
   export DISPLAY=:$number XDG_SESSION_TYPE=x11
-  xrandr --setmonitor Operator "$width/508x$height/286+0+0" screen
-  xrandr --setmonitor Projector "$width/508x$height/286+$width+0" none
+  # The driver takes any timing; this one says 60 Hz.
+  xrandr --newmode desk "$(((width + 24) * (height + 3) * 60 / 1000000))" \
+    "$width" $((width + 8)) $((width + 16)) $((width + 24)) "$height" $((height + 1)) $((height + 2)) $((height + 3))
+  for output in DUMMY0 DUMMY1; do xrandr --addmode $output desk; done
+  xrandr --output DUMMY0 --mode desk --pos 0x0 --primary --output DUMMY1 --mode desk --pos "${width}x0"
   background fluxbox fluxbox
 else
   export WAYLAND_DISPLAY=desk XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
