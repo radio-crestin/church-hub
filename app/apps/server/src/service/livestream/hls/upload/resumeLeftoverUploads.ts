@@ -9,7 +9,9 @@ import { readUploadProgress } from './uploadProgress'
 import { createLogger } from '../../../../utils/logger'
 import type { LiveEvent } from '../../../live-events'
 import { streamsRoot } from '../../stream-session'
+import { atHlsUrl } from '../address/atHlsUrl'
 import { getHlsConfig } from '../config/getHlsConfig'
+import { hlsUrlOf } from '../config/hlsUrlOf'
 import type { TextChange } from '../subtitles/types'
 
 const logger = createLogger('hls-upload')
@@ -72,11 +74,13 @@ export async function resumeLeftoverUploads(): Promise<HlsUpload[]> {
     }
     const { lines, textChanges } = await readLocalEvents(localDir)
     logger.info(`${progress.session.folder}: finishing its upload`)
+    // At the public address saved now, which may correct the one it had.
+    const hlsUrl = hlsUrlOf(config, progress.session.folder)
     uploads.push(
       createHlsUpload(
-        { ...progress.session, localDir },
+        { ...atHlsUrl(progress.session, hlsUrl), localDir },
         config,
-        progress.hlsUrl,
+        hlsUrl,
         {
           progress,
           events: lines,
