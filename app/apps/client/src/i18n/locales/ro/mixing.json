@@ -4301,8 +4301,7 @@
       "onAirRefused": "Nu în timpul emisiei: doar o persoană schimbă asta în timpul transmisiunii."
     },
     "changes": {
-      "earlier": "înainte",
-      "new": "acum",
+      "changed": "cu modificări",
       "param": {
         "faderDb": "Fader",
         "trimDb": "Trim",

@@ -11,7 +11,7 @@ export interface BroadcastChangeText {
   after: string
 }
 
-/** Values Changes says in words, by parameter: dB, ms, a pan, a choice; a whole setup only as "earlier → new". */
+/** Values Changes says in words, by parameter: dB, ms, a pan, a choice; a whole setup only as "changed". */
 function valueText(param: string, value: MixParamValue | null, t: TFunction) {
   if (param.startsWith('card/')) {
     return value
@@ -41,7 +41,7 @@ function valueText(param: string, value: MixParamValue | null, t: TFunction) {
 }
 
 /** The parameters whose values are a whole part of the setup (JSON): said by name only. */
-export const WHOLE_PARAMS: ReadonlySet<string> = new Set([
+const WHOLE_PARAMS: ReadonlySet<string> = new Set([
   'saved',
   'config',
   'channels',
@@ -54,7 +54,7 @@ export const WHOLE_PARAMS: ReadonlySet<string> = new Set([
 
 /**
  * A broadcast mix change as Changes shows it, in the person's language: "Fader −6.0 dB → −12.0 dB", "On air
- * Console → Always on", "Output earlier → new"; an insert's parameter by its id.
+ * Console → Always on", "Output changed"; an insert's parameter by its id.
  */
 export function broadcastChangeText(
   param: string,
@@ -66,8 +66,8 @@ export function broadcastChangeText(
   if (WHOLE_PARAMS.has(param)) {
     return {
       param: name,
-      before: t('mixing:broadcast.changes.earlier'),
-      after: t('mixing:broadcast.changes.new'),
+      before: '',
+      after: t('mixing:broadcast.changes.changed'),
     }
   }
   return {

@@ -18,11 +18,7 @@ function configurationChangeText(
     return { param, before: '', after: text(is === null ? 'deleted' : 'saved') }
   }
   return was === is
-    ? {
-        param,
-        before: t('mixing:broadcast.changes.earlier'),
-        after: t('mixing:broadcast.changes.new'),
-      }
+    ? { param, before: '', after: t('mixing:broadcast.changes.changed') }
     : { param, before: was, after: is }
 }
 
@@ -65,7 +61,7 @@ export function mixerChangeText(
   }
   return {
     ...said,
-    before: t('mixing:broadcast.changes.earlier'),
-    after: t('mixing:broadcast.changes.new'),
+    before: '',
+    after: t('mixing:broadcast.changes.changed'),
   }
 }

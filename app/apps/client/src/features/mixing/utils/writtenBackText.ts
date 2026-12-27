@@ -4,7 +4,6 @@ import { localChangeText } from './localChangeText'
 import { mixValueText } from './mixValueText'
 import { paramLabel } from './paramLabel'
 import { targetLabel } from './targetLabel'
-import { WHOLE_PARAMS } from '../broadcast/utils/broadcastChangeText'
 import type { MixChange, MixState } from '../types'
 
 /**
@@ -18,7 +17,7 @@ export function writtenBackText(
 ): string {
   const own = localChangeText(target, param, before, null, t)
   const what = `${targetLabel(target, mix, t)} · ${own?.param ?? paramLabel(param, t)}`
-  if (own && (!own.before || WHOLE_PARAMS.has(param))) return what
+  if (own && !own.before) return what
   return t('mixing:bar.backTo', {
     what,
     value: own?.before ?? mixValueText(param, before, t),

@@ -4213,8 +4213,7 @@
       "onAirRefused": "Not while on air: only a person changes this during the stream."
     },
     "changes": {
-      "earlier": "earlier",
-      "new": "new",
+      "changed": "changed",
       "param": {
         "faderDb": "Fader",
         "trimDb": "Trim",
