@@ -6,6 +6,7 @@ import {
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
 import {
+  changesAsked,
   connectMixAndObs,
   connectObs,
   forgetObsSound,
@@ -109,9 +110,7 @@ test.describe('Mixing: where OBS gets its sound', () => {
     expect(source).toBe('mixer')
     expect(own?.map(({ name }) => name)).toEqual([MIXER, MIC])
     expect(setSince).toBeNull()
-    expect(
-      obs.requests.filter(({ requestType }) => !/^Get/.test(requestType)),
-    ).toEqual([])
+    expect(changesAsked(obs)).toEqual([])
   })
 
   test('Church Hub: its mix is heard, and only it', async ({ request }) => {

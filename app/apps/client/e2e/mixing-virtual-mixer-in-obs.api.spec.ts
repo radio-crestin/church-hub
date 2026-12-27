@@ -6,6 +6,7 @@ import {
   startFakeObsSync,
 } from './helpers/fake-obs-sync'
 import {
+  changesAsked,
   connectMixAndObs,
   forgetObsSound,
   MIX,
@@ -163,9 +164,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     expect(status, body).toBe(409)
     expect(JSON.parse(body).data.text.key).toBe('obsSound.emptyMix')
     expect(await places(request)).toEqual(before)
-    expect(
-      obs.requests.filter(({ requestType }) => !/^Get/.test(requestType)),
-    ).toEqual([])
+    expect(changesAsked(obs)).toEqual([])
   })
 
   test('the mixer chosen is started, sent to OBS and heard there, once', async ({

@@ -118,6 +118,15 @@ export async function connectMixAndObs(
   }
 }
 
+/**
+ * What `obs` was asked to change. Without the ask to save its scenes, which comes a second after a change: the last one
+ * of another spec's OBS reaches this one.
+ */
+export const changesAsked = (obs: FakeObsSync) =>
+  obs.requests.filter(
+    ({ requestType }) => !/^(Get|SetSceneItemIndex$)/.test(requestType),
+  )
+
 /** Whose sound OBS played is forgotten, as on a computer that never had one. */
 export async function forgetObsSound(
   request: APIRequestContext,
