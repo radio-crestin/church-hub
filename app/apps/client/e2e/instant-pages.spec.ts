@@ -141,8 +141,8 @@ function watchNextPage({
   const INDICATORS =
     '.animate-spin, .animate-pulse, [aria-busy="true"], [role="progressbar"]'
   const main = () => document.querySelector('main')
-  const leftPage =
-    document.querySelector('[data-page-area]')?.firstElementChild ?? null
+  // Its own box, taken out of the document while the page is kept hidden.
+  const leftPage = document.querySelector('[data-page-area] > * > *')
   const left = leftPage?.textContent?.slice(0, 60) ?? ''
   const seen = new Set(main()?.querySelectorAll(INDICATORS) ?? [])
   const probe = {

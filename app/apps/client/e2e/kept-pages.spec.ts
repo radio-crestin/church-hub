@@ -1,0 +1,503 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
+
+/**
+ * A page the user leaves is hidden, not closed (features/kept-pages): going
+ * back shows it at once as it was left, then brings in what changed; hidden,
+ * it does no work, and it never acts again on return. A phone keeps the last
+ * four pages, so memory stays level.
+ */
+
+const DESKTOP = { width: 1400, height: 900 }
+
+/** The sidebar's pages, by their link. */
+const PAGES = [
+  'songs',
+  'bible',
+  'schedules',
+  'present',
+  'gallery',
+  'livestream',
+  'videos',
+  'music',
+  'song_key',
+  'live_translation',
+  'chat',
+  'automations',
+  'mixing',
+  'settings',
+]
+
+/** Writes the app makes on its own, and Mixing's reads, which go by POST. */
+const NOT_ACTIONS = /\/api\/(client-activity|mixing\/tools\/)/
+
+const stamp = Date.now()
+const TITLE = `E2E Kept ${stamp}`
+const songIds: number[] = []
+let programId = 0
+
+const songTitle = (n: number) => `${TITLE} ${String(n).padStart(2, '0')}`
+
+async function createSong(request: APIRequestContext, title: string) {
+  const created = await request.post('/api/songs', {
+    data: {
+      title,
+      slides: [1, 2, 3].map((n) => ({
+        content: `<p>${title} ${n}</p>`,
+        sortOrder: n,
+      })),
+    },
+  })
+  expect(created.status()).toBe(201)
+  return ((await created.json()).data as { id: number }).id
+}
+
+/** The song editor's title field, the first of its details. */
+const titleField = (page: Page) =>
+  page.getByTestId('song-editor-details').locator('input').first()
+
+const link = (page: Page, id: string) => page.getByTestId(`sidebar-link-${id}`)
+
+/** Another page of the app, as a link of its own would open it. */
+const openPath = (page: Page, path: string) =>
+  page.evaluate((to) => history.pushState({}, '', to), path)
+
+const presentation = async (request: APIRequestContext) =>
+  (await (await request.get('/api/presentation/state')).json()).data
+
+interface LeftPage {
+  box: Element
+  text: string
+}
+
+/**
+ * The page's own box, and what it says: numbers aside, which count on (a
+ * meter, a free disk).
+ */
+const markPage = (page: Page, name: string) =>
+  page.evaluate((name) => {
+    const boxes = document.querySelectorAll<HTMLElement>(
+      '[data-page-area] > * > *',
+    )
+    const box = [...boxes].find((el) => el.style.display !== 'none')!
+    const win = window as unknown as { __left?: Record<string, LeftPage> }
+    win.__left ??= {}
+    win.__left[name] = { box, text: box.innerText.replace(/\d+/g, '#') }
+  }, name)
+
+/** Follows the frames after the click until the marked page is painted. */
+const watchReturn = (page: Page, name: string) =>
+  page.evaluate((name) => {
+    const { box, text } = (
+      window as unknown as { __left: Record<string, LeftPage> }
+    ).__left[name]!
+    const href = location.href
+    const probe = { frames: -1, firstText: '' }
+    Object.assign(window, { __return: probe })
+    const tick = () => {
+      if (location.href !== href) probe.frames++
+      const el = box as HTMLElement
+      if (el.isConnected && el.style.display !== 'none') {
+        const now = el.innerText.replace(/\d+/g, '#')
+        probe.firstText =
+          now === text ? 'as left' : `was: ${text}\n\nis: ${now}`
+        return
+      }
+      if (probe.frames < 300) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }, name)
+
+const isKept = (page: Page, name: string) =>
+  page.evaluate(
+    (name) =>
+      (window as unknown as { __left: Record<string, LeftPage> }).__left[name]!
+        .box.isConnected,
+    name,
+  )
+
+/** Frames allowed between the address changing and the page painted. */
+const MAX_FRAMES = 2
+
+async function expectBackAsLeft(page: Page, name: string) {
+  const readProbe = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __return: { frames: number; firstText: string }
+          }
+        ).__return,
+    )
+  await expect
+    .poll(async () => (await readProbe()).firstText, { message: name })
+    .not.toBe('')
+  const probe = await readProbe()
+  expect(probe.firstText, `${name}: its first frame`).toBe('as left')
+  expect(
+    probe.frames,
+    `${name}: frames from the address to the page`,
+  ).toBeLessThanOrEqual(MAX_FRAMES)
+}
+
+/** What the page asked the server to do, from now on. */
+function watchActions(page: Page): string[] {
+  const actions: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (request.method() === 'GET' || NOT_ACTIONS.test(pathname)) return
+    actions.push(`${request.method()} ${pathname}`)
+  })
+  return actions
+}
+
+test.beforeAll(async ({ request }) => {
+  for (let n = 1; n <= 40; n++) {
+    songIds.push(await createSong(request, songTitle(n)))
+  }
+  const program = await request.post('/api/schedules', {
+    data: { title: TITLE },
+  })
+  programId = (await program.json()).data.id
+  for (const songId of songIds.slice(0, 3)) {
+    await request.post(`/api/schedules/${programId}/items`, {
+      data: { songId },
+    })
+  }
+})
+
+test.afterAll(async ({ request }) => {
+  await request.post('/api/presentation/clear-temporary')
+  await request.delete(`/api/schedules/${programId}`)
+  for (const songId of songIds) await request.delete(`/api/songs/${songId}`)
+})
+
+test.beforeEach(async ({ page }) => {
+  await setAppLanguage(page, 'en')
+})
+
+test.describe('on a computer', () => {
+  test.beforeEach(({ page }) => page.setViewportSize(DESKTOP))
+
+  test('every page comes back at once as it was left, does nothing again, and leaves the projector alone', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    await page.goto('/bible?book=43&bookName=Ioan&chapter=3')
+    await expect(page.locator('[data-verse]').first()).toBeVisible()
+    await page.goto(`/schedules/${programId}`)
+    await expect(page.getByTestId('schedule-title-edit')).toBeVisible()
+    await page.goto(`/songs/${songIds[0]}`)
+    await expect(page.getByTestId('song-actions-menu')).toBeVisible()
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId: songIds[0], slideIndex: 1 },
+    })
+    const onScreen = await presentation(request)
+
+    for (const id of [...PAGES.slice(1), PAGES[0]!]) {
+      await link(page, id).click()
+      // Whatever it loads has had time to show.
+      await page.waitForTimeout(700)
+      await markPage(page, id)
+    }
+
+    const actions = watchActions(page)
+    for (const id of [...PAGES.slice(1), PAGES[0]!]) {
+      await watchReturn(page, id)
+      await link(page, id).click()
+      await expectBackAsLeft(page, id)
+      await page.waitForTimeout(150)
+    }
+    expect(actions, 'done again on return').toEqual([])
+    expect(await presentation(request)).toEqual(onScreen)
+  })
+
+  test('the search, the scroll and the open section wait where they were, by the menu, a shortcut and Back', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    // Shift+F9 opens Songs, without going to its search.
+    await page.route(
+      '**/api/settings/app_settings/sidebar_configuration',
+      async (route) => {
+        const response = await route.fetch()
+        const body = await response.json()
+        const config = JSON.parse(body.data.value)
+        for (const item of config.items) {
+          if (item.id !== 'songs') continue
+          item.settings = {
+            ...item.settings,
+            shortcuts: ['Shift+F9'],
+            focusSearchShortcuts: [],
+          }
+        }
+        body.data.value = JSON.stringify(config)
+        await route.fulfill({ response, json: body })
+      },
+    )
+
+    await page.goto('/songs')
+    await page.getByTestId('songs-search').fill(TITLE)
+    const row = page.getByTestId('song-card-title').getByText(songTitle(30))
+    await expect(page.getByTestId('song-card').first()).toContainText(TITLE)
+    await expect(page).toHaveURL(/q=E2E/)
+    await page.getByTestId('song-card').first().hover()
+    await expect(async () => {
+      await page.mouse.wheel(0, 300)
+      await expect(row).toBeInViewport({ ratio: 1, timeout: 200 })
+    }).toPass()
+    await page.waitForTimeout(500)
+    const place = await row.boundingBox()
+
+    const expectSongsAsLeft = async () => {
+      await expect(row).toBeInViewport()
+      expect(await row.boundingBox()).toEqual(place)
+      await expect(page.getByTestId('songs-search')).toHaveValue(TITLE)
+      await expect(page).toHaveURL(/q=E2E/)
+    }
+
+    await test.step('by the menu', async () => {
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+      await link(page, 'songs').click()
+      await expectSongsAsLeft()
+    })
+    await test.step('by its shortcut', async () => {
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+      await page.keyboard.press('Shift+F9')
+      await expectSongsAsLeft()
+    })
+    await test.step('by Back, from a song opened there', async () => {
+      await row.click()
+      await expect(page.getByTestId('song-actions-menu')).toBeVisible()
+      await page.goBack()
+      await expectSongsAsLeft()
+    })
+    await test.step('chapters read on into, past the ones it opened with', async () => {
+      await openPath(page, '/bible?book=43&bookName=Ioan&chapter=6')
+      const verses = page.locator('[data-verse]')
+      await expect(page.locator('[data-verse="71"]')).toBeAttached()
+      const opened = await verses.count()
+      await verses.first().hover()
+      await expect(async () => {
+        await page.mouse.wheel(0, 3000)
+        expect(await verses.count()).toBeGreaterThan(opened)
+      }).toPass()
+      await page.waitForTimeout(700)
+      const read = await verses.count()
+      const place = await verses.nth(read - 60).boundingBox()
+
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+      await link(page, 'bible').click()
+      await expect(verses).toHaveCount(read)
+      await page.waitForTimeout(700)
+      expect(await verses.count()).toBe(read)
+      expect(await verses.nth(read - 60).boundingBox()).toEqual(place)
+    })
+    await test.step('a section of the settings', async () => {
+      await openPath(page, '/settings/shortcuts')
+      await expect(page.getByTestId('settings-panel')).toBeVisible()
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+      await link(page, 'settings').click()
+      await expect(page).toHaveURL(/\/settings\/shortcuts/)
+    })
+  })
+
+  test('changes not saved wait in the song editor; closing it still asks, and what was thrown away stays away', async ({
+    page,
+  }) => {
+    const title = titleField(page)
+    const question = page.getByRole('dialog')
+    await page.goto('/songs/new')
+    await title.fill('Half a title')
+
+    await link(page, 'bible').click()
+    await expect(page).toHaveURL(/\/bible/)
+    await expect(question).toHaveCount(0)
+    await link(page, 'songs').click()
+    await expect(title).toHaveValue('Half a title')
+
+    await page.getByTestId('song-editor-cancel').click()
+    await expect(question).toBeVisible()
+    await question.getByRole('button', { name: /discard/i }).click()
+    await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
+    await openPath(page, '/songs/new')
+    await expect(title).toHaveValue('')
+  })
+
+  test('a dialog left open is open again, with what was typed in it', async ({
+    page,
+  }) => {
+    // Room for the panel's rename button.
+    await startWithCollapsedSidebar(page)
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.addInitScript((id) => {
+      localStorage.setItem('song-detail:schedules-open', 'true')
+      localStorage.setItem('songPage.selectedScheduleId', String(id))
+    }, programId)
+    await page.goto('/gallery')
+    await openPath(page, `/songs/${songIds[1]}`)
+    await page.getByTestId('schedule-rename').click()
+    const dialog = page.getByTestId('rename-schedule-modal')
+    const name = dialog.getByTestId('rename-schedule-input')
+    await name.fill('Another name')
+
+    await page.goBack()
+    await expect(page).toHaveURL(/gallery/)
+    await expect(dialog).toHaveCount(0)
+    await page.goForward()
+    await expect(name).toHaveValue('Another name')
+    expect(await dialog.evaluate((it) => it.matches('dialog:modal'))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  })
+
+  test('what changed meanwhile is there on return', async ({
+    page,
+    request,
+  }) => {
+    const songId = songIds.at(-1)!
+    await page.goto(`/songs/${songId}`)
+    const heading = page.getByTestId('page-title')
+    await expect(heading).toHaveText(songTitle(40))
+    await link(page, 'gallery').click()
+    await expect(page).toHaveURL(/gallery/)
+    const renamed = `${songTitle(40)} renamed`
+    const saved = await request.post('/api/songs', {
+      data: { id: songId, title: renamed },
+    })
+    expect(saved.ok()).toBe(true)
+    await link(page, 'songs').click()
+    await expect(heading).toHaveText(renamed)
+  })
+
+  test('a hidden page asks for nothing and answers no key', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000)
+    /** What the app asks for in a minute, the gallery shown. */
+    const askedInAMinute = async () => {
+      const asked = new Set<string>()
+      const note = (sent: { url: () => string }) => {
+        const { pathname } = new URL(sent.url())
+        if (pathname.startsWith('/api/')) asked.add(pathname)
+      }
+      await page.waitForTimeout(1000)
+      page.on('request', note)
+      for (let part = 0; part < 6; part++) {
+        await page.clock.runFor(10_000)
+        await page.waitForTimeout(150)
+      }
+      page.off('request', note)
+      return asked
+    }
+    await page.clock.install()
+    await page.goto('/gallery')
+    const alone = await askedInAMinute()
+
+    for (const id of PAGES) {
+      await link(page, id).click()
+      await page.waitForTimeout(500)
+    }
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId: songIds[0], slideIndex: 0 },
+    })
+    await link(page, 'gallery').click()
+    await expect(page).toHaveURL(/gallery/)
+    const afterAll = await askedInAMinute()
+    expect([...afterAll].filter((path) => !alone.has(path))).toEqual([])
+
+    // On any page the arrow moves the live slide, by one: the song, chapter
+    // and program behind don't answer it too. Mixing's 3 opens no view of it.
+    const url = page.url()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('3')
+    const liveSlide = async () =>
+      (await presentation(request)).temporaryContent?.data.currentSlideIndex
+    await expect.poll(liveSlide).toBe(1)
+    await page.waitForTimeout(300)
+    expect(await liveSlide()).toBe(1)
+    expect(page.url()).toBe(url)
+  })
+
+  test('memory is level after every page was seen again and again', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Performance.enable')
+    const held = async () => {
+      for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage')
+      const { metrics } = await cdp.send('Performance.getMetrics')
+      const of = (name: string) => metrics.find((m) => m.name === name)!.value
+      return { nodes: of('Nodes'), listeners: of('JSEventListeners') }
+    }
+    const seeEveryPage = async () => {
+      for (const id of PAGES) {
+        await link(page, id).click()
+        await page.waitForTimeout(200)
+      }
+    }
+    await page.goto('/songs')
+    await seeEveryPage()
+    await seeEveryPage()
+    const before = await held()
+    for (let round = 0; round < 6; round++) await seeEveryPage()
+    const after = await held()
+    test.info().annotations.push({
+      type: 'memory',
+      description: `${before.nodes} → ${after.nodes} nodes, ${before.listeners} → ${after.listeners} listeners`,
+    })
+    expect(after.nodes).toBeLessThan(before.nodes * 1.03)
+    expect(after.listeners).toBeLessThan(before.listeners * 1.03)
+  })
+})
+
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test('the last four pages are kept, and one with text not saved', async ({
+    page,
+  }) => {
+    await page.goto('/songs/new')
+    const title = titleField(page)
+    await title.fill('Half a title')
+
+    const others = ['/chat', '/music', '/gallery', '/automations', '/song-key']
+    for (const path of others) {
+      await openPath(page, path)
+      await page.waitForTimeout(400)
+      await markPage(page, path)
+    }
+    await test.step('the one before the last is as it was', async () => {
+      await openPath(page, '/automations')
+      await expect(page.locator('main')).toBeVisible()
+      await expect.poll(() => isKept(page, '/automations')).toBe(true)
+    })
+    await test.step('the first one was let go, and opens again', async () => {
+      await openPath(page, '/chat')
+      await expect(page.getByTestId('chat-input')).toBeVisible()
+      expect(await isKept(page, '/chat')).toBe(false)
+    })
+    await test.step('the text not saved is still there', async () => {
+      await openPath(page, '/songs/new')
+      await expect(title).toHaveValue('Half a title')
+    })
+  })
+})
