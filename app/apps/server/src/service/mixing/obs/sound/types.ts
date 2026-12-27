@@ -1,3 +1,4 @@
+import type { MixPlace } from './routes/mixInObs'
 import type { BroadcastWriter } from '../../broadcast/changes/types'
 import type { PlanText } from '../../planText/planText'
 import type { HeldSound, SyncSettings } from '../types'
@@ -27,6 +28,8 @@ export interface ObsBefore {
   source: ObsSoundSource | null
   /** The virtual mixer that played then, by its id. */
   mixer?: string
+  /** Whether it was on, and where its sound went. */
+  mix?: MixPlace
   sounds: { name: string; muted: boolean; offsetMs?: number }[]
   cameras: SyncSettings['cameras']
   held: HeldSound[]

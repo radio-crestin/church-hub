@@ -1,4 +1,5 @@
 import { churchHubRoute } from './routes/churchHubRoute'
+import { takeMixOut } from './routes/takeMixOut'
 import { setMuted } from './setMuted'
 import { showHidden } from './showHidden'
 import { readObsSound } from './store/readObsSound'
@@ -72,7 +73,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
       waitingMixer: null,
       failed: null,
     })
-    if (!mixAgain) await churchHubRoute.stop(writer)
+    if (!mixAgain) await takeMixOut(writer, before.mix)
     if (there.has(OBS_STRAIGHT)) {
       await ifInObs(obs.request('RemoveInput', { inputName: OBS_STRAIGHT }))
     }

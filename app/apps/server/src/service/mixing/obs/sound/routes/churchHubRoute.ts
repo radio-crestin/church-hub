@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { mixPlace, placeMixes } from './mixInObs'
+import { takeMixOut } from './takeMixOut'
 import { waitForMixFeed } from './waitForMixFeed'
 import { whyNotMix } from './whyNotMix'
 import type { BroadcastWriter } from '../../../broadcast/changes/types'
@@ -53,13 +54,5 @@ export const churchHubRoute = {
       )
     }
   },
-  stop: async (writer) => {
-    const mixerId = playingMixerId()
-    if (mixPlace(mixerId).target !== 'obs') return
-    await placeMixes(
-      [{ mixerId, enabled: false, target: 'none' }],
-      writer,
-      randomUUID(),
-    )
-  },
+  stop: (writer) => takeMixOut(writer),
 } satisfies ObsSoundRoute

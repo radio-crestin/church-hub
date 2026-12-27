@@ -338,6 +338,26 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     await mix.stop(request)
   })
 
+  test('a mixer that played here before OBS got one plays on here once OBS is put back', async ({
+    request,
+  }) => {
+    await runTool(request, 'broadcast_enable', { mixer: small, enabled: true })
+    const before = await places(request)
+    expect(before).toContainEqual(
+      expect.objectContaining({ id: small, enabled: true, target: 'none' }),
+    )
+    // The same one, then another that takes its place.
+    for (const mixer of [small, READY_MADE]) {
+      await Promise.all([use(request, mixer), mix.play(request)])
+      expect(heardNow()).toEqual([MIX])
+      await runTool(request, 'obs_sound_put_back')
+      expect(heardNow()).toEqual([MIC, MIXER])
+      await expect.poll(() => places(request)).toEqual(before)
+      await mix.stop(request)
+    }
+    await runTool(request, 'broadcast_enable', { mixer: small, enabled: false })
+  })
+
   test('sent to an OBS Church Hub never set, by the mixer’s Output, it is heard once too', async ({
     request,
   }) => {
