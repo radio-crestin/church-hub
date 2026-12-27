@@ -227,7 +227,7 @@ test.describe('Landing page', () => {
         visitor: { userAgent: AGENTS.linuxFirefox, hints: null },
         label: 'Descarcă pentru Linux (AppImage)',
         href: download('v9.9.2', 'church-hub-linux-x64-v-9.9.2.AppImage'),
-        meta: 'Versiunea 9.9.2 · 91 MB · .AppImage',
+        meta: 'Versiunea 9.9.2 · 91 MB · .AppImage · versiune de test',
         current: 'linux-x64',
       },
     ]
@@ -317,6 +317,74 @@ test.describe('Landing page', () => {
     expect(
       links.filter((href) => /github\.com\/.*\/releases/.test(href)),
     ).toEqual([])
+    await context.close()
+  })
+
+  test('a system with only a version for testing gets it, and every place that offers it says so', async ({
+    browser,
+  }) => {
+    const context = await newVisitor(browser, {
+      userAgent: AGENTS.linuxFirefox,
+      hints: null,
+    })
+    let testing = true
+    await context.route(`${RELEASES}/index.json`, (route) =>
+      route.fulfill({
+        json: {
+          latest: testing ? 'v9.9.3' : 'v9.9.4',
+          releases: [
+            {
+              tag: 'v9.9.4',
+              prerelease: testing,
+              publishedAt: '2026-03-12T10:00:00Z',
+              files: [
+                {
+                  name: 'church-hub-linux-x64-v-9.9.4.AppImage',
+                  size: 60_000_000,
+                },
+              ],
+            },
+            {
+              tag: 'v9.9.3',
+              prerelease: false,
+              publishedAt: '2026-03-11T10:00:00Z',
+              files: [
+                {
+                  name: 'church-hub-windows-x64-v-9.9.3.exe',
+                  size: 60_000_000,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    )
+    const page = await context.newPage()
+    const file = download('v9.9.4', 'church-hub-linux-x64-v-9.9.4.AppImage')
+    const meta = page.locator('[data-cta-meta]')
+    const version = page.locator(
+      '[data-platform="linux-x64"] [data-download-version]',
+    )
+    const inMenu = page.locator(
+      '[data-cta-menu-item="linux-x64"] [data-cta-menu-version]',
+    )
+
+    await page.goto(landing.url)
+    await expect(heroLink(page)).toHaveAttribute('href', file)
+    const marked = 'Versiunea 9.9.4 · 60 MB · .AppImage · versiune de test'
+    await expect(meta).toHaveText([marked, marked])
+    await expect(version).toHaveText('v9.9.4 · 60 MB · versiune de test')
+    const item = 'v9.9.4 · 60 MB · versiune de test'
+    await expect(inMenu).toHaveText([item, item])
+
+    // Released to everyone: the page stops saying so, with no new build.
+    testing = false
+    await page.reload()
+    await expect(heroLink(page)).toHaveAttribute('href', file)
+    const released = 'Versiunea 9.9.4 · 60 MB · .AppImage'
+    await expect(meta).toHaveText([released, released])
+    await expect(version).toHaveText('v9.9.4 · 60 MB')
+    await expect(inMenu).toHaveText(['v9.9.4 · 60 MB', 'v9.9.4 · 60 MB'])
     await context.close()
   })
 
