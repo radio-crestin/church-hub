@@ -132,6 +132,10 @@ test.describe('Settings: whose sound OBS plays', () => {
     const page = await open(browser, 'en')
     const section = page.getByTestId('obs-settings-sound')
     await expectOwnSound(section, OWN)
+    await expect(section.getByTestId('obs-sound-open-mix')).toHaveAttribute(
+      'href',
+      '/mixing?mixer=virtual',
+    )
     const before = church.obs.requests().length
     await section.getByRole('button', { name: 'Listen' }).click()
     await expect(section.getByTestId('monitor-now-label')).toHaveText(

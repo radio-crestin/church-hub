@@ -28,17 +28,11 @@ let settling: ReturnType<typeof setTimeout> | null = null
 /** One look at a time: two at once would each line up the same sound, and take the other's offset for the user's. */
 const inTurn = turns()
 
-/** A test's: a time past the wait after a service, and how late the card's sound came. */
-interface LookAs {
-  now?: number
-  lateMs?: number
-}
-
-async function lookNow({ now, lateMs }: LookAs = {}): Promise<CardLook | null> {
+async function lookNow(now?: number): Promise<CardLook | null> {
   await settleObsSound(now)
   try {
     const output = await mixOutput()
-    const card = await seeCard({ output, lateMs })
+    const card = await seeCard({ output })
     await makeSure(obsRequester(), now)
     if (output?.feed.state === 'connected' && !isSyncTestRunning()) {
       await estimateMix(obsRequester())
@@ -51,9 +45,9 @@ async function lookNow({ now, lateMs }: LookAs = {}): Promise<CardLook | null> {
   }
 }
 
-/** One look at OBS's sound. Returns what it saw of the card's clock. */
-export const look = (as?: LookAs): Promise<CardLook | null> =>
-  inTurn(() => lookNow(as))
+/** One look at OBS's sound. Returns what it saw of the card's clock. `now`: a test's, past the wait after a service. */
+export const look = (now?: number): Promise<CardLook | null> =>
+  inTurn(() => lookNow(now))
 
 /** While OBS is connected, it has the sound it is to have, in sync with the cameras. */
 export function watchSounds(connected: boolean): void {

@@ -103,7 +103,7 @@
     },
     "storage": {
       "title": "Setări de stocare S3",
-      "description": "Conectează un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO) ca să distribui categorii prin link. Cheia secretă rămâne pe acest calculator.",
+      "description": "Conectează un bucket compatibil S3 (Hetzner, AWS S3, Cloudflare R2, MinIO) ca să distribui categorii prin link. Cheia secretă rămâne pe acest calculator.",
       "save": "Salvează setările S3",
       "saved": "Setările S3 au fost salvate",
       "saveFailed": "Nu s-au putut salva setările S3. {{error}}"

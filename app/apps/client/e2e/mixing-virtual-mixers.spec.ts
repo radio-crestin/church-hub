@@ -53,9 +53,7 @@ const others = async (request: APIRequestContext) =>
 
 async function openNewMixer(page: Page) {
   await page.goto('/mixing?view=mixer')
-  await expect(page.getByTestId('mixing-no-console')).toBeVisible({
-    timeout: 15_000,
-  })
+  await expect(page.getByTestId('mixing-no-console')).toBeVisible()
   await page.getByTestId('new-virtual-mixer-open').click()
   const window = page.getByTestId('new-virtual-mixer')
   await expect(window).toBeVisible()
@@ -108,16 +106,14 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(microphone).toContainText('USB microphone')
     // Its bar moves: that is how a person tells two apart.
     await expect
-      .poll(() => barLit(page, 'mixing-meter-input:test:mic'), {
-        timeout: 15_000,
-      })
+      .poll(() => barLit(page, 'mixing-meter-input:test:mic'))
       .toBeGreaterThan(0.5)
     await window.getByRole('checkbox', { name: 'USB microphone' }).check()
     await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
     await window.getByTestId('new-virtual-mixer-create').click()
 
     const desk = page.getByTestId('broadcast-view')
-    await expect(desk).toContainText('Small hall', { timeout: 15_000 })
+    await expect(desk).toContainText('Small hall')
     await expect(desk.getByTestId('broadcast-strip-0')).toContainText(
       'USB microphone',
     )
@@ -264,9 +260,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     })
     await page.goto(`/mixing?view=mixer&mixer=${id}`)
     const desk = page.getByTestId('broadcast-view')
-    await expect(desk).toContainText("No sounds yet: add this computer's.", {
-      timeout: 15_000,
-    })
+    await expect(desk).toContainText("No sounds yet: add this computer's.")
     await expect(desk).not.toContainText('console')
     await expect(desk.getByTestId('virtual-add-inputs-empty')).toBeEnabled()
   })

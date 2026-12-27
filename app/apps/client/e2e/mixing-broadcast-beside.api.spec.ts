@@ -139,6 +139,7 @@ test.describe('Mixing: playing to the console while the mix runs', () => {
       { name: 'Beside the mix', routing: 'apply' },
     )
     recordingId = recording.id
+    // What is recorded: two seconds.
     await wait(2_000)
     await runTool(request, 'recording_stop')
 
@@ -203,7 +204,7 @@ test.describe('Mixing: playing to the console while the mix runs', () => {
         await recordMix(port, (frames) => frames >= 4_800),
       )
       expect(level).toBeGreaterThan(-60)
-    }).toPass({ timeout: 15_000 })
+    }).toPass()
     // And the recording plays on.
     const at = await playedMs(request)
     expect(at).toBeGreaterThanOrEqual(0)

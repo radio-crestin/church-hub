@@ -107,17 +107,11 @@ test.describe('Clock on every screen', () => {
 
     await page.goto(`/screen/${id}`)
     expect((await presentVerse(request)).ok()).toBeTruthy()
-    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
-      1,
-      { timeout: 10000 },
-    )
-    await expect(visibleClock(page)).toHaveCount(1, { timeout: 10000 })
+    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(1)
+    await expect(visibleClock(page)).toHaveCount(1)
 
     await request.post('/api/presentation/clear-temporary')
-    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
-      0,
-      { timeout: 10000 },
-    )
+    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(0)
     await expect(visibleClock(page)).toHaveCount(0)
   })
 })

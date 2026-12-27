@@ -86,7 +86,7 @@ test.describe('slide right-click menu and editor dialog', () => {
   }) => {
     const screens = await (await request.get('/api/screens')).json()
     const screenId = (screens.data as Array<{ id: number }>)[0]?.id
-    test.skip(!screenId, 'no screens configured')
+    expect(screenId, 'the seeded screen').toBeTruthy()
     const song = await createSong(request, `E2E Slide Live ${Date.now()}`)
     try {
       await openSong(page, song.id, 'normal')
@@ -99,18 +99,14 @@ test.describe('slide right-click menu and editor dialog', () => {
       await projection.goto(`/screen/${screenId}`)
       await expect(
         projection.getByText('Slide doi').filter({ visible: true }),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
 
       await editFromMenu(page, page.getByTestId('song-slide-1'))
       await retype(page, 'Refren schimbat')
       // Saved and on the screen while the dialog is still open.
       await expect(
         projection.getByText('Refren schimbat').filter({ visible: true }),
-      ).toBeVisible({
-        timeout: 10000,
-      })
+      ).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(editModal(page)).toHaveCount(0)
       expect(await liveSlideIndex(request)).toBe(1)
@@ -159,7 +155,7 @@ test.describe('slide right-click menu and editor dialog', () => {
         expect(signedIn.ok()).toBeTruthy()
         await openSong(page, song.id, 'normal')
         const row = page.getByTestId('song-slide-2')
-        await expect(row).toBeVisible({ timeout: 10000 })
+        await expect(row).toBeVisible()
 
         await row.click({ button: 'right' })
         if (role.canPresent) {
@@ -176,6 +172,7 @@ test.describe('slide right-click menu and editor dialog', () => {
         if (role.canPresent) {
           await expect.poll(() => liveSlideIndex(request)).toBe(3)
         } else {
+          // The slide may not go live: longer than presenting takes.
           await page.waitForTimeout(500)
           expect(await liveSlideIndex(request)).not.toBe(3)
         }

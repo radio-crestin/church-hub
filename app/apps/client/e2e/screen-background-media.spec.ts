@@ -217,7 +217,7 @@ test.describe('Screen background media', () => {
     await expect(image).toHaveCSS('opacity', '0.5')
 
     const verse = lyric(page, lyrics[0])
-    await expect(verse).toBeVisible({ timeout: 10000 })
+    await expect(verse).toBeVisible()
     // The boot overlay fades out over the page before it is removed.
     await expect(page.locator('#loading-screen')).toHaveCount(0)
 
@@ -274,9 +274,7 @@ test.describe('Screen background media', () => {
 
     await page.goto(`/screen/${screenId}`)
     const root = page.locator(ROOT)
-    await expect(lyric(page, lyrics[0])).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(lyric(page, lyrics[0])).toBeVisible()
     // The key is only drawn by the "Song (first slide)" layout.
     await expect(lyric(page, SONG_KEY)).toBeVisible()
     await expect(root.getByTestId('screen-background')).toHaveAttribute(
@@ -304,13 +302,11 @@ test.describe('Screen background media', () => {
 
     // It really decodes and plays.
     await expect
-      .poll(() => video.evaluate((el) => (el as HTMLVideoElement).readyState), {
-        timeout: 10000,
-      })
+      .poll(() => video.evaluate((el) => (el as HTMLVideoElement).readyState))
       .toBeGreaterThanOrEqual(2)
     const framesBefore = await presentedFrames(page)
     await expect
-      .poll(() => presentedFrames(page), { timeout: 10000 })
+      .poll(() => presentedFrames(page))
       .toBeGreaterThan(framesBefore + 5)
 
     // Left alone for a few clock ticks, nothing touches the playing video.
@@ -328,15 +324,13 @@ test.describe('Screen background media', () => {
     expect(
       (await next.json()).data.temporaryContent.data.currentSlideIndex,
     ).toBe(1)
-    await expect(lyric(page, lyrics[1])).toBeVisible({
-      timeout: 10000,
-    })
+    await expect(lyric(page, lyrics[1])).toBeVisible()
     await expect(lyric(page, lyrics[0])).toHaveCount(0)
     await expect(lyric(page, SONG_KEY)).toHaveCount(0)
 
     const framesAfterNavigation = await presentedFrames(page)
     await expect
-      .poll(() => presentedFrames(page), { timeout: 10000 })
+      .poll(() => presentedFrames(page))
       .toBeGreaterThan(framesAfterNavigation + 5)
     const state = await video.evaluate((el) => ({
       sameElement:

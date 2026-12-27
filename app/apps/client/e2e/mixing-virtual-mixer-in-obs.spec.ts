@@ -31,7 +31,7 @@ async function openDesk(page: Page, mixer: string) {
   await setAppLanguage(page, 'en')
   await page.goto(`/mixing?view=mixer&mixer=${mixer}`)
   const bar = page.getByTestId('mixer-in-obs')
-  await expect(bar).toBeVisible({ timeout: 15_000 })
+  await expect(bar).toBeVisible()
   return bar
 }
 
@@ -90,9 +90,7 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
     await bar.getByTestId('mixer-use-in-obs').click()
 
     const ask = page.getByTestId('obs-sound-confirm')
-    await expect(ask).toContainText('Use Small hall in OBS?', {
-      timeout: 15_000,
-    })
+    await expect(ask).toContainText('Use Small hall in OBS?')
     await expect(ask).toContainText('Small hall is added to every scene.')
     await expect(ask).toContainText('Mixer (X32 USB)')
     await ask.getByRole('button', { name: 'Cancel' }).click()
@@ -163,9 +161,7 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
       .getByRole('dialog')
       .getByRole('button', { name: 'Put OBS back' })
       .click()
-    await expect(bar.getByTestId('mixer-in-obs-state')).toHaveText(STRAIGHT, {
-      timeout: 15_000,
-    })
+    await expect(bar.getByTestId('mixer-in-obs-state')).toHaveText(STRAIGHT)
     await expect(bar.getByTestId('obs-sound-put-back')).toHaveCount(0)
     expect(obs.inputs.map((i) => i.inputName)).not.toContain(MIX)
     await mix.stop(request)

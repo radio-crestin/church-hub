@@ -224,9 +224,7 @@ test.describe('Bible topics', () => {
 
         // After the first verse's reading time, the second goes up on its own.
         await expect
-          .poll(async () => (await slideshowOnScreen(request))?.index, {
-            timeout: 10_000,
-          })
+          .poll(async () => (await slideshowOnScreen(request))?.index)
           .toBe(1)
         await expect(position).toHaveText(`2/${love.referenceCount}`)
 
@@ -274,9 +272,7 @@ test.describe('Bible topics', () => {
         )
         expect(presented.ok()).toBe(true)
         await expect
-          .poll(async () => (await slideshowOnScreen(request))?.reference, {
-            timeout: 10_000,
-          })
+          .poll(async () => (await slideshowOnScreen(request))?.reference)
           .toBe('B 2:2')
         // A reading time later it still shows the last verse.
         await new Promise((resolve) => setTimeout(resolve, 4000))

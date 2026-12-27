@@ -1,11 +1,13 @@
-import { spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { WORKERS_DECIDED } from './helpers/e2e-workers'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { E2E_BUILDS } from '../scripts/test-run/e2eBuilds'
+import { CLIENT_DIR, REPO_ROOT } from '../scripts/test-run/repoPaths'
 
 /**
  * A task runs `bun run test:affected`: the specs its changes touch, the @smoke
@@ -55,7 +57,7 @@ function printed(code: string, env: Record<string, string>): string {
 /** The client build stamp, with `env` added to the environment. */
 const buildStamp = (env: Record<string, string>) =>
   printed(
-    "import { clientBuildStamp } from './scripts/test-run/clientBuildStamp'; console.log(clientBuildStamp())",
+    "import { E2E_BUILDS } from './scripts/test-run/e2eBuilds'; import { e2eBuildStamp } from './scripts/test-run/e2eBuildStamp'; console.log(e2eBuildStamp(E2E_BUILDS.client))",
     env,
   )
 
@@ -132,6 +134,54 @@ test.describe('test:affected', () => {
       stamp,
     )
     expect(buildStamp({ VITE_DEBUG: 'true-for-this-test' })).not.toBe(stamp)
+  })
+
+  test('every file the client reads from outside its folder redoes its build', () => {
+    const sources = execFileSync(
+      'git',
+      ['ls-files', '--', 'src', ':(glob)*.ts'],
+      { cwd: CLIENT, encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter((file) => /\.tsx?$/.test(file) && file !== 'playwright.config.ts')
+    const outside = new Set(
+      sources.flatMap((file) =>
+        [
+          ...readFileSync(join(CLIENT, file), 'utf8').matchAll(
+            /(?:\bfrom |\bimport[ (]|new URL\(\s*)['"](\.\.?\/[^'"]+)['"]/g,
+          ),
+        ]
+          .map(([, path]) =>
+            posix.join('app/apps/client', posix.dirname(file), path as string),
+          )
+          .filter((path) => !path.startsWith('app/apps/client/')),
+      ),
+    )
+    expect(outside.size).toBeGreaterThan(0)
+    const { inputs } = E2E_BUILDS.client
+    expect(
+      [...outside].filter(
+        (path) =>
+          !inputs.some(
+            (input) => path === input || path.startsWith(`${input}/`),
+          ),
+      ),
+    ).toEqual([])
+  })
+
+  test('a file a build is told to read is one of its inputs', () => {
+    const files = Object.values(E2E_BUILDS).flatMap(({ env, inputs }) =>
+      Object.values(env)
+        .filter(
+          (value) => value.startsWith(CLIENT_DIR) && value.endsWith('.json'),
+        )
+        .map((file) => ({
+          file,
+          input: inputs.includes(file.slice(REPO_ROOT.length)),
+        })),
+    )
+    expect(files).toHaveLength(2)
+    expect(files.filter(({ input }) => !input)).toEqual([])
   })
 
   test('the queue gives CPU cores, about three to a worker; every process of a run counts the same workers', () => {
