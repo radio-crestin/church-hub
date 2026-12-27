@@ -21,5 +21,9 @@ log = "0.4"
 rtrb = "0.3"
 serde = { version = "1", features = ["derive"] }
 
+# Linux's sound server (PipeWire answers as PulseAudio too), spoken to directly: no library to link or ship.
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { version = "0.18", features = ["pulseaudio"] }
+
 [dev-dependencies]
 assert_no_alloc = "1"

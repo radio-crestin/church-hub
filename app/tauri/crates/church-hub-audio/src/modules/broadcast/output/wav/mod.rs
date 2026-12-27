@@ -5,12 +5,11 @@
 mod callers;
 mod clock_lock;
 pub mod line;
-mod sinc_resampler;
 
 use super::feed_shared::{FeedShared, FeedState};
+use crate::modules::sinc_resampler::SincResampler;
 use crate::out::Out;
 use line::Line;
-use sinc_resampler::SincResampler;
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { AiMixingSetup } from './AiMixingSetup'
 import { BroadcastDesk } from './BroadcastDesk'
 import { DeviceChain } from './DeviceChain'
 import { LoudnessPanel } from './LoudnessPanel'
@@ -97,6 +98,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
           <PlaybackBar playback={status.data.playback} />
         </>
       )}
+      <AiMixingSetup />
       {config && (
         <>
           <BroadcastDesk

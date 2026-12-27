@@ -251,7 +251,8 @@ mod tests {
                 "listen",
                 "monitor",
                 "broadcast",
-                "card"
+                "card",
+                "speech"
             ])
         );
     }
