@@ -9,6 +9,7 @@ import type { BackendStatus } from '../service/backend-status'
 import type { BackupJob } from '../service/backup/progress/types'
 import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import type { CaptureProblem } from '../service/livestream/stream-engine/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
@@ -1121,6 +1122,8 @@ export type StreamStartProgressMessage = {
     error?: string
     /** A refused start: what the pages explain and offer to fix. */
     errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
+    /** A start that failed: what is wrong, as the pages explain it. */
+    problem?: CaptureProblem
     updatedAt: number
   }
 }

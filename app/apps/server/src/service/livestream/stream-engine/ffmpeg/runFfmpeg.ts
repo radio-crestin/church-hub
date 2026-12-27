@@ -22,6 +22,8 @@ export async function runFfmpeg(
     stderr: 'pipe',
     timeout: timeoutMs,
     signal,
+    // One that waits on a device that gives nothing ignores a SIGTERM.
+    killSignal: 'SIGKILL',
   })
   const [stdout, stderr, code] = await Promise.all([
     new Response(proc.stdout).text(),

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsStatusDot } from '~/features/settings'
@@ -5,16 +6,22 @@ import { StreamProblemRow } from './StreamProblemRow'
 import { ENCODER_NAMES } from './stream-source/encoderNames'
 import { useStreamEngineStatus } from '../hooks'
 import type { StreamEngineStatus } from '../types'
+import { streamProblemMessage } from '../utils/streamProblemMessage'
 
 /** What the running relay or camera stream does, in a few words. */
 function detailsOf(
   status: StreamEngineStatus,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction<'livestream'>,
 ): string[] {
   if (!status.running) {
-    return status.error
-      ? [t('sourceStatus.stopped', { error: status.error })]
-      : []
+    if (!status.error) return []
+    return [
+      status.problem?.kind === 'capture'
+        ? t('sourceStatus.stopped', {
+            reason: streamProblemMessage(status.problem, t),
+          })
+        : t('sourceStatus.stoppedByError'),
+    ]
   }
   const input =
     status.source === 'obs-relay'
@@ -76,7 +83,7 @@ export function StreamSourceStatus() {
           </span>
         </p>
       </div>
-      {status.problem && (
+      {status.problem?.kind === 'obs' && (
         <StreamProblemRow problem={status.problem} source={source} />
       )}
     </div>

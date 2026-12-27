@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import { OpenStreamSourceButton } from './OpenStreamSourceButton'
-import type { StreamProblem, StreamSource } from '../types'
+import type { ObsProblem, StreamSource } from '../types'
 
 /** Put right on the Stream source page. */
-const FIXED_IN_SETTINGS: StreamProblem['reason'][] = [
+const FIXED_IN_SETTINGS: ObsProblem['reason'][] = [
   'still-on-church-hub',
   'wrong-key',
 ]
@@ -14,7 +14,7 @@ export function StreamProblemRow({
   problem: { reason },
   source,
 }: {
-  problem: StreamProblem
+  problem: ObsProblem
   source: StreamSource
 }) {
   const { t } = useTranslation('livestream')

@@ -1,7 +1,14 @@
+import { avfoundationDevice } from './avfoundationDevice'
 import { isTestCamera, isTestCameraStalled } from './testCamera'
 import type { CameraSettings } from '../types'
 
 const SIZES = { '720p': '1280x720', '1080p': '1920x1080' } as const
+
+/**
+ * AVFoundation takes only a rate the camera has, and FFmpeg's own default
+ * (29.97) is one no Mac camera lists; 30 is.
+ */
+export const MAC_FPS = '30'
 
 export interface CaptureInput {
   args: string[]
@@ -16,16 +23,6 @@ const SILENCE = [
   '-i',
   'anullsrc=channel_layout=stereo:sample_rate=48000',
 ]
-
-/**
- * AVFoundation's option for a device by its id (parseAvfoundationDevices):
- * its unique id or its place in the list; it overrides the input name.
- */
-function avfoundationDevice(kind: 'video' | 'audio', id: string): string[] {
-  return id.startsWith('uid:')
-    ? [`-${kind}_device_id`, id]
-    : [`-${kind}_device_index`, id.replace(/^index:/, '')]
-}
 
 /**
  * FFmpeg's inputs for the camera and microphone `camera` picks (or the test
@@ -56,7 +53,9 @@ export function captureInputArgs(
         '-video_size',
         SIZES[camera.resolution],
       ]
-    : []
+    : process.platform === 'darwin'
+      ? ['-framerate', MAC_FPS]
+      : []
   const { video, audio } = devices
   if (process.platform === 'darwin') {
     return {

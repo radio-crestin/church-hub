@@ -17,8 +17,11 @@ export type CameraFps = 25 | 30
 export interface CameraSettings {
   /** A device's id from listCaptureDevices; null: the first camera. */
   videoDevice: string | null
+  /** Its name when it was picked, to say which one is unplugged. */
+  videoDeviceName: string | null
   /** null: the first microphone; `none`: silence. */
   audioDevice: string | null
+  audioDeviceName: string | null
   resolution: CameraResolution
   fps: CameraFps
   videoBitrateKbps: number
@@ -57,8 +60,20 @@ export interface ObsProblem {
   reason: 'not-started' | 'still-on-church-hub' | 'wrong-key' | 'keeps-dropping'
 }
 
+/** Why a camera or a microphone gives no picture or sound. */
+export interface CaptureProblem {
+  kind: 'capture'
+  device: 'camera' | 'microphone'
+  /** `none`: the computer has none; `silent`: it opens and sends nothing. */
+  reason: 'busy' | 'missing' | 'denied' | 'silent' | 'failed' | 'none'
+  /** null: not known (picked before names were kept, unplugged since). */
+  name: string | null
+  /** The program that has it, when Church Hub can tell. */
+  usedBy: 'OBS' | null
+}
+
 /** What keeps a relay or camera stream from running, as the pages say it. */
-export type StreamProblem = ObsProblem
+export type StreamProblem = ObsProblem | CaptureProblem
 
 /** The running relay or camera stream, for the livestream page. */
 export interface StreamEngineStatus {
@@ -74,7 +89,8 @@ export interface StreamEngineStatus {
   fps: number | null
   /** Times FFmpeg was started again in this stream. */
   restarts: number
+  /** FFmpeg's own words, for a developer: the pages say `problem`. */
   error: string | null
-  /** What is wrong now and can be put right; null: nothing known. */
+  /** What is wrong with OBS's stream now, or why the camera's stopped; null: nothing known. */
   problem: StreamProblem | null
 }
