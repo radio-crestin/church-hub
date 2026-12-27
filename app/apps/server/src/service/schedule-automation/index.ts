@@ -4,6 +4,7 @@ export { presentStepAt } from './presentStepAt'
 export { repickSchedule } from './repickSchedule'
 export {
   getScheduleAutomationState,
+  haltAutoplay,
   startScheduleAutomation,
   stopScheduleAutomation,
 } from './scheduleAutomation'

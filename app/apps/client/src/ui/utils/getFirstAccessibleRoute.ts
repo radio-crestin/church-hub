@@ -2,7 +2,7 @@ import { BUILTIN_ITEMS } from '../../features/sidebar-config/constants'
 import { getCustomPagePermission } from '../../features/sidebar-config/service/sidebarConfig'
 import type { SidebarConfiguration } from '../../features/sidebar-config/types'
 import { isHiddenOnPhone } from '../../features/sidebar-config/utils/isHiddenOnPhone'
-import type { Permission } from '../../features/users/types'
+import type { PagePermission } from '../../features/users/types'
 
 /**
  * Finds the first accessible route based on user permissions and sidebar configuration
@@ -10,7 +10,7 @@ import type { Permission } from '../../features/users/types'
  */
 export function getFirstAccessibleRoute(
   sidebarConfig: SidebarConfiguration | undefined,
-  hasPermission: (permission: Permission | string) => boolean,
+  hasPermission: (permission: PagePermission | string) => boolean,
   currentPath?: string,
 ): string | null {
   if (!sidebarConfig) {
@@ -24,7 +24,7 @@ export function getFirstAccessibleRoute(
 
   for (const item of sortedItems) {
     let route: string
-    let permission: Permission | string
+    let permission: PagePermission | string
 
     if (item.type === 'builtin') {
       const definition = BUILTIN_ITEMS[item.builtinId]

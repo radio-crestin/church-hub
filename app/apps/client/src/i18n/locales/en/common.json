@@ -163,6 +163,7 @@
       "music": "Music from the church computer plays through its speakers.",
       "live_translation": "Live translation uses the audio coming into the church computer.",
       "chat": "Messages between the worship team and the control room are kept on the church computer.",
+      "automations": "Automations run on the church computer, next to the mixer, OBS and the presentations.",
       "mixing": "Mixing talks to the sound mixer on the church computer’s network."
     },
     "remoteControl": {
@@ -170,6 +171,7 @@
       "music": "Music plays only through the church computer's speakers.",
       "live_translation": "Live translation runs on the church computer. You start and stop it from here.",
       "chat": "Messages are kept on the church computer.",
+      "automations": "Automations run on the church computer. You control them from here.",
       "mixing": "The mixer is connected to the church computer. You control it from here."
     },
     "cloudChat": "The church computer is off. Messages still reach everyone, encrypted end to end.",

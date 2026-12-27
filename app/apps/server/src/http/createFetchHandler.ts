@@ -32,6 +32,7 @@ import { handleDeviceLogin } from '../routes/auth-device-login'
 import { handleLocalUsers } from '../routes/auth-local-users'
 import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
+import { handleAutomationRoutes } from '../routes/automations'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
 import { handleChatRoutes } from '../routes/chat'
@@ -53,7 +54,6 @@ import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
-import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
 import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
 import { handleLocalPageRoutes } from '../routes/mixing-page-local'
@@ -7729,14 +7729,16 @@ export function createFetchHandler(): (
     )
     if (mixingTerminalResponse) return mixingTerminalResponse
 
-    // Mixing's default mix, its overrides and following the service
-    const mixingFollowResponse = await handleMixingFollowRoutes(
+    // Automations: everything Church Hub does by itself
+    const automationResponse = await handleAutomationRoutes(
       req,
       url,
       handleCors,
       checkPermission,
+      _context,
+      isStrictLocalhost(),
     )
-    if (mixingFollowResponse) return mixingFollowResponse
+    if (automationResponse) return automationResponse
 
     // Mixing routes (the sound console over OSC)
     const mixingResponse = await handleMixingRoutes(

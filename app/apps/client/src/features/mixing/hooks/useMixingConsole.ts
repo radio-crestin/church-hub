@@ -5,7 +5,8 @@ import { useMixState } from './useMixState'
 /** The console's status and strips, and what this user may do with them. */
 export function useMixingConsole() {
   const { hasPermission } = usePermissions()
-  const status = useMixingStatus()
+  // Automations shows sentences about the mixer to people who may not see it.
+  const status = useMixingStatus(hasPermission('mixing.view'))
   const isConnected = status.data?.state === 'connected'
   const mix = useMixState(isConnected)
   return {

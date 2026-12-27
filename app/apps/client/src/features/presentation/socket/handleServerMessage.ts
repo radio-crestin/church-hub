@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { AUTOMATIONS_QUERY_KEY } from '~/features/automations/constants'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import { cloudBackupQueryKey } from '~/features/backup/cloud/hooks/useCloudBackupQueries'
 import { BACKUP_JOB_QUERY_KEY } from '~/features/backup/progress/service/backupJob'
@@ -209,6 +210,11 @@ export function handleServerMessage(
       // mix or a change logged): the Mixing page reads again only what
       // changed, from /api/mixing.
       refreshMixingQueries(queryClient, data.payload)
+      break
+    case 'automations_changed':
+      // An automation was set, switched, paused or did something: the
+      // Automations page reads itself again, from /api/automations.
+      void queryClient.invalidateQueries({ queryKey: AUTOMATIONS_QUERY_KEY })
       break
     case 'schedule_automation':
       // The presentation runner moved on, started or stopped

@@ -138,8 +138,8 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect(pane).toHaveCount(0)
 
-    // Hidden in the Mixer view only: the Service view still has it.
-    await openMixingView(page, 'service')
+    // Hidden in the Mixer view only: Routing & FX still has it.
+    await openMixingView(page, 'console')
     await expect(pane).toBeVisible()
     // Recordings opens without it, and the edge brings it in there too.
     await openMixingView(page, 'recordings')
@@ -241,8 +241,8 @@ test.describe('Mixing: the panes as a workspace', () => {
   test('Changes moved under the view shares its column, and the columns left fill the width', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=service')
-    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+    await page.goto('/mixing?view=console')
+    await setMixingPane(page, 'browser', true)
     await selectAction(page, 'mixing-actions-menu', 'workspace-edit-layout')
     const grip = await boxOf(page, 'workspace-move-changes')
     const target = await boxOf(page, 'workspace-panel-view')
@@ -268,7 +268,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     // view's column takes the rest, out to the page's edge.
     const browser = await boxOf(page, 'mixing-pane-browser')
     const changes = await boxOf(page, 'mixing-pane-changes')
-    const view = await boxOf(page, 'mixing-view-panel-service')
+    const view = await boxOf(page, 'mixing-view-panel-console')
     expect(changes.y).toBeGreaterThan(view.y)
     const bar = await boxOf(page, 'mixing-actions-menu')
     const share = browser.width / (browser.width + changes.width)
@@ -281,11 +281,11 @@ test.describe('Mixing: the panes as a workspace', () => {
     page,
   }) => {
     await page.goto('/settings/mixing/layout')
-    const service = page.getByTestId('mixing-setting-pane-service-changes')
+    const mixer = page.getByTestId('mixing-setting-pane-mixer-changes')
     const recordings = page.getByTestId(
       'mixing-setting-pane-recordings-changes',
     )
-    await expect(service).toHaveAttribute('aria-checked', 'true')
+    await expect(mixer).toHaveAttribute('aria-checked', 'true')
     await expect(recordings).toHaveAttribute('aria-checked', 'false')
     await recordings.click()
     await page.goto('/mixing?view=recordings')

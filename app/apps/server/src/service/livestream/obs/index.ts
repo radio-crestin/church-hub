@@ -7,9 +7,10 @@ import {
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
+import { automationsChanged } from '../../automations/automationsChanged'
+import { followObsScene } from '../../automations/mixer/startMixerAutomations'
 import { followBroadcastScene } from '../../mixing/broadcast/follow/sceneFollow'
 import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
-import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import { noteInputsOpened } from '../../mixing/obs/hold/inputOpened'
@@ -82,6 +83,8 @@ export function initializeOBSCallbacks() {
     })
     // The Cameras place shows whether OBS is there.
     emitMixingEvent({ type: 'obs_sync' })
+    // So does the Automations page: which scenes can come on.
+    automationsChanged()
     // A test can't go on without OBS; when OBS is back, it goes back as the
     // test found it (also after a restart).
     // The broadcast mix's feeds go back into OBS; without OBS, no scene picks its profile.
@@ -101,6 +104,7 @@ export function initializeOBSCallbacks() {
   // A scene added, renamed or removed in OBS itself
   obsConnection.setScenesListCallback(() => {
     broadcastOBSScenesChanged()
+    automationsChanged()
     // A new scene gets the broadcast mix's feeds too.
     void syncObsFeeds()
   })

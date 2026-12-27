@@ -130,11 +130,6 @@ export interface MixValue {
   value: MixParamValue
 }
 
-/** A mix layer's value: a strip's or a send's mute (`on`) or level in dB (`level`). */
-export type LayerValue =
-  | { target: MixTarget; param: 'on'; value: boolean }
-  | { target: MixTarget; param: 'level'; value: number }
-
 /** A parameter's type and range, as the console has it (server: @church-hub/mixer-osc ParameterType). */
 export type ParameterType =
   | { kind: 'string' }
@@ -155,6 +150,8 @@ export interface MixParamInfo {
   /** Empty when it has none (an effect's Size); null when the console doesn't say. */
   unit: string | null
   readonly: boolean
+  /** The console's setup, not its sound: no automation sets it. */
+  setup?: boolean
   /** Its own starting value, where it has one per use (an effect's settings). */
   defaultValue?: number
   value: MixParamValue | null
@@ -182,7 +179,6 @@ export interface DiscoveredConsole {
 
 /** The workspace's views (docs/design/mixing.md). */
 export type MixingView =
-  | 'service'
   | 'mixer'
   | 'console'
   | 'recordings'
@@ -265,35 +261,6 @@ export interface UndoRefusal {
 export interface UndoResult {
   undone: MixChange[]
   refused: UndoRefusal[]
-}
-
-/** Where a mix layer applies: always, while an OBS scene is on air, or while a song is shown. */
-export type MixLayerScope = 'default' | 'scene' | 'song'
-
-/** The default mix or an override: only the parameters it sets (server: service/mixing/follow/types.ts). */
-export interface MixLayer {
-  scope: MixLayerScope
-  /** '' for the default; the OBS scene's name, or the song's id. */
-  key: string
-  values: LayerValue[]
-  /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
-  affectsRoom: boolean
-  /** Its scene or song was deleted: it applies to nothing until one comes back or it is removed. */
-  orphaned?: boolean
-  updatedAt: number
-}
-
-export type LayerRef = Pick<MixLayer, 'scope' | 'key'>
-
-export interface FollowStatus {
-  following: boolean
-  state: 'following' | 'paused' | 'disconnected'
-  moment: {
-    obsScene: string | null
-    songId: number | null
-  }
-  /** The layers that apply now, the lowest first: the last one wins. */
-  activeLayers: LayerRef[]
 }
 
 /** What automation and the assistant never turn down (server: GET /api/mixing/safety). */

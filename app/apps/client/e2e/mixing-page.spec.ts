@@ -35,18 +35,6 @@ async function leadVox(request: APIRequestContext): Promise<Strip> {
   return channels.find((strip) => strip.id === LEAD_VOX) as Strip
 }
 
-/** Removes the default mix and every override, so a test starts with none. */
-async function clearMixes(request: APIRequestContext) {
-  const res = await request.get('/api/mixing/mixes')
-  expect(res.status()).toBe(200)
-  const layers = (await res.json()).data as { scope: string; key: string }[]
-  for (const { scope, key } of layers) {
-    const path =
-      scope === 'default' ? 'default' : `${scope}/${encodeURIComponent(key)}`
-    await request.delete(`/api/mixing/mixes/${path}`)
-  }
-}
-
 async function usePracticeMixer(request: APIRequestContext) {
   const res = await connectFreshPracticeMixer(request)
   expect((await res.json()).data.state).toBe('connected')
@@ -127,7 +115,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-page')).toBeVisible()
   })
 
-  test('Settings connects the practice mixer, and the Service and Mixer views show its strips', async ({
+  test('Settings connects the practice mixer, and the Mixer view shows its strips', async ({
     page,
     request,
   }) => {
@@ -150,19 +138,14 @@ test.describe('Mixing page', () => {
       'Practice mixer',
     )
 
-    await openMixingView(page, 'service')
-    await expect(page).toHaveURL(/view=service/)
-    // The named channels and the main mix; not the unnamed ones.
+    // The Mixer view is the whole desk, in groups that fold.
+    await openMixingView(page, 'mixer')
+    await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toContainText(
       'Lead Vox',
     )
     await expect(page.getByTestId('mixing-strip-main/st')).toBeVisible()
-    await expect(page.getByTestId('mixing-strip-ch/17')).toHaveCount(0)
-
-    // The Mixer view is the whole desk, in groups that fold.
-    await openMixingView(page, 'mixer')
-    await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
       'Mon Vox',
@@ -362,215 +345,6 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('Mixes saves the mixer as the default, and a song override of only what differs', async ({
-    page,
-    request,
-  }) => {
-    await usePracticeMixer(request)
-    await clearMixes(request)
-    await request.put('/api/mixing/following', { data: { following: false } })
-    const before = await leadVox(request)
-    const title = `E2E Mixing song ${Date.now()}`
-    const song = await request.post('/api/songs', {
-      data: { title, slides: [{ content: 'Aleluia', sortOrder: 0 }] },
-    })
-    expect(song.status()).toBe(201)
-    const songId = (await song.json()).data.id as number
-    try {
-      await page.goto('/mixing?view=service&layer=default')
-      const panel = page.getByTestId('mixing-overrides')
-      await expect(panel).toContainText('The default mix sets nothing yet')
-      await page.getByTestId('mixing-capture-default').click()
-      await expect(page.getByTestId('mixing-layer-default-')).toContainText(
-        /\d+ mutes, \d+ faders/,
-      )
-      await expect(
-        panel.getByTestId('mixing-override-row').first(),
-      ).toBeVisible()
-
-      // The tech sets the mixer for the song, then overrides only that.
-      const level = before.level === -12 ? -15 : -12
-      await request.post('/api/mixing/apply', {
-        data: {
-          changes: [
-            {
-              target: { kind: 'channel', number: 13 },
-              param: 'level',
-              value: level,
-            },
-          ],
-        },
-      })
-      await page.getByTestId('mixing-add-song-override').click()
-      await page.getByTestId('song-picker-search').fill(title)
-      await page
-        .getByTestId('song-picker-row')
-        .filter({ hasText: title })
-        .click()
-      await expect(page).toHaveURL(new RegExp(`layer=song%3A${songId}`))
-      await expect(panel).toContainText(
-        'Nothing overridden: this song uses the default mix.',
-      )
-      await page.getByTestId('mixing-add-differences').click()
-      const rows = panel.getByTestId('mixing-override-row')
-      await expect(rows).toHaveCount(1)
-      await expect(panel).toContainText('Lead Vox')
-      await expect(rows.first()).toContainText('Fader')
-      await expect(rows.first()).toContainText(
-        `Default: ${before.level.toFixed(1)} dB`,
-      )
-      await expect(rows.first().getByRole('textbox')).toHaveValue(String(level))
-      await expect(
-        page.getByTestId(`mixing-layer-song-${songId}`),
-      ).toContainText('1 fader')
-      await expect
-        .poll(async () => {
-          const layers = (await (await request.get('/api/mixing/mixes')).json())
-            .data as { scope: string; values: unknown[] }[]
-          return layers.find((layer) => layer.scope === 'song')?.values
-        })
-        .toEqual([
-          {
-            target: { kind: 'channel', number: 13 },
-            param: 'level',
-            value: level,
-          },
-        ])
-
-      // Following can be paused and resumed from the state bar.
-      const bar = page.getByTestId('mixing-state-bar')
-      await expect(bar).toHaveAttribute('data-follow', 'paused')
-      await page.getByTestId('mixing-follow-toggle').click()
-      await expect(bar).toHaveAttribute('data-follow', 'following')
-      await expect(bar).toContainText('Following the service')
-      await page.getByTestId('mixing-follow-toggle').click()
-      await expect(bar).toHaveAttribute('data-follow', 'paused')
-
-      // Deleting the song keeps its override; the open page hears it.
-      const deleted = await request.delete(`/api/songs/${songId}`)
-      expect(deleted.ok()).toBe(true)
-      await expect(
-        page.getByTestId(`mixing-layer-song-${songId}`),
-      ).toContainText('Song deleted · 1 fader')
-
-      // Removing the override leaves the default.
-      await page.getByTestId('mixing-remove-layer').click()
-      await expect(panel).toContainText('Nothing overridden')
-      await expect
-        .poll(async () => {
-          const layers = (await (await request.get('/api/mixing/mixes')).json())
-            .data as { scope: string }[]
-          return layers.map((layer) => layer.scope)
-        })
-        .toEqual(['default'])
-    } finally {
-      await clearMixes(request)
-      await request.put('/api/mixing/following', { data: { following: true } })
-      await request.delete(`/api/songs/${songId}`)
-      await request.post('/api/mixing/apply', {
-        data: {
-          changes: [
-            {
-              target: { kind: 'channel', number: 13 },
-              param: 'level',
-              value: before.level,
-            },
-          ],
-        },
-      })
-    }
-  })
-
-  test('a scene overrides only the two mutes chosen, and the sidebar lists exactly those', async ({
-    page,
-    request,
-  }) => {
-    await usePracticeMixer(request)
-    await clearMixes(request)
-    await request.put('/api/mixing/following', { data: { following: false } })
-    const sceneName = `E2E Predica ${Date.now()}`
-    const created = await request.post('/api/livestream/obs/scenes', {
-      data: { sceneName },
-    })
-    expect(created.ok()).toBe(true)
-    const sceneId = (await created.json()).data.id as number
-    const capture = await request.post('/api/mixing/mixes/default/capture', {
-      data: {},
-    })
-    expect(capture.ok()).toBe(true)
-    const defaultCount = (await capture.json()).data.values.length as number
-    const sceneLayer = async () => {
-      const layers = (await (await request.get('/api/mixing/mixes')).json())
-        .data as { scope: string; key: string; values: unknown[] }[]
-      return layers.find(
-        (layer) => layer.scope === 'scene' && layer.key === sceneName,
-      )?.values
-    }
-    try {
-      await page.goto('/mixing?view=service&layer=default')
-      await page.getByRole('button', { name: 'A scene' }).click()
-      await page.locator('#mixing-override-scene').selectOption(sceneName)
-      await page.getByRole('button', { name: 'Add', exact: true }).click()
-      const panel = page.getByTestId('mixing-overrides')
-      await expect(panel).toContainText(
-        'Nothing overridden: this scene uses the default mix.',
-      )
-
-      await page.getByRole('button', { name: 'Add BV 1’s Mute' }).click()
-      await expect(panel.getByTestId('mixing-override-row')).toHaveCount(1)
-      await page.getByRole('button', { name: 'Add BV 2’s Mute' }).click()
-      const rows = panel.getByTestId('mixing-override-row')
-      await expect(rows).toHaveCount(2)
-      await expect(panel.getByRole('region', { name: 'BV 1' })).toContainText(
-        'Default: On',
-      )
-      await expect(
-        page.getByTestId(`mixing-layer-scene-${sceneName}`),
-      ).toContainText('2 mutes')
-      // Mute BV 1 in this scene.
-      await panel
-        .getByRole('region', { name: 'BV 1' })
-        .getByRole('button', { name: 'Muted' })
-        .click()
-      await expect.poll(sceneLayer).toEqual([
-        { target: { kind: 'channel', number: 14 }, param: 'on', value: false },
-        { target: { kind: 'channel', number: 15 }, param: 'on', value: true },
-      ])
-
-      await panel.getByRole('button', { name: 'Remove BV 2 · Mute' }).click()
-      await expect(rows).toHaveCount(1)
-      await expect.poll(sceneLayer).toEqual([
-        {
-          target: { kind: 'channel', number: 14 },
-          param: 'on',
-          value: false,
-        },
-      ])
-      // The default mix still sets everything else.
-      const layers = (await (await request.get('/api/mixing/mixes')).json())
-        .data as { scope: string; values: unknown[] }[]
-      expect(
-        layers.find((layer) => layer.scope === 'default')?.values,
-      ).toHaveLength(defaultCount)
-
-      // Deleting the scene keeps its override; the open page hears it.
-      await request.delete(`/api/livestream/obs/scenes/${sceneId}`)
-      await expect(
-        page.getByTestId(`mixing-layer-scene-${sceneName}`),
-      ).toContainText('Scene deleted · 1 mute')
-
-      // The default is the mix in charge with no scene on; the bar opens it.
-      await request.put('/api/mixing/following', { data: { following: true } })
-      await page.getByTestId('mixing-mix-in-charge').click()
-      await expect(page).toHaveURL(/layer=default/)
-      await expect(panel).toContainText('What the default sets')
-    } finally {
-      await clearMixes(request)
-      await request.put('/api/mixing/following', { data: { following: true } })
-      await request.delete(`/api/livestream/obs/scenes/${sceneId}`)
-    }
-  })
-
   test('Settings says when a mixer does not answer, and who may set it up', async ({
     browser,
     page,
@@ -599,7 +373,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Nothing answered at this address',
     )
-    await openMixingView(page, 'service')
+    await openMixingView(page, 'mixer')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
     await openMixingView(page, 'settings')
@@ -694,7 +468,7 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('ControlOrMeta+KeyZ')
     // A key handled after it: had Ctrl+Z sent an undo, it would have gone out by now.
     await watcher.keyboard.press('2')
-    await expect(watcher).toHaveURL(/view=service/)
+    await expect(watcher).toHaveURL(/view=console/)
     expect(undos).toEqual([])
     await watcher.goto('/mixing?view=settings')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()

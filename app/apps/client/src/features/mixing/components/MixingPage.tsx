@@ -22,7 +22,6 @@ import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
-import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
@@ -47,7 +46,7 @@ import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
-import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
+import type { MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { mixTargetKey } from '../utils/mixValueKey'
 import { stripTarget } from '../utils/stripTarget'
@@ -55,15 +54,13 @@ import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
   view: MixingView
-  /** The mix opened from the browser, shown in the Service view. */
-  layer: LayerRef | undefined
   /** Setup's open section. */
   section: SetupSection | undefined
   /** The virtual mixer the address names. */
   mixerId: string | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection; mixerId?: string },
+    options?: { section?: SetupSection; mixerId?: string },
   ) => void
 }
 
@@ -142,7 +139,6 @@ export function MixingPage(props: MixingPageProps) {
 
 function MixingWorkspace({
   view,
-  layer,
   section,
   onNavigate,
   isWide,
@@ -172,10 +168,7 @@ function MixingWorkspace({
   const showsDesk = view === 'mixer' && !showsVirtual
   const hasNoStrip = view === 'settings'
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
-  const showsStrips =
-    showsDesk ||
-    view === 'service' ||
-    (isWide && layout.detail && !showsVirtual)
+  const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
   // The control bar's places for the view's own controls (ControlBarPortal)
   const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
   const [barTools, setBarTools] = useState<HTMLElement | null>(null)
@@ -215,16 +208,12 @@ function MixingWorkspace({
   )
 
   useWorkspaceShortcuts({
-    view,
     onView,
     onTogglePane: toggle,
     onUndo: canControl ? history.runUndo : undefined,
     onRedo: canControl ? history.runRedo : undefined,
     onMoveSelection: moveSelection,
   })
-
-  const openLayer = (next: LayerRef | undefined) =>
-    onNavigate('service', { layer: next })
 
   const pane = (
     id: MixingPane,
@@ -281,13 +270,6 @@ function MixingWorkspace({
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
-          {view === 'service' && (
-            <ServiceView
-              layer={layer}
-              onOpenLayer={openLayer}
-              onOpenSetup={openSetup}
-            />
-          )}
           {showsVirtual && <BroadcastView key={openMixer.id} />}
           {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
@@ -306,11 +288,7 @@ function MixingWorkspace({
     pane(
       'browser',
       t('panes.browser'),
-      view === 'stream' || showsVirtual ? (
-        <EffectsBrowser />
-      ) : (
-        <BrowserPane open={layer ?? null} onOpen={openLayer} />
-      ),
+      view === 'stream' || showsVirtual ? <EffectsBrowser /> : <BrowserPane />,
     ),
     pane(
       'detail',

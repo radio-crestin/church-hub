@@ -104,7 +104,7 @@ test.describe('Mixing workspace', () => {
     await expect(bar.getByTestId('mixing-console-badge')).toContainText(
       'practice',
     )
-    // Mixing opens on the Mixer view, with the Detail pane; Service, with the browser.
+    // Mixing opens on the Mixer view, with the Detail pane; Stream, with the browser.
     await expect(page.getByTestId('sidebar-mixing-view-mixer')).toHaveAttribute(
       'aria-current',
       'page',
@@ -113,8 +113,8 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
     await blur(page)
-    await page.keyboard.press('2')
-    await expect(page).toHaveURL(/view=service/)
+    await page.keyboard.press('5')
+    await expect(page).toHaveURL(/view=stream/)
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
 
@@ -128,10 +128,12 @@ test.describe('Mixing workspace', () => {
     await page.keyboard.press('ControlOrMeta+Alt+KeyB')
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
-    // Tab swaps Mixer and Service while nothing has focus.
+    // Tab moves the focus, as everywhere; it is no view's key.
     await blur(page)
     await page.keyboard.press('Tab')
-    await expect(page).toHaveURL(/view=service/)
+    await expect(page).not.toHaveURL(/view=/)
+    await blur(page)
+    await page.keyboard.press('5')
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await page
       .getByTestId('mixing-pane-browser')
@@ -139,25 +141,25 @@ test.describe('Mixing workspace', () => {
       .click()
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
-    // Changes is a pane on the right of the Service and Mixer views, not a view of its own.
+    // Routing & FX: the console's own routing, effects and snapshots.
+    await page.keyboard.press('2')
+    await expect(page).toHaveURL(/view=console/)
+    await expect(page.getByTestId('mixing-routing-fx')).toBeVisible()
+    // Changes is a pane on its right, as in the Mixer view, not a view of its own.
     await expect(page.getByTestId('sidebar-mixing-view-changes')).toHaveCount(0)
     await expect(
       page.getByTestId('mixing-pane-changes').getByTestId('mixing-changes'),
     ).toBeVisible()
-    // Routing & FX: the console's own routing, effects and snapshots.
     await page.keyboard.press('3')
-    await expect(page).toHaveURL(/view=console/)
-    await expect(page.getByTestId('mixing-routing-fx')).toBeVisible()
-    await page.keyboard.press('4')
     await expect(page).toHaveURL(/view=recordings/)
     await expect(page.getByTestId('mixing-recordings')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-changes')).toHaveCount(0)
-    await page.keyboard.press('5')
+    await page.keyboard.press('4')
     await expect(page.getByTestId('mixing-rooms')).toBeVisible()
-    await page.keyboard.press('6')
+    await page.keyboard.press('5')
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-hostfx')).toBeVisible()
-    await page.keyboard.press('7')
+    await page.keyboard.press('6')
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
@@ -388,7 +390,7 @@ test.describe('Mixing workspace', () => {
   }) => {
     await setLevel(request, -10)
     try {
-      await page.goto('/mixing?view=service')
+      await page.goto('/mixing')
       const fader = page.getByTestId('mixing-strip-ch/13-fader')
       const level = page.getByTestId('mixing-strip-ch/13-level')
       await expect(level).toHaveText('-10.0 dB')
@@ -846,13 +848,13 @@ test.describe('Mixing workspace', () => {
       await page.goto('/mixing')
       // No pane opens by itself on a phone.
       await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
-      // It opens on the Mixer view; Service is one tap away, and back.
+      // It opens on the Mixer view; Routing & FX is one tap away, and back.
       const mixer = page.getByTestId('mixing-view-mixer')
       await expect(mixer).toHaveAttribute('aria-selected', 'true')
-      const service = page.getByTestId('mixing-view-service')
-      expect((await service.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-      await service.click()
-      await expect(page).toHaveURL(/view=service/)
+      const routing = page.getByTestId('mixing-view-console')
+      expect((await routing.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await routing.click()
+      await expect(page).toHaveURL(/view=console/)
       await mixer.click()
       await expect(page).not.toHaveURL(/view=/)
       await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)

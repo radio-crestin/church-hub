@@ -164,7 +164,7 @@ export const mixChange = {
       type: 'string',
       enum: ['operator', 'console', 'automation', 'undo', 'ai'],
       description:
-        '`operator`: a person in Church Hub. `console`: someone on the console itself or in another app (X32-Edit, X Air Edit), one change per knob turn. `automation`: the default mix and its overrides. `undo`: an undo. `ai`: the assistant.',
+        '`operator`: a person in Church Hub. `console`: someone on the console itself or in another app (X32-Edit, X Air Edit), one change per knob turn. `automation`: the mixer’s automations. `undo`: an undo. `ai`: the assistant.',
     },
     reason: {
       type: ['string', 'null'],
