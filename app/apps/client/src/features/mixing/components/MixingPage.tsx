@@ -22,7 +22,6 @@ import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
-import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
@@ -48,7 +47,6 @@ import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import type {
-  LayerRef,
   MixingPane,
   MixingView,
   SetupSection,
@@ -62,15 +60,13 @@ import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
   view: MixingView
-  /** The mix opened from the browser, shown in the Service view. */
-  layer: LayerRef | undefined
   /** Setup's open section. */
   section: SetupSection | undefined
   /** A place of the view opened full width: Stream's broadcast mix. */
   place: StreamPlace | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection; place?: StreamPlace },
+    options?: { section?: SetupSection; place?: StreamPlace },
   ) => void
 }
 
@@ -142,7 +138,6 @@ export function MixingPage(props: MixingPageProps) {
 
 function MixingWorkspace({
   view,
-  layer,
   section,
   place,
   onNavigate,
@@ -203,16 +198,12 @@ function MixingWorkspace({
   )
 
   useWorkspaceShortcuts({
-    view,
     onView,
     onTogglePane: toggle,
     onUndo: canControl ? history.runUndo : undefined,
     onRedo: canControl ? history.runRedo : undefined,
     onMoveSelection: moveSelection,
   })
-
-  const openLayer = (next: LayerRef | undefined) =>
-    onNavigate('service', { layer: next })
 
   const pane = (
     id: MixingPane,
@@ -256,13 +247,6 @@ function MixingWorkspace({
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
-          {view === 'service' && (
-            <ServiceView
-              layer={layer}
-              onOpenLayer={openLayer}
-              onOpenSetup={openSetup}
-            />
-          )}
           {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
@@ -284,11 +268,7 @@ function MixingWorkspace({
     pane(
       'browser',
       t('panes.browser'),
-      view === 'stream' ? (
-        <EffectsBrowser />
-      ) : (
-        <BrowserPane open={layer ?? null} onOpen={openLayer} />
-      ),
+      view === 'stream' ? <EffectsBrowser /> : <BrowserPane />,
     ),
     pane(
       'detail',

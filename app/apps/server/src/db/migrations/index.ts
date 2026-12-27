@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 
+import { addAutomations } from './add-automations'
 import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
@@ -97,6 +98,7 @@ import { migrateShortcuts } from './migrate-shortcuts'
 import { moveAmenBottomRight } from './move-amen-bottom-right'
 import { moveChordsToScreens } from './move-chords-to-screens'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
+import { moveMixLayersIntoAutomations } from './move-mix-layers-into-automations'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
@@ -630,8 +632,8 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => addBibleTopicTemplates(rawDb),
   )
 
-  // Mixing's default mix and overrides; the livestream's old OBS-scene mixer
-  // rules and address move into it (then their tables go).
+  // Where the mixer's scene and song mixes were kept; the livestream's old
+  // OBS-scene mixer rules and address move into it (then their tables go).
   runStep('add_mix_layers', 'Running add mix layers migration', () =>
     addMixLayers(rawDb),
   )
@@ -639,6 +641,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_scene_mutes_into_mixing',
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
+  )
+  // The automations people make, and what every automation did (CH-429);
+  // what a church had set in Mixer › Slujbă moves into them.
+  runStep('add_automations', 'Running add automations migration', () =>
+    addAutomations(rawDb),
+  )
+  runStep(
+    'move_mix_layers_into_automations',
+    "Moving the mixer's scene and song mixes into Automations",
+    () => moveMixLayersIntoAutomations(rawDb),
   )
   // The agent behind a mixing change made over MCP (CH-281).
   runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>

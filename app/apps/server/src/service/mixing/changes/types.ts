@@ -3,7 +3,7 @@ import type { MixParamValue, MixValue } from '../types'
 
 /**
  * Who writes through applyTracked: a person in Church Hub (`operator`), the
- * default mix and its overrides (`automation`), an undo, or the assistant (`ai`).
+ * mixer's automations (`automation`), an undo, or the assistant (`ai`).
  */
 export type TrackedSource = 'operator' | 'automation' | 'undo' | 'ai'
 
@@ -27,7 +27,7 @@ export interface TrackedApply {
   source: TrackedSource
   /** What it was for, as the Changes list shows it: a song's or a scene's name, an AI request. */
   reason: string | null
-  /** Changes sharing a group are undone together (one override switch is one group); made when omitted. */
+  /** Changes sharing a group are undone together (what the automations set at one moment is one group); made when omitted. */
   groupId?: string
   /** The person who asked, for `operator`, `undo` and an applied `ai` proposal. */
   userId?: number | null
@@ -36,8 +36,7 @@ export interface TrackedApply {
   /** The Church Hub session (terminal tab) the agent runs in, for the change log's session filter. */
   sessionId?: string | null
   /**
-   * The user's saved settings (the default mix, scene and song overrides,
-   * the mute rules moved from the livestream mixer): their intent, so the
+   * The automations a person made for the mixer: their intent, so the
    * protected-strip and step checks don't apply; they still apply to the
    * assistant and to heuristic automation.
    * The rate limit still does.

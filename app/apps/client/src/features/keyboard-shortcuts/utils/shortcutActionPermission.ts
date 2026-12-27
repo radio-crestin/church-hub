@@ -1,4 +1,5 @@
 import { BUILTIN_ITEMS } from '~/features/sidebar-config/constants'
+import type { PagePermission } from '~/features/users/types'
 import type { GlobalShortcutActionId } from '../types'
 
 /** What the server asks to move or show the projection. */
@@ -10,7 +11,7 @@ const PRESENTATION_CONTROL_PERMISSION = 'control_room.control'
  */
 export function shortcutActionPermission(
   actionId: GlobalShortcutActionId,
-): string {
+): PagePermission | string {
   if (actionId === 'startLive' || actionId === 'stopLive') {
     return BUILTIN_ITEMS.livestream.permission
   }

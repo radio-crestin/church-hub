@@ -13,6 +13,8 @@ export interface MockObs {
   close: () => Promise<void>
   /** The operator picks a scene in OBS. */
   selectScene: (sceneName: string) => void
+  /** The operator deletes a scene in OBS (or renames it: its old name is gone). */
+  removeScene: (sceneName: string) => void
   /** The scene OBS shows now (SetCurrentProgramScene, or the operator's pick). */
   currentScene: () => string
   /** The stream goes live or ends, through OBS's in-between state. */
@@ -285,6 +287,10 @@ export async function startMockObs({
   return {
     port,
     currentScene: () => scene,
+    removeScene: (sceneName) => {
+      items.delete(sceneName)
+      emit('SceneListChanged', {})
+    },
     selectScene: (sceneName) => {
       scene = sceneName
       emit('CurrentProgramSceneChanged', { sceneName })

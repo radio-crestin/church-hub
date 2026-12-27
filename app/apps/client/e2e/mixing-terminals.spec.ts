@@ -117,7 +117,7 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await openMixingView(page, 'service')
+    await openMixingView(page, 'mixer')
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
     await openMixingView(page, 'agents')
     const terminal = page.getByTestId('mixing-terminal')
@@ -308,7 +308,7 @@ test.describe('Mixing › Agents', () => {
       page.getByTestId('mixing-setup-section-terminals'),
     ).toHaveCount(0)
     // The number keys reach it too.
-    await page.keyboard.press('8')
+    await page.keyboard.press('7')
     await expect(page).toHaveURL(/view=agents/)
   })
 

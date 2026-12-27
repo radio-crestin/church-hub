@@ -17,7 +17,7 @@ Rules for the whole run:
 - Change the console only after the user agrees with what you are about to do; during a service say so and keep each move small. Every change shows in Mixing › Changes with Undo (or `osc_undo_change`); ask the user to store a scene on the console first if they want the whole desk saved. Church Hub never lets an agent mute or lower the main or the preacher's channel, and moves a level at most 10 dB per change.
 - Enum parameters (`dyn/ratio`, `eq/N/type`, `gate/mode`) take the label as text ("3.0", "PEQ") or the zero-based index as a number, never the value as a number: `dyn/ratio` 3 is index 3 = 2:1. `osc_list_parameters` lists each one's labels.
 - Write as you go, not only at the end: a `sound_note_add` kind "changed" for each voice and each blend move (what, and in `why` the reason: the user's note or what you heard), kind "heard" / "wanted" with the user's own words for each answer they give. Facts about the console or the room go to `device_memory_add_observation`.
-- Church Hub's mixes come on top: the default mix and the overrides per scene and per song set what they name while the service runs, so a song's override can bring back a level you just changed. Read the song's override with the user before changing what it sets.
+- Church Hub's automations come on top: those made for the mixer set what they name when their scene or song comes on, so a song's automation can bring back a level you just changed. Go through the song's automation with the user (the Automations page) before changing what it sets.
 
 ## Steps
 
@@ -56,7 +56,7 @@ Write a "changed" note per voice with what you set and why.
 **User:** Listen and say what to change, in your own words.
 
 ### 8. Save each song
-**Agent:** When the user is happy with a song, list the values that are this song's own (a lead's level and EQ for this song, the delay time, the backing level in the last chorus) and ask the user to save them as the song's override in Mixing, so they come back whenever the song is on screen; the rest stays in the default mix. Add a "changed" note about the song with what it holds. For each singer whose channel is now right, `performer_save_settings` with the band and the song, so it is their starting point next time. For the next song, change only what that song needs, then save again.
+**Agent:** When the user is happy with a song, list the values that are this song's own (a lead's level and EQ for this song, the delay time, the backing level in the last chorus) and ask the user to make an automation for the song with them (the Automations page), so they come back whenever the song is on screen; the rest stays as it is for every song. Add a "changed" note about the song with what it holds. For each singer whose channel is now right, `performer_save_settings` with the band and the song, so it is their starting point next time. For the next song, change only what that song needs, then save again.
 **User:** Say when a song sounds right, and save its override in Mixing.
 
 ### 9. Monitors from each singer's wishes

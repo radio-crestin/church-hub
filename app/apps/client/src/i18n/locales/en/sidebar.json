@@ -11,6 +11,7 @@
     "videos": "Videos",
     "music": "Music",
     "songKey": "Song keys",
+    "automations": "Automations",
     "mixing": "Mixing",
     "liveTranslation": "Live translation",
     "kiosk": "Kiosk",
@@ -141,7 +142,6 @@
   "mixingViews": {
     "label": "Mixing views",
     "shortcut": "{{view}} ({{key}})",
-    "service": "Service",
     "mixer": "Mixer",
     "console": "Routing & FX",
     "stream": "Stream",
