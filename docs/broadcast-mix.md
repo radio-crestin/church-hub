@@ -52,7 +52,8 @@ Every sound card runs on a clock of its own: two that both say 48 kHz drift apar
 which is a dropped or repeated piece of sound every few seconds if nothing is done.
 
 - **The mix's own card** (card 0, the console's) paces the mix, exactly as when it is the only one. If it goes, the mix
-  stops and is recovered as before. The console's state, the backup's inputs and a recording played or rendered through
+  stops and starts again on the first card that is there; the one that went is then tried every few seconds as one of the
+  others, by its name too when another socket gave it another id, and joins again. The console's state, the backup's inputs and a recording played or rendered through
   the mix are about this card's inputs only: a channel on another card that follows the console is always open, plays on
   live during a playback, and is silent in a render.
 - **The others** (up to 7) are brought to its clock (`audio_io::ClockedTap`). Both cards' callbacks note when their
