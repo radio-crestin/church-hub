@@ -1,5 +1,5 @@
 import { callBroadcast } from './callBroadcast'
-import { getServiceMoment } from '../../follow/serviceMoment'
+import { getServiceMoment } from '../../../automations/mixer/serviceMoment'
 import { sendConsoleStates } from '../follow/consoleFollow'
 import type { BroadcastLive } from '../types'
 

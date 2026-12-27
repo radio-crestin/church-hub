@@ -4,11 +4,21 @@ import { setAppLanguage } from './helpers/app-language'
 import { readSidebar, writeSidebar } from './helpers/sidebar-setting'
 
 /**
- * Settings is a row of the sidebar's list, right below Mixing (CH-422): with
- * Mixing's views open, collapsed to icons, in the phone's menu, and wherever
+ * Settings is a row of the sidebar's list, right below Mixing (CH-422), and
+ * below Mixing's views while they are open; collapsed to icons, in the phone's menu, and wherever
  * the church put Mixing. It is there once, and only for who may open it
  * (default-accounts.spec.ts).
  */
+
+const VIEWS = [
+  'mixer',
+  'console',
+  'recordings',
+  'rooms',
+  'stream',
+  'settings',
+  'agents',
+]
 
 const settingsOf = (page: Page) => page.getByTestId('sidebar-link-settings')
 
@@ -27,13 +37,20 @@ const rowsDrawn = (page: Page) =>
         .map((link) => link.getAttribute('data-testid')),
     )
 
-async function expectRightBelowMixing(page: Page) {
+/** Mixing's row, its views if they are open, then Settings. */
+async function expectRightBelowMixing(page: Page, viewsOpen: boolean) {
   await expect
     .poll(async () => {
       const rows = await rowsDrawn(page)
-      return rows[rows.indexOf('sidebar-link-mixing') + 1]
+      return rows.slice(
+        rows.indexOf('sidebar-link-mixing') + 1,
+        rows.indexOf('sidebar-link-settings') + 1,
+      )
     })
-    .toBe('sidebar-link-settings')
+    .toEqual([
+      ...(viewsOpen ? VIEWS.map((v) => `sidebar-mixing-view-${v}`) : []),
+      'sidebar-link-settings',
+    ])
   await expect(
     page.getByTestId('main-sidebar').locator('a[href^="/settings"]'),
   ).toHaveCount(1)
@@ -41,11 +58,12 @@ async function expectRightBelowMixing(page: Page) {
 
 async function expectBelowMixingOpenOrClosed(page: Page) {
   const toggle = page.getByTestId('sidebar-submenu-toggle')
-  await expectRightBelowMixing(page)
+  await expectRightBelowMixing(page, false)
   await toggle.click()
   await expect(page.locator('[data-submenu-row]').first()).toBeVisible()
-  await expectRightBelowMixing(page)
+  await expectRightBelowMixing(page, true)
   await toggle.click()
+  await expectRightBelowMixing(page, false)
 }
 
 test.describe('Settings’ place in the sidebar', () => {
@@ -110,7 +128,7 @@ test.describe('Settings’ place in the sidebar', () => {
       const resources = page
         .getByTestId('main-sidebar')
         .getByRole('region', { name: 'Resources' })
-        .locator('a')
+        .locator('[data-testid^="sidebar-link-"]')
       const order = () =>
         resources.evaluateAll((links) =>
           links.map((el) => el.getAttribute('data-testid')!.slice(13)),

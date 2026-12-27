@@ -244,6 +244,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^(countdown|countdown-devices|start-on-days|presentation-automation)\./,
     addsToNames: true,
   },
+  // What Church Hub does by itself: every kind goes through the engine's gate.
+  {
+    files:
+      /^app\/apps\/(client\/src\/(features|routes)\/automations|server\/src\/(service\/automations\/|routes\/automations|openapi\/paths\/automations))/,
+    specs:
+      /^(automations-|mixing-scene-|presentation-(automation|triggers)\.|obs-scene-automation)/,
+  },
   // The presentation page's specs are named after programs, not schedules.
   {
     files:
@@ -263,8 +270,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
-    files: /^churchhub-backend\/src\/(signal|live)\//,
-    specs: /signal|webrtc|live-mesh|shared-screen|relay/,
+    files: /^churchhub-backend\/src\/(signal|live|legacy-relay)\//,
+    specs: /signal|webrtc|live-mesh|shared-screen|relay|remote-access/,
   },
   {
     files: /^churchhub-backend\/src\/(node\/)?releases\//,

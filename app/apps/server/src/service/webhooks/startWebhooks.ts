@@ -2,6 +2,7 @@ import { deliverWebhook } from './deliverWebhook'
 import { enqueueDelivery } from './enqueueDelivery'
 import { webhooksFor } from './webhooksFor'
 import { createLogger } from '../../utils/logger'
+import { isPaused } from '../automations/gate/pausedTypes'
 import { onLiveEvent } from '../live-events'
 
 const logger = createLogger('webhooks')
@@ -13,6 +14,7 @@ const logger = createLogger('webhooks')
  */
 export function startWebhooks(): () => void {
   return onLiveEvent((event) => {
+    if (isPaused('background')) return
     for (const webhook of webhooksFor(event.event)) {
       logger.debug(`Queued ${event.event} (${event.id}) for "${webhook.name}"`)
       enqueueDelivery(webhook.id, () =>
