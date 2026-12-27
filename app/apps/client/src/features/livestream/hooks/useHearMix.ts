@@ -3,10 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isLocalhost } from '~/config'
 import { useMixingToolAction } from '~/features/mixing/agents/hooks/useMixingToolAction'
 import { callMixingTool } from '~/features/mixing/agents/service/callMixingTool'
-import {
-  useBroadcast,
-  useBroadcastStatus,
-} from '~/features/mixing/broadcast/hooks/useBroadcast'
+import { useBroadcastStatus } from '~/features/mixing/broadcast/hooks/useBroadcast'
 import type {
   BroadcastSaved,
   BroadcastStatus,
@@ -45,7 +42,6 @@ async function refuseTwice(mixer?: string) {
 export function useHearMix(switching: boolean) {
   const { mixer } = useVirtualMixerArg()
   const player = useMonitorPlayer()
-  const saved = useBroadcast()
   const status = useBroadcastStatus()
   const { mutateAsync: enable, isPending } = useMixingToolAction<
     { enabled: boolean; toHear?: boolean; mixer?: string },
@@ -79,29 +75,27 @@ export function useHearMix(switching: boolean) {
   const { listen: play, stop, listening } = player
   const listen = async () => {
     setFailed(null)
-    if (inObs) {
-      try {
+    try {
+      // Read now, as in letGo: the page can still show it running just after someone switched it off.
+      const before = await callMixingTool<BroadcastStatus>('broadcast_status', {
+        mixer,
+      })
+      if (before.running && before.output?.target === 'obs')
         await refuseTwice(mixer)
-      } catch (error) {
-        setFailed(error)
-        return
-      }
-    }
-    if (!running) {
-      try {
-        startedHere.current = saved.data?.live.enabled === false
+      if (!before.running) {
+        startedHere.current = !before.enabled
         const { status: now } = await enable({
           enabled: true,
           toHear: true,
           mixer,
         })
         if (!now.running) throw new Error(now.problem ?? 'It did not start')
-      } catch (error) {
-        logger.warn('The mix could not be started to be heard', error)
-        setFailed(error)
-        letGo()
-        return
       }
+    } catch (error) {
+      logger.warn('The mix could not be started to be heard', error)
+      setFailed(error)
+      letGo()
+      return
     }
     // The page was left while it started: nothing would stop it here.
     if (left.current) return
