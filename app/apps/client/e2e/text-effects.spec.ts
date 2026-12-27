@@ -229,7 +229,10 @@ async function expectAtRest(page: Page, root: string, lines: string[]) {
     .poll(
       () =>
         page.evaluate((root) => {
-          const area = document.querySelector(root) as HTMLElement
+          const area = document.querySelector(root)
+          // Not there yet, or gone while its screen loads: poll stops at an
+          // error, so say so and be asked again
+          if (!area) return null
           const texts = [
             ...area.querySelectorAll<HTMLElement>('[data-style-anchor]'),
           ].filter((text) => text.textContent)

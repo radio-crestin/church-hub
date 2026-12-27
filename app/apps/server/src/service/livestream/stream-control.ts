@@ -224,14 +224,15 @@ async function countDownForYouTube(broadcastId: string, signal: AbortSignal) {
 
 /** The stream is live: the chapters, the pages, the webhooks hear it. */
 async function announceStarted(broadcast: BroadcastInfo | null, title: string) {
-  const youtubeConfig = await getYouTubeConfig()
-  if (broadcast && youtubeConfig.descriptionChapters) {
+  if (broadcast) {
+    const youtubeConfig = await getYouTubeConfig()
     // The chapters are an extra: the stream runs without them.
-    startChapterLog(broadcast.broadcastId, Date.now()).catch((error) =>
-      log(
-        'error',
-        `Chapter log not started: ${error instanceof Error ? error.message : error}`,
-      ),
+    startChapterLog(broadcast.broadcastId, Date.now(), youtubeConfig).catch(
+      (error) =>
+        log(
+          'error',
+          `Chapter log not started: ${error instanceof Error ? error.message : error}`,
+        ),
     )
   }
 
