@@ -1609,9 +1609,10 @@
       "declinedCount_other": "{{count}} de schimbări sărite."
     },
     "info": {
-      "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s; clic dreapta ca să adaugi o notiță sau un marcaj",
+      "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s",
       "loopBand": "Secțiune: trage peste partea de repetat, aici sau, cu mouse-ul, pe piste; trage de capete ca să le muți",
-      "lane": "{{name}}: dă clic ca să redai din acel moment; trage ca să alegi o secțiune; clic dreapta ca să adaugi o notiță sau un marcaj",
+      "lane": "{{name}}: dă clic ca să redai din acel moment; trage ca să alegi o secțiune",
+      "noteMenu": "clic dreapta ca să adaugi o notiță sau un marcaj",
       "mute": "Mut {{name}}: pista nu se aude la redare",
       "solo": "Solo {{name}}: se aud doar pistele cu solo",
       "channel": "Canalul mixerului în care se redă {{name}}",

@@ -48,6 +48,10 @@ export function keptPeaks(recording: Recording): Peaks | null {
 /** The recording's read under way, or the last one that ended without being kept. */
 export const lastPeaksRead = (recordingId: string) => reads.get(recordingId)
 
+/** Its sound changed: what the last read said of it no longer counts. */
+export const forgetPeaksRead = (recordingId: string) =>
+  reads.delete(recordingId)
+
 /**
  * Reads a finished recording's tracks as peaks (binsOf), from the audio, once, and keeps them with its analyses
  * (deleted with it) unless a file couldn't be read. Callers asking meanwhile share that one read, and the pages are

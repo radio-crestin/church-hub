@@ -10,6 +10,10 @@ import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import { text } from '../../planText/planText'
 import { deleteRecordingAnalyses } from '../analysis/deleteRecordingAnalyses'
+import {
+  forgetPeaksRead,
+  lastPeaksRead,
+} from '../analysis/finishedRecordingPeaks'
 import { isFinished } from '../analysis/isFinished'
 import { runAnalysis } from '../analysis/runAnalysis'
 import { diskSpace } from '../diskSpace'
@@ -77,7 +81,14 @@ async function repair(
   const bytes = plan.copies.reduce((sum, c) => sum + c.from.wav.dataBytes, 0)
   const fits =
     !plan.copies.length || bytes <= diskSpace().freeBytes - KEEP_FREE_BYTES
-  if (fits) await copyAgain(plan, signal)
+  // A waveform being read keeps the old files open, and would be kept as this sound's.
+  const waveformRead = () =>
+    lastPeaksRead(recording.id)?.done.catch(() => undefined)
+  if (fits && plan.copies.length) {
+    await waveformRead()
+    await copyAgain(plan, signal)
+    await waveformRead()
+  }
   if (signal.aborted) return
   await saveInBackground(() => {
     // As it is now: it may have been renamed while its sound was copied.
@@ -86,6 +97,11 @@ async function repair(
     if (fits && plan.copies.length) deleteRecordingAnalyses(recording.id)
   })
   emitMixingEvent({ type: 'recordings' })
+  // A page open on it reads its waveform again.
+  if (fits && plan.copies.length) {
+    forgetPeaksRead(recording.id)
+    emitMixingEvent({ type: 'waveform', targets: [recording.id] })
+  }
   if (!plan.copies.length && !plan.silent) return
   mixingLogger.info("An import from AI Mixing's files was checked", {
     id: recording.id,

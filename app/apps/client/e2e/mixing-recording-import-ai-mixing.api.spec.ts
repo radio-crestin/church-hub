@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -602,6 +603,38 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
     expect(await recording(request, 'silent')).toBeUndefined()
     expect(await recording(request, 'gone')).toBeUndefined()
     expect(folderPrint(AI_MIXING_RECORDINGS)).toEqual(before)
+  })
+
+  test("one whose folder can't be opened is listed, saying so, with its date", async ({
+    request,
+  }) => {
+    test.skip(
+      process.platform === 'win32',
+      'Windows has no permissions a folder of its own can lose this way',
+    )
+    const locked = '2026-10-05T08-00-00_x32'
+    const folder = makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: locked,
+      name: 'Locked away',
+      createdAt: '2026-10-05T08:00:00.000Z',
+      tracks: [kick],
+    })
+    chmodSync(folder, 0)
+    try {
+      const found = (await scan(request)).recordings.find(
+        (r) => r.id === locked,
+      )
+      expect(found).toMatchObject({
+        createdAt: '2026-10-05T08:00:00.000Z',
+        state: 'silent',
+        noSound: { key: 'aiMixingRecordings.noSound.unreadable' },
+      })
+      const brought = await bring(request, [locked])
+      expect(brought.recordings).toEqual([])
+      expect(brought.noSound.map(({ id }) => id)).toEqual([locked])
+    } finally {
+      chmodSync(folder, 0o755)
+    }
   })
 
   test('its waveform comes as it is read, and a track whose file is gone is read again once it is back', async ({

@@ -12,6 +12,7 @@ import {
   tone,
 } from './helpers/ai-mixing-recordings'
 import { setAppLanguage } from './helpers/app-language'
+import { createUser, loginToken } from './helpers/mixing-user'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -34,6 +35,7 @@ const LONG_MS = 600_000
 const LONG = 'playback-long'
 const SHORT = 'playback-short'
 const OTHER = 'playback-other'
+const MANY = 'playback-many'
 
 async function tool<T>(
   request: APIRequestContext,
@@ -98,6 +100,17 @@ test.beforeAll(async ({ request }) => {
     name: 'Other take',
     createdAt: '2026-10-16T16:00:00.000Z',
     tracks: [{ ...vocal, channel: 14 }],
+  })
+  makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+    id: MANY,
+    name: 'Whole band',
+    createdAt: '2026-10-15T16:00:00.000Z',
+    tracks: Array.from({ length: 24 }, (_, i) => ({
+      index: i + 1,
+      name: `Track ${i + 1}`,
+      channel: i + 1,
+      data: tone(100 + i * 20, 1),
+    })),
   })
   await tool(request, 'recording_import_ai_mixing', { ids: 'all' })
   await expect
@@ -750,4 +763,69 @@ test('from the keyboard the menu is about the playhead, and on a phone a long pr
   expect(Math.abs(note!.atMs - LONG_MS / 2)).toBeLessThan(5000)
   await context.close()
   await dropNotes(request)
+})
+
+test('with many tracks on a phone, Back to the playhead stays in reach, and the open menu covers it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openRecording(page, MANY)
+  await zoomAllIn(page)
+  await timeline(page).evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
+  const back = page.getByTestId('mixing-recordings-to-playhead')
+  await expect(back).toBeVisible()
+  /** What a tap in the middle of where the button is would hit. */
+  const box = (await back.boundingBox())!
+  const isHit = () =>
+    back.evaluate(
+      (el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)),
+      [box.x + box.width / 2, box.y + box.height / 2],
+    )
+  expect(await isHit(), 'the button is in reach').toBe(true)
+  // The sideways scroll bar is at its lower edge: above the tabs.
+  const lanes = (await timeline(page).boundingBox())!
+  const tabs = (await page.getByTestId('mobile-tab-bar').boundingBox())!
+  expect(lanes.y + lanes.height).toBeLessThanOrEqual(tabs.y)
+
+  await page.getByTestId('phone-menu-button').click()
+  await expect.poll(isHit, 'the menu covers it').toBe(false)
+  await page.keyboard.press('Escape')
+  await expect.poll(isHit).toBe(true)
+  await back.click()
+  await expect(back).toHaveCount(0)
+  await expect
+    .poll(() => timeline(page).evaluate((el) => el.scrollLeft))
+    .toBe(0)
+})
+
+test('who may only look is not told of a right-click that adds notes', async ({
+  browser,
+  baseURL,
+  page,
+  request,
+}) => {
+  const says = async (of: Page) => {
+    await openRecording(of, LONG)
+    await lane(of).hover()
+    const line = of.getByTestId('mixing-info-line')
+    await expect(line).toContainText('click to play from that moment')
+    return (await line.textContent())!
+  }
+  expect(await says(page)).toContain('right-click to add a note or a marker')
+
+  const token = await loginToken(
+    baseURL!,
+    await createUser(request, ['mixing.view']),
+  )
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  })
+  await context.addCookies([{ name: 'user_auth', value: token, url: baseURL! }])
+  const viewer = await context.newPage()
+  expect(await says(viewer)).not.toContain('right-click')
+  await expect(viewer.getByTestId('mixing-recordings-marker')).toHaveCount(0)
+  await lane(viewer).click({ button: 'right' })
+  await expect(noteMenu(viewer)).toHaveCount(0)
+  await context.close()
 })

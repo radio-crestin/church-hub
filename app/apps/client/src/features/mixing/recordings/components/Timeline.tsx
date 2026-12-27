@@ -70,12 +70,12 @@ export function Timeline({
     canEdit,
   })
   return (
-    <div className="@container relative flex min-h-0 flex-1 flex-col">
+    <div className="@container relative isolate flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
         onScroll={view.onScroll}
         data-testid="mixing-recordings-timeline"
-        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-x-contain scrollbar-thin max-lg:max-h-[70dvh]"
+        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-x-contain scrollbar-thin max-lg:max-h-[max(14rem,calc(100dvh-21rem))]"
       >
         <div className={`flex ${view.zoomedWidth ? 'w-max' : ''}`}>
           <div
@@ -128,6 +128,7 @@ export function Timeline({
                 positionAt={player.positionAt}
                 onScrub={player.scrub}
                 onSeek={player.seek}
+                canEdit={canEdit}
               />
             </div>
             {/* A finger scrolls the lanes; a mouse dragged over them selects, and a click still moves the playhead. */}
@@ -154,6 +155,7 @@ export function Timeline({
                     durationMs={durationMs}
                     onSeek={player.seek}
                     noteMenu={noteMenu.triggerProps(track)}
+                    canEdit={canEdit}
                   />
                 )
               })}
@@ -170,12 +172,13 @@ export function Timeline({
         </div>
       </div>
       {noteMenu.element}
+      {/* Over the timeline's corner, or the screen's while the timeline goes on below it. */}
       {view.away && (
         <button
           type="button"
           onClick={view.toPlayhead}
           data-testid="mixing-recordings-to-playhead"
-          className="absolute right-4 bottom-4 z-50 flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-raised px-3 text-sm font-medium text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+          className="sticky bottom-4 z-50 mr-4 -mt-13 mb-4 flex h-9 items-center gap-2 self-end rounded-lg border border-line-strong bg-raised px-3 text-sm font-medium text-fg hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:-mt-15 max-md:h-11"
         >
           <LocateFixed strokeWidth={1.5} className="h-4 w-4" />
           {t('recordings.player.toPlayhead')}

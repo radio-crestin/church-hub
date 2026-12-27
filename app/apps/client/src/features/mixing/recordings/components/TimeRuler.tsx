@@ -2,7 +2,7 @@ import { useReducer, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { RulerNoteMarker } from './RulerNoteMarker'
-import { useInfo } from '../../hooks/useInfoLine'
+import { useTimelineInfo } from '../hooks/useTimelineInfo'
 import type { RecordingNote } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 import { rulerStep } from '../utils/rulerStep'
@@ -19,6 +19,7 @@ interface TimeRulerProps {
   /** While dragging: where the pointer is (null once it lets go). */
   onScrub: (ms: number | null) => void
   onSeek: (ms: number) => void
+  canEdit: boolean
 }
 
 /** An arrow key moves the playhead this far; with Shift, ten times as far. */
@@ -37,10 +38,11 @@ export function TimeRuler({
   positionAt,
   onScrub,
   onSeek,
+  canEdit,
 }: TimeRulerProps) {
   const { t } = useTranslation('mixing')
   const ref = useRef<HTMLDivElement>(null)
-  const info = useInfo(t('recordings.info.ruler'))
+  const info = useTimelineInfo(t('recordings.info.ruler'), canEdit)
   // A seek only moves the playhead's ref; re-render so the slider's value follows a key.
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const step = rulerStep(durationMs, width)

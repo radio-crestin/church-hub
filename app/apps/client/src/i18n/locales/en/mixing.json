@@ -1573,9 +1573,10 @@
       "declinedCount_other": "{{count}} skipped."
     },
     "info": {
-      "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s; right-click to add a note or a marker",
+      "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
       "loopBand": "Section: drag here, or with the mouse over the tracks, across the part to repeat; drag its ends to move them",
-      "lane": "{{name}}: click to play from that moment; drag to select a section; right-click to add a note or a marker",
+      "lane": "{{name}}: click to play from that moment; drag to select a section",
+      "noteMenu": "right-click to add a note or a marker",
       "mute": "Mute {{name}}: silence this track in the playback",
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",

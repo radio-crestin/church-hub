@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { basename, isAbsolute, join } from 'node:path'
 
 import type { AiMixingManifest } from './manifestSchema'
@@ -30,8 +31,12 @@ function readOrLose(path: string, finished: boolean): WavInfo | null {
   }
 }
 
-/** Reads one of AI Mixing's recordings from its folder: its details, notes, and which tracks' sound is there. */
+/**
+ * Reads one of AI Mixing's recordings from its folder: its details, notes, and which tracks' sound is there. Throws
+ * when the folder can't be opened.
+ */
 export function readSource(dir: string): SourceRecording {
+  readdirSync(dir)
   const { manifest, guessed } = readManifest(dir)
   const { notes, damaged } = readNotes(dir)
   const finished = manifest.status !== 'recording'
