@@ -239,12 +239,8 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(window.getByTestId('new-virtual-mixer-create')).toBeInViewport(
       { ratio: 1 },
     )
-    const question = window.getByText(/^Ce sunete intră/)
-    expect(
-      await question.evaluate((line) => line.scrollWidth - line.clientWidth),
-      'the question runs out of its place',
-    ).toBeLessThanOrEqual(0)
-    const asked = await question.boundingBox()
+    const asked = await window.getByText(/^Ce sunete intră/).boundingBox()
+    expect((asked?.x ?? 0) + (asked?.width ?? 999)).toBeLessThanOrEqual(320)
     const again = await window
       .getByTestId('virtual-inputs-look-again')
       .boundingBox()
