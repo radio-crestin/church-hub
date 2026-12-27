@@ -10,6 +10,7 @@ import {
 
 import { watchTypedText } from '~/features/app-runtime/service/unsavedText'
 import { KeptPageView } from './KeptPageView'
+import { useIsAnotherUser } from '../hooks/useIsAnotherUser'
 import { useOpenPage } from '../hooks/useOpenPage'
 import { afterPaint } from '../service/afterPaint'
 import { askBeforeClosing } from '../service/askBeforeClosing'
@@ -22,7 +23,8 @@ import { pagesToKeep } from '../utils/pagesToKeep'
  * The app's pages (`children`, the router's outlet, for each). A page the
  * user leaves is hidden, not closed, so going back to it shows it at once as
  * it was left; it does no work until then. The one shown again is painted
- * first and starts its work right after.
+ * first and starts its work right after. Another person signing in finds none
+ * of them.
  */
 export function KeptPages({ children }: { children: ReactNode }) {
   const router = useRouter()
@@ -37,12 +39,14 @@ export function KeptPages({ children }: { children: ReactNode }) {
   const [kept, setKept] = useState<KeptEntry[]>([])
   const [runningId, setRunningId] = useState<number>()
 
+  const isAnotherUser = useIsAnotherUser()
+  const own = isAnotherUser ? kept.filter(({ page }) => page.isShown) : kept
   const next = open
-    ? openPage(kept, open, {
+    ? openPage(own, open, {
         limit,
         create: () => createKeptPage(router, open),
       })
-    : kept
+    : own
   if (next !== kept) {
     setKept(next)
     // Nothing of a page opened for the first time is on screen yet: its

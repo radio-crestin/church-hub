@@ -336,6 +336,37 @@ test.describe('on a computer', () => {
     await expect(title).toHaveValue('')
   })
 
+  test('another person signing in finds no page as the one before left it', async ({
+    page,
+    request,
+  }) => {
+    const name = `E2E Kept ${stamp}`
+    const created = await request.post('/api/users', {
+      data: { name, permissions: ['songs.view', 'songs.create', 'songs.edit'] },
+    })
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()).data.user
+    try {
+      await page.goto('/songs/new')
+      await titleField(page).fill('A private title')
+      await link(page, 'gallery').click()
+      await expect(page).toHaveURL(/gallery/)
+      await page.getByRole('button', { name: 'Account' }).click()
+      await page.getByRole('menu').getByRole('button', { name }).click()
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Account' })).toContainText(
+        name,
+      )
+      await expect(page.locator('input[value="A private title"]')).toHaveCount(
+        0,
+      )
+      await openPath(page, '/songs/new')
+      await expect(titleField(page)).toHaveValue('')
+    } finally {
+      await request.delete(`/api/users/${id}`)
+    }
+  })
+
   test('a dialog left open is open again, with what was typed in it', async ({
     page,
   }) => {
@@ -363,7 +394,7 @@ test.describe('on a computer', () => {
     await expect(dialog).toBeHidden()
   })
 
-  test('what changed meanwhile is there on return', async ({
+  test('what changed meanwhile is there on return, and what changes next', async ({
     page,
     request,
   }) => {
@@ -373,13 +404,18 @@ test.describe('on a computer', () => {
     await expect(heading).toHaveText(songTitle(40))
     await link(page, 'gallery').click()
     await expect(page).toHaveURL(/gallery/)
-    const renamed = `${songTitle(40)} renamed`
-    const saved = await request.post('/api/songs', {
-      data: { id: songId, title: renamed },
-    })
-    expect(saved.ok()).toBe(true)
+    const rename = async (title: string) => {
+      const saved = await request.post('/api/songs', {
+        data: { id: songId, title },
+      })
+      expect(saved.ok()).toBe(true)
+    }
+    await rename(`${songTitle(40)} renamed`)
     await link(page, 'songs').click()
-    await expect(heading).toHaveText(renamed)
+    await expect(heading).toHaveText(`${songTitle(40)} renamed`)
+    // And it is at work again: it follows what changes from now on.
+    await rename(`${songTitle(40)} once more`)
+    await expect(heading).toHaveText(`${songTitle(40)} once more`)
   })
 
   test('a hidden page asks for nothing and answers no key', async ({
