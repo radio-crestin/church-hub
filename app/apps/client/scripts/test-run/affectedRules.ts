@@ -174,6 +174,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
     specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
   },
+  // What a stream writes into the YouTube video's description.
+  {
+    files:
+      /^app\/apps\/server\/src\/(service\/livestream\/youtube\/|service\/bible\/findPassageByText|db\/migrations\/add-youtube-broadcast-settings)|^app\/apps\/client\/src\/features\/livestream\/components\/youtube-settings\//,
+    specs: /^youtube-description/,
+    addsToNames: true,
+  },
   {
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,
@@ -262,8 +269,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
-    files: /^churchhub-backend\/src\/(signal|live)\//,
-    specs: /signal|webrtc|live-mesh|shared-screen|relay/,
+    files: /^churchhub-backend\/src\/(signal|live|legacy-relay)\//,
+    specs: /signal|webrtc|live-mesh|shared-screen|relay|remote-access/,
   },
   {
     files: /^churchhub-backend\/src\/(node\/)?releases\//,

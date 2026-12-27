@@ -293,8 +293,12 @@
       "streamTitleHint": "Church Hub înlocuiește data din titlu (de exemplu, 16.11.2025 sau 16 noiembrie 2025) cu data transmisiunii.",
       "streamDescription": "Descriere",
       "streamDescriptionHint": "Apare sub videoclip.",
-      "chapters": "Cântările și versetele în descriere",
-      "chaptersHint": "Fiecare cântare sau verset biblic afișat în timpul transmisiunii devine un capitol al videoclipului. Textul complet apare sub descriere.",
+      "listedInDescription": "Apar în descriere",
+      "listedInDescriptionHint": "Ce afișezi în timpul transmisiunii se adaugă o singură dată, cu textul complet.",
+      "listedInTimeline": "Apar în cronologia videoclipului",
+      "listedInTimelineHint": "Fiecare devine un capitol al videoclipului, de când a fost afișat prima dată. Cronologia are nevoie de cel puțin trei capitole.",
+      "listedVerses": "Versete biblice",
+      "listedSongs": "Cântări",
       "category": "Categorie",
       "categoryHint": "Ajută YouTube să recomande transmisiunea.",
       "categoryPlaceholder": "Cea implicită a canalului",
@@ -494,7 +498,9 @@
       "encoderHardware": "{{name}} folosește codificarea hardware ca să solicite mai puțin procesorul.",
       "encoderSoftware": "{{name}} folosește procesorul deoarece codificarea hardware nu e disponibilă pe acest calculator.",
       "encoderChecking": "Se verifică codificatorul…",
-      "videoBitrateInvalid": "Alege o rată de biți video între 500 și 20000 kbit/s."
+      "videoBitrateInvalid": "Alege o rată de biți video între 500 și 20000 kbit/s.",
+      "notConnected": "{{name}} (neconectat)",
+      "chosenNotConnected": "Dispozitivul ales (neconectat)"
     },
     "cancel": "Anulează",
     "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
@@ -513,7 +519,29 @@
     "restarts_one": "Repornită o dată",
     "restarts_few": "Repornită de {{count}} ori",
     "restarts_other": "Repornită de {{count}} de ori",
-    "stopped": "Oprită: {{error}}"
+    "stopped": "Oprită. {{reason}}",
+    "stoppedByError": "Oprită din cauza unei erori. Încearcă să o pornești din nou."
+  },
+  "problem": {
+    "camera": {
+      "usedByObs": "OBS folosește camera „{{name}}”. Închide OBS sau alege OBS ca sursă a transmisiunii.",
+      "busy": "Camera „{{name}}” e folosită, probabil, de alt program. Închide programul (de exemplu OBS, Zoom sau Teams) și încearcă din nou.",
+      "missing": "Camera „{{name}}” nu e conectată. Conecteaz-o sau alege alta în setările sursei.",
+      "chosenMissing": "Camera aleasă nu e conectată. Conecteaz-o sau alege alta în setările sursei.",
+      "denied": "Church Hub nu are voie să folosească camera „{{name}}”. Permite accesul din setările de confidențialitate ale calculatorului și încearcă din nou.",
+      "silent": "Camera „{{name}}” nu trimite imagine. Verifică dacă e pornită și dacă are cablul conectat, apoi încearcă din nou.",
+      "failed": "Camera „{{name}}” nu s-a deschis. Deconecteaz-o, conecteaz-o la loc și încearcă din nou.",
+      "none": "Nu s-a găsit nicio cameră. Conectează una și încearcă din nou."
+    },
+    "microphone": {
+      "busy": "Microfonul „{{name}}” e folosit, probabil, de alt program. Închide programul și încearcă din nou.",
+      "missing": "Microfonul „{{name}}” nu e conectat. Conectează-l sau alege altul în setările sursei.",
+      "chosenMissing": "Microfonul ales nu e conectat. Conectează-l sau alege altul în setările sursei.",
+      "denied": "Church Hub nu are voie să folosească microfonul „{{name}}”. Permite accesul din setările de confidențialitate ale calculatorului și încearcă din nou.",
+      "silent": "Microfonul „{{name}}” nu trimite sunet. Verifică dacă e pornit și dacă are cablul conectat, apoi încearcă din nou.",
+      "failed": "Microfonul „{{name}}” nu s-a deschis. Deconectează-l, conectează-l la loc și încearcă din nou.",
+      "none": "Nu s-a găsit niciun microfon. Conectează unul sau alege „Fără sunet” în setările sursei."
+    }
   },
   "sceneSettingsPage": {
     "notFound": "Scena nu mai există."
