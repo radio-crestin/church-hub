@@ -14,7 +14,7 @@ export interface SidebarItemWithSubmenuProps
 }
 
 /**
- * A sidebar page with a submenu (`SidebarSubmenu`, at the end of the list).
+ * A sidebar page with a submenu (`SidebarSubmenu`, right below it).
  * The row goes to the page; only the arrow on it opens and closes the submenu.
  * While a row in there is current, the page isn't marked selected too.
  */

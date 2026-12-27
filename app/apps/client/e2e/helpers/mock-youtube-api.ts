@@ -48,7 +48,10 @@ export const PAST_BROADCASTS = [
   {
     id: 'past-wednesday',
     title: 'Rugăciune 12 noiembrie 2025',
-    description: 'Seara de rugăciune.',
+    // With what v0.1.119 listed in it during the stream.
+    description:
+      'Seara de rugăciune.\n\n0:00 Ce mare ești\n4:05 Ioan 3:16\n\n———\n\n' +
+      'Ce mare ești\nO, Doamne mare\n\nIoan 3:16\n16 Fiindcă atât de mult',
     privacyStatus: 'unlisted',
     completedAt: '2025-11-12T19:00:00Z',
     categoryId: '22',
