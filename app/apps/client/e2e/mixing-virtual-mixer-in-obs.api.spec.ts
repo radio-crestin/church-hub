@@ -312,6 +312,10 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
       mixer: null,
       setSince: null,
     })
+    // No mixer that was in OBS goes back there by itself, when it is switched on some day.
+    for (const { id, target } of await places(request)) {
+      expect(target, id).toBe('none')
+    }
     await mix.stop(request)
   })
 

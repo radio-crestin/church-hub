@@ -197,9 +197,9 @@ Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_s
   OBS's own level meters must show it before the mix leaves.
 - **Put OBS back:** the first switch remembers the mutes, sync offsets, camera delays and hidden items as they were, and
   each later one those of what OBS got since (`rememberBefore`); `putObsBack` sets them again and removes what Church
-  Hub added. A virtual mixer that already played outside OBS plays on; one started for OBS stops (`takeMixOut`). AI
-  Mixing's source is shown again exactly where it was hidden, before the mix leaves. An OBS that played the mix before
-  anyone chose gets the mix back. Refused while live.
+  Hub added. A virtual mixer that already played outside OBS plays on; one started for OBS stops, and no other
+  stays set to go to OBS (`takeMixOut`). AI Mixing's source is shown again exactly where it was hidden, before the mix
+  leaves. An OBS that played the mix before anyone chose gets the mix back. Refused while live.
 - The mix reaching or leaving OBS any other way (its *Output*, Undo, Redo, switched off) does the same:
   `mixFeedHeard()` remembers how OBS was, then mutes and hides the others, also in an OBS nobody set here before;
   `mixLeavesObs()` brings them back first. An OBS that played the mix already as Church Hub started is left alone.
