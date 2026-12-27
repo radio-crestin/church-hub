@@ -14,6 +14,7 @@ import { getActiveBroadcast, startStream, stopStream } from '../service'
 import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
 import type { BroadcastInfo, YouTubeVideoState } from '../types'
 import { canReadStreamSetup } from '../utils/canReadStreamSetup'
+import { youTubeVideoUrl } from '../utils/youTubeVideoUrl'
 
 const logger = createLogger('app:livestream')
 
@@ -92,7 +93,7 @@ export function useStreaming() {
         title: livestreamStatus.title || '',
         url:
           livestreamStatus.broadcastUrl ||
-          `https://youtu.be/${livestreamStatus.broadcastId}`,
+          youTubeVideoUrl(livestreamStatus.broadcastId),
         status: 'live',
         scheduledStartTime: new Date(
           livestreamStatus.startedAt || Date.now(),

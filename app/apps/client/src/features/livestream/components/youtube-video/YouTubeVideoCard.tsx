@@ -7,12 +7,12 @@ import { Button } from '../../../../ui/button/Button'
 import type { BroadcastInfo, YouTubeVideoState } from '../../types'
 import { openExternalUrl } from '../../utils/openInBrowser'
 
-/** Viewers can't watch the video yet, so its link waits. */
+/** Viewers can't watch the video yet, and its link says so. */
 const NOT_READY = new Set<YouTubeVideoState>(['waiting', 'needs-go-live'])
 
 /**
- * The livestream on YouTube: how its video does there and, once viewers can
- * watch it, the link to share and to open it.
+ * The livestream on YouTube: how its video does there, and the link to share
+ * and to open it, marked while viewers can't watch it yet.
  */
 export function YouTubeVideoCard({
   broadcast,
@@ -22,7 +22,6 @@ export function YouTubeVideoCard({
   state: YouTubeVideoState
 }) {
   const { t } = useTranslation('livestream')
-  const isReady = !NOT_READY.has(state)
   const studioUrl = `https://studio.youtube.com/video/${broadcast.broadcastId}/livestreaming`
 
   return (
@@ -30,17 +29,15 @@ export function YouTubeVideoCard({
       <div className="flex items-center gap-3">
         <YouTubeVideoStatusLine state={state} />
         <div className="flex shrink-0 gap-2">
-          {isReady && (
-            <Button
-              aria-label={t('broadcast.watchLive')}
-              variant="ghost"
-              size="icon"
-              onClick={() => openExternalUrl(broadcast.url)}
-              className="text-fg-label hover:text-fg"
-            >
-              <YouTubeIcon className="w-4 h-4" />
-            </Button>
-          )}
+          <Button
+            aria-label={t('broadcast.openOnYouTube')}
+            variant="ghost"
+            size="icon"
+            onClick={() => openExternalUrl(broadcast.url)}
+            className="text-fg-label hover:text-fg"
+          >
+            <YouTubeIcon className="w-4 h-4" />
+          </Button>
           <Button
             aria-label={t('broadcast.openStudio')}
             variant="ghost"
@@ -52,7 +49,7 @@ export function YouTubeVideoCard({
           </Button>
         </div>
       </div>
-      {isReady && <BroadcastLink url={broadcast.url} />}
+      <BroadcastLink url={broadcast.url} isReady={!NOT_READY.has(state)} />
     </div>
   )
 }

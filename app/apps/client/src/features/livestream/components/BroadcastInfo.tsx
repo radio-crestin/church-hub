@@ -2,11 +2,13 @@ import { useNavigate } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
+import { BroadcastLink } from './youtube-video/BroadcastLink'
 import { YouTubeVideoCard } from './youtube-video/YouTubeVideoCard'
 import { Button } from '../../../ui/button/Button'
 import { useStreaming } from '../hooks'
 import type { StreamStartProgress } from '../types'
 import { streamProblemMessage } from '../utils/streamProblemMessage'
+import { youTubeVideoUrl } from '../utils/youTubeVideoUrl'
 
 /** A refused start: what it says, OBS sending somewhere the source does not. */
 const REFUSED = {
@@ -106,6 +108,12 @@ function StreamStartProgressUI({
           >
             {t('stream.progress.startsIn', { seconds: progress.secondsLeft })}
           </p>
+        )}
+        {progress.broadcastId && (
+          <BroadcastLink
+            url={youTubeVideoUrl(progress.broadcastId)}
+            isReady={false}
+          />
         )}
       </div>
     </div>

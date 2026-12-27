@@ -82,10 +82,11 @@
     "loading": "Se încarcă detaliile transmisiunii…",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
-    "watchLive": "Urmărește live",
+    "openOnYouTube": "Deschide pe YouTube",
+    "linkNotReady": "Linkul nu e gata încă. Se poate urmări când transmisiunea e live.",
     "openStudio": "Deschide YouTube Studio",
     "youtube": {
-      "waiting": "YouTube pregătește transmisiunea. Linkul apare aici când e live.",
+      "waiting": "YouTube pregătește transmisiunea…",
       "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
       "live": "Live pe YouTube",
       "noSignal": "YouTube nu primește imaginea. Verifică sursa și conexiunea la internet.",

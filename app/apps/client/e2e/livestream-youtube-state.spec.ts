@@ -16,8 +16,8 @@ import {
 
 /**
  * T-419: the Live Stream page says how the video does on YouTube, by
- * YouTube's own word: it is called live, and its link shown, only once
- * YouTube says viewers can watch it. YouTube and OBS are local stand-ins.
+ * YouTube's own word: its link shows from the start, but it is called live,
+ * and the link ready, only once YouTube says viewers can watch it. YouTube and OBS are local stand-ins.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -30,20 +30,22 @@ let page: Page
 
 const status = () => page.getByTestId('youtube-video-status')
 const link = () => page.getByTestId('broadcast-link')
-const watch = () =>
-  page.getByRole('button', { name: /^(Watch live|Urmărește live)$/ })
+const notReady = () => page.getByTestId('broadcast-link-not-ready')
+const open = () =>
+  page.getByRole('button', { name: /^(Open on YouTube|Deschide pe YouTube)$/ })
 const button = () => page.getByTestId('stream-button')
 
-/** YouTube says `video`; the page shows `state`, with the link or without. */
+/** YouTube says `video`; the page shows `state`, and the link ready or not. */
 async function shows(
   video: MockYouTubeApi['video'],
   state: string,
-  { linked }: { linked: boolean },
+  { ready }: { ready: boolean },
 ) {
   youtube.video = video
   await expect(status()).toHaveAttribute('data-state', state)
-  await expect(link()).toHaveCount(linked ? 1 : 0)
-  await expect(watch()).toHaveCount(linked ? 1 : 0)
+  await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
+  await expect(open()).toBeVisible()
+  await expect(notReady()).toHaveCount(ready ? 0 : 1)
   // The button says "Live" only while YouTube does.
   const label = button().getByText('Live', { exact: true })
   await expect(label).toHaveCount(state === 'live' ? 1 : 0)
@@ -91,47 +93,50 @@ test('the page follows the video from its start on YouTube to its end', async ()
   youtube.video = { lifeCycleStatus: 'ready', streamStatus: 'ready' }
   await page.goto('/livestream')
   await button().click()
+  // The link is there while the start still counts down.
+  await expect(page.getByTestId('stream-start-countdown')).toBeVisible()
+  await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
+  await expect(notReady()).toBeVisible()
   await expect(button()).toHaveAttribute('data-state', 'live', {
     timeout: 30_000,
   })
 
   const arriving = { streamStatus: 'active' }
-  await shows(youtube.video, 'waiting', { linked: false })
+  await shows(youtube.video, 'waiting', { ready: false })
   await shows({ lifeCycleStatus: 'liveStarting', ...arriving }, 'waiting', {
-    linked: false,
+    ready: false,
   })
   await shows(
     { lifeCycleStatus: 'ready', ...arriving, enableAutoStart: false },
     'needs-go-live',
-    { linked: false },
+    { ready: false },
   )
   await shows({ lifeCycleStatus: 'live', ...arriving }, 'live', {
-    linked: true,
+    ready: true,
   })
-  await expect(link()).toContainText(`https://youtu.be/${CREATED_BROADCAST_ID}`)
 
   // The internet drops, then comes back; YouTube stops answering.
   await shows(
     { lifeCycleStatus: 'live', streamStatus: 'inactive' },
     'no-signal',
     {
-      linked: true,
+      ready: true,
     },
   )
   await shows({ lifeCycleStatus: 'live', ...arriving }, 'live', {
-    linked: true,
+    ready: true,
   })
-  await shows('down', 'unknown', { linked: true })
+  await shows('down', 'unknown', { ready: true })
   await shows({ lifeCycleStatus: 'complete', ...arriving }, 'ended', {
-    linked: true,
+    ready: true,
   })
 })
 
 test('a page opened mid-stream hears the state too', async () => {
   const live = { lifeCycleStatus: 'live', streamStatus: 'active' }
-  await shows(live, 'live', { linked: true })
+  await shows(live, 'live', { ready: true })
   await page.reload()
-  await shows(live, 'live', { linked: true })
+  await shows(live, 'live', { ready: true })
 })
 
 test('once stopped, the page is clear and YouTube is asked no more', async () => {
