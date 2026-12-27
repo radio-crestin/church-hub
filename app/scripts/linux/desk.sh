@@ -19,6 +19,8 @@ running() { [ -f "$state/pid" ] && grep -qs desk-session.sh "/proc/$(cat "$state
 # What a program in the desk sees instead of the person's own session: a new user's home and no screen but ours.
 enter() {
   export HOME=$state/home XDG_RUNTIME_DIR=$state/run NO_AT_BRIDGE=1
+  # An AppImage mounts itself, which an agent's session may not: it unpacks itself instead.
+  export APPIMAGE_EXTRACT_AND_RUN=1
   unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DISPLAY WAYLAND_DISPLAY XAUTHORITY PULSE_SERVER
   # shellcheck source=/dev/null
   [ ! -f "$state/env" ] || . "$state/env"
