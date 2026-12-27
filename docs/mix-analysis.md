@@ -121,8 +121,10 @@ It is for what no send gives alone: a DCA's group, an effect's return, an X32 ch
 - **When it is refused**: while someone has something soloed or a service is live, until the person agrees
   (`personAgreed`); while anyone listens already; while a recording runs; while the solo bus is muted or the loop
   could feed back; and in a session where the person approves each change. An agent's other ways to the headphones
-  (`listen`, `mixing_listen`, `mixing_clear_solo`, a solo switch or setting by its address) wait for the same yes
-  (`listen/agentAsksFirst.ts`); a person in the app is never held back.
+  (`listen`, `mixing_listen`, `mixing_clear_solo`) wait for the same yes (`listen/agentAsksFirst.ts`), and so does
+  every write of a solo switch or setting, an undo's and a restore's too (`listen/phonesWriteAsksFirst.ts`, in
+  `applyTracked`; `confirm: true`). A listen the agent began earlier doesn't count as a yes: it may only end it. A
+  person in the app is never held back.
 - **Someone solos something else meanwhile**: their listen stays on, and the agent is given nothing, since what came in
   isn't only what it asked for.
 - **What it changes**: the solo switches, PFL or AFL when asked, and at most one block of what the computer gets.

@@ -415,9 +415,21 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
   }) => {
     test.setTimeout(120_000)
     const agent = await asAgent(request)
+    // Off first, so turning it on is a change to undo.
+    await set(request, { '/-stat/solosw/02': false })
+    const soloed = await tool<{ groupId: string; applied: { id: number }[] }>(
+      request,
+      'osc_set_parameter',
+      { address: '/-stat/solosw/02', value: true },
+    )
+    // Undoing someone's solo changes what they hear as much as writing it.
+    const undos: [string, object][] = [
+      ['osc_undo_change', { changeId: soloed.applied[0]?.id, force: true }],
+      ['osc_undo_change', { groupId: soloed.groupId, force: true }],
+    ]
     const refuseAll = async (why: string) => {
       const before = await read(request, SOLOS)
-      for (const [name, input] of ONTO_THE_PHONES) {
+      for (const [name, input] of [...ONTO_THE_PHONES, ...undos]) {
         const res = await call(agent, name, input)
         const said = await res.text()
         expect(res.status(), `${name}: ${said}`).toBe(409)
@@ -426,7 +438,6 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       }
       expect(await read(request, SOLOS)).toEqual(before)
     }
-    await set(request, { '/-stat/solosw/02': true })
     await refuseAll('Ch 2 soloed')
 
     // With their yes it listens, moves its own listen and ends it; then their solo is back.
@@ -439,6 +450,13 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     expect((await call(agent, 'mixing_clear_solo')).status()).toBe(409)
     expect((await read(request, SOLOS))['/-stat/solosw/02']).toBe(true)
     await set(request, { '/-stat/solosw/02': false })
+
+    // Its own listen began while nobody needed them: once someone does, it asks before it moves on, and may still end it.
+    await tool(agent, 'mixing_listen', { strip: 'ch/05' })
+    await set(request, { '/-stat/solosw/05': false, '/-stat/solosw/02': true })
+    await refuseAll('Ch 2 soloed')
+    await set(request, { '/-stat/solosw/02': false })
+    await tool(agent, 'mixing_listen', { stop: true })
 
     // A person's own listen isn't an agent's to move or end.
     const theirs = await request.post('/api/mixing/listen', {
@@ -464,6 +482,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
         port: obs.port,
         password: '',
       })
+      await tool(agent, 'mixing_listen', { strip: 'ch/05' })
       obs.setStreaming(true)
       await expect
         .poll(
@@ -472,11 +491,16 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
               .serviceLive,
         )
         .toBe(true)
+      // Also while its own listen, begun before the service, is still on: that one it may always end.
       await refuseAll('a service is live')
-      // What it began with their yes it may always end.
+      await tool(agent, 'mixing_listen', { stop: true })
+      await refuseAll('a service is live')
       await tool(agent, 'mixing_listen', { strip: 'ch/05', personAgreed: true })
       await tool(agent, 'mixing_listen', { stop: true })
       expect((await read(request, SOLOS))['/-stat/solosw/05']).toBe(false)
+      await set(request, { '/-stat/solosw/02': true })
+      await tool(agent, 'osc_undo_change', { ...undos[1]?.[1], confirm: true })
+      expect((await read(request, SOLOS))['/-stat/solosw/02']).toBe(false)
     } finally {
       obs.setStreaming(false)
       await request.post('/api/livestream/obs/disconnect')

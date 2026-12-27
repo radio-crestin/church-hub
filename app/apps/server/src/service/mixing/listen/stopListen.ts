@@ -1,4 +1,4 @@
-import { agentAsksFirst } from './agentAsksFirst'
+import { agentAsksFirst, isOwnListen } from './agentAsksFirst'
 import { currentListen } from './currentListen'
 import { endListen } from './endListen'
 import type { Listener } from './types'
@@ -12,7 +12,7 @@ export function stopListen(
   return inConsoleTurn(async () => {
     const now = currentListen()
     if (!now) return { restoreFailed: [] }
-    await agentAsksFirst(by, personAgreed)
+    if (!isOwnListen(by)) await agentAsksFirst(by, personAgreed)
     return endListen(now)
   })
 }

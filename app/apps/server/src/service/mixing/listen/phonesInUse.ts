@@ -4,9 +4,13 @@ import { MixingConflictError } from '../console/mixingErrors'
 import { serviceLiveNow } from '../measure/live/serviceLiveNow'
 import type { ConsoleKind } from '../types'
 
-/** Why what the headphones play isn't an agent's to change without asking; empty when nobody needs them now. */
-export function phonesInUse(state: SoloState, kind: ConsoleKind): string[] {
-  const soloed = soloedIn(state, kind)
+/** Why what the headphones play isn't an agent's to change without asking; empty when nobody needs them now. `own`: the strip its own listen soloed. */
+export function phonesInUse(
+  state: SoloState,
+  kind: ConsoleKind,
+  own?: string,
+): string[] {
+  const soloed = soloedIn(state, kind).filter((label) => label !== own)
   return [
     ...(serviceLiveNow() ? ['a service is live'] : []),
     ...(soloed.length > 0

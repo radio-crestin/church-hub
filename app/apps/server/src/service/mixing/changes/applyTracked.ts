@@ -15,6 +15,7 @@ import { saveInBackground } from '../../../db/writeTurns'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
 import { normalizeMixValues } from '../console/normalizeMixValues'
+import { phonesWriteAsksFirst } from '../listen/phonesWriteAsksFirst'
 import { mixingLogger } from '../logger'
 import { consoleMixer } from '../mixers/consoleMixer'
 import { emitMixingEvent } from '../mixingEvents'
@@ -35,7 +36,8 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * assistant's changes are checked first (the safety
  * limits): those refused are skipped. Whoever writes, a change that would
  * break the console's solo loop is skipped too, unless `confirmSoloLoop`
- * (soloLoopSkips). The rest are written through applyMix,
+ * (soloLoopSkips), and an agent's change of what the headphones play is refused whole while
+ * someone needs them (phonesWriteAsksFirst). The rest are written through applyMix,
  * and each change, applied or skipped, is logged in one group (before →
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * A change that leaves its value as it was is written but never logged, so a
@@ -58,6 +60,7 @@ export async function applyTracked(
     changes: normalizeMixValues(request.changes),
   }
   const mixer = consoleMixer(input.mixer)
+  await phonesWriteAsksFirst(input)
   const groupId = input.groupId ?? randomUUID()
   const userId = input.userId ?? null
   const user =
