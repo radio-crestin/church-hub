@@ -294,6 +294,15 @@ test.describe('Mixing: the Monitor audio player', () => {
     )
     await expect(status).toHaveAttribute('role', 'alert')
     expect(sockets).toBe(1)
+
+    // A phone held sideways, scrolled past it to the mixes: the reason comes into view.
+    await page.setViewportSize({ width: 844, height: 390 })
+    const listen = page.getByTestId('monitor-listen-main')
+    await listen.evaluate((button) => button.scrollIntoView())
+    await expect(status).not.toBeInViewport()
+    await listen.click()
+    await expect(status).toBeInViewport({ ratio: 1 })
+    expect(sockets).toBe(2)
   })
 
   test('a released mix ends it with its reason, in Romanian too', async ({
