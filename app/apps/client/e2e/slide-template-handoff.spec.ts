@@ -112,7 +112,7 @@ async function holdTimers(page: Page) {
   await page.addInitScript(() => {
     const realSet = window.setTimeout.bind(window)
     const realClear = window.clearTimeout.bind(window)
-    const held = new Map<number | undefined, () => void>()
+    const held = new Map<unknown, () => void>()
     const timers = { from: Number.POSITIVE_INFINITY, held }
     Object.assign(window, { heldTimers: timers })
     window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
@@ -121,12 +121,12 @@ async function holdTimers(page: Page) {
       held.set(id, run)
       return id
     }) as typeof window.setTimeout
-    window.clearTimeout = (id) => {
+    window.clearTimeout = ((id?: number) => {
       held.delete(id)
       realClear(id)
-    }
+    }) as typeof window.clearTimeout
   })
-  type Held = { heldTimers: { from: number; held: Map<number, () => void> } }
+  type Held = { heldTimers: { from: number; held: Map<unknown, () => void> } }
   const hold = (ms: number) =>
     page.evaluate((from) => {
       ;(window as unknown as Held).heldTimers.from = from
