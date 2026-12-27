@@ -103,7 +103,7 @@ export const mixingMonitorPaths = {
       tags: ['Mixing'],
       summary: 'Monitor audio: listen to a mix (WebSocket)',
       description:
-        'Upgrades to a WebSocket that streams one mix live from the console\'s USB: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, noSoloLoop, soloNotOnUsb, noMix, notOnUsb, noAudioDevice, audioProcess, usbLost, released (Release took the mix off USB) or lost (the console lost the routing). It always streams from the console\'s own sound card: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`.',
+        'Upgrades to a WebSocket that streams one mix live, from the console\'s USB or Church Hub\'s own broadcast mix: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, noSoloLoop, soloNotOnUsb, noMix, notOnUsb, mixOff (the broadcast mix isn\'t running), noAudioDevice, audioProcess, usbLost, released (Release took the mix off USB) or lost (the console lost the routing). It never streams from another sound card than the console\'s: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`.',
       security,
       parameters: [
         {
@@ -111,7 +111,7 @@ export const mixingMonitorPaths = {
           in: 'query',
           required: true,
           schema: { type: 'string', example: 'bus-2' },
-          description: 'main, solo or bus-N',
+          description: 'main, solo, broadcast or bus-N',
         },
       ],
       responses: {

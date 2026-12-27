@@ -6,8 +6,8 @@ import type { ObsSound, ObsSoundSource } from '../../../hooks/useObsSound'
 interface ObsSoundConfirmProps {
   source: ObsSoundSource
   own: NonNullable<ObsSound['own']>
-  /** What OBS plays now. */
-  from: ObsSoundSource | null
+  /** OBS plays another virtual mixer now. */
+  playsOwn: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -16,7 +16,7 @@ interface ObsSoundConfirmProps {
 export function ObsSoundConfirm({
   source,
   own,
-  from,
+  playsOwn,
   onConfirm,
   onCancel,
 }: ObsSoundConfirmProps) {
@@ -30,7 +30,7 @@ export function ObsSoundConfirm({
     source === 'church-hub' && say('addsMix'),
     source === 'mixer' && say('usesMixer'),
     muted.length > 0 && say('mutes', { names: muted.join(', ') }),
-    from === 'ai-mixing' && say('hidesAiMixing'),
+    playsOwn && say('hidesOwn'),
   ].filter((line) => line !== false)
   return (
     <ConfirmModal

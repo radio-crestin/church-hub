@@ -130,4 +130,33 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     ])
     expect((await streams(request)).streams).toEqual([])
   })
+
+  test("Church Hub's virtual mixer is heard before it goes anywhere, and only while it runs", async ({
+    request,
+    baseURL,
+  }) => {
+    const cookie = await cookieOf(request)
+    const off = listen(baseURL as string, cookie, 'broadcast')
+    await off.closed
+    expect(off.texts).toMatchObject([{ type: 'error', code: 'mixOff' }])
+
+    const on = await tool(request, 'broadcast_enable', { enabled: true })
+    expect(on.ok(), await on.text()).toBe(true)
+    const heard = listen(baseURL as string, cookie, 'broadcast')
+    await expect
+      .poll(() => heard.packets.length, { timeout: 10_000 })
+      .toBeGreaterThan(10)
+    expect(heard.texts[0]).toMatchObject({
+      type: 'start',
+      mixKey: 'broadcast',
+      channels: 2,
+    })
+    const saved = await (await tool(request, 'broadcast_get', {})).json()
+    expect(saved.data.config.output.target).toBe('none')
+
+    await tool(request, 'broadcast_enable', { enabled: false })
+    await heard.closed
+    expect(heard.texts.at(-1)).toMatchObject({ type: 'error', code: 'mixOff' })
+    await expect.poll(async () => (await streams(request)).streams).toEqual([])
+  })
 })
