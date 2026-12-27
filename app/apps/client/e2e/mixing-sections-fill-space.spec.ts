@@ -314,7 +314,7 @@ test.describe('panes and lists', () => {
   })
 })
 
-test('the stream mix with no channels shows every fader, Master too, beside its message', async ({
+test('the stream mix with no channels shows every fader, Master too, with its message', async ({
   page,
   request,
 }) => {
