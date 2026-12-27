@@ -217,7 +217,7 @@
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
-    "practice": "practice",
+    "practice": "demo",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}}",
     "redo": "Redo {{what}}",
@@ -2366,7 +2366,7 @@
         "noChannels": "AI Mixing has no channels set up, so there is nothing to copy.",
         "unreadable": "AI Mixing's setup can't be read: its file is damaged or from another version.",
         "noConsole": "No mixer is chosen. Choose yours in Settings › Mixing › Devices, then try again.",
-        "practice": "The practice mixer is chosen. Choose your own mixer, then try again.",
+        "practice": "The demo mixer is chosen. Choose your own mixer, then try again.",
         "notConnected": "The mixer isn't connected. Connect it, then try again.",
         "live": "A service is live. Copy it after the service ends.",
         "inUse": "The virtual mixer's sound goes to OBS or the stream already. Turn its output off first, then copy.",

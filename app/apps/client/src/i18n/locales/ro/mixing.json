@@ -221,7 +221,7 @@
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
-    "practice": "exercițiu",
+    "practice": "demo",
     "agentMixing": "Asistentul mixează",
     "undo": "Anulează {{what}}",
     "redo": "Refă {{what}}",
@@ -2421,7 +2421,7 @@
         "noChannels": "AI Mixing nu are niciun canal, deci nu e nimic de copiat.",
         "unreadable": "Setările din AI Mixing nu se pot citi: fișierul lor e stricat sau e din altă versiune.",
         "noConsole": "Nu e ales niciun mixer. Alege-l în Setări › Mixer › Dispozitive, apoi încearcă din nou.",
-        "practice": "E ales mixerul de exersare. Alege mixerul vostru, apoi încearcă din nou.",
+        "practice": "E ales mixerul demo. Alege mixerul vostru, apoi încearcă din nou.",
         "notConnected": "Mixerul nu e conectat. Conectează-l, apoi încearcă din nou.",
         "live": "O slujbă e în direct. Copiază setările după ce se termină.",
         "inUse": "Sunetul mixerului virtual merge deja în OBS sau în transmisiune. Oprește-i întâi ieșirea, apoi copiază.",
