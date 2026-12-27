@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import { analysisPaths } from './analysisPaths'
 import { findOrFetchUv } from './findOrFetchUv'
@@ -13,6 +13,7 @@ import type { LibraryList, PythonState } from './types'
 import { uvEnv } from './uvEnv'
 import { venvPython } from './venvPython'
 import { writePythonState } from './writePythonState'
+import { builtForOtherCpu } from '../../../utils/builtForOtherCpu'
 import { mixingLogger } from '../logger'
 
 /** The site-packages of the venv, asked of its own interpreter. */
@@ -47,9 +48,13 @@ export async function installPythonEnv(
   mixingLogger.info('Setting up Python for agents', { dir: p.root })
   try {
     const uv = await findOrFetchUv(p.log)
-    const env = uvEnv(p.root)
+    const env = uvEnv()
     const log = { env, log: p.log }
     const python = venvPython(p.venv)
+    if (existsSync(python) && builtForOtherCpu(python)) {
+      rmSync(p.venv, { recursive: true, force: true })
+      rmSync(p.interpreters, { recursive: true, force: true })
+    }
     if (!existsSync(python))
       await runStep(uv, ['venv', p.venv, '--python', list.python], log)
     progress({ status: 'installing', python })

@@ -30,8 +30,13 @@ export function AppUpdateNotification({
   const { t } = useTranslation('sidebar')
   const navigate = useNavigate()
   const { state, progress, startDownload, install } = useUpdateDownload()
-  const { version } = notification.data as { version: string }
-  const isInstallable = state.version === version
+  const { version, movesToAppleSilicon = false } = notification.data as {
+    version: string
+    movesToAppleSilicon?: boolean
+  }
+  const isInstallable =
+    state.version === version &&
+    state.movesToAppleSilicon === movesToAppleSilicon
   const isReady = isInstallable && state.phase === 'ready'
 
   const action = () => {
@@ -93,10 +98,16 @@ export function AppUpdateNotification({
       title={
         isReady
           ? t('version.readyToInstall', { version })
-          : t('version.updateAvailable', { version })
+          : movesToAppleSilicon
+            ? t('version.appleSilicon')
+            : t('version.updateAvailable', { version })
       }
       description={
-        isReady ? t('version.clickToInstall') : t('version.updateDescription')
+        isReady
+          ? t('version.clickToInstall')
+          : movesToAppleSilicon
+            ? t('version.appleSiliconDescription')
+            : t('version.updateDescription')
       }
       createdAt={notification.createdAt}
       isNew={isNew}

@@ -55,5 +55,11 @@ export const deleteNotification = (id: string) =>
 export const deleteAllNotifications = () => call('/api/notifications', 'DELETE')
 
 /** Puts a new app version in the history (once; again is a no-op). */
-export const recordAppUpdate = (version: string) =>
-  call('/api/notifications/app-update', 'POST', { version })
+export const recordAppUpdate = (
+  version: string,
+  movesToAppleSilicon: boolean,
+) =>
+  call('/api/notifications/app-update', 'POST', {
+    version,
+    movesToAppleSilicon,
+  })

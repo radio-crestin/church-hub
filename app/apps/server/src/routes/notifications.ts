@@ -25,7 +25,7 @@ const VERSION = /^[\w.+-]{1,40}$/
  * - GET    /api/notifications              every notification, newest first
  * - POST   /api/notifications/read         mark them all read
  * - POST   /api/notifications/:id/read     mark one read (the user clicked it)
- * - POST   /api/notifications/app-update   record a new app version `{ version }` (settings.edit)
+ * - POST   /api/notifications/app-update   record a new app version `{ version, movesToAppleSilicon? }` (settings.edit)
  * - DELETE /api/notifications              remove all (those the user sees)
  * - DELETE /api/notifications/:id          remove one
  */
@@ -76,15 +76,18 @@ export async function handleNotificationRoutes(
     if (denied) return handleCors(req, denied)
     const body = (await req.json().catch(() => null)) as {
       version?: unknown
+      movesToAppleSilicon?: unknown
     } | null
     const version = body?.version
     if (typeof version !== 'string' || !VERSION.test(version)) {
       return respond(400, { error: 'version must be a version number' })
     }
+    // The same version may already be in the history as an update.
+    const movesToAppleSilicon = body?.movesToAppleSilicon === true
     upsertNotification({
-      id: `app-update:${version}`,
+      id: `app-update:${version}${movesToAppleSilicon ? ':apple-silicon' : ''}`,
       kind: 'app-update',
-      data: { version },
+      data: { version, ...(movesToAppleSilicon && { movesToAppleSilicon }) },
     })
     return respond(200, { data: { ok: true } })
   }
