@@ -2,6 +2,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getCurrentPlatform } from '~/features/presentation/utils/platform'
 import { useDelayedFlag } from '~/hooks/useDelayedFlag'
 import { Button } from '~/ui/button'
 import { createLogger } from '~/utils/logger'
@@ -133,7 +134,7 @@ export function SourcePickerDialog({
             </p>
           ) : (
             <>
-              {noPreviews && (
+              {noPreviews && getCurrentPlatform() === 'macos' && (
                 <p className="text-sm text-fg-body">
                   {t(
                     'presentation:controlRoom.screenShare.picker.permissionHint',
@@ -156,7 +157,12 @@ export function SourcePickerDialog({
           )}
         </div>
 
-        <div className="flex justify-end p-4 border-t border-line">
+        <div className="flex items-center justify-end gap-4 p-4 border-t border-line">
+          {getCurrentPlatform() === 'linux' && (
+            <p className="mr-auto text-sm text-fg-hint">
+              {t('presentation:controlRoom.screenShare.picker.linuxHint')}
+            </p>
+          )}
           <Button variant="secondary" onClick={onClose}>
             {t('common:buttons.cancel')}
           </Button>

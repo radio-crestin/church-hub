@@ -8,6 +8,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   // The app's routes.
   'admin',
   'auth',
+  'automations',
   'bible',
   'chat',
   'custom-page',

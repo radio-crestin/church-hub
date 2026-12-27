@@ -10,12 +10,12 @@ import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
 
-const MIX_KEY = /^(main|solo|bus-\d{1,2})$/
+const MIX_KEY = /^(main|solo|broadcast|bus-\d{1,2})$/
 
 /**
  * /api/mixing/monitor: the mixes Monitor audio can stream (where each is on
  * USB, the solo loop) and who listens; /api/mixing/monitor/stream: a
- * listener's socket for one mix (JSON `start`, then binary Opus packets).
+ * listener's socket for one mix, Church Hub's broadcast mix too (JSON `start`, then binary Opus packets).
  */
 export async function handleMixingMonitorRoutes(
   req: Request,
@@ -51,7 +51,7 @@ export async function handleMixingMonitorRoutes(
       return handleCors(
         req,
         Response.json(
-          { error: '`mix` is main, solo or bus-N' },
+          { error: '`mix` is main, solo, broadcast or bus-N' },
           { status: 400 },
         ),
       )

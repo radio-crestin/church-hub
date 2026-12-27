@@ -47,7 +47,7 @@ muted browser tab can't be told from here, so the page says to check it.
 | --- | --- |
 | Codec | Opus, 48 kHz, 10 ms frames (480 samples), `APPLICATION_AUDIO`, `SIGNAL_MUSIC`, complexity 8 |
 | Bitrate | 160 kbps stereo, 96 kbps mono (16-256 kbps accepted by `monitor.start`) |
-| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|bus-N` (WebSocket): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
+| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|broadcast\|bus-N` (WebSocket; `broadcast` is Church Hub's own virtual mixer, while it runs): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
 | Back-pressure | a listener more than 64 KB behind is skipped until it catches up, so one slow phone never holds up the others |
 | Jitter buffer | 2 s ring; target 60 ms (105 ms on a page that isn't secure), +20 ms per dropout up to 300 ms; when it fills past twice the target + 40 ms it skips back to the target |
 

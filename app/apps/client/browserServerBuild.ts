@@ -107,7 +107,6 @@ const SERVER_ONLY_PACKAGES = [
   '@ai-sdk/openai',
   '@google/genai',
   'ai',
-  'audify',
   'easymidi',
   'google-auth-library',
   'googleapis',

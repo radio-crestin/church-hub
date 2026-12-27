@@ -11,6 +11,7 @@ import type {
   SidebarConfiguration,
   SidebarMenuItem,
 } from '../types'
+import { withAutomationsPlaced } from '../utils/automationsPlace'
 import { withMixingPlaced } from '../utils/mixingPlace'
 import { withVideosPlaced } from '../utils/videosPlace'
 
@@ -134,7 +135,9 @@ export async function getSidebarConfiguration(): Promise<SidebarConfiguration> {
 
     // Merge with defaults to handle new built-in items; Mixing stays last
     return withMixingPlaced(
-      mergeWithDefaults(withVideosPlaced(dropRemovedBuiltins(migrated))),
+      mergeWithDefaults(
+        withAutomationsPlaced(withVideosPlaced(dropRemovedBuiltins(migrated))),
+      ),
     )
   } catch {
     return DEFAULT_SIDEBAR_CONFIG

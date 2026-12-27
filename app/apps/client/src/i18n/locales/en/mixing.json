@@ -61,9 +61,6 @@
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here."
   },
-  "service": {
-    "strips": "Strips"
-  },
   "mixer": {
     "fold": "Fold {{group}}",
     "unfold": "Unfold {{group}}",
@@ -139,7 +136,7 @@
     },
     "preacher": {
       "title": "Preacher’s channel",
-      "description": "Agents and automation can’t mute it or turn it down. Your own saved mixes can.",
+      "description": "Agents can’t mute it or turn it down. Your own automations can.",
       "none": "Not chosen"
     },
     "consoles": {
@@ -259,76 +256,6 @@
     "countOn_one": "{{count}} change on {{name}}",
     "countOn_other": "{{count}} changes on {{name}}"
   },
-  "follow": {
-    "following": "Following the service",
-    "paused": "Paused",
-    "disconnected": "Mixer disconnected",
-    "pause": "Pause",
-    "resume": "Resume",
-    "review": "Review what this mix sets"
-  },
-  "mixes": {
-    "default": "Default mix",
-    "capture": "Save the current mixer as default",
-    "overrides": "Overrides",
-    "noOverrides": "No overrides yet.",
-    "now": "Now",
-    "notSet": "Not set",
-    "sceneLabel": "Scene: {{name}}",
-    "songLabel": "Song: {{title}}",
-    "scopeHint": {
-      "default": "What the mixer goes back to when no scene or song changes it.",
-      "scene": "Applies while this scene is on. Leaving it goes back to the default mix.",
-      "song": "Applies while this song is on screen. It wins over the scene and the default mix."
-    },
-    "affectsRoom": "Changes what the room hears too, not only the stream.",
-    "remove": "Remove this override",
-    "levelLabel": "{{name}} level",
-    "removeSetting": "Remove {{name}}",
-    "add": {
-      "title": "Add an override for",
-      "song": "A song",
-      "scene": "A scene",
-      "sceneName": "OBS scene name",
-      "confirm": "Add",
-      "noScenes": "No scenes yet. Make them on the Livestream page."
-    },
-    "order": "Songs override scenes, scenes override the default mix.",
-    "summary": {
-      "mutes_one": "{{count}} mute",
-      "mutes_other": "{{count}} mutes",
-      "faders_one": "{{count}} fader",
-      "faders_other": "{{count}} faders",
-      "sends_one": "{{count}} send",
-      "sends_other": "{{count}} sends",
-      "none": "Nothing yet"
-    },
-    "panel": {
-      "title": "What it overrides",
-      "defaultTitle": "What the default sets",
-      "empty": {
-        "default": "The default mix sets nothing yet. Save the current mixer as default, or add settings.",
-        "scene": "Nothing overridden: this scene uses the default mix.",
-        "song": "Nothing overridden: this song uses the default mix."
-      }
-    },
-    "sendTo": "Send to {{bus}}",
-    "defaultSays": "Default: {{value}}",
-    "notInDefault": "not set",
-    "addMutes": "Add the mutes from the mixer now",
-    "addDifferences": "Add everything that differs from the default",
-    "noDifferences": "Nothing on the mixer differs from the default mix.",
-    "addOne": "Add one setting, as the mixer has it now",
-    "addParamLabel": "Add {{name}}’s {{what}}",
-    "showAll": "Show every strip",
-    "showNamed": "Show named strips only",
-    "needsMixer": "Connect the mixer to add settings from it.",
-    "orphaned": {
-      "scene": "Scene deleted",
-      "song": "Song deleted"
-    },
-    "close": "Close the mix"
-  },
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
@@ -386,8 +313,7 @@
     "empty": "No assistant has changed the mixer yet."
   },
   "browser": {
-    "search": "Search",
-    "mixes": "Mixes"
+    "search": "Search"
   },
   "param": {
     "level": "Fader",
@@ -1915,7 +1841,7 @@
       "tooBig": "That file is too big for a plug-in (over 1 GB, or 4 GB unpacked).",
       "manageOpen": "Manage plug-ins…",
       "manage": "Plug-ins on this computer",
-      "manageHint": "“Install a plug-in” takes a .vst3 or .clap file, or a .zip of a plug-in folder. A plug-in with its own installer: run it on this computer, then scan for plug-ins.",
+      "manageHint": "“Install a plug-in” takes a .vst3 or .clap file, or a .zip of a plug-in folder. A plug-in with its own installer: run it on this computer, then scan for plug-ins. Choose the version made for this computer: Linux runs only plug-ins made for Linux.",
       "ours": "Installed from Church Hub",
       "noneOurs": "None yet: “Install a plug-in” puts them here.",
       "remove": "Remove",
@@ -2326,7 +2252,7 @@
       "channelBlank": "Ch {{n}} is empty (its input moved to Ch {{to}})",
       "usbTrackMoved": "USB {{usb}} recorded {{carries}}; now it records {{after}}. A multitrack recording on USB {{usb}} gets that instead.",
       "move": "{{name}} Ch {{from}} → {{to}}",
-      "repatched": "Re-patched: {{moves}}. The default mix, the scene and song mixes and the recordings that name channels by number still name the old ones: update them in Mixing.",
+      "repatched": "Re-patched: {{moves}}. The mixer’s automations and the recordings that name channels by number still name the old ones: update them in Automations and in Recordings.",
       "noSubgroupBus": "No bus left for a {{group}} subgroup: those channels go straight to the main mix (their DCA still groups them).",
       "subgroupCompKept": "Suggestion: bus {{bus}} (the {{group}} subgroup) already has a compressor on; it stays as it is.",
       "insertsKept": "The insert slots ({{slots}}) keep your effects, so no de-esser or wedge GEQs are set up.",
@@ -2464,6 +2390,17 @@
         "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
         "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
+      },
+      "cannot": {
+        "notFound": "AI Mixing's setup isn't on this computer, or it is under another user account.",
+        "noChannels": "AI Mixing has no channels set up, so there is nothing to copy.",
+        "unreadable": "AI Mixing's setup can't be read: its file is damaged or from another version.",
+        "noConsole": "No mixer is chosen. Choose yours in Settings › Devices, then try again.",
+        "practice": "The practice mixer is chosen. Choose your own mixer, then try again.",
+        "notConnected": "The mixer isn't connected. Connect it, then try again.",
+        "live": "A service is live. Copy it after the service ends.",
+        "inUse": "The virtual mixer's sound goes to OBS or the stream already. Turn its output off first, then copy.",
+        "notEmpty": "The virtual mixer has channels already, so nothing was copied over them."
       }
     },
     "aiMixingRecordings": {
@@ -2487,10 +2424,10 @@
       "switching": "The sound is being switched already. Wait a moment.",
       "measuring": "The cameras are being measured. Change the sound once that ends.",
       "notConnected": "OBS isn't connected. Connect it, then try again.",
-      "emptyMix": "Church Hub's broadcast mix has no channels yet, so OBS would play silence.",
+      "emptyMix": "Church Hub's virtual mixer has no channels yet, so OBS would play silence.",
+      "goesOut": "The virtual mixer is off, and once it starts its sound goes straight to OBS or the stream. To hear it first, set its Output to “Nowhere”.",
       "noMixer": "The mixer isn't connected, so Church Hub has no sound to send. Connect it, then try again.",
-      "notHeard": "Church Hub's mix didn't reach OBS, so OBS keeps the sound it had. If AI Mixing is open, it may be holding the sound card. Close it, then try again.",
-      "noAiMixing": "AI Mixing's source isn't shown in any OBS scene, so OBS would play silence. Add it in OBS first.",
+      "notHeard": "The sound of Church Hub's virtual mixer didn't reach OBS, so OBS keeps the sound it had. If another sound program is open, it may be keeping the sound card busy. Close it, then try again.",
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
@@ -3243,10 +3180,12 @@
       "usbLost": "The console's USB audio dropped out.",
       "released": "Someone took this mix off USB.",
       "lost": "The console lost this routing (a scene load?). Route it again.",
-      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub."
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
+      "mixOff": "The virtual mixer isn't running."
     },
     "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
-    "routeAlready": "This mix is on USB already. Release it first."
+    "routeAlready": "This mix is on USB already. Release it first.",
+    "virtualMixer": "Church Hub's virtual mixer"
   },
   "rooms": {
     "list": {
@@ -4203,6 +4142,16 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automatic"
+    },
+    "aiMixing": {
+      "offer": {
+        "title": "Copy your setup from AI Mixing",
+        "hint": "Its channels, effects and sound card settings come here. OBS and the stream keep the sound they have now, and you can undo it.",
+        "action": "Copy the setup"
+      },
+      "copied": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
+      "left": "What wasn't copied or works differently",
+      "next": "Hear it and choose the sound in OBS"
     }
   },
   "shown": {

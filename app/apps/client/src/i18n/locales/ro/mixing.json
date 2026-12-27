@@ -61,9 +61,6 @@
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici."
   },
-  "service": {
-    "strips": "Canale"
-  },
   "mixer": {
     "fold": "Restrânge {{group}}",
     "unfold": "Extinde {{group}}",
@@ -139,7 +136,7 @@
     },
     "preacher": {
       "title": "Canalul predicatorului",
-      "description": "Agenții și automatizarea nu-l pot opri sau da mai încet. Mixurile salvate de tine pot.",
+      "description": "Agenții nu-l pot opri sau da mai încet. Automatizările tale pot.",
       "none": "Neales"
     },
     "consoles": {
@@ -263,79 +260,6 @@
     "countOn_few": "{{count}} modificări pe {{name}}",
     "countOn_other": "{{count}} de modificări pe {{name}}"
   },
-  "follow": {
-    "following": "Urmează slujba",
-    "paused": "În pauză",
-    "disconnected": "Mixer deconectat",
-    "pause": "Pauză",
-    "resume": "Reia",
-    "review": "Vezi ce setează acest mixaj"
-  },
-  "mixes": {
-    "default": "Mixaj implicit",
-    "capture": "Salvează mixerul actual ca implicit",
-    "overrides": "Excepții",
-    "noOverrides": "Nicio excepție încă.",
-    "now": "Acum",
-    "notSet": "Nesetat",
-    "sceneLabel": "Scenă: {{name}}",
-    "songLabel": "Cântare: {{title}}",
-    "scopeHint": {
-      "default": "Așa revine mixerul când nicio scenă sau cântare nu-l schimbă.",
-      "scene": "Se aplică cât timp această scenă e activă. La ieșirea din ea, revine mixajul implicit.",
-      "song": "Se aplică cât timp această cântare e pe ecran. Are prioritate față de scenă și de mixajul implicit."
-    },
-    "affectsRoom": "Schimbă și ce se aude în sală, nu doar în transmisiune.",
-    "remove": "Șterge excepția",
-    "levelLabel": "Nivel {{name}}",
-    "removeSetting": "Șterge {{name}}",
-    "add": {
-      "title": "Adaugă o excepție pentru",
-      "song": "O cântare",
-      "scene": "O scenă",
-      "sceneName": "Numele scenei OBS",
-      "confirm": "Adaugă",
-      "noScenes": "Încă nu există scene. Le creezi din pagina Transmisiune live."
-    },
-    "order": "Cântările au prioritate față de scene, iar scenele față de mixajul implicit.",
-    "summary": {
-      "mutes_one": "{{count}} mut",
-      "mutes_few": "{{count}} muturi",
-      "mutes_other": "{{count}} de muturi",
-      "faders_one": "{{count}} fader",
-      "faders_few": "{{count}} fadere",
-      "faders_other": "{{count}} de fadere",
-      "sends_one": "{{count}} trimitere",
-      "sends_few": "{{count}} trimiteri",
-      "sends_other": "{{count}} de trimiteri",
-      "none": "Nimic încă"
-    },
-    "panel": {
-      "title": "Ce schimbă",
-      "defaultTitle": "Ce setează mixajul implicit",
-      "empty": {
-        "default": "Mixajul implicit nu setează nimic încă. Salvează mixerul actual ca implicit sau adaugă setări.",
-        "scene": "Nimic schimbat: scena folosește mixajul implicit.",
-        "song": "Nimic schimbat: cântarea folosește mixajul implicit."
-      }
-    },
-    "sendTo": "Trimitere spre {{bus}}",
-    "defaultSays": "Implicit: {{value}}",
-    "notInDefault": "nesetat",
-    "addMutes": "Adaugă muturile din mixer",
-    "addDifferences": "Adaugă tot ce diferă de mixajul implicit",
-    "noDifferences": "Nimic din mixer nu diferă de mixajul implicit.",
-    "addOne": "Adaugă o setare, așa cum e acum în mixer",
-    "addParamLabel": "Adaugă {{what}} pentru {{name}}",
-    "showAll": "Arată toate canalele",
-    "showNamed": "Arată doar canalele cu nume",
-    "needsMixer": "Conectează mixerul ca să adaugi setări din el.",
-    "orphaned": {
-      "scene": "Scenă ștearsă",
-      "song": "Cântare ștearsă"
-    },
-    "close": "Închide mixajul"
-  },
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer sau o configurație",
@@ -395,8 +319,7 @@
     "empty": "Niciun asistent n-a modificat încă mixerul."
   },
   "browser": {
-    "search": "Caută",
-    "mixes": "Mixaje"
+    "search": "Caută"
   },
   "param": {
     "level": "Fader",
@@ -1959,7 +1882,7 @@
       "tooBig": "Fișierul e prea mare pentru un plugin (peste 1 GB, sau 4 GB dezarhivat).",
       "manageOpen": "Gestionează pluginurile…",
       "manage": "Pluginuri pe acest calculator",
-      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri.",
+      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri. Alege varianta făcută pentru acest calculator: pe Linux merg doar pluginurile făcute pentru Linux.",
       "ours": "Instalate din Church Hub",
       "noneOurs": "Niciunul încă: „Instalează un plugin” le pune aici.",
       "remove": "Elimină",
@@ -2380,7 +2303,7 @@
       "channelBlank": "Can. {{n}} e gol (intrarea lui s-a mutat pe Can. {{to}})",
       "usbTrackMoved": "USB {{usb}} înregistra {{carries}}; acum înregistrează {{after}}. O înregistrare multitrack pe USB {{usb}} primește asta în loc.",
       "move": "{{name}} Can. {{from}} → {{to}}",
-      "repatched": "Intrări mutate: {{moves}}. Mixul implicit, mixurile de scenă și de cântare și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în pagina Mixer.",
+      "repatched": "Intrări mutate: {{moves}}. Automatizările mixerului și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în Automatizări și în Înregistrări.",
       "noSubgroupBus": "Nu mai e niciun bus liber pentru un subgrup {{group}}: acele canale merg direct în mixul principal (DCA-ul lor le grupează în continuare).",
       "subgroupCompKept": "Sugestie: busul {{bus}} (subgrupul {{group}}) are deja un compresor pornit; rămâne cum este.",
       "insertsKept": "Sloturile de insert ({{slots}}) își păstrează efectele tale, deci nu se setează niciun de-esser și niciun GEQ de monitor.",
@@ -2522,6 +2445,17 @@
         "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
         "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
+      },
+      "cannot": {
+        "notFound": "Setările din AI Mixing nu sunt pe acest calculator sau sunt în alt cont de utilizator.",
+        "noChannels": "AI Mixing nu are niciun canal, deci nu e nimic de copiat.",
+        "unreadable": "Setările din AI Mixing nu se pot citi: fișierul lor e stricat sau e din altă versiune.",
+        "noConsole": "Nu e ales niciun mixer. Alege-l în Setări › Dispozitive, apoi încearcă din nou.",
+        "practice": "E ales mixerul de exersare. Alege mixerul vostru, apoi încearcă din nou.",
+        "notConnected": "Mixerul nu e conectat. Conectează-l, apoi încearcă din nou.",
+        "live": "O slujbă e în direct. Copiază setările după ce se termină.",
+        "inUse": "Sunetul mixerului virtual merge deja în OBS sau în transmisiune. Oprește-i întâi ieșirea, apoi copiază.",
+        "notEmpty": "Mixerul virtual are deja canale, așa că nu s-a copiat nimic peste ele."
       }
     },
     "aiMixingRecordings": {
@@ -2545,10 +2479,10 @@
       "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
       "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
-      "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "emptyMix": "Mixerul virtual Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "goesOut": "Mixerul virtual e oprit, iar când pornește, sunetul lui merge direct în OBS sau în transmisiune. Ca să-l asculți întâi, alege „Nicăieri” la Ieșire.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
-      "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
-      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS.",
+      "notHeard": "Sunetul mixerului virtual Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă e deschis alt program de sunet, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
       "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
       "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
       "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
@@ -3314,10 +3248,12 @@
       "usbLost": "Sunetul USB al mixerului s-a întrerupt.",
       "released": "Cineva a scos acest mix de pe USB.",
       "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
-      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub."
+      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub.",
+      "mixOff": "Mixerul virtual nu e pornit."
     },
     "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
-    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi."
+    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi.",
+    "virtualMixer": "Mixerul virtual Church Hub"
   },
   "rooms": {
     "list": {
@@ -4291,6 +4227,16 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automat"
+    },
+    "aiMixing": {
+      "offer": {
+        "title": "Copiază setările din AI Mixing",
+        "hint": "Canalele, efectele și setările plăcii de sunet vin aici. OBS și transmisiunea rămân cu sunetul de acum, iar copierea se poate anula.",
+        "action": "Copiază setările"
+      },
+      "copied": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
+      "left": "Ce nu s-a copiat sau funcționează altfel",
+      "next": "Ascultă-l și alege sunetul din OBS"
     }
   },
   "shown": {

@@ -19,6 +19,7 @@ const CODES = new Set([
   'soloNotOnUsb',
   'noMix',
   'notOnUsb',
+  'mixOff',
   'noAudioDevice',
   'channelNotOnCard',
   'cardNotOpened',
@@ -48,6 +49,8 @@ export function MonitorNowPlaying({
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
+  const name =
+    playing?.mixKey === 'broadcast' ? t('monitor.virtualMixer') : playing?.label
   return (
     <section
       data-testid="monitor-now"
@@ -65,7 +68,7 @@ export function MonitorNowPlaying({
                 className="truncate text-base font-semibold text-fg"
                 data-testid="monitor-now-label"
               >
-                {playing.label}
+                {name}
               </p>
             </>
           ) : (
@@ -93,11 +96,7 @@ export function MonitorNowPlaying({
           <button
             type="button"
             onClick={player.stop}
-            aria-label={
-              playing
-                ? t('monitor.stopLabel', { name: playing.label })
-                : undefined
-            }
+            aria-label={playing ? t('monitor.stopLabel', { name }) : undefined}
             data-testid="monitor-stop"
             className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >

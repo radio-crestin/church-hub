@@ -2,7 +2,7 @@
 //!
 //! The plugin checks the release manifest, verifies the minisign signature,
 //! downloads and runs the platform install (NSIS in passive update mode on
-//! Windows, a bundle swap on macOS). Two things it does not do live here:
+//! Windows, a bundle swap on macOS, a new AppImage file on Linux). Two things it does not do live here:
 //!
 //! * Stopping the sidecar before the app goes away. On Windows the plugin
 //!   leaves through `std::process::exit`, which never reaches the run loop's
@@ -122,6 +122,23 @@ pub fn init(app: &tauri::App) {
     app.manage(UpdateOutcomeState(Mutex::new(outcome)));
 }
 
+/// The update replaces the AppImage this copy runs from, so there must be one,
+/// in a folder this user may write to. Asked before anything is stopped. The
+/// client explains "read-only folder" (classifyUpdateError.ts).
+#[cfg(target_os = "linux")]
+fn check_replaceable(appimage: Option<std::ffi::OsString>) -> Result<(), String> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let appimage = appimage.ok_or("this copy doesn't run from an AppImage")?;
+    let folder = Path::new(&appimage).parent().unwrap_or(Path::new("/"));
+    let path = std::ffi::CString::new(folder.as_os_str().as_bytes()).map_err(|e| e.to_string())?;
+    // SAFETY: `path` is a NUL-terminated string that outlives the call.
+    if unsafe { libc::access(path.as_ptr(), libc::W_OK) } != 0 {
+        return Err(format!("read-only folder: {}", folder.display()));
+    }
+    Ok(())
+}
+
 /// The sidecar port and whether this process started a sidecar at all —
 /// in development the server is launched by `tauri dev`, not by us.
 fn sidecar_status(app: &AppHandle) -> (u16, bool) {
@@ -152,6 +169,9 @@ async fn wait_for_port_release(port: u16) -> Result<(), String> {
 /// on its own once the sidecar's end of its stdin closes.
 #[tauri::command]
 pub async fn prepare_update_install(app: AppHandle, version: String) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    check_replaceable(std::env::var_os("APPIMAGE"))?;
+
     let path = pending_path().ok_or("no data directory for the update marker")?;
     let pending = PendingUpdate {
         from: app.package_info().version.to_string(),
@@ -206,4 +226,20 @@ pub async fn abort_update_install(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn take_update_outcome(state: tauri::State<UpdateOutcomeState>) -> Option<UpdateOutcome> {
     state.0.lock().take()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::check_replaceable;
+
+    #[test]
+    fn an_update_replaces_only_an_appimage_in_a_folder_of_this_user() {
+        assert!(check_replaceable(None).is_err());
+
+        let own = std::env::temp_dir().join("Church Hub.AppImage");
+        assert_eq!(check_replaceable(Some(own.into())), Ok(()));
+
+        let system = check_replaceable(Some("/proc/Church Hub.AppImage".into()));
+        assert_eq!(system, Err("read-only folder: /proc".to_string()));
+    }
 }
