@@ -447,6 +447,7 @@ test('the recording plays from its start, on a phone too', async ({
     { x: bar.x + bar.width * 0.6, y },
     { x: bar.x + 2, y },
   )
+  // Held past the time the controls take to hide: they stay, and nothing seeks yet.
   await phone.waitForTimeout(CONTROLS_HIDE_MS + 500)
   await expect(seekBar).toHaveValue('0')
   expect((await videoState(phone)).time).toBeGreaterThan(before)

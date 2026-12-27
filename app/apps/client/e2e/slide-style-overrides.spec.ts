@@ -39,7 +39,7 @@ test.describe('Per-slide text styling', () => {
       await page.waitForLoadState('networkidle')
 
       const stage = page.locator('[data-editing]')
-      await expect(stage).toContainText('First slide', { timeout: 10000 })
+      await expect(stage).toContainText('First slide')
 
       // The formatting bar belongs to the editor: it is absent until the
       // operator clicks the stage to start editing.
@@ -65,15 +65,13 @@ test.describe('Per-slide text styling', () => {
       await page.getByTestId('slide-style-font-decrease').click()
       // The size on screen actually changes — the scale is applied to the
       // fitted size, so it is not swallowed by the auto-fit ceiling.
-      await expect
-        .poll(renderedFontSize, { timeout: 5000 })
-        .toBeLessThan(before)
+      await expect.poll(renderedFontSize).toBeLessThan(before)
       await page.getByTestId('slide-style-bold').click()
       await page.getByTestId('slide-style-align-left').click()
 
       // The autosave that persists slide edits persists the styling too.
       await expect
-        .poll(readOverride, { timeout: 10000 })
+        .poll(readOverride)
         .toMatchObject({ bold: true, alignment: 'left' })
 
       const stored = await readOverride()
@@ -82,22 +80,16 @@ test.describe('Per-slide text styling', () => {
       // The override survives a reload and the toolbar reflects it.
       await page.reload()
       await page.waitForLoadState('networkidle')
-      await expect(page.locator('[data-editing]')).toContainText(
-        'First slide',
-        {
-          timeout: 10000,
-        },
-      )
+      await expect(page.locator('[data-editing]')).toContainText('First slide')
       await page.locator('[data-editing]').click()
       await expect(page.getByTestId('slide-style-bold')).toHaveAttribute(
         'aria-pressed',
         'true',
-        { timeout: 10000 },
       )
 
       // Restore default drops the override entirely.
       await page.getByTestId('slide-style-reset').click()
-      await expect.poll(readOverride, { timeout: 10000 }).toBeNull()
+      await expect.poll(readOverride).toBeNull()
     } finally {
       await request.delete(`/api/songs/${created.id}`)
     }
@@ -129,9 +121,7 @@ test.describe('Per-slide text styling', () => {
       await page.waitForLoadState('networkidle')
 
       await page.getByTestId('stage-present').click()
-      await expect
-        .poll(async () => (await liveRanges()).length, { timeout: 10000 })
-        .toBe(0)
+      await expect.poll(async () => (await liveRanges()).length).toBe(0)
 
       // Open the projection the way a screen window does, then style a word.
       const screensResponse = await request.get('/api/screens')
@@ -143,30 +133,31 @@ test.describe('Per-slide text styling', () => {
       await page.bringToFront()
       await page.locator('[data-editing]').click()
       const editable = page.getByTestId('slide-canvas-editable')
-      await editable.evaluate((el) => {
+      await editable.evaluate(async (el) => {
         const textNode = el.firstChild
         if (!textNode) throw new Error('editor has no text')
         const range = document.createRange()
         range.setStart(textNode, 0)
         range.setEnd(textNode, 5)
+        // The toolbar reads the selection when the browser tells of it.
+        const told = new Promise((resolve) =>
+          document.addEventListener('selectionchange', resolve, { once: true }),
+        )
         const selection = window.getSelection()
         selection?.removeAllRanges()
         selection?.addRange(range)
+        await told
+        await new Promise((resolve) => requestAnimationFrame(resolve))
       })
-      await page.waitForTimeout(300)
       await page.getByTestId('slide-style-font-decrease').click()
 
       // The live snapshot carries the run, and the already-open projection
       // picks it up without being reloaded.
       await expect
-        .poll(async () => (await liveRanges())[0]?.fontScale ?? 1, {
-          timeout: 10000,
-        })
+        .poll(async () => (await liveRanges())[0]?.fontScale ?? 1)
         .toBeLessThan(1)
       await expect
-        .poll(async () => projection.locator('body').innerHTML(), {
-          timeout: 10000,
-        })
+        .poll(async () => projection.locator('body').innerHTML())
         .toContain('slide-style-0-5')
       await projection.close()
     } finally {

@@ -226,7 +226,7 @@ async function expectShown(scope: Locator, id: string, shown: boolean) {
     String(shown),
   )
   await expect
-    .poll(() => shownStyle(scope, id), { timeout: 5000 })
+    .poll(() => shownStyle(scope, id))
     .toEqual(
       shown
         ? { visibility: 'visible', opacity: '1', running: 0 }

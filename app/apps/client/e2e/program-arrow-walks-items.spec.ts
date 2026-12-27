@@ -111,12 +111,9 @@ async function expectLive(
   program: Program,
   step: number,
 ): Promise<void> {
-  await expect
-    .poll(() => liveStep(request, program.scheduleId), { timeout: 10000 })
-    .toBe(step)
+  await expect.poll(() => liveStep(request, program.scheduleId)).toBe(step)
   await expect(page.getByTestId(`schedule-sub-item-${step}`)).toHaveClass(
     /ring-live/,
-    { timeout: 10000 },
   )
 }
 

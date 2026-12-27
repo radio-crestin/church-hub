@@ -161,16 +161,15 @@ test.describe
           await giveDeviceChatKey(app, churchId, unused)
           // Each connection gives back what the PC lacks: once the PC read
           // the log, the lost one is taken.
-          await expect
-            .poll(
-              async () => {
-                await app.reload()
-                await app.waitForTimeout(1500)
-                return (await pcChatKeys(request)).keys.map((k) => k.id)
-              },
-              { timeout: 60_000 },
-            )
-            .toEqual([lost.id, ...before.keys.map((k) => k.id)])
+          await expect(async () => {
+            await app.reload()
+            await expect
+              .poll(
+                async () => (await pcChatKeys(request)).keys.map((k) => k.id),
+                { timeout: 5_000 },
+              )
+              .toEqual([lost.id, ...before.keys.map((k) => k.id)])
+          }).toPass({ timeout: 60_000 })
           const after = await pcChatKeys(request)
           expect(after.current).toBe(before.current)
           expect(after.keys[0]).toEqual(lost)

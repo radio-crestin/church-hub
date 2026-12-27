@@ -1,4 +1,3 @@
-import { writeFileSync } from 'node:fs'
 import {
   type APIRequestContext,
   expect,
@@ -8,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { replaceTakeFile } from './helpers/replace-take-file'
 
 /**
  * Mixing › Recordings › Line up two mics: a recording whose tracks 1 and 2 are
@@ -76,6 +76,7 @@ async function preparedTake(request: APIRequestContext, name: string) {
     'recording_start',
     { name, routing: 'apply' },
   )
+  // The take's length: the tracks written over it are 2 s long.
   await new Promise((r) => setTimeout(r, 2500))
   await tool(request, 'recording_stop', { recordingId: recording.id })
   const files = await tool<{ tracks: { index: number; file: string }[] }>(
@@ -84,8 +85,8 @@ async function preparedTake(request: APIRequestContext, name: string) {
     { recordingId: recording.id },
   )
   const [a, b] = kickPair()
-  writeFileSync(files.tracks.find((t) => t.index === 1)!.file, wav(a))
-  writeFileSync(files.tracks.find((t) => t.index === 2)!.file, wav(b))
+  replaceTakeFile(files.tracks.find((t) => t.index === 1)!.file, wav(a))
+  replaceTakeFile(files.tracks.find((t) => t.index === 2)!.file, wav(b))
   return recording
 }
 

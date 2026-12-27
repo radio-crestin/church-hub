@@ -59,6 +59,8 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['PUT', /^\/api\/schedules\/\d+\/items\/\d+\/midi\/song-music$/],
   // A few megabytes, over a church's slow internet.
   ['POST', /^\/api\/media\/theme-backgrounds\/[a-z-]+\/download$/],
+  // A camera may take 20 s to give its first picture, and a stream 10 to end.
+  ['POST', /^\/api\/livestream\/obs\/stream\/(start|stop)$/],
   // An open phone test-signal page's live stream.
   ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]

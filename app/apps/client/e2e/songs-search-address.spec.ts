@@ -87,6 +87,8 @@ for (const way of ['a click', 'Enter'] as const) {
       } else await song.click()
       await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
       await expect(page.getByTestId('page-title')).toHaveText(title)
+      // The search typed just before may not pull the page back: longer than
+      // it waits before it goes into the address.
       await page.waitForTimeout(300)
       await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
       await page.goBack()

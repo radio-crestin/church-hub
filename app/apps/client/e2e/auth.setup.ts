@@ -5,7 +5,6 @@ import {
   request as apiRequest,
   devices,
   expect,
-  test as setup,
 } from '@playwright/test'
 
 import { closeAfterUpdateNotices } from './helpers/close-after-update-notices'
@@ -26,12 +25,13 @@ interface LocalUser {
  * Establishes a signed-in session as the bootstrapped super admin on every
  * worker's test server and saves it to that server's storage state. Because
  * the server no longer auto-trusts localhost, every test (page and request
- * fixtures) reuses this session via `storageState`.
+ * fixtures) reuses this session via `storageState`. global-setup.ts calls it,
+ * once the servers are up.
  *
  * The super admin is created passwordless on a fresh database, and passwordless
  * login is allowed from localhost — so this works without any seeded password.
  */
-setup('authenticate as super admin', async () => {
+export async function signInOnEveryServer(): Promise<void> {
   await Promise.all(
     TEST_SERVERS.map(async (server) => {
       const chromium = await apiRequest.newContext({
@@ -86,7 +86,7 @@ setup('authenticate as super admin', async () => {
       ])
     }),
   )
-})
+}
 
 async function signInAsSuperAdmin(
   request: APIRequestContext,

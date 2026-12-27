@@ -82,6 +82,7 @@ test('asks once and sends nothing before a yes; after a yes, only allowed proper
 
   await test.step('a projection screen never asks; nothing goes before an answer', async () => {
     await page.goto('/screen/1')
+    // Nothing may be sent or asked: longer than a batch waits.
     await page.waitForTimeout(SETTLE_MS)
     await expect(prompt(page)).toHaveCount(0)
     expect(traffic.requests).toEqual([])
@@ -100,19 +101,29 @@ test('asks once and sends nothing before a yes; after a yes, only allowed proper
     await search.press('PageDown') // typed in a field: not a shortcut
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await page.keyboard.press('PageDown')
+    // The Privacy link is pressed the moment its page is drawn, before the
+    // router says it has arrived there: still a press on that page.
+    await page.evaluate(() => {
+      new MutationObserver((_, watch) => {
+        const link = document.querySelector<HTMLElement>(
+          'a[href="/settings/privacy"]',
+        )
+        if (!link) return
+        watch.disconnect()
+        link.click()
+      }).observe(document.body, { childList: true, subtree: true })
+    })
     await page.locator('a[href="/settings"]').first().click()
-    await page.locator('a[href="/settings/privacy"]').first().click()
     await expect(page.getByTestId('privacy-policy')).toBeVisible()
 
+    // Both presses: they can go in two batches.
+    const sentTimes = (event: string) =>
+      traffic.events.filter((e) => e.event === event).length
     await expect
-      .poll(() => traffic.events.map((e) => e.event), { timeout: 20000 })
-      .toEqual(
-        expect.arrayContaining([
-          'button_pressed',
-          'shortcut_used',
-          '$pageview',
-        ]),
-      )
+      .poll(() => sentTimes('button_pressed'), { timeout: 20000 })
+      .toBeGreaterThanOrEqual(2)
+    await expect.poll(() => sentTimes('shortcut_used')).toBeGreaterThan(0)
+    await expect.poll(() => sentTimes('$pageview')).toBeGreaterThan(0)
 
     for (const { event, properties } of traffic.events) {
       expect(Object.keys(CLIENT_EVENTS), `event ${event}`).toContain(event)

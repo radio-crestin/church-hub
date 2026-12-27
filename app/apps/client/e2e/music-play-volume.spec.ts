@@ -107,6 +107,7 @@ async function expectKeepsPlaying(page: Page) {
   for (let i = 0; i < 6; i++) {
     await expect(playPause(page)).toHaveAccessibleName('Pause')
     expect((await audioState(page)).is_playing).toBe(true)
+    // It keeps playing: looked at for three seconds.
     await page.waitForTimeout(500)
   }
 }
@@ -159,9 +160,7 @@ test('a playlist played from the queue keeps playing, repeats when asked, and ke
     const loop = before.getByTestId('music-loop')
     await expect(loop).toHaveAttribute('aria-pressed', 'false')
     await playLastTrackToItsEnd(before)
-    await expect(playPause(before)).toHaveAccessibleName('Play', {
-      timeout: 10_000,
-    })
+    await expect(playPause(before)).toHaveAccessibleName('Play')
     await expect(
       before.locator('[data-testid="music-queue-item"][data-current]'),
     ).toHaveCount(0)
@@ -172,7 +171,6 @@ test('a playlist played from the queue keeps playing, repeats when asked, and ke
     await expect(queueItems(before).first()).toHaveAttribute(
       'data-current',
       'true',
-      { timeout: 10_000 },
     )
   })
 

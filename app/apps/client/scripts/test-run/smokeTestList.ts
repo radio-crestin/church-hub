@@ -36,8 +36,7 @@ function listingEnv(): NodeJS.ProcessEnv {
 
 /**
  * The @smoke tests (chromium), as `--test-list` lines: the set a change
- * nothing else covers runs. The login setup they depend on runs on its own,
- * so it is left out.
+ * nothing else covers runs.
  */
 export function smokeTestList(): string[] {
   const json = execFileSync(
@@ -61,6 +60,5 @@ export function smokeTestList(): string[] {
     },
   )
   const { suites } = JSON.parse(json) as { suites: ListedSuite[] }
-  const specs = suites.filter((suite) => suite.file.endsWith('.spec.ts'))
-  return [...new Set(specs.flatMap((suite) => lines(suite, [])))]
+  return [...new Set(suites.flatMap((suite) => lines(suite, [])))]
 }

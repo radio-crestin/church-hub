@@ -191,6 +191,7 @@ test('at zero the message comes once, and never over something put up meanwhile'
   await request.post('/api/presentation/temporary-announcement', {
     data: { content: '<p>From the operator</p>' },
   })
+  // Past its zero: nothing may take its place.
   await new Promise((resolve) => setTimeout(resolve, 2500))
   expect(await shownText(request)).toBe('<p>From the operator</p>')
 })
@@ -202,6 +203,7 @@ test('hidden at zero, it waits for the screens to be shown again', async ({
   await show(request, { atZero: 'clear' })
   await leaveSeconds(request, 1)
   await request.post('/api/presentation/clear')
+  // Past its zero: it may not end while the screens are hidden.
   await new Promise((resolve) => setTimeout(resolve, 1500))
   expect((await shownContent(request)).content?.countdown?.ended).toBeNull()
   await request.post('/api/presentation/show')
@@ -283,6 +285,7 @@ test('a slide of its own holds the presentation until zero, then goes on', async
   await addSlide(request, id, 'After')
 
   await run(request, id)
+  // Twice the time a slide of this presentation stays up: it may not move on.
   await new Promise((resolve) => setTimeout(resolve, 2000))
   expect((await shownContent(request)).content?.countdown?.ended).toBeNull()
   await leaveSeconds(request, 0.5)
@@ -309,6 +312,7 @@ test('a time already past goes straight to its zero, and is not shown over slide
   await addCountdown(request, id, { until: 'time', time, display: 'over' })
   await addSlide(request, id, 'Late')
   await run(request, id)
+  // It may not end late and move the slide: longer than a zero takes to act.
   await new Promise((resolve) => setTimeout(resolve, 500))
   const { content } = await shownContent(request)
   expect(content?.data.content).toBe('<p>Late</p>')
@@ -344,6 +348,7 @@ test('a zero missed while something else was shown never comes later', async ({
   await addSlide(request, id, 'Two')
   const second = () => request.post(`/api/schedules/${id}/steps/1/present`)
   const staysOnTwo = async () => {
+    // Twice the time left when the zero was missed: it may not come now.
     await new Promise((resolve) => setTimeout(resolve, 1000))
     expect(await shownText(request)).toBe('<p>Two</p>')
     expect((await shownContent(request)).content?.countdown?.ended).toBeTruthy()
@@ -364,6 +369,7 @@ test('a zero missed while something else was shown never comes later', async ({
   await request.post('/api/presentation/temporary-announcement', {
     data: { content: '<p>Please move a car</p>' },
   })
+  // Its zero passes while something else is shown.
   await new Promise((resolve) => setTimeout(resolve, 1000))
   await second()
   await staysOnTwo()

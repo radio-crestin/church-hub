@@ -79,9 +79,7 @@ async function shortTake(request: APIRequestContext, name: string) {
     { name, routing: 'apply' },
   )
   await expect
-    .poll(async () => (await recordingNamed(request, name))?.durationMs, {
-      timeout: 10_000,
-    })
+    .poll(async () => (await recordingNamed(request, name))?.durationMs)
     .toBeGreaterThan(2500)
   await tool(request, 'recording_stop', {
     recordingId: started.recording.id,
@@ -178,9 +176,7 @@ test.describe('Mixing: the Recordings view', () => {
       live.locator('[data-testid^="mixing-recordings-meter-"]'),
     ).toHaveCount(32)
     await expect
-      .poll(() => greenInk(page, 'mixing-recordings-meter-1'), {
-        timeout: 10_000,
-      })
+      .poll(() => greenInk(page, 'mixing-recordings-meter-1'))
       .toBeGreaterThan(0)
 
     // A note at this moment.
@@ -194,9 +190,7 @@ test.describe('Mixing: the Recordings view', () => {
 
     // Long enough to play back: two seconds of audio.
     await expect
-      .poll(async () => (await recordingNamed(request, name))?.durationMs, {
-        timeout: 10_000,
-      })
+      .poll(async () => (await recordingNamed(request, name))?.durationMs)
       .toBeGreaterThan(2000)
     // Nothing lost, so no warning.
     await expect(live.getByTestId('mixing-recordings-dropped')).toHaveCount(0)
@@ -272,7 +266,7 @@ test.describe('Mixing: the Recordings view', () => {
     )
     const length = async () =>
       (await recordingNamed(request, take))?.durationMs ?? 0
-    await expect.poll(length, { timeout: 10_000 }).toBeGreaterThan(1000)
+    await expect.poll(length).toBeGreaterThan(1000)
     // Paused, the time runs on but the audio doesn't.
     await tool(request, 'recording_pause')
     await page.waitForTimeout(1500)
@@ -295,7 +289,7 @@ test.describe('Mixing: the Recordings view', () => {
     // Where the audio was when the flag was pressed, the pause left out.
     expect(marker!.recordingAtMs).toBeGreaterThanOrEqual(before - 300)
     expect(marker!.recordingAtMs).toBeLessThanOrEqual(after + 300)
-    await expect.poll(length, { timeout: 10_000 }).toBeGreaterThan(2500)
+    await expect.poll(length).toBeGreaterThan(2500)
     await tool(request, 'recording_stop', { recordingId: recording.id })
 
     await openMixingView(page, 'recordings')
@@ -397,18 +391,24 @@ test.describe('Mixing: the Recordings view', () => {
     test.setTimeout(60_000)
     const take = await shortTake(request, `Lost ${Date.now()}`)
     // As the audio process reports it when the computer falls behind: 1.8 s at 48 kHz.
-    withDatabase(TEST_DB_PATH, (db) => {
-      db.exec('PRAGMA busy_timeout = 5000')
-      db.prepare(
-        'UPDATE mixing_recordings SET dropped_frames = ? WHERE id = ?',
-      ).run(86_400, take.id)
-    })
+    const lose = () =>
+      withDatabase(TEST_DB_PATH, (db) => {
+        db.exec('PRAGMA busy_timeout = 5000')
+        db.prepare(
+          'UPDATE mixing_recordings SET dropped_frames = ? WHERE id = ?',
+        ).run(86_400, take.id)
+      })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing/?view=recordings')
     const warning = page
       .getByTestId(`mixing-recordings-row-${take.id}`)
       .getByTestId('mixing-recordings-dropped')
-    await expect(warning).toHaveText('1.8 sec lost')
+    await expect(async () => {
+      lose()
+      await page.goto('/mixing/?view=recordings')
+      // Short: the server saves the take once more as its files close, over what was written here; the next try writes
+      // it again.
+      await expect(warning).toHaveText('1.8 sec lost', { timeout: 5_000 })
+    }).toPass()
     await expect(warning).toHaveAttribute(
       'data-tooltip',
       '1.8 sec of audio lost: the computer fell behind while recording',

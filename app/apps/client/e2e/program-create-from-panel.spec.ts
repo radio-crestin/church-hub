@@ -55,9 +55,7 @@ async function openSongPageWithPanel(page: Page, songId: number) {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto(`/songs/${songId}`)
   await page.waitForLoadState('networkidle')
-  await expect(page.getByTestId('schedule-songs-panel')).toBeVisible({
-    timeout: 10000,
-  })
+  await expect(page.getByTestId('schedule-songs-panel')).toBeVisible()
 }
 
 /** The program the panel has picked, as it remembers it. */
@@ -121,7 +119,7 @@ test.describe('create a program from the Programe panel', () => {
       await openSongPageWithPanel(page, songId)
       await page.getByTestId('song-add-to-schedule').click()
       const modal = page.getByTestId('add-song-to-schedule-modal')
-      await expect(modal).toBeVisible({ timeout: 10000 })
+      await expect(modal).toBeVisible()
       await modal.getByTestId('add-song-to-schedule-today').click()
       await expect(modal).toBeHidden()
 

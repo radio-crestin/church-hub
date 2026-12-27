@@ -232,7 +232,7 @@ test.describe('Mixing: a measurement and Recordings refuse each other', () => {
 
     cancel.abort()
     expect(await sweep).toBe('AbortError')
-    await expect.poll(running, { timeout: 8000, intervals: [250] }).toBeNull()
+    await expect.poll(running, { intervals: [250] }).toBeNull()
 
     const take = await tool<{ status: string; recording: { id: string } }>(
       request,

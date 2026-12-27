@@ -94,7 +94,7 @@ test('a setting saved while the projector first loads the screen still reaches i
     await refetched
     const clock = projector.getByText(TIME_TEXT).filter({ visible: true })
     await expect(projector.getByTestId('screen-renderer-root')).toBeAttached()
-    await expect(clock).toHaveCount(0, { timeout: 10000 })
+    await expect(clock).toHaveCount(0)
   } finally {
     await projector.close()
   }
