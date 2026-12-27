@@ -116,15 +116,19 @@ fn place_over_page_area(
 ) -> Result<(), String> {
     let rect = page_area_in_window(host, area)?;
     #[cfg(target_os = "linux")]
-    return crate::page_overlay::place_page(webview, rect)
-        .map_err(|e| format!("Failed to place the page: {e}"));
+    {
+        crate::page_overlay::place_page(webview, rect)
+            .map_err(|e| format!("Failed to place the page: {e}"))
+    }
     #[cfg(not(target_os = "linux"))]
-    webview
-        .set_position(rect.position())
-        .map_err(|e| format!("Failed to set position: {}", e))?;
-    webview
-        .set_size(rect.size())
-        .map_err(|e| format!("Failed to set size: {}", e))
+    {
+        webview
+            .set_position(rect.position())
+            .map_err(|e| format!("Failed to set position: {}", e))?;
+        webview
+            .set_size(rect.size())
+            .map_err(|e| format!("Failed to set size: {}", e))
+    }
 }
 
 /// Creates a child webview over the page area the calling webview (the app's
