@@ -79,6 +79,7 @@ import {
 } from './service/livestream/obs'
 import { endEngineStreamBeforeExit } from './service/livestream/stream-control'
 import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
+import { startVideoStateWatch } from './service/livestream/youtube/video-state/startVideoStateWatch'
 import {
   initializeMIDI,
   setAllLEDs,
@@ -406,6 +407,8 @@ async function main() {
   // Each livestream's HLS, subtitles and events go to the S3 bucket while
   // HLS & S3 is on.
   startHlsUploader()
+  // Pages show how the livestream's video does on YouTube, by its own word.
+  startVideoStateWatch()
   startWebhooks()
 
   // Pages learn at once when the sync service or the relay goes down or

@@ -25,8 +25,15 @@ export function StreamControls() {
   const { t } = useTranslation('livestream')
   const { isAuthenticated } = useYouTubeAuth()
   const { isConnected } = useOBSConnection()
-  const { start, stop, isStarting, isStopping, streamStartProgress, isLive } =
-    useStreaming()
+  const {
+    start,
+    stop,
+    isStarting,
+    isStopping,
+    streamStartProgress,
+    isLive,
+    videoState,
+  } = useStreaming()
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
 
   // Through Church Hub (OBS → Church Hub, Camera) the web stream needs
@@ -47,6 +54,14 @@ export function StreamControls() {
     if (isStopping) return 'stopping'
     if (isLive) return 'live'
     return isStarting || canCancel ? 'starting' : 'idle'
+  })()
+  // Live only once viewers see it: on YouTube, by YouTube's word.
+  const isOnAir = state === 'live' && (!videoState || videoState === 'live')
+  const icon = ((): StreamState => {
+    if (state !== 'live' || isOnAir) return state
+    return videoState === 'waiting' || videoState === 'needs-go-live'
+      ? 'starting'
+      : 'idle'
   })()
   const isLocked = state === 'idle' && !hasConnection
   const isDisabled =
@@ -70,7 +85,7 @@ export function StreamControls() {
   }
 
   return (
-    <div className="shrink-0">
+    <div className="shrink-0 md:self-end lg:self-auto">
       <button
         type="button"
         onClick={handleClick}
@@ -81,8 +96,8 @@ export function StreamControls() {
         data-tooltip={isLocked ? t('stream.connectRequired') : undefined}
         className={`flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-stream-fill px-6 text-base font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white enabled:hover:bg-stream-fill-hover disabled:cursor-not-allowed md:w-auto md:min-w-80 ${isLocked ? 'opacity-50' : ''}`}
       >
-        <StreamStateIcon state={state} />
-        {state === 'live' && (
+        <StreamStateIcon state={icon} />
+        {isOnAir && (
           <span className="border-r border-white/50 pr-3">
             {t(STREAM_STATE_LABELS.live)}
           </span>
@@ -93,7 +108,7 @@ export function StreamControls() {
         )}
       </button>
       <span role="status" className="sr-only">
-        {t(STREAM_STATE_LABELS[state])}
+        {(state !== 'live' || isOnAir) && t(STREAM_STATE_LABELS[state])}
       </span>
 
       <ConfirmModal

@@ -10,6 +10,7 @@ import type { BackupJob } from '../service/backup/progress/types'
 import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import type { StreamProblem } from '../service/livestream/stream-engine/types'
+import type { YouTubeVideoStatus } from '../service/livestream/youtube/video-state/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
@@ -420,6 +421,9 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
         payload: livestreamStatus,
       } satisfies LivestreamStatusMessage),
     )
+  }
+  if (youtubeVideoStatus) {
+    sendToClient(ws, youtubeVideoStatusMessage(youtubeVideoStatus))
   }
 
   // Send initial music player state to the new client
@@ -1373,6 +1377,35 @@ export function broadcastHlsStatus(status: HlsUploadStatus) {
     payload: status,
   } satisfies HlsStatusMessage)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export type YouTubeVideoStatusMessage = {
+  type: 'youtube_video_status'
+  payload: YouTubeVideoStatus
+}
+
+/** The last status sent, for a page opened mid-stream. */
+let youtubeVideoStatus: YouTubeVideoStatus | null = null
+
+function youtubeVideoStatusMessage(payload: YouTubeVideoStatus) {
+  return JSON.stringify({
+    type: 'youtube_video_status',
+    payload,
+  } satisfies YouTubeVideoStatusMessage)
+}
+
+/** Tells every page how the livestream's video does on YouTube. */
+export function broadcastYouTubeVideoStatus(status: YouTubeVideoStatus) {
+  youtubeVideoStatus = status
+  const message = youtubeVideoStatusMessage(status)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)

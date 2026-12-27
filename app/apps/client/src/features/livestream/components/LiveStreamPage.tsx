@@ -32,15 +32,16 @@ export function LiveStreamPage() {
 
       {canViewSettings && <LivestreamSettingsLinks />}
 
-      <div className="flex shrink-0 flex-col gap-4 lg:flex-row lg:items-center">
+      {/* The button on the right; beside it, what the livestream does. */}
+      <div className="flex shrink-0 flex-col gap-4 lg:flex-row-reverse lg:items-start">
         <StreamControls />
-        <div className="min-w-0 empty:hidden lg:flex-1">
+        <div className="flex min-w-0 flex-col gap-2 empty:hidden lg:flex-1">
           <StreamSourceStatus />
+          <BroadcastInfo />
         </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
-        <BroadcastInfo />
         <HlsLivePanel />
 
         {showScenes && <SceneGrid />}

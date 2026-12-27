@@ -34,14 +34,16 @@ async function openLivestream(page: Page, { connected = true } = {}) {
     )
   return {
     button,
-    live: (isLive: boolean) =>
+    live: (isLive: boolean, state = 'live') => {
+      send('youtube_video_status', { broadcastId: 'e2e-broadcast', state })
       send('livestream_status', {
         isLive,
         broadcastId: isLive ? 'e2e-broadcast' : null,
         broadcastUrl: null,
         title: isLive ? 'Serviciu divin' : null,
         startedAt: isLive ? Date.now() : null,
-      }),
+      })
+    },
     progress: (step: string) =>
       send('stream_start_progress', { step, progress: 40 }),
   }
@@ -171,12 +173,12 @@ test('with nothing to stream to, the button is locked and says why', async ({
   )
 })
 
-test('on a computer the button is big and below the header and settings', async ({
+test('on a computer the button is big, on the right and below the settings', async ({
   page,
 }) => {
   await setAppLanguage(page, 'en')
   await page.setViewportSize({ width: 1920, height: 1080 })
-  const { button } = await openLivestream(page)
+  const { button, live } = await openLivestream(page)
   const box = await button.boundingBox()
   const links = await page
     .getByRole('navigation', { name: 'Livestream settings' })
@@ -184,6 +186,21 @@ test('on a computer the button is big and below the header and settings', async 
   expect(box?.height).toBeGreaterThanOrEqual(48)
   expect(box?.width).toBeGreaterThanOrEqual(300)
   expect(box?.y).toBeGreaterThan((links?.y ?? 0) + (links?.height ?? 0))
+  // Its right edge is the settings row's, live or not.
+  const right = async () => {
+    const at = await button.boundingBox()
+    return Math.round((at?.x ?? 0) + (at?.width ?? 0))
+  }
+  const edge = Math.round((links?.x ?? 0) + (links?.width ?? 0))
+  expect(await right()).toBe(edge)
+  live(true)
+  await expect(button).toHaveAttribute('data-state', 'live')
+  expect(await right()).toBe(edge)
+  // What the livestream does is beside it, on its left.
+  const video = await page.getByTestId('youtube-video-status').boundingBox()
+  const wide = await button.boundingBox()
+  expect((video?.x ?? 0) + (video?.width ?? 0)).toBeLessThan(wide?.x ?? 0)
+  expect(video?.y).toBeLessThan((wide?.y ?? 0) + (wide?.height ?? 0))
 })
 
 test('on a phone the button is under the top bar, across the page', async ({

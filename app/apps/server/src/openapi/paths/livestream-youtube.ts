@@ -332,7 +332,7 @@ export const livestreamYouTubePaths = {
     get: {
       tags,
       summary: 'The broadcast live now',
-      description: `This session’s broadcast first, else any active one on the channel; null when none or not connected. ${READ}`,
+      description: `This session’s broadcast first, else any active one on the channel; null when none or not connected. While a stream Church Hub started runs, the \`youtube_video_status\` WebSocket message says how its video does on YouTube (\`broadcastId\`, and \`state\`: waiting, needs-go-live, live, no-signal, ended or unknown), at once to a new page and then on each change. ${READ}`,
       security,
       responses: {
         '200': json({ ...broadcast, nullable: true }, 'The broadcast, or null'),

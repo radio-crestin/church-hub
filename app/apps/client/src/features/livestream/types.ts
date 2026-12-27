@@ -132,6 +132,23 @@ export interface BroadcastInfo {
   endTime?: string
 }
 
+/**
+ * How the livestream's video does on YouTube, by YouTube's own word (the
+ * server's service/livestream/youtube/video-state/types.ts says each).
+ */
+export type YouTubeVideoState =
+  | 'waiting'
+  | 'needs-go-live'
+  | 'live'
+  | 'no-signal'
+  | 'ended'
+  | 'unknown'
+
+export interface YouTubeVideoStatus {
+  broadcastId: string
+  state: YouTubeVideoState
+}
+
 export interface LivestreamStatus {
   isLive: boolean
   broadcastId: string | null

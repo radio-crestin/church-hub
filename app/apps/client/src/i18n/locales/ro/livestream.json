@@ -79,16 +79,19 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Transmisiunea curentă",
-    "noBroadcast": "Nicio transmisiune activă",
     "loading": "Se încarcă detaliile transmisiunii…",
-    "copyMessage": "Copiază mesajul",
-    "messageCopied": "Mesaj copiat",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
-    "openInYouTube": "Deschide în YouTube",
     "watchLive": "Urmărește live",
-    "openStudio": "Deschide YouTube Studio"
+    "openStudio": "Deschide YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube pregătește transmisiunea. Linkul apare aici când e live.",
+      "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
+      "live": "Live pe YouTube",
+      "noSignal": "YouTube nu primește imaginea. Verifică sursa și conexiunea la internet.",
+      "ended": "YouTube a încheiat transmisiunea. Oprește-o și aici, apoi pornește alta.",
+      "unknown": "Nu s-a putut verifica transmisiunea pe YouTube. Se încearcă din nou…"
+    }
   },
   "scenes": {
     "title": "Scene",
