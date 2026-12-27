@@ -189,6 +189,9 @@
     "secretAccessKey": "Cheie secretă",
     "publicBaseUrl": "Adresa publică a bucketului",
     "secretKept": "Lasă câmpul gol ca să păstrezi cheia",
+    "publicAddressNoBucket": "Din adresă lipsește numele bucketului, așa că linkurile către fișiere s-ar putea să nu se deschidă. Adresa obișnuită este {{address}}",
+    "publicAddressR2": "Cloudflare dă fiecărui bucket o adresă publică proprie: copiaz-o din pagina bucketului, de la Settings › Public Development URL sau Custom Domains. Adresa S3 nu deschide fișierele public.",
+    "usePublicAddress": "Folosește această adresă",
     "placeholder": {
       "endpoint": "https://ACCOUNT.r2.cloudflarestorage.com",
       "region": "auto",
