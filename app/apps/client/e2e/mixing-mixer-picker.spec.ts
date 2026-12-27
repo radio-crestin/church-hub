@@ -229,8 +229,10 @@ test.describe('Mixing: the mixer picker', () => {
         await expect(shown).toContainText('Virtual mixer')
         await expect(page).toHaveURL(/mixer=virtual/)
 
+        // By its name: other specs leave consoles of their own saved.
         await (await openPicker(page))
           .locator('[data-testid^="mixer-picker-console-"]')
+          .filter({ hasText: 'Practice mixer' })
           .click()
         await expect(desk).toBeVisible()
         await expect(stream).toHaveCount(0)
