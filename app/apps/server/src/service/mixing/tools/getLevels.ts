@@ -1,6 +1,6 @@
 import { connectedSession } from '../console/consoleConnection'
 import { foldMeterBank, type HeldLevel } from '../meters/foldMeterBank'
-import { leaseMeters } from '../meters/meterLease'
+import { leaseLevels } from '../meters/leaseLevels'
 import type { GainReduction } from '../meters/types'
 
 /**
@@ -14,7 +14,7 @@ export async function getLevels(): Promise<{
   gainReduction: Record<string, GainReduction>
 }> {
   const { driver } = connectedSession()
-  await leaseMeters('levels', () => driver.meterState.age < 1000)
+  await leaseLevels(driver)
   const snapshot = driver.meterState.getAll()
   const held = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()

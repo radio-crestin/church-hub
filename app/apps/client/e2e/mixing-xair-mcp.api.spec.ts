@@ -326,6 +326,8 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     type Meters = {
       meters: Record<string, { channel: string; flag: string | null }[]>
     }
+    // Each bank comes on its own, and one may be later: a read has them all.
+    emulator.lateBanks.set('/meters/8', 400).set('/meters/6', 400)
     const all = await tool<Meters>(request, 'osc_get_meters', {
       category: 'console',
     })
@@ -353,6 +355,10 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     expect(Object.keys(dcas.meters)).toEqual(['dca'])
     // The strips' meters stay apart from the console's other banks.
     const strips = await tool<Meters>(request, 'osc_get_meters', {})
+    expect(Object.keys(strips.meters).sort()).toEqual([
+      'all_levels',
+      'gate_comp_gr',
+    ])
     expect(
       Object.values(strips.meters)
         .flat()
