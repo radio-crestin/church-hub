@@ -61,13 +61,15 @@ export const ChannelStrip = memo(function ChannelStrip({
   const stripKey = mixTargetKey(target)
   const mapped = isStripMapped(useMapHighlight(), stripKey)
 
+  // content-visibility: a console has eighty strips and a computer shows about
+  // fifteen; the others are neither laid out nor are their meters drawn.
   return (
     <div
       data-testid={`mixing-strip-${strip.id}`}
       data-muted={!strip.on}
       data-selected={selected}
       data-mapped={mapped}
-      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 ${WIDTH[size]} ${
+      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 lg:[content-visibility:auto] ${WIDTH[size]} ${
         selected ? 'border-line-strong bg-selected' : 'border-line bg-panel'
       } ${mapped ? 'outline-dashed outline-2 outline-offset-2 outline-line-strong' : ''}`}
     >

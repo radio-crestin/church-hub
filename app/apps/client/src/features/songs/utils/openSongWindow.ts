@@ -2,6 +2,7 @@ import {
   getFrontendUrl,
   isTauri,
 } from '~/features/presentation/utils/openDisplayWindow'
+import { bringWindowForward } from '~/utils/bringWindowForward'
 
 /**
  * Opens a song in a new window/tab
@@ -22,7 +23,7 @@ export async function openSongWindow(
       // Check if window already exists
       const existingWindow = await WebviewWindow.getByLabel(windowLabel)
       if (existingWindow) {
-        await existingWindow.setFocus()
+        await bringWindowForward(existingWindow)
         return
       }
 

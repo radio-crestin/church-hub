@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   AI_MIXING,
   type AiMixingChurch,
+  type AiMixingCopy,
   aiMixingChurch,
   BACKUP,
   MIX,
@@ -16,8 +17,9 @@ import { rawRequest } from './helpers/raw-request'
  * AI Mixing's virtual mixer in Church Hub (CH-381): it comes over by itself as the console connects, once, with every
  * setting and its sound card, never while a service is live; its files are only read, OBS keeps playing AI Mixing,
  * and one undo puts back what was here. Then whose sound OBS plays is one choice: Church Hub's mix is heard in OBS
- * before AI Mixing's source is hidden, the other way AI Mixing is shown before the mix leaves, and a switch that
- * can't be made leaves OBS as it was. Against a stand-in console, a mock OBS, and FFmpeg reading the feed as OBS does.
+ * before AI Mixing's source is hidden, OBS put back shows AI Mixing before the mix leaves, and a switch that can't be
+ * made leaves OBS as it was. AI Mixing's sound is no choice (CH-423): a church updated from v0.1.119 with it chosen
+ * keeps it as OBS's own, and still gets it back after a switch made there. Against a stand-in console, a mock OBS, and FFmpeg reading the feed as OBS does.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -36,6 +38,13 @@ const refusal = async (
       409,
     )
   ).data.text.key
+
+/** What OBS was told to change since its request number `from`. */
+const changesSince = (church: AiMixingChurch, from: number) =>
+  church.obs
+    .requests()
+    .slice(from)
+    .filter((r) => CHANGES.test(r))
 
 /** The setup without the port of OBS's input, which is picked at the first switch and kept. */
 const portless = ({ output, ...mix }: MixConfig) => ({
@@ -75,19 +84,16 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       .poll(() => church.server.log)
       .toContain("AI Mixing's virtual mixer isn't brought over now")
     expect(await church.config()).toEqual(own)
-    expect((await church.sound()).broughtOver).toBeNull()
+    expect((await church.copy()).copied).toBeNull()
   })
 
   test('it comes over as the console connects, all of it as it was, and OBS is left alone', async () => {
     church.obs.setStreaming(false)
     await expect.poll(async () => (await church.sound()).live).toBe(false)
-    hall = (
-      (await (await church.request.get('/api/mixing/consoles')).json()).data
-        .consoles as { id: string; name: string }[]
-    ).find((c) => c.name === 'Hall')!.id
+    hall = await church.hall()
     await church.reconnect(hall)
     await expect
-      .poll(async () => (await church.sound()).broughtOver, {
+      .poll(async () => (await church.copy()).copied, {
         timeout: 15_000,
       })
       .not.toBeNull()
@@ -182,12 +188,8 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       ),
     ).toMatchObject({ id: 'null', sampleRate: 48000 })
 
-    const sound = await church.sound()
-    expect(sound).toMatchObject({
-      source: 'ai-mixing',
-      choices: ['church-hub', 'mixer', 'ai-mixing'],
-    })
-    expect(sound.broughtOver?.left.map((said) => said.key)).toEqual([
+    expect(await church.sound()).toMatchObject({ source: null, playsOwn: true })
+    expect((await church.copy()).copied?.left.map((said) => said.key)).toEqual([
       'aiMixing.left.plugin',
       'aiMixing.left.preset',
       'aiMixing.left.renamed',
@@ -219,7 +221,7 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       )
       .toBe('connected')
     await church.reconnect(hall)
-    expect((await church.sound()).broughtOver).not.toBeNull()
+    expect((await church.copy()).copied).not.toBeNull()
     expect(await church.config()).toEqual(own)
   })
 
@@ -257,9 +259,9 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       church.tool<{ source: string; waiting: string | null }>('obs_sound_set', {
         source,
       })
-    expect(await chosen('ai-mixing')).toMatchObject({
+    expect(await chosen('mixer')).toMatchObject({
       source: 'church-hub',
-      waiting: 'ai-mixing',
+      waiting: 'mixer',
     })
     expect(church.obs.shownIn(AI_MIXING)).toEqual([])
     expect(church.obs.shownIn(MIX)).toContain('Live')
@@ -269,12 +271,13 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
     await expect.poll(async () => (await church.sound()).live).toBe(false)
   })
 
-  test('AI Mixing is back where it was before the mix leaves OBS', async () => {
+  test('OBS put back: AI Mixing is where it was before the mix leaves OBS', async () => {
     const before = church.obs.requests().length
-    const { source } = await church.tool<{ source: string }>('obs_sound_set', {
-      source: 'ai-mixing',
+    expect(await church.tool('obs_sound_put_back')).toMatchObject({
+      source: null,
+      playsOwn: true,
+      setSince: null,
     })
-    expect(source).toBe('ai-mixing')
     // Only what Church Hub hid: the scene where someone hid it by hand stays so.
     expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
     expect(church.obs.shownIn(BACKUP)).toEqual(['Live'])
@@ -299,7 +302,7 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       .poll(() => church.obs.shownIn(AI_MIXING))
       .toEqual(['Live', 'Sound'])
     await expect.poll(() => church.obs.shownIn(MIX)).toEqual([])
-    expect((await church.sound()).source).toBe('ai-mixing')
+    expect(await church.sound()).toMatchObject({ source: null, playsOwn: true })
     expect(portless(await church.config())).toEqual(portless(own))
     await church.stopReaders()
   })
@@ -309,7 +312,48 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
     expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
     await expect.poll(() => church.obs.shownIn(MIX)).toEqual([])
     expect(portless(await church.config())).toEqual(portless(own))
-    expect(await church.sound()).toMatchObject({ source: 'ai-mixing' })
+    expect(await church.sound()).toMatchObject({ source: null, playsOwn: true })
+  })
+
+  test("a church updated with AI Mixing chosen keeps hearing it as OBS's own sound", async () => {
+    await church.tool('obs_sound_set', { source: 'ai-mixing' }, 400)
+    await church.saveSound({
+      source: 'ai-mixing',
+      waiting: 'ai-mixing',
+      failed: { key: 'obsSound.noAiMixing' },
+    })
+    const before = church.obs.requests().length
+    await church.restart()
+    await church.connectPractice()
+    await church.look()
+    expect(await church.sound()).toMatchObject({
+      source: null,
+      playsOwn: true,
+      waiting: null,
+      problem: null,
+    })
+    expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
+    expect(church.obs.shownIn(BACKUP)).toEqual(['Live'])
+    expect(changesSince(church, before)).toEqual([])
+  })
+
+  test('a church that switched before the update still puts AI Mixing back', async () => {
+    const switched = church.tool('obs_sound_set', { source: 'church-hub' })
+    await church.playMix()
+    await switched
+    expect(church.obs.shownIn(AI_MIXING)).toEqual([])
+    // As v0.1.119 saved it: what OBS played before was a choice then.
+    const saved = await church.savedSound()
+    await church.saveSound({
+      ...saved,
+      before: { ...(saved.before as object), source: 'ai-mixing' },
+    })
+    await church.tool('obs_sound_put_back')
+    expect(await church.sound()).toMatchObject({ source: null, playsOwn: true })
+    expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
+    expect(church.obs.shownIn(BACKUP)).toEqual(['Live'])
+    await expect.poll(() => church.obs.shownIn(MIX)).toEqual([])
+    await church.stopReaders()
   })
 
   test('only who may set the mixer up switches it', async () => {
@@ -332,5 +376,113 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       ).status
     expect(await ask('obs_sound', {})).toBe(200)
     expect(await ask('obs_sound_set', { source: 'church-hub' })).toBe(403)
+    expect(await ask('broadcast_ai_mixing', {})).toBe(200)
+    expect(await ask('broadcast_ai_mixing_copy', {})).toBe(403)
+  })
+})
+
+/** The copy asked for by hand (CH-423), where the automatic one had a reason not to run. */
+test.describe("Mixing: AI Mixing's setup offered to an empty virtual mixer", () => {
+  let church: AiMixingChurch
+
+  test.beforeAll(async () => {
+    church = await aiMixingChurch()
+    await church.start()
+    await church.connectObs()
+    await expect
+      .poll(async () => (await church.sound()).obsConnected)
+      .toBe(true)
+  })
+
+  test.afterAll(() => church.close())
+
+  const why = async () => (await church.copy()).why?.key ?? null
+  const cannot = (reason: string) => `aiMixing.cannot.${reason}`
+  const refusedCopy = async () =>
+    (
+      await church.tool<{ data: { text: { key: string } } }>(
+        'broadcast_ai_mixing_copy',
+        {},
+        409,
+      )
+    ).data.text.key
+
+  test('OBS is never given the empty mix, nor promised it during a service', async () => {
+    expect(await refusal(church, 'church-hub')).toBe('obsSound.emptyMix')
+    church.obs.setStreaming(true)
+    await expect.poll(async () => (await church.sound()).live).toBe(true)
+    expect(await refusal(church, 'church-hub')).toBe('obsSound.emptyMix')
+    expect(await church.sound()).toMatchObject({
+      source: null,
+      playsOwn: true,
+      waiting: null,
+    })
+    church.obs.setStreaming(false)
+    await expect.poll(async () => (await church.sound()).live).toBe(false)
+  })
+
+  test('it says what keeps the setup from being copied', async () => {
+    expect(await church.copy()).toMatchObject({
+      offered: true,
+      why: { key: cannot('noConsole') },
+      copied: null,
+    })
+    // OBS has its source: this church used it, whatever is on this computer.
+    church.aiMixing.setMix(null)
+    expect(await church.copy()).toMatchObject({
+      offered: true,
+      why: { key: cannot('notFound') },
+    })
+    church.aiMixing.setMix('{')
+    expect(await why()).toBe(cannot('unreadable'))
+    const { config } = aiMixingBroadcast()
+    church.aiMixing.setMix(
+      JSON.stringify({ enabled: true, config: { ...config, channels: [] } }),
+    )
+    expect(await why()).toBe(cannot('noChannels'))
+    church.aiMixing.restore()
+
+    await church.connectPractice()
+    expect(await why()).toBe(cannot('practice'))
+    expect(await refusedCopy()).toBe(cannot('practice'))
+
+    // The console connects during a service: the copy doesn't come by itself.
+    church.obs.setStreaming(true)
+    await expect.poll(async () => (await church.sound()).live).toBe(true)
+    await church.connectConsole()
+    await expect.poll(why).toBe(cannot('live'))
+    church.obs.setStreaming(false)
+    await expect.poll(why).toBeNull()
+  })
+
+  test('copied when asked, once, and OBS keeps the sound it has', async () => {
+    const before = church.obs.requests().length
+    const { offered, copied } = await church.tool<AiMixingCopy>(
+      'broadcast_ai_mixing_copy',
+    )
+    expect(offered).toBe(false)
+    expect(copied?.left.map(({ key }) => key)).toContain('aiMixing.left.plugin')
+    expect((await church.config()).channels.map(({ name }) => name)).toEqual([
+      'Pastor',
+      'Vocal',
+      'Vocal 2',
+    ])
+    expect(await church.tool('broadcast_status')).toMatchObject({
+      enabled: false,
+      running: false,
+    })
+    expect(await church.sound()).toMatchObject({ source: null, playsOwn: true })
+    expect(changesSince(church, before)).toEqual([])
+    expect(church.aiMixing.untouched()).toBe(true)
+
+    // What is there now is never copied over.
+    expect(await refusedCopy()).toBe(cannot('notEmpty'))
+    // Undone, the mix is empty: offered again.
+    await church.undo((await church.lastGroup()).groupId)
+    expect(await church.copy()).toMatchObject({
+      offered: true,
+      why: null,
+      copied: null,
+    })
   })
 })

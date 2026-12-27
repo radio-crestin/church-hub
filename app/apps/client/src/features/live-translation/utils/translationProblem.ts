@@ -9,6 +9,7 @@ export type TranslationProblemCode =
   | 'quota_exceeded'
   | 'network'
   | 'no_target_language'
+  | 'sound_card'
   | 'not_allowed'
   | 'unknown'
 

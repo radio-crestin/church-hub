@@ -25,6 +25,8 @@ mod shell {
         pub identifier: String,
         pub title: String,
         pub client_dist: PathBuf,
+        /// Only an update trial (app/scripts/linux/update-trial.ts) has one.
+        pub update_endpoint: Option<String>,
     }
 
     /// Next to the executable; on macOS among the bundle's resources, so the
@@ -111,8 +113,10 @@ pub fn apply<R: tauri::Runtime>(context: &mut tauri::Context<R>) {
             window.title = review.title.clone();
         }
         if let Some(updater) = config.plugins.0.get_mut("updater") {
-            updater["endpoints"] =
-                serde_json::json!(["https://127.0.0.1:9/review-builds-never-update"]);
+            let endpoint = review.update_endpoint.as_deref();
+            updater["endpoints"] = serde_json::json!([
+                endpoint.unwrap_or("https://127.0.0.1:9/review-builds-never-update")
+            ]);
         }
         context.set_assets(Box::new(shell::DiskAssets(review.client_dist.clone())));
     }

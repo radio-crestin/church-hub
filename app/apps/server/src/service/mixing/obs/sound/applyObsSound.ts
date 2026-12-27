@@ -1,8 +1,9 @@
+import { hideAiMixing } from './hideAiMixing'
 import { obsSoundSource } from './obsSoundSource'
 import { rememberBefore } from './rememberBefore'
-import { aiMixingRoute } from './routes/aiMixingRoute'
 import { churchHubRoute } from './routes/churchHubRoute'
 import { mixerRoute } from './routes/mixerRoute'
+import { whyEmptyMix } from './routes/whyEmptyMix'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { switchingObs } from './switchingObs'
@@ -12,7 +13,6 @@ import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { obsRequester } from '../obsRequester'
 
 const ROUTES: Record<ObsSoundSource, ObsSoundRoute> = {
-  'ai-mixing': aiMixingRoute,
   'church-hub': churchHubRoute,
   mixer: mixerRoute,
 }
@@ -20,7 +20,7 @@ const ROUTES: Record<ObsSoundSource, ObsSoundRoute> = {
 /**
  * The one place that sets whose sound OBS plays: the new one starts and OBS plays it, then the others stop, so OBS
  * is never silent; one that can't start leaves all as it was. While a service is live nothing is switched: the choice
- * waits until it ends (applyWaiting).
+ * waits until it ends (applyWaiting). An empty mix is refused then too, not only once the service is over.
  */
 export async function applyObsSound(
   source: ObsSoundSource,
@@ -29,6 +29,8 @@ export async function applyObsSound(
   const obs = obsRequester()
   if (serviceLiveNow()) {
     const now = await obsSoundSource(obs)
+    const why = source === 'church-hub' && source !== now ? whyEmptyMix() : null
+    if (why) throw why
     upsertObsSound({ waiting: source === now ? null : source, failed: null })
     return
   }
@@ -45,5 +47,7 @@ export async function applyObsSound(
     for (const [other, route] of Object.entries(ROUTES)) {
       if (other !== source) await route.stop(writer, source)
     }
+    // The sound OBS had by itself, where that is an AI Mixing source: both would be heard.
+    await hideAiMixing()
   })
 }

@@ -1874,7 +1874,7 @@
       "tooBig": "Fișierul e prea mare pentru un plugin (peste 1 GB, sau 4 GB dezarhivat).",
       "manageOpen": "Gestionează pluginurile…",
       "manage": "Pluginuri pe acest calculator",
-      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri.",
+      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri. Alege varianta făcută pentru acest calculator: pe Linux merg doar pluginurile făcute pentru Linux.",
       "ours": "Instalate din Church Hub",
       "noneOurs": "Niciunul încă: „Instalează un plugin” le pune aici.",
       "remove": "Elimină",
@@ -2437,6 +2437,17 @@
         "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
         "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
+      },
+      "cannot": {
+        "notFound": "Setările din AI Mixing nu sunt pe acest calculator sau sunt în alt cont de utilizator.",
+        "noChannels": "AI Mixing nu are niciun canal, deci nu e nimic de copiat.",
+        "unreadable": "Setările din AI Mixing nu se pot citi: fișierul lor e stricat sau e din altă versiune.",
+        "noConsole": "Nu e ales niciun mixer. Alege-l în Setări › Dispozitive, apoi încearcă din nou.",
+        "practice": "E ales mixerul de exersare. Alege mixerul vostru, apoi încearcă din nou.",
+        "notConnected": "Mixerul nu e conectat. Conectează-l, apoi încearcă din nou.",
+        "live": "O slujbă e în direct. Copiază setările după ce se termină.",
+        "inUse": "Sunetul mixerului virtual merge deja în OBS sau în transmisiune. Oprește-i întâi ieșirea, apoi copiază.",
+        "notEmpty": "Mixerul virtual are deja canale, așa că nu s-a copiat nimic peste ele."
       }
     },
     "aiMixingRecordings": {
@@ -2460,10 +2471,10 @@
       "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
       "measuring": "Camerele se măsoară acum. Schimbă sunetul după ce se termină măsurarea.",
       "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
-      "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "emptyMix": "Mixerul virtual Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "goesOut": "Mixerul virtual e oprit, iar când pornește, sunetul lui merge direct în OBS sau în transmisiune. Ca să-l asculți întâi, alege „Nicăieri” la Ieșire.",
       "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
-      "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
-      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS.",
+      "notHeard": "Sunetul mixerului virtual Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă e deschis alt program de sunet, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
       "noMixerInput": "OBS nu are o intrare pentru mixer, iar Church Hub nu poate afla care dispozitiv de sunet e mixerul. Adaugă-l în OBS (Audio Input Capture), apoi încearcă din nou.",
       "mixerSilent": "OBS nu primește sunet de la „{{name}}”. Verifică dacă mixerul e pornit și conectat la calculatorul cu OBS, apoi încearcă din nou.",
       "notSet": "Sunetul din OBS nu s-a putut schimba. OBS păstrează sunetul pe care îl avea.",
@@ -3209,10 +3220,12 @@
       "usbLost": "Sunetul USB al mixerului s-a întrerupt.",
       "released": "Cineva a scos acest mix de pe USB.",
       "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
-      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub."
+      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub.",
+      "mixOff": "Mixerul virtual nu e pornit."
     },
     "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
-    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi."
+    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi.",
+    "virtualMixer": "Mixerul virtual Church Hub"
   },
   "rooms": {
     "list": {
@@ -4191,6 +4204,16 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automat"
+    },
+    "aiMixing": {
+      "offer": {
+        "title": "Copiază setările din AI Mixing",
+        "hint": "Canalele, efectele și setările plăcii de sunet vin aici. OBS și transmisiunea rămân cu sunetul de acum, iar copierea se poate anula.",
+        "action": "Copiază setările"
+      },
+      "copied": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
+      "left": "Ce nu s-a copiat sau funcționează altfel",
+      "next": "Ascultă-l și alege sunetul din OBS"
     }
   },
   "shown": {

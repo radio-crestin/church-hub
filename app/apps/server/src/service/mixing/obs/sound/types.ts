@@ -2,8 +2,8 @@ import type { BroadcastWriter } from '../../broadcast/changes/types'
 import type { PlanText } from '../../planText/planText'
 import type { HeldSound, SyncSettings } from '../types'
 
-/** Whose sound OBS plays: AI Mixing's own source in OBS, Church Hub's broadcast mix, or an input straight from the mixer. */
-export type ObsSoundSource = 'ai-mixing' | 'church-hub' | 'mixer'
+/** Whose sound Church Hub sets in OBS: its virtual mixer's (the broadcast mix), or an input straight from the mixer. */
+export type ObsSoundSource = 'church-hub' | 'mixer'
 
 /** A source of a scene (or group) in OBS that Church Hub hid, to show exactly it again. */
 export interface HiddenItem {
@@ -15,7 +15,8 @@ export interface HiddenItem {
 /** An input in OBS that Church Hub muted, and for whose sound it did. */
 export interface MutedInput {
   name: string
-  for: ObsSoundSource
+  /** null: for the sound OBS had by itself. */
+  for: ObsSoundSource | null
   /** It is the mixer's own sound, not a microphone or a camera. */
   mixer: boolean
 }
@@ -30,7 +31,7 @@ export interface ObsBefore {
 }
 
 export interface ObsSoundSaved {
-  /** null: nobody chose yet, OBS keeps what it has. */
+  /** null: OBS keeps the sound it has of its own. */
   source: ObsSoundSource | null
   /** What of the other sounds is hidden in OBS now. */
   hidden: HiddenItem[]

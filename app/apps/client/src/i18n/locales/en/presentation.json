@@ -487,6 +487,7 @@
         "empty": "No screens or windows found.",
         "error": "Couldn’t list screens or windows. Refresh to try again.",
         "noPreview": "No preview",
+        "linuxHint": "On Linux, phones and OBS get up to 10 pictures a second: videos look less smooth.",
         "permissionHint": "On macOS, if previews are blank, allow Church Hub in System Settings → Privacy & Security → Screen Recording, then reopen it."
       }
     }

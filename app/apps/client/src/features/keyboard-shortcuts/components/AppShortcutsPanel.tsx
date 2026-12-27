@@ -8,6 +8,8 @@ import {
   PRESENTATION_SHORTCUT_ACTIONS,
 } from '../constants/shortcutActions'
 import { useShortcutPages } from '../hooks/useShortcutPages'
+import { useRefusedDesktopKeys } from '../utils/desktopKeys'
+import { formatShortcutForDisplay } from '../utils/shortcutValidation'
 
 const cardClass = 'rounded-xl border border-line bg-panel p-4 sm:p-6'
 
@@ -20,6 +22,7 @@ const cardClass = 'rounded-xl border border-line bg-panel p-4 sm:p-6'
 export function AppShortcutsPanel() {
   const { t } = useTranslation('settings')
   const pages = useShortcutPages()
+  const refusedKeys = useRefusedDesktopKeys()
   const hasSlideKeys = (builtinId?: string) =>
     PAGES_WITH_SLIDE_KEYS.some((id) => id === builtinId)
   const slideKeyPages = pages.filter((page) => hasSlideKeys(page.builtinId))
@@ -27,6 +30,14 @@ export function AppShortcutsPanel() {
 
   return (
     <div className="space-y-6">
+      {refusedKeys.length > 0 && (
+        <p className="text-sm text-warning" data-testid="refused-desktop-keys">
+          {t('sections.shortcuts.refusedByDesktop', {
+            keys: refusedKeys.map(formatShortcutForDisplay).join(', '),
+          })}
+        </p>
+      )}
+
       <section className={cardClass}>
         <h3 className="text-base font-semibold text-fg">
           {t('sections.shortcuts.groups.presentation')}
