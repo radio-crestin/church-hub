@@ -353,13 +353,17 @@ test.describe('Mixing: virtual mixers', () => {
     expect(config.channels[0]?.device).toBeUndefined()
     expect(config.channels[1]?.device?.id).toBe('test:microphone')
 
-    const out = await goesOut(request, both.id)
+    // It takes over from the one that plays, and is heard where that one was.
     await runTool(request, 'broadcast_enable', {
       mixer: both.id,
       enabled: true,
     })
+    expect((await mixOf(request, both.id)).config.output).toMatchObject({
+      target: 'obs',
+      port,
+    })
     await expect(async () => {
-      expect((await hearMix(out, [440]))[440]?.left).toBeGreaterThan(-20)
+      expect((await hearMix(port, [440]))[440]?.left).toBeGreaterThan(-20)
     }).toPass({ timeout: 30_000 })
   })
 

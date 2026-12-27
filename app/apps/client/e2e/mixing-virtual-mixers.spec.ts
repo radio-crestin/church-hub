@@ -1,0 +1,238 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { runTool } from './helpers/mixing-tool'
+import { plugSoundCards, type TestSoundCard } from './helpers/sound-cards'
+
+/**
+ * Making a virtual mixer in the app (CH-421), on a computer with no console:
+ * the button on the empty Mixing page, the sounds chosen by their moving
+ * bars, and the new mixer's desk, playing. On the desk an input is added, a
+ * channel renamed, its input changed and the channel removed; a card that
+ * is unplugged is named; the mixer itself is renamed, removed after a question, and brought back with Undo.
+ * What it sounds like: mixing-virtual-mixers.api.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+const MICROPHONE: TestSoundCard = {
+  id: 'mic',
+  name: 'USB microphone',
+  inputs: 1,
+  rate: 48_000,
+  hz: 440,
+  db: -12,
+}
+const LINE_IN: TestSoundCard = {
+  id: 'line',
+  name: 'Line in',
+  inputs: 2,
+  rate: 44_100,
+  hz: 300,
+  db: -18,
+}
+
+interface Mixer {
+  kind: string
+  id: string
+  name: string
+}
+
+const others = async (request: APIRequestContext) => {
+  const res = await request.get('/api/mixing/mixers')
+  const mixers = (await res.json()).data as Mixer[]
+  return mixers.filter(({ kind, id }) => kind === 'virtual' && id !== 'virtual')
+}
+
+async function openNewMixer(page: Page) {
+  await page.goto('/mixing?view=mixer')
+  await expect(page.getByTestId('mixing-no-console')).toBeVisible({
+    timeout: 15_000,
+  })
+  await page.getByTestId('new-virtual-mixer-open').click()
+  const window = page.getByTestId('new-virtual-mixer')
+  await expect(window).toBeVisible()
+  return window
+}
+
+/** How much of a level bar is lit, 0 to 1. */
+const barLit = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((bar) => {
+    const { width, height } = bar as HTMLCanvasElement
+    const line = (bar as HTMLCanvasElement)
+      .getContext('2d')
+      ?.getImageData(0, Math.floor(height / 2), width, 1).data
+    // The part not lit is the bar's own grey; a lit pixel has a colour.
+    let lit = 0
+    for (let x = 0; line && x < width; x++) {
+      const [r, g, b] = line.slice(x * 4, x * 4 + 3)
+      if (
+        Math.max(r ?? 0, g ?? 0, b ?? 0) - Math.min(r ?? 0, g ?? 0, b ?? 0) >
+        40
+      )
+        lit++
+    }
+    return lit / width
+  })
+
+test.describe('Mixing: a virtual mixer made in the app', () => {
+  test.beforeAll(async ({ request }) => {
+    plugSoundCards([MICROPHONE, LINE_IN])
+    expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+    await runTool(request, 'broadcast_enable', { enabled: false })
+    await runTool(request, 'mixer_inputs', { refresh: true })
+  })
+
+  test.beforeEach(({ page }) => setAppLanguage(page, 'en'))
+
+  test.afterAll(async ({ request }) => {
+    await runTool(request, 'broadcast_enable', { enabled: false })
+    for (const { id } of await others(request)) {
+      await runTool(request, 'device_remove', { deviceId: id })
+    }
+    plugSoundCards([])
+  })
+
+  test('with no console, a mixer is made from a microphone and plays at once', async ({
+    page,
+  }) => {
+    const window = await openNewMixer(page)
+    const microphone = window.getByTestId('virtual-input-test:mic')
+    await expect(microphone).toContainText('USB microphone')
+    // Its bar moves: that is how a person tells two apart.
+    await expect
+      .poll(() => barLit(page, 'mixing-meter-input:test:mic'), {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(0.5)
+    await window.getByRole('checkbox', { name: 'USB microphone' }).check()
+    await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
+    await window.getByTestId('new-virtual-mixer-create').click()
+
+    const desk = page.getByTestId('broadcast-view')
+    await expect(desk).toContainText('Small hall', { timeout: 15_000 })
+    await expect(desk.getByTestId('broadcast-strip-0')).toContainText(
+      'USB microphone',
+    )
+    await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
+    await expect(desk.getByRole('switch').first()).toBeChecked()
+  })
+
+  test('on its desk an input is added; a channel is renamed, given another input, and removed', async ({
+    page,
+    request,
+  }) => {
+    const [mixer] = await others(request)
+    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    const desk = page.getByTestId('broadcast-view')
+    await desk.getByTestId('virtual-add-inputs-open').click()
+    const add = page.getByTestId('virtual-add-inputs')
+    await expect(add.getByTestId('virtual-input-test:mic')).toContainText(
+      'Already in this mixer',
+    )
+    await add.getByRole('checkbox', { name: 'Line in' }).check()
+    await add.getByTestId('virtual-add-inputs-add').click()
+    await expect(add).toBeHidden()
+    await expect(desk.getByTestId('broadcast-strip-1')).toContainText(
+      'Line in L',
+    )
+    await expect(desk.getByTestId('broadcast-strip-2')).toContainText(
+      'Line in R',
+    )
+
+    await desk.getByTestId('broadcast-strip-1-select').click()
+    await desk.getByTestId('broadcast-channel-settings').click()
+    const name = page.getByTestId('broadcast-setting-name')
+    await name.fill('Guitar')
+    await name.press('Enter')
+    await expect(desk.getByTestId('broadcast-strip-1')).toContainText('Guitar')
+    await page
+      .getByTestId('broadcast-setting-source')
+      .selectOption({ label: 'Line in R' })
+    await expect
+      .poll(async () => {
+        const { config } = await runTool<{
+          config: { channels: { name: string; source: number }[] }
+        }>(request, 'broadcast_get', { mixer: mixer?.id })
+        return config.channels[1]
+      })
+      .toMatchObject({ name: 'Guitar', source: 2 })
+    await page.getByTestId('broadcast-setting-remove').click()
+    await expect(desk.getByTestId('broadcast-strip-2')).toHaveCount(0)
+    await expect(desk.getByTestId('broadcast-strip-1')).toContainText(
+      'Line in R',
+    )
+  })
+
+  test('a card whose cable is pulled is named with its silent channels, until it is back', async ({
+    page,
+    request,
+  }) => {
+    const [mixer] = await others(request)
+    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    const desk = page.getByTestId('broadcast-view')
+    const lost = desk.getByTestId('broadcast-lost-card')
+    await expect(desk.getByTestId('broadcast-strip-1')).toBeVisible()
+    await expect(lost).toHaveCount(0)
+
+    plugSoundCards([MICROPHONE, { ...LINE_IN, unplugged: true }])
+    await expect(lost).toHaveText(
+      'No sound comes from Line in: Line in R is silent until it is back.',
+      { timeout: 20_000 },
+    )
+    await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
+
+    plugSoundCards([MICROPHONE, LINE_IN])
+    await expect(lost).toHaveCount(0, { timeout: 20_000 })
+  })
+
+  test('it is renamed, removed after a question, and brought back with Undo', async ({
+    page,
+    request,
+  }) => {
+    const [mixer] = await others(request)
+    await page.goto(`/mixing?view=stream&place=broadcast&mixer=${mixer?.id}`)
+    const desk = page.getByTestId('broadcast-view')
+    await desk.getByTestId('virtual-mixer-open-settings').click()
+    const name = page.getByTestId('virtual-mixer-name')
+    await name.fill('Youth hall')
+    await name.press('Enter')
+    await expect(desk).toContainText('Youth hall')
+
+    await page.getByTestId('virtual-mixer-remove').click()
+    const question = page.getByTestId('virtual-mixer-remove-confirm')
+    await expect(question).toContainText('Remove Youth hall?')
+    await question.getByRole('button', { name: 'Remove' }).click()
+    await expect.poll(() => others(request)).toEqual([])
+    await expect(desk).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect
+      .poll(async () => (await others(request)).map((m) => m.name))
+      .toEqual(['Youth hall'])
+  })
+
+  test('on a phone the window fits, and its buttons stay in reach', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    const window = await openNewMixer(page)
+    const box = await window.boundingBox()
+    expect(box?.x).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(375)
+    await expect(window.getByTestId('new-virtual-mixer-create')).toBeInViewport(
+      { ratio: 1 },
+    )
+    const row = await window
+      .getByTestId('virtual-input-test:mic')
+      .getByRole('checkbox')
+      .locator('xpath=ancestor::label')
+      .boundingBox()
+    expect(row?.height).toBeGreaterThanOrEqual(44)
+  })
+})
