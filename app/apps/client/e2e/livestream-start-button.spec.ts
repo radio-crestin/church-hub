@@ -124,11 +124,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     started()
     progress('completed')
     await shows('live', 'Stop livestream', true)
+    const video = page.getByTestId('youtube-video-status')
+    await expect(video).toHaveAttribute('data-state', 'live')
 
     const stopped = await holdAnswer(page, STOP_PATH)
     await button.click()
     await shows('stopping', 'Stopping…', true)
     await expect(button).toBeDisabled()
+    // Nothing beside it still says it is live.
+    await expect(video).toHaveCount(0)
 
     live(false)
     stopped()

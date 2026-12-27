@@ -1,5 +1,6 @@
 import {
   queryOptions,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -17,6 +18,9 @@ import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 import { youTubeVideoUrl } from '../utils/youTubeVideoUrl'
 
 const logger = createLogger('app:livestream')
+
+/** A stop under way, whichever of the page's parts asked for it. */
+const STOP_KEY = ['livestream', 'stop']
 
 export const activeBroadcastQuery = () =>
   queryOptions({
@@ -64,6 +68,7 @@ export function useStreaming() {
   })
 
   const stopMutation = useMutation({
+    mutationKey: STOP_KEY,
     mutationFn: async () => {
       logger.info('Stopping stream')
       const result = await stopStream()
@@ -74,6 +79,8 @@ export function useStreaming() {
       queryClient.invalidateQueries({ queryKey: ['livestream'] })
     },
   })
+
+  const isStopping = useIsMutating({ mutationKey: STOP_KEY }) > 0
 
   // Use WebSocket livestream status if available, otherwise fall back to query
   const isLive =
@@ -130,7 +137,7 @@ export function useStreaming() {
     isStarting: startMutation.isPending,
     stop: stopMutation.mutate,
     stopAsync: stopMutation.mutateAsync,
-    isStopping: stopMutation.isPending,
+    isStopping,
     lastStartedBroadcast: startMutation.data?.broadcast,
     streamStartProgress,
     clearStreamStartProgress,
