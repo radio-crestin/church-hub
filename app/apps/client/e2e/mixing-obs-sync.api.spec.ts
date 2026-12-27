@@ -582,7 +582,7 @@ test.describe('OBS camera sync', () => {
     request,
     baseURL,
   }) => {
-    // The mixer's automations follow the scenes: one mutes a channel for each.
+    // The mixer's automations follow the scenes: one mutes a voice for each.
     const mutes = (scene: string, number: number) =>
       saveMixerAutomation(request, {
         trigger: { kind: 'scene', scenes: [scene] },
@@ -595,21 +595,21 @@ test.describe('OBS camera sync', () => {
         number - 1
       ].on as boolean
     await connectFreshPracticeMixer(request)
-    await mutes(SYNC_SCENE, 31)
-    await mutes('Live', 32)
+    await mutes(SYNC_SCENE, 14)
+    await mutes('Live', 15)
     const ws = listen(baseURL as string)
     await ws.opened
     try {
       await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
       expect(obs.program()).toBe(SYNC_SCENE)
-      expect(await isOn(31)).toBe(true)
+      expect(await isOn(14)).toBe(true)
       await call(request, 'obs_sync_cancel')
       expect(obs.program()).toBe('Live')
       await expect.poll(() => ws.scenes().at(-1)).toBe('Live')
       expect(ws.scenes()).not.toContain(SYNC_SCENE)
       // The mixer follows the scene OBS went back to, never the test's.
-      await expect.poll(() => isOn(32)).toBe(false)
-      expect(await isOn(31)).toBe(true)
+      await expect.poll(() => isOn(15)).toBe(false)
+      expect(await isOn(14)).toBe(true)
     } finally {
       ws.socket.close()
       await clearMixerAutomations(request)
