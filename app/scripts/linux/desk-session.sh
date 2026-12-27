@@ -54,18 +54,24 @@ CONF
     "$width" $((width + 8)) $((width + 16)) $((width + 24)) "$height" $((height + 1)) $((height + 2)) $((height + 3))
   for output in DUMMY0 DUMMY1; do xrandr --addmode $output desk; done
   xrandr --output DUMMY0 --mode desk --pos 0x0 --primary --output DUMMY1 --mode desk --pos "${width}x0"
+  # Asked to look again: until then the driver says the second one isn't connected, and GTK skips it.
+  xrandr >/dev/null
   background fluxbox fluxbox
 else
   export WAYLAND_DISPLAY=desk XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
   background gnome-shell gnome-shell --headless --wayland-display desk \
     --virtual-monitor "$size" --virtual-monitor "$size"
   wait_for "$XDG_RUNTIME_DIR/desk"
+  # Its X display, for what runs through Xwayland, as in a person's own session.
+  DISPLAY=$(sed -n 's/.*Using public X11 display \(:[0-9]*\),.*/\1/p' "$state/log/gnome-shell.log")
+  XAUTHORITY=$(echo "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.*)
+  export DISPLAY XAUTHORITY
 fi
 
 # The keyring, open: the app keeps its keys in it, and nobody is here to type a password.
 printf desk | gnome-keyring-daemon --unlock --components=secrets >"$state/log/keyring.log" 2>&1 || true
 
-names="DBUS_SESSION_BUS_ADDRESS DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP"
+names="DBUS_SESSION_BUS_ADDRESS DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP"
 for name in $names; do [ -z "${!name:-}" ] || printf 'export %s=%q\n' "$name" "${!name}"; done >"$state/env"
 # shellcheck disable=SC2086
 dbus-update-activation-environment $(for name in $names; do [ -z "${!name:-}" ] || echo "$name"; done)
