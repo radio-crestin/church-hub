@@ -67,12 +67,12 @@ struct Bridge;
 
 impl ::log::Log for Bridge {
     fn enabled(&self, metadata: &::log::Metadata) -> bool {
-        level_of(metadata.level()) <= max_level()
+        level_of(metadata) <= max_level()
     }
 
     fn log(&self, record: &::log::Record) {
         write(
-            level_of(record.level()),
+            level_of(record.metadata()),
             format_args!("{}: {}", record.target(), record.args()),
         );
     }
@@ -80,8 +80,15 @@ impl ::log::Log for Bridge {
     fn flush(&self) {}
 }
 
-fn level_of(level: ::log::Level) -> Level {
-    match level {
+/// Linux's sound server: its library writes a line for every visit, and an error when one ends as it
+/// should. What really fails, audio-io says itself.
+const SOUND_SERVER: &str = "pulseaudio::";
+
+fn level_of(line: &::log::Metadata) -> Level {
+    if line.target().starts_with(SOUND_SERVER) {
+        return Level::Debug;
+    }
+    match line.level() {
         ::log::Level::Error => Level::Error,
         ::log::Level::Warn => Level::Warning,
         ::log::Level::Info => Level::Info,
@@ -107,5 +114,18 @@ mod tests {
         assert_eq!(Level::parse("WARN"), Some(Level::Warning));
         assert_eq!(Level::parse("nope"), None);
         assert!(Level::Error < Level::Trace);
+    }
+
+    #[test]
+    fn a_visit_to_the_sound_server_is_no_error() {
+        let level = |target| {
+            let line = ::log::Metadata::builder()
+                .level(::log::Level::Error)
+                .target(target)
+                .build();
+            level_of(&line)
+        };
+        assert_eq!(level("pulseaudio::client::reactor"), Level::Debug);
+        assert_eq!(level("audio_io::devices"), Level::Error);
     }
 }

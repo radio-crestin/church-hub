@@ -12,6 +12,7 @@ mod mix_render;
 mod monitor;
 mod play;
 mod record;
+mod speech;
 
 use crate::registry::Module;
 
@@ -27,5 +28,6 @@ pub fn all() -> Vec<Box<dyn Module>> {
         Box::new(monitor::Monitor::default()),
         Box::<broadcast::Broadcast>::default(),
         Box::<card::Card>::default(),
+        Box::<speech::Speech>::default(),
     ]
 }

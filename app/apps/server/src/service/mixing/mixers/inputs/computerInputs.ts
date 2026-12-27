@@ -5,9 +5,6 @@ const MICROPHONE = /\b(mic|microphone|microfon|webcam|camera|headset)\b/i
 const LINE = /\b(line|linie|aux|phono|stereo|bluetooth)\b/i
 /** What a computer plays, offered as an input: it would mix its own output in again. */
 const LOOPBACK = /^monitor of |loopback/i
-/** ALSA lists each card many times over; these are the ones that aren't an input of their own. */
-const ALSA_ALIAS =
-  /:(dmix|dsnoop|surround\d*|front|rear|center_lfe|side|iec958|hdmi|plughw|usbstream|oss|jack|speex\w*|upmix|vdownmix|samplerate|lavrate)\b/
 
 function kindOf({ name, inputs }: AudioDevice): MixerInput['kind'] {
   if (inputs <= 2 && MICROPHONE.test(name)) return 'microphone'
@@ -49,7 +46,6 @@ export function computerInputs(
       d.id !== consoleDeviceId &&
       d.host !== 'ASIO' &&
       !LOOPBACK.test(d.name) &&
-      !(d.host === 'ALSA' && ALSA_ALIAS.test(d.id)) &&
       devices.findIndex((o) => o.name === d.name && o.host === d.host) === i,
   )
   return usable

@@ -54,6 +54,7 @@ export async function fakeDesktopShell(
       const webviews = windows.map((label) => ({ windowLabel: label, label }))
       const callbacks = new Map<number, (payload: unknown) => void>()
       const listeners: Array<{ event: string; handler: number }> = []
+      const channels: Array<{ event: string; id: number; sent: number }> = []
       let nextCallback = 1
       Object.assign(window, {
         __shellCalls: calls,
@@ -61,6 +62,10 @@ export async function fakeDesktopShell(
         __emitShellEvent: (event: string, payload: unknown) => {
           for (const listener of listeners.filter((l) => l.event === event)) {
             callbacks.get(listener.handler)?.({ event, id: 0, payload })
+          }
+          for (const channel of channels.filter((c) => c.event === event)) {
+            const index = channel.sent++
+            callbacks.get(channel.id)?.({ index, message: payload })
           }
         },
         __TAURI__: {},
@@ -115,6 +120,11 @@ export async function fakeDesktopShell(
                   handler: Number(args?.handler),
                 })
                 return listeners.length
+              case 'plugin:notification|register_listener': {
+                const { id } = args?.handler as { id: number }
+                channels.push({ event: String(args?.event), id, sent: 0 })
+                return null
+              }
               case 'plugin:webview|create_webview_window': {
                 const { label } = args?.options as { label: string }
                 windows.push(label)
@@ -186,7 +196,7 @@ export async function shellWindows(page: Page): Promise<string[]> {
   )
 }
 
-/** Sends the app an event, as the desktop shell's `app.emit` would. */
+/** Sends the app an event, as the desktop shell's `app.emit` or its notification plugin would. */
 export async function emitShellEvent(
   page: Page,
   event: string,

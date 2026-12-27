@@ -151,6 +151,32 @@ test.describe('Mixing: virtual mixers', () => {
     ])
   })
 
+  test('a card plugged in since the last look goes into a new mixer, and into one that is there', async ({
+    request,
+  }) => {
+    const plugged = [MICROPHONE, LINE_IN]
+    const plugIn = (id: string) => {
+      plugged.push({ ...MICROPHONE, id, name: id })
+      plugSoundCards(plugged)
+      return [{ device: `test:${id}` }]
+    }
+    const { id } = await runTool<Created>(request, 'mixer_create', {
+      name: 'Late',
+      inputs: plugIn('Headset'),
+    })
+    await runTool(request, 'broadcast_channel_add', {
+      mixer: id,
+      inputs: plugIn('Second headset'),
+    })
+    const { config } = await mixOf(request, id)
+    expect(config.channels.map(({ name }) => name)).toEqual([
+      'Headset',
+      'Second headset',
+    ])
+    await runTool(request, 'device_remove', { deviceId: id })
+    plugSoundCards([MICROPHONE, LINE_IN])
+  })
+
   test('one made with no console mixes two sound cards, and they are heard where it goes out', async ({
     request,
   }) => {

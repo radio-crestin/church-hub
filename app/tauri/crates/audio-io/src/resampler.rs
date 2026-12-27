@@ -239,4 +239,18 @@ mod tests {
             assert!(db < -70.0, "{hz} Hz at {from}: {db} dB");
         }
     }
+
+    #[test]
+    fn what_the_lower_rate_cannot_carry_is_left_out() {
+        let mut resampler = SincResampler::new(2, 48_000.0, 16_000.0);
+        let hiss: Vec<f32> = (0..48_000)
+            .flat_map(|i| {
+                [(f64::from(i) / 48_000.0 * 10_000.0 * std::f64::consts::TAU).sin() as f32; 2]
+            })
+            .collect();
+        let mut out = Vec::new();
+        resampler.push(&hiss, 1.0, &mut out);
+        let loudest = out.iter().skip(400).fold(0.0f32, |a, s| a.max(s.abs()));
+        assert!(loudest < 0.001, "10 kHz folded into {loudest}");
+    }
 }

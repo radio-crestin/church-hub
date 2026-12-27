@@ -24,22 +24,18 @@ export function useVirtualMixerActions() {
     isPending: rename.isPending || remove.isPending,
     rename: (deviceId: string, name: string) =>
       rename.mutate({ deviceId, name }, { onError }),
+    // Not in mutate's own callbacks, which a closed window never gets: the mixer may be gone from the list, and its
+    // settings with it, before the answer is here.
     remove: (deviceId: string, name: string, onRemoved: () => void) =>
-      remove.mutate(
-        { deviceId },
-        {
-          onError,
-          onSuccess: ({ groupId }) => {
-            onRemoved()
-            showToast(t('virtual.settings.removed', { name }), 'success', {
-              duration: 8000,
-              action: {
-                label: t('changes.undo'),
-                onClick: () => undo.mutate({ target: { groupId } }),
-              },
-            })
+      void remove.mutateAsync({ deviceId }).then(({ groupId }) => {
+        onRemoved()
+        showToast(t('virtual.settings.removed', { name }), 'success', {
+          duration: 8000,
+          action: {
+            label: t('changes.undo'),
+            onClick: () => undo.mutate({ target: { groupId } }),
           },
-        },
-      ),
+        })
+      }, onError),
   }
 }

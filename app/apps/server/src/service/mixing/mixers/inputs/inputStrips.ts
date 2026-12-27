@@ -1,3 +1,4 @@
+import { listMixerInputs } from './listMixerInputs'
 import type { MixerInput } from './types'
 import { STRIP_DEFAULTS } from '../../broadcast/defaults'
 import type { Strip } from '../../broadcast/types'
@@ -12,12 +13,23 @@ export interface ChosenInput {
   name?: string
 }
 
-function find(inputs: MixerInput[], device: string): MixerInput {
-  const found = inputs.find((input) =>
+const match = (inputs: MixerInput[], device: string) =>
+  inputs.find((input) =>
     input.device
       ? input.device.id === device || input.device.name === device
       : device === 'console',
   )
+
+/** What is plugged in, looked at again when one of the chosen isn't in the list: it may have come since. */
+async function inputsFor(chosen: ChosenInput[]): Promise<MixerInput[]> {
+  const inputs = await listMixerInputs()
+  return chosen.every(({ device }) => match(inputs, device))
+    ? inputs
+    : listMixerInputs(true)
+}
+
+function find(inputs: MixerInput[], device: string): MixerInput {
+  const found = match(inputs, device)
   if (found) return found
   const known = inputs
     .map(({ device }) => (device ? `"${device.name}"` : '"console"'))
@@ -36,11 +48,11 @@ function freeName(name: string, taken: Set<string>): string {
 }
 
 /** The channels the chosen inputs make on a mixer whose nodes are called `taken`: heard at once, 0 dB, in the first group. */
-export function inputStrips(
+export async function inputStrips(
   chosen: ChosenInput[],
-  inputs: MixerInput[],
   taken: string[],
-): Strip[] {
+): Promise<Strip[]> {
+  const inputs = await inputsFor(chosen)
   const names = new Set(taken.map((name) => name.toLowerCase()))
   return chosen.flatMap(({ device, input, name }) => {
     const from = find(inputs, device)

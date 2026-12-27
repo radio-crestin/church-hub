@@ -62,14 +62,10 @@ rodio = { version = "0.21.1", features = ["symphonia-all"] }
 system-volume = { path = "crates/system-volume" }
 tauri-plugin-updater = "2"
 # Native screen sharing (src/screen_capture/): xcap captures a screen or
-# window on all three OSes, image scales and JPEG-encodes it, wgpu draws it on
-# the projector windows (pollster blocks on its setup, bytemuck feeds its
-# uniform), base64 carries the picker's thumbnails.
+# window on all three OSes, image scales and JPEG-encodes it, base64 carries
+# the picker's thumbnails.
 xcap = "0.9.10"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
-wgpu = "30"
-pollster = "1.0.3"
-bytemuck = { version = "1.25.2", features = ["derive"] }
 base64 = "0.22"
 # The share's video stream to the sidecar (src/screen_capture/stream/).
 tungstenite = "0.28"
@@ -77,6 +73,28 @@ tungstenite = "0.28"
 # "Open Church Hub when the computer starts" (Settings); desktop only.
 # ~2.5: 2.6+ needs tauri 2.12, the app is on 2.11.
 tauri-plugin-autostart = "~2.5.1"
+
+# wgpu draws the shared screen on the projector windows (pollster blocks on its
+# setup, bytemuck feeds its uniform); on Linux their pages show the stream.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+wgpu = "30"
+pollster = "1.0.3"
+bytemuck = { version = "1.25.2", features = ["derive"] }
+
+# Linux: in-app pages lie over the app's page in a GTK overlay
+# (src/page_overlay.rs). The version tauri builds.
+# libc: the updater asks whether it may replace the AppImage (src/updater.rs).
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+gdkx11 = "0.18"
+libc = "0.2"
+# On a Wayland desktop: keys that work from any program (src/linux_desktop/
+# system_keys/), a shared screen or window and its stream (src/screen_capture/
+# capture/), and the app's name in the desktop's questions. The versions and
+# runtime xcap builds.
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts", "screencast"] }
+pipewire = "0.10"
+futures-util = { version = "0.3", default-features = false }
 
 # macOS: the app hands WebKit the key it wraps stored CryptoKeys with
 # (src/webcrypto_key/), so WhatsApp Web never asks for the keychain password.

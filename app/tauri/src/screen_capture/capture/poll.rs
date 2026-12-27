@@ -34,6 +34,8 @@ impl Target {
                 .into_iter()
                 .find(|w| w.id().ok() == Some(id))
                 .map(Target::Window),
+            #[cfg(target_os = "linux")]
+            SourceId::Desktop => None,
         }
         .ok_or_else(|| format!("source {source} is no longer available"))
     }
