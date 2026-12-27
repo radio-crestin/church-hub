@@ -3,6 +3,7 @@ import {
   upsertActiveConfiguration,
 } from './activeConfigurations'
 import { checkEditable } from './checkEditable'
+import { checkedName } from './checkedName'
 import { inConfigurationTurn } from './inConfigurationTurn'
 import { MixingInputError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
@@ -18,9 +19,10 @@ import {
 export function renameConfiguration(
   ref: MixerRef,
   configId: number,
-  name: string,
+  newName: string,
 ): MixerConfiguration {
   checkEditable(ref, configId)
+  const name = checkedName(newName)
   const renamed =
     ref.kind === 'virtual'
       ? upsertVirtualConfig({ id: configId, name })

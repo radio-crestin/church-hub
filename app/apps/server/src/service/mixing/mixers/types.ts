@@ -36,6 +36,8 @@ export interface ActiveConfiguration {
   configId: number
   /** Unix ms. */
   appliedAt: number
+  /** What a switch to it that stopped left unwritten: they count as edits, so it can be chosen again. */
+  unwritten?: number
 }
 
 /** A mixer with its configurations (GET /api/mixing/mixers, list_mixers). */

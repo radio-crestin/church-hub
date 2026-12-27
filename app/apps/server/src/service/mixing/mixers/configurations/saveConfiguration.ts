@@ -1,27 +1,17 @@
 import { upsertActiveConfiguration } from './activeConfigurations'
 import { checkEditable } from './checkEditable'
+import { checkedName } from './checkedName'
 import { isOnDefault } from './currentConfiguration'
 import { keepDefault } from './defaultConfiguration'
 import { inConfigurationTurn } from './inConfigurationTurn'
 import { inConsoleTurn } from '../../changes/consoleTurn'
 import { MixingInputError } from '../../console/mixingErrors'
 import { readConsoleScene } from '../../scenes/readConsoleScene'
-import { MAX_SCENE_NAME } from '../../scenes/types'
 import { insertScene, replaceSceneLines } from '../../scenes/upsertScene'
 import { resolveMixer } from '../resolveMixer'
 import type { MixerConfiguration, MixerRef, MixerTag } from '../types'
 import { upsertVirtualConfig } from '../virtual/virtualConfigs'
 import { captureVirtualSettings } from '../virtual/virtualSections'
-
-function checkedName(name: string): string {
-  const trimmed = name.trim()
-  if (!trimmed || trimmed.length > MAX_SCENE_NAME) {
-    throw new MixingInputError(
-      `A configuration's name is 1 to ${MAX_SCENE_NAME} characters`,
-    )
-  }
-  return trimmed
-}
 
 /**
  * Keeps how a mixer is now as a configuration, new (`name`) or over a saved

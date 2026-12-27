@@ -11,14 +11,14 @@ import { listSavedConsoles } from '../consoles/listSavedConsoles'
 
 /** A mixer's configurations, the default one first, the one it is on and how many edits since. */
 function configurationsOf(mixer: MixerRef, saved: MixerConfiguration[]) {
-  const { configId, appliedAt } = currentConfiguration(mixer)
+  const { configId, appliedAt, unwritten = 0 } = currentConfiguration(mixer)
   return {
     configurations: [DEFAULT_CONFIGURATION, ...saved],
     activeConfigId: configId,
     editedSince:
       configId === DEFAULT_CONFIGURATION.id
         ? 0
-        : countEditsSince(mixer.id, appliedAt),
+        : unwritten + countEditsSince(mixer.id, appliedAt),
   }
 }
 

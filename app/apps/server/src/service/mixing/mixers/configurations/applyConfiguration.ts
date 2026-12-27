@@ -97,7 +97,7 @@ async function switchConsole(
  * restore leaves it. A mixer leaving its default configuration has that one
  * kept first, as it is now, and is on the new one before anything is
  * written: a switch that stops midway, tried again, never keeps the half of
- * it as the default. Once done, the "edited" count starts over.
+ * it as the default, and what it left unwritten counts as edits. Once done, the "edited" count starts over.
  * AI Mixing: mixer_configuration_apply.
  */
 export async function applyConfiguration(
@@ -120,7 +120,8 @@ async function applyInTurn(
 ): Promise<ConfigurationSwitch> {
   const configuration = findConfiguration(mixer, configId)
   const switchTo = mixer.kind === 'virtual' ? switchVirtual : switchConsole
-  if (isOnDefault(mixer)) {
+  const leavesDefault = isOnDefault(mixer)
+  if (leavesDefault) {
     if (configuration.isDefault) {
       return {
         ...NOTHING_TO_WRITE,
@@ -131,10 +132,13 @@ async function applyInTurn(
     }
     if (!dryRun) {
       await keepDefault(mixer)
-      upsertActiveConfiguration(mixer.id, configId)
+      upsertActiveConfiguration(mixer.id, configId, 1)
     }
   }
   const result = await switchTo(mixer, configuration, dryRun, writer)
-  if (!dryRun && !result.failed) upsertActiveConfiguration(mixer.id, configId)
+  if (!dryRun && (leavesDefault || !result.failed)) {
+    const unwritten = result.failed ? result.planned.length - result.applied : 0
+    upsertActiveConfiguration(mixer.id, configId, unwritten)
+  }
   return result
 }
