@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import {
   AudioLines,
   ClipboardPaste,
@@ -18,6 +17,7 @@ import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
 import { useOpenMixer } from '../../mixers/hooks/useOpenMixer'
+import { useMonitorModal } from '../../monitor/hooks/useMonitorModal'
 import { BAR_SECTIONS, barSectionsSetting } from '../../utils/mixingSettings'
 import { useStripClipboard } from '../detail/copy-strip/useStripClipboard'
 
@@ -42,7 +42,7 @@ export function MixingMenu({
   isWide,
 }: MixingMenuProps) {
   const { t } = useTranslation(['mixing', 'common'])
-  const navigate = useNavigate()
+  const { openMonitor } = useMonitorModal()
   const isPhone = useIsPhone()
   const agentIsMixing = useAgentIsMixing()
   const { undo, redo } = useUndoRedoActions()
@@ -74,7 +74,7 @@ export function MixingMenu({
       label: t('monitor.title'),
       description: t('monitor.intro'),
       icon: <AudioLines strokeWidth={1.5} />,
-      onSelect: () => void navigate({ to: '/mixing/monitor' }),
+      onSelect: openMonitor,
       testId: 'mixing-open-monitor',
     },
   ]

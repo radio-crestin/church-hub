@@ -21,6 +21,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
   mixer?: string
+  /** Monitor audio, open over the page. */
+  monitor?: boolean
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -34,6 +36,7 @@ export const Route = createFileRoute('/mixing/')({
       typeof search.mixer === 'string' && search.mixer
         ? search.mixer
         : undefined,
+    monitor: search.monitor === true ? true : undefined,
   }),
   // The Service view became the Automations page (v0.1.120): its old links still open.
   beforeLoad: ({ location }) => {

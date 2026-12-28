@@ -342,7 +342,6 @@ const PAGES = {
     '/mixing?view=console',
     '/mixing?view=recordings',
     '/mixing?view=settings',
-    '/mixing/monitor',
   ],
   settings: [
     '/settings',

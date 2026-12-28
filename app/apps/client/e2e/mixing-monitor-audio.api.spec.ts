@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { LAN_HOST, lanBaseUrl } from './helpers/lan-address'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
@@ -130,6 +131,92 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     expect((await streams(request)).streams).toEqual([])
   })
 
+  test("another device's socket may sign in by `?token=`, on this route alone, with mixing.view", async ({
+    request,
+    baseURL,
+  }) => {
+    const stream = '/api/mixing/monitor/stream?mix=main'
+    /** As a device elsewhere, with nothing but the token in the address. */
+    const statusOf = async (path: string) =>
+      (await rawRequest(lanBaseUrl(), path)).status
+    const listener = await createUser(request, ['mixing.view'])
+    const outsider = await createUser(request, ['songs.view'])
+    try {
+      const token = await loginToken(baseURL as string, listener)
+      // Let in: all it lacks is the WebSocket itself.
+      expect(await statusOf(`${stream}&token=${token}`)).toBe(400)
+      expect(await statusOf(`/api/mixing/monitor?token=${token}`)).toBe(401)
+
+      expect(await statusOf(stream)).toBe(401)
+      expect(await statusOf(`${stream}&token=not-a-token`)).toBe(401)
+      const other = await loginToken(baseURL as string, outsider)
+      expect(await statusOf(`${stream}&token=${other}`)).toBe(403)
+
+      await request.put(`/api/users/${listener}`, {
+        data: { isActive: false },
+      })
+      expect(await statusOf(`${stream}&token=${token}`)).toBe(401)
+    } finally {
+      await request.delete(`/api/users/${listener}`)
+      await request.delete(`/api/users/${outsider}`)
+    }
+  })
+
+  test('a listener whose access is taken away is told and hears no more; the others go on', async ({
+    request,
+    baseURL,
+  }) => {
+    // The LAN stand-in by its number: Node's WebSocket can't look its name up.
+    const elsewhere = lanBaseUrl().replace(LAN_HOST, '127.0.0.1')
+    const listenAs = async (userId: number) => {
+      const token = await loginToken(baseURL as string, userId)
+      const listener = listen(elsewhere, '', `main&token=${token}`)
+      await expect
+        .poll(() => listener.packets.length, { timeout: 10_000 })
+        .toBeGreaterThan(5)
+      return listener
+    }
+    const cutOff = async (listener: Listener) => {
+      await listener.closed
+      expect(listener.texts.at(-1)).toMatchObject({
+        type: 'error',
+        code: 'refused',
+      })
+    }
+    const ids = [
+      await createUser(request, ['mixing.view']),
+      await createUser(request, ['mixing.view']),
+    ] as const
+    const stays = listen(baseURL as string, await cookieOf(request), 'main')
+    try {
+      const [demoted, deleted] = [
+        await listenAs(ids[0]),
+        await listenAs(ids[1]),
+      ]
+      const taken = await request.put(`/api/users/${ids[0]}/permissions`, {
+        data: { permissions: ['songs.view'] },
+      })
+      expect(taken.status(), await taken.text()).toBe(200)
+      await cutOff(demoted)
+      expect(deleted.socket.readyState).toBe(WebSocket.OPEN)
+
+      await request.delete(`/api/users/${ids[1]}`)
+      await cutOff(deleted)
+
+      const heard = stays.packets.length
+      await expect
+        .poll(() => stays.packets.length, { timeout: 5_000 })
+        .toBeGreaterThan(heard + 50)
+      expect((await streams(request)).streams).toEqual([
+        { mixKey: 'main', listeners: 1 },
+      ])
+    } finally {
+      stays.socket.close()
+      await stays.closed
+      for (const id of ids) await request.delete(`/api/users/${id}`)
+    }
+  })
+
   test("Church Hub's virtual mixer is heard before it goes anywhere, and only while it runs", async ({
     request,
     baseURL,
@@ -206,6 +293,41 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     // Allowed so far: it only isn't a WebSocket.
     expect((await asViewer(keyOf('group'))).status).toBe(400)
 
+    // Taken off the mixer while they hear one input, they hear no more of it.
+    const operator = await createUser(request, [
+      'mixing.view',
+      'mixing.control',
+    ])
+    const alone = listen(
+      baseURL as string,
+      `user_auth=${await loginToken(baseURL as string, operator)}`,
+      encodeURIComponent(keyOf('channel')),
+    )
+    await expect.poll(() => alone.packets.length).toBeGreaterThan(5)
+    await request.put(`/api/users/${operator}/permissions`, {
+      data: { permissions: ['mixing.view'] },
+    })
+    await alone.closed
+    expect(alone.texts.at(-1)).toMatchObject({ type: 'error', code: 'refused' })
+
+    // The virtual mixer isn't the console's: it is heard on without one.
+    const staying = listen(
+      baseURL as string,
+      cookie,
+      encodeURIComponent(keyOf('group')),
+    )
+    await expect.poll(() => staying.packets.length).toBeGreaterThan(5)
+    await request.post('/api/mixing/disconnect')
+    const heardSoFar = staying.packets.length
+    await expect
+      .poll(() => staying.packets.length)
+      .toBeGreaterThan(heardSoFar + 50)
+    expect(staying.texts).toHaveLength(1)
+    staying.socket.close()
+    await staying.closed
+
+    for (const id of [viewer, operator])
+      await request.delete(`/api/users/${id}`)
     await tool(request, 'broadcast_enable', { enabled: false })
   })
 })
