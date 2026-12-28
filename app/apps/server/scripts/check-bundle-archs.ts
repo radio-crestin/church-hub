@@ -14,7 +14,7 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-import { nativeArchs } from './nativeArch'
+import { nativeArchs } from '../src/utils/nativeArch'
 
 export function filesUnder(path: string): string[] {
   if (!statSync(path).isDirectory()) return [path]

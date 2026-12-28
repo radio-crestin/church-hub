@@ -1,10 +1,10 @@
 import type { TFunction } from 'i18next'
 
-import type { StreamProblem } from '../types'
+import type { CaptureProblem } from '../types'
 
-/** What keeps the stream from running and what to do about it, in a sentence or two. */
+/** What keeps the camera's stream from running and what to do about it, in a sentence or two. */
 export function streamProblemMessage(
-  { device, reason, name, usedBy }: StreamProblem,
+  { device, reason, name, usedBy }: CaptureProblem,
   t: TFunction<'livestream'>,
 ): string {
   if (usedBy === 'OBS') return t('problem.camera.usedByObs', { name })

@@ -84,6 +84,7 @@
     "downloadFor": "Descarcă pentru {{system}}",
     "meta": "Versiunea {{version}} · {{format}}",
     "metaSized": "Versiunea {{version}} · {{size}} · {{format}}",
+    "testVersion": "versiune de test",
     "metaDefault": "Gratuit pentru macOS, Windows și Linux",
     "notes": {
       "macIntel": "Ai un Mac cu procesor Intel?",
@@ -432,7 +433,6 @@
     "yourSystem": "Sistemul tău",
     "button": "Descarcă {{format}}",
     "release": "Publicată la {{date}}.",
-    "testVersion": "versiune de test",
     "linuxNote": "Pe Linux, folosește chmod +x ca să poți rula fișierul, apoi deschide-l."
   },
   "faq": {
