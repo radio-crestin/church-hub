@@ -126,7 +126,7 @@ export function TerminalsWorkspace({
       )}
       <div
         data-testid="mixing-terminals-window"
-        className="flex min-h-[min(640px,70dvh)] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
+        className="flex min-h-88 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
       >
         {(current || canRun) && (
           <TerminalsRow

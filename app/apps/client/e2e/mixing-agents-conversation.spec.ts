@@ -511,6 +511,8 @@ test.describe('Mixing › Agents: a conversation', () => {
     }) => {
       await startAgent(page, 'claude-code')
       const input = page.getByTestId('mixing-conversation-input')
+      // The whole box shows above the app's bottom menu, with nothing to scroll.
+      await expect(input).toBeInViewport({ ratio: 1 })
       await input.tap()
       await input.fill('from the phone')
       const send = page.getByTestId('mixing-conversation-send')
