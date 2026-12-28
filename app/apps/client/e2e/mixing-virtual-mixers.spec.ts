@@ -37,6 +37,15 @@ const LINE_IN: TestSoundCard = {
   db: -18,
 }
 
+const KEYBOARD: TestSoundCard = {
+  id: 'keys',
+  name: 'Keyboard',
+  inputs: 2,
+  rate: 48_000,
+  hz: 600,
+  db: -18,
+}
+
 interface Mixer {
   kind: string
   id: string
@@ -100,6 +109,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
   test('with no console, a mixer is made from a microphone and plays at once', async ({
     page,
+    request,
   }) => {
     const window = await openNewMixer(page)
     const microphone = window.getByTestId('virtual-input-test:mic')
@@ -110,6 +120,20 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .toBeGreaterThan(0.5)
     await window.getByRole('checkbox', { name: 'USB microphone' }).check()
     await window.getByTestId('new-virtual-mixer-name').fill('Small hall')
+
+    // A card plugged in now is found, and what is chosen and typed stays.
+    plugSoundCards([MICROPHONE, LINE_IN, KEYBOARD])
+    await window.getByTestId('virtual-inputs-look-again').click()
+    await expect(window.getByTestId('virtual-input-test:keys')).toBeVisible()
+    await expect(
+      window.getByRole('checkbox', { name: 'USB microphone' }),
+    ).toBeChecked()
+    await expect(window.getByTestId('new-virtual-mixer-name')).toHaveValue(
+      'Small hall',
+    )
+    expect(await others(request)).toEqual([])
+    plugSoundCards([MICROPHONE, LINE_IN])
+
     await window.getByTestId('new-virtual-mixer-create').click()
 
     const desk = page.getByTestId('broadcast-view')
