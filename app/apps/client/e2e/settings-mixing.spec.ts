@@ -112,6 +112,52 @@ test.describe('Settings › Mixing', () => {
     await expect(page.locator('[data-search-highlight]')).toHaveText('Strips')
   })
 
+  test('the search finds Mixing’s settings by plain words, and names each in words', async ({
+    page,
+  }) => {
+    await page.goto('/settings/mixing')
+    const search = page.getByTestId('settings-search')
+    const results = page.getByTestId('settings-search-results')
+    for (const [typed, where] of [
+      ['console', 'Console setup'],
+      ['microphone', 'Equipment'],
+      ['headphones', 'Devices'],
+      ['ip address', 'Devices'],
+      ['find a mixer', 'Devices'],
+      ['singers', 'People and bands'],
+    ]) {
+      await search.fill(typed)
+      await expect
+        .soft(results, typed)
+        .toContainText(`Sound › Mixing › ${where}`)
+      // A text missing from the language files shows as its key: "consoleSetup.open".
+      await expect.soft(results, typed).not.toContainText(/[a-z]\.[a-z]/i)
+    }
+  })
+
+  test('a setting is in Settings › Mixing and nowhere in Mixer: terminals from other devices, and allowing plug-ins', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=agents')
+    await expect(page.getByTestId('mixing-terminals-external')).toBeVisible()
+    await expect(page.getByRole('switch')).toHaveCount(0)
+    await page.goto('/settings/mixing/agents')
+    await expect(
+      page.getByRole('switch', { name: 'Terminals from other devices' }),
+    ).toBeVisible()
+
+    // Found by the search while plug-ins aren't allowed yet, the page has them.
+    await page.getByTestId('settings-search').fill('plug-in')
+    await page
+      .getByTestId('settings-search-results')
+      .getByRole('button', { name: /plug-in/i })
+      .first()
+      .click()
+    await expect(page.getByTestId('settings-panel')).toContainText(
+      /allow plug-ins/i,
+    )
+  })
+
   test('the layout is kept on this device and the Mixer view follows it', async ({
     page,
     request,
