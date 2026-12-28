@@ -104,6 +104,7 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
   const hlsUrl = `${s3.endpoint}/${BUCKET}/${PREFIX}/${folder}/index.m3u8`
 
   await page.goto('/livestream')
+  await page.getByTestId('player-hls').click()
   await expect(page.getByTestId('hls-live-status')).toContainText(hlsUrl)
 
   const songAt = (Date.now() - producer.startedAt) / 1000

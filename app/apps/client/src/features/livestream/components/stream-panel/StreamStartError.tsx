@@ -1,12 +1,12 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
-import { OpenStreamSourceButton } from './OpenStreamSourceButton'
-import { STREAM_STRIP } from './streamStrip'
-import { Button } from '../../../ui/button/Button'
-import { useStreaming } from '../hooks'
-import type { StreamStartProgress } from '../types'
-import { streamProblemMessage } from '../utils/streamProblemMessage'
+import { ProblemOverlay } from './ProblemOverlay'
+import { Button } from '../../../../ui/button/Button'
+import { useStreaming } from '../../hooks'
+import type { StreamStartProgress } from '../../types'
+import { streamProblemMessage } from '../../utils/streamProblemMessage'
+import { OpenStreamSourceButton } from '../OpenStreamSourceButton'
 
 /** A refused start: what it says, OBS sending somewhere the source does not. */
 const REFUSED = {
@@ -35,8 +35,11 @@ function streamStartError(
 /** Why the livestream didn't start, and what to do about it. */
 export function StreamStartError({
   progress: { error, errorCode, problem },
+  onClose,
 }: {
   progress: StreamStartProgress
+  /** After it is closed: the same words don't come back as the stream's own. */
+  onClose: () => void
 }) {
   const { t } = useTranslation('livestream')
   const { start, clearStreamStartProgress } = useStreaming()
@@ -47,31 +50,33 @@ export function StreamStartError({
     start()
   }
 
+  const dismiss = () => {
+    clearStreamStartProgress()
+    onClose()
+  }
+
   return (
-    <div className={STREAM_STRIP} data-testid="stream-start-error">
-      <p
-        role="alert"
-        className="min-w-0 flex-1 basis-64 text-sm font-medium text-fg"
-      >
-        {refused
-          ? t(refused)
-          : problem
-            ? streamProblemMessage(problem, t)
-            : streamStartError(error, t)}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {!refused && (
-          <Button variant="outline" size="sm" onClick={retry}>
-            {t('errors.retry')}
-          </Button>
-        )}
-        {(refused || problem) && (
-          <OpenStreamSourceButton label={t('stream.refused.open')} />
-        )}
-        <Button variant="ghost" size="sm" onClick={clearStreamStartProgress}>
-          {t('errors.dismiss')}
-        </Button>
-      </div>
-    </div>
+    <ProblemOverlay
+      testId="stream-start-error"
+      onClose={dismiss}
+      actions={
+        <>
+          {!refused && (
+            <Button type="button" variant="outline" size="sm" onClick={retry}>
+              {t('errors.retry')}
+            </Button>
+          )}
+          {(refused || problem) && (
+            <OpenStreamSourceButton label={t('stream.refused.open')} />
+          )}
+        </>
+      }
+    >
+      {refused
+        ? t(refused)
+        : problem
+          ? streamProblemMessage(problem, t)
+          : streamStartError(error, t)}
+    </ProblemOverlay>
   )
 }

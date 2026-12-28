@@ -86,22 +86,21 @@
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
     "openOnYouTube": "Deschide pe YouTube",
-    "linkNotReady": "nu e gata încă",
+    "linkNotReady": "Linkul nu e gata încă",
     "openStudio": "Deschide YouTube Studio",
-    "link": "Linkul transmisiunii",
-    "linkAfterStart": "Apare aici după ce pornești.",
+    "linkAfterStart": "Linkul apare aici după ce pornești.",
     "linkComing": "Se pregătește linkul…",
     "noLink": "Fără link pe YouTube",
     "youtube": {
       "idle": "Nicio transmisiune acum",
-      "notConnected": "YouTube nu e conectat. Conectează-l ca să ai un link.",
-      "webOnly": "Transmisiunea asta nu e pe YouTube.",
-      "waiting": "YouTube pregătește transmisiunea…",
-      "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
-      "live": "Live pe YouTube",
-      "noSignal": "YouTube nu primește imaginea. Verifică sursa și conexiunea la internet.",
-      "ended": "YouTube a încheiat transmisiunea. Oprește-o și aici, apoi pornește alta.",
-      "unknown": "Nu s-a putut verifica transmisiunea pe YouTube. Se încearcă din nou…"
+      "notConnected": "Neconectat. Conectează-l ca să ai un link.",
+      "webOnly": "Transmisiunea asta nu e aici.",
+      "waiting": "Se pregătește…",
+      "needsGoLive": "Apasă „Intră live” în Studio.",
+      "live": "Live",
+      "noSignal": "Nu ajunge imaginea. Verifică sursa și internetul.",
+      "ended": "Încheiată de YouTube. Oprește-o și aici, apoi pornește alta.",
+      "unknown": "Verificarea n-a reușit. Se reia…"
     }
   },
   "scenes": {
@@ -598,7 +597,11 @@
       "uploaded_other": "{{count}} de segmente încărcate",
       "behind": "{{seconds}} s în urmă",
       "upToDate": "Încărcare la zi",
-      "lastError": "Ultima eroare: {{error}}"
+      "lastError": "Ultima eroare: {{error}}",
+      "copyLink": "Copiază linkul HLS",
+      "failing": "Încărcarea are o problemă.",
+      "details": "Detalii",
+      "noPage": "Fără pagină de vizionare încă"
     }
   },
   "youtubeConnection": {
@@ -613,5 +616,28 @@
     "stop": "oprește transmisiunea live înainte de a schimba sursa",
     "failed": "nicio confirmare de la calculatorul bisericii",
     "invalid": "verifică setările sursei"
+  },
+  "player": {
+    "label": "Linkul de trimis",
+    "hls": "Player HLS",
+    "hasProblem": "Are o problemă",
+    "onlyHls": "Transmisiunea asta nu are pagină de vizionare. Linkul HLS e pentru un player video.",
+    "notOnHls": "Transmisiunea asta nu e pe playerul HLS."
+  },
+  "message": {
+    "label": "Mesajul de trimis",
+    "edit": "Editează mesajul",
+    "title": "Mesajul de trimis",
+    "hint": "Church Hub completează ziua, data și linkul la fiecare transmisiune. Tu copiezi mesajul; nu se trimite niciodată singur.",
+    "text": "Mesajul tău",
+    "places": {
+      "day": "Adaugă ziua",
+      "date": "Adaugă data",
+      "link": "Adaugă linkul"
+    },
+    "useDefault": "Folosește mesajul implicit",
+    "cancel": "Anulează",
+    "save": "Salvează",
+    "saveFailed": "Nu s-a putut salva mesajul ({{error}}). Încearcă din nou."
   }
 }
