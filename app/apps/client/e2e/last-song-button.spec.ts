@@ -163,31 +163,47 @@ test.describe
       await context.close()
     })
 
-    test('on a phone: a tap in the Control room, and in the menu of Songs', async ({
-      browser,
-    }) => {
-      await show(LAST)
-      await emptyScreens()
-      const context = await openDevice(browser, {
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-      })
-      const itsPage = new RegExp(`/songs/${songs[LAST]}(\\?|$)`)
-      const page = await openWindow(context, '/present')
-      await inControlRoom(page).tap()
-      await expect(page).toHaveURL(itsPage)
-
-      for (const [path, menu, item] of [
-        ['/songs', 'songs-actions-menu', 'songs-open-last'],
-        [`/songs/${songs[FIRST]}`, 'song-actions-menu', 'song-open-last'],
-      ]) {
-        await page.goto(`${server.baseURL}${path}`)
-        await page.getByTestId(menu!).tap()
-        await page.getByTestId(item!).tap()
+    for (const [device, width, height] of [
+      ['phone', 390, 844],
+      ['tablet', 820, 1180],
+    ] as const) {
+      test(`on a ${device}: a tap in the Control room, and in the menu of Songs, whose titles keep their room`, async ({
+        browser,
+      }) => {
+        await show(LAST)
+        await emptyScreens()
+        const context = await openDevice(browser, {
+          viewport: { width, height },
+          hasTouch: true,
+        })
+        const itsPage = new RegExp(`/songs/${songs[LAST]}(\\?|$)`)
+        const page = await openWindow(context, '/present')
+        await inControlRoom(page).tap()
         await expect(page).toHaveURL(itsPage)
-      }
-      expect(await onScreens()).toBeNull()
-      await context.close()
-    })
+
+        for (const [path, title, menu, item] of [
+          ['/songs', 'Songs', 'songs-actions-menu', 'songs-open-last'],
+          [
+            `/songs/${songs[FIRST]}`,
+            FIRST,
+            'song-actions-menu',
+            'song-open-last',
+          ],
+        ] as const) {
+          await page.goto(`${server.baseURL}${path}`)
+          const heading = page.getByRole('heading', { name: title }).first()
+          await expect(heading).toBeVisible()
+          await page.getByTestId(menu).tap()
+          await expect(page.getByTestId(item)).toContainText(LAST)
+          const cutOff = await heading.evaluate(
+            (name) => name.scrollWidth - name.clientWidth,
+          )
+          expect(cutOff, `"${title}" is cut off`).toBeLessThanOrEqual(0)
+          await page.getByTestId(item).tap()
+          await expect(page).toHaveURL(itsPage)
+        }
+        expect(await onScreens()).toBeNull()
+        await context.close()
+      })
+    }
   })

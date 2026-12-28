@@ -905,7 +905,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         }
       : null
   const openOnScreenItem = useOpenOnScreenItem(otherSongOnScreen)
-  const lastSongItem = useLastSongItem(otherLastSong)
+  // Below a large screen the title needs the header's room: it is in the menu.
+  const lastSongItem = useLastSongItem(isLargeScreen ? null : otherLastSong)
 
   /**
    * "Vezi si versete" is on and a verse row was clicked — jump into the Bible
@@ -1225,7 +1226,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
-    ...(isPhone ? [...openOnScreenItem, ...lastSongItem] : []),
+    ...(isPhone ? openOnScreenItem : []),
+    ...lastSongItem,
     // A phone's title line has room for the bookmark only: adding to a
     // program and setting the key open from here.
     ...(isPhone && canAddToProgram
@@ -1429,7 +1431,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             {otherSongOnScreen && !isPhone && (
               <OpenOnScreenButton {...otherSongOnScreen} />
             )}
-            {otherLastSong && !isPhone && <LastSongButton {...otherLastSong} />}
+            {otherLastSong && isLargeScreen && (
+              <LastSongButton {...otherLastSong} />
+            )}
             <HeaderBookmarkButton
               isBookmarked={isBookmarked}
               onToggle={handleToggleBookmark}

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import type { ActionMenuItem } from '~/ui/menu'
 
 /**
- * The way back to the song shown last, as a row of a page's ⋯ menu on a
- * phone; a wider header has it as a button (LastSongButton).
+ * The way back to the song shown last, as a row of a page's ⋯ menu on a phone
+ * or a tablet; a wider header has it as a button (LastSongButton).
  */
 export function useLastSongItem(
   lastSong: { title: string; onOpen: () => void; testId: string } | null,
