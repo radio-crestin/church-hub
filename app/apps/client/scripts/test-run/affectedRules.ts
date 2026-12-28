@@ -175,6 +175,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /^youtube-description/,
     addsToNames: true,
   },
+  // Every page is kept by it when the user leaves, and shown again as it was.
+  {
+    files: /^app\/apps\/client\/src\/features\/kept-pages\//,
+    specs:
+      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation)\./,
+    smoke: true,
+  },
   {
     files:
       /^app\/apps\/client\/src\/features\/(history-navigation|navigation)\/|^app\/apps\/client\/src\/routes\/(songs|bible)\//,

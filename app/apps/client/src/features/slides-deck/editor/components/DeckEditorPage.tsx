@@ -29,6 +29,7 @@ export function DeckEditorPage({
   const { data: schedule, isLoading } = useSchedule(scheduleId)
   const { item, isLooking } = useDeckItem(schedule?.items, itemName)
   const [openSlide, setOpenSlide] = useState(slideIndex)
+  const [timesLoaded, setTimesLoaded] = useState(1)
   useDeckAddress(schedule, item, openSlide)
 
   if (isLoading || isLooking) {
@@ -57,7 +58,7 @@ export function DeckEditorPage({
     <div className="h-full min-h-0">
       <DeckEditor
         // Loaded once: later saves come from here, not back into it.
-        key={item.id}
+        key={`${item.id}-${timesLoaded}`}
         scheduleId={scheduleId}
         itemId={item.id}
         title={deckFirstText(deck) || t('slidesDeck.title')}
@@ -65,6 +66,7 @@ export function DeckEditorPage({
         initialDeck={deck}
         initialSlideIndex={openSlide}
         onSlideOpen={setOpenSlide}
+        onChangedElsewhere={() => setTimesLoaded((times) => times + 1)}
         onBack={onBack}
       />
     </div>

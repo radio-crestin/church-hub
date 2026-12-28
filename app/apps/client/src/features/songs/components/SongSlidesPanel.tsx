@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { canAutoFocus } from '~/features/demo'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { SlideCounter } from './SlideCounter'
 import { type SongSlideRailItem, SongSlideRailList } from './SongSlideRailList'
@@ -115,7 +116,7 @@ export function SongSlidesPanel({
   }, [presentedSlideIndex])
 
   // Auto-scroll to selected slide (view mode)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (
       presentedSlideIndex === null &&
       selectedRef.current &&

@@ -126,9 +126,10 @@ export function Sidebar({
     </>
   )
 
-  // Close mobile menu on route change
+  // Close mobile menu on route change. Only an open one: the layout doesn't
+  // draw at a page change, and React keeps every call until it does.
   useEffect(() => {
-    setIsMobileMenuOpen(false)
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false)
   }, [pathname])
 
   // Prevent body scroll when mobile menu is open

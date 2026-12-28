@@ -1,6 +1,6 @@
 import { type ReactNode, useContext } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { SetupActionsSlot } from './setupActionsSlot'
 
 interface SetupToolbarProps {
@@ -17,7 +17,7 @@ export function SetupToolbar({ children, actions }: SetupToolbarProps) {
     return (
       <>
         {children && <div className="flex flex-wrap gap-2">{children}</div>}
-        {slot && createPortal(actions, slot)}
+        {slot && createPagePortal(actions, slot)}
       </>
     )
   return (

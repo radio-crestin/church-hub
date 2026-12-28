@@ -2,6 +2,7 @@ import { Eye, EyeOff, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Select } from '~/ui/select'
 import { useAISearchSettings } from '../hooks'
 import type { AISearchConfig, AISearchConfigKey } from '../types'
@@ -41,7 +42,7 @@ export function AISearchSettings({ configKey }: AISearchSettingsProps) {
       : 'sections.aiSearch'
 
   // Sync local state with fetched config
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (config) {
       setLocalConfig(config)
     }

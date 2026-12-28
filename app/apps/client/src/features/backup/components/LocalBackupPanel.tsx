@@ -9,9 +9,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { isTauri } from '~/utils/isTauri'
@@ -74,7 +75,7 @@ export function LocalBackupPanel({
   // Non-Tauri (browser) has no folder picker, so the path is typed there.
   const [pathDraft, setPathDraft] = useState(localBackupPath ?? '')
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setPathDraft(localBackupPath ?? '')
   }, [localBackupPath])
 

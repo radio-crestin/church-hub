@@ -1,7 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useOBSScenes, useStreaming } from '~/features/livestream/hooks'
+import { useOpenSection } from '~/features/navigation/hooks/useOpenSection'
+import { openSearchAsLeft } from '~/features/navigation/service/openSearchAsLeft'
 import {
   useNavigateTemporary,
   useShowSlide,
@@ -11,7 +13,6 @@ import {
   usePageShortcuts,
   useSidebarItemShortcuts,
 } from '~/features/sidebar-config'
-import { useOpenSongsSection } from '~/features/songs/hooks'
 import { usePathname } from '~/hooks/usePathname'
 import { createLogger } from '~/utils/logger'
 import { useShortcutRecording } from '../context'
@@ -36,6 +37,7 @@ const logger = createLogger('keyboard-shortcuts:manager')
 
 export function GlobalAppShortcutManager() {
   const navigate = useNavigate()
+  const router = useRouter()
   const pathname = usePathname()
   const { shortcuts, isLoading } = useAppShortcuts()
   const canUse = useShortcutPermissionCheck()
@@ -53,7 +55,7 @@ export function GlobalAppShortcutManager() {
   const showSlide = useShowSlide()
   const sidebarShortcuts = useSidebarItemShortcuts()
   const pageShortcuts = usePageShortcuts()
-  const openSongsSection = useOpenSongsSection()
+  const openSection = useOpenSection()
   const pageShortcutKeys = useMemo(
     () => pageShortcuts.map((entry) => entry.shortcut),
     [pageShortcuts],
@@ -207,14 +209,18 @@ export function GlobalAppShortcutManager() {
         // This avoids state changes and preserves the current input value
         emitFocusSearchEvent(route)
       } else if (focusSearch) {
-        // Navigating to a different route with focus
-        navigate({ to: route, search: { focus: true } })
-        // Songs' own key reopens the song last open there, as its link does.
-      } else if (normalizedRoute !== '/songs' || !openSongsSection(pathname)) {
+        // Its search comes back as it was left, ready for the next one.
+        if (openSearchAsLeft(router, normalizedRoute)) {
+          emitFocusSearchEvent(route)
+        } else {
+          navigate({ to: route, search: { focus: true } })
+        }
+        // Its own key opens a page as it was left, as its link does.
+      } else if (!openSection(normalizedRoute)) {
         navigate({ to: route })
       }
     },
-    [navigate, pathname, openSongsSection],
+    [navigate, router, pathname, openSection],
   )
 
   // A page-scoped key means whatever the OPEN page bound it to — and nothing

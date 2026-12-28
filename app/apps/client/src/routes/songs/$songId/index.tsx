@@ -121,6 +121,7 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -433,7 +434,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const [phonePanel, setPhonePanel] = useState<'versions' | 'music' | null>(
     null,
   )
-  useEffect(() => setPhonePanel(null), [numericId])
+  useEffectOnChange(() => setPhonePanel(null), [numericId])
   const [selectedSlideIndex, setSelectedSlideIndex] = useState(0)
   // Preview mode (persisted globally): when ON, clicking a verse stages it in
   // the local stage instead of projecting. `stagedSlideIndex` is the slide
@@ -581,13 +582,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // slide if any, otherwise the selected one. Turning Preview off clears it.
   // Deliberately keyed only on previewMode/numericId (not the indices) so this
   // doesn't re-stage on every navigation — those are read as current values.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!previewMode) {
       setStagedSlideIndex(null)
       return
     }
     setStagedSlideIndex(presentedSlideIndex ?? selectedSlideIndex)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewMode, numericId])
 
   /**

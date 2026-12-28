@@ -2,6 +2,7 @@ import { ListMusic, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Input } from '~/ui/input'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import type { LibraryTrack, MusicPlaylist } from '../types'
@@ -27,12 +28,12 @@ export function PlaylistPickerModal({
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    if (track) {
-      setQuery('')
-      dialogRef.current?.showModal()
-    } else {
-      dialogRef.current?.close()
-    }
+    if (track) dialogRef.current?.showModal()
+    else dialogRef.current?.close()
+  }, [track])
+
+  useEffectOnChange(() => {
+    if (track) setQuery('')
   }, [track])
 
   const needle = normalizeForSearch(query.trim())
@@ -79,6 +80,7 @@ export function PlaylistPickerModal({
           </div>
           <div className="px-4 pb-3">
             <Input
+              inputMode="search"
               value={query}
               aria-label={t('playlistPicker.search')}
               placeholder={t('playlistPicker.search')}

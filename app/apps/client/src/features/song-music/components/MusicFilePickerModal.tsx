@@ -58,6 +58,7 @@ export function MusicFilePickerModal({
         </div>
         <div className="px-4 pb-3">
           <Input
+            inputMode="search"
             value={search}
             aria-label={t('songs.picker.search')}
             placeholder={t('songs.picker.search')}

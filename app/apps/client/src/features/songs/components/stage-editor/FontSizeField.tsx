@@ -1,8 +1,8 @@
 import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { portalTargetFor } from '~/utils/portalTargetFor'
 import { useToolbarMenu } from './useToolbarMenu'
 
@@ -114,7 +114,7 @@ export function FontSizeField({
       </button>
 
       {menuAt &&
-        createPortal(
+        createPagePortal(
           <ul
             ref={menuRef}
             data-testid="slide-style-font-size-list"
