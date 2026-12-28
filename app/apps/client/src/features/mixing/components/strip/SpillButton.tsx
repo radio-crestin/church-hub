@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 interface SpillButtonProps {
   dca: number
-  /** The DCA's name, for screen readers ("Show only Band's channels"). */
+  /** The DCA's name, for screen readers ("Show only the channels in Band"). */
   name: string
   /** Its channels are shown alone now. */
   pressed: boolean

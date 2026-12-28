@@ -90,7 +90,8 @@
       "label": "Grupuri de mute",
       "info": "O apăsare oprește sunetul tuturor canalelor din grup.",
       "button": "Grupul de mute {{number}}",
-      "none": "Niciun canal"
+      "none": "Niciun canal",
+      "on": "Grupuri de mute pornite: {{numbers}}"
     },
     "clearSolo": "Oprește solo",
     "clearSoloInfo": "Oprește toate solo-urile de pe consolă",

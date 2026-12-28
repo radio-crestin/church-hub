@@ -1,7 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useConsoleSection } from '../../routing-fx/hooks/useConsoleSection'
+import { useMuteGroups } from '../../hooks/useMuteGroups'
 import type { MixState, MixValue } from '../../types'
 import { groupMembers } from '../../utils/groupMembers'
 import { MUTE_LOOK } from '../strip/muteLook'
@@ -12,21 +12,14 @@ interface MuteGroupsProps {
   onWrite: (value: MixValue) => void
 }
 
-const SECTION = ['config/mute'] as const
-const GROUP = /^\/config\/mute\/(\d+)$/
-
 /**
- * The console's mute groups (X Air 4, X32 6), beside its DCAs: one button
+ * The console's mute groups, beside its DCAs: one button
  * each, with the strips it holds (each strip's `grp/mute`), pressed while the
  * group mutes them.
  */
 export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
   const { t } = useTranslation('mixing')
-  const { data } = useConsoleSection(SECTION)
-  const groups = (data ?? []).flatMap((info) => {
-    const number = Number(GROUP.exec(info.address)?.[1])
-    return number ? [{ info, number }] : []
-  })
+  const groups = useMuteGroups()
   if (groups.length === 0) return null
   const members = groupMembers(mix, (strip) => strip.muteGroups)
 
@@ -42,8 +35,7 @@ export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
       <p className="px-1 pb-0.5 text-xs text-fg-hint">
         {t('mixer.muteGroups.info')}
       </p>
-      {groups.map(({ info, number }) => {
-        const muting = info.value === true
+      {groups.map(({ info, number, muting }) => {
         const Icon = muting ? VolumeX : Volume2
         const names = (members.get(number) ?? [])
           .map((strip) => strip.name || strip.id)

@@ -27,10 +27,12 @@ export function ConfigurationPicker() {
       listTestId="mixer-configurations"
       list={(close) => <ConfigurationList mixer={mixer} onSwitched={close} />}
     >
-      {/* Below a wide screen its room is for the bar's other buttons; the name alone says it. */}
-      <span className="shrink-0 text-fg-hint max-[105rem]:hidden">
-        {t('mixers.configuration')}
-      </span>
+      {/* Its room goes to the bar's buttons first, and a virtual mixer has more of them; the name alone says it. */}
+      {mixer.kind === 'console' && (
+        <span className="shrink-0 text-fg-hint max-[105rem]:hidden">
+          {t('mixers.configuration')}
+        </span>
+      )}
       <span
         data-testid="mixer-configuration-name"
         className="max-w-48 min-w-0 truncate max-[105rem]:max-w-32"

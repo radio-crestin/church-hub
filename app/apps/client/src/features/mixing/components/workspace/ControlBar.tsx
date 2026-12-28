@@ -130,7 +130,11 @@ export function ControlBar({
             )}
             {isWide && (
               <div data-bar-part="panes" className={partLook(showsPanes)}>
-                <span aria-hidden="true" className="mr-1 h-5 w-px bg-line" />
+                {/* Parts them from what is before; as wide with nothing there, so the bar's sums hold. */}
+                <span
+                  aria-hidden="true"
+                  className={`mr-1 h-5 w-px ${showsHistory ? 'bg-line' : ''}`}
+                />
                 <PaneButtons hidden={hiddenPanes} />
               </div>
             )}

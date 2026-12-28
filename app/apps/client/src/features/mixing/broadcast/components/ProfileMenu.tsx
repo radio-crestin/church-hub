@@ -41,7 +41,7 @@ export function ProfileMenu({ saved, status }: ProfileMenuProps) {
   return (
     <span
       // As wide whatever it says: it changes by itself during a service, and nothing beside it may move.
-      className="flex w-52 min-w-0 items-center gap-1 text-sm max-md:w-auto max-md:flex-1"
+      className="flex w-44 min-w-0 items-center gap-1 text-sm max-md:w-auto max-md:flex-1"
       data-testid="broadcast-profile"
     >
       <span

@@ -218,6 +218,43 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     )
   })
 
+  test('its switch, buttons and Mix or Backup are in the top bar, and its faders whole under it on a small laptop', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    const [mixer] = await others(request)
+    await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
+    const bar = page.getByTestId('mixing-control-bar')
+    const desk = page.getByTestId('broadcast-view')
+    for (const id of [
+      'virtual-add-inputs-open',
+      'broadcast-open-output',
+      'broadcast-open-profiles',
+      'virtual-mixer-open-settings',
+      'broadcast-onair-leg-backup',
+    ]) {
+      await expect(bar.getByTestId(id), id).toBeVisible()
+      await expect(desk.getByTestId(id), id).toHaveCount(0)
+    }
+    // It is a virtual mixer's: a console's tabs are not there.
+    await expect(bar.getByTestId('mixing-strip-tabs')).toHaveCount(0)
+    await expect(desk.getByTestId('broadcast-strip-0')).toBeInViewport({
+      ratio: 1,
+    })
+
+    const onOff = bar.getByRole('switch', { name: mixer?.name })
+    await expect(onOff).toBeChecked()
+    await onOff.click()
+    await expect(onOff).not.toBeChecked()
+    await expect(page.getByTestId('broadcast-stopped')).toBeVisible()
+    // Off, nothing is on air to choose.
+    await expect(bar.getByTestId('broadcast-onair')).toHaveCount(0)
+    await onOff.click()
+    await expect(onOff).toBeChecked()
+    await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+  })
+
   test('a card whose cable is pulled is named with its silent channels, until it is back', async ({
     page,
     request,

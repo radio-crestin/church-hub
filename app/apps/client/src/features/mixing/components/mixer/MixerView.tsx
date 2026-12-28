@@ -9,6 +9,7 @@ import { SpillNote } from './SpillNote'
 import { StripTabs } from './StripTabs'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
+import { useMuteGroups } from '../../hooks/useMuteGroups'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixState, MixStrip } from '../../types'
@@ -92,6 +93,7 @@ function MixerDesk({
   const [chosenTab, setTab] = usePersistedStore(stripTabSetting)
   const [spilled, setSpilled] = useState<number | null>(null)
   const spilledDca = mix.dcas.find((strip) => strip.number === spilled)
+  const muteGroups = useMuteGroups()
   const groups = mixerGroups(mix)
   const tabs = stripTabsOf(groups)
   const tab = tabs.includes(chosenTab) ? chosenTab : 'all'
@@ -119,6 +121,9 @@ function MixerDesk({
             setSpilled(null)
             setTab(next)
           }}
+          mutingGroups={muteGroups
+            .filter((group) => group.muting)
+            .map((group) => group.number)}
         />
       </ControlBarPortal>
       <ControlBarPortal>

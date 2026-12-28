@@ -90,7 +90,8 @@
       "label": "Mute groups",
       "info": "One press mutes every channel in the group.",
       "button": "Mute group {{number}}",
-      "none": "No channels"
+      "none": "No channels",
+      "on": "Mute groups on: {{numbers}}"
     },
     "clearSolo": "Clear solo",
     "clearSoloInfo": "Turns off every solo on the console",
@@ -103,8 +104,8 @@
     },
     "spill": {
       "short": "Channels",
-      "button": "Show only {{name}}'s channels",
-      "only": "Only {{name}}'s channels",
+      "button": "Show only the channels in {{name}}",
+      "only": "Only the channels in {{name}}",
       "none": "No channel is in {{name}}",
       "end": "Back"
     }

@@ -68,12 +68,23 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       'No channels',
     )
 
+    const mark = page.getByTestId('mixing-muting-mark')
+    await expect(mark).toHaveCount(0)
     await group.click()
     await expect(group).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(() => scene('/config/mute')[0]).toBe('ON')
 
+    // From the other tabs too it shows that a group mutes, and which one.
+    await page.getByTestId('mixing-strip-tab-channels').click()
+    await expect(group).toHaveCount(0)
+    await expect(mark).toBeVisible()
+    const groups = page.getByTestId('mixing-strip-tab-groups')
+    await expect(groups).toHaveAccessibleDescription('Mute groups on: 1')
+    await groups.click()
+
     await group.click()
     await expect(group).toHaveAttribute('aria-pressed', 'false')
+    await expect(mark).toHaveCount(0)
     await expect.poll(() => scene('/config/mute')[0]).toBe('OFF')
     await expect(page.getByTestId('mixing-pane-changes')).toContainText(
       'Mute group 1',
@@ -142,7 +153,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     await expect(vox).toBeVisible()
     await expect(kick).toHaveCount(0)
     const note = page.getByTestId('mixing-spill-note')
-    await expect(note).toContainText('Only DCA 1')
+    await expect(note).toContainText('Only the channels in DCA 1')
     // No tab is open: none of them says what is on screen.
     await expect(
       page.getByTestId('mixing-strip-tabs').locator('[aria-selected=true]'),

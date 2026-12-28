@@ -8,11 +8,22 @@ interface StripTabsProps {
   /** Null while the desk shows one DCA's channels: no tab is open. */
   value: StripTab | null
   onChange: (tab: StripTab) => void
+  /** The mute groups on now: a dot on Groups says so from every tab. */
+  mutingGroups: number[]
 }
 
 /** The desk's tabs, in the control bar: the console's channels, groups, outputs, effects, or all of them. ← → move along them. */
-export function StripTabs({ tabs, value, onChange }: StripTabsProps) {
+export function StripTabs({
+  tabs,
+  value,
+  onChange,
+  mutingGroups,
+}: StripTabsProps) {
   const { t } = useTranslation('mixing')
+  const muting =
+    mutingGroups.length > 0
+      ? t('mixer.muteGroups.on', { numbers: mutingGroups.join(', ') })
+      : undefined
   const focusable = value ?? tabs[0]
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -48,6 +59,8 @@ export function StripTabs({ tabs, value, onChange }: StripTabsProps) {
           aria-controls="mixing-view-panel"
           tabIndex={tab === focusable ? 0 : -1}
           onClick={() => onChange(tab)}
+          aria-description={tab === 'groups' ? muting : undefined}
+          data-tooltip={tab === 'groups' ? muting : undefined}
           data-testid={`mixing-strip-tab-${tab}`}
           className={`h-8 shrink-0 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:h-11 max-md:flex-auto pointer-coarse:h-11 ${
             tab === value
@@ -55,7 +68,17 @@ export function StripTabs({ tabs, value, onChange }: StripTabsProps) {
               : 'text-fg-label hover:bg-hover hover:text-fg'
           }`}
         >
-          {t(`mixer.tabs.${tab}`)}
+          <span className="relative">
+            {t(`mixer.tabs.${tab}`)}
+            {/* In the corner: it takes no width, so the bar never moves for it. */}
+            {tab === 'groups' && muting && (
+              <span
+                aria-hidden="true"
+                data-testid="mixing-muting-mark"
+                className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-warning"
+              />
+            )}
+          </span>
         </button>
       ))}
     </div>
