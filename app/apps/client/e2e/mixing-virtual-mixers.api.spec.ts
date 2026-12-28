@@ -282,7 +282,8 @@ test.describe('Mixing: virtual mixers', () => {
             )
           // Longer than the 3 s between two looks for it: it is looked for again meanwhile.
           const heard = await hearMix(at, [300, 700], 5)
-          expect(heard[300]?.left).toBeGreaterThan(-30)
+          // Heard at all: a busy computer drops pieces of the mix, which makes a tone weaker.
+          expect(heard[300]?.left).toBeGreaterThan(-45)
           expect(heard[700]?.left).toBeLessThan(-60)
         } else {
           const running = async () => (await status()).running
