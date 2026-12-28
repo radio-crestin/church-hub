@@ -310,9 +310,16 @@ test.describe('Mixing: the mixer picker', () => {
       // Scrolled away since, the page stays there when it is left and opened again.
       const heightOf = async () => (await search.boundingBox())?.y ?? 0
       const opened = await heightOf()
-      await page
-        .getByTestId('mixing-setup-devices')
-        .evaluate((el) => el.scrollIntoView())
+      await page.getByTestId('mixing-setup-devices').evaluate(
+        (el) =>
+          new Promise<void>((scrolled) => {
+            document.addEventListener('scroll', () => scrolled(), {
+              capture: true,
+              once: true,
+            })
+            el.scrollIntoView()
+          }),
+      )
       await expect.poll(heightOf).toBeGreaterThan(opened + 200)
       const left = await heightOf()
       await page.evaluate(() => history.pushState({}, '', '/songs'))
@@ -323,7 +330,10 @@ test.describe('Mixing: the mixer picker', () => {
       await page.waitForTimeout(500)
       expect(await heightOf()).toBeCloseTo(left, 0)
 
-      // The next Add mixer goes there again.
+      // The next Add mixer goes there again. On a phone the selector is on the pages before.
+      if (screen.width < 768) {
+        await page.evaluate(() => history.pushState({}, '', '/mixing'))
+      }
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
       await expect.poll(heightOf).toBeLessThan(left - 200)
       await expect(search).toBeInViewport({ ratio: 1 })
