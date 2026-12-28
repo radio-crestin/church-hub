@@ -36,7 +36,8 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
       role="tablist"
       aria-label={t('sidebar:mixingViews.label')}
       onKeyDown={onKeyDown}
-      className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:order-last max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+      data-bar-part="views"
+      className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
     >
       {views.map((view) => (
         <button

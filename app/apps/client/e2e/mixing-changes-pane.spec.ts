@@ -323,13 +323,20 @@ test.describe('Mixing: the Changes pane', () => {
 
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
-    // Its header is the title and Close; under it, four buttons with their names.
+    // Its header is the title and Close; under it, what goes in the list, by
+    // name. Undo and Redo are in the control bar, whichever panels are open.
     await expect(
       pane.getByRole('heading').locator('..').getByRole('button'),
     ).toHaveCount(1)
     await expect(
-      pane.getByTestId('mixing-undo').locator('..').getByRole('button'),
-    ).toHaveText(['Undo', 'Redo', 'Snapshot', 'Marker'])
+      pane
+        .getByTestId('mixing-changes-marker')
+        .locator('..')
+        .getByRole('button'),
+    ).toHaveText(['Snapshot', 'Marker'])
+    await expect(
+      page.getByTestId('mixing-control-bar').getByTestId('mixing-undo'),
+    ).toBeVisible()
     await expect(pane.getByRole('group')).toHaveCount(0)
     await expect(pane.getByRole('combobox')).toHaveCount(0)
 

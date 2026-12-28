@@ -69,6 +69,14 @@
       "standard": "Standard",
       "tall": "Tall"
     },
+    "tabs": {
+      "label": "What the mixer shows",
+      "channels": "Channels",
+      "groups": "Groups",
+      "outputs": "Outputs",
+      "effects": "Effects",
+      "all": "All"
+    },
     "groups": {
       "channels": "Inputs",
       "auxins": "Aux in",
@@ -80,10 +88,10 @@
     },
     "muteGroups": {
       "label": "Mute groups",
+      "info": "One press mutes every channel in the group.",
       "button": "Mute group {{number}}",
-      "members": "{{number}}: {{names}}",
-      "none": "Mute group {{number}} has no strips",
-      "short": "Mute"
+      "none": "No channels",
+      "on": "Mute groups on: {{numbers}}"
     },
     "clearSolo": "Clear solo",
     "clearSoloInfo": "Turns off every solo on the console",
@@ -95,8 +103,11 @@
       "colorHint": "The colour shows on the console’s own display; Church Hub keeps its strips grey."
     },
     "spill": {
-      "label": "Spill",
-      "button": "Show only {{name}}'s strips"
+      "short": "Channels",
+      "button": "Show only the channels in {{name}}",
+      "only": "Only the channels in {{name}}",
+      "none": "No channel is in {{name}}",
+      "end": "Back"
     }
   },
   "setup": {
@@ -283,6 +294,7 @@
     "more": "More"
   },
   "panes": {
+    "label": "Panels",
     "browser": "Browser",
     "detail": "Detail",
     "detailOf": "Detail · {{name}}",
@@ -4260,6 +4272,14 @@
   "virtual": {
     "name": "Name",
     "cancel": "Cancel",
+    "on": "On",
+    "off": "Off",
+    "controls": {
+      "inputs": "Add channels from the sound inputs of this computer or the mixer",
+      "output": "Where this mixer's sound goes",
+      "profiles": "Which channels are on air in each part of the service",
+      "settings": "This mixer's name and inputs, and removing it"
+    },
     "new": {
       "title": "New virtual mixer",
       "defaultName": "Virtual mixer {{number}}",
