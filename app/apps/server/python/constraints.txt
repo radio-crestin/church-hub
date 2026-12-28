@@ -1,0 +1,11 @@
+# Versions the agents' Python never takes, whatever asks for them: every
+# `uv pip install` of the app, and of its e2e tests, reads this file. A changed
+# line installs again at the next start, as a changed libraries.json does.
+
+# numba, which librosa runs on, stops with a numpy newer than it knows. Raise
+# this once a numba release takes numpy 2.6.
+numpy<2.6
+
+# A test version that says it takes any numpy but doesn't start: uv picked it
+# beside numpy 2.6.0, and would keep it where it is installed already.
+numba!=0.63.0b1

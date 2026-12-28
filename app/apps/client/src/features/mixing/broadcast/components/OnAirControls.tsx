@@ -41,7 +41,7 @@ export function OnAirControls({ saved, status }: OnAirControlsProps) {
             data-testid={`broadcast-onair-leg-${id}`}
             className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm @max-[36rem]:px-2 font-medium focus:outline-none focus-visible:ring-1 focus-visible:ring-focus touch:min-h-11 disabled:cursor-not-allowed ${
               on
-                ? 'text-fg ring-2 ring-live ring-inset'
+                ? 'bg-panel text-fg ring-2 ring-live ring-inset'
                 : 'text-fg-label hover:bg-hover hover:text-fg'
             }`}
           >

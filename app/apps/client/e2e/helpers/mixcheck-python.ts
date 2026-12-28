@@ -19,7 +19,7 @@ const PYTHON =
   process.platform === 'win32'
     ? join(VENV, 'Scripts', 'python.exe')
     : join(VENV, 'bin', 'python')
-/** The church_hub package, from this checkout. */
+/** The church_hub package and the versions the app allows, from this checkout. */
 const PACKAGE_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../../server/python',
@@ -27,7 +27,7 @@ const PACKAGE_DIR = resolve(
 /** What mixcheck imports: the agents' full list would take minutes. */
 const LIBRARIES = ['numpy', 'scipy', 'soundfile', 'librosa']
 
-function hasUv(): boolean {
+export function hasUv(): boolean {
   try {
     execFileSync('uv', ['--version'], { stdio: 'pipe', timeout: 10_000 })
     return true
@@ -58,11 +58,19 @@ function writeState(state: object) {
 export function readyMixcheckPython(): boolean {
   if (!existsSync(PYTHON)) {
     if (!hasUv()) return false
-    const options = { stdio: 'pipe' as const, timeout: 300_000 }
+    const options = {
+      stdio: 'pipe' as const,
+      timeout: 300_000,
+      cwd: PACKAGE_DIR,
+    }
     execFileSync('uv', ['venv', '--python', '3.12', VENV], options)
     execFileSync(
       'uv',
-      ['pip', 'install', '--python', PYTHON, ...LIBRARIES],
+      [
+        ...['pip', 'install', '--python', PYTHON],
+        ...['--constraint', 'constraints.txt'],
+        ...LIBRARIES,
+      ],
       options,
     )
   }
