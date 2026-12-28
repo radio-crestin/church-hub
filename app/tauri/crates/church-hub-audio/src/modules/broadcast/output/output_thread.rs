@@ -1,5 +1,5 @@
 //! The output thread: paced by the card (a tap of the backup inputs, read like the mix's), it takes each finished
-//! mix block when it is its turn (`mix_queue`), makes the backup leg, switches between them and hands the result to the feed. A mix block that isn't there in time is a miss: the backup goes on air, so the stream never stops.
+//! mix block when it is its turn (`mix_queue`), makes the backup leg, switches between them and hands the result to the feed. A mix block that isn't there in time is a miss: the backup, where there is one, goes on air, so the stream never stops.
 
 use super::backup_leg::BackupLeg;
 use super::feed::Feed;

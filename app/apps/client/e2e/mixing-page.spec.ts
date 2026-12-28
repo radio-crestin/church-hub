@@ -124,7 +124,7 @@ test.describe('Mixing page', () => {
     await page.goto('/mixing')
     const badge = page.getByTestId('mixing-console-badge')
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
-    await expect(page.getByText('No mixer connected')).toBeVisible()
+    await expect(page.getByText('Which mixer do you use?')).toBeVisible()
 
     await page.getByTestId('mixing-add-mixer').click()
     await page.getByTestId('add-mixer-demo').click()
@@ -358,6 +358,12 @@ test.describe('Mixing page', () => {
     await expect(connection).toContainText('Nothing answered at this address', {
       timeout: 20_000,
     })
+    await expect(page.getByTestId('mixing-current-console')).toContainText(
+      'Mixer not answering',
+    )
+    await expect(page.getByTestId('mixing-current-console')).toContainText(
+      'Nothing answered at this address',
+    )
     await openMixingView(page, 'mixer')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
@@ -443,10 +449,10 @@ test.describe('Mixing page', () => {
       if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
         undos.push(req.url())
     })
-    await expect(watcher.getByTestId('mixing-undo')).toHaveAccessibleName(
-      /^Undo /,
-    )
-    await expect(watcher.getByTestId('mixing-undo')).toBeDisabled()
+    await expect(
+      watcher.getByTestId('mixing-change-group').first(),
+    ).toBeVisible()
+    await expect(watcher.getByTestId('mixing-undo')).toHaveCount(0)
     await watcher.evaluate(() =>
       (document.activeElement as HTMLElement | null)?.blur(),
     )

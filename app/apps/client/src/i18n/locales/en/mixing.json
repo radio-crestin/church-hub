@@ -51,9 +51,10 @@
     "connecting": "Connecting to the mixer…",
     "notAnsweringTitle": "The mixer isn’t answering",
     "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
-    "disconnectedTitle": "No mixer connected",
-    "disconnectedHint": "Choose a mixer at the top left, or add one.",
-    "askToConnect": "Ask whoever looks after the sound to connect the mixer."
+    "disconnectedTitle": "Which mixer do you use?",
+    "disconnectedHint": "Mix this computer's own sound inputs in Church Hub, or connect the church's console. You can have both.",
+    "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
+    "openSetup": "Connect a console"
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
@@ -81,7 +82,8 @@
       "label": "Mute groups",
       "button": "Mute group {{number}}",
       "members": "{{number}}: {{names}}",
-      "none": "Mute group {{number}} has no strips"
+      "none": "Mute group {{number}} has no strips",
+      "short": "Mute"
     },
     "clearSolo": "Clear solo",
     "clearSoloInfo": "Turns off every solo on the console",
@@ -182,7 +184,17 @@
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
       "configuration": "Switched to {{name}}",
-      "aiMixing": "Copied from AI Mixing"
+      "aiMixing": "Copied from AI Mixing",
+      "saved": {
+        "saved": "Configuration {{name}} saved",
+        "renamed": "Configuration renamed to {{name}}",
+        "deleted": "Configuration {{name}} deleted"
+      },
+      "mixer": {
+        "on": "{{name}} on",
+        "off": "{{name}} off",
+        "removed": "{{name}} removed"
+      }
     },
     "loadFailed": "Couldn't read the changes.",
     "otherMixer": "Not undone: it was made on another console. Connect that console first.",
@@ -198,20 +210,22 @@
     "count_one": "{{count}} change",
     "count_other": "{{count}} changes",
     "countOn_one": "{{count}} change on {{name}}",
-    "countOn_other": "{{count}} changes on {{name}}"
+    "countOn_other": "{{count}} changes on {{name}}",
+    "mixerRemoved": "Not undone: that mixer was removed since. Undo its removal first.",
+    "redo": "Redo"
   },
   "bar": {
     "noConsole": "No mixer",
-    "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
+    "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
     "practice": "demo",
     "agentMixing": "AI is mixing",
-    "undo": "Undo {{what}} ({{key}})",
-    "redo": "Redo {{what}} ({{key}})",
+    "undo": "Undo {{what}}",
+    "redo": "Redo {{what}}",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, back to {{value}}",
-    "sections": "Show or hide"
+    "more": "More"
   },
   "panes": {
     "browser": "Browser",
@@ -220,10 +234,6 @@
     "changes": "Changes",
     "agent": "Agent",
     "close": "Close {{pane}}"
-  },
-  "info": {
-    "selected": "{{name}} is selected. ← → move the selection; 1–6 switch views.",
-    "idle": "Point at a control to see what it does. Select a strip by its name."
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -595,8 +605,8 @@
       "copy": "Copy",
       "paste": "Paste",
       "copied": "{{name}} copied: select another strip and Paste",
-      "copyInfo": "Copy this strip's settings, to paste them onto another strip of the same kind",
-      "pasteInfo": "Paste {{name}}'s settings onto this strip: you choose which, and one Undo puts them back",
+      "copyInfo": "Copy {{name}}'s settings, to paste them onto another strip of the same kind",
+      "pasteInfo": "Paste {{name}}'s settings onto {{to}}: you choose which, and one Undo puts them back",
       "pasteNothing": "Copy a strip of the same kind first",
       "pasteTitle": "Paste {{from}} onto {{to}}?",
       "pasteMessage": "The ticked parts of {{from}} replace this strip's. One Undo puts them back.",
@@ -607,7 +617,8 @@
         "eq": "EQ",
         "comp": "Compressor",
         "sends": "Sends and out"
-      }
+      },
+      "selectFirst": "Select a strip by its name first"
     }
   },
   "scenes": {
@@ -1047,11 +1058,6 @@
     "strips": {
       "title": "Strips",
       "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
-    },
-    "infoLine": {
-      "title": "Info line",
-      "label": "Show the info line",
-      "description": "A line under the workspace that explains whatever is under the pointer."
     },
     "panes": {
       "title": "Panes",
@@ -1523,11 +1529,9 @@
     "info": {
       "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
       "loopBand": "Loop band: drag over the part to repeat; click to clear it",
-      "lane": "{{name}}: click to play from that moment",
       "mute": "Mute {{name}}: silence this track in the playback",
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",
-      "play": "Play or pause the recording (Space)",
       "stop": "Stop the playback",
       "loop": "Loop is on: the chosen part repeats; click to turn it off",
       "note": "Note: {{note}}. Click to go to it",
@@ -2079,7 +2083,9 @@
       "outputs_one": "\"{{card}}\" has {{count}} output.",
       "outputs_other": "\"{{card}}\" has {{count}} outputs.",
       "savedMissing": "The sound card saved for this console, \"{{card}}\", is not on this computer: plug it in, or choose another in Settings.",
-      "none": "No console USB audio interface found on this computer: connect the console by USB."
+      "none": "No console USB audio interface found on this computer: connect the console by USB.",
+      "inputsMissing": "this computer doesn't have {{names}} now: plug it in, and the mix starts",
+      "noInputs": "add a sound input first: this mix has none"
     },
     "busy": {
       "recording": "\"{{name}}\" is recording. Stop it first.",
@@ -2395,7 +2401,13 @@
       "noMixerInput": "OBS has no input from the mixer, and Church Hub can’t tell which sound device is the mixer. Add it in OBS (Audio Input Capture), then try again.",
       "mixerSilent": "OBS gets no sound from “{{name}}”. Check that the mixer is on and connected to the computer with OBS, then try again.",
       "notSet": "The sound in OBS couldn’t be changed. OBS keeps the sound it had.",
-      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back."
+      "nothingToPutBack": "Church Hub hasn’t changed the sound in OBS, so there is nothing to put back.",
+      "anotherPlays": "Another virtual mixer plays now, and only one plays at a time. Switch that one off to hear this one.",
+      "heardTwice": "OBS plays this mixer and also records this computer’s sound (“{{name}}”), so it would hear the mixer twice. Listen on a phone, or mute “{{name}}” in OBS."
+    },
+    "mixer": {
+      "noInputs": "{{name}} has no sound inputs yet, so listeners would hear nothing: add one first",
+      "needsConsole": "{{name}} takes its sound from the console, which isn't connected: connect it first"
     }
   },
   "terminals": {
@@ -2469,10 +2481,9 @@
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",
+      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}. {{zoom}} changes the text size.",
       "close": "Closes this session. A running one asks first.",
-      "search": "Find in the terminal ({{shortcut}}).",
-      "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
+      "search": "Find in the terminal ({{shortcut}})."
     },
     "drop": {
       "hint": "Drop to give the files to the terminal",
@@ -3072,7 +3083,7 @@
   "monitor": {
     "title": "Monitor audio",
     "open": "Monitor audio: hear a mix on this device",
-    "intro": "Hear a mix from the console on this phone or computer, in headphones.",
+    "intro": "Hear the console or the virtual mixer on this phone or computer, in headphones.",
     "back": "Back to Mixing",
     "idle": "Pick a mix below to hear it here.",
     "connecting": "Connecting…",
@@ -3105,7 +3116,7 @@
     "cancel": "Cancel",
     "release": "Release",
     "releaseLabel": "Take {{name}} off USB and put the console back",
-    "connectFirst": "Connect a console first (Settings › Mixing › Devices).",
+    "connectFirst": "To hear a console, connect it first (Settings › Mixing › Devices).",
     "lost": "The console lost this routing (a scene load?). Route it again.",
     "player": {
       "reconnecting": "Reconnecting…",
@@ -3126,11 +3137,20 @@
       "released": "Someone took this mix off USB.",
       "lost": "The console lost this routing (a scene load?). Route it again.",
       "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
-      "mixOff": "The virtual mixer isn't running."
+      "mixOff": "The virtual mixer isn't running.",
+      "noPart": "It isn’t in the virtual mixer any more."
     },
     "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
     "routeAlready": "This mix is on USB already. Release it first.",
-    "virtualMixer": "Church Hub's virtual mixer"
+    "virtualMixer": "Church Hub's virtual mixer",
+    "virtual": {
+      "whole": "The whole mix",
+      "group": "Group",
+      "fx": "Effect",
+      "channel": "Input, heard alone",
+      "off": "It is off, so there is nothing to hear yet.",
+      "open": "Open it"
+    }
   },
   "rooms": {
     "list": {
@@ -3855,16 +3875,12 @@
     "streamOnly": "Stream only",
     "noConsole": "No console is chosen. Connect one first.",
     "notConnected": "That console isn’t connected. Pick it first.",
-    "pickerLabel": "Mixers and configurations",
+    "pickerLabel": "Mixers",
     "consoles": "Consoles",
-    "virtualFedBy": "From {{name}} over USB, processed for the stream",
-    "virtualNoConsole": "Fed by a console over USB: connect one first",
     "connected": "Connected",
     "chosen": "Not answering",
     "connect": "Connect",
     "connectLabel": "Connect {{name}}",
-    "noConfigs": "No saved configurations yet.",
-    "saveNew": "Save as a new configuration",
     "namePlaceholder": "Sunday service",
     "nameLabel": "Configuration name",
     "saveLabel": "Save configuration",
@@ -3892,21 +3908,50 @@
     "switched_one": "Switched to {{name}}: {{count}} change.",
     "switched_other": "Switched to {{name}}: {{count}} changes.",
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
-    "switchedSame": "Already on {{name}}: nothing differs."
+    "switchedSame": "Already on {{name}}: nothing differs.",
+    "changes": {
+      "added": "added",
+      "removed": "removed",
+      "param": {
+        "saved": "Mixer",
+        "name": "Name",
+        "address": "Address",
+        "roomId": "Room",
+        "soloLoop": "Solo loop",
+        "sourceConsoleId": "Console it takes sound from"
+      },
+      "configuration": "Configuration {{name}}",
+      "saved": "saved",
+      "deleted": "deleted"
+    },
+    "add": "Add mixer",
+    "configuration": "Configuration",
+    "configurationLabel": "Configuration {{name}}. Choose another one",
+    "configurationsOf": "Configurations of {{name}}",
+    "default": "Default",
+    "namedDefault": "“Default” is taken: it is always in the list. Choose another name.",
+    "newConfiguration": "New configuration",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
+    "deleteOther": "Nothing changes on the mixer. Undo, in Changes, brings the configuration back.",
+    "choose": "Choose it",
+    "virtualFedBy": "From {{name}} over USB, processed for the stream",
+    "onComputer": "Mixed on this computer",
+    "asleep": "Mixed on this computer · asleep until you use it",
+    "on": "On"
   },
   "broadcast": {
     "title": "Broadcast mix",
-    "back": "Stream",
     "desk": "Broadcast desk",
-    "noChannels": "No channels yet: switch the mix on and it takes them from the console's USB inputs.",
+    "noChannels": "No sounds yet: add this computer's.",
+    "noChannelsConsole": "No sounds yet: add this computer's, or switch the mix on to take the console's USB inputs.",
     "place": {
       "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
       "enable": "Broadcast mix",
       "open": "Open the desk",
       "running_one": "Running · {{count}} channel · {{latency}} ms",
       "running_other": "Running · {{count}} channels · {{latency}} ms",
-      "stopped": "Stopped: it starts again once the console's USB audio is here.",
-      "disabled": "Off: the stream hears the console's own mix."
+      "stopped": "On, but its sound input isn’t here. It starts by itself once it is."
     },
     "onAir": {
       "title": "On air",
@@ -3947,8 +3992,8 @@
     },
     "strip": {
       "source": "USB {{input}}",
-      "sourceField": "USB input",
-      "sourceChanged": "{{name}} takes USB {{input}}",
+      "sourceField": "Sound from",
+      "sourceChanged": "{{name}} takes {{input}}",
       "followField": "On air",
       "follow": {
         "console": "Console",
@@ -4061,8 +4106,7 @@
       "onAirRefused": "Not while on air: only a person changes this during the stream."
     },
     "changes": {
-      "earlier": "earlier",
-      "new": "new",
+      "changed": "changed",
       "param": {
         "faderDb": "Fader",
         "trimDb": "Trim",
@@ -4083,7 +4127,8 @@
         "detect": "Listening",
         "output": "Output",
         "soundCard": "Sound card",
-        "bufferFrames": "Buffer"
+        "bufferFrames": "Buffer",
+        "channels": "Channels"
       },
       "cardAuto": "automatic"
     },
@@ -4096,7 +4141,15 @@
       "copied": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
       "left": "What wasn't copied or works differently",
       "next": "Hear it and choose the sound in OBS"
-    }
+    },
+    "problem": {
+      "streamLost": "Its sound card is gone. The mix starts again once it is back.",
+      "mixFailed": "The mix stopped by itself. Church Hub starts it again.",
+      "processExited": "The mix stopped by itself. Church Hub starts it again."
+    },
+    "lostCard_one": "No sound comes from {{name}}: {{channels}} is silent until it is back.",
+    "lostCard_other": "No sound comes from {{name}}: {{channels}} are silent until it is back.",
+    "theConsole": "the console"
   },
   "shown": {
     "picture": "Picture only",
@@ -4123,6 +4176,75 @@
     "showLabel": "Show {{name}} as the mixer's control",
     "loading": "Reading the mixer…",
     "unavailable": "Connect the mixer to see this as its control."
+  },
+  "virtual": {
+    "name": "Name",
+    "cancel": "Cancel",
+    "new": {
+      "title": "New virtual mixer",
+      "defaultName": "Virtual mixer {{number}}",
+      "create": "Create mixer",
+      "creating": "Creating…",
+      "nothingChanges": "Nothing changes on {{name}} or in OBS.",
+      "nothingChangesObs": "Nothing changes in OBS."
+    },
+    "inputs": {
+      "question": "Which sounds go in? Speak or play: the bar moves.",
+      "lookAgain": "Look again",
+      "looking": "Looking for sound inputs…",
+      "none": "No sound input found. Plug in a microphone or a sound card, or connect a console over USB, then look again.",
+      "overUsb": "{{name}} over USB",
+      "console_one": "{{count}} input, with the name from the console",
+      "console_other": "{{count}} inputs, with the names from the console",
+      "count_one": "{{count}} input",
+      "count_other": "{{count}} inputs",
+      "leftRight": "2 inputs, left and right",
+      "nth": "Input {{number}}",
+      "some_one": "{{chosen}} of {{count}} input",
+      "some_other": "{{chosen}} of {{count}} inputs",
+      "taken": "Already in this mixer",
+      "failed": "Can't be heard now: another program uses it, or Church Hub may not use microphones",
+      "choose": "Choose which inputs of {{name}}",
+      "chooseHint": "Choose which inputs"
+    },
+    "add": {
+      "open": "Add input",
+      "title": "Add inputs",
+      "add": "Add"
+    },
+    "channel": {
+      "remove": "Remove from the mixer"
+    },
+    "desk": {
+      "off": "Off: nothing is mixed here now.",
+      "otherPlays": "Off: {{name}} is on. Switch this one on and it takes its place."
+    },
+    "settings": {
+      "title": "Mixer settings",
+      "needsSetup": "Changing a mixer needs the mixing setup permission.",
+      "remove": "Remove",
+      "removeHint": "Removes the mixer with its channels, effects and configurations.",
+      "removeTitle": "Remove {{name}}?",
+      "removeMessage": "Its channels, effects and configurations go too. Undo in Changes brings it all back.",
+      "removePlaying": "It plays now: its sound stops at once. Its channels, effects and configurations go too. Undo in Changes brings it all back.",
+      "removed": "{{name}} is removed."
+    },
+    "obs": {
+      "label": "Where it is heard",
+      "use": "Use in OBS",
+      "listen": "Listen",
+      "plays": "OBS is playing this mixer.",
+      "silent": "OBS is set to this mixer, but doesn’t play it now.",
+      "switching": "Setting it up in OBS…",
+      "notConnected": "OBS isn’t connected.",
+      "playsOther": "OBS is playing {{name}}.",
+      "playsConsole": "OBS gets its sound straight from the console.",
+      "playsOwn": "OBS plays its own sound.",
+      "playsNone": "OBS doesn’t play this mixer yet.",
+      "empty": "Add an input first. OBS never gets an empty mixer.",
+      "waiting": "OBS switches to {{name}} about a minute after the service ends.",
+      "keep": "Don’t change it"
+    }
   },
   "mixersPage": {
     "add": "Add",

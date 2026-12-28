@@ -75,6 +75,9 @@ Mac would ask for `darwin-x86_64` forever.
 build runs translated (`sysctlbyname("sysctl.proc_translated")` is 1; it is
 0 natively, and missing on Macs without Rosetta), it:
 
+- looks first at the `latest.json` on its own version's release, then at the
+  usual endpoints. The latest release is older than a pre-release, so an
+  Intel pre-release would otherwise never find an update to move to;
 - asks `latest.json` for `darwin-aarch64` (the plugin's `target`), so the
   Apple Silicon `.app.tar.gz` is downloaded, verified and unpacked over the
   running bundle like any other update;
@@ -85,8 +88,18 @@ build runs translated (`sysctlbyname("sysctl.proc_translated")` is 1; it is
 - logs `[updater] Intel build running under Rosetta: updates come from
   darwin-aarch64` in the Tauri log at startup.
 
-The operator sees the usual "Version X is available" (with X the version
-they already run, the first time) and installs it the same way.
+The app knows the move by its version, the one already running
+(`isMoveToAppleSilicon.ts`), and says so in the notification, in Settings ›
+Updates and in About: this copy is for Intel Macs, macOS 28 won't open it
+here, and the one for the Mac's own chip installs the same way as an update.
+It has a notification of its own, since the same version may already be in
+the history as an update.
+
+What the Intel build had downloaded into the data folder is Intel code too,
+and would keep Rosetta in use after the move. The agents' Python and Rust
+for another CPU therefore count as not ready (`builtForOtherCpu.ts`):
+Python installs again at the next start, with the libraries agents had
+added, where a person had allowed installs; Rust when it is next asked for.
 Intel Macs and the Apple Silicon build are unchanged.
 
 ## The rename to Church Hub

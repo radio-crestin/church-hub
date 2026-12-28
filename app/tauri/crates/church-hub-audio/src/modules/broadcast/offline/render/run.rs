@@ -1,11 +1,13 @@
 //! The render itself: the recording's tracks through the same graph as live, faster than real time. The timeline
 //! opens and closes channels as the console's mutes did; with `detect`, the detection and profiles run as live.
+//! The tracks are the console's: a channel on another card is silent.
 //! The master is written as it goes (a two-hour service never sits in memory) and measured against its own time
 //! (the input's minus the graph's latency).
 
 use super::super::super::config::{BroadcastConfig, Mode, Profile};
 use super::super::super::detect::detector::{Detector, Listened};
 use super::super::super::graph::{Graph, InsertHandle};
+use super::super::super::layout::Layout;
 use super::super::super::profile;
 use super::super::super::run::mix_thread::BLOCK;
 use super::super::super::status::node_name;
@@ -48,17 +50,13 @@ pub fn render(
         .end
         .map_or(tracks.frames, |e| ((e * sr) as u64).min(tracks.frames));
     tracks.seek(first)?;
-    let mut graph = Graph::build(&job.mix, rate as f32, BLOCK)?;
+    let console = job.mix.channels.iter().filter(|c| c.card == 0);
+    let sources = console.map(|c| usize::from(c.source)).max().unwrap_or(0);
+    let stride = job.tracks.len().max(sources);
+    let layout = Layout::one_card(stride);
+    let mut graph = Graph::build(&job.mix, &layout, rate as f32, BLOCK)?;
     let latency = graph.latency() as u64;
     let mut r = Render::new(job, &graph, rate);
-    let stride = job.tracks.len().max(
-        job.mix
-            .channels
-            .iter()
-            .map(|c| c.source as usize)
-            .max()
-            .unwrap_or(0),
-    );
     let mut input = vec![0.0f32; BLOCK * stride];
     let mut wav = WavWriter::create(out, 2, rate).map_err(|e| format!("{}: {e}", out.display()))?;
     let modes =
@@ -173,10 +171,11 @@ impl<'a> Render<'a> {
             let listened = mix
                 .channels
                 .iter()
-                .filter(|c| roles.contains(&&c.name))
+                .filter(|c| c.card == 0 && roles.contains(&&c.name))
                 .map(|c| Listened {
                     name: c.name.clone(),
                     column: usize::from(c.source) - 1,
+                    may_be_gone: false,
                 })
                 .collect();
             let mut d = Detector::new(&mix.detect, listened, rate as f32);

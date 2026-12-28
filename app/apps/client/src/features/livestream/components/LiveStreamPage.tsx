@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePermissions } from '~/provider/permissions-provider'
 import { PageHeader } from '~/ui/page'
-import { BroadcastInfo } from './BroadcastInfo'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { LivestreamPhoneMenu } from './guide/LivestreamPhoneMenu'
 import { SceneGrid } from './SceneGrid'
-import { StreamControls } from './StreamControls'
-import { StreamSourceStatus } from './StreamSourceStatus'
+import { StreamStatusStrip } from './StreamStatusStrip'
+import { StreamControls } from './stream-button/StreamControls'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
+import { YouTubeSection } from './youtube-video/YouTubeSection'
 import { HlsLivePanel, WatchPageCard } from '../hls'
 import { useStreamSourceConfig } from '../hooks'
 
@@ -27,24 +27,23 @@ export function LiveStreamPage() {
     <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
       <PageHeader
         title={t('title')}
-        actions={
-          <>
-            <StreamControls />
-            {isPhone ? <LivestreamPhoneMenu /> : <LivestreamGuideButton />}
-          </>
-        }
+        actions={isPhone ? <LivestreamPhoneMenu /> : <LivestreamGuideButton />}
       />
 
       {canViewSettings && <LivestreamSettingsLinks />}
 
-      <StreamSourceStatus />
+      {/* Each part has its place and its height, whatever the livestream does:
+          nothing under them moves. */}
+      <div className="flex shrink-0 flex-col gap-4 lg:grid lg:grid-cols-2">
+        <StreamControls />
+        <YouTubeSection />
+      </div>
+      <StreamStatusStrip />
 
       <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
-        <BroadcastInfo />
-        <HlsLivePanel />
-
         {showScenes && <SceneGrid />}
-        {/* Last: it waits for the hub, and must not push the scenes down. */}
+        {/* Last: they come and go, and must not push the scenes down. */}
+        <HlsLivePanel />
         <WatchPageCard />
       </div>
     </div>

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import {
   FULL_SCOPE,
@@ -31,7 +32,7 @@ export function ScopeDialog({ slot, onSave, onCancel }: ScopeDialogProps) {
   const { t } = useTranslation('mixing')
   const [marks, setMarks] = useState(FULL_SCOPE)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (slot) setMarks(validScope(slot.scope) ? slot.scope : FULL_SCOPE)
   }, [slot])
 

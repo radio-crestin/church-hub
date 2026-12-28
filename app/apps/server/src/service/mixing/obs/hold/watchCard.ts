@@ -1,6 +1,6 @@
 import type { CardLook } from './cardClock'
 import { audioRequest } from '../../audio/audioSidecarClient'
-import { broadcastDevice } from '../../broadcast/engine/broadcastDevice'
+import { consoleCard } from '../../broadcast/cards/consoleCard'
 import { MixingNotConnectedError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 
@@ -27,7 +27,7 @@ export async function watchCard(): Promise<CardLook | null> {
       run: number
       aheadMs: number | null
       lateMs: number
-    }>('card.watch', await broadcastDevice())
+    }>('card.watch', { ...(await consoleCard()) })
     watching = true
     notBefore = 0
     return aheadMs === null ? null : { run: `watch ${run}`, aheadMs, lateMs }

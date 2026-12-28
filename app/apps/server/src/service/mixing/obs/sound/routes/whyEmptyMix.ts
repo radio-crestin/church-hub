@@ -2,11 +2,11 @@ import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { text } from '../../../planText/planText'
 
-/** Why OBS would play silence with Church Hub's mix: it has no channels; null: it has some. */
-export function whyEmptyMix(): MixingConflictError | null {
-  if (readBroadcast().config.channels.length > 0) return null
+/** Why OBS would play silence with a virtual mixer (the one that plays, when not said): it has no channels; null: it has some. */
+export function whyEmptyMix(mixerId?: string): MixingConflictError | null {
+  if (readBroadcast(mixerId).config.channels.length > 0) return null
   return new MixingConflictError(
-    'The broadcast mix has no channels yet: OBS would play silence.',
+    'The virtual mixer has no channels yet: OBS would play silence.',
     text('obsSound.emptyMix'),
   )
 }

@@ -11,6 +11,12 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { openMixerSettings } from './helpers/open-mixer-settings'
+import {
+  holdPageUpAtNextPress,
+  loggedTaps,
+  logTaps,
+  pressMouse,
+} from './helpers/timed-taps'
 
 /**
  * What X AIR Edit does that the Mixing workspace gained in CH-336, against an
@@ -249,16 +255,26 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await lock.click()
     await expect.poll(async () => Number(fxPar(4, 16))).toBe(1)
 
-    // A delay's Time, tapped in: three taps 400 ms apart.
+    // A delay's Time, tapped in: the taps' own pace, whatever pace this computer gives them, though the page is
+    // held up as the last one comes.
     await page.getByTestId('mixing-detail-fx:2-type').selectOption('DLY')
     await expect.poll(() => fxType(2)).toBe('DLY')
-    const tap = page.getByTestId('mixing-fx-tap-2')
-    for (let i = 0; i < 3; i++) {
-      await tap.click()
-      await page.waitForTimeout(400)
-    }
-    await expect.poll(async () => Number(fxPar(2, 2))).toBeGreaterThan(300)
-    expect(Number(fxPar(2, 2))).toBeLessThan(600)
+    await logTaps(page, 'mixing-fx-tap-2')
+    await page.getByTestId('mixing-fx-tap-2').hover()
+    await pressMouse(page)
+    await page.waitForTimeout(400)
+    await pressMouse(page)
+    await page.waitForTimeout(400)
+    await holdPageUpAtNextPress(page, 500)
+    await pressMouse(page)
+    await expect.poll(async () => (await loggedTaps(page)).length).toBe(3)
+    const taps = await loggedTaps(page)
+    expect(taps[2]!.handledAt - taps[2]!.pressedAt).toBeGreaterThan(400)
+    const beat = (taps[2]!.pressedAt - taps[0]!.pressedAt) / 2
+    // The console keeps a time on its own steps: within 2 %.
+    await expect
+      .poll(() => Math.abs(Number(fxPar(2, 2)) / beat - 1))
+      .toBeLessThan(0.02)
 
     // The insert panel edits the inserted effect as the rack does: every setting.
     const detail = await openStrip(page, 'ch/03', 'channel:3')
@@ -347,11 +363,11 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     const eqBefore = await onConsole('/ch/06/eq/1/g')
 
     const detail = await openStrip(page, 'ch/05', 'channel:5')
-    await detail.getByTestId('mixing-detail-copy').click()
+    await page.getByTestId('mixing-copy').click()
     // The copy lives in the page, as in X AIR Edit: the next strip is chosen without a reload.
     await page.getByTestId('mixing-strip-ch/06-select').click()
     await expect(detail).toHaveAttribute('data-target', 'channel:6')
-    await detail.getByTestId('mixing-detail-paste').click()
+    await page.getByTestId('mixing-paste').click()
     const dialog = page.getByTestId('mixing-paste-strip-dialog')
     for (const section of ['config', 'input', 'eq', 'comp', 'sends']) {
       await dialog.getByTestId(`mixing-paste-section-${section}`).uncheck()

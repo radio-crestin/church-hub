@@ -31,11 +31,9 @@ export function useYouTubeSettingsStatus(): SettingsStatus {
 
 export function useOBSSettingsStatus(): SettingsStatus {
   const { t } = useTranslation('livestream')
-  const { isConnected, isConnecting } = useOBSConnection()
+  const { isConnected } = useOBSConnection()
   if (isConnected)
     return { tone: 'ok', label: t('settingsPages.status.connected') }
-  if (isConnecting)
-    return { tone: 'busy', label: t('settingsPages.status.connecting') }
   return { tone: 'off', label: t('settingsPages.status.notConnected') }
 }
 

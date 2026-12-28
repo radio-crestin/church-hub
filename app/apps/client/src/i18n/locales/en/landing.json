@@ -84,6 +84,7 @@
     "downloadFor": "Download for {{system}}",
     "meta": "Version {{version}} · {{format}}",
     "metaSized": "Version {{version}} · {{size}} · {{format}}",
+    "testVersion": "test version",
     "metaDefault": "Free for macOS, Windows and Linux",
     "notes": {
       "macIntel": "A Mac with an Intel processor?",
@@ -432,7 +433,6 @@
     "yourSystem": "Your system",
     "button": "Download {{format}}",
     "release": "Released on {{date}}.",
-    "testVersion": "test version",
     "linuxNote": "On Linux, make the file executable (chmod +x) and open it."
   },
   "faq": {

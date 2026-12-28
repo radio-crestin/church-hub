@@ -89,7 +89,7 @@ impl Engine {
     pub fn status(&mut self, streams: &dyn Streams) -> EngineStatus {
         self.collect();
         let device = self.attached.as_ref().map(|a| {
-            let stream = streams.stream(&a.device);
+            let stream = streams.stream_of(&a.device, a.node);
             RunningDevice {
                 id: a.device.clone(),
                 sample_rate: a.sample_rate,

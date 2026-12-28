@@ -12,7 +12,7 @@ import { AddMixerWindow } from '../settings/add/AddMixerWindow'
 
 const AddMixerContext = createContext<(() => void) | null>(null)
 
-/** Keeps the Add window over the page it wraps, so adding a mixer never leaves it. */
+/** Keeps the Add window over Mixing (inside OpenMixerProvider), so adding a mixer never leaves it. */
 export function AddMixerProvider({ children }: { children: ReactNode }) {
   const canSetup = usePermissions().hasPermission('mixing.setup')
   const [isAdding, setIsAdding] = useState(false)

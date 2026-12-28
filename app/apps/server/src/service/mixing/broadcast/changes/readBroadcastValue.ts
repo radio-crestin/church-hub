@@ -21,6 +21,7 @@ function mixValue(saved: BroadcastState, param: string): MixParamValue | null {
       return saved.live.manualProfile ?? 'auto'
     case 'bufferFrames':
       return saved.card.bufferFrames
+    case 'channels':
     case 'profiles':
     case 'rules':
     case 'detect':

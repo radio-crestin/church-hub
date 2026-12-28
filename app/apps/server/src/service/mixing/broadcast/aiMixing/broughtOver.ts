@@ -12,6 +12,8 @@ export interface BroughtOver {
   groupId: string
   /** What of AI Mixing's didn't come, or works another way here. */
   left: PlanText[]
+  /** The virtual mixer it came into, by its id; absent: the ready-made one, when there was no other. */
+  mixerId?: string
 }
 
 /** When AI Mixing's setup came over, and what of it didn't; null: it hasn't. */

@@ -2,6 +2,7 @@ import { AlertCircle, FileText, Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { getSelectedBibleTranslationIds } from '~/service/bible/bible'
 import { useToast } from '~/ui/toast'
 import { MissingSongResolver } from './MissingSongResolver'
@@ -109,7 +110,7 @@ export function EditAsTextModal({
   }, [text])
 
   // Initialize text from current items when modal opens
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) {
       const formatHelpLines = [
         t('editAsText.formatHelpLines.title'),

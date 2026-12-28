@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { BackButton, Button } from '~/ui/button'
 import { PHONE_BAR_WORD } from '~/ui/layout/phone-bar-label'
 import { PhoneTopBarSlotContext } from '~/ui/layout/phone-top-bar'
@@ -89,7 +90,7 @@ export function ScreenEditor({
   const isPhonePage = isPhone && backTo !== undefined
 
   // Initialize editor with screen data (only on mount)
-  useEffect(() => {
+  useEffectOnChange(() => {
     actions.setScreen(screen)
     if (initialContentType) actions.setSelectedContentType(initialContentType)
     // eslint-disable-next-line react-hooks/exhaustive-deps

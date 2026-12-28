@@ -8,9 +8,11 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openMixerSettings } from './helpers/open-mixer-settings'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { signedInUser } from './helpers/signed-in-user'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -136,9 +138,7 @@ test.describe('Mixing: the Changes pane', () => {
 
     // The same snapshot sits in the browser.
     await openMixingView(page, 'mixer')
-    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-      await page.getByTestId('mixing-pane-toggle-browser').click()
-    }
+    await setMixingPane(page, 'browser', true)
     const kept = page
       .getByTestId('mixing-browser-snapshots')
       .getByTestId(`mixing-scene-${snapshot.id}`)
@@ -187,9 +187,7 @@ test.describe('Mixing: the Changes pane', () => {
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
       await openMixingView(page, 'mixer')
-      if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-        await page.getByTestId('mixing-pane-toggle-browser').click()
-      }
+      await setMixingPane(page, 'browser', true)
       const row = page
         .getByTestId('mixing-browser-snapshots')
         .getByTestId(`mixing-scene-${partly.id}`)
@@ -218,10 +216,7 @@ test.describe('Mixing: the Changes pane', () => {
     )
 
     await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-pane-toggle-browser').waitFor()
-    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-      await page.getByTestId('mixing-pane-toggle-browser').click()
-    }
+    await setMixingPane(page, 'browser', true)
     const list = page.getByTestId('mixing-browser-snapshots')
     await list.getByTestId(`mixing-scene-${a.id}-menu`).click()
     await page.getByTestId(`mixing-scene-${a.id}-set-a`).click()
@@ -329,10 +324,13 @@ test.describe('Mixing: the Changes pane', () => {
 
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
-    // Its header is the title, the two buttons and Close.
+    // Its header is the title and Close; under it, four buttons with their names.
     await expect(
       pane.getByRole('heading').locator('..').getByRole('button'),
-    ).toHaveCount(3)
+    ).toHaveCount(1)
+    await expect(
+      pane.getByTestId('mixing-undo').locator('..').getByRole('button'),
+    ).toHaveText(['Undo', 'Redo', 'Snapshot', 'Marker'])
     await expect(pane.getByRole('group')).toHaveCount(0)
     await expect(pane.getByRole('combobox')).toHaveCount(0)
 
@@ -376,5 +374,44 @@ test.describe('Mixing: the Changes pane', () => {
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )
+  })
+
+  test('Undo passes over what someone else set up, for who may only mix', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const token = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+      'mixing.control',
+    ])
+    await setLevels(request, { 11: -20 })
+    await setLevels(request, { 11: -6 })
+    await data(
+      request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'headamp', number: 6 },
+              param: 'phantom',
+              value: true,
+            },
+          ],
+        },
+      }),
+    )
+    const phantom = await newestChangeId(request)
+
+    await page
+      .context()
+      .addCookies([{ name: 'user_auth', value: token, url: baseURL as string }])
+    await page.goto('/mixing?view=mixer')
+    const row = page.getByTestId(`mixing-change-${phantom}`)
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId(`mixing-change-${phantom}-undo`)).toHaveCount(
+      0,
+    )
+    await page.getByTestId('mixing-undo').click()
+    await expect.poll(() => level(request, 11)).toBe(-20)
   })
 })

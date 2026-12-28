@@ -3,6 +3,7 @@
 //! same song at 100 bpm (drums, bass, keys, guitar, voices, room), worked out from the stream position alone, so
 //! it is the same on every run; its outputs are discarded.
 
+use crate::null::Sound;
 use std::f32::consts::TAU;
 
 pub const PRACTICE_DEVICE_ID: &str = "practice";
@@ -125,6 +126,17 @@ pub(crate) fn sample(c: usize, frame: u64, sample_rate: u32) -> f32 {
         }
         Part::Room => ROOM * noise(frame ^ (c as u64) << 16),
     }
+}
+
+/// The band on every input.
+pub(crate) fn band(sample_rate: u32) -> Sound {
+    Box::new(move |input, position, frames| {
+        for c in 0..input.channels {
+            for (f, s) in input.channel_mut(c, frames).iter_mut().enumerate() {
+                *s = sample(c, position + f as u64, sample_rate);
+            }
+        }
+    })
 }
 
 #[cfg(test)]

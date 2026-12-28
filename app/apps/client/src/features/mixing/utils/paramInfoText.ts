@@ -14,7 +14,7 @@ function infoKey({ target, param }: MixParamInfo): string {
   return param.replace(/^preamp\//, 'input/').replaceAll('/', '.')
 }
 
-/** What a control does, for the info line: "Gate: closes the channel below this level."; its name when there is no text for it. */
+/** What a control does, for the tooltip: "Gate: closes the channel below this level."; its name when there is no text for it. */
 export function paramInfoText(
   info: MixParamInfo,
   label: string,

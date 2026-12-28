@@ -26,6 +26,9 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
    6 dB, a red clip light held until tapped), the volume, and the delay and dropouts of the jitter buffer. The phone's
    screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Settings ›
    Mixing › Devices, on the mixer's page.
+4. **Church Hub's virtual mixer** is there too, with a console or without one: the whole mix, one group or effect, or
+   one input alone. It is heard while the mixer is on, whether or not its sound goes anywhere. One input is heard
+   before its fader and mute, off the air too, so it needs `mixing.control`.
 
 The computer whose sound card carries the console's USB is found by itself (the first card that looks like a
 Behringer/Midas interface; the practice mixer's own card while it is connected). `?device=<id or name>` on the page
@@ -37,7 +40,7 @@ names another.
 | --- | --- |
 | Codec | Opus, 48 kHz, 10 ms frames (480 samples), `APPLICATION_AUDIO`, `SIGNAL_MUSIC`, complexity 8 |
 | Bitrate | 160 kbps stereo, 96 kbps mono (16-256 kbps accepted by `monitor.start`) |
-| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|broadcast\|bus-N` (WebSocket; `broadcast` is Church Hub's own virtual mixer, while it runs): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
+| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|broadcast\|bus-N` (WebSocket; `broadcast` is the virtual mixer that plays, while it runs, and `broadcast:<group\|fx\|channel>:<name>` one part of it): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
 | Back-pressure | a listener more than 64 KB behind is skipped until it catches up, so one slow phone never holds up the others |
 | Jitter buffer | 2 s ring; target 60 ms, +20 ms per dropout up to 300 ms; when it fills past twice the target + 40 ms it skips back to the target |
 

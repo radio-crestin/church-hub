@@ -13,8 +13,7 @@
  * .app and the DMG, each executable's own entitlements, its native code all
  * built for that Mac's CPU, every `@rpath/` library it loads resolvable, the
  * updater signature against the app's pubkey, and the sidecar smoke run
- * from the signed bundle (the Intel one through Rosetta, skipped with a
- * warning where Rosetta is unavailable, as macOS 28 limits it).
+ * from the signed bundle (this Mac's own build only: smokeSignedApp).
  * The files land in ~/Library/Caches/church-hub-dev/macos-release/v<version>/,
  * named as CI names its macOS assets; `release:macos:publish` puts them on
  * the release.
@@ -27,7 +26,6 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { canRunOnThisMac } from './canRunOnThisMac'
 import { cargoTargetDir } from './cargoTargetDir'
 import { checkoutState } from './checkoutState'
 import { macosOutDir, writeMacosBuildInfo } from './macosBuildInfo'
@@ -82,13 +80,15 @@ function pickTargets(): MacosTarget[] {
 }
 
 /**
- * The sidecar smoke run from the signed bundle, when this Mac can run its
- * code; the Intel build without Rosetta keeps only the static checks.
+ * The sidecar smoke run from the signed bundle, for this Mac's own CPU only.
+ * An Apple Silicon Mac never starts the Intel build: that takes Rosetta,
+ * which warns the person at this Mac about Church Hub and ends with macOS 27.
+ * The Intel sidecar's smoke run is CI's, on an Intel Mac.
  */
 function smokeSignedApp(target: MacosTarget, app: string, build: Build): void {
-  if (!canRunOnThisMac(target)) {
-    console.warn(
-      `\nSkipping the smoke run of the ${target.triple} build: this Mac cannot run its code (Rosetta unavailable). It was checked by check-bundle-archs and the signature and notarization checks only.`,
+  if (target.arch !== process.arch) {
+    console.log(
+      `\nSkipping the smoke run of the ${target.triple} build: it is for the other kind of Mac. Its sidecar is started by CI (test.yml), on a Mac of that kind.`,
     )
     return
   }

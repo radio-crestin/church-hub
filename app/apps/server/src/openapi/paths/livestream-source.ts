@@ -144,7 +144,7 @@ const encoder = {
   ],
 }
 
-const problem = {
+const captureProblem = {
   type: 'object',
   nullable: true,
   description:
@@ -164,6 +164,24 @@ const problem = {
       nullable: true,
       enum: ['OBS', null],
       description: '`OBS` when OBS has this camera among its sources',
+    },
+  },
+}
+
+const obsProblem = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['obs'] },
+    reason: {
+      type: 'string',
+      enum: [
+        'not-started',
+        'still-on-church-hub',
+        'wrong-key',
+        'keeps-dropping',
+      ],
+      description:
+        '`not-started`: OBS streamed to Church Hub before the livestream was started; `still-on-church-hub`: the same, but the source is another one; `wrong-key`: OBS was turned away, its address holds no key or an old one; `keeps-dropping`: OBS connects, but the connection keeps breaking',
     },
   },
 }
@@ -193,7 +211,12 @@ const status = {
       nullable: true,
       description: 'FFmpeg’s own words; `problem` says it plainly',
     },
-    problem,
+    problem: {
+      description:
+        'What is wrong with OBS’s stream now (`obs-relay`), or why the camera’s stopped, as the Live Stream page says it; null: nothing known',
+      nullable: true,
+      oneOf: [obsProblem, captureProblem],
+    },
     configuredSource: source,
   },
 }
@@ -379,7 +402,10 @@ export const livestreamSourcePaths = {
             'application/json': {
               schema: {
                 type: 'object',
-                properties: { error: { type: 'string' }, problem },
+                properties: {
+                  error: { type: 'string' },
+                  problem: captureProblem,
+                },
               },
             },
           },

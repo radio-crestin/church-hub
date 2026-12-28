@@ -1,8 +1,6 @@
 import { useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { LaneNoteMarker } from './LaneNoteMarker'
-import { useInfo } from '../../hooks/useInfoLine'
 import { meterColors } from '../../meters/utils/meterColors'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
 import type { RecordingNote } from '../types'
@@ -33,9 +31,7 @@ export function LaneWaveform({
   durationMs,
   onSeek,
 }: LaneWaveformProps) {
-  const { t } = useTranslation('mixing')
   const lane = useRef<HTMLDivElement>(null)
-  const info = useInfo(t('recordings.info.lane', { name }))
   const ref = useStaticCanvas(
     (ctx, width, height) => {
       if (!peaks?.length) return
@@ -55,7 +51,6 @@ export function LaneWaveform({
   return (
     <div
       ref={lane}
-      {...info}
       onClick={(event) =>
         onSeek(timeAtX(event.clientX, lane.current!, durationMs))
       }

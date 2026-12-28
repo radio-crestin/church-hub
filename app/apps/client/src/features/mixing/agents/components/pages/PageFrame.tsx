@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SILENT_WHILE_HIDDEN } from '~/features/kept-pages/utils/silentWhileHidden'
 import { useOnScreen } from '../../hooks/useOnScreen'
 import { usePage } from '../../hooks/usePage'
 import { usePageBridge } from '../../hooks/usePageBridge'
@@ -35,6 +36,7 @@ export function PageFrame({ id }: PageFrameProps) {
     <iframe
       ref={frame}
       title={page.data?.title ?? t('agents.pages.loading')}
+      allow={SILENT_WHILE_HIDDEN}
       sandbox="allow-scripts"
       srcDoc={html.data?.html ?? ''}
       data-testid="mixing-page-frame"

@@ -10,6 +10,7 @@ import { PageHeader } from '~/ui/page'
 import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
+import { MonitorVirtualMixer } from './MonitorVirtualMixer'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { planText } from '../../utils/planText'
 import { useMonitorMixes } from '../hooks/useMonitorMixes'
@@ -24,7 +25,8 @@ const usbText = (channels: number[]) =>
 
 /**
  * Monitor audio (`/mixing/monitor`): a mix from the console heard live on
- * this phone or computer, in headphones. The solo first (what the console
+ * this phone or computer, in headphones. The virtual mixer first, whole or
+ * one part of it; then the console's: the solo first (what the console
  * solos, through its solo loop), then Main L/R and the buses; a mix not on
  * USB can be routed there by whoever may change the console.
  */
@@ -123,7 +125,17 @@ export function MonitorAudioPage() {
 
         <MonitorNowPlaying player={player} />
 
-        {(error || (data && !data.mixes)) && (
+        {data?.virtual && (
+          <MonitorVirtualMixer
+            mixer={data.virtual}
+            listening={listening}
+            listenersOf={listenersOf}
+            onToggle={toggle}
+            canControl={canControl}
+          />
+        )}
+
+        {(error || (data && !data.mixes && !data.virtual?.running)) && (
           <p
             role="alert"
             className="rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-body"
