@@ -16,6 +16,7 @@ export function EditMessageDialog({ onClose }: { onClose: () => void }) {
   // Null until it is changed: what is saved shows as soon as it is read.
   const [draft, setDraft] = useState<string | null>(null)
   const text = draft ?? template ?? ''
+  const isRead = template !== undefined
   useEffect(() => dialog.current?.showModal(), [])
 
   const insert = (place: string) => {
@@ -62,7 +63,9 @@ export function EditMessageDialog({ onClose }: { onClose: () => void }) {
             value={text}
             rows={6}
             maxLength={2000}
-            disabled={template === undefined}
+            // Not disabled: it has the focus from the start, so what is typed
+            // before it is read presses no button.
+            readOnly={!isRead}
             onChange={(event) => setDraft(event.target.value)}
             data-testid="edit-message-text"
             className="block w-full resize-none rounded-[10px] bg-field px-3 py-2 text-base text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus md:text-sm"
@@ -74,6 +77,7 @@ export function EditMessageDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 size="sm"
                 variant="secondary"
+                disabled={!isRead}
                 onClick={() => insert(place)}
                 data-testid={`edit-message-${place}`}
               >
@@ -107,7 +111,7 @@ export function EditMessageDialog({ onClose }: { onClose: () => void }) {
           </Button>
           <Button
             type="submit"
-            disabled={save.isPending || template === undefined}
+            disabled={save.isPending || !isRead}
             data-testid="edit-message-save"
           >
             {t('message.save')}

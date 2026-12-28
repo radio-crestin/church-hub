@@ -501,6 +501,30 @@ for (const viewport of [
   })
 }
 
+test('typing before the message is read never replaces it', async ({
+  page,
+}) => {
+  await setAppLanguage(page, 'en')
+  const template = 'Pace! {day}, {date}: {link}'
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/api/livestream/message/template', async (route) => {
+    await answered
+    await route.fulfill({ json: { data: { template, defaultTemplate: '' } } })
+  })
+  await openLivestream(page)
+  await page.getByTestId('share-message-edit').click()
+  await expect(page.getByTestId('edit-message-dialog')).toBeVisible()
+  await page.keyboard.type('Un text cu spatii')
+  answer()
+  const text = page.getByTestId('edit-message-text')
+  await expect(text).toHaveValue(template)
+  // Then the text is what is typed in.
+  await expect(text).toBeFocused()
+})
+
 test('a message being edited stays open when a livestream starts elsewhere', async ({
   page,
 }) => {
