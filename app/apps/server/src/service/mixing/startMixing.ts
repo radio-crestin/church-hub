@@ -11,6 +11,8 @@ import { mixingLogger } from './logger'
 import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConnect'
 import { onMeterFrame } from './meters/consoleMeters'
 import { followConnection } from './meters/followConnection'
+import { onInputMeterFrame } from './mixers/inputs/meters/inputMeterFrames'
+import { watchInputEvents } from './mixers/inputs/meters/watchInputEvents'
 import { onMixingEvent } from './mixingEvents'
 import { watchPlaybookChecks } from './playbooks/checks/watchPlaybookChecks'
 import { stopSessionRuns } from './playbooks/runs/stopSessionRuns'
@@ -26,12 +28,12 @@ import { startMixerAutomations } from '../automations/mixer/startMixerAutomation
 /**
  * At start-up, on the church computer and in the demo's browser server
  * alike: pages hear that the mixer changed and read it again through the
- * permission-checked API, and get the meters they watch, the console's and
- * the Host FX engine's; the mixers' automations follow the
- * service; watches for the operator's moves on the console, streams the
- * watched meters across reconnects, follows the recordings and playback the
- * audio process runs (marking those left running interrupted), checks once
- * the sound of the recordings brought from AI Mixing, ticks the
+ * permission-checked API, and get the meters they watch, the console's, the
+ * Host FX engine's and this computer's sound inputs'; the mixers' automations
+ * follow the service; watches for the operator's moves on the console, streams
+ * the watched meters across reconnects, follows the recordings and playback the
+ * audio process runs (marking those left running interrupted), checks once the
+ * sound of the recordings brought from AI Mixing, ticks the
  * playbook steps the app's state shows done, follows the Host FX engine's
  * events, backs up each saved console, puts back the test routing an
  * interrupted measurement left on it and runs its effect chains and the
@@ -45,6 +47,7 @@ export async function startMixing(): Promise<void> {
   onBroadcastMeterFrame((frame) =>
     broadcastMixingMeters({ set: 'broadcast', frame }),
   )
+  onInputMeterFrame((frame) => broadcastMixingMeters({ set: 'inputs', frame }))
   startMixerAutomations()
   watchOperator()
   followConnection()
@@ -63,6 +66,7 @@ export async function startMixing(): Promise<void> {
   runSlotsOnConnect()
   restoreRoutingOnConnect()
   watchBroadcastEvents()
+  watchInputEvents()
   broadcastOnConnect()
   bringAiMixingOnConnect()
   const saved = getSavedConsole()

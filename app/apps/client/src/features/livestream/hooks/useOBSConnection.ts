@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
-import { connectToOBS, disconnectFromOBS, getOBSStatus } from '../service'
+import { disconnectFromOBS, getOBSStatus } from '../service'
 
 const logger = createLogger('app:livestream:obs')
 
@@ -32,18 +32,6 @@ export function useOBSConnection() {
     refetchInterval: 30 * 1000,
   })
 
-  const connectMutation = useMutation({
-    mutationFn: async () => {
-      logger.info('Connecting to OBS')
-      const result = await connectToOBS()
-      logger.info('Connected to OBS')
-      return result
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['livestream', 'obs'] })
-    },
-  })
-
   const disconnectMutation = useMutation({
     mutationFn: async () => {
       logger.info('Disconnecting from OBS')
@@ -62,9 +50,6 @@ export function useOBSConnection() {
     isConnected: query.data?.connected ?? false,
     isStreaming: query.data?.isStreaming ?? false,
     isRecording: query.data?.isRecording ?? false,
-    connect: connectMutation.mutate,
-    connectAsync: connectMutation.mutateAsync,
-    isConnecting: connectMutation.isPending,
     disconnect: disconnectMutation.mutate,
     disconnectAsync: disconnectMutation.mutateAsync,
     isDisconnecting: disconnectMutation.isPending,

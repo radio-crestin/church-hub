@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
+import { mixPlace, placeMixes } from './mixInObs'
+import { takeMixOut } from './takeMixOut'
 import { waitForMixFeed } from './waitForMixFeed'
 import { whyNotMix } from './whyNotMix'
-import { applyBroadcastTracked } from '../../../broadcast/changes/applyBroadcastTracked'
-import { broadcastTarget } from '../../../broadcast/changes/broadcastTarget'
 import type { BroadcastWriter } from '../../../broadcast/changes/types'
 import { feedsGone } from '../../../broadcast/output/feedStates'
-import { readBroadcast } from '../../../broadcast/store/readBroadcast'
-import type { OutputTarget } from '../../../broadcast/types'
+import { syncObsFeeds } from '../../../broadcast/output/obsFeedInputs'
+import { obsFeedStatus } from '../../../broadcast/output/obsFeedStatus'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { mixingLogger } from '../../../logger'
+import { playingMixerId } from '../../../mixers/virtual/playingMixerId'
 import { text } from '../../../planText/planText'
 import { hearMix } from '../hearMix'
 import type { ObsSoundRoute } from '../types'
@@ -17,62 +18,47 @@ import type { ObsSoundRoute } from '../types'
 /** How long OBS gets to start reading the feed: it tries again every second. */
 const HEARD_WITHIN_MS = 15_000
 
-/** The mix on or off, and where it goes, each written only where it differs, as one undoable group. */
-function mixWriter(writer: BroadcastWriter) {
-  const groupId = randomUUID()
-  const write = (param: string, value: string | boolean) =>
-    applyBroadcastTracked({
-      ...writer,
-      groupId,
-      switchesObs: true,
-      changes: [{ target: broadcastTarget(), param, value }],
-    })
-  return {
-    enable: async (enabled: boolean) => {
-      if (readBroadcast().live.enabled !== enabled) {
-        await write('enabled', enabled)
-      }
-    },
-    sendTo: async (target: OutputTarget) => {
-      const { output } = readBroadcast().config
-      if (output.target === target) return
-      await write('output', JSON.stringify({ ...output, target }))
-    },
-  }
-}
-
-/** Church Hub's broadcast mix: started, sent to OBS, and heard there; or taken out of OBS and stopped. */
-export const churchHubRoute: ObsSoundRoute = {
-  start: async (writer) => {
-    const why = whyNotMix()
+/**
+ * A virtual mixer in OBS: started, sent there and heard, in place of the one that played; or taken out of OBS and
+ * stopped. One that OBS doesn't get to hear leaves both mixers as they were.
+ */
+export const churchHubRoute = {
+  start: async (
+    writer: BroadcastWriter,
+    mixerId: string = playingMixerId(),
+  ) => {
+    const why = whyNotMix(mixerId)
     if (why) throw why
-    const { config, live } = readBroadcast()
-    const mix = mixWriter(writer)
+    const groupId = randomUUID()
+    const before = [...new Set([mixerId, playingMixerId()])].map(mixPlace)
+    const [now] = before
+    const plays = mixerId === playingMixerId() && now?.enabled
     try {
-      await mix.enable(true)
-      if (config.output.target !== 'obs') feedsGone()
-      await mix.sendTo('obs')
-      if (await waitForMixFeed(HEARD_WITHIN_MS)) {
-        await hearMix()
-        return
+      if (!plays || now.target !== 'obs') feedsGone()
+      await placeMixes(
+        [{ mixerId, enabled: true, target: 'obs' }],
+        writer,
+        groupId,
+      )
+      if (!(await waitForMixFeed(HEARD_WITHIN_MS))) {
+        throw new Error(
+          `OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`,
+        )
       }
-      throw new Error(`OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`)
+      // Read, but in no scene, it would leave OBS silent: once more, where it failed before.
+      if (!obsFeedStatus()) await syncObsFeeds()
+      if (!obsFeedStatus()) throw new Error('it is not in the scenes of OBS')
+      await hearMix()
     } catch (error) {
-      mixingLogger.warn("OBS sound: Church Hub's mix could not take over", {
+      mixingLogger.warn('OBS sound: the virtual mixer could not take over', {
         error: String(error),
       })
-      await mix.sendTo(config.output.target)
-      await mix.enable(live.enabled)
+      await placeMixes(before, writer, groupId)
       throw new MixingConflictError(
-        `Church Hub's mix could not take over in OBS, which keeps the sound it had: ${String(error)}`,
+        `The virtual mixer could not take over in OBS, which keeps the sound it had: ${String(error)}`,
         text('obsSound.notHeard'),
       )
     }
   },
-  stop: async (writer) => {
-    if (readBroadcast().config.output.target !== 'obs') return
-    const mix = mixWriter(writer)
-    await mix.sendTo('none')
-    await mix.enable(false)
-  },
-}
+  stop: (writer) => takeMixOut(writer),
+} satisfies ObsSoundRoute

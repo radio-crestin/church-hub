@@ -177,11 +177,10 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-setup-devices')).toContainText(
       'The mixer this computer uses',
     )
-    // No strip to choose here: only the panes that need none are on the edge.
-    await expect(page.getByTestId('workspace-edge-tab-agent')).toBeVisible()
-    await expect(page.getByTestId('workspace-edge-tab-changes')).toBeVisible()
-    await expect(page.getByTestId('workspace-edge-tab-browser')).toHaveCount(0)
-    await expect(page.getByTestId('workspace-edge-tab-detail')).toHaveCount(0)
+    // No strip to choose here: the bar names only the panes that need none.
+    await expect(
+      page.getByTestId('mixing-bar-panes').getByRole('button'),
+    ).toHaveText(['Changes', 'Agent'])
 
     // The preacher's channel is one row among the mixer's own settings.
     await expect(
@@ -830,14 +829,14 @@ test.describe('Mixing workspace', () => {
       const copy = await actionsMenuItem(
         page,
         'mixing-actions-menu',
-        'mixing-copy',
+        'mixing-menu-copy',
       )
       await expect(copy).toContainText('Copy')
       expect((await copy.boundingBox())?.height).toBeGreaterThanOrEqual(44)
       await copy.tap()
       for (const number of [2, 3]) {
         await page.getByTestId(`mixing-strip-ch/0${number}-select`).tap()
-        await selectAction(page, 'mixing-actions-menu', 'mixing-paste')
+        await selectAction(page, 'mixing-actions-menu', 'mixing-menu-paste')
         await page
           .getByTestId('mixing-paste-strip-dialog')
           .getByRole('button', { name: 'Paste' })

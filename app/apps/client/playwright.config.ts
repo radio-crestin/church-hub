@@ -90,6 +90,15 @@ function testServer(index: number) {
     // depend on nor mutate the developer's real dev DB (which may, for
     // example, have a password set on the super admin, breaking the login).
     databasePath: join(ROOT_DIR, `e2e/.test-data/server-${port}/app.db`),
+    // Sound cards that aren't there, once a spec writes the file
+    // (helpers/sound-cards.ts).
+    soundCardsFile: join(
+      ROOT_DIR,
+      `e2e/.test-data/server-${port}/sound-cards.json`,
+    ),
+    // What OBS is called among the running programs, so that an OBS open on
+    // the computer the tests run on isn't taken for a spec's.
+    obsProcess: `obs-e2e-${port}${process.platform === 'win32' ? '.exe' : ''}`,
     // Each livestream's local files (HLS, subtitles, events), per server.
     streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${port}/streams`),
     // The home folder files are exported to and found in (Documents,
@@ -136,6 +145,10 @@ const SERVER = testServer(WORKER_INDEX)
 
 export const SERVER_PORT = SERVER.port
 export const TEST_DB_PATH = SERVER.databasePath
+/** Where a spec writes the sound cards this worker's server finds (helpers/sound-cards.ts). */
+export const TEST_SOUND_CARDS_FILE = SERVER.soundCardsFile
+/** What this worker's server takes for OBS among the running programs (helpers/obs-program.ts). */
+export const TEST_OBS_PROCESS = SERVER.obsProcess
 /** Where this worker's server keeps each livestream's local files. */
 export const TEST_STREAMS_DIR = SERVER.streamsDir
 /** This worker's server's stand-in home folder (its Documents, Downloads, Desktop). */
@@ -260,6 +273,8 @@ export default defineConfig({
     cwd: join(ROOT_DIR, '../..'),
     env: {
       ...NO_SOUND_CARDS_ENV,
+      CHURCH_HUB_TEST_CARDS: server.soundCardsFile,
+      CHURCH_HUB_TEST_OBS_PROCESS: server.obsProcess,
       NODE_ENV: 'production',
       CLIENT_DIST_PATH: 'apps/client/dist',
       DATABASE_PATH: server.databasePath,

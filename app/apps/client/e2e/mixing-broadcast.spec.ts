@@ -15,7 +15,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The broadcast mix's desk in Mixing › Stream (CH-299), on the practice
  * mixer and the real audio process: opened from Settings › Livestream ›
  * Source, its strips and Master, a fader moved with the keyboard logged as
- * "Broadcast · Kick" in Changes, an effect added from its dialog and from the
+ * "Virtual mixer · Kick" in Changes, an effect added from its dialog and from the
  * effects Browser beside the desk, the on-air
  * leg ringed in the projector's red in both themes, and 44px targets on a
  * phone.
@@ -136,7 +136,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
     )
   })
 
-  test('a fader moved with the keyboard is one change, named "Broadcast · Kick" in Changes', async ({
+  test('a fader moved with the keyboard is one change, named "Virtual mixer · Kick" in Changes', async ({
     page,
     request,
   }) => {
@@ -154,7 +154,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await page.goto('/mixing')
     const row = page
       .locator('li[data-testid^="mixing-change-"]')
-      .filter({ hasText: 'Broadcast · Kick' })
+      .filter({ hasText: 'Virtual mixer · Kick' })
       .first()
     await expect(row).toContainText('Fader', { timeout: 15_000 })
     await expect(row).toContainText(/\d → .*\d dB/)
@@ -176,20 +176,22 @@ test.describe('Mixing: the broadcast mix desk', () => {
     const undo = page.getByTestId('mixing-undo')
     const redo = page.getByTestId('mixing-redo')
     await expect(undo).toHaveAccessibleName(
-      /^Undo Broadcast mix · Setup \([^()]+\)$/,
+      /^Undo Virtual mixer · Setup \([^()]+\)$/,
     )
+    const row = page.locator('li[data-testid^="mixing-change-"]').first()
+    await expect(row).toContainText(/Setup\s*changed/)
     await undo.click()
     await expect(redo).toHaveAccessibleName(
-      /^Redo Broadcast mix · Setup \([^()]+\)$/,
+      /^Redo Virtual mixer · Setup \([^()]+\)$/,
     )
     await setAppLanguage(page, 'ro')
     await page.reload()
     await expect(redo).toHaveAccessibleName(
-      /^Refă Mixajul transmisiunii · Configurație \([^()]+\)$/,
+      /^Refă Mixer virtual · Configurație \([^()]+\)$/,
     )
     await redo.click()
     await expect(undo).toHaveAccessibleName(
-      /^Anulează Mixajul transmisiunii · Configurație \([^()]+\)$/,
+      /^Anulează Mixer virtual · Configurație \([^()]+\)$/,
     )
   })
 
@@ -313,7 +315,7 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
       'broadcast-strip-0-solo',
       'broadcast-onair-leg-backup',
       'broadcast-insert-add',
-      'broadcast-open-output',
+      'broadcast-profile-menu',
     ]) {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)

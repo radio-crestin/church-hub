@@ -9,46 +9,54 @@ import { mixTargetKey } from '../../utils/mixValueKey'
 import { stripTarget } from '../../utils/stripTarget'
 
 interface StripGroupProps {
-  /** Keeps its folded state on this device; no key: it never folds. */
-  foldKey?: string
-  label: string
+  groupKey: string
+  /** Folds from its name, and stays folded on this device; else its name alone. */
+  folds: boolean
+  /** Null where the desk's tab says it already. */
+  label: string | null
   strips: MixStrip[]
   size: StripSize
   disabled?: boolean
   onWrite: (value: MixValue, end?: boolean) => void
   /** A DCA's name and colour are edited from its strip (the Mixer view). */
   onEditStrip?: (strip: MixStrip) => void
+  /** A DCA's button that shows only its channels (the Mixer view). */
+  onSpill?: (dca: number) => void
+  /** The DCA whose channels are shown alone. */
+  spilled?: number | null
   /** The console reports DCA levels: the DCA strips show a meter. */
   showsDcaMeters?: boolean
 }
 
-/** Strips side by side under their group's name; a group folds to a narrow column, like a group track. */
+/** Strips side by side under their group's name; where it folds, to a narrow column, like a group track. */
 export function StripGroup({
-  foldKey,
+  groupKey,
+  folds,
   label,
   strips,
   size,
   disabled,
   onWrite,
   onEditStrip,
+  onSpill,
+  spilled,
   showsDcaMeters,
 }: StripGroupProps) {
   const { t } = useTranslation('mixing')
   const [folded, setFolded] = usePersistedBoolean(
-    `mixing-fold-${foldKey ?? 'none'}`,
+    `mixing-fold-${groupKey}`,
     false,
   )
   const { selectedKey, select } = useMixSelection()
-  const isFolded = foldKey !== undefined && folded
 
-  if (isFolded) {
+  if (folds && folded) {
     return (
       <button
         type="button"
         aria-expanded={false}
         aria-label={t('mixer.unfold', { group: label })}
         onClick={() => setFolded(false)}
-        data-testid={`mixing-group-${foldKey}`}
+        data-testid={`mixing-group-${groupKey}`}
         data-folded="true"
         className="flex w-11 shrink-0 flex-col items-center gap-2 rounded-lg border border-line bg-panel py-2 text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
       >
@@ -69,11 +77,17 @@ export function StripGroup({
 
   return (
     <section
-      aria-label={label}
-      data-testid={foldKey ? `mixing-group-${foldKey}` : undefined}
+      aria-label={label ?? undefined}
+      data-testid={`mixing-group-${groupKey}`}
       className="flex min-h-0 shrink-0 flex-col gap-1"
     >
-      {foldKey !== undefined && (
+      {!folds && label && (
+        <h3 className="flex h-7 items-center gap-1 px-1 text-xs font-medium text-fg-label">
+          {label}
+          <span className="tabular-nums text-fg-hint">{strips.length}</span>
+        </h3>
+      )}
+      {folds && (
         <button
           type="button"
           aria-expanded={true}
@@ -101,6 +115,8 @@ export function StripGroup({
             onSelect={select}
             onWrite={onWrite}
             onEdit={strip.kind === 'dca' ? onEditStrip : undefined}
+            onSpill={strip.kind === 'dca' ? onSpill : undefined}
+            isSpilled={strip.kind === 'dca' && spilled === strip.number}
             showsDcaMeter={strip.kind === 'dca' && showsDcaMeters}
           />
         ))}

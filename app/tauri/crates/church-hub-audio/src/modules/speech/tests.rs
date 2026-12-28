@@ -90,11 +90,15 @@ fn plays_what_is_said_on_both_sides_at_the_cards_rate() {
         )
         .unwrap();
     let (tap, mut played) = Tap::new(vec![0, 1], TapSource::Output, RING_FRAMES);
+    let playing = StreamOptions {
+        input: false,
+        ..Default::default()
+    };
     bench
         .engine
-        .add_node("practice", &StreamOptions::default(), Box::new(tap))
+        .add_node("practice", &playing, Box::new(tap))
         .unwrap();
-    let card_rate = bench.engine.stream("practice").unwrap().info.sample_rate;
+    let card_rate = bench.engine.rate("practice").unwrap();
 
     // Half a second of 1 kHz, all at once, as an engine sends it.
     let tone: Vec<u8> = (0..SAID_RATE / 2)
@@ -131,26 +135,6 @@ fn refuses_what_it_cannot_do_and_leaves_no_card_open() {
     assert!(bench.ask("start", no_card).is_err());
     assert!(bench.engine.is_idle(), "the microphone was closed again");
 
-    // A card already open for recording only can't play the translation.
-    let (tap, _reader) = Tap::new(vec![0], TapSource::Input, 64);
-    let recording = StreamOptions {
-        output: false,
-        ..Default::default()
-    };
-    let node = bench
-        .engine
-        .add_node("practice", &recording, Box::new(tap))
-        .unwrap();
-    let busy = json!({ "inputDeviceId": "null", "outputDeviceId": "practice", "plays": true });
-    let refused = bench.ask("start", busy).unwrap_err();
-    assert!(
-        refused.message.contains("recording only"),
-        "{}",
-        refused.message
-    );
-    bench.engine.remove_node("practice", node).unwrap();
-    assert!(bench.engine.is_idle());
-
     bench
         .ask("start", json!({ "inputDeviceId": "null" }))
         .unwrap();
@@ -166,6 +150,42 @@ fn refuses_what_it_cannot_do_and_leaves_no_card_open() {
     );
 }
 
+/// As beside a virtual mixer that takes in the same card.
+#[test]
+fn speaks_on_a_card_that_is_open_for_recording_which_goes_on() {
+    let mut bench = Bench::new();
+    let (tap, mut recorded) = Tap::new(vec![0], TapSource::Input, RING_FRAMES);
+    let recording = StreamOptions {
+        output: false,
+        ..Default::default()
+    };
+    let node = bench
+        .engine
+        .add_node("practice", &recording, Box::new(tap))
+        .unwrap();
+    for _ in 0..2 {
+        bench
+            .ask(
+                "start",
+                json!({ "inputDeviceId": "practice", "outputDeviceId": "practice", "plays": true }),
+            )
+            .unwrap();
+        let session = bench.speech.session.as_ref().unwrap();
+        for (card, node) in &session.nodes {
+            let stream = bench.engine.stream_of(card, *node).unwrap();
+            assert!(stream.info.output_channels > 0, "nothing would be heard");
+        }
+        bench.heard(3);
+        bench.ask("stop", json!({})).unwrap();
+        let mut frames = Vec::new();
+        recorded.read_into(&mut frames);
+        assert!(frames.len() > 3 * 1_600, "{} recorded", frames.len());
+    }
+    assert!(bench.engine.runs("practice", node), "the recording stopped");
+    bench.engine.remove_node("practice", node).unwrap();
+    assert!(bench.engine.is_idle());
+}
+
 #[test]
 fn ends_when_one_of_its_cards_goes() {
     let mut bench = Bench::new();
@@ -174,7 +194,12 @@ fn ends_when_one_of_its_cards_goes() {
     let out = bench.lines.out();
     let mut ctx = Ctx::new(&mut bench.engine, &out);
     bench.speech.stream_lost("another", "gone", &mut ctx);
-    assert!(bench.speech.session.is_some());
+    // Another stream on its card, not the one it plays on.
+    bench.speech.stream_lost("null", "gone", &mut ctx);
+    let session = bench.speech.session.as_ref().expect("goes on");
+    let speakers = session.nodes.iter().find(|(card, _)| card == "null");
+    let (card, node) = speakers.expect("plays there");
+    ctx.engine.remove_node(card, *node).unwrap();
     bench.speech.stream_lost("null", "gone", &mut ctx);
     assert!(bench.engine.is_idle(), "the other card is closed too");
     let ended = bench

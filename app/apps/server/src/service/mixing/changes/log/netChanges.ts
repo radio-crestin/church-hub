@@ -3,6 +3,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { type ChangeFilter, changeCondition } from './changeFilter'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { shortMixerValue } from '../../mixers/changes/shortMixerValue'
 import type { MixDiffEntry } from '../../scenes/types'
 import type { MixParamValue, MixValue } from '../../types'
 import { sameMixValue } from '../undo/sameMixValue'
@@ -42,10 +43,16 @@ export function netChanges(filter: ChangeFilter): MixDiffEntry[] {
       count: 1,
     })
   }
-  return [...net.values()].filter(
-    (entry) =>
-      entry.before === null ||
-      entry.after === null ||
-      !sameMixValue(entry.before, entry.after),
-  )
+  return [...net.values()]
+    .filter(
+      (entry) =>
+        entry.before === null ||
+        entry.after === null ||
+        !sameMixValue(entry.before, entry.after),
+    )
+    .map((entry) => ({
+      ...entry,
+      before: shortMixerValue(entry, entry.before),
+      after: shortMixerValue(entry, entry.after),
+    }))
 }

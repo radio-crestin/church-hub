@@ -1,5 +1,5 @@
 //! The broadcast mix's setup, as the server sends it (`broadcast.start`, `broadcast.apply`): channels (one per
-//! microphone or line on the console's USB card), groups, effects buses and the master, each with an ordered
+//! microphone or line on the console's USB card or another), groups, effects buses and the master, each with an ordered
 //! chain of inserts (Host FX's built-in effects), plus detection, profiles and the output. The server owns it and
 //! saves it; the engine keeps nothing across restarts.
 
@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const MAX_CHANNELS: usize = 32;
+/// Sound cards a mix takes its inputs from: the master and up to seven more.
+pub const MAX_CARDS: usize = 8;
 pub const MAX_GROUPS: usize = 8;
 pub const FX_SENDS: usize = 4;
 pub const MAX_INSERTS: usize = 8;
@@ -74,7 +76,10 @@ pub enum Follow {
 #[serde(rename_all = "camelCase", default)]
 pub struct ChannelConfig {
     pub name: String,
-    /// The card's input feeding it (1-based) live; a track (1-based) offline.
+    /// The card `source` counts on: 0 the console's, which the mix runs on; from 1 on, the extra cards in the order
+    /// `broadcast.start` and `apply` give them.
+    pub card: u8,
+    /// The card's input feeding it (1-based) live; a track (1-based) offline, for the console's card only.
     pub source: u16,
     pub follow: Follow,
     pub strip: StripParams,
@@ -85,6 +90,7 @@ impl Default for ChannelConfig {
     fn default() -> Self {
         Self {
             name: String::new(),
+            card: 0,
             source: 1,
             follow: Follow::Console,
             strip: StripParams::default(),
@@ -291,6 +297,14 @@ impl BroadcastConfig {
             }
             if c.source == 0 {
                 return Err(format!("Channel \"{}\": sources are 1-based", c.name));
+            }
+            if usize::from(c.card) >= MAX_CARDS {
+                return Err(format!(
+                    "Channel \"{}\": no card {}, a mix takes at most {MAX_CARDS} sound cards (0 to {})",
+                    c.name,
+                    c.card,
+                    MAX_CARDS - 1
+                ));
             }
             if c.strip.group as usize >= self.groups.len() {
                 return Err(format!(

@@ -175,6 +175,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
     specs: /mixing-obs-/,
   },
+  // Connecting to OBS, with the settings Church Hub changes in OBS itself.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
+    specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
+  },
   // What a stream writes into the YouTube video's description.
   {
     files:

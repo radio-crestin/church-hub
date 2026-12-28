@@ -30,6 +30,11 @@ fn error_handler(stats: Arc<StreamStats>) -> impl FnMut(cpal::Error) + Send + 's
     }
 }
 
+/// Nothing more is taken from a card that went: until the stream is closed, it may be another microphone's sound.
+fn is_gone(stats: &StreamStats) -> bool {
+    stats.gone.load(Ordering::Relaxed)
+}
+
 /// A host's timestamp gap in frames at `rate`.
 fn frames_of(gap: std::time::Duration, rate: u32) -> u32 {
     (gap.as_secs_f64() * rate as f64)
@@ -90,6 +95,9 @@ pub(crate) fn build_input_only(
             .build_input_stream::<T, _, _>(
                 config,
                 move |data: &[T], info| {
+                    if is_gone(&driver.stats) {
+                        return;
+                    }
                     note_input_latency(&driver.stats, info, rate);
                     driver.run_input(data, stride)
                 },
@@ -154,6 +162,9 @@ pub(crate) fn build_ring_input(
             .build_input_stream::<T, _, _>(
                 config,
                 move |data: &[T], info| {
+                    if is_gone(&callback_stats) {
+                        return;
+                    }
                     note_input_latency(&callback_stats, info, rate);
                     let room = producer.slots().min(data.len());
                     if room < data.len() {

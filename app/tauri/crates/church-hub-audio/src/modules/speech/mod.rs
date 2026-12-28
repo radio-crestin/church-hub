@@ -15,7 +15,7 @@ mod worker;
 
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
-use audio_io::{DeviceInfo, Feed, Node, NodeId, StreamInfo, StreamOptions, Tap, TapSource};
+use audio_io::{DeviceInfo, Feed, Node, NodeId, StreamOptions, Tap, TapSource};
 use base64::Engine as _;
 use ear::Ear;
 use serde::Deserialize;
@@ -161,35 +161,24 @@ fn open_cards(
     let one_card = output == Some(input);
     // The resampler takes two sides: the microphone on both.
     let (tap, reader) = Tap::new(vec![0, 0], TapSource::Input, RING_FRAMES);
-    let mic = add_node(input, (true, one_card), Box::new(tap), nodes, ctx)?;
-    if mic.input_channels == 0 {
-        return Err(Failure::failed(format!(
-            "{} is open for playing only",
-            mic.device_name
-        )));
-    }
-    let ear = Ear::new(reader, mic.sample_rate);
+    let mic_rate = add_node(input, (true, one_card), Box::new(tap), nodes, ctx)?;
+    let ear = Ear::new(reader, mic_rate);
     let Some(output) = output else {
         return Ok((ear, None));
     };
     let (feed, writer) = Feed::new(vec![0, 1], RING_FRAMES);
-    let speakers = add_node(output, (one_card, true), Box::new(feed), nodes, ctx)?;
-    if speakers.output_channels == 0 {
-        return Err(Failure::failed(format!(
-            "{} is open for recording only",
-            speakers.device_name
-        )));
-    }
-    Ok((ear, Some(Voice::new(writer, speakers.sample_rate))))
+    let rate = add_node(output, (one_card, true), Box::new(feed), nodes, ctx)?;
+    Ok((ear, Some(Voice::new(writer, rate))))
 }
 
+/// The rate the card runs at.
 fn add_node(
     device: &str,
     (input, output): (bool, bool),
     node: Box<dyn Node>,
     nodes: &mut Vec<(String, NodeId)>,
     ctx: &mut Ctx,
-) -> Result<StreamInfo, Failure> {
+) -> Result<u32, Failure> {
     let options = StreamOptions {
         buffer_frames: BUFFER_FRAMES,
         input,
@@ -201,8 +190,8 @@ fn add_node(
         .add_node(device, &options, node)
         .map_err(Failure::failed)?;
     nodes.push((device.into(), id));
-    let stream = ctx.engine.stream(device).expect("opened by add_node");
-    Ok(stream.info.clone())
+    let stream = ctx.engine.stream_of(device, id).expect("runs the node");
+    Ok(stream.info.sample_rate)
 }
 
 impl Module for Speech {
@@ -225,7 +214,12 @@ impl Module for Speech {
     }
 
     fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
-        let ours = |s: &Session| s.nodes.iter().any(|(card, _)| card == device);
+        let runs = |node: NodeId| ctx.engine.runs(device, node);
+        let ours = |s: &Session| {
+            s.nodes
+                .iter()
+                .any(|(card, node)| card == device && !runs(*node))
+        };
         if self.session.as_ref().is_some_and(ours) {
             self.ended("streamLost", ctx);
         }

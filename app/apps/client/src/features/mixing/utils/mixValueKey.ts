@@ -1,6 +1,6 @@
 import type { MixTarget, MixValue } from '../types'
 
-/** One key per target, as the server's mixTargetKey: `channel:3`, `send:1:5`, `fx:2`, `main`, `hostfx:<console>:<slot>:<effect>`, `broadcast:<node>[:<name>][:<insert>]`. */
+/** One key per target, as the server's mixTargetKey: `channel:3`, `send:1:5`, `fx:2`, `main`, `hostfx:<console>:<slot>:<effect>`, `broadcast:[<mixer>:]<node>[:<name>][:<insert>]`, `mixer:<id>`. */
 export function mixTargetKey(target: MixTarget): string {
   switch (target.kind) {
     case 'main':
@@ -11,7 +11,9 @@ export function mixTargetKey(target: MixTarget): string {
     case 'hostfx':
       return `hostfx:${target.console}:${target.slot}${target.effect ? `:${target.effect}` : ''}`
     case 'broadcast':
-      return `broadcast:${target.node}${target.name === undefined ? '' : `:${target.name}`}${target.insert ? `:${target.insert}` : ''}`
+      return `broadcast:${target.mixer ? `${target.mixer}:` : ''}${target.node}${target.name === undefined ? '' : `:${target.name}`}${target.insert ? `:${target.insert}` : ''}`
+    case 'mixer':
+      return `mixer:${target.id}`
     default:
       return `${target.kind}:${target.number}`
   }

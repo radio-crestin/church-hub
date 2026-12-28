@@ -8,12 +8,13 @@ export function broadcastWriter(
   reason: string | null,
   gesture?: { id: string; end: boolean },
 ): BroadcastWriter {
-  const { source, userId, agent } = writerOf(caller, reason)
+  const { source, userId, agent, sessionId } = writerOf(caller, reason)
   return {
     source,
     reason,
     userId,
     agent: agent ?? null,
+    sessionId: sessionId ?? null,
     ...(gesture && { gesture }),
   }
 }

@@ -26,6 +26,7 @@ import {
 } from '../../schedule-automation/automationEvents'
 
 export { getOBSConfig, updateOBSConfig } from './config'
+export { connectObs } from './connectObs'
 export { detectContentType } from './content-type-detector'
 export {
   getSceneAutomationState,

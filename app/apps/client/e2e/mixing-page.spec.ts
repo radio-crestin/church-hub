@@ -123,7 +123,7 @@ test.describe('Mixing page', () => {
     await page.goto('/mixing')
     const badge = page.getByTestId('mixing-console-badge')
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
-    await expect(page.getByText('No mixer connected')).toBeVisible()
+    await expect(page.getByText('Which mixer do you use?')).toBeVisible()
 
     await page.getByTestId('mixing-open-setup').click()
     await expect(page).toHaveURL(/view=settings/)

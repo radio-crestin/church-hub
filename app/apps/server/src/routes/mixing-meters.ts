@@ -1,3 +1,4 @@
+import type { CheckPermission } from '../middleware/route-permissions'
 import { MixingInputError } from '../service/mixing'
 import { isStreaming } from '../service/mixing/meters/consoleMeters'
 import { issueMeterTicket } from '../service/mixing/meters/meterTickets'
@@ -44,10 +45,17 @@ export async function answerMixingMeters(
   req: Request,
   url: URL,
   readJson: () => Promise<unknown>,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   switch (`${req.method} ${url.pathname}`) {
     case 'POST /api/mixing/meters/ticket':
-      return Response.json({ data: { ticket: issueMeterTicket() } })
+      return Response.json({
+        data: {
+          ticket: issueMeterTicket({
+            hearsInputs: checkPermission('mixing.control') === null,
+          }),
+        },
+      })
     case 'GET /api/mixing/meters/streaming':
       return Response.json({
         data: {

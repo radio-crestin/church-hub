@@ -74,9 +74,9 @@ impl Module for Fx {
         Ok(commands::handle(engine, ctx.engine, action, args)?)
     }
 
-    fn stream_lost(&mut self, device: &str, reason: &str, _ctx: &mut Ctx) {
+    fn stream_lost(&mut self, device: &str, reason: &str, ctx: &mut Ctx) {
         if let Some(engine) = self.engine.as_mut() {
-            engine.stream_lost(device, reason);
+            engine.stream_lost(&*ctx.engine, device, reason);
         }
     }
 
@@ -105,8 +105,8 @@ impl io::Streams for Streams {
         Streams::remove_node(self, device, id)
     }
 
-    fn stream(&self, device: &str) -> Option<&Stream> {
-        Streams::stream(self, device)
+    fn stream_of(&self, device: &str, id: NodeId) -> Option<&Stream> {
+        Streams::stream_of(self, device, id)
     }
 }
 

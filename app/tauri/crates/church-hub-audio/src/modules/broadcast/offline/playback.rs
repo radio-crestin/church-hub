@@ -1,12 +1,14 @@
 //! A recording played into the live broadcast mix in place of some channels' inputs: to hear settings on the
 //! stream with no sound in the room. The live inputs still pace the mix (so the output and its failover work as
 //! live); the channels the job names mix the recording's tracks instead, and a timeline opens and closes channels
-//! as the console did during the recording.
+//! as the console did during the recording. The recording is the console's: a channel on another card plays on live,
+//! and opens and closes as before.
 //!
 //! A file thread reads the tracks about a second ahead into a ring (one column per channel it plays); the mix
 //! thread takes a block from it for each block it mixes (`Playback::fill`). It ends when it has been played out
 //! (`done`) or stopped.
 
+use super::super::config::ChannelConfig;
 use super::super::graph::Graph;
 use audio_io::WavReader;
 use serde::Deserialize;
@@ -57,7 +59,8 @@ pub struct Playback {
     pub name: String,
     columns: Vec<usize>,
     ring: rtrb::Consumer<f32>,
-    cues: Vec<(u64, Vec<bool>)>,
+    /// From when on, which of the console's channels are open.
+    cues: Vec<(u64, Vec<(usize, bool)>)>,
     next_cue: usize,
     pub position: u64,
     pub length: u64,
@@ -67,8 +70,14 @@ pub struct Playback {
 }
 
 impl Playback {
-    /// Opens the tracks and starts the file thread. `channels`: the mix's channel count; `rate`: its sample rate.
-    pub fn start(job: PlayJob, channels: usize, rate: u32) -> Result<Box<Self>, String> {
+    /// Opens the tracks and starts the file thread. `channels`: the mix's; `rate`: its sample rate.
+    pub fn start(
+        mut job: PlayJob,
+        channels: &[ChannelConfig],
+        rate: u32,
+    ) -> Result<Box<Self>, String> {
+        let live = |c: usize| channels.get(c).is_some_and(|c| c.card != 0);
+        job.channels.retain(|c| !live(c.channel));
         if job.channels.is_empty() {
             return Err("Name at least one channel to play".into());
         }
@@ -85,7 +94,7 @@ impl Playback {
             readers.push(reader);
         }
         for c in &job.channels {
-            if c.channel >= channels || c.track >= readers.len() {
+            if c.channel >= channels.len() || c.track >= readers.len() {
                 return Err(format!(
                     "No channel {} or track {} to play",
                     c.channel + 1,
@@ -104,12 +113,15 @@ impl Playback {
         let width = job.channels.len();
         let (producer, ring) = rtrb::RingBuffer::new(rate as usize * width);
         let stop = Arc::new(AtomicBool::new(false));
-        let mut cues: Vec<(u64, Vec<bool>)> = job
+        let mut cues: Vec<(u64, Vec<(usize, bool)>)> = job
             .timeline
             .iter()
             .map(|cue| {
                 let at = ((cue.at - job.start).max(0.0) * rate as f64) as u64;
-                let open = (0..channels).map(|c| cue.open.contains(&c)).collect();
+                let open = (0..channels.len())
+                    .filter(|c| !live(*c))
+                    .map(|c| (c, cue.open.contains(&c)))
+                    .collect();
                 (at, open)
             })
             .collect();
@@ -142,8 +154,8 @@ impl Playback {
     /// Allocation-free.
     pub fn fill(&mut self, graph: &mut Graph, frames: usize) {
         while self.next_cue < self.cues.len() && self.cues[self.next_cue].0 <= self.position {
-            for (c, open) in self.cues[self.next_cue].1.iter().enumerate() {
-                graph.set_open(c, *open);
+            for (c, open) in &self.cues[self.next_cue].1 {
+                graph.set_open(*c, *open);
             }
             self.next_cue += 1;
         }

@@ -1,6 +1,6 @@
 /**
- * The broadcast mix (CH-299), as its tools answer: the livestream's own mix,
- * made on this computer from the console's USB inputs (docs/broadcast-mix.md).
+ * A virtual mixer (CH-299, CH-421), as its tools answer: made on this
+ * computer from the console's USB inputs and its own (docs/broadcast-mix.md).
  * A mirror of the server's `service/mixing/broadcast/types.ts`.
  */
 export type Follow = 'console' | 'alwaysOn' | 'alwaysOff'
@@ -33,6 +33,9 @@ export interface Insert {
 
 export interface Strip {
   name: string
+  /** The sound input of this computer it takes; none: the console over USB. */
+  device?: { id: string; name: string }
+  /** Which of the card's inputs, 1-based. */
   source: number
   follow: Follow
   strip: StripParams
@@ -124,6 +127,8 @@ export interface OutputStatus {
 
 export interface ChannelStatus {
   name: string
+  /** Which of the mix's sound cards its input is on (BroadcastStatus.cards). */
+  card: number
   source: number
   follow: Follow
   consoleOpen: boolean
@@ -141,10 +146,20 @@ export interface InsertStatus {
   latencyMs: number
 }
 
+/** A sound card of the running mix, the one it runs on first. */
+export interface CardStatus {
+  /** `lost`: unplugged, or taken by another program; `missing`: not on this computer now. */
+  state: 'running' | 'lost' | 'missing'
+}
+
 export interface BroadcastStatus {
   enabled: boolean
   running: boolean
-  problem: string | null
+  /** Switched on, and not playing yet: its sound cards are being opened. */
+  starting: boolean
+  /** Why it stopped by itself, while it is started again. */
+  problem: 'streamLost' | 'mixFailed' | 'processExited' | null
+  cards?: CardStatus[]
   targetLufs: number
   latencyMs: number
   loudness?: {
