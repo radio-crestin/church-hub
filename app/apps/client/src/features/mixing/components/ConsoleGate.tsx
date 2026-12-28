@@ -6,6 +6,7 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useMixers } from '../mixers/hooks/useMixers'
 import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
 import { VirtualMixerList } from '../mixers/virtual/components/VirtualMixerList'
 import type { MixState } from '../types'
@@ -25,7 +26,11 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
   const { status, isLoading, mix, isConnected, canControl, canSetup } =
     useMixingConsole()
+  const { data: mixers } = useMixers()
   const state = status?.state ?? 'disconnected'
+  // The list below has only virtual mixers, and adding one takes the right to set up.
+  const hasNoChoice =
+    !canSetup && mixers?.every((mixer) => mixer.kind !== 'virtual')
 
   if (isLoading || (isConnected && !mix)) {
     return (
@@ -52,7 +57,9 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
     return (
       <EmptyState
         icon={SlidersHorizontal}
-        title={t('empty.disconnectedTitle')}
+        title={t(
+          hasNoChoice ? 'empty.noMixerTitle' : 'empty.disconnectedTitle',
+        )}
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         panel
         testId="mixing-no-console"

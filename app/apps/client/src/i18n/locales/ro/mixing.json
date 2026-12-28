@@ -52,6 +52,7 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Ce mixer folosești?",
+    "noMixerTitle": "Niciun mixer conectat",
     "disconnectedHint": "Mixează în Church Hub intrările de sunet ale acestui calculator sau conectează consola bisericii. Le poți avea pe amândouă.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
     "openSetup": "Conectează o consolă"
