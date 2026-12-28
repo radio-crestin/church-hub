@@ -1,7 +1,8 @@
 import { useSearch } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSlot } from '~/features/kept-pages/hooks/useSlot'
 import {
   Workspace,
   type WorkspaceColumn,
@@ -162,8 +163,8 @@ function MixingWorkspace({
     ((view === 'settings' && !!section) || (view === 'console' && !!part))
   const history = useUndoRedo(true)
   // The control bar's places for the view's own controls (ControlBarPortal)
-  const [barTabs, setBarTabs] = useState<HTMLElement | null>(null)
-  const [barTools, setBarTools] = useState<HTMLElement | null>(null)
+  const [barTabs, barTabsRef] = useSlot()
+  const [barTools, barToolsRef] = useSlot()
   const barSlots = useMemo(
     () => ({ tabs: barTabs, tools: barTools }),
     [barTabs, barTools],
@@ -318,8 +319,8 @@ function MixingWorkspace({
           history={history}
           isWide={isWide}
           showViews={showViews}
-          tabsRef={setBarTabs}
-          toolsRef={setBarTools}
+          tabsRef={barTabsRef}
+          toolsRef={barToolsRef}
         />
         <MapBar isConnected={isConnected} canControl={canControl} />
         {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
