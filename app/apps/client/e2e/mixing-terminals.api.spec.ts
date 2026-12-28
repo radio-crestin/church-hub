@@ -493,6 +493,35 @@ test.describe('Mixing terminals', () => {
         ).status,
       ).toBe(403)
 
+      // The settings API neither turns it on nor forgets it: not for someone
+      // who may change settings, not even for an administrator.
+      const path = '/api/settings/app_settings'
+      const key = 'mixing_terminals'
+      const row = JSON.stringify({ key, value: '{"otherDevices":true}' })
+      const editor = await signedInUser(request, lanBaseUrl(), [
+        'settings.view',
+        'settings.edit',
+      ])
+      for (const token of [editor, session?.value]) {
+        for (const [method, url, body] of [
+          ['POST', path, row],
+          ['DELETE', `${path}/${key}`],
+          ['GET', `${path}/${key}`],
+        ]) {
+          const res = await rawRequest(lanBaseUrl(), url as string, {
+            method: method as string,
+            headers: {
+              'content-type': 'application/json',
+              Cookie: `user_auth=${token}`,
+            },
+            body,
+          })
+          expect(res.status, `settings API: ${method}`).toBe(403)
+        }
+      }
+      const still = await request.get('/api/mixing/terminals')
+      expect((await still.json()).data.otherDevices).toBe(false)
+
       // On, here: the administrator works from the LAN too.
       expect((await setting(true)).status()).toBe(200)
       const there = JSON.parse(
