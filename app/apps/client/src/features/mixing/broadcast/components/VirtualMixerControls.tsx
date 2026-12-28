@@ -11,15 +11,17 @@ export type VirtualMixerDialog = 'inputs' | 'output' | 'profiles' | 'settings'
 interface VirtualMixerControlsProps {
   name: string | undefined
   onOpen: (dialog: VirtualMixerDialog) => void
-  /** What is on air, while it plays. */
-  children?: ReactNode
+  /** What is on air (OnAirControls), shown while the mixer plays. */
+  onAir?: ReactNode
+  playsNow: boolean
 }
 
 /** A virtual mixer's own controls, in the control bar beside its name: on or off, and what it is made of. On a phone the row scrolls sideways. */
 export function VirtualMixerControls({
   name,
   onOpen,
-  children,
+  onAir,
+  playsNow,
 }: VirtualMixerControlsProps) {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
@@ -65,11 +67,12 @@ export function VirtualMixerControls({
       >
         {t('virtual.settings.title')}
       </BarButton>
-      {children && (
-        <>
+      {onAir && (
+        // Its room is kept while the mixer is off: the switch stays under the pointer that pressed it.
+        <div className={`flex items-center ${playsNow ? '' : 'invisible'}`}>
           <span aria-hidden="true" className="mx-2 h-5 w-px bg-line" />
-          {children}
-        </>
+          {onAir}
+        </div>
       )}
     </div>
   )

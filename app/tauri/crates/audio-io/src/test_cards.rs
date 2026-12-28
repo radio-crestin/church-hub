@@ -16,6 +16,8 @@ const ENV: &str = "CHURCH_HUB_TEST_CARDS";
 const PREFIX: &str = "test:";
 /// How often a card that runs looks whether it is still plugged in.
 const LOOK: Duration = Duration::from_millis(100);
+/// How long a `slow` card takes to open.
+const SLOW: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -30,6 +32,8 @@ pub(crate) struct TestCard {
     /// How much faster than this computer's its clock runs, in parts per million.
     pub ppm: f64,
     pub unplugged: bool,
+    /// It takes a moment to open, as some real cards do.
+    pub slow: bool,
 }
 
 impl Default for TestCard {
@@ -43,6 +47,7 @@ impl Default for TestCard {
             db: -12.0,
             ppm: 0.0,
             unplugged: false,
+            slow: false,
         }
     }
 }
@@ -99,6 +104,12 @@ pub(crate) fn find(device_id: &str) -> Option<Result<TestCard, String>> {
 }
 
 impl TestCard {
+    pub fn wait_to_open(&self) {
+        if self.slow {
+            std::thread::sleep(SLOW);
+        }
+    }
+
     pub fn speed(&self) -> f64 {
         1.0 + self.ppm * 1e-6
     }

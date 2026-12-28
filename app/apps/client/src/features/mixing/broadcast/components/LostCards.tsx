@@ -32,7 +32,7 @@ export function LostCards({ config, status }: LostCardsProps) {
           channels: names.format(channels.map((channel) => channel.name)),
           count: channels.length,
         })}
-        {first.device && ` ${t('broadcast.otherSocket')}`}
+        {first.device && ` ${t('broadcast.otherSocket', { count: 1 })}`}
       </MixingNotice>
     )
   })

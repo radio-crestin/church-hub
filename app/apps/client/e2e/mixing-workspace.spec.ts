@@ -179,7 +179,7 @@ test.describe('Mixing workspace', () => {
     )
     // No strip to choose here: the bar names only the panes that need none.
     await expect(
-      page.getByTestId('mixing-pane-buttons').getByRole('button'),
+      page.getByTestId('mixing-bar-panes').getByRole('button'),
     ).toHaveText(['Changes', 'Agent'])
 
     // The preacher's channel is one row among the mixer's own settings.

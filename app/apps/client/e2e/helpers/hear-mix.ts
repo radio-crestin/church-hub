@@ -1,6 +1,8 @@
 const RATE = 48_000
 const HEADER_BYTES = 44
 const FRAME_BYTES = 8
+/** How long a feed may say that it has no sound yet. */
+const NO_SOUND_YET_MS = 10_000
 
 /** A tone's level on each side, in dB: 0 is as loud as a sine can be. */
 export interface ToneLevel {
@@ -23,6 +25,16 @@ function levelOf(sound: Float32Array, side: 0 | 1, hz: number): number {
   return 20 * Math.log10((4 * Math.hypot(re, im)) / frames + 1e-12)
 }
 
+/** Opens the feed as OBS does: asked again while it answers that the card gave no sound yet (503). */
+async function openFeed(port: number): Promise<Response> {
+  const until = Date.now() + NO_SOUND_YET_MS
+  for (;;) {
+    const answer = await fetch(`http://127.0.0.1:${port}/mix.wav`)
+    if (answer.status !== 503 || Date.now() > until) return answer
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+}
+
 /**
  * What OBS hears from the feed a mix goes out on (`/mix.wav`: 48 kHz, two
  * sides of 32-bit floats), from now until `enough` says so of the frames it
@@ -32,7 +44,7 @@ export async function recordMix(
   port: number,
   enough: (frames: number) => boolean,
 ): Promise<Float32Array> {
-  const answer = await fetch(`http://127.0.0.1:${port}/mix.wav`)
+  const answer = await openFeed(port)
   if (!answer.ok || !answer.body) {
     throw new Error(`No mix on port ${port}: ${answer.status}`)
   }

@@ -1,6 +1,7 @@
+import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
+import { BarButton } from '../workspace/BarButton'
 
 interface SpillNoteProps {
   /** The DCA whose channels are shown alone. */
@@ -10,27 +11,28 @@ interface SpillNoteProps {
   onEnd: () => void
 }
 
-/** Over the desk while it shows one DCA's channels alone: which, and the way back to all of it. */
+/** In place of the desk's tabs while it shows one DCA's channels alone: the way back, and which DCA. */
 export function SpillNote({ name, isEmpty, onEnd }: SpillNoteProps) {
   const { t } = useTranslation('mixing')
+  const text = t(isEmpty ? 'mixer.spill.none' : 'mixer.spill.only', { name })
   return (
-    <div
-      role="status"
-      data-testid="mixing-spill-note"
-      className="flex shrink-0 items-center gap-2 px-1 text-sm text-fg-label"
-    >
-      <span className="min-w-0 truncate">
-        {t(isEmpty ? 'mixer.spill.none' : 'mixer.spill.only', { name })}
-      </span>
-      <Button
-        variant="raised"
-        size="sm"
+    <>
+      <BarButton
+        tooltip={t('mixer.spill.endInfo')}
         onClick={onEnd}
-        data-testid="mixing-spill-end"
-        className="shrink-0"
+        testId="mixing-spill-end"
       >
+        <ChevronLeft aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
         {t('mixer.spill.end')}
-      </Button>
-    </div>
+      </BarButton>
+      <span
+        role="status"
+        data-tooltip={text}
+        data-testid="mixing-spill-note"
+        className="min-w-0 truncate text-sm font-medium text-fg"
+      >
+        {text}
+      </span>
+    </>
   )
 }

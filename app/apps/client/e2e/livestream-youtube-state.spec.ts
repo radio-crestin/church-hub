@@ -35,18 +35,23 @@ let page: Page
 let lanURL: string
 
 const status = () => page.getByTestId('youtube-video-status')
-const link = () => page.getByTestId('broadcast-link')
+const link = () => page.getByTestId('share-message')
+const copy = () => page.getByTestId('share-message-copy')
 const notReady = () => page.getByTestId('broadcast-link-not-ready')
 const open = () =>
   page.getByRole('button', { name: /^(Open on YouTube|Deschide pe YouTube)$/ })
 const button = () => page.getByTestId('stream-button')
-const waitsForLink = () => page.getByTestId('broadcast-link-loading')
+const waitsForLink = () =>
+  page.getByTestId('youtube-player').getByTestId('link-loading')
 
 /** No livestream: the section stays, with no link and nothing to open. */
 async function showsNoVideo() {
   await expect(status()).toHaveAttribute('data-state', 'idle')
   await expect(waitsForLink()).toBeVisible()
-  await expect(link()).toHaveCount(0)
+  // The church's message is there already, all of it but the link.
+  await expect(link()).toContainText(/\d\d\.\d\d\.\d{4}/)
+  await expect(link()).not.toContainText('http')
+  await expect(copy()).toBeDisabled()
   await expect(open()).toBeDisabled()
 }
 
@@ -180,6 +185,84 @@ test('once stopped, the page is clear and YouTube is asked no more', async () =>
   await expect(button()).toHaveAttribute('data-state', 'idle')
   await showsNoVideo()
   await isAskedNoMore()
+})
+
+test('the message is the church’s own text, filled in, and only settings editors change it', async () => {
+  const youTubeLink = `https://youtu.be/${CREATED_BROADCAST_ID}`
+  const messageFor = async (url: string) =>
+    (
+      await (
+        await api.get(
+          `/api/livestream/message?broadcastUrl=${encodeURIComponent(url)}`,
+        )
+      ).json()
+    ).data.message as string
+  const byDefault = await messageFor(youTubeLink)
+  expect(byDefault).toMatch(/^\S+.* \d\d\.\d\d\.\d{4}\nhttps:/)
+
+  await page.getByTestId('share-message-edit').click()
+  const text = page.getByTestId('edit-message-text')
+  await expect(text).toHaveValue('{day} {date}\n{link}')
+  await text.fill('Pace! Ne vedem la ')
+  await page.getByTestId('edit-message-link').click()
+  await text.press('End')
+  await text.pressSequentially(' ($& {altceva})')
+  // One the server didn't save stays there, and says so.
+  const route = '**/api/livestream/message/template'
+  await page.route(route, (request) =>
+    request.fulfill({ status: 500, json: { error: 'disk full' } }),
+  )
+  const dialog = page.getByTestId('edit-message-dialog')
+  await page.getByTestId('edit-message-save').click()
+  await expect(dialog.getByRole('alert')).toContainText('disk full')
+  await expect(text).toHaveValue('Pace! Ne vedem la {link} ($& {altceva})')
+  await page.unroute(route)
+  const elsewhere = await page.context().newPage()
+  await elsewhere.goto('/livestream')
+  const shownElsewhere = elsewhere.getByTestId('share-message')
+  await expect(shownElsewhere).toContainText(/\d\d\.\d\d\.\d{4}/)
+  await page.getByTestId('edit-message-save').click()
+  await expect(dialog).toHaveCount(0)
+  // Every page that is open has it at once.
+  await expect(shownElsewhere).toContainText('Pace! Ne vedem la')
+  await elsewhere.close()
+  // What isn't a place stays as it was written.
+  await expect(link()).toHaveText(/^Pace! Ne vedem la .+ \(\$& \{altceva\}\)$/)
+  expect(await messageFor(youTubeLink)).toBe(
+    `Pace! Ne vedem la ${youTubeLink} ($& {altceva})`,
+  )
+
+  const template = '/api/livestream/message/template'
+  const put = (data: object, headers = {}) =>
+    api.put(template, { data, headers })
+  // A text that forgot the link still shares it.
+  expect((await put({ template: 'Suntem live!' })).ok()).toBe(true)
+  expect(await messageFor(youTubeLink)).toBe(`Suntem live!\n${youTubeLink}`)
+  expect((await put({ template: 5 })).status()).toBe(400)
+  expect((await put({ template: 'a'.repeat(2001) })).status()).toBe(400)
+
+  // Who only runs the livestream reads the message and can't change it.
+  const made = await api.post('/api/users', {
+    data: { name: 'E2E operator', permissions: ['livestream.use'] },
+  })
+  const { token } = (await made.json()).data
+  const asOperator = (method: string) =>
+    fetch(`${lanURL}${template}`, {
+      method,
+      headers: {
+        'X-User-Auth': token,
+        'Content-Type': 'application/json',
+      },
+      body: method === 'PUT' ? '{"template":"x"}' : undefined,
+    }).then(({ status }) => status)
+  expect(await asOperator('GET')).toBe(200)
+  expect(await asOperator('PUT')).toBe(403)
+  expect(await messageFor(youTubeLink)).toBe(`Suntem live!\n${youTubeLink}`)
+
+  // An empty one goes back to the default.
+  expect((await put({ template: ' ' })).ok()).toBe(true)
+  expect(await messageFor(youTubeLink)).toBe(byDefault)
+  await page.reload()
 })
 
 test('a video YouTube ended says so, and YouTube is asked no more', async () => {

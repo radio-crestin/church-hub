@@ -26,7 +26,6 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
   const status = useBroadcastStatus()
   const running = status.data?.running === true
   useMeterWatch(BROADCAST, null, running)
-  const enabled = saved.data?.live.enabled ?? false
   const channels = saved.data?.config.channels.length ?? 0
   const mixFeed = status.data?.output?.feeds?.[0]
 
@@ -58,7 +57,7 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
                   count: channels,
                   latency: Math.round(status.data?.latencyMs ?? 0),
                 })
-              : enabled
+              : status.data?.enabled
                 ? stoppedText(status.data, t)
                 : t('virtual.desk.off')}
           </span>

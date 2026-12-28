@@ -99,7 +99,6 @@ function MixerDesk({
   const shown = spilledDca
     ? spillGroups(groups, spilledDca.number)
     : tabGroups(groups, tab)
-  const showsAll = tab === 'all' || !!spilledDca
   const onSpill = useCallback(
     (number: number) => setSpilled((now) => (now === number ? null : number)),
     [],
@@ -115,14 +114,23 @@ function MixerDesk({
       <ControlBarPortal place="tabs">
         <StripTabs
           tabs={stripTabsOf(groups)}
-          value={spilledDca ? null : tab}
-          onChange={(next) => {
-            setSpilled(null)
-            setTab(next)
-          }}
+          value={tab}
+          onChange={setTab}
           mutingGroups={muteGroups
             .filter((group) => group.muting)
             .map((group) => group.number)}
+          instead={
+            spilledDca && (
+              <SpillNote
+                name={
+                  spilledDca.name ||
+                  t('strip.dca', { number: spilledDca.number })
+                }
+                isEmpty={shown.every((group) => group.key === 'dcas')}
+                onEnd={() => setSpilled(null)}
+              />
+            )
+          }
         />
       </ControlBarPortal>
       <ControlBarPortal>
@@ -137,15 +145,6 @@ function MixerDesk({
           onClose={onCloseEdit}
         />
       )}
-      {spilledDca && (
-        <SpillNote
-          name={
-            spilledDca.name || t('strip.dca', { number: spilledDca.number })
-          }
-          isEmpty={shown.every((group) => group.key === 'dcas')}
-          onEnd={() => setSpilled(null)}
-        />
-      )}
       <StripDesk main={mix.main} size={size} disabled={frozen} onWrite={write}>
         {shown.map((group) => (
           <Fragment key={group.key}>
@@ -155,9 +154,10 @@ function MixerDesk({
             )}
             <StripGroup
               groupKey={group.key}
-              folds={showsAll}
+              folds={tab === 'all'}
               label={
-                showsAll || shown.length > 1
+                // A DCA's channels come and go without them: they would push the faders down.
+                tab === 'all' || (shown.length > 1 && !spilledDca)
                   ? t(`mixer.groups.${group.key}`)
                   : null
               }

@@ -85,19 +85,18 @@
   },
   "watch": {
     "title": "Watch page",
-    "liveHint": "Anyone with this address can watch, now and after the livestream ends.",
-    "lastHint": "Your last livestream. The next one gets its own address here.",
-    "nextHint": "Your next livestream gets its own address here, for anyone to watch.",
+    "lastHint": "Your last livestream",
     "allVideos": "All videos",
     "cloud": "Connect your church to Church Hub Cloud to give each livestream its own watch page.",
     "cloudLink": "Connect to the cloud",
-    "storage": "To give each livestream its own watch page, Church Hub needs a place for the video files: your own S3 storage, or storage from us.",
-    "storageLink": "Add your S3 storage",
-    "requestStorage": "Request storage from us",
-    "source": "OBS sends its video straight to YouTube, so the watch page has nothing to show. Send it through Church Hub instead: it still goes to YouTube.",
+    "storage": "The watch page needs a place for the video files.",
+    "storageLink": "Add S3 storage",
+    "requestStorage": "Request storage",
+    "source": "The HLS player needs OBS to send its video through Church Hub. It still goes to YouTube.",
     "sourceLink": "Set up OBS",
-    "listed": "No watch page yet: anyone can list the files in your storage, so one video’s address would lead to all the others. Turn off public listing there and keep public reads. The address then appears here by itself.",
-    "listedLink": "Open the storage settings"
+    "listed": "On hold: anyone can list your storage’s files. Turn off public listing there and keep public reads.",
+    "listedLink": "Open the storage settings",
+    "cloudNeeded": "The watch page needs Church Hub Cloud."
   },
   "storageRequest": {
     "title": "Request video storage",
@@ -109,7 +108,7 @@
     "sending": "Sending…",
     "failed": "Couldn’t send the request. {{error}}",
     "sent": "Storage requested on {{day}}. We’ll write to {{contact}}.",
-    "done": "Your storage is ready. Enter the details we sent to {{contact}} in HLS & S3."
+    "done": "Storage ready: enter in HLS & S3 the details sent to {{contact}}."
   },
   "notice": {
     "videoGone": {

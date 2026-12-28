@@ -14,7 +14,14 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { generateBroadcastMessage } from '../service/livestream/message'
+import {
+  DEFAULT_MESSAGE_TEMPLATE,
+  generateBroadcastMessage,
+  getMessageTemplate,
+  MESSAGE_TEMPLATE_MAX,
+  MESSAGE_TEMPLATE_SETTING,
+  saveMessageTemplate,
+} from '../service/livestream/message'
 import {
   connectObs,
   createScene,
@@ -65,6 +72,7 @@ import {
   broadcastLivestreamStatus,
   broadcastOBSConnectionStatus,
   broadcastOBSCurrentScene,
+  broadcastSettingsUpdated,
   broadcastYouTubeAuthStatus,
 } from '../websocket'
 
@@ -1045,6 +1053,40 @@ export async function handleLivestreamRoutes(
         headers: { 'Content-Type': 'application/json' },
       }),
     )
+  }
+
+  // GET, PUT /api/livestream/message/template
+  if (url.pathname === '/api/livestream/message/template') {
+    const answer = (template: string) =>
+      handleCors(
+        req,
+        Response.json({
+          data: { template, defaultTemplate: DEFAULT_MESSAGE_TEMPLATE },
+        }),
+      )
+    if (req.method === 'GET') return answer(getMessageTemplate())
+    if (req.method === 'PUT') {
+      const body = (await req.json().catch(() => null)) as {
+        template?: unknown
+      } | null
+      const template = body?.template
+      if (
+        typeof template !== 'string' ||
+        template.length > MESSAGE_TEMPLATE_MAX
+      ) {
+        return handleCors(
+          req,
+          Response.json(
+            { error: `template: a text of at most ${MESSAGE_TEMPLATE_MAX}` },
+            { status: 400 },
+          ),
+        )
+      }
+      const saved = saveMessageTemplate(template)
+      // Every open page shows and copies the new message.
+      broadcastSettingsUpdated('app_settings', MESSAGE_TEMPLATE_SETTING)
+      return answer(saved)
+    }
   }
 
   // No matching route

@@ -26,7 +26,10 @@ function stripsOf(mix: MixState | undefined, kind: MixStrip['kind']) {
   ].filter((strip) => strip.kind === kind)
 }
 
-/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox", "Effect 1"; a Host FX slot or effect, or the broadcast mix's, by its own ("Vox Chain · Vocal Plate", "Broadcast · Kick"). */
+/** How the log names the ready-made virtual mixer until someone renames it, now and up to v0.1.119. */
+const READY_MADE = /^(Virtual mixer|Broadcast mix|Broadcast)(?= · |$)/
+
+/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox", "Effect 1"; a Host FX slot or effect, or a virtual mixer's, by its own ("Vox Chain · Vocal Plate", "Virtual mixer · Kick"). */
 export function targetLabel(
   target: MixTarget,
   mix: MixState | undefined,
@@ -47,9 +50,9 @@ export function targetLabel(
     case 'console':
       return t('mixing:strip.console')
     case 'broadcast':
-      return target.node === 'mix' && !target.mixer
-        ? t('mixing:broadcast.title')
-        : target.label
+      return target.mixer
+        ? target.label
+        : target.label.replace(READY_MADE, t('mixing:mixers.virtual'))
     case 'mixer':
     case 'hostfx':
       return target.label

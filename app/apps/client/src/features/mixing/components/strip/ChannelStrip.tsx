@@ -76,7 +76,10 @@ export const ChannelStrip = memo(function ChannelStrip({
       data-muted={!strip.on}
       data-selected={selected}
       data-mapped={mapped}
-      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 lg:[content-visibility:auto] ${WIDTH[size]} ${
+      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 lg:[content-visibility:auto] ${
+        // Its Channels button needs the width.
+        onSpill && size === 'compact' ? WIDTH.standard : WIDTH[size]
+      } ${
         selected ? 'border-line-strong bg-selected' : 'border-line bg-panel'
       } ${mapped ? 'outline-dashed outline-2 outline-offset-2 outline-line-strong' : ''}`}
     >

@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { expectBarWhole } from './helpers/control-bar'
 import { ExtraServer } from './helpers/extra-server'
 import { runTool } from './helpers/mixing-tool'
 import { plugSoundCards, type TestSoundCard } from './helpers/sound-cards'
@@ -158,7 +159,11 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       'USB microphone',
     )
     await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
-    await expect(desk.getByRole('switch').first()).toBeChecked()
+    await expect(
+      page
+        .getByTestId('mixing-control-bar')
+        .getByRole('switch', { name: 'Small hall' }),
+    ).toBeChecked()
 
     // On a device that never opened it, Mixing shows the mixer that is on.
     const other = await browser.newContext()
@@ -243,16 +248,84 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       ratio: 1,
     })
 
+    // Pressed twice at the same place, it is as it was, at any width.
+    await page.setViewportSize({ width: 1440, height: 900 })
     const onOff = bar.getByRole('switch', { name: mixer?.name })
     await expect(onOff).toBeChecked()
+    await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+    const place = await onOff.boundingBox()
     await onOff.click()
     await expect(onOff).not.toBeChecked()
     await expect(page.getByTestId('broadcast-stopped')).toBeVisible()
     // Off, nothing is on air to choose.
-    await expect(bar.getByTestId('broadcast-onair')).toHaveCount(0)
+    await expect(bar.getByTestId('broadcast-onair')).toBeHidden()
+    expect(await onOff.boundingBox()).toEqual(place)
     await onOff.click()
     await expect(onOff).toBeChecked()
     await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+
+    // On a tablet too each is whole and in reach, with the longer Romanian names.
+    await setAppLanguage(page, 'ro')
+    await page.reload()
+    await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+    for (const width of [768, 820, 1024, 1112, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expectBarWhole(page)
+    }
+  })
+
+  test('as the page opens and while it starts, no microphone is said to be missing', async ({
+    page,
+    request,
+  }) => {
+    const [mixer] = await others(request)
+    // Every sentence the desk shows in place of the sound, however short.
+    await page.addInitScript(() => {
+      const said = new Set<string>()
+      Object.assign(window, { said })
+      new MutationObserver(() => {
+        const text = document.querySelector(
+          '[data-testid="broadcast-stopped"]',
+        )?.textContent
+        if (text) said.add(text)
+      }).observe(document, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+    })
+    const said = () =>
+      page.evaluate(() => [
+        ...(window as unknown as { said: Set<string> }).said,
+      ])
+    // Whether it plays is known last.
+    const { promise: opened, resolve: opens } = Promise.withResolvers<void>()
+    await page.route('**/tools/broadcast_status', async (route) => {
+      await opened
+      await route.continue()
+    })
+    await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
+    const bar = page.getByTestId('mixing-control-bar')
+    const onAir = bar.getByTestId('broadcast-onair')
+    await expect(page.getByTestId('broadcast-strip-0')).toBeVisible()
+    expect(await said()).toEqual([])
+    opens()
+    await expect(onAir).toBeVisible()
+    expect(await said()).toEqual([])
+
+    plugSoundCards([{ ...MICROPHONE, slow: true }, LINE_IN])
+    const onOff = bar.getByRole('switch', { name: mixer?.name })
+    await onOff.click()
+    await expect(page.getByTestId('broadcast-stopped')).toHaveText(
+      'Off: nothing is mixed here now.',
+    )
+    await onOff.click()
+    await expect(onAir).toBeVisible()
+    plugSoundCards([MICROPHONE, LINE_IN])
+    expect(await said()).toEqual([
+      'Off: nothing is mixed here now.',
+      'Starting…',
+    ])
   })
 
   test('a card whose cable is pulled is named with its silent channels, until it is back', async ({
@@ -329,9 +402,16 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     }
   })
 
-  test('started with the microphone in another socket, the app says so too', async ({
+  test('started with every microphone in another socket, the app names them all and says what to do', async ({
     browser,
+    request,
   }) => {
+    // Off meanwhile: this server's mixer plays the same cards.
+    const [played] = await others(request)
+    await runTool(request, 'broadcast_enable', {
+      mixer: played?.id,
+      enabled: false,
+    })
     const server = new ExtraServer()
     const start = () =>
       server.start({ CHURCH_HUB_TEST_CARDS: TEST_SOUND_CARDS_FILE })
@@ -340,13 +420,17 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       const first = await server.adminRequest()
       const { id } = await runTool<{ id: string }>(first, 'mixer_create', {
         name: 'Pulpit',
-        inputs: [{ device: 'test:mic' }],
+        inputs: [{ device: 'test:mic' }, { device: 'test:line' }],
       })
       await runTool(first, 'broadcast_enable', { mixer: id, enabled: true })
       await first.dispose()
       await server.stop()
 
-      plugSoundCards([{ ...MICROPHONE, id: 'mic-moved' }, LINE_IN])
+      // As when the hub they are in goes in another port.
+      plugSoundCards([
+        { ...MICROPHONE, id: 'mic-moved' },
+        { ...LINE_IN, id: 'line-moved' },
+      ])
       await start()
       const admin = await server.adminRequest()
       const context = await browser.newContext({
@@ -357,17 +441,22 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       await setAppLanguage(page, 'en')
       await page.goto(`/mixing?view=mixer&mixer=${id}`)
       await expect(page.getByTestId('broadcast-stopped')).toHaveText(
-        'No sound comes from USB microphone. The mix starts again once it is back. If it is in another socket now, choose it again in the channel’s settings.',
+        'No sound comes from USB microphone and Line in. The mix starts again once one of them is back. If they are in other sockets now, choose them again in the channels’ settings.',
       )
       await context.close()
       await admin.dispose()
     } finally {
       plugSoundCards([MICROPHONE, LINE_IN])
       await server.dispose()
+      await runTool(request, 'mixer_inputs', { refresh: true })
+      await runTool(request, 'broadcast_enable', {
+        mixer: played?.id,
+        enabled: true,
+      })
     }
   })
 
-  test('with no console chosen, it is heard in Monitor audio', async ({
+  test('with no console chosen, it is heard in Monitor audio, and again once its cards are back', async ({
     page,
     request,
   }) => {
@@ -377,10 +466,19 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     }
     await page.goto('/mixing/monitor')
     const mixer = page.getByTestId('monitor-virtual')
-    await mixer.getByRole('button', { name: /Small hall/ }).click()
+    const listen = mixer.getByRole('button', { name: /Small hall/ })
+    await listen.click()
     await expect(page.getByTestId('monitor-now-label')).toHaveText('Small hall')
     await expect(page.getByRole('alert')).toHaveCount(0)
     await page.getByTestId('monitor-stop').click()
+
+    // The page stays open all along.
+    const isOff = mixer.getByTestId('monitor-virtual-open')
+    plugSoundCards([])
+    await expect(isOff).toBeVisible({ timeout: 20_000 })
+    plugSoundCards([MICROPHONE, LINE_IN])
+    await expect(listen).toBeEnabled({ timeout: 30_000 })
+    await expect(isOff).toHaveCount(0)
   })
 
   test('it is renamed, removed after a question, and brought back with Undo', async ({

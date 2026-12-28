@@ -5,8 +5,8 @@ import { youTubeAuthQuery } from '../../hooks/useYouTubeAuth'
 import type { YouTubeVideoState } from '../../types'
 import { youTubeVideoUrl } from '../../utils/youTubeVideoUrl'
 
-/** What the section says: YouTube's word on the video, or why there is none. */
-export type YouTubeSectionState =
+/** What the row says: YouTube's word on the video, or why there is none. */
+export type YouTubeState =
   | YouTubeVideoState
   | 'loading'
   | 'idle'
@@ -14,13 +14,13 @@ export type YouTubeSectionState =
   | 'not-connected'
   | 'web-only'
 
-interface YouTubeSectionInfo {
-  state: YouTubeSectionState
+interface YouTubeInfo {
+  state: YouTubeState
   video: { id: string; url: string; isReady: boolean } | null
 }
 
 /** The livestream on YouTube now, from the press on Start to its stop. */
-export function useYouTubeSection(): YouTubeSectionInfo {
+export function useYouTubeVideo(): YouTubeInfo {
   const { data: auth } = useQuery(youTubeAuthQuery())
   const {
     activeBroadcast,
@@ -31,7 +31,7 @@ export function useYouTubeSection(): YouTubeSectionInfo {
     isStopping,
     streamStartProgress,
   } = useStreaming()
-  const none = (state: YouTubeSectionState) => ({ state, video: null })
+  const none = (state: YouTubeState) => ({ state, video: null })
 
   if (isStopping) return none('stopping')
   if (activeBroadcast && videoStatus) {

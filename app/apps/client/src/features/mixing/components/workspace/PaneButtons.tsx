@@ -23,7 +23,7 @@ export function PaneButtons({ hidden, marksAgent }: PaneButtonsProps) {
     <div
       role="group"
       aria-label={t('panes.label')}
-      data-testid="mixing-pane-buttons"
+      data-testid="mixing-bar-panes"
       className="flex shrink-0 gap-0.5"
     >
       {PANES.filter((pane) => !hidden.has(pane)).map((pane) => {
@@ -41,7 +41,7 @@ export function PaneButtons({ hidden, marksAgent }: PaneButtonsProps) {
             description={isMixing ? t('bar.agentMixing') : undefined}
             pressed={layout[pane]}
             onClick={() => toggle(pane)}
-            testId={`mixing-pane-button-${pane}`}
+            testId={`mixing-bar-pane-${pane}`}
           >
             <span className="relative">
               {t(`panes.${pane}`)}

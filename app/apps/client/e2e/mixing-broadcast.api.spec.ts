@@ -252,7 +252,7 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
     }
     const fader = changes.find((c) => c.change.param === 'faderDb')
     expect(fader).toMatchObject({
-      change: { target: { kind: 'broadcast', label: 'Broadcast · Kick' } },
+      change: { target: { kind: 'broadcast', label: 'Virtual mixer · Kick' } },
       before: -6,
       after: -12,
       mixer: { kind: 'virtual' },
