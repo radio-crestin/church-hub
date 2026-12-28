@@ -493,7 +493,12 @@ function SongsPage() {
           actions={
             <>
               {onScreen && !isPhone && <OpenOnScreenButton {...onScreen} />}
-              {lastSong && isLargeScreen && <LastSongButton {...lastSong} />}
+              {lastSong && isLargeScreen && (
+                // Below 1280px the page's own title needs some of its room.
+                <div className="flex max-w-[270px] xl:max-w-none">
+                  <LastSongButton {...lastSong} />
+                </div>
+              )}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.

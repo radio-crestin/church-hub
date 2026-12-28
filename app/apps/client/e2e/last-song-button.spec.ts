@@ -4,6 +4,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -32,7 +33,9 @@ const JOHN_3_16 = {
   currentVerseIndex: 15,
 }
 const FIRST = 'E2E First Song'
-const LAST = 'E2E Last Song'
+// As long as a hymn's first line, which is what most songs are named by.
+const LAST = 'E2E Last Song, sung by the whole church'
+const UNLISTED = 'E2E Unlisted Song'
 
 test.describe
   .serial('The way back to the last song shown', () => {
@@ -70,9 +73,13 @@ test.describe
     ) =>
       browser.newContext({ storageState: await api.storageState(), ...options })
 
-    async function openWindow(device: BrowserContext, path: string) {
+    async function openWindow(
+      device: BrowserContext,
+      path: string,
+      language: 'en' | 'ro' = 'en',
+    ) {
       const page = await device.newPage()
-      await setAppLanguage(page, 'en')
+      await setAppLanguage(page, language)
       await page.goto(`${server.baseURL}${path}`)
       return page
     }
@@ -80,13 +87,22 @@ test.describe
     test.beforeAll(async () => {
       await server.start()
       api = await server.adminRequest()
-      for (const title of [FIRST, LAST]) {
+      // The song list leaves out a hidden category's songs; it can be shown.
+      const { id: hiddenId } = await post<{ id: number }>('/api/categories', {
+        name: 'E2E Hidden',
+        isHidden: true,
+      })
+      for (const title of [FIRST, LAST, UNLISTED]) {
         const slides = ['One', 'Two'].map((text, sortOrder) => ({
           content: `<p>${title} ${text}</p>`,
           sortOrder,
         }))
         songs[title] = (
-          await post<{ id: number }>('/api/songs', { title, slides })
+          await post<{ id: number }>('/api/songs', {
+            title,
+            slides,
+            categoryId: title === UNLISTED ? hiddenId : null,
+          })
         ).id
       }
     })
@@ -131,6 +147,16 @@ test.describe
         await expect(inControlRoom(controlRoom)).toContainText(LAST)
         await expect(inSongs(list)).toContainText(LAST)
       })
+
+      await test.step('one the song list leaves out, then with its count reset: still the one shown last', async () => {
+        await show(UNLISTED)
+        await emptyScreens()
+        await expect(inControlRoom(controlRoom)).toContainText(UNLISTED)
+        await expect(inSongs(list)).toContainText(UNLISTED)
+        await post(`/api/songs/${songs[UNLISTED]}/reset-presentation-count`)
+        await list.reload()
+        await expect(inSongs(list)).toContainText(UNLISTED)
+      })
       await context.close()
     })
 
@@ -142,7 +168,10 @@ test.describe
       await server.crash()
       await server.start()
 
-      const context = await openDevice(browser)
+      // Wide enough for the button in a song's header too.
+      const context = await openDevice(browser, {
+        viewport: { width: 1600, height: 900 },
+      })
       const page = await openWindow(context, '/present')
       await expect(inControlRoom(page)).toHaveAccessibleName(new RegExp(LAST))
       await inControlRoom(page).click()
@@ -160,6 +189,68 @@ test.describe
       await page.getByTestId('song-open-last').click()
       await expect(page).toHaveURL(itsPage)
       expect(await onScreens()).toBeNull()
+      await context.close()
+    })
+
+    /** The button names the song, and its words end inside it. */
+    async function namesTheSong(button: Locator, at: string) {
+      await expect(button.locator('span')).toHaveText(['Ultima cântare', LAST])
+      const { past, room } = await button.evaluate((el) => {
+        const words = [...el.querySelectorAll('span')].map((span) =>
+          span.getBoundingClientRect(),
+        )
+        return {
+          past:
+            Math.max(...words.map((word) => word.right)) -
+            el.getBoundingClientRect().right,
+          room: words[1].width,
+        }
+      })
+      expect(past, `words past the button ${at}`).toBeLessThan(0)
+      expect(room, `room for the song's name ${at}`).toBeGreaterThan(60)
+    }
+
+    /** A page's title is there whole. */
+    async function notCutOff(heading: Locator) {
+      const cutOff = await heading.evaluate(
+        (name) => name.scrollWidth - name.clientWidth,
+      )
+      expect(cutOff, 'the title is cut off').toBeLessThanOrEqual(0)
+    }
+
+    test('at every width the button names the song, with its words inside it', async ({
+      browser,
+    }) => {
+      await show(LAST)
+      await emptyScreens()
+      const context = await openDevice(browser)
+      // Romanian, whose words are the longer ones.
+      const page = await openWindow(context, '/present', 'ro')
+      for (const width of [
+        320, 360, 390, 820, 1024, 1072, 1104, 1200, 1280, 1440,
+      ]) {
+        await page.setViewportSize({ width, height: 800 })
+        await namesTheSong(inControlRoom(page), `in the Control room, ${width}`)
+      }
+      await page.goto(`${server.baseURL}/songs`)
+      for (const width of [1440, 1024]) {
+        await page.setViewportSize({ width, height: 800 })
+        await namesTheSong(inSongs(page), `in Songs, ${width}`)
+        await notCutOff(page.getByRole('heading', { name: 'Cântări' }).first())
+      }
+      // A song's page: its own title needs the room, so the menu names it.
+      const inSong = page.getByTestId('song-open-last')
+      await page.goto(`${server.baseURL}/songs/${songs[FIRST]}`)
+      for (const width of [1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 })
+        await expect(inSong).toHaveCount(0)
+        await page.getByTestId('song-actions-menu').click()
+        await expect(inSong).toContainText(LAST)
+        await page.keyboard.press('Escape')
+        await expect(inSong).toHaveCount(0)
+      }
+      await page.setViewportSize({ width: 1600, height: 900 })
+      await namesTheSong(inSong, 'on a song, 1600')
       await context.close()
     })
 
@@ -195,10 +286,7 @@ test.describe
           await expect(heading).toBeVisible()
           await page.getByTestId(menu).tap()
           await expect(page.getByTestId(item)).toContainText(LAST)
-          const cutOff = await heading.evaluate(
-            (name) => name.scrollWidth - name.clientWidth,
-          )
-          expect(cutOff, `"${title}" is cut off`).toBeLessThanOrEqual(0)
+          await notCutOff(heading)
           await page.getByTestId(item).tap()
           await expect(page).toHaveURL(itsPage)
         }

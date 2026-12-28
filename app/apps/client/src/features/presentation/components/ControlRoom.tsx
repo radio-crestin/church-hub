@@ -104,12 +104,13 @@ export function ControlRoom({
   const canMove = !!liveProgram || (hasTemporaryContent && !isHidden)
 
   // What is on the screens, by name; nothing there, the song shown last.
-  const lastSong = useLastSongShown()
+  const lastSongShown = useLastSongShown()
+  const contentOnScreen = isHidden ? null : state?.temporaryContent
+  const lastSong = state && !contentOnScreen ? lastSongShown : null
   const renderContentButton = () => {
-    const temporaryContent = state?.temporaryContent
-    if (temporaryContent && !isHidden)
-      return <ContentTypeButton temporaryContent={temporaryContent} />
-    if (!state || !lastSong) return null
+    if (contentOnScreen)
+      return <ContentTypeButton temporaryContent={contentOnScreen} />
+    if (!lastSong) return null
     return (
       <LastSongButton
         title={lastSong.title}
@@ -153,14 +154,19 @@ export function ControlRoom({
           data-testid="control-room-panel"
           className="bg-panel rounded-xl border border-line p-3 lg:p-4 lg:flex-1 flex flex-col min-h-0 min-w-0"
         >
-          <div className="flex items-center justify-between mb-3 shrink-0 gap-4">
-            {/* LEFT: Content Button */}
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div
+            className={`flex items-center justify-between mb-3 shrink-0 gap-x-4 gap-y-2 ${lastSong ? 'flex-wrap' : ''}`}
+          >
+            {/* LEFT: Content Button; the last song's takes a line of its own
+                where the clock would leave no room for its name */}
+            <div
+              className={`flex items-center gap-2 min-w-0 flex-1 ${lastSong ? 'basis-72' : ''}`}
+            >
               {renderContentButton()}
             </div>
 
             {/* RIGHT: LIVE + Controls: on two lines rather than out of view */}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <ControlRoomClock />
               {/* LIVE Indicator */}
               <div
