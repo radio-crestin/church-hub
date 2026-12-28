@@ -43,9 +43,11 @@ async function startDue(now = new Date()): Promise<void> {
     if (now.getTime() >= window.until) continue
     // Off or paused at its time, it is over for today: turning it on again starts nothing at once.
     if (!mayRun('presentations', presentationKey('days', id))) continue
-    // After a crash the slide that was up is offered instead.
+    // After a crash the operator goes on from where they choose.
     if (readInterruptedState()) {
-      logger.info(`Presentation ${id} not started: a slide waits to go back`)
+      logger.info(
+        `Presentation ${id} not started: a crash interrupted a service`,
+      )
       continue
     }
     // Nothing starts over what someone put on the screens, from any device.

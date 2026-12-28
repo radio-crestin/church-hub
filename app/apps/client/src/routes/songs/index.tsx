@@ -35,7 +35,10 @@ import {
 } from '~/features/schedules'
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
+import { LastSongButton } from '~/features/songs/components/LastSongButton'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { useLastSongItem } from '~/features/songs/hooks/useLastSongItem'
+import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { useSongsPhoneMenu } from '~/features/songs/hooks/useSongsPhoneMenu'
 import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
@@ -458,8 +461,21 @@ function SongsPage() {
     onOpen: () => handleScheduleSongClick(songOnScreen.songId),
     testId: 'songs-open-on-screen',
   }
+  // None on the screens: the way back to the one shown last.
+  const lastSongShown = useLastSongShown()
+  const lastSong =
+    presentationState && !songOnScreen && lastSongShown
+      ? {
+          title: lastSongShown.title,
+          onOpen: () => handleScheduleSongClick(lastSongShown.id),
+          testId: 'songs-open-last',
+        }
+      : null
+  // Below a large screen the title needs the header's room: it is in the menu.
+  const lastSongItem = useLastSongItem(isLargeScreen ? null : lastSong)
   const phoneMenuItems = [
     ...useOpenOnScreenItem(onScreen),
+    ...lastSongItem,
     ...useSongsPhoneMenu(),
   ]
   const menuItems = isPhone
@@ -467,7 +483,7 @@ function SongsPage() {
     : // Panels only form movable columns on a large screen.
       isLargeScreen
       ? [editLayoutAction]
-      : []
+      : lastSongItem
 
   return (
     <PagePermissionGuard permission="songs.view">
@@ -477,6 +493,12 @@ function SongsPage() {
           actions={
             <>
               {onScreen && !isPhone && <OpenOnScreenButton {...onScreen} />}
+              {lastSong && isLargeScreen && (
+                // Below 1280px the page's own title needs some of its room.
+                <div className="flex max-w-[270px] xl:max-w-none">
+                  <LastSongButton {...lastSong} />
+                </div>
+              )}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.
