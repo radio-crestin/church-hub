@@ -12,7 +12,7 @@ export interface PagePortalPlace {
   onTaken?: () => void
 }
 
-/** The data a hidden page shows, kept in memory for its return. */
+/** The data a hidden page shows and saves, kept in memory for its return. */
 export interface HeldData {
   hold: () => void
   release: () => void
