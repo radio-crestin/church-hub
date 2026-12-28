@@ -837,6 +837,67 @@ test('a note is a dot on the timeline: pointed at it says the note, pressed it c
   await dropNotes(request)
 })
 
+test('notes put past the end of a recording can each be reached', async ({
+  page,
+  request,
+}) => {
+  const texts = ['Late A', 'Late B', 'Late C']
+  // Whole band lasts a second.
+  for (const [i, text] of texts.entries()) {
+    await tool(request, 'recording_note_add', {
+      recordingId: MANY,
+      text,
+      atMs: 5000 * (i + 1),
+      by: 'user',
+    })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, MANY)
+  const notes = page.getByTestId('mixing-recordings-notes')
+  const dots = ruler(page).getByRole('button')
+  await expect(dots.first()).toBeVisible()
+  const reached = new Set<string>()
+  for (const dot of await dots.all()) {
+    // Pressed where it stands, as a mouse does: what lies over it gets the press.
+    const { x, y, width, height } = (await dot.boundingBox())!
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await expect(notes).toBeVisible()
+    const said = await notes.innerText()
+    for (const text of texts) if (said.includes(text)) reached.add(text)
+    await page.keyboard.press('Escape')
+    await expect(notes).toHaveCount(0)
+  }
+  expect([...reached].sort()).toEqual(texts)
+})
+
+test('while one note of a dot is changed, a press on another one is not lost', async ({
+  page,
+  request,
+}) => {
+  await dropNotes(request)
+  for (const [i, text] of ['One', 'Two', 'Three'].entries()) {
+    await addNote(request, text, LONG_MS / 2 + i * 500)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  await ruler(page).getByRole('button').click()
+  const notes = page.getByTestId('mixing-recordings-notes')
+  const note = (text: string) =>
+    notes.getByRole('listitem').filter({ hasText: text })
+  const field = notes.getByRole('textbox', { name: 'Edit note' })
+  const texts = async () => (await notesOf(request)).map(({ text }) => text)
+
+  await note('One').getByRole('button', { name: 'Edit note' }).click()
+  await field.fill('One, changed')
+  await note('Two').getByRole('button', { name: 'Edit note' }).click()
+  await expect(field).toHaveValue('Two')
+  await expect.poll(texts).toContain('One, changed')
+  await field.fill('Two, changed')
+  await note('Three').getByRole('button', { name: 'Delete note' }).click()
+  await expect.poll(texts).toEqual(['One, changed', 'Two, changed'])
+  await dropNotes(request)
+})
+
 test('on a phone a tap on a dot opens its note, inside the screen, and two close ones can both be tapped', async ({
   browser,
   baseURL,
