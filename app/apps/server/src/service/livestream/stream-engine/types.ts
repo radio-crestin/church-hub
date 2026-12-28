@@ -48,6 +48,18 @@ export interface CaptureDevices {
   audio: CaptureDevice[]
 }
 
+/** Why OBS's stream does not come in with OBS → Church Hub. */
+export interface ObsProblem {
+  kind: 'obs'
+  /**
+   * `not-started`: OBS streamed here before the livestream was started;
+   * `still-on-church-hub`: the same, but the source is not OBS → Church Hub;
+   * `wrong-key`: turned away, its address holds no key or an old one;
+   * `keeps-dropping`: it connects, but the connection breaks again and again.
+   */
+  reason: 'not-started' | 'still-on-church-hub' | 'wrong-key' | 'keeps-dropping'
+}
+
 /** Why a camera or a microphone gives no picture or sound. */
 export interface CaptureProblem {
   kind: 'capture'
@@ -60,8 +72,8 @@ export interface CaptureProblem {
   usedBy: 'OBS' | null
 }
 
-/** Why a relay or camera stream didn't start or stopped, as the pages say it. */
-export type StreamProblem = CaptureProblem
+/** What keeps a relay or camera stream from running, as the pages say it. */
+export type StreamProblem = ObsProblem | CaptureProblem
 
 /** The running relay or camera stream, for the livestream page. */
 export interface StreamEngineStatus {
@@ -79,6 +91,6 @@ export interface StreamEngineStatus {
   restarts: number
   /** FFmpeg's own words, for a developer: the pages say `problem`. */
   error: string | null
-  /** Why it stopped, once found; null: not known. */
+  /** What is wrong with OBS's stream now, or why the camera's stopped; null: nothing known. */
   problem: StreamProblem | null
 }
