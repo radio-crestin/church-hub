@@ -304,9 +304,25 @@ test.describe('Mixing: the mixer picker', () => {
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
       await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
       // Where a mixer is found or added, not only the page that holds it.
-      await expect(page.getByTestId('mixing-search-network')).toBeInViewport({
-        ratio: 1,
-      })
+      const search = page.getByTestId('mixing-search-network')
+      await expect(search).toBeInViewport({ ratio: 1 })
+
+      // Scrolled away since, the page stays there when it is left and opened again.
+      await page
+        .getByTestId('mixing-setup-devices')
+        .evaluate((el) => el.scrollIntoView())
+      await expect(search).not.toBeInViewport()
+      await page.evaluate(() => history.pushState({}, '', '/songs'))
+      await expect(page.getByTestId('mixing-page')).toHaveCount(0)
+      await page.goBack()
+      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      // Time is what is tested: nothing scrolls it once it is back.
+      await page.waitForTimeout(500)
+      await expect(search).not.toBeInViewport()
+
+      // The next Add mixer goes there again.
+      await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
+      await expect(search).toBeInViewport({ ratio: 1 })
     })
 
     test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({
