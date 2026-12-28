@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 
 import type { ParamWrite } from './paramWrite'
 import { paramTestId } from './paramWrite'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { MixParamInfo } from '../../types'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
 import { mixTargetKey } from '../../utils/mixValueKey'
@@ -30,16 +29,14 @@ export function ParamBits({
   const bits = info.type.kind === 'bitmap' ? info.type.bits : 0
   const value = typeof info.value === 'number' ? info.value : 0
   const members = Array.from({ length: bits }, (_, bit) => bit)
-  const infoProps = useInfo(
-    t('controls.info', {
-      info: paramInfoText(info, name, t),
-      value: members
-        .filter((bit) => value & (1 << bit))
-        .map(bitLabel)
-        .join(', '),
-      hint: t('detail.setup.bitsHint'),
-    }),
-  )
+  const tooltip = t('controls.info', {
+    info: paramInfoText(info, name, t),
+    value: members
+      .filter((bit) => value & (1 << bit))
+      .map(bitLabel)
+      .join(', '),
+    hint: t('detail.setup.bitsHint'),
+  })
   const testId = paramTestId(info, mixTargetKey(info.target))
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -48,7 +45,7 @@ export function ParamBits({
         role="group"
         aria-label={name}
         className="flex flex-wrap gap-1"
-        {...infoProps}
+        data-tooltip={tooltip}
       >
         {members.map((bit) => {
           const isIn = (value & (1 << bit)) !== 0

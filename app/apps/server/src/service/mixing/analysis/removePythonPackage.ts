@@ -4,6 +4,7 @@ import { installedVersions } from './installedVersions'
 import { installLock } from './installLock'
 import { installRuns } from './installRuns'
 import { packageName } from './packageName'
+import { pipInstall } from './pipInstall'
 import { readAddedPackages } from './readAddedPackages'
 import { readPythonState } from './readPythonState'
 import { runStep } from './runStep'
@@ -28,11 +29,13 @@ export async function removePythonPackage(name: string): Promise<boolean> {
     }
     try {
       const uv = await findOrFetchUv(p.log)
-      const env = uvEnv(p.root)
+      const env = uvEnv()
       await runStep(uv, ['pip', 'uninstall', '--python', state.python, key], {
         env,
         log: p.log,
       })
+      // One the core libraries need, too (numpy), comes back in their version.
+      await pipInstall(uv, state.python, [], { env, log: p.log })
       const versions = await installedVersions(uv, state.python, env, p.log)
       writePythonState({
         ...readPythonState(),

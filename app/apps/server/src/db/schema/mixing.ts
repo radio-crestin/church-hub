@@ -120,11 +120,11 @@ export const mixingScenes = sqliteTable(
   'mixing_scenes',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // 'snapshot' | 'backup' | 'configuration' (a mixer configuration, CH-324)
+    // 'snapshot' | 'backup' | 'configuration' (a mixer configuration, CH-324) | 'default' (its default one, CH-424)
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),
-    // The saved console it was read from (Settings › Consoles); NULL when unknown (imported).
+    // The saved console it was read from (Settings › Mixing › Devices); NULL when unknown (imported).
     consoleId: text('console_id'),
     // 'x32' | 'xair': which scene layout the lines follow.
     family: text('family').notNull(),
@@ -257,12 +257,14 @@ export const mixingRingouts = sqliteTable(
 )
 
 /**
- * The virtual mixer's saved configurations (CH-324): its settings by
+ * The virtual mixers' saved configurations (CH-324): their settings by
  * section, as JSON. Local to this computer (not synced). Created by the
  * add-mixing-virtual-configs migration.
  */
 export const mixingVirtualConfigs = sqliteTable('mixing_virtual_configs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  // The virtual mixer it is of; `virtual` is the ready-made one (added by add-virtual-config-mixer).
+  mixerId: text('mixer_id').notNull().default('virtual'),
   name: text('name').notNull(),
   // JSON { [section]: settings }: `hostFx` (each slot's chain), `broadcast` (CH-299).
   settings: text('settings').notNull(),

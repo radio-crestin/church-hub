@@ -11,25 +11,30 @@ import { PlayerPanel } from './PlayerPanel'
 import { RecordingList } from './RecordingList'
 import { RecordingsHeader, type RecordingsPanelKind } from './RecordingsHeader'
 import { RecordPanel } from './RecordPanel'
-import { SettingsPanel } from './SettingsPanel'
 import { ToolError } from './ToolError'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { ConsoleUsbRecorder } from '../../routing-fx/preferences/ConsoleUsbRecorder'
 import { useRecordingList } from '../hooks/useRecordingList'
 import { useViewKey } from '../hooks/useViewKey'
 import { channelOptions } from '../utils/channelOptions'
 import { waitingRestores } from '../utils/waitingRestores'
+
+interface RecordingsViewProps {
+  /** The recording open in the player: the page's address keeps it, so a link opens it. */
+  selectedId: string | undefined
+  onSelect: (id: string) => void
+}
 
 /**
  * Recordings: each service recorded track by track over USB. The header
  * records and imports; a recording running shows its meters; the list opens
  * one in the player, which plays it back through the console.
  */
-export function RecordingsView() {
+export function RecordingsView({ selectedId, onSelect }: RecordingsViewProps) {
   const { t } = useTranslation('mixing')
-  const { isConnected, canControl, canSetup, mix } = useMixingConsole()
+  const { isConnected, canControl, mix } = useMixingConsole()
   const list = useRecordingList()
   const [panel, setPanel] = useState<RecordingsPanelKind | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const recordings = list.data?.recordings ?? []
   const running = recordings.find((r) => r.status === 'recording')
   const selected = recordings.find((r) => r.id === selectedId)
@@ -82,14 +87,7 @@ export function RecordingsView() {
         <RecordPanel disk={list.data?.disk} onClose={() => setPanel(null)} />
       )}
       {panel === 'import' && <ImportDialog onClose={() => setPanel(null)} />}
-      {panel === 'settings' && (
-        <SettingsPanel
-          isConnected={isConnected}
-          canControl={canControl}
-          canSetup={canSetup}
-          onClose={() => setPanel(null)}
-        />
-      )}
+      <ConsoleUsbRecorder />
       {list.data?.aiMixingImport && (
         <AiMixingImportStrip
           running={list.data.aiMixingImport}
@@ -120,7 +118,8 @@ export function RecordingsView() {
               <RecordingList
                 recordings={recordings}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                playing={list.data?.playing ?? null}
+                onSelect={onSelect}
                 canControl={canControl}
               />
             )}

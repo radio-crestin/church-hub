@@ -1,9 +1,8 @@
-import { useRef } from 'react'
+import { type MouseEvent, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TAP_RESET_MS, tapInterval } from './tapInterval'
 import type { ParamWrite } from '../../components/detail/paramWrite'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { MixParamInfo } from '../../types'
 
 interface TapTempoProps {
@@ -17,11 +16,12 @@ interface TapTempoProps {
 export function TapTempo({ time, disabled, onWrite }: TapTempoProps) {
   const { t } = useTranslation('mixing')
   const taps = useRef<number[]>([])
-  const infoProps = useInfo(t('routingFx.effects.tapInfo'))
+  const tooltip = t('routingFx.effects.tapInfo')
   const range = time.type.kind === 'linf' ? time.type : { min: 1, max: 3000 }
 
-  const tap = () => {
-    const now = performance.now()
+  const tap = (event: MouseEvent) => {
+    // When it was pressed, not when a busy page got to it: the beat is the hand's.
+    const now = event.timeStamp
     const last = taps.current.at(-1)
     if (last !== undefined && now - last > TAP_RESET_MS) taps.current = []
     taps.current.push(now)
@@ -38,7 +38,7 @@ export function TapTempo({ time, disabled, onWrite }: TapTempoProps) {
       disabled={disabled || time.readonly}
       data-testid={`mixing-fx-tap-${time.target.kind === 'fx' ? time.target.number : 0}`}
       className="h-8 min-w-16 rounded-lg bg-field px-3 text-xs font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus active:bg-selected disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11"
-      {...infoProps}
+      data-tooltip={tooltip}
     >
       {t('routingFx.effects.tap')}
     </button>

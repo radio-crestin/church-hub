@@ -10,9 +10,9 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import type { SongSortBy } from '../service'
 
 export interface SongFiltersState {
@@ -203,7 +203,7 @@ export function SongFiltersDropdown({
       </button>
 
       {isOpen &&
-        createPortal(
+        createPagePortal(
           <div
             ref={dropdownRef}
             className="fixed z-[9999] bg-panel border border-line rounded-[10px] shadow-popover overflow-hidden"

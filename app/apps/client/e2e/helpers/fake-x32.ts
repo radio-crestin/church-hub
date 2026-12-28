@@ -6,14 +6,24 @@ import {
   type OscArg,
 } from '@church-hub/mixer-osc'
 
-/** An X32 on the network, as far as connecting to it asks. */
+/** What it says when a search (`/xinfo`) or a connection (`/info`) asks. */
+const ANSWERS: Record<string, OscArg[]> = {
+  '/info': ['V2.07', 'osc-server', 'X32', '4.06'],
+  '/xinfo': ['127.0.0.1', 'Hall desk', 'X32RACK', '4.06'],
+}
+
+/** An X32 on the network, as far as finding it and connecting to it asks. */
 export async function startFakeX32() {
   const socket = dgram.createSocket('udp4')
   socket.on('message', (data, from) => {
     const message = decodeOscMessage(data)
-    if (message?.address !== '/info') return
-    const info: OscArg[] = ['V2.07', 'osc-server', 'X32', '4.06']
-    socket.send(encodeOscMessage('/info', info), from.port, from.address)
+    const answer = message && ANSWERS[message.address]
+    if (!answer) return
+    socket.send(
+      encodeOscMessage(message.address, answer),
+      from.port,
+      from.address,
+    )
   })
   await new Promise<void>((resolve) => socket.bind(0, '127.0.0.1', resolve))
   return {

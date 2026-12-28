@@ -42,7 +42,7 @@ export const mixingMetersPaths = {
       tags: ['Mixing'],
       summary: 'A ticket to watch meters on /ws',
       description:
-        'A one-time ticket (60 s) the page shows in its first `mixing_meters` message: the socket itself carries no user, so this is how it proves `mixing.view`. Needs `mixing.view`.',
+        'A one-time ticket (60 s) the page shows in its first `mixing_meters` message: the socket itself carries no user, so this is how it proves `mixing.view`. Needs `mixing.view`; the set `inputs` (this computer’s microphones and sound cards, listened to only while someone watches) also `mixing.control`.',
       security,
       responses: {
         '200': {

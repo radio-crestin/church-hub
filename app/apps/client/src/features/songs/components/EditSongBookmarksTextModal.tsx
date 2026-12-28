@@ -2,6 +2,7 @@ import { AlertTriangle, FileText, FolderOpen, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useLoadBookmarksText, useReplaceBookmarksFromText } from '../hooks'
 import type { SongBookmarksTextError } from '../service'
 
@@ -34,11 +35,12 @@ export function EditSongBookmarksTextModal({
     const dialog = dialogRef.current
     if (!dialog) return
 
-    if (!isOpen) {
-      dialog.close()
-      return
-    }
-    dialog.showModal()
+    if (isOpen) dialog.showModal()
+    else dialog.close()
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (!isOpen) return
     setErrors([])
     loadText().then(setText)
   }, [isOpen, loadText])

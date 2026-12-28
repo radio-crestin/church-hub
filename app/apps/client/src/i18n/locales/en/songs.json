@@ -6,6 +6,10 @@
     "versesTab": "Lyrics",
     "versionsTab": "Versions"
   },
+  "lastSong": {
+    "name": "Last song",
+    "open": "Open the last song shown: {{title}}"
+  },
   "actions": {
     "create": "Add song",
     "discover": "Discover",

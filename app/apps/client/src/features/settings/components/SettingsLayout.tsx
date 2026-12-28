@@ -6,7 +6,9 @@ import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { SettingsPageShell } from './SettingsPageShell'
 import { SettingsShell } from './SettingsShell'
 import { SettingsSidebar } from './SettingsSidebar'
+import { useSettingsVisibilityContext } from '../hooks/useSettingsVisibilityContext'
 import { setLastSettingsSection } from '../lastSection'
+import { settingsPagePermission } from '../registry'
 
 /**
  * The settings page: the category rail and the open page in the settings
@@ -17,6 +19,10 @@ import { setLastSettingsSection } from '../lastSection'
 export function SettingsLayout() {
   const { t } = useTranslation('settings')
   const { pathname } = useLocation()
+  const permission = settingsPagePermission(
+    pathname,
+    useSettingsVisibilityContext(),
+  )
   const isIndex = pathname === '/settings' || pathname === '/settings/'
 
   // Remember the section the operator has open so re-entering Settings (after
@@ -26,7 +32,7 @@ export function SettingsLayout() {
   }, [pathname, isIndex])
 
   return (
-    <PagePermissionGuard permission="settings.view">
+    <PagePermissionGuard permission={permission}>
       <SettingsShell
         title={t('title')}
         rail={<SettingsSidebar />}

@@ -57,6 +57,7 @@ export function mixInObs(obs: () => FakeObsSync) {
     // Down: whoever read it before is gone.
     await expect.poll(state, { timeout: 15_000 }).toMatch(/^(listening|down)$/)
     const { port } = (await feed(request)) as MixFeed
+    if (reader) await killAndWait([reader])
     reader = readFeed(port)
     await expect.poll(state, { timeout: 15_000 }).toBe('connected')
     const input = obs().inputs.find((i) => i.inputName === MIX)
@@ -75,6 +76,18 @@ export function mixInObs(obs: () => FakeObsSync) {
   }
 
   return { play, stop }
+}
+
+/** Both sounds, or none, for as long as OBS takes to be told: no service is live then. A fault stays far longer. */
+const CHANGING_MS = 3_000
+
+/** The room was heard twice, or not at all, only while OBS was being told. */
+export function heardOnce(since: FakeObsSync['heard']): void {
+  for (const [i, { at, names }] of since.entries()) {
+    if (names.length === 1) continue
+    const until = since[i + 1]?.at ?? Date.now()
+    expect(until - at, `heard: ${names.join(' + ')}`).toBeLessThan(CHANGING_MS)
+  }
 }
 
 /** The practice mixer with a mix of its channel 9, and Livestream connected to `obs`; the answer puts the settings back. */
@@ -114,6 +127,15 @@ export async function connectMixAndObs(
     await then.put('/api/livestream/obs/config', { data: saved })
   }
 }
+
+/**
+ * What `obs` was asked to change. Without the ask to save its scenes, which comes a second after a change: the last one
+ * of another spec's OBS reaches this one.
+ */
+export const changesAsked = (obs: FakeObsSync) =>
+  obs.requests.filter(
+    ({ requestType }) => !/^(Get|SetSceneItemIndex$)/.test(requestType),
+  )
 
 /** Whose sound OBS played is forgotten, as on a computer that never had one. */
 export async function forgetObsSound(

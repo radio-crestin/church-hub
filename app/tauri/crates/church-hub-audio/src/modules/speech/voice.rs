@@ -1,7 +1,6 @@
 //! What the translation engines say (24 kHz, mono), played on the card's first two outputs.
 
-use crate::modules::sinc_resampler::SincResampler;
-use audio_io::FeedWriter;
+use audio_io::{FeedWriter, SincResampler};
 
 pub const SAID_RATE: u32 = 24_000;
 
@@ -16,7 +15,7 @@ impl Voice {
     pub fn new(feed: FeedWriter, card_rate: u32) -> Self {
         Self {
             feed,
-            resampler: SincResampler::new(SAID_RATE.into(), card_rate.into()),
+            resampler: SincResampler::new(2, SAID_RATE.into(), card_rate.into()),
             waiting: Vec::new(),
         }
     }

@@ -5,7 +5,9 @@ import {
   test,
 } from '@playwright/test'
 
+import { actionsMenuItem, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -99,9 +101,7 @@ test.describe('Mixing workspace', () => {
     await expect(bar.getByTestId('mixing-console-badge')).toContainText(
       'Practice mixer',
     )
-    await expect(bar.getByTestId('mixing-console-badge')).toContainText(
-      'practice',
-    )
+    await expect(bar.getByTestId('mixing-console-badge')).toContainText('demo')
     // Mixing opens on the Mixer view, with the Detail pane; Stream, with the browser.
     await expect(page.getByTestId('sidebar-mixing-view-mixer')).toHaveAttribute(
       'aria-current',
@@ -120,10 +120,7 @@ test.describe('Mixing workspace', () => {
     await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
     // Shown here, the browser stays in the Mixer view after a reload.
-    await page.getByTestId('mixing-pane-toggle-browser').click()
-    await expect(
-      page.getByTestId('mixing-pane-toggle-browser'),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await setMixingPane(page, 'browser', true)
     await page.reload()
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await page.keyboard.press('ControlOrMeta+Alt+KeyB')
@@ -161,62 +158,14 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-hostfx')).toBeVisible()
     await page.keyboard.press('6')
-    await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
+    await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
   })
 
-  test("Settings' sections hold the devices and playbooks, and lead to Mixing's settings", async ({
+  test('the layout chosen in Settings › Mixing is the one the views open with', async ({
     page,
   }) => {
-    // Loads a page ten times.
+    // Loads a page eight times.
     test.setTimeout(90_000)
-    await page.goto('/mixing?view=settings')
-    const devices = page.getByTestId('mixing-setup-section-devices')
-    await expect(devices).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
-    await expect(page.getByTestId('mixing-phones')).toBeVisible()
-    // Each section says what it holds, in words, never a raw text key.
-    await expect(page.getByTestId('mixing-setup-devices')).toContainText(
-      'The mixer this computer uses',
-    )
-
-    // The preacher's channel is one row among the mixer's own settings.
-    await expect(
-      page.getByRole('combobox', { name: 'Preacher’s channel' }),
-    ).toBeVisible()
-    await page.getByTestId('mixing-setup-section-playbooks').click()
-    await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
-    // The terminals are a view of their own now (Mixing › Agents).
-    await expect(
-      page.getByTestId('mixing-setup-section-terminals'),
-    ).toHaveCount(0)
-    // No section is centred: it starts beside the rail.
-    const nav = await devices.boundingBox()
-    const panel = await page.getByTestId('mixing-setup-playbooks').boundingBox()
-    if (!nav || !panel) throw new Error('Settings has no size')
-    expect(panel.x - (nav.x + nav.width)).toBeLessThan(48)
-
-    // This device's Mixing settings live in Settings › Mixing.
-    await page.getByTestId('mixing-setup-settings-link').click()
-    await expect(page).toHaveURL(/\/settings\/mixing$/)
-    await page.getByTestId('settings-overview-layout').click()
-    await expect(page).toHaveURL(/\/settings\/mixing\/layout$/)
-
-    // Layout: the info line, kept after a reload.
-    await page.goto('/mixing?view=mixer')
-    await expect(page.getByTestId('mixing-info-line')).toBeVisible()
-    await page.goto('/settings/mixing/layout')
-    await page.getByTestId('mixing-setting-info-line').click()
-    await page.reload()
-    await expect(page.getByTestId('mixing-setting-info-line')).toHaveAttribute(
-      'aria-checked',
-      'false',
-    )
-    await page.goto('/mixing?view=mixer')
-    await expect(page.getByTestId('mixing-info-line')).toHaveCount(0)
-    await page.goto('/settings/mixing/layout')
-    await page.getByTestId('mixing-setting-info-line').click()
-    await page.goto('/mixing?view=mixer')
-    await expect(page.getByTestId('mixing-info-line')).toBeVisible()
 
     // Layout: the panes each view opens with on a wide screen.
     await page.goto('/settings/mixing/layout')
@@ -229,7 +178,7 @@ test.describe('Mixing workspace', () => {
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
     // Closed from the bar, the setting follows.
-    await page.getByTestId('mixing-pane-toggle-agent').click()
+    await setMixingPane(page, 'agent', false)
     await page.goto('/settings/mixing/layout')
     await expect(mixerAgent).toHaveAttribute('aria-checked', 'false')
 
@@ -243,7 +192,40 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-strip-ch/13-pan')).toHaveCount(0)
   })
 
-  test('one selection: the strip, the Detail pane, the info line and the Changes follow it', async ({
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`nothing sits under the panes, a channel selected or not, at ${size.width}×${size.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size)
+      await page.goto('/mixing?view=mixer')
+      await setMixingPane(page, 'detail', false)
+      const strip = page.getByTestId('mixing-strip-ch/01')
+      const boxOf = async () => {
+        const box = await strip.boundingBox()
+        if (!box) throw new Error('the strip has no size')
+        return box
+      }
+      const before = await boxOf()
+      expect(size.height - (before.y + before.height)).toBeLessThanOrEqual(24)
+      await expect(page.getByTestId('mixing-copy')).toBeDisabled()
+      await page.getByTestId('mixing-strip-ch/01-select').click()
+      await expect(strip).toHaveAttribute('data-selected', 'true')
+      await expect(page.getByTestId('mixing-copy')).toBeEnabled()
+      expect(await boxOf()).toEqual(before)
+      // Nor does the page scroll to show them whole.
+      expect(
+        await page.getByTestId('mixing-page').evaluate((el) => {
+          const scroller = el.closest('[class*="overflow-y-auto"]')
+          return scroller ? scroller.scrollHeight - scroller.clientHeight : -1
+        }),
+      ).toBe(0)
+    })
+  }
+
+  test('one selection: the strip, the Detail pane and the Changes follow it', async ({
     page,
     request,
   }) => {
@@ -260,13 +242,10 @@ test.describe('Mixing workspace', () => {
       'data-target',
       'channel:13',
     )
-    await expect(page.getByTestId('mixing-info-line')).toContainText(
-      'Lead Vox is selected',
-    )
 
-    // The info line explains the control under the pointer.
-    await page.getByTestId('mixing-strip-ch/13-fader').hover()
-    await expect(page.getByTestId('mixing-info-line')).toContainText(
+    // How the fader works is its level's tooltip; the fader has none, over the Mute buttons.
+    await page.getByTestId('mixing-strip-ch/13-level').hover()
+    await expect(page.getByRole('tooltip')).toContainText(
       'Lead Vox fader: how loud it is in the mix',
     )
 
@@ -627,7 +606,7 @@ test.describe('Mixing workspace', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
-    await page.getByTestId('mixing-pane-toggle-browser').click()
+    await setMixingPane(page, 'browser', true)
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
 
     // On a phone the view comes first, and each pane is a tab: not the browser opened above, nor the wide screen's Detail pane.
@@ -650,7 +629,7 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-agent')).toHaveCount(0)
-    await page.getByTestId('mixing-pane-toggle-browser').click()
+    await setMixingPane(page, 'browser', false)
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
   })
 
@@ -718,43 +697,6 @@ test.describe('Mixing workspace', () => {
     await expect(eqSwitch).toHaveAttribute('aria-pressed', String(wasOn))
   })
 
-  test('Settings › Consoles lists the practice mixer, renames it and forgets it', async ({
-    page,
-    request,
-  }) => {
-    try {
-      await page.goto('/mixing?view=settings')
-      const card = page.getByTestId('mixing-saved-consoles')
-      const row = card.locator(
-        '[data-testid^="mixing-saved-console-"][data-active="true"]',
-      )
-      await expect(row).toContainText('Practice mixer')
-      await expect(row).toContainText('Connected')
-
-      await row.getByRole('button', { name: 'Rename Practice mixer' }).click()
-      const name = row.getByRole('textbox', { name: 'Console name' })
-      await name.fill('Rehearsal desk')
-      await name.press('Enter')
-      await expect(row).toContainText('Rehearsal desk')
-      await expect(page.getByTestId('mixing-console-badge')).toContainText(
-        'Rehearsal desk',
-      )
-
-      await row.getByRole('button', { name: 'Forget Rehearsal desk' }).click()
-      await page
-        .getByTestId('mixing-forget-console')
-        .getByRole('button', { name: 'Forget' })
-        .click()
-      await expect(card).not.toContainText('Rehearsal desk')
-      await expect(page.getByTestId('mixing-console-badge')).toHaveAttribute(
-        'data-state',
-        'disconnected',
-      )
-    } finally {
-      await usePracticeMixer(request)
-    }
-  })
-
   test('on a short laptop screen the strips keep their size above the Detail pane, and the page scrolls', async ({
     page,
   }) => {
@@ -784,6 +726,51 @@ test.describe('Mixing workspace', () => {
     // A phone has a touch screen: the 44px rows are for touch (`touch:h-11`), not for a narrow window.
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
+    test('on a phone Copy and Paste are in the menu by name, onto one channel after another', async ({
+      page,
+      request,
+    }) => {
+      const strip = (number: number) => ({ kind: 'channel', number })
+      const eqOn = async (number: number) => {
+        const res = await request.get(
+          `/api/mixing/params?target=channel:${number}`,
+        )
+        const list = (await res.json()).data as {
+          param: string
+          value: unknown
+        }[]
+        return list.find((info) => info.param === 'eq/on')?.value
+      }
+      await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            { target: strip(1), param: 'eq/on', value: false },
+            { target: strip(2), param: 'eq/on', value: true },
+            { target: strip(3), param: 'eq/on', value: true },
+          ],
+        },
+      })
+      await page.goto('/mixing')
+      await page.getByTestId('mixing-strip-ch/01-select').tap()
+      const copy = await actionsMenuItem(
+        page,
+        'mixing-actions-menu',
+        'mixing-menu-copy',
+      )
+      await expect(copy).toContainText('Copy')
+      expect((await copy.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await copy.tap()
+      for (const number of [2, 3]) {
+        await page.getByTestId(`mixing-strip-ch/0${number}-select`).tap()
+        await selectAction(page, 'mixing-actions-menu', 'mixing-menu-paste')
+        await page
+          .getByTestId('mixing-paste-strip-dialog')
+          .getByRole('button', { name: 'Paste' })
+          .tap()
+        await expect.poll(() => eqOn(number)).toBe(false)
+      }
+    })
+
     test('on a phone the views are one tap away, strips are compact and the panes are tabs', async ({
       page,
     }) => {
@@ -808,24 +795,23 @@ test.describe('Mixing workspace', () => {
 
       // The views get a row of their own under the bar's buttons, and scroll sideways to Settings.
       const badge = await page.getByTestId('mixing-console-badge').boundingBox()
-      const undoBox = await page.getByTestId('mixing-undo').boundingBox()
       const tabs = await page
         .getByRole('tablist', { name: 'Mixing views' })
         .boundingBox()
-      if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
-      expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
+      if (!badge || !tabs) throw new Error('the bar has no size')
       expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
-      await page.getByTestId('mixing-view-settings').click()
-      await expect(page).toHaveURL(/view=settings/)
-      await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
-      // Settings is master-detail on a phone: the rail first, a section with a way back.
-      const devicesRow = page.getByTestId('mixing-setup-section-devices')
+      await page.getByTestId('mixing-view-agents').click()
+      await expect(page.getByTestId('mixing-view-agents')).toBeInViewport()
+      // Its settings are in the ⋯ menu: their list, then a page with a way back.
+      await page.getByTestId('mixing-actions-menu').click()
+      await page.getByTestId('mixing-open-settings').click()
+      const devicesRow = page.getByTestId('settings-overview-devices')
       expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(
         44,
       )
       await devicesRow.click()
-      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
-      await page.getByTestId('mixing-setup-back').click()
+      await expect(page.getByTestId('mixing-settings-devices')).toBeVisible()
+      await page.getByTestId('settings-back').click()
       await expect(devicesRow).toBeVisible()
 
       // Mixing settings are as easy to tap: the strip sizes and each pane's switch.

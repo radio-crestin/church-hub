@@ -16,6 +16,9 @@ export interface OBSStreamingStatus {
   updatedAt: number
 }
 
+/** What is missing before Church Hub and OBS can talk (POST obs/connect); asked again, it goes on by itself. */
+export type ObsNeeds = 'close_obs' | 'open_obs' | 'find_obs' | 'wait'
+
 export interface OBSStatus extends OBSConnectionStatus, OBSStreamingStatus {}
 
 export interface OBSScene {
@@ -132,6 +135,25 @@ export interface BroadcastInfo {
   endTime?: string
 }
 
+/**
+ * How the livestream's video does on YouTube, by YouTube's own word (the
+ * server's service/livestream/youtube/video-state/types.ts says each).
+ */
+export type YouTubeVideoState =
+  | 'waiting'
+  | 'needs-go-live'
+  | 'live'
+  | 'no-signal'
+  | 'ended'
+  | 'unknown'
+
+export interface YouTubeVideoStatus {
+  broadcastId: string
+  state: YouTubeVideoState
+  /** Viewers can watch it, or could: its link is ready, whatever came since. */
+  watchable: boolean
+}
+
 export interface LivestreamStatus {
   isLive: boolean
   broadcastId: string | null
@@ -166,7 +188,7 @@ export interface StreamStartProgress {
   /** A refused start: OBS sends somewhere the source does not. */
   errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
   /** A failed start: what is wrong with the camera or the microphone. */
-  problem?: StreamProblem
+  problem?: CaptureProblem
   updatedAt: number
 }
 
@@ -240,14 +262,23 @@ export interface ObsRelaySetup {
   canRestore: boolean
 }
 
-/** Why a relay or camera stream didn't start or stopped. */
-export interface StreamProblem {
+/** Why OBS's stream does not come in with OBS → Church Hub. */
+export interface ObsProblem {
+  kind: 'obs'
+  /** `wrong-key`: OBS was turned away; `keeps-dropping`: it connects, but the connection breaks. */
+  reason: 'not-started' | 'still-on-church-hub' | 'wrong-key' | 'keeps-dropping'
+}
+
+/** Why a camera or a microphone gives no picture or sound. */
+export interface CaptureProblem {
   kind: 'capture'
   device: 'camera' | 'microphone'
   reason: 'busy' | 'missing' | 'denied' | 'silent' | 'failed' | 'none'
   name: string | null
   usedBy: 'OBS' | null
 }
+
+export type StreamProblem = ObsProblem | CaptureProblem
 
 export interface StreamEngineStatus {
   running: boolean

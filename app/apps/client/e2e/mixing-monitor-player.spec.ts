@@ -1,3 +1,4 @@
+import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import {
   type APIRequestContext,
   expect,
@@ -15,7 +16,9 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * meanwhile); audio the device suspends comes back from "Tap to resume";
  * a refusal retrying won't change (the mix released, a socket the server
  * refuses while it answers) ends it with its reason in the app's language;
- * a stream that never comes back stops after 8 tries.
+ * so does the mixer changed for another;
+ * a stream that never comes back stops after 8 tries, with its reason; one
+ * that can't start says why at once (another program holds the sound card).
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -62,12 +65,21 @@ test.describe('Mixing: the Monitor audio player', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('leaving Monitor audio closes its stream', async ({ page, request }) => {
+  test('closing Monitor audio closes its stream; a click outside leaves it playing', async ({
+    page,
+    request,
+  }) => {
     await setAppLanguage(page, 'en')
     await listenToMain(page)
     expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
 
-    await page.getByRole('link', { name: 'Back to Mixing' }).click()
+    const modal = page.getByTestId('monitor-modal')
+    await page.mouse.click(5, 5)
+    await expect(modal).toBeVisible()
+    expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
+
+    await modal.getByRole('button', { name: 'Close' }).click()
+    await expect(modal).toHaveCount(0)
     await expect(page).toHaveURL(/\/mixing$/)
     await expect.poll(() => streams(request)).toEqual([])
   })
@@ -150,7 +162,9 @@ test.describe('Mixing: the Monitor audio player', () => {
     })
     const resume = page.getByTestId('monitor-resume')
     await expect(resume).toHaveText('Tap to resume')
-    await expect(page.getByText('The phone paused the sound.')).toBeVisible()
+    await expect(
+      page.getByText('Your browser or phone is holding the sound back.'),
+    ).toBeVisible()
 
     await page.evaluate(() => {
       ;(window as unknown as { refuseResume: boolean }).refuseResume = false
@@ -246,12 +260,49 @@ test.describe('Mixing: the Monitor audio player', () => {
       await page.clock.fastForward(8_000)
       await expect.poll(() => sockets).toBe(tries + 1)
     }
-    await expect(status).toHaveText('The stream stopped.')
+    await expect(status).toContainText(
+      "Church Hub's sound part stopped on the church computer.",
+    )
     await expect(status).toHaveAttribute('role', 'alert')
     await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
     await page.clock.fastForward(60_000)
     expect(sockets).toBe(9)
     await expect.poll(() => streams(request)).toEqual([])
+  })
+
+  test('a sound card another program holds is said at once, with what to do', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    let sockets = 0
+    // No card here can be held: the server's own answer for one that won't open (monitorEndOf) stands in.
+    await page.routeWebSocket(STREAM, (ws) => {
+      sockets += 1
+      ws.send(
+        JSON.stringify({
+          type: 'error',
+          code: 'cardNotOpened',
+          message: 'The device is in use.',
+        }),
+      )
+    })
+    await page.goto('/mixing/monitor')
+    await page.getByTestId('monitor-listen-main').click()
+    const status = page.getByTestId('monitor-now-status')
+    await expect(status).toContainText(
+      'Another program there may be using it, such as AI Mixing or a recording program: close it, then listen again.',
+    )
+    await expect(status).toHaveAttribute('role', 'alert')
+    expect(sockets).toBe(1)
+
+    // A phone held sideways, scrolled past it to the mixes: the reason comes into view.
+    await page.setViewportSize({ width: 844, height: 390 })
+    const listen = page.getByTestId('monitor-listen-main')
+    await listen.evaluate((button) => button.scrollIntoView())
+    await expect(status).not.toBeInViewport()
+    await listen.click()
+    await expect(status).toBeInViewport({ ratio: 1 })
+    expect(sockets).toBe(2)
   })
 
   test('a released mix ends it with its reason, in Romanian too', async ({
@@ -270,5 +321,28 @@ test.describe('Mixing: the Monitor audio player', () => {
     await expect(status).toHaveAttribute('role', 'alert')
     await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
     await expect.poll(() => streams(request)).toEqual([])
+  })
+
+  test('another mixer connected while one plays ends it, saying so', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await listenToMain(page)
+    const other = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    try {
+      const connected = await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: other.port },
+      })
+      expect(connected.ok(), await connected.text()).toBe(true)
+      const status = page.getByTestId('monitor-now-status')
+      await expect(status).toHaveText(
+        'The mixer was changed or disconnected. Pick a mix to listen again.',
+      )
+      await expect.poll(() => streams(request)).toEqual([])
+    } finally {
+      await connectFreshPracticeMixer(request)
+      await other.close()
+    }
   })
 })

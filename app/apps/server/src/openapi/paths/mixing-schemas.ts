@@ -195,6 +195,11 @@ export const mixChange = {
       description:
         "A setting the console reset as an effect slot took another effect (X Air): the type change that reset it, from the old effect's value to the new one's. Undoing that change writes it back too; the app counts it on that change instead of listing it.",
     },
+    needsSetup: {
+      type: 'boolean',
+      description:
+        "Undoing it needs `mixing.setup`: the console's setup, or a mixer added, set up or removed. Only in the list of changes, and only when true.",
+    },
     user: {
       type: ['object', 'null'],
       description:

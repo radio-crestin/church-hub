@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button'
 import { NativeSelect } from '~/ui/select/NativeSelect'
 import { NumberField } from './NumberField'
@@ -29,7 +30,7 @@ export function OutputDialog({ output, status, onClose }: OutputDialogProps) {
   const set = useBroadcastAction<Partial<Output>>('broadcast_output')
   const backupId = useId()
   const [backup, setBackup] = useState(output.backup.join(', '))
-  useEffect(() => setBackup(output.backup.join(', ')), [output.backup])
+  useEffectOnChange(() => setBackup(output.backup.join(', ')), [output.backup])
   const commitBackup = () => {
     const inputs = backup
       .split(/[\s,]+/)

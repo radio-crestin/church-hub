@@ -11,7 +11,7 @@ import type {
   PlaybookStepState,
   StepStatus,
 } from '../../playbookTypes'
-import { stepPlaceSearch } from '../../utils/stepPlaceSearch'
+import { stepPlaceLink } from '../../utils/stepPlaceLink'
 
 interface PlaybookStepItemProps {
   step: PlaybookStep
@@ -46,7 +46,7 @@ export function PlaybookStepItem({
   const isWaiting = run?.status === 'waiting-for-user'
   const marked = state === 'done' || state === 'skipped'
   const open = step.opens && state !== 'verified' ? step.opens : null
-  const place = open ? stepPlaceSearch(open) : null
+  const place = open ? stepPlaceLink(open) : null
   return (
     <li
       data-testid={`mixing-playbook-step-${step.number}`}
@@ -106,15 +106,13 @@ export function PlaybookStepItem({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {place && open && (
               <Link
-                to="/mixing"
-                search={place}
+                to={place.to}
+                search={place.search}
                 data-testid="mixing-playbook-step-open"
                 className="inline-flex min-h-8 items-center gap-1 rounded-md text-sm font-medium text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
               >
                 {t('agents.playbooks.open', {
-                  place: place.section
-                    ? t(`setup.sections.${place.section}`)
-                    : t(`sidebar:mixingViews.${place.view}`),
+                  place: t(place.labelKey),
                 })}
                 <ArrowUpRight
                   aria-hidden

@@ -1,12 +1,19 @@
 /**
  * What a meter watcher asks for: the strips' levels and gain reduction, the
  * analyser, the Host FX slots' (levels `hostfx:<slot>:in` and `:out`, gain
- * reduction `hostfx:<slot>:<effect>`), the broadcast mix's (`broadcast:…`), or
- * the console's other meters (its sockets, USB, effects, outputs, automix and
- * DCAs; X Air only), which come as a levels frame of their own labels
- * (`in/01`, `out/aux/1`, `dca/1`).
+ * reduction `hostfx:<slot>:<effect>`), the broadcast mix's (`broadcast:…`),
+ * this computer's sound inputs' (`input:…`, where a virtual mixer's are
+ * chosen), or the console's other meters (its sockets, USB, effects, outputs,
+ * automix and DCAs; X Air only), which come as a levels frame of their own
+ * labels (`in/01`, `out/aux/1`, `dca/1`).
  */
-export type MeterSet = 'levels' | 'rta' | 'hostfx' | 'broadcast' | 'console'
+export type MeterSet =
+  | 'levels'
+  | 'rta'
+  | 'hostfx'
+  | 'broadcast'
+  | 'inputs'
+  | 'console'
 
 /** A strip's level in dBFS: one number, or left and right for a stereo strip (the main LR). */
 export type StripLevel = number | [number, number]

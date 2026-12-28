@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button'
 import { InlinePanel } from './InlinePanel'
 import { MissingInputsText } from './MissingInputsText'
@@ -57,7 +58,7 @@ export function RecordPanel({ disk, onClose }: RecordPanelProps) {
   const suggestions = report?.recording?.proposals
     .map((p) => `${p.id}:${p.recommended}:${p.decided}`)
     .join()
-  useEffect(() => setApproved(preselected(report)), [suggestions])
+  useEffectOnChange(() => setApproved(preselected(report)), [suggestions])
 
   const toggle = (ids: string[], on: boolean) => {
     const next = new Set(approved)

@@ -37,6 +37,7 @@ export function UpdatePanel() {
 
   const version = updateInfo?.latestVersion ?? null
   const hasUpdate = !!updateInfo?.hasUpdate
+  const movesToAppleSilicon = !!updateInfo?.movesToAppleSilicon
 
   const {
     state,
@@ -95,7 +96,7 @@ export function UpdatePanel() {
                 v{updateInfo?.currentVersion ?? '—'}
               </span>
               <span className="text-xs text-fg-hint">{tNotes('current')}</span>
-              {hasUpdate && (
+              {hasUpdate && !movesToAppleSilicon && (
                 <>
                   <span className="text-fg-hint">→</span>
                   <span
@@ -108,11 +109,13 @@ export function UpdatePanel() {
               )}
             </div>
             <p className="mt-1 text-xs text-fg-hint">
-              {hasUpdate
-                ? t('sections.updates.status.available', { version })
-                : t('sections.updates.status.upToDate', {
-                    version: updateInfo?.currentVersion ?? '',
-                  })}
+              {movesToAppleSilicon
+                ? t('sections.updates.status.intelVersion')
+                : hasUpdate
+                  ? t('sections.updates.status.available', { version })
+                  : t('sections.updates.status.upToDate', {
+                      version: updateInfo?.currentVersion ?? '',
+                    })}
             </p>
           </div>
 
@@ -140,8 +143,18 @@ export function UpdatePanel() {
       {hasUpdate && versionNotes && (
         <div data-testid="update-available">
           <h4 className="mb-2 text-sm font-semibold text-fg">
-            {t('sections.updates.whatsNew', { version })}
+            {movesToAppleSilicon
+              ? t('sections.updates.appleSilicon.title')
+              : t('sections.updates.whatsNew', { version })}
           </h4>
+          {movesToAppleSilicon && (
+            <p
+              className="mb-3 text-sm text-fg-body"
+              data-testid="update-apple-silicon"
+            >
+              {t('sections.updates.appleSilicon.description')}
+            </p>
+          )}
 
           <VersionNotesCard
             notes={versionNotes}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LanLinkGate } from '~/features/lan-access'
 import { useQRCode } from '~/features/users/hooks'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
@@ -54,6 +55,9 @@ export function ScreenLinkModal({
 
   useEffect(() => {
     dialogRef.current?.showModal()
+  }, [])
+
+  useEffectOnChange(() => {
     makeScreenLink(screenId).then(
       (made) => {
         setLink(made)

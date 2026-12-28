@@ -201,6 +201,7 @@ export function UserList() {
           <input
             ref={searchInputRef}
             type="text"
+            inputMode="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('sections.users.searchPlaceholder')}

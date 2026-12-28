@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useId, useRef, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 
@@ -34,7 +35,7 @@ export function CommitField({
   const [text, setText] = useState(value)
   // What was last sent: Enter then leaving the field saves it once.
   const sent = useRef(value)
-  useEffect(() => {
+  useEffectOnChange(() => {
     setText(value)
     sent.current = value
   }, [value])

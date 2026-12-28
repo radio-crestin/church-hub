@@ -2,10 +2,11 @@ import type { MixParamValue, MixValue } from '../types'
 
 /**
  * A snapshot (taken, captured, imported), a console backup (on connect, on
- * demand, before an import), or a console's saved configuration (the mixer
- * picker, service/mixing/mixers): listed apart from the other two.
+ * demand, before an import), or a console's saved configuration or its
+ * default one (the configurations' selector, service/mixing/mixers): listed
+ * apart from the other two.
  */
-export type SceneKind = 'snapshot' | 'backup' | 'configuration'
+export type SceneKind = 'snapshot' | 'backup' | 'configuration' | 'default'
 
 /**
  * How it was made: by hand (`manual`), Capture in the Changes view (`capture`),
@@ -37,7 +38,7 @@ export interface MixScene {
   id: number
   kind: SceneKind
   origin: SceneOrigin
-  /** The saved console it was read from (Settings › Consoles); null when unknown. */
+  /** The saved console it was read from (Settings › Mixing › Devices); null when unknown. */
   consoleId: string | null
   family: SceneFamily
   name: string

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Headphones } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { usePlayingMixerId } from '~/features/mixing/mixers/virtual/hooks/usePlayingMixerId'
 import { MonitorNowPlaying } from '~/features/mixing/monitor/components/MonitorNowPlaying'
 import { errorPlanText } from '~/features/mixing/utils/errorPlanText'
 import { planText } from '~/features/mixing/utils/planText'
@@ -18,6 +19,7 @@ interface ObsSoundListenProps {
 /** Church Hub's virtual mixer heard on this device before OBS is given its sound. */
 export function ObsSoundListen({ live, switching }: ObsSoundListenProps) {
   const { t } = useTranslation('livestream')
+  const playing = usePlayingMixerId()
   const { t: tMixing } = useTranslation('mixing')
   const { player, listen, starting, failed, running } = useHearMix(switching)
   const why = errorPlanText(failed)
@@ -36,7 +38,7 @@ export function ObsSoundListen({ live, switching }: ObsSoundListenProps) {
           </p>
           <Link
             to="/mixing"
-            search={{ view: 'stream', place: 'broadcast' }}
+            search={{ mixer: playing }}
             className="mt-1 flex min-h-8 w-fit items-center font-medium text-fg underline max-md:min-h-11"
             data-testid="obs-sound-open-mix"
           >

@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { HeaderIconButton } from '~/ui/button'
-import { useInfo } from '../../hooks/useInfoLine'
 
 interface BarIconButtonProps {
-  /** Its name, also its tooltip and info line: "Undo Lead Vox · Fader (Ctrl+Z)". */
+  /** Its name, also its tooltip: "Undo Lead Vox · Fader (Ctrl+Z)". */
   label: string
   /** For a pane toggle: whether it is open. */
   pressed?: boolean
@@ -14,14 +13,13 @@ interface BarIconButtonProps {
   children: ReactNode
 }
 
-/** A control bar icon button that also explains itself on the info line. */
+/** A control bar icon button with a test id. */
 export function BarIconButton({ label, testId, ...props }: BarIconButtonProps) {
-  const infoProps = useInfo(label)
   return (
     <HeaderIconButton
       label={label}
       data-testid={testId}
-      {...infoProps}
+      className="touch:min-h-11 touch:min-w-11"
       {...props}
     />
   )

@@ -2,7 +2,6 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ParamWrite } from '../../components/detail/paramWrite'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { MixParamInfo } from '../../types'
 
 export interface ConsoleChoiceOption {
@@ -15,11 +14,11 @@ export interface ConsoleChoiceOption {
 interface ConsoleChoiceProps {
   info: MixParamInfo
   options: ConsoleChoiceOption[]
-  /** Its name, for the label (shown or only read out) and the info line. */
+  /** Its name, for the label (shown or only read out) and the tooltip. */
   label: string
   /** Shows the label above the list; otherwise it is only read out. */
   showLabel?: boolean
-  /** What it does, for the info line. */
+  /** What it does, for the tooltip. */
   help: string
   disabled?: boolean
   onWrite: ParamWrite
@@ -43,13 +42,11 @@ export function ConsoleChoice({
   const { t } = useTranslation('mixing')
   const id = useId()
   const current = options.find((option) => option.value === info.value)
-  const infoProps = useInfo(
-    t('controls.info', {
-      info: help,
-      value: current?.label ?? '',
-      hint: t('detail.chooseHint'),
-    }),
-  )
+  const tooltip = t('controls.info', {
+    info: help,
+    value: current?.label ?? '',
+    hint: t('detail.chooseHint'),
+  })
   const groups = [...new Set(options.map((option) => option.group))]
   const optionsOf = (group: string | undefined) =>
     options
@@ -78,7 +75,7 @@ export function ConsoleChoice({
           if (picked) onWrite(info, picked.value)
         }}
         data-testid={consoleTestId(info.address)}
-        {...infoProps}
+        data-tooltip={tooltip}
         className="h-8 w-full min-w-0 rounded-lg bg-field px-2 text-base text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:text-fg-hint max-md:h-11 md:text-sm [@media(pointer:coarse)]:h-11"
       >
         {current === undefined && <option value="">—</option>}

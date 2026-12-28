@@ -7,6 +7,7 @@ import type { LivestreamSocketState } from './types'
 let state: LivestreamSocketState = {
   livestreamStatus: null,
   streamStartProgress: null,
+  youtubeVideoStatus: null,
 }
 const listeners = new Set<() => void>()
 

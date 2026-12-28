@@ -87,17 +87,30 @@ export interface HostFxTarget {
 
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix, a channel, group or effects bus by name, or the
- * master; `insert` one effect of its chain. `label` names it ("Broadcast · Kick").
+ * master; `insert` one effect of its chain. `label` names it ("Virtual mixer · Kick").
  */
 export interface BroadcastTarget {
   kind: 'broadcast'
+  /** Which virtual mixer's, by its id; none: the ready-made one's. */
+  mixer?: string
   node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
   name?: string
   insert?: string
   label: string
 }
 
-/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX or the broadcast mix on the virtual mixer. */
+/**
+ * A mixer itself, not its sound: added or removed (`saved`, the whole of it, '' while it doesn't exist), its name,
+ * room, address, solo loop or source console. `label` is its name then.
+ */
+export interface MixerSettingTarget {
+  kind: 'mixer'
+  mixer: 'console' | 'virtual'
+  id: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), Host FX or a virtual mixer's sound, or a mixer itself. */
 export type MixTarget =
   | StripTarget
   | { kind: 'send'; channel: number; bus: number }
@@ -106,6 +119,7 @@ export type MixTarget =
   | { kind: 'console' }
   | HostFxTarget
   | BroadcastTarget
+  | MixerSettingTarget
 
 export type MixParamValue = boolean | number | string
 
@@ -143,7 +157,7 @@ export interface MixParamInfo {
   value: MixParamValue | null
 }
 
-/** A console this computer knows (Settings › Consoles). */
+/** A console this computer knows (Settings › Mixing › Devices). */
 export interface SavedConsole extends ConsoleAddress {
   id: string
   name: string
@@ -170,14 +184,7 @@ export type MixingView =
   | 'recordings'
   | 'rooms'
   | 'stream'
-  | 'settings'
   | 'agents'
-
-/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
-export type StreamPlace = 'broadcast'
-
-/** Setup's sections, one per entry of SETUP_SECTIONS. */
-export type { SetupSection } from './components/setup/setupSectionKeys'
 
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
@@ -220,6 +227,8 @@ export interface MixChange {
   undoneBy: number | null
   /** The effect type change whose new effect reset this setting: shown and undone with it. */
   resetOf: number | null
+  /** Undoing it needs `mixing.setup`. */
+  needsSetup?: boolean
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null
@@ -236,7 +245,12 @@ export interface ChangePage {
 
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
+  reason:
+    | 'changed_since'
+    | 'already_undone'
+    | 'not_undoable'
+    | 'other_mixer'
+    | 'mixer_removed'
   current?: MixParamValue
 }
 

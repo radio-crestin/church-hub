@@ -124,6 +124,8 @@ pub fn run() {
     logging::log_line("info", "=== Tauri Starting ===");
 
     let mut context = tauri::generate_context!();
+    #[cfg(desktop)]
+    updater_plugin::ask_own_release_first(context.config_mut());
     review::apply(&mut context);
     #[cfg(target_os = "linux")]
     linux_desktop::video_plugins::set_path(&context.config().identifier);

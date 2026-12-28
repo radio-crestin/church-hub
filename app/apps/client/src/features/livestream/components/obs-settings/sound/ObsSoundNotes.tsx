@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { usePlayingMixerId } from '~/features/mixing/mixers/virtual/hooks/usePlayingMixerId'
 import { planText } from '~/features/mixing/utils/planText'
 import { Button } from '~/ui/button/Button'
 import type { ObsSound } from '../../../hooks/useObsSound'
@@ -21,6 +22,7 @@ export function ObsSoundNotes({
   onKeep,
 }: ObsSoundNotesProps) {
   const { t } = useTranslation('livestream')
+  const playing = usePlayingMixerId()
   const { t: tMixing } = useTranslation('mixing')
   const hint = !canSetup
     ? 'needsSetup'
@@ -71,7 +73,7 @@ export function ObsSoundNotes({
           {problem.key === 'obsSound.emptyMix' && (
             <Link
               to="/mixing"
-              search={{ view: 'stream', place: 'broadcast' }}
+              search={{ mixer: playing }}
               className="font-medium underline"
             >
               {t('obsSettings.sound.open')}

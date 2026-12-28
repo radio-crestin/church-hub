@@ -1,4 +1,4 @@
-import { createPortal } from 'react-dom'
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 
 interface DragReadoutProps {
   pointer: { x: number; y: number } | null
@@ -8,7 +8,7 @@ interface DragReadoutProps {
 /** The value next to the pointer while a control is dragged. */
 export function DragReadout({ pointer, text }: DragReadoutProps) {
   if (!pointer) return null
-  return createPortal(
+  return createPagePortal(
     <div
       aria-hidden="true"
       data-testid="mixing-drag-readout"

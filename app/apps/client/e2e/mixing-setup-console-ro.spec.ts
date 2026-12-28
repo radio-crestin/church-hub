@@ -5,7 +5,7 @@ import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Settings › Console setup in Romanian (CH-291): the plan's notes and every
+ * Settings › Mixing › Console setup in Romanian (CH-291): the plan's notes and every
  * changed strip, section and field read in the person's language (PlanText
  * and the app's parameter names), while an agent still gets the notes in
  * English.
@@ -62,7 +62,7 @@ test.describe('Mixing settings: the console setup review in Romanian', () => {
     ).toBe(true)
 
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=settings&section=console-setup')
+    await page.goto('/settings/mixing/console-setup')
     const notes = page.getByTestId('mixing-console-setup-warnings')
     await expect(notes).toContainText('Intrări mutate:')
     await expect(notes).toContainText('Punctele de pornire înlocuiesc')

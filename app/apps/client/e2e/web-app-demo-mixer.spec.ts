@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { openMixingView } from './helpers/open-mixing-view'
 import { PublicAppServer } from './helpers/public-app'
 import { pageApi, waitForApp } from './helpers/web-app'
@@ -106,7 +107,7 @@ test.describe
       await expect(badge).toHaveAttribute('data-state', 'connected', {
         timeout: 30_000,
       })
-      await expect(badge).toContainText('practice')
+      await expect(badge).toContainText('demo')
 
       // The demo band's strips, and meters that move.
       await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
@@ -160,11 +161,18 @@ test.describe
       await expect(mute).toHaveAttribute('aria-pressed', String(!before.on))
 
       // Disconnected and connected again, the mixer has the scene it had.
-      await openMixingView(page, 'settings')
-      await page.getByTestId('mixing-disconnect').click()
-      await expect(badge).toHaveAttribute('data-state', 'disconnected')
-      await page.getByTestId('mixing-use-practice').click()
-      await expect(badge).toHaveAttribute('data-state', 'connected')
+      await selectAction(page, 'mixing-actions-menu', 'mixing-open-settings')
+      await page.getByTestId('settings-overview-devices').click()
+      await page
+        .getByTestId('mixers-list')
+        .locator('[data-active=true]')
+        .getByRole('link')
+        .click()
+      const connection = page.getByTestId('mixer-connection')
+      await page.getByTestId('mixer-connection-button').click()
+      await expect(connection).toContainText('Not in use')
+      await page.getByTestId('mixer-connection-button').click()
+      await expect(connection).toContainText('Connected')
       expect(await leadVox(page)).toMatchObject({
         on: before.on,
         level: expect.closeTo(lowered, 0),

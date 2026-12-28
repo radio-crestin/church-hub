@@ -184,11 +184,11 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored; 
   await page
     .getByRole('button', { name: /^(Start livestream|Pornește transmisiunea)/ })
     .click()
-  const status = page.getByTestId('stream-source-status')
-  await expect(status).toHaveAttribute('data-receiving', 'true', {
-    timeout: 60_000,
-  })
-  await expect(status).toHaveAttribute('data-youtube', 'true')
+  const engineStatus = async () =>
+    (await (await api.get('/api/livestream/source/status')).json()).data
+  await expect
+    .poll(engineStatus, { timeout: 60_000 })
+    .toMatchObject({ receiving: true, youtube: true })
   await expect
     .poll(() => segments().length, { timeout: 60_000 })
     .toBeGreaterThanOrEqual(2)
@@ -196,9 +196,16 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored; 
   await expect
     .poll(() => receiver.received(), { timeout: 30_000 })
     .toBeGreaterThan(100_000)
-  const engine = (await (await api.get('/api/livestream/source/status')).json())
-    .data
-  expect(engine).toMatchObject({ source: 'obs-relay', encoder: 'copy' })
+  expect(await engineStatus()).toMatchObject({
+    source: 'obs-relay',
+    encoder: 'copy',
+  })
+  // What comes in and where it goes: on the source's settings page.
+  await page.goto('/settings/livestream/source')
+  await expect(page.getByTestId('stream-source-status')).toContainText(
+    /Receiving from OBS|Semnal de la OBS/,
+  )
+  await page.goto('/livestream')
 
   // Live events carry OBS's scene, as the connected OBS reports it.
   await expect
@@ -217,7 +224,9 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored; 
   await page
     .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
-  await expect(status).toHaveCount(0, { timeout: 30_000 })
+  await expect
+    .poll(engineStatus, { timeout: 30_000 })
+    .toMatchObject({ running: false })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
   await expect.poll(() => push).toBeNull()
 

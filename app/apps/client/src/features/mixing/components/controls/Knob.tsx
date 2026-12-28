@@ -5,7 +5,6 @@ import { DragReadout } from './DragReadout'
 import { KnobFace } from './KnobFace'
 import { TypeInField } from './TypeInField'
 import { useValueGesture } from './useValueGesture'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { ValueScale } from '../../utils/valueScale'
 
 export interface ValueControlProps {
@@ -19,7 +18,7 @@ export interface ValueControlProps {
   label: string
   /** Its name for screen readers when the label alone is ambiguous ("Lead Vox pan"); the label otherwise. */
   ariaLabel?: string
-  /** What it does, for the info line: "Gate: closes below this level." */
+  /** What it does, for the tooltip: "Gate: closes below this level." */
   info: string
   disabled?: boolean
   onChange: (value: number, end: boolean) => void
@@ -51,9 +50,11 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
   const gesture = useValueGesture({ ...props, travelPx: KNOB_TRAVEL_PX })
   const position = scale.toPosition(gesture.shown)
   const text = format(gesture.shown)
-  const infoProps = useInfo(
-    t('controls.info', { info, value: text, hint: t('controls.hint') }),
-  )
+  const tooltip = t('controls.info', {
+    info,
+    value: text,
+    hint: t('controls.hint'),
+  })
 
   return (
     <div
@@ -71,11 +72,7 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
         aria-valuetext={text}
         aria-disabled={disabled || undefined}
         {...gesture.handlers}
-        {...infoProps}
-        onBlur={() => {
-          gesture.handlers.onBlur()
-          infoProps.onBlur()
-        }}
+        data-tooltip={tooltip}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !disabled) setTyping(true)
           else gesture.handlers.onKeyDown(event)

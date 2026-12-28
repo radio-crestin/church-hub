@@ -105,7 +105,9 @@ import {
   useEditLayoutAction,
   Workspace,
 } from '~/features/workspace'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useIsPhone } from '~/hooks/useIsPhone'
+import { useOnPageReturn } from '~/hooks/useOnPageReturn'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
@@ -528,6 +530,21 @@ function BiblePage() {
     }
   }, [presentationState])
 
+  useOnPageReturn(() => {
+    // Translations changed on another page: that one already showed the verse
+    // in them, and coming back never changes the screen.
+    prevPrimaryTranslationIdRef.current = undefined
+    prevSecondaryTranslationIdRef.current = undefined
+    // The screen went on to another chapter meanwhile: as on opening, the
+    // page stays where it was left.
+    const { bookId, chapter } = navigation.state
+    const showsLiveChapter =
+      presentedTarget?.bookId === bookId && presentedTarget?.chapter === chapter
+    if (!showsLiveChapter) {
+      openedOnUpdateRef.current = presentationState?.updatedAt
+    }
+  })
+
   // Opened without a verse in the URL (the sidebar, the phone tab, the key),
   // the page reopens the chapter last read here, in the same translation. The
   // verse on the screen never pulls it elsewhere: the header's "open what's on
@@ -837,7 +854,7 @@ function BiblePage() {
   // Set searchedIndex when navigating from search results (URL has select=true).
   // Computes the actual array index from the verse number after verses load,
   // correctly handling non-sequential verse numbers (where verse-1 !== array index).
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (urlSelectOnly && urlVerse !== undefined && verses.length > 0) {
       const actualIndex = verses.findIndex((v) => v.verse === urlVerse)
       if (actualIndex !== -1) {

@@ -166,6 +166,36 @@ test.describe('Mixing: the Sunday playbooks', () => {
     ).toHaveText('Skipped')
   })
 
+  for (const [language, opens] of [
+    ['en', 'Open AI agents'],
+    ['ro', 'Deschide Agenți AI'],
+  ] as const) {
+    test(`each step names where it is done in words, and Protect the preacher opens it (${language})`, async ({
+      page,
+    }) => {
+      await setAppLanguage(page, language)
+      await page.goto('/mixing?view=mixer')
+      await openAgentSection(page, 'playbooks')
+      await page.getByTestId('mixing-sunday-room-setup').click()
+      const open = page.getByTestId('mixing-sunday-open')
+      await expect(open).toHaveAttribute('data-playbook', 'room-setup')
+
+      const protect = open
+        .getByTestId('mixing-playbook-step-5')
+        .getByTestId('mixing-playbook-step-open')
+      await expect(protect).toHaveText(opens)
+      // A text that is missing shows its key: "setup.sections.safety".
+      for (const place of await open
+        .getByTestId('mixing-playbook-step-open')
+        .allTextContents()) {
+        expect(place).not.toMatch(/\w[.:]\w/)
+      }
+      await protect.click()
+      await expect(page).toHaveURL('/settings/mixing/agents')
+      await expect(page.getByTestId('mixing-preacher-channel')).toBeVisible()
+    })
+  }
+
   test('an agent has the playbooks as skills, says each step in its chat and asks with a card and a notice', async ({
     page,
     request,

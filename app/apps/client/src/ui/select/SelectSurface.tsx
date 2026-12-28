@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { type ListBoxPlace, placeListBox } from './placeListBox'
 import { SelectSheetHeader } from './SelectSheetHeader'
 
@@ -127,7 +127,7 @@ export function SelectSurface({
   }, [asSheet])
 
   if (asSheet) {
-    return createPortal(
+    return createPagePortal(
       <>
         <div
           data-select-backdrop
@@ -154,7 +154,7 @@ export function SelectSurface({
     )
   }
 
-  return createPortal(
+  return createPagePortal(
     <div
       ref={panelRef}
       className="fixed z-[9999] flex flex-col overflow-hidden rounded-[10px] border border-line bg-panel shadow-popover"

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { localizeChordName } from '../utils/localizeChordName'
 
 interface ChordDiagramProps {
@@ -356,7 +356,7 @@ export function ChordDiagram({ chord, onClose }: ChordDiagramProps) {
   const hasData = guitarFrets || pianoNotes
 
   // On the page itself: inside a shrunken preview it would be drawn as small
-  return createPortal(
+  return createPagePortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50"
       onClick={onClose}

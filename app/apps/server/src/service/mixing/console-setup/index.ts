@@ -1,5 +1,5 @@
 /**
- * The console setup (Mixing › Settings › Console setup): a whole-console layout
+ * The console setup (Settings › Mixing › Console setup): a whole-console layout
  * planned from the stage and the performers, reviewed as a diff, applied by
  * a person (an agent only asks), and undone.
  */

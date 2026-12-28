@@ -2,14 +2,22 @@ import { useTranslation } from 'react-i18next'
 
 import type { ChannelStatus, Follow } from '../types'
 
+/** The next choice of a channel from the console, and of one from an input of this computer, which no console mutes. */
 const NEXT: Record<Follow, Follow> = {
   console: 'alwaysOn',
   alwaysOn: 'alwaysOff',
   alwaysOff: 'console',
 }
+const OWN_NEXT: Record<Follow, Follow> = {
+  ...NEXT,
+  console: 'alwaysOff',
+  alwaysOff: 'alwaysOn',
+}
 
 interface FollowChipProps {
   follow: Follow
+  /** It comes from the console, so it can follow it. */
+  isConsoles: boolean
   live: ChannelStatus | undefined
   name: string
   disabled: boolean
@@ -24,6 +32,7 @@ interface FollowChipProps {
  */
 export function FollowChip({
   follow,
+  isConsoles,
   live,
   name,
   disabled,
@@ -37,14 +46,14 @@ export function FollowChip({
     ? t('broadcast.strip.stopped')
     : live.onAir
       ? t('broadcast.strip.onAir')
-      : live.consoleOpen
+      : live.consoleOpen || !isConsoles
         ? t('broadcast.strip.offAir')
         : t('broadcast.strip.consoleMuted')
   return (
     <button
       type="button"
       disabled={disabled}
-      onClick={() => onChange(NEXT[follow])}
+      onClick={() => onChange((isConsoles ? NEXT : OWN_NEXT)[follow])}
       aria-label={t('broadcast.strip.followLabel', {
         name,
         follow: label,

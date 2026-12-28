@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
@@ -21,7 +22,7 @@ interface HearingCardProps {
 }
 
 /**
- * Settings › Mixing › Hearing: whether agents may send clips off this computer to an audio model (off until an
+ * Settings › Mixing › Listening and analysis: whether agents may send clips off this computer to an audio model (off until an
  * administrator allows it), which provider and model hear them, and whether Codex hears them itself on GPT-6.3 Astra.
  * While it is on, the card says plainly that audio leaves the computer, and where to.
  */
@@ -40,7 +41,7 @@ export function HearingCard({ canSetup }: HearingCardProps) {
   )
   const data = settings.data
   const [model, setModel] = useState('')
-  useEffect(() => setModel(data?.model ?? ''), [data?.model])
+  useEffectOnChange(() => setModel(data?.model ?? ''), [data?.model])
   if (!data) return null
 
   const canAllow = data.canAllow ?? false

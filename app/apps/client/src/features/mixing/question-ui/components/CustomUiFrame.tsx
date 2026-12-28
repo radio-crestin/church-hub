@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 
+import { SILENT_WHILE_HIDDEN } from '~/features/kept-pages/utils/silentWhileHidden'
 import { useTheme } from '~/provider/theme-provider'
 import { CustomUiFallback } from './CustomUiFallback'
 import { CUSTOM_UI_MAX_HEIGHT } from '../constants'
@@ -58,6 +59,7 @@ export function CustomUiFrame({ ui, disabled, onAnswer }: CustomFrameProps) {
         <iframe
           ref={frame}
           title={ui.title}
+          allow={SILENT_WHILE_HIDDEN}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           srcDoc={srcDoc}

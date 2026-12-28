@@ -4,7 +4,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { englishWordsIn } from './helpers/english-words'
 
 /**
- * Settings › People and bands (CH-291): a performer added with their voice and
+ * Settings › Mixing › People and bands (CH-291): a performer added with their voice and
  * monitor, a band with a song from the library (its key and tempo read from
  * the library) and a sound-only song, members picked from the people, and a
  * song taken off with Undo.
@@ -81,7 +81,7 @@ test.describe('Mixing setup: people and bands', () => {
     const songId = (await created.json()).data.id as number
     made.songIds.push(songId)
 
-    await page.goto('/mixing?view=settings&section=people')
+    await page.goto('/settings/mixing/people')
     const section = page.getByTestId('mixing-people')
     await expect(section).toBeVisible()
 
@@ -198,7 +198,7 @@ test.describe('Mixing setup: people and bands', () => {
     })
     made.performerIds.push(performer.id)
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/mixing?view=settings&section=people')
+    await page.goto('/settings/mixing/people')
     const about = page.getByTestId('mixing-setup-people').locator('p').first()
     const line = await about.boundingBox()
     const add = await page.getByTestId('mixing-people-add').boundingBox()
@@ -228,7 +228,7 @@ test.describe('Mixing setup: people and bands', () => {
       role: 'lead-vocal',
     })
     made.performerIds.push(performer.id)
-    await page.goto('/mixing?view=settings&section=people')
+    await page.goto('/settings/mixing/people')
     const section = page.getByTestId('mixing-setup-people')
     await expect(section).toContainText('Oameni și formații')
     await page.getByTestId(`mixing-people-list-row-${performer.id}`).click()

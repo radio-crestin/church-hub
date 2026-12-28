@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /**
@@ -11,6 +12,8 @@ export interface WorkspacePanel {
   id: string
   /** Human label shown while dragging and in the move handle's tooltip. */
   title: string
+  /** Beside its title where the panels are tabs. */
+  icon?: LucideIcon
   /** Renders the panel body. Called on every render, so keep it cheap. */
   render: () => ReactNode
   /**
