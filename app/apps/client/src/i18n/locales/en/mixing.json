@@ -1470,7 +1470,6 @@
     },
     "notes": {
       "title": "Notes",
-      "empty": "No notes yet.",
       "add": "Add a note",
       "addButton": "Add",
       "addPlaceholder": "Add a note at this moment",
@@ -1490,7 +1489,11 @@
         "agent": "AI agent",
         "auto": "Automatic"
       },
-      "goToNote": "Go to the note: {{note}}"
+      "one": "Note: {{note}}",
+      "several_one": "{{count}} note from {{time}}",
+      "several_other": "{{count}} notes from {{time}}",
+      "more_one": "And {{count}} more: click to see them all",
+      "more_other": "And {{count}} more: click to see them all"
     },
     "import": {
       "open": "Import",
@@ -1573,10 +1576,9 @@
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",
       "stop": "Stop the playback",
-      "marker": "Puts a marker where the playhead is; name it in the notes below. Right-click the timeline to put one anywhere",
+      "marker": "Puts a marker where the playhead is; click its dot to write on it. Right-click the timeline to put one anywhere",
       "loop": "The section repeats; click to play on past it",
       "loopOff": "The section is kept, not repeated; click to repeat it",
-      "note": "Note: {{note}}. Click to go to it",
       "loopEdge": "Section end: drag it, or move it with the arrow keys by 1 s, with Shift 10 s; Delete clears the section"
     },
     "align": {

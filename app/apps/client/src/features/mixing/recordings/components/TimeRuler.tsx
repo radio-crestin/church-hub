@@ -1,7 +1,8 @@
 import { useReducer, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { RulerNoteMarker } from './RulerNoteMarker'
+import { TimedNoteDots } from './TimedNoteDots'
+import type { NoteDots } from '../hooks/useNoteDots'
 import type { RecordingNote } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 import { rulerStep } from '../utils/rulerStep'
@@ -13,6 +14,7 @@ interface TimeRulerProps {
   /** The part of it to draw, in px: a zoomed one has thousands of times. */
   drawn: { from: number; width: number }
   notes: RecordingNote[]
+  dots: NoteDots
   /** Where the playhead is now, for the arrow keys and screen readers. */
   positionAt: (now: number) => number
   /** While dragging: where the pointer is (null once it lets go). */
@@ -25,7 +27,7 @@ interface TimeRulerProps {
 const KEY_STEP_MS = 5000
 
 /**
- * The scrub area: times along the top, the notes as flags along the bottom
+ * The scrub area: times along the top, the notes as dots along the bottom
  * edge. Click or drag to move the playhead (sent when the pointer lets go);
  * with focus, ← → move it by 5 s (Shift: 50 s), Home and End to the ends.
  */
@@ -34,6 +36,7 @@ export function TimeRuler({
   width,
   drawn,
   notes,
+  dots,
   positionAt,
   onScrub,
   onSeek,
@@ -116,17 +119,13 @@ export function TimeRuler({
           <span className="h-2 w-px bg-line-strong" />
         </span>
       ))}
-      {notes.map(
-        (note) =>
-          note.atMs !== null && (
-            <RulerNoteMarker
-              key={note.id}
-              note={note}
-              left={(note.atMs / durationMs) * 100}
-              onSeek={onSeek}
-            />
-          ),
-      )}
+      <TimedNoteDots
+        notes={notes}
+        durationMs={durationMs}
+        width={width}
+        dots={dots}
+        className="bottom-1 max-md:after:-inset-x-2 max-md:after:-top-[30px] max-md:after:-bottom-1"
+      />
     </div>
   )
 }

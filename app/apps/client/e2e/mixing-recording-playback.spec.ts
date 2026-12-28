@@ -646,7 +646,7 @@ test('a right-click on the timeline adds a note or a marker at that moment, and 
   const box = (await wave.boundingBox())!
   const y = box.y + box.height / 2
   const position = page.getByTestId('mixing-recordings-position')
-  const flags = ruler(page).getByRole('button')
+  const dots = ruler(page).getByRole('button')
 
   // About the track, typed right there; the playhead stays where it was.
   const first = box.x + box.width * 0.25
@@ -657,7 +657,7 @@ test('a right-click on the timeline adds a note or a marker at that moment, and 
   await page.keyboard.type('Rings here')
   await page.keyboard.press('Enter')
   await expect(noteHere(page)).toHaveCount(0)
-  await expect(flags).toHaveCount(1)
+  await expect(dots).toHaveCount(1)
   await expect(position).toHaveText('0:00.0')
 
   // About every track, kept by a press elsewhere; Escape keeps nothing.
@@ -670,12 +670,9 @@ test('a right-click on the timeline adds a note or a marker at that moment, and 
   await page.mouse.click(second, y, { button: 'right' })
   await menuRow(page, 'note').click()
   await page.keyboard.type('Sermon starts')
-  await page
-    .getByTestId('mixing-recordings-player')
-    .getByRole('heading', { name: 'Notes' })
-    .click()
+  await position.click()
   await expect(noteHere(page)).toHaveCount(0)
-  await expect(flags).toHaveCount(2)
+  await expect(dots).toHaveCount(2)
 
   // A marker, from the ruler too, needs no words.
   const head = (await ruler(page).boundingBox())!
@@ -683,17 +680,15 @@ test('a right-click on the timeline adds a note or a marker at that moment, and 
   await page.mouse.click(third, head.y + 5, { button: 'right' })
   await expect(menuRow(page, 'track-note')).toHaveCount(0)
   await menuRow(page, 'marker').click()
-  await expect(flags).toHaveCount(3)
+  await expect(dots).toHaveCount(3)
   await expect(position).toHaveText('0:00.0')
 
   // The button's goes at the playhead, with the next free name.
   await page.mouse.click(box.x + box.width * 0.9, y)
   await expect(position).not.toHaveText('0:00.0')
   await page.getByTestId('mixing-recordings-marker').click()
-  await expect(flags).toHaveCount(4)
-  await expect(
-    page.getByTestId('mixing-recordings-notes').getByText('Marker 2'),
-  ).toBeVisible()
+  await expect(dots).toHaveCount(4)
+  await expect(dots.last()).toHaveAccessibleName(/Marker 2/)
 
   const notes = await notesOf(request)
   expect(notes.map(({ text, track }) => [text, track])).toEqual([
@@ -705,6 +700,156 @@ test('a right-click on the timeline adds a note or a marker at that moment, and 
   for (const [i, part] of [0.25, 0.5, 0.75, 0.9].entries()) {
     expect(Math.abs(notes[i]!.atMs - part * LONG_MS)).toBeLessThan(NEAR_MS)
   }
+  await dropNotes(request)
+})
+
+/** Adds a note to the long recording. */
+const addNote = (
+  request: APIRequestContext,
+  text: string,
+  atMs: number | null,
+  track?: number,
+) =>
+  tool(request, 'recording_note_add', {
+    recordingId: LONG,
+    text,
+    atMs,
+    track,
+    by: 'user',
+  })
+
+test('a note is a dot on the timeline: pointed at it says the note, pressed it changes or deletes it', async ({
+  page,
+  request,
+}) => {
+  await dropNotes(request)
+  await addNote(request, 'Bring the choir up next time', null)
+  await addNote(request, 'Rings here', LONG_MS * 0.25, 1)
+  // A second apart: one dot at this size.
+  await addNote(request, 'Sermon starts', LONG_MS * 0.6)
+  await addNote(request, 'Mic swapped', LONG_MS * 0.6 + 1000, 2)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  const player = page.getByTestId('mixing-recordings-player')
+  const tooltip = page.getByRole('tooltip')
+  const notes = page.getByTestId('mixing-recordings-notes')
+  const position = page.getByTestId('mixing-recordings-position')
+  const dots = ruler(page).getByRole('button')
+  const lane = (n: number) =>
+    page.getByTestId(`mixing-recordings-waveform-${n}`).getByRole('button')
+
+  await test.step('nothing of them is written under the timeline, which takes the room', async () => {
+    await expect(dots).toHaveCount(2)
+    for (const text of ['Bring the choir', 'Rings here', 'Sermon starts']) {
+      await expect(player.getByText(text)).toHaveCount(0)
+    }
+    const all = (await player.boundingBox())!
+    const lanes = (await timeline(page).boundingBox())!
+    expect(all.y + all.height - (lanes.y + lanes.height)).toBeLessThan(4)
+  })
+
+  await test.step('pointed at, a dot says its note, or each of those that share it', async () => {
+    await lane(1).hover()
+    await expect(tooltip).toContainText('Rings here')
+    await expect(tooltip).toContainText('2:30 · 1 · Kick')
+    await dots.nth(1).hover()
+    await expect(tooltip).toContainText('Sermon starts')
+    await expect(tooltip).toContainText('Mic swapped')
+    // About the whole recording: beside the number of tracks.
+    await player.getByRole('button', { name: /Bring the choir/ }).hover()
+    await expect(tooltip).toContainText('Whole take')
+  })
+
+  await test.step('pressed, it opens: the playhead stays until its time is pressed', async () => {
+    await lane(1).click()
+    await expect(notes).toContainText('Rings here')
+    await expect(tooltip).toHaveCount(0)
+    await expect(position).toHaveText('0:00.0')
+    await notes.getByRole('button', { name: 'Go to 2:30' }).click()
+    await expect(position).toHaveText('2:30.0')
+    await lane(1).click()
+    await expect(notes).toHaveCount(0)
+  })
+
+  await test.step('changed: Escape leaves it as it was, a press elsewhere keeps it', async () => {
+    await lane(1).focus()
+    await page.keyboard.press('Enter')
+    const field = notes.getByRole('textbox', { name: 'Edit note' })
+    await notes.getByRole('button', { name: 'Edit note' }).click()
+    await expect(field).toBeFocused()
+    await field.fill('Not this')
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveCount(0)
+    await expect(notes).toContainText('Rings here')
+    await page.keyboard.press('Escape')
+    await expect(notes).toHaveCount(0)
+    await expect(lane(1)).toBeFocused()
+
+    await lane(1).click()
+    await notes.getByRole('button', { name: 'Edit note' }).click()
+    await field.fill('Rings at 2 kHz')
+    await page.getByTestId('mixing-recordings-row-' + LONG).hover()
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(notes).toHaveCount(0)
+    await expect
+      .poll(async () => (await notesOf(request)).map(({ text }) => text))
+      .toContain('Rings at 2 kHz')
+    expect((await notesOf(request)).map(({ text }) => text)).not.toContain(
+      'Not this',
+    )
+  })
+
+  await test.step('deleted one by one; the last one takes the dot with it', async () => {
+    await dots.nth(1).click()
+    await expect(notes.getByRole('listitem')).toHaveCount(2)
+    await notes.getByRole('button', { name: 'Delete note' }).first().click()
+    await expect(notes.getByRole('listitem')).toHaveCount(1)
+    await expect(notes).toContainText('Mic swapped')
+    await notes.getByRole('button', { name: 'Delete note' }).click()
+    await expect(notes).toHaveCount(0)
+    await expect(dots).toHaveCount(1)
+  })
+
+  await test.step('zoomed in, notes close together have a dot each', async () => {
+    await addNote(request, 'First', 2000)
+    await addNote(request, 'Second', 3500)
+    await expect(dots).toHaveCount(2)
+    await zoomAllIn(page)
+    await expect(dots).toHaveCount(3)
+  })
+  await dropNotes(request)
+})
+
+test('on a phone a tap on a dot opens its note, inside the screen, and two close ones can both be tapped', async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  await dropNotes(request)
+  await addNote(request, 'First', LONG_MS * 0.4)
+  await addNote(request, 'Second', LONG_MS * 0.4 + LONG_MS * 0.12)
+  await addNote(request, 'At the end', LONG_MS)
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const phone = await context.newPage()
+  await openRecording(phone, LONG)
+  const notes = phone.getByTestId('mixing-recordings-notes')
+  for (const text of ['First', 'Second', 'At the end']) {
+    await ruler(phone)
+      .getByRole('button', { name: new RegExp(text) })
+      .tap()
+    await expect(notes).toContainText(text)
+    const box = (await notes.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+    expect(box.y + box.height).toBeLessThanOrEqual(844)
+  }
+  await context.close()
   await dropNotes(request)
 })
 
@@ -844,6 +989,8 @@ test('who may only look is not told of a right-click that adds notes', async ({
   }
   expect(await says(page)).toContain('right-click to add a note or a marker')
 
+  await dropNotes(request)
+  await addNote(request, 'Sermon starts', LONG_MS / 2)
   const token = await loginToken(
     baseURL!,
     await createUser(request, ['mixing.view']),
@@ -856,9 +1003,16 @@ test('who may only look is not told of a right-click that adds notes', async ({
   const viewer = await context.newPage()
   expect(await says(viewer)).not.toContain('right-click')
   await expect(viewer.getByTestId('mixing-recordings-marker')).toHaveCount(0)
+  // A note is only read.
+  await ruler(viewer).getByRole('button').click()
+  const notes = viewer.getByTestId('mixing-recordings-notes')
+  await expect(notes).toContainText('Sermon starts')
+  await expect(notes.getByRole('button')).toHaveCount(1)
+  await viewer.keyboard.press('Escape')
   await wave(viewer).click({ button: 'right' })
   await expect(noteMenu(viewer)).toHaveCount(0)
   await context.close()
+  await dropNotes(request)
 })
 
 /** To another page and back, as the browser's Back does it. */

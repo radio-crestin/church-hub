@@ -208,7 +208,11 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(
       player.locator('[data-testid^="mixing-recordings-lane-"]'),
     ).toHaveCount(32)
-    await expect(player.getByText('Snare mic swapped')).toBeVisible()
+    await player
+      .getByTestId('mixing-recordings-ruler')
+      .getByRole('button')
+      .hover()
+    await expect(page.getByRole('tooltip')).toContainText('Snare mic swapped')
 
     // Play through the console, mute a track while it plays, stop.
     await page.getByTestId('mixing-recordings-play').click()
@@ -298,16 +302,14 @@ test.describe('Mixing: the Recordings view', () => {
       .locator('button[aria-pressed]')
       .click()
     const player = page.getByTestId('mixing-recordings-player')
-    const row = player.getByTestId(
-      `mixing-recordings-note-marker-${marker!.id}`,
-    )
+    // In one dot with the note the pause left there.
+    const dot = player
+      .getByTestId('mixing-recordings-ruler')
+      .locator(`[data-tooltip*="${marker!.name} · The choir was too quiet"]`)
+    await dot.click()
+    const row = page.getByTestId(`mixing-recordings-note-marker-${marker!.id}`)
     await expect(row).toContainText(marker!.name)
     await expect(row).toContainText('The choir was too quiet')
-    await expect(
-      page.getByTestId('mixing-recordings-ruler').getByRole('button', {
-        name: `${marker!.name} · The choir was too quiet`,
-      }),
-    ).toBeVisible()
 
     // Written on in the recording: the same note in Changes, and for agents in both.
     await row.getByRole('button', { name: 'Edit note' }).click()

@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { createPagePortal } from '~/features/kept-pages'
-import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
-import { useIsPhone } from '~/hooks/useIsPhone'
 import { NoteAddField } from './NoteAddField'
+import { TimelinePopover } from './TimelinePopover'
 import type { RecordingTrack } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 
@@ -21,53 +19,35 @@ interface NotePopoverProps {
   onClose: () => void
 }
 
-const WIDTH = 320
-const HEIGHT = 96
-const GAP = 8
-
 /**
  * A note typed where the timeline was right-clicked. Enter adds it; a press
- * elsewhere keeps what was typed too, as a note edited in the list does;
- * Escape drops it.
+ * elsewhere keeps what was typed too, as a note being changed does; Escape
+ * drops it.
  */
 export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
   const { t } = useTranslation('mixing')
   const panel = useRef<HTMLDivElement>(null)
-  const isPhone = useIsPhone()
   const { atMs, track, point } = place
-  useCloseOnEscape(true, onClose)
 
   // Not by `autoFocus`, which leaves the field without the keys when its page is gone back to.
   useLayoutEffect(() => {
     panel.current?.querySelector('input')?.focus()
   }, [])
 
-  useEffect(() => {
-    const onPress = (event: PointerEvent) => {
-      if (panel.current?.contains(event.target as Node)) return
-      const form = panel.current?.querySelector('form')
-      if (form?.querySelector('input')?.value.trim()) form.requestSubmit()
-      else onClose()
-    }
-    document.addEventListener('pointerdown', onPress, true)
-    return () => document.removeEventListener('pointerdown', onPress, true)
-  }, [onClose])
+  const keepOrClose = () => {
+    const form = panel.current?.querySelector('form')
+    if (form?.querySelector('input')?.value.trim()) form.requestSubmit()
+    else onClose()
+  }
 
-  const width = Math.min(WIDTH, window.innerWidth - GAP * 2)
-  const lowest = window.innerHeight - HEIGHT - GAP
-  return createPagePortal(
-    <div
-      ref={panel}
-      role="dialog"
-      aria-label={t('recordings.notes.add')}
-      data-testid="mixing-recordings-note-popover"
-      className="fixed z-[60] flex flex-col gap-2 rounded-[10px] border border-line bg-panel p-3 shadow-popover"
-      style={{
-        width,
-        left: Math.max(GAP, Math.min(point.x, window.innerWidth - width - GAP)),
-        // On a phone the keyboard takes the lower half of the screen.
-        top: Math.min(point.y, isPhone ? window.innerHeight * 0.4 : lowest),
-      }}
+  return (
+    <TimelinePopover
+      panel={panel}
+      point={point}
+      label={t('recordings.notes.add')}
+      testId="mixing-recordings-note-popover"
+      onEscape={onClose}
+      onPressOutside={keepOrClose}
     >
       <p className="flex gap-2 text-xs text-fg-hint">
         <span className="tabular-nums text-fg-label">
@@ -85,7 +65,6 @@ export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
         onAdded={onClose}
         testId="mixing-recordings-note-here"
       />
-    </div>,
-    document.body,
+    </TimelinePopover>
   )
 }

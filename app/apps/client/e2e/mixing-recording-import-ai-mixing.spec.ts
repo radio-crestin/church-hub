@@ -131,7 +131,11 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
     await expect(player.getByTestId('mixing-recordings-incomplete')).toHaveText(
       'No sound was found for: Lead Vox.',
     )
-    await expect(player.getByText('The kick is boomy')).toBeVisible()
+    await player
+      .getByTestId('mixing-recordings-waveform-1')
+      .getByRole('button')
+      .hover()
+    await expect(page.getByRole('tooltip')).toContainText('The kick is boomy')
     await tool(request, 'playback_start', { recordingId: 'sunday' })
     await expect
       .poll(

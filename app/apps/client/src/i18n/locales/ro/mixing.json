@@ -1494,7 +1494,6 @@
     },
     "notes": {
       "title": "Notițe",
-      "empty": "Nicio notiță încă.",
       "add": "Adaugă o notiță",
       "addButton": "Adaugă",
       "addPlaceholder": "Adaugă o notiță în acest moment",
@@ -1514,7 +1513,13 @@
         "agent": "Agent AI",
         "auto": "Automat"
       },
-      "goToNote": "Mergi la notița: {{note}}"
+      "one": "Notiță: {{note}}",
+      "several_one": "{{count}} notiță de la {{time}}",
+      "several_few": "{{count}} notițe de la {{time}}",
+      "several_other": "{{count}} de notițe de la {{time}}",
+      "more_one": "Și încă {{count}}: dă clic ca să le vezi pe toate",
+      "more_few": "Și încă {{count}}: dă clic ca să le vezi pe toate",
+      "more_other": "Și încă {{count}}: dă clic ca să le vezi pe toate"
     },
     "import": {
       "open": "Importă",
@@ -1609,10 +1614,9 @@
       "solo": "Solo {{name}}: se aud doar pistele cu solo",
       "channel": "Canalul mixerului în care se redă {{name}}",
       "stop": "Oprește redarea",
-      "marker": "Pune un marcaj la cursorul de redare; îi scrii numele mai jos, la notițe. Cu clic dreapta pe cronologie pui unul oriunde",
+      "marker": "Pune un marcaj la cursorul de redare; dă clic pe punctul lui ca să scrii ce e acolo. Cu clic dreapta pe cronologie pui unul oriunde",
       "loop": "Secțiunea se repetă; un clic și redarea merge mai departe",
       "loopOff": "Secțiunea e păstrată, dar nu se repetă; un clic și se repetă",
-      "note": "Notiță: {{note}}. Dă clic ca să mergi la ea",
       "loopEdge": "Capătul secțiunii: trage de el sau mută-l cu săgețile cu 1 s, cu Shift 10 s; Delete șterge secțiunea"
     },
     "align": {

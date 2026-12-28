@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { AlignPanel } from './AlignPanel'
 import { IncompleteText } from './IncompleteText'
-import { NotesList } from './NotesList'
 import { Timeline } from './Timeline'
 import { ToolError } from './ToolError'
 import { Transport } from './Transport'
 import { WaveformStatus } from './WaveformStatus'
 import { useAddMarker } from '../hooks/useAddMarker'
+import { useNoteActions } from '../hooks/useNoteActions'
 import { usePlayer } from '../hooks/usePlayer'
 import { useRecordingWaveform } from '../hooks/useRecordingWaveform'
 import { useShowWhenOpened } from '../hooks/useShowWhenOpened'
@@ -29,9 +29,8 @@ interface PlayerPanelProps {
 }
 
 /**
- * The selected recording as an arrangement: the transport, the
- * timeline (a ruler to scrub and choose a loop on, a lane per track), then
- * its notes.
+ * The selected recording as an arrangement: the transport and the timeline (a
+ * ruler to scrub and choose a loop on, a lane per track, its notes as dots).
  */
 export function PlayerPanel({
   recording,
@@ -43,6 +42,7 @@ export function PlayerPanel({
   const { t } = useTranslation('mixing')
   const player = usePlayer(recording, playing)
   const marker = useAddMarker(recording)
+  const noteActions = useNoteActions(recording.id)
   const panel = useRef<HTMLElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const headers = useRef<HTMLDivElement>(null)
@@ -106,7 +106,11 @@ export function PlayerPanel({
         />
       )}
       <div className="px-3 empty:hidden">
-        <ToolError error={player.error ?? marker.error ?? waveform.error} />
+        <ToolError
+          error={
+            player.error ?? marker.error ?? noteActions.error ?? waveform.error
+          }
+        />
       </div>
       <Timeline
         recording={recording}
@@ -118,6 +122,7 @@ export function PlayerPanel({
         waveform={waveform.data}
         channels={channels}
         marker={marker}
+        noteActions={noteActions}
         canEdit={canControl}
       />
       {!finished && (
@@ -125,12 +130,6 @@ export function PlayerPanel({
           {t('recordings.player.notFinished')}
         </p>
       )}
-      <NotesList
-        recording={recording}
-        canEdit={canControl}
-        onSeek={player.seek}
-        positionAt={player.positionAt}
-      />
     </section>
   )
 }

@@ -1,8 +1,9 @@
 import { useRef } from 'react'
 
-import { LaneNoteMarker } from './LaneNoteMarker'
 import { LaneSoundText } from './LaneSoundText'
+import { TimedNoteDots } from './TimedNoteDots'
 import { meterColors } from '../../meters/utils/meterColors'
+import type { NoteDots } from '../hooks/useNoteDots'
 import type { NoteMenuTrigger } from '../hooks/useNoteMenu'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
 import type { RecordingNote } from '../types'
@@ -21,7 +22,9 @@ interface LaneWaveformProps {
   width: number
   drawn: { from: number; width: number }
   dimmed: boolean
+  /** The notes about this track. */
   notes: RecordingNote[]
+  dots: NoteDots
   durationMs: number
   onSeek: (ms: number) => void
   /** What opens the menu that adds a note here. */
@@ -40,6 +43,7 @@ export function LaneWaveform({
   drawn,
   dimmed,
   notes,
+  dots,
   durationMs,
   onSeek,
   noteMenu,
@@ -86,14 +90,13 @@ export function LaneWaveform({
           {name}
         </span>
       </div>
-      {notes.map((note) => (
-        <LaneNoteMarker
-          key={note.id}
-          note={note}
-          durationMs={durationMs}
-          onSeek={onSeek}
-        />
-      ))}
+      <TimedNoteDots
+        notes={notes}
+        durationMs={durationMs}
+        width={width}
+        dots={dots}
+        className="top-1/2 -translate-y-1/2 max-md:after:-inset-x-2 max-md:after:-inset-y-[17px]"
+      />
     </div>
   )
 }

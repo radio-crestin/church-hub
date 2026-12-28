@@ -5,10 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { LaneHeader } from './LaneHeader'
 import { LaneWaveform } from './LaneWaveform'
 import { LoopBand } from './LoopBand'
+import { NoteDot } from './NoteDot'
 import { Playhead } from './Playhead'
 import { SectionShade } from './SectionShade'
 import { TimeRuler } from './TimeRuler'
 import type { AddMarker } from '../hooks/useAddMarker'
+import type { NoteActions } from '../hooks/useNoteActions'
+import { useNoteDots } from '../hooks/useNoteDots'
 import { useNoteMenu } from '../hooks/useNoteMenu'
 import type { Player } from '../hooks/usePlayer'
 import { useSectionDrag } from '../hooks/useSectionDrag'
@@ -29,7 +32,8 @@ interface TimelineProps {
   /** Channel choices for a lane: number and name. */
   channels: { value: number; label: string }[]
   marker: AddMarker
-  /** May add notes and markers. */
+  noteActions: NoteActions
+  /** May add, change and delete notes and markers. */
   canEdit: boolean
 }
 
@@ -49,6 +53,7 @@ export function Timeline({
   waveform,
   channels,
   marker,
+  noteActions,
   canEdit,
 }: TimelineProps) {
   const { t } = useTranslation('mixing')
@@ -69,6 +74,13 @@ export function Timeline({
     marker,
     canEdit,
   })
+  const dots = useNoteDots({
+    recording,
+    actions: noteActions,
+    canEdit,
+    onSeek: player.seek,
+  })
+  const wholeTake = recording.notes.filter(({ atMs }) => atMs === null)
   return (
     <div className="@container relative isolate flex min-h-0 flex-1 flex-col">
       <div
@@ -86,6 +98,13 @@ export function Timeline({
               className={`sticky top-0 z-20 flex items-center border-b border-line bg-panel px-3 text-xs text-fg-hint tabular-nums ${TIMELINE_HEAD_HEIGHT}`}
             >
               {t('recordings.row.tracks', { count: recording.tracks.length })}
+              {wholeTake.length > 0 && (
+                <NoteDot
+                  notes={wholeTake}
+                  dots={dots}
+                  className="relative ml-3 shrink-0"
+                />
+              )}
             </div>
             {recording.tracks.map((track) => {
               const lane = player.lanes[track.index]
@@ -125,6 +144,7 @@ export function Timeline({
                 width={view.width}
                 drawn={view.drawn}
                 notes={recording.notes}
+                dots={dots}
                 positionAt={player.positionAt}
                 onScrub={player.scrub}
                 onSeek={player.seek}
@@ -149,9 +169,9 @@ export function Timeline({
                     drawn={view.drawn}
                     dimmed={lane ? isLaneDimmed(lane, anySolo) : false}
                     notes={recording.notes.filter(
-                      (note) =>
-                        note.track === track.index && note.atMs !== null,
+                      (note) => note.track === track.index,
                     )}
+                    dots={dots}
                     durationMs={durationMs}
                     onSeek={player.seek}
                     noteMenu={noteMenu.triggerProps(track)}
@@ -171,6 +191,7 @@ export function Timeline({
         </div>
       </div>
       {noteMenu.element}
+      {dots.element}
       {/* Over the timeline's corner, or the screen's while the timeline goes on below it. */}
       {view.away && (
         <button
