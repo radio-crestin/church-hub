@@ -3772,16 +3772,12 @@
   "routingFx": {
     "sections": {
       "routing": "Intrări/ieșiri",
-      "effects": "Efecte",
       "snapshots": "Instantanee pe consolă",
-      "meters": "Indicatoare de nivel",
       "preferences": "Preferințe"
     },
     "descriptions": {
       "routing": "Ce duce fiecare ieșire, canal Ultranet și canal USB al consolei.",
-      "effects": "Cele patru efecte ale consolei: tipul lor și fiecare reglaj.",
       "snapshots": "Cele 64 de instantanee păstrate chiar pe consolă.",
-      "meters": "Fiecare nivel pe care îl măsoară consola.",
       "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute."
     },
     "routing": {
@@ -4091,12 +4087,9 @@
     "onConsole": "Pe consolă",
     "onConsoleNamed": "Pe consola {{name}}",
     "inVirtual": "În mixerul virtual Church Hub",
-    "roomHears": "Se aude în sală",
-    "streamOnly": "Doar pe transmisiune",
     "noConsole": "Nicio consolă aleasă. Conectează una mai întâi.",
     "notConnected": "Consola aceea nu e conectată. Alege-o mai întâi.",
     "pickerLabel": "Mixere",
-    "consoles": "Console",
     "connected": "Conectat",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
@@ -4420,8 +4413,7 @@
     "controls": {
       "inputs": "Adaugă canale din intrările de sunet ale acestui calculator sau din mixer",
       "output": "Unde merge sunetul acestui mixer",
-      "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei",
-      "settings": "Numele acestui mixer și eliminarea lui, în Setări"
+      "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei"
     },
     "new": {
       "title": "Mixer virtual nou",

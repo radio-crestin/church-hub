@@ -3690,16 +3690,12 @@
   "routingFx": {
     "sections": {
       "routing": "In/Out",
-      "effects": "Effects",
       "snapshots": "Console snapshots",
-      "meters": "Meters",
       "preferences": "Preferences"
     },
     "descriptions": {
       "routing": "What each output, Ultranet and USB channel of the console carries.",
-      "effects": "The console’s four effects: their type and every setting.",
       "snapshots": "The 64 snapshots kept on the console itself.",
-      "meters": "Every level the console measures.",
       "preferences": "How the console links, solos and mutes."
     },
     "routing": {
@@ -4006,12 +4002,9 @@
     "onConsole": "On the console",
     "onConsoleNamed": "On the console {{name}}",
     "inVirtual": "In Church Hub's virtual mixer",
-    "roomHears": "Room hears it",
-    "streamOnly": "Stream only",
     "noConsole": "No console is chosen. Connect one first.",
     "notConnected": "That console isn’t connected. Pick it first.",
     "pickerLabel": "Mixers",
-    "consoles": "Consoles",
     "connected": "Connected",
     "chosen": "Not answering",
     "connect": "Connect",
@@ -4327,8 +4320,7 @@
     "controls": {
       "inputs": "Add channels from the sound inputs of this computer or the mixer",
       "output": "Where this mixer's sound goes",
-      "profiles": "Which channels are on air in each part of the service",
-      "settings": "This mixer's name, and removing it, in Settings"
+      "profiles": "Which channels are on air in each part of the service"
     },
     "new": {
       "title": "New virtual mixer",
