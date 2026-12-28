@@ -6,8 +6,10 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { ExtraServer } from './helpers/extra-server'
 import { runTool } from './helpers/mixing-tool'
 import { plugSoundCards, type TestSoundCard } from './helpers/sound-cards'
+import { TEST_SOUND_CARDS_FILE } from '../playwright.config'
 
 /**
  * Making a virtual mixer in the app (CH-421), on a computer with no console:
@@ -287,6 +289,44 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
         mixer: played?.id,
         enabled: true,
       })
+    }
+  })
+
+  test('started with the microphone in another socket, the app says so too', async ({
+    browser,
+  }) => {
+    const server = new ExtraServer()
+    const start = () =>
+      server.start({ CHURCH_HUB_TEST_CARDS: TEST_SOUND_CARDS_FILE })
+    try {
+      await start()
+      const first = await server.adminRequest()
+      const { id } = await runTool<{ id: string }>(first, 'mixer_create', {
+        name: 'Pulpit',
+        inputs: [{ device: 'test:mic' }],
+      })
+      await runTool(first, 'broadcast_enable', { mixer: id, enabled: true })
+      await first.dispose()
+      await server.stop()
+
+      plugSoundCards([{ ...MICROPHONE, id: 'mic-moved' }, LINE_IN])
+      await start()
+      const admin = await server.adminRequest()
+      const context = await browser.newContext({
+        baseURL: server.baseURL,
+        storageState: await admin.storageState(),
+      })
+      const page = await context.newPage()
+      await setAppLanguage(page, 'en')
+      await page.goto(`/mixing?view=mixer&mixer=${id}`)
+      await expect(page.getByTestId('broadcast-stopped')).toHaveText(
+        'No sound comes from USB microphone. The mix starts again once it is back. If it is in another socket now, choose it again in the channel’s settings.',
+      )
+      await context.close()
+      await admin.dispose()
+    } finally {
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await server.dispose()
     }
   })
 
