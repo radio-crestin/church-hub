@@ -33,7 +33,7 @@ export function PlayerSwitch({
           aria-checked={player === value}
           data-testid={`player-${player}`}
           onClick={() => onChange(player)}
-          className={`relative h-7 rounded-md px-3 @max-[360px]:px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus touch:h-11 ${
+          className={`relative h-7 rounded-md px-3 @max-[360px]:px-2 @max-[300px]:px-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus touch:h-11 ${
             player === value
               ? 'bg-panel text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]'
               : 'text-fg-label hover:text-fg'

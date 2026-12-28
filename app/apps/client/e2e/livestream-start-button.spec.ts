@@ -258,118 +258,125 @@ for (const [device, viewport] of [
   ['small phone', { width: 320, height: 568 }],
   ['narrow phone', { width: 360, height: 800 }],
 ] as const) {
-  test(`whatever the livestream does, nothing on the page moves (${device})`, async ({
-    page,
-  }) => {
-    await setAppLanguage(page, 'ro')
-    await page.setViewportSize(viewport)
-    const { button, live, progress, hls } = await openLivestream(page)
-    const scenes = page.getByTestId('livestream-scenes')
-    await expect(scenes).toBeVisible()
-    const video = page.getByTestId('youtube-video-status')
-    const places = () =>
-      Promise.all(
-        [button, page.getByTestId('stream-panel'), scenes].map((part) =>
-          part.boundingBox(),
-        ),
-      )
-    const before = await places()
-    const icon = () => button.locator('svg').first().boundingBox()
-    const iconAt = await icon()
-    const stays = async (state: string, videoState: string) => {
-      await expect(button).toHaveAttribute('data-state', state)
-      await expect(video).toHaveAttribute('data-state', videoState)
-      expect(await places()).toEqual(before)
-      expect(await icon()).toEqual(iconAt)
-      // Every word on how the player does can be read.
-      const cut = await page
-        .getByTestId('player-status')
-        .evaluateAll((all) =>
-          all
-            .filter((words) => words.scrollHeight > words.clientHeight + 1)
-            .map((words) => words.textContent),
+  test.describe(`on a ${device}`, () => {
+    // A phone is touched: its buttons are a finger's size.
+    test.use({
+      hasTouch: device !== 'computer',
+      isMobile: device !== 'computer',
+    })
+    test(`whatever the livestream does, nothing on the page moves (${device})`, async ({
+      page,
+    }) => {
+      await setAppLanguage(page, 'ro')
+      await page.setViewportSize(viewport)
+      const { button, live, progress, hls } = await openLivestream(page)
+      const scenes = page.getByTestId('livestream-scenes')
+      await expect(scenes).toBeVisible()
+      const video = page.getByTestId('youtube-video-status')
+      const places = () =>
+        Promise.all(
+          [button, page.getByTestId('stream-panel'), scenes].map((part) =>
+            part.boundingBox(),
+          ),
         )
-      expect(cut).toEqual([])
-    }
+      const before = await places()
+      const icon = () => button.locator('svg').first().boundingBox()
+      const iconAt = await icon()
+      const stays = async (state: string, videoState: string) => {
+        await expect(button).toHaveAttribute('data-state', state)
+        await expect(video).toHaveAttribute('data-state', videoState)
+        expect(await places()).toEqual(before)
+        expect(await icon()).toEqual(iconAt)
+        // Every word on how the player does can be read.
+        const cut = await page
+          .getByTestId('player-status')
+          .evaluateAll((all) =>
+            all
+              .filter((words) => words.scrollHeight > words.clientHeight + 1)
+              .map((words) => words.textContent),
+          )
+        expect(cut).toEqual([])
+      }
 
-    await stays('idle', 'idle')
-    progress('creating_broadcast')
-    await stays('starting', 'waiting')
-    progress('delay_before_stream', { secondsLeft: 9, broadcastId: 'e2e' })
-    await expect(page.getByTestId('share-message')).toContainText(
-      'https://youtu.be/e2e',
-    )
-    await stays('starting', 'waiting')
-    live(true, 'waiting')
-    progress('completed')
-    await hls('live')
-    await stays('live', 'waiting')
-    // The other player's side has the same size.
-    await page.getByTestId('player-hls').click()
-    await expect(page.getByTestId('hls-live-status')).toBeVisible()
-    expect(await places()).toEqual(before)
-    // The switch and the icons fit in the panel, on one line.
-    const lines = await page.getByTestId('stream-panel').evaluate((panel) => {
-      const inside = panel.getBoundingClientRect()
-      const [first] = panel.querySelectorAll('[role=radiogroup]')
-      const middle = (at: DOMRect) => Math.round(at.top + at.height / 2)
-      return [...panel.querySelectorAll('button[aria-label], [role=radio]')]
-        .filter((button) => !button.matches('[data-testid^=share-message]'))
-        .map((button) => button.getBoundingClientRect())
-        .filter(
-          (at) =>
-            at.top < inside.top ||
-            at.right > inside.right ||
-            middle(at) !== middle(first.getBoundingClientRect()),
-        ).length
-    })
-    expect(lines).toBe(0)
-    await page.getByTestId('player-youtube').click()
-    for (const state of [
-      'needs-go-live',
-      'live',
-      'no-signal',
-      'unknown',
-      'ended',
-    ]) {
-      live(true, state)
-      await stays('live', state)
-    }
-    const stopped = await holdAnswer(page, STOP_PATH)
-    await button.click()
-    await stays('stopping', 'stopping')
-    live(false)
-    await hls('idle')
-    stopped()
-    await stays('idle', 'idle')
+      await stays('idle', 'idle')
+      progress('creating_broadcast')
+      await stays('starting', 'waiting')
+      progress('delay_before_stream', { secondsLeft: 9, broadcastId: 'e2e' })
+      await expect(page.getByTestId('share-message')).toContainText(
+        'https://youtu.be/e2e',
+      )
+      await stays('starting', 'waiting')
+      live(true, 'waiting')
+      progress('completed')
+      await hls('live')
+      await stays('live', 'waiting')
+      // The other player's side has the same size.
+      await page.getByTestId('player-hls').click()
+      await expect(page.getByTestId('hls-live-status')).toBeVisible()
+      expect(await places()).toEqual(before)
+      // The switch and the icons fit in the panel, on one line.
+      const lines = await page.getByTestId('stream-panel').evaluate((panel) => {
+        const inside = panel.getBoundingClientRect()
+        const [first] = panel.querySelectorAll('[role=radiogroup]')
+        const middle = (at: DOMRect) => Math.round(at.top + at.height / 2)
+        return [...panel.querySelectorAll('button[aria-label], [role=radio]')]
+          .filter((button) => !button.matches('[data-testid^=share-message]'))
+          .map((button) => button.getBoundingClientRect())
+          .filter(
+            (at) =>
+              at.top < inside.top ||
+              at.right > inside.right ||
+              middle(at) !== middle(first.getBoundingClientRect()),
+          ).length
+      })
+      expect(lines).toBe(0)
+      await page.getByTestId('player-youtube').click()
+      for (const state of [
+        'needs-go-live',
+        'live',
+        'no-signal',
+        'unknown',
+        'ended',
+      ]) {
+        live(true, state)
+        await stays('live', state)
+      }
+      const stopped = await holdAnswer(page, STOP_PATH)
+      await button.click()
+      await stays('stopping', 'stopping')
+      live(false)
+      await hls('idle')
+      stopped()
+      await stays('idle', 'idle')
 
-    // A start that failed, with the longest words it can have.
-    progress('error', {
-      problem: {
-        kind: 'capture',
-        device: 'camera',
-        reason: 'busy',
-        name: 'Cam Link 4K',
-        usedBy: null,
-      },
+      // A start that failed, with the longest words it can have.
+      progress('error', {
+        problem: {
+          kind: 'capture',
+          device: 'camera',
+          reason: 'busy',
+          name: 'Cam Link 4K',
+          usedBy: null,
+        },
+      })
+      const error = page.getByTestId('stream-start-error')
+      await expect(error).toBeVisible()
+      const [buttonAt, sectionAt, scenesAt] = before
+      expect(await button.boundingBox()).toEqual(buttonAt)
+      expect(await page.getByTestId('stream-panel').boundingBox()).toEqual(
+        sectionAt,
+      )
+      expect(await scenes.boundingBox()).toEqual(scenesAt)
+      const words = await error.boundingBox()
+      expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
+        scenesAt?.y ?? 0,
+      )
+      // It hides nothing YouTube says.
+      const said = await video.boundingBox()
+      expect(words?.y).toBeGreaterThanOrEqual(
+        (said?.y ?? 0) + (said?.height ?? 0),
+      )
     })
-    const error = page.getByTestId('stream-start-error')
-    await expect(error).toBeVisible()
-    const [buttonAt, sectionAt, scenesAt] = before
-    expect(await button.boundingBox()).toEqual(buttonAt)
-    expect(await page.getByTestId('stream-panel').boundingBox()).toEqual(
-      sectionAt,
-    )
-    expect(await scenes.boundingBox()).toEqual(scenesAt)
-    const words = await error.boundingBox()
-    expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
-      scenesAt?.y ?? 0,
-    )
-    // It hides nothing YouTube says.
-    const said = await video.boundingBox()
-    expect(words?.y).toBeGreaterThanOrEqual(
-      (said?.y ?? 0) + (said?.height ?? 0),
-    )
   })
 }
 
