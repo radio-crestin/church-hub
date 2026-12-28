@@ -1,12 +1,19 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, FlaskConical, SlidersHorizontal } from 'lucide-react'
+import {
+  ChevronRight,
+  Cpu,
+  FlaskConical,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { DemoBadge } from './DemoBadge'
 import { mixerPlace } from './mixerPlace'
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
+import { useMixers } from '../hooks/useMixers'
 import type { Mixer } from '../types'
+import { mixerName } from '../virtual/utils/mixerName'
 
 interface MixerListRowProps {
   mixer: Mixer
@@ -15,16 +22,18 @@ interface MixerListRowProps {
   canSetup: boolean
 }
 
-/** One mixer in the list: the row opens its page; one not in use connects from here. */
+/** One mixer in the list: the row opens its page; a console not in use connects from here. */
 export function MixerListRow({
   mixer,
   isConnecting,
   canSetup,
 }: MixerListRowProps) {
   const { t } = useTranslation('mixing')
+  const { data: mixers } = useMixers()
   const { connect } = useSavedConsoleActions()
   const isDemo = mixer.console?.kind === 'practice'
-  const Icon = isDemo ? FlaskConical : SlidersHorizontal
+  const Icon = mixer.virtual ? Cpu : isDemo ? FlaskConical : SlidersHorizontal
+  const name = mixerName(mixer, t)
 
   return (
     <li
@@ -45,15 +54,22 @@ export function MixerListRow({
             params={{ mixerId: mixer.id }}
             className="truncate text-sm font-medium text-fg after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-focus"
           >
-            {mixer.name}
+            {name}
           </Link>
           {isDemo && <DemoBadge />}
         </span>
         <span className="block truncate text-xs tabular-nums text-fg-hint">
-          {mixerPlace(mixer, t)}
+          {mixerPlace(mixer, mixers, t)}
         </span>
       </span>
-      {mixer.active ? (
+      {mixer.virtual ? (
+        mixer.virtual.enabled && (
+          <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-label">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-ok" />
+            {t('mixers.on')}
+          </span>
+        )
+      ) : mixer.active ? (
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-label">
           <span
             aria-hidden="true"
@@ -74,7 +90,7 @@ export function MixerListRow({
             size="sm"
             className="relative z-10"
             disabled={connect.isPending}
-            aria-label={t('mixers.connectLabel', { name: mixer.name })}
+            aria-label={t('mixers.connectLabel', { name })}
             onClick={() => connect.mutate(mixer.id)}
             data-testid={`mixer-row-${mixer.id}-connect`}
           >

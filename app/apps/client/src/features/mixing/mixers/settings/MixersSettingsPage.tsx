@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Plus, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,9 +25,11 @@ export function MixersSettingsPage({
 }: MixersSettingsPageProps) {
   const { t } = useTranslation('mixing')
   const canSetup = usePermissions().hasPermission('mixing.setup')
+  const navigate = useNavigate()
   const { data } = useMixers()
   const { data: status } = useMixingStatus()
-  const mixers = data?.filter((mixer) => mixer.console)
+  // A virtual mixer is there from the start: the way to the first real one stays in sight beside it.
+  const hasConsole = data?.some((mixer) => mixer.console)
   const addButton = canSetup && (
     <Button
       size="sm"
@@ -41,7 +44,7 @@ export function MixersSettingsPage({
   return (
     <SettingsSubpage
       title={t('settingsPages.rail.devices')}
-      actions={mixers?.length ? addButton : undefined}
+      actions={hasConsole ? addButton : undefined}
       testId="mixing-settings-devices"
     >
       {!canSetup && (
@@ -49,22 +52,12 @@ export function MixersSettingsPage({
           {t('notice.setupLocked')}
         </MixingNotice>
       )}
-      {mixers?.length === 0 && (
-        <EmptyState
-          icon={SlidersHorizontal}
-          title={t('mixersPage.emptyTitle')}
-          hint={t('mixersPage.emptyHint')}
-          panel
-          testId="mixers-empty"
-          action={addButton}
-        />
-      )}
-      {mixers && mixers.length > 0 && (
+      {data && data.length > 0 && (
         <ul
           data-testid="mixers-list"
           className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel"
         >
-          {mixers.map((mixer) => (
+          {data.map((mixer) => (
             <MixerListRow
               key={mixer.id}
               mixer={mixer}
@@ -74,8 +67,28 @@ export function MixersSettingsPage({
           ))}
         </ul>
       )}
+      {hasConsole === false && (
+        <EmptyState
+          icon={SlidersHorizontal}
+          title={t('mixersPage.emptyTitle')}
+          hint={t('mixersPage.emptyHint')}
+          panel
+          testId="mixers-empty"
+          action={addButton}
+        />
+      )}
       {isAdding && canSetup && (
-        <AddMixerWindow onClose={() => onAddingChange(false)} />
+        <AddMixerWindow
+          onClose={() => onAddingChange(false)}
+          onVirtualMade={(mixerId) => {
+            // The way back leads to the list, not to the window that made it.
+            onAddingChange(false)
+            void navigate({
+              to: '/settings/mixing/devices/$mixerId',
+              params: { mixerId },
+            })
+          }}
+        />
       )}
     </SettingsSubpage>
   )

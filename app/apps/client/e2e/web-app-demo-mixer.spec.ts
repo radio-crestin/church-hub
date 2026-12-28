@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { openMixingView } from './helpers/open-mixing-view'
 import { PublicAppServer } from './helpers/public-app'
 import { pageApi, waitForApp } from './helpers/web-app'
@@ -160,9 +161,13 @@ test.describe
       await expect(mute).toHaveAttribute('aria-pressed', String(!before.on))
 
       // Disconnected and connected again, the mixer has the scene it had.
-      await page.getByTestId('mixing-open-settings').click()
+      await selectAction(page, 'mixing-actions-menu', 'mixing-open-settings')
       await page.getByTestId('settings-overview-devices').click()
-      await page.getByTestId('mixers-list').getByRole('link').click()
+      await page
+        .getByTestId('mixers-list')
+        .locator('[data-active=true]')
+        .getByRole('link')
+        .click()
       const connection = page.getByTestId('mixer-connection')
       await page.getByTestId('mixer-connection-button').click()
       await expect(connection).toContainText('Not in use')
