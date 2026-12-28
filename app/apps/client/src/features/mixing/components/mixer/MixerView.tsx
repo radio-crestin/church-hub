@@ -133,9 +133,7 @@ function MixerDesk({
           }
         />
       </MixerBar>
-      <ControlBarPortal>
-        <ClearSoloButton disabled={frozen} />
-      </ControlBarPortal>
+      <ClearSoloButton disabled={frozen} />
       {dca && (
         <DcaEditPanel
           key={dca.id}
