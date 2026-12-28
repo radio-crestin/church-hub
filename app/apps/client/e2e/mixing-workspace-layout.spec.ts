@@ -8,7 +8,7 @@ import {
 import { openActionsMenu, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
-import { expectBarWhole } from './helpers/control-bar'
+import { expectBarsWhole } from './helpers/control-bar'
 import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -187,7 +187,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(tab).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('the bar keeps every button whole at every width: in it by name, or in More, and never twice', async ({
+  test('the bar keeps every button whole at every width: in it, or in More, and never twice', async ({
     page,
   }) => {
     // Romanian has the longer names.
@@ -199,16 +199,20 @@ test.describe('Mixing: the panes as a workspace', () => {
       ['mixing-redo', 'mixing-menu-redo'],
       ['mixing-copy', 'mixing-menu-copy'],
       ['mixing-paste', 'mixing-menu-paste'],
-      ['mixing-bar-pane-browser', 'mixing-pane-toggle-browser'],
-      ['mixing-bar-pane-detail', 'mixing-pane-toggle-detail'],
       ['mixing-bar-pane-changes', 'mixing-pane-toggle-changes'],
       ['mixing-bar-pane-agent', 'mixing-pane-toggle-agent'],
     ]
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
-    for (const width of [1920, 1440, 1280, 1024]) {
+    for (const width of [1920, 1440, 1280, 1024, 820, 768]) {
       await page.setViewportSize({ width, height: 800 })
-      await expectBarWhole(page)
+      await expectBarsWhole(page)
+      // At hand at every width, as icons, each with its name.
+      for (const id of ['mixing-undo', 'mixing-redo']) {
+        await expect(bar.getByTestId(id), `${id} at ${width}`).toBeVisible()
+        await expect(bar.getByTestId(id)).toHaveText('')
+        await expect(bar.getByTestId(id)).toHaveAccessibleName(/\S/)
+      }
 
       const menu = await openActionsMenu(page, 'mixing-actions-menu')
       for (const [inBar, inMenu] of buttons) {
@@ -218,21 +222,54 @@ test.describe('Mixing: the panes as a workspace', () => {
           `${inBar} at ${width}`,
         ).toHaveCount(shown ? 0 : 1)
       }
+      // Used now and then: only there.
+      for (const pane of ['browser', 'detail']) {
+        await expect(bar.getByTestId(`mixing-bar-pane-${pane}`)).toHaveCount(0)
+        await expect(
+          menu.getByTestId(`mixing-pane-toggle-${pane}`),
+        ).toBeVisible()
+      }
       await page.keyboard.press('Escape')
       await expect(menu).toBeHidden()
-      // The tabs always have their place, and mute groups and Spill none.
-      await expect(bar.getByRole('tab')).toHaveText([
+      // What the mixer shows is chosen right over its faders, not in the page's bar; mute groups and Spill are in neither.
+      await expect(bar.getByRole('tab')).toHaveCount(0)
+      const own = page.getByTestId('mixer-bar')
+      await expect(own.getByRole('tab')).toHaveText([
         'Canale',
         'Grupuri',
         'Ieșiri',
         'Efecte',
         'Toate',
       ])
-      await expect(bar.getByTestId('mixing-mute-groups')).toHaveCount(0)
-      await expect(bar.locator('[data-testid^=mixing-dca-spill]')).toHaveCount(
-        0,
-      )
+      for (const row of [bar, own]) {
+        await expect(row.getByTestId('mixing-mute-groups')).toHaveCount(0)
+        await expect(
+          row.locator('[data-testid^=mixing-dca-spill]'),
+        ).toHaveCount(0)
+      }
     }
+  })
+
+  test('on a tablet each pane has its tab, whole and with its icon', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.goto('/mixing?view=mixer')
+    const row = page.getByTestId('workspace-pinned').getByRole('tablist')
+    const tabs = row.getByRole('tab')
+    await expect(tabs).toHaveText([
+      'Mixer',
+      'Bibliotecă',
+      'Detalii',
+      'Modificări',
+      'Asistent',
+    ])
+    await expect(tabs.locator('svg:visible')).toHaveCount(5)
+    expect(
+      await row.evaluate((track) => track.scrollWidth - track.clientWidth),
+    ).toBeLessThanOrEqual(0)
+    await expectBarsWhole(page)
   })
 
   test('the faders and Undo stay where they are while the agent mixes, at every width', async ({
@@ -242,15 +279,13 @@ test.describe('Mixing: the panes as a workspace', () => {
     /** Where they are at each width, the agent at work or not. */
     const places = async (isMixing: boolean) => {
       await page.goto('/mixing?view=mixer')
-      // In words where there is room, else as a mark on Agent: never both.
-      const said = page
-        .getByTestId('mixing-agent-activity')
-        .or(page.getByTestId('mixing-agent-mark'))
+      const mark = page
+        .getByTestId('mixing-agent-mark')
         .filter({ visible: true })
       const found: Record<number, unknown> = {}
       for (const width of [1920, 1440, 1366, 1280]) {
         await page.setViewportSize({ width, height: 800 })
-        await expect(said, `${width}`).toHaveCount(isMixing ? 1 : 0)
+        await expect(mark, `${width}`).toHaveCount(isMixing ? 1 : 0)
         found[width] = [
           await boxOf(page, 'mixing-strip-ch/01-fader'),
           await boxOf(page, 'mixing-undo'),

@@ -30,23 +30,24 @@ Colour still has a job or it isn't there, the type stays at 12px or larger, and 
 One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Controls that shape the sound never open in a modal: a sheet or a dialog is only for what is read now and then (a channel's sound notes and its memory), something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
 
 ### Control bar
-The control bar is the top row, always visible, and holds what would else take a row or an edge of its own, so the faders have the height. It has no row of icons: every button is its name. It holds, left to right:
-- **The mixer:** the name of the one that is open, with an `ok` dot when it is connected and a quiet grey "practice" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual one; one tap opens another, and that only changes what Mixing shows. One that can't be opened says why. Add mixer is the list's last row.
+The control bar is the top row, always visible, and holds only what belongs to the whole page. Every button is an icon with its name; Undo and Redo are icons alone (the user's choice, 2026-12-28), with their name in the tooltip. It holds, left to right:
+- **The mixer:** the name of the one that is open, with an `ok` dot on its icon when it is connected and a quiet grey "practice" tag for the practice mixer. It opens the list of mixers, the consoles and Church Hub's virtual ones; one tap opens another, and that only changes what Mixing shows. One that can't be opened says why. New virtual mixer and Add mixer are the list's last rows.
 - **The configuration:** a selector of its own for the mixer that is open. Default is always first; the saved ones are added, renamed and deleted in the same list. Choosing one first shows what changes on the console.
 - **The view switcher:** a segmented control, where there is no sidebar beside the page.
-- **The view's own tabs and buttons:**
-  - On a console's desk, which strips it shows: **Channels**, **Groups** (the mute groups, then the DCAs), **Outputs** (buses, matrices), **Effects** (FX returns and sends) or **All**, with Main always beside them. The device remembers the tab; All until someone chooses. Only in All do the groups fold.
-  - On a virtual mixer's desk, its on/off switch, Add input, Output, Profiles and Mixer settings, then, while it plays, Mix or Backup and the profile that is on (on a phone those two are on the desk).
-  - In Agents, the open terminals (below), which take the room the rest of the bar leaves.
+- **In Agents, the open terminals** (below), which take the room the rest of the bar leaves.
 - **Undo and Redo:** at hand whichever panes are open.
 - **Copy and Paste:** the selected channel's settings, onto another of its kind.
-- **The panes' names:** Browser, Detail, Changes, Agent, grey while open; a press opens or closes one. Only those the view has a use for.
-- **Agent activity:** "AI is mixing" while an agent session has changes in flight, where there is room for the words; else a dot on Agent's name. It is grey and doesn't pulse; clicking it opens that session.
-- **More:** a menu, with names, for what is used now and then: the sound on this device and Arrange panels, and whatever the bar has no room for.
+- **Changes and Agent:** the panes used often, grey while open; a press opens or closes one. A dot on Agent, with "AI is mixing" in its tooltip, shows while an agent session has changes in flight; it doesn't pulse.
+- **More:** a menu, with names, for what is used now and then: a virtual mixer's Output and Mixer settings, the sound on this device, the browser, Detail and Arrange panels, and whatever the bar has no room for.
 
-**When it doesn't all fit** (`utils/arrangeBar.ts` measures it, whatever the language or the mixer's name): Copy and Paste go in More first; then the bar takes a second row, the view's tabs on its left and Undo, Redo, Copy and Paste on its right; in a narrow window the panes' names go in More at the last. Nothing is in both places. What comes by itself never moves the faders, as they would jump under a hand: Clear solo adds no row (on a phone it is an icon in the top bar), and an agent at work moves nothing. While a DCA's channels are shown alone, the tabs' place says which DCA, with Back. A mute group that is on puts an orange dot on Groups, seen from every tab.
+### The mixer's own row
+Right over the faders, as wide as they are (`MixerBar`), with what belongs to the mixer that is open:
+- **A console's:** which strips the desk shows: **Channels**, **Groups** (the mute groups, then the DCAs), **Outputs** (buses, matrices), **Effects** (FX returns and sends) or **All**, with Main always beside them. The device remembers the tab; All until someone chooses. Only in All do the groups fold. While a DCA's channels are shown alone, the tabs' place says which DCA, with Back. A mute group that is on puts an orange dot on Groups, seen from every tab.
+- **A virtual mixer's:** what is used live: its on/off switch, the profile that is on (its menu picks one or edits them), Mix or Backup while it plays, and Add input at the other end.
 
-On a phone the mixer and its configuration (under the title "Mixing") are in the page's top bar, and all the rest under its ⋯ menu, Undo, Redo, Copy and Paste too; the control bar has two rows, the views and the view's own tabs, each of which scrolls sideways.
+**When it doesn't all fit** (`utils/arrangeBar.ts` measures the control bar, whatever the language or the mixer's name), Copy and Paste go in More first, then Changes and Agent, Undo and Redo last; it stays one row, and nothing is in both places. The mixer's own row stays one row too: the profile's name gives way. What comes by itself never moves the faders, as they would jump under a hand: Clear solo adds no row (on a phone it is an icon in the top bar), and an agent at work moves nothing.
+
+On a phone the mixer and its configuration (under the title "Mixing") are in the page's top bar, and all the rest under its ⋮ menu: Undo, Redo, Copy and Paste, a virtual mixer's Add input, and which panes have a tab. The control bar is the row of views alone.
 
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with the number keys (`1` to `7`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
@@ -70,7 +71,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 
 ### Panes
-A pane opens and closes with its name in the control bar, closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. In Settings the bar doesn't name the browser and Detail: they act on a strip, and there is none to choose. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
+Changes and Agent open and close with their name in the control bar, the browser and Detail from its More menu; each closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. In Settings the menu doesn't name the browser and Detail: they act on a strip, and there is none to choose. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
 - **Browser (right, over Changes):**
   - It lists snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
@@ -164,7 +165,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Safety rules show where they act:** a blocked change shows its reason on its line in the Changes pane, never as a toast that disappears. The preacher's channel, which agents and automation can't mute or turn down, is marked nowhere else on the Mixing pages.
 
 ## Phones
-The Mixing views are the control bar's first row of tabs (and a submenu in the menu), the view's own tabs and buttons its second; under the bar the current view and its panes are tabs of their own (44px high):
+The Mixing views are a row of tabs (and a submenu in the menu); under it the current view and its panes are tabs of their own (44px high), with their icons on a tablet; then, on the Mixer view, the mixer's own row:
 - the browser
 - the Detail pane: one device at a time, swiped sideways
 - Changes

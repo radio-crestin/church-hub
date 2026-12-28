@@ -1,4 +1,4 @@
-import { ListRestart, Wand2 } from 'lucide-react'
+import { ChevronDown, ListChecks, ListRestart, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
@@ -10,10 +10,12 @@ import { profileReason } from '../utils/profileReason'
 interface ProfileMenuProps {
   saved: BroadcastSaved
   status: BroadcastStatus
+  /** Opens the profiles themselves: which channels each has on air, and when. */
+  onEdit: () => void
 }
 
-/** The profile on now and why ("By OBS scene: Sermon", "Heard: song", "Set by hand"), with a menu to pick one or go back to automatic. */
-export function ProfileMenu({ saved, status }: ProfileMenuProps) {
+/** The profile on now and why ("By OBS scene: Sermon", "Heard: song", "Set by hand"); a press picks one, goes back to automatic, or opens them. */
+export function ProfileMenu({ saved, status, onEdit }: ProfileMenuProps) {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
   const set = useBroadcastAction<{ profile: string | null }>(
@@ -26,6 +28,7 @@ export function ProfileMenu({ saved, status }: ProfileMenuProps) {
       label: t('broadcast.profile.auto'),
       icon: <Wand2 size={18} strokeWidth={1.5} />,
       active: manual === null,
+      disabled: !canControl,
       onSelect: () => set.run({ profile: null }),
       testId: 'broadcast-profile-auto',
     },
@@ -34,36 +37,54 @@ export function ProfileMenu({ saved, status }: ProfileMenuProps) {
       label: profile.name,
       icon: <ListRestart size={18} strokeWidth={1.5} />,
       active: manual === profile.name,
+      disabled: !canControl,
       onSelect: () => set.run({ profile: profile.name }),
       testId: `broadcast-profile-${profile.name}`,
     })),
+    {
+      id: 'edit',
+      label: t('broadcast.profile.edit'),
+      description: t('virtual.controls.profiles'),
+      icon: <ListChecks size={18} strokeWidth={1.5} />,
+      onSelect: onEdit,
+      testId: 'broadcast-open-profiles',
+    },
   ]
+  // Off, nothing says which is on: the one set by hand will be.
+  const name = status.profile?.active ?? manual ?? t('broadcast.profile.none')
+  const reason =
+    !status.profile && manual
+      ? t('broadcast.profile.manual')
+      : profileReason(status, t)
   return (
-    <span
+    <ActionMenu
+      label={t('broadcast.profile.label', { name, reason })}
+      items={items}
+      align="start"
+      testId="broadcast-profile-menu"
       // As wide whatever it says: it changes by itself during a service, and nothing beside it may move.
-      className="flex w-44 min-w-0 items-center gap-1 text-sm max-md:w-auto max-md:flex-1"
-      data-testid="broadcast-profile"
+      className="w-56 min-w-0 max-md:w-auto max-md:flex-1"
     >
+      <ListChecks
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="h-4 w-4 shrink-0 @max-[36rem]:hidden"
+      />
       <span
-        className="min-w-0 truncate max-md:flex-1"
-        data-tooltip={`${status.profile?.active ?? t('broadcast.profile.none')} · ${profileReason(status, t)}`}
+        className="min-w-0 flex-1 truncate text-left"
+        data-testid="broadcast-profile"
       >
-        <span className="font-medium text-fg">
-          {status.profile?.active ?? t('broadcast.profile.none')}
-        </span>
-        <span className="text-fg-hint">
+        <span className="text-fg">{name}</span>
+        <span className="font-normal text-fg-hint">
           {' · '}
-          {profileReason(status, t)}
+          {reason}
         </span>
       </span>
-      {canControl && (
-        <ActionMenu
-          size="compact"
-          label={t('broadcast.profile.choose')}
-          items={items}
-          testId="broadcast-profile-menu"
-        />
-      )}
-    </span>
+      <ChevronDown
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="h-3.5 w-3.5 shrink-0 text-fg-hint"
+      />
+    </ActionMenu>
   )
 }

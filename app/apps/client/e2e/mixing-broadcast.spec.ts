@@ -315,7 +315,7 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
       'broadcast-strip-0-solo',
       'broadcast-onair-leg-backup',
       'broadcast-insert-add',
-      'broadcast-open-output',
+      'broadcast-profile-menu',
     ]) {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)

@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
@@ -22,8 +22,10 @@ import { DetailPane } from './detail/DetailPane'
 import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
+import { MIXING_VIEW_ICONS } from './nav/mixingViewIcons'
 import { StreamView } from './places/StreamView'
 import { SetupView } from './setup/SetupView'
+import { PANE_ICONS } from './workspace/barIcons'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
@@ -43,6 +45,7 @@ import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
+import type { VirtualMixerDialog } from '../mixers/virtual/types'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -187,6 +190,18 @@ function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
+  // Its own mixer's only: that one may be gone, and another open.
+  const [virtualDialog, setVirtualDialog] = useState<{
+    mixer: string
+    dialog: VirtualMixerDialog
+  } | null>(null)
+  const onVirtualDialog = showsVirtual
+    ? (dialog: VirtualMixerDialog | null) => {
+        // On a phone another pane's tab may be open over the desk.
+        if (dialog) setTab('view')
+        setVirtualDialog(dialog && { mixer: openMixer.id, dialog })
+      }
+    : undefined
   const hiddenPanes =
     view === 'settings' ? STRIP_PANES : showsVirtual ? DETAIL_PANE : NONE
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
@@ -254,6 +269,7 @@ function MixingWorkspace({
   ): WorkspacePanel => ({
     id,
     title,
+    icon: PANE_ICONS[id],
     defaultSize,
     available: open[id],
     render: () => (
@@ -274,6 +290,7 @@ function MixingWorkspace({
     {
       id: 'view',
       title: t(`sidebar:mixingViews.${view}`),
+      icon: MIXING_VIEW_ICONS[view],
       render: () => (
         <div
           id="mixing-view-panel"
@@ -286,7 +303,17 @@ function MixingWorkspace({
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
-          {showsVirtual && <BroadcastView key={openMixer.id} />}
+          {showsVirtual && onVirtualDialog && (
+            <BroadcastView
+              key={openMixer.id}
+              dialog={
+                virtualDialog?.mixer === openMixer.id
+                  ? virtualDialog.dialog
+                  : null
+              }
+              onDialog={onVirtualDialog}
+            />
+          )}
           {showsDesk && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && (
@@ -346,6 +373,7 @@ function MixingWorkspace({
               <MixingPhoneHeader
                 showsStrips={showsStrips}
                 toolsRef={barToolsRef}
+                onVirtualDialog={onVirtualDialog}
               />
             )
           )}
@@ -358,14 +386,15 @@ function MixingWorkspace({
             showViews={showViews}
             tabsRef={barTabsRef}
             toolsRef={barToolsRef}
+            onVirtualDialog={onVirtualDialog}
           />
           <MapBar isConnected={isConnected} canControl={canControl} />
           {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
           <div
             className={`flex min-h-0 flex-1 flex-col lg:-mt-1 lg:-mb-3 ${
               layout.detail && !showsVirtual
-                ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
-                : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+                ? 'lg:min-h-[calc(34.25rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(46.25rem+22rem)]'
+                : 'lg:min-h-[33.5rem] lg:has-[[data-strip-size=tall]]:min-h-[45.5rem]'
             }`}
           >
             <Workspace

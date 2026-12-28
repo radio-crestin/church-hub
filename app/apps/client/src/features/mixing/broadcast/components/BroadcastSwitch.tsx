@@ -29,7 +29,10 @@ export function BroadcastSwitch({ mixer }: BroadcastSwitchProps) {
         aria-labelledby={mixer ? undefined : 'broadcast-enable-label'}
         data-testid="broadcast-enable"
       />
-      <span id="broadcast-enable-label" className="text-sm font-medium text-fg">
+      <span
+        id="broadcast-enable-label"
+        className={`text-sm font-medium text-fg ${mixer ? '@max-[36rem]:hidden' : ''}`}
+      >
         {mixer
           ? t(isOn ? 'virtual.on' : 'virtual.off')
           : t('broadcast.place.enable')}
