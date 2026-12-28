@@ -53,7 +53,8 @@ The Node backend answers on every base in `PUBLIC_BASE_URL` (the one new links n
 | `church-hub-api.radiocrestin.ro` | development and review builds made before the hub; churches that joined cloud sync through it (their stored `serviceUrl`) | yes: the same backend, as an alias, links and callbacks on that host |
 | `hub.radiocrestin.ro/api` | current versions | yes |
 | bucket's own public URL | read URLs handed out before `S3_PUBLIC_URL` moved to `/cdn` (stored by PCs and phones) | yes: the bucket stays public-read on `churches/` and `libraries/` |
-| `church-hub.pages.dev`, `church-hub.radiocrestin.ro` | join, song and screen links made before; web apps installed there | yes: both keep serving the web app (no redirect: an installed web app's data lives on its origin) |
+| `church-hub.radiocrestin.ro` | join, song and screen links made before; web apps installed there | yes: it keeps serving the web app (no redirect: an installed web app's data lives on its origin) |
+| `church-hub.pages.dev` | join links made by v0.1.107, a version no church is offered | no: the address isn't ours, another church's website answers there and `/join` is a 404. Never make a link to it |
 
 ## Switching new versions to the hub
 1. Deploy a backend image with `createHubFetch` (this change), with `PUBLIC_BASE_URL=https://hub.radiocrestin.ro/api`, `PUBLIC_BASE_URL_ALIASES=https://church-hub-api.radiocrestin.ro`, `S3_PUBLIC_URL=https://hub.radiocrestin.ro/cdn`, `https://hub.radiocrestin.ro` added to `ALLOWED_ORIGINS`, and the four callbacks (`YOUTUBE_`, `DRIVE_`, `OWNER_`, `BACKUP_REDIRECT_URI`) on the hub's `/api`. The host's routing and caching are in the private infrastructure repository.
