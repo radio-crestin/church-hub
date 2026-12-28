@@ -6,11 +6,10 @@ import { installedVersions } from './installedVersions'
 import { installLock } from './installLock'
 import { installRuns } from './installRuns'
 import { packageName } from './packageName'
-import { pipInstallArgs } from './pipInstallArgs'
+import { pipInstall } from './pipInstall'
 import { readAddedPackages } from './readAddedPackages'
 import { readPythonState } from './readPythonState'
 import { requireInstallAllowed } from './requireInstallAllowed'
-import { runStep } from './runStep'
 import { uvEnv } from './uvEnv'
 import { validPackageSpec } from './validPackageSpec'
 import { writeJsonFile } from './writeJsonFile'
@@ -61,10 +60,7 @@ export async function addPythonPackages(
     const env = uvEnv()
     // One at a time: one that won't build doesn't stop the others.
     for (const spec of wanted) {
-      await runStep(uv, pipInstallArgs(state.python, [spec]), {
-        env,
-        log: p.log,
-      })
+      await pipInstall(uv, state.python, [spec], { env, log: p.log })
         .then(() => result.installed.push({ spec, version: null }))
         .catch((error) =>
           result.failed.push({

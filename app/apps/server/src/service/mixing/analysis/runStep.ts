@@ -11,7 +11,7 @@ const STEP_TIMEOUT_MS = 30 * 60_000
 export function runStep(
   command: string,
   args: string[],
-  options: { env?: NodeJS.ProcessEnv; log: string },
+  options: { env?: NodeJS.ProcessEnv; cwd?: string; log: string },
 ): Promise<string> {
   appendFileSync(options.log, `\n$ ${command} ${args.join(' ')}\n`)
   return new Promise((resolve, reject) => {
@@ -20,6 +20,7 @@ export function runStep(
       args,
       {
         env: options.env ?? process.env,
+        cwd: options.cwd,
         timeout: STEP_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
         windowsHide: true,
