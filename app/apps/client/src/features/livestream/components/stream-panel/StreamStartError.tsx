@@ -1,12 +1,12 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
-import { OpenStreamSourceButton } from './OpenStreamSourceButton'
-import { STREAM_STRIP } from './streamStrip'
-import { Button } from '../../../ui/button/Button'
-import { useStreaming } from '../hooks'
-import type { StreamStartProgress } from '../types'
-import { streamProblemMessage } from '../utils/streamProblemMessage'
+import { SOURCE_ROW_CONTENT, SOURCE_ROW_HEIGHT } from './sourceRowContent'
+import { Button } from '../../../../ui/button/Button'
+import { useStreaming } from '../../hooks'
+import type { StreamStartProgress } from '../../types'
+import { streamProblemMessage } from '../../utils/streamProblemMessage'
+import { OpenStreamSourceButton } from '../OpenStreamSourceButton'
 
 /** A refused start: what it says, OBS sending somewhere the source does not. */
 const REFUSED = {
@@ -48,11 +48,11 @@ export function StreamStartError({
   }
 
   return (
-    <div className={STREAM_STRIP} data-testid="stream-start-error">
-      <p
-        role="alert"
-        className="min-w-0 flex-1 basis-64 text-sm font-medium text-fg"
-      >
+    <div
+      className={`${SOURCE_ROW_CONTENT} ${SOURCE_ROW_HEIGHT.both}`}
+      data-testid="stream-start-error"
+    >
+      <p role="alert" className="min-w-0 flex-1 basis-64 font-medium text-fg">
         {refused
           ? t(refused)
           : problem

@@ -40,7 +40,8 @@ const notReady = () => page.getByTestId('broadcast-link-not-ready')
 const open = () =>
   page.getByRole('button', { name: /^(Open on YouTube|Deschide pe YouTube)$/ })
 const button = () => page.getByTestId('stream-button')
-const waitsForLink = () => page.getByTestId('broadcast-link-loading')
+const waitsForLink = () =>
+  page.getByTestId('youtube-row').getByTestId('link-loading')
 
 /** No livestream: the section stays, with no link and nothing to open. */
 async function showsNoVideo() {

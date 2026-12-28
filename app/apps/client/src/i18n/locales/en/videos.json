@@ -86,18 +86,20 @@
   "watch": {
     "title": "Watch page",
     "liveHint": "Anyone with this address can watch, now and after the livestream ends.",
-    "lastHint": "Your last livestream. The next one gets its own address here.",
-    "nextHint": "Your next livestream gets its own address here, for anyone to watch.",
+    "lastHint": "Your last livestream",
+    "nextHint": "Your next livestream gets its address here.",
     "allVideos": "All videos",
     "cloud": "Connect your church to Church Hub Cloud to give each livestream its own watch page.",
     "cloudLink": "Connect to the cloud",
-    "storage": "To give each livestream its own watch page, Church Hub needs a place for the video files: your own S3 storage, or storage from us.",
-    "storageLink": "Add your S3 storage",
-    "requestStorage": "Request storage from us",
-    "source": "OBS sends its video straight to YouTube, so the watch page has nothing to show. Send it through Church Hub instead: it still goes to YouTube.",
+    "storage": "It needs a place for the video files.",
+    "storageLink": "Add S3 storage",
+    "requestStorage": "Request storage",
+    "source": "It needs OBS to send through Church Hub.",
     "sourceLink": "Set up OBS",
     "listed": "No watch page yet: anyone can list the files in your storage, so one video’s address would lead to all the others. Turn off public listing there and keep public reads. The address then appears here by itself.",
-    "listedLink": "Open the storage settings"
+    "listedLink": "Open the storage settings",
+    "cloudNeeded": "It needs Church Hub Cloud.",
+    "listedShort": "On hold: anyone can list your storage’s files."
   },
   "storageRequest": {
     "title": "Request video storage",

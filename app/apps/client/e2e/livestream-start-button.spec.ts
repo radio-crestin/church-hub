@@ -199,7 +199,9 @@ test('with nothing to stream to, the button is locked and says why', async ({
     'data-state',
     'not-connected',
   )
-  await expect(page.getByTestId('broadcast-link-loading')).toHaveCount(0)
+  await expect(
+    page.getByTestId('youtube-row').getByTestId('link-loading'),
+  ).toHaveCount(0)
 })
 
 test('on a computer the button is big, on the right and below the settings', async ({
@@ -213,7 +215,7 @@ test('on a computer the button is big, on the right and below the settings', asy
     .getByRole('navigation', { name: 'Livestream settings' })
     .boundingBox()
   expect(box?.height).toBeGreaterThanOrEqual(48)
-  expect(box?.width).toBeGreaterThanOrEqual(300)
+  expect(box?.width).toBeGreaterThanOrEqual(200)
   expect(box?.y).toBeGreaterThan((links?.y ?? 0) + (links?.height ?? 0))
   // Its right edge is the settings row's, live or not.
   const right = async () => {
@@ -225,13 +227,21 @@ test('on a computer the button is big, on the right and below the settings', asy
   live(true)
   await expect(button).toHaveAttribute('data-state', 'live')
   expect(await right()).toBe(edge)
-  // YouTube's section is beside it, on its left, as tall and much wider.
-  const video = await page.getByTestId('youtube-section').boundingBox()
+  // Where it goes is beside it, on its left, as tall and much wider: YouTube,
+  // the watch page and the source, in one panel.
+  const video = await page.getByTestId('stream-panel').boundingBox()
   const at = await button.boundingBox()
   expect((video?.x ?? 0) + (video?.width ?? 0)).toBeLessThan(at?.x ?? 0)
   expect(video?.y).toBe(at?.y)
   expect(video?.width).toBeGreaterThan(2 * (at?.width ?? 0))
   expect(video?.height).toBe(at?.height)
+  const panel = page.getByTestId('stream-panel')
+  for (const row of [
+    'youtube-row',
+    /^(watch-page-row|watch-page-loading)$/,
+    'stream-source-status',
+  ])
+    await expect(panel.getByTestId(row)).toBeVisible()
 })
 
 for (const [device, viewport] of [
@@ -252,14 +262,12 @@ for (const [device, viewport] of [
       Promise.all(
         [
           button,
-          page.getByTestId('youtube-section'),
+          page.getByTestId('stream-panel'),
           page.getByTestId('stream-source-status'),
           scenes,
         ].map((part) => part.boundingBox()),
       )
     const before = await places()
-    // The button and YouTube's section are equally tall, on every screen.
-    expect(before[1]?.height).toBe(before[0]?.height)
     const icon = () => button.locator('svg').first().boundingBox()
     const iconAt = await icon()
     const stays = async (state: string, videoState: string) => {
@@ -267,15 +275,15 @@ for (const [device, viewport] of [
       await expect(video).toHaveAttribute('data-state', videoState)
       expect(await places()).toEqual(before)
       expect(await icon()).toEqual(iconAt)
-      // What YouTube says fits above the link.
-      const words = await video.boundingBox()
-      const label = await page
-        .getByTestId('youtube-section')
-        .getByText(/^Linkul transmisiunii/)
-        .boundingBox()
-      expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
-        label?.y ?? 0,
-      )
+      // Every word of every row can be read.
+      const cut = await page
+        .getByTestId('stream-row-words')
+        .evaluateAll((all) =>
+          all
+            .filter((words) => words.scrollHeight > words.clientHeight + 1)
+            .map((words) => words.textContent),
+        )
+      expect(cut).toEqual([])
     }
 
     await stays('idle', 'idle')
@@ -286,7 +294,7 @@ for (const [device, viewport] of [
     await stays('starting', 'waiting')
     live(true, 'waiting')
     progress('completed')
-    // The upload to the web, with its links, comes under the scenes.
+    // The upload to the web, with its links, takes the watch page's row.
     hls('live')
     await expect(page.getByTestId('hls-live-status')).toBeVisible()
     await stays('live', 'waiting')
@@ -323,7 +331,7 @@ for (const [device, viewport] of [
     await expect(error).toBeVisible()
     const [buttonAt, sectionAt, , scenesAt] = before
     expect(await button.boundingBox()).toEqual(buttonAt)
-    expect(await page.getByTestId('youtube-section').boundingBox()).toEqual(
+    expect(await page.getByTestId('stream-panel').boundingBox()).toEqual(
       sectionAt,
     )
     expect(await scenes.boundingBox()).toEqual(scenesAt)

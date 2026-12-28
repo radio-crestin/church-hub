@@ -18,7 +18,7 @@ export function StreamStateIcon({ state }: { state: StreamState }) {
       stroke="currentColor"
       strokeWidth={2}
       strokeLinecap="round"
-      className="size-11 shrink-0 lg:size-12"
+      className="size-10 shrink-0"
       aria-hidden
     >
       {state === 'stopping' ? (

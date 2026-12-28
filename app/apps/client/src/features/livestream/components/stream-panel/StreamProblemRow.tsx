@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { OpenStreamSourceButton } from './OpenStreamSourceButton'
-import type { ObsProblem, StreamSource } from '../types'
+import type { ObsProblem, StreamSource } from '../../types'
+import { OpenStreamSourceButton } from '../OpenStreamSourceButton'
 
 /** Put right on the Stream source page. */
 const FIXED_IN_SETTINGS: ObsProblem['reason'][] = [

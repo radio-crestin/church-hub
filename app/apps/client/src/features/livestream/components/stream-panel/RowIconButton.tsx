@@ -1,0 +1,31 @@
+import type { ComponentType } from 'react'
+
+import { Button } from '~/ui/button/Button'
+
+/** What else can be done with a row's link; dimmed while there is none. */
+export function RowIconButton({
+  icon: Icon,
+  label,
+  onClick,
+  testId,
+}: {
+  icon: ComponentType<{ className?: string }>
+  label: string
+  onClick: (() => void) | undefined
+  testId?: string
+}) {
+  return (
+    <Button
+      type="button"
+      aria-label={label}
+      variant="ghost"
+      size="icon"
+      disabled={!onClick}
+      onClick={onClick}
+      data-testid={testId}
+      className="shrink-0"
+    >
+      <Icon className="size-4" />
+    </Button>
+  )
+}

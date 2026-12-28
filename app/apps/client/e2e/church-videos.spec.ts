@@ -234,7 +234,7 @@ test.afterAll(async () => {
 test('a church without storage asks for some, and sees that it did', async () => {
   // Without the cloud there is no hub to watch it on: the card says so.
   await app.goto('/livestream')
-  const card = app.getByTestId('watch-page-card')
+  const card = app.getByTestId('watch-page-row')
   await expect(card.getByTestId('videos-cloud-off')).toBeVisible({
     timeout: 60_000,
   })
@@ -341,6 +341,8 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   watchUrl = (await live.getByTestId('watch-url').textContent()) ?? ''
   await live.getByTestId('watch-url-copy').click()
   expect(await copied(app)).toBe(watchUrl)
+  await live.getByTestId('hls-url-copy').click()
+  await expect.poll(() => copied(app)).toMatch(/\.m3u8$/)
 
   // Pushed to the open secret page: the same page, never reloaded.
   const onSecretPage = secretPage.getByTestId(`video-${videoIdOf(watchUrl)}`)

@@ -61,7 +61,7 @@ export function StreamButtonDetail({
             ? 'stream-start-countdown'
             : 'stream-button-detail'
         }
-        className="mt-1 h-10 text-sm font-medium tabular-nums"
+        className="mt-0.5 h-10 text-sm font-medium tabular-nums"
       >
         {words}
       </span>
