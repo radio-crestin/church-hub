@@ -452,17 +452,31 @@ test.describe('Mixing: where OBS gets its sound', () => {
     expect(input(OURS)).toBeUndefined()
   })
 
-  test('a new OBS gets Church Hub’s sound by itself', async ({ request }) => {
+  test('a new OBS gets Church Hub’s sound by itself, but not where someone was asked or put OBS back', async ({
+    request,
+  }) => {
     others.push(obs)
     obs = await startFakeObsSync()
     obs.inputs.splice(0, obs.inputs.length)
     for (const name of obs.scenes.keys()) obs.scenes.set(name, [])
     await forgetObsSound(request)
+    // "Use in OBS" asks its question while OBS connects: the answer is the person's.
+    await mixingTool(request, 'obs_sound_set', { source: null })
     await connectObs(request, obs)
-    await mix.play(request)
+    await look(request)
+    expect(changesAsked(obs)).toEqual([])
+
+    await forgetObsSound(request)
+    await Promise.all([look(request), mix.play(request)])
     await expect.poll(heardNow).toEqual([MIX])
     expect((await sound(request)).source).toBe('church-hub')
     await mix.stop(request)
+
     await mixingTool(request, 'obs_sound_put_back')
+    const asked = changesAsked(obs).length
+    await connectObs(request, obs)
+    await look(request)
+    expect(changesAsked(obs)).toHaveLength(asked)
+    expect(input(MIX)).toBeUndefined()
   })
 })

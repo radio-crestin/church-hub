@@ -46,6 +46,15 @@ const KEYBOARD: TestSoundCard = {
   db: -18,
 }
 
+const RACK: TestSoundCard = {
+  id: 'rack',
+  name: 'Behringer U-PHORIA UMC1820 USB Audio Interface (2- High Definition)',
+  inputs: 18,
+  rate: 48_000,
+  hz: 500,
+  db: -18,
+}
+
 interface Mixer {
   kind: string
   id: string
@@ -63,6 +72,10 @@ const others = async (request: APIRequestContext) =>
 async function openNewMixer(page: Page) {
   await page.goto('/mixing?view=mixer')
   await expect(page.getByTestId('mixing-no-console')).toBeVisible()
+  // The one every church has from the start.
+  await expect(page.getByTestId('mixing-no-console-virtual')).toContainText(
+    'Virtual mixer',
+  )
   await page.getByTestId('new-virtual-mixer-open').click()
   const window = page.getByTestId('new-virtual-mixer')
   await expect(window).toBeVisible()
@@ -110,6 +123,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
   test('with no console, a mixer is made from a microphone and plays at once', async ({
     page,
     request,
+    browser,
   }) => {
     const window = await openNewMixer(page)
     const microphone = window.getByTestId('virtual-input-test:mic')
@@ -143,6 +157,15 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     )
     await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
     await expect(desk.getByRole('switch').first()).toBeChecked()
+
+    // On a device that never opened it, Mixing shows the mixer that is on.
+    const other = await browser.newContext()
+    const there = await other.newPage()
+    await there.goto('/mixing?view=mixer')
+    await expect(there.getByTestId('broadcast-view')).toContainText(
+      'Small hall',
+    )
+    await other.close()
   })
 
   test('on its desk an input is added; a channel is renamed, given another input, and removed', async ({
@@ -163,6 +186,8 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await expect(desk.getByTestId('broadcast-strip-1')).toContainText(
       'Line in L',
     )
+    // Its name may be cut off there: the number tells a card's inputs apart.
+    await expect(desk.getByTestId('broadcast-strip-1')).toContainText('Input 1')
     await expect(desk.getByTestId('broadcast-strip-2')).toContainText(
       'Line in R',
     )
@@ -328,6 +353,18 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       .locator('xpath=ancestor::label')
       .boundingBox()
     expect(row?.height).toBeGreaterThanOrEqual(44)
+
+    // A card with many inputs and a long name: each by its number, its bar still on the screen.
+    plugSoundCards([MICROPHONE, LINE_IN, RACK])
+    await window.getByTestId('virtual-inputs-look-again').click()
+    await window.getByTestId('virtual-input-test:rack-open').click()
+    const last = window.getByRole('checkbox', { name: 'Intrarea 18' })
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    const bar = await window
+      .getByTestId('mixing-meter-input:test:rack:18')
+      .boundingBox()
+    expect((bar?.x ?? 0) + (bar?.width ?? 999)).toBeLessThanOrEqual(320)
 
     await window.getByTestId('new-virtual-mixer-name').fill('Tineret')
     await window.getByTestId('new-virtual-mixer-create').click()
