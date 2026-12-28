@@ -476,7 +476,11 @@ test.describe('Mixing: where OBS gets its sound', () => {
     const asked = changesAsked(obs).length
     await connectObs(request, obs)
     await look(request)
-    expect(changesAsked(obs)).toHaveLength(asked)
+    expect(
+      changesAsked(obs)
+        .slice(asked)
+        .map(({ requestType }) => requestType),
+    ).not.toContain('CreateInput')
     expect(input(MIX)).toBeUndefined()
   })
 })

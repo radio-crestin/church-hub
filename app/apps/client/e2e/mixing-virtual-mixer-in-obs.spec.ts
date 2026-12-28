@@ -91,7 +91,9 @@ test.describe('Mixing: a virtual mixer’s desk and OBS', () => {
 
     const ask = page.getByTestId('obs-sound-confirm')
     await expect(ask).toContainText('Use Small hall in OBS?')
-    await expect(ask).toContainText('Small hall is added to every scene.')
+    await expect(ask).toContainText(
+      'Its sound is added to every scene, as “Church Hub · Broadcast mix”.',
+    )
     await expect(ask).toContainText('Mixer (X32 USB)')
     await ask.getByRole('button', { name: 'Cancel' }).click()
     await expect(ask).toBeHidden()
