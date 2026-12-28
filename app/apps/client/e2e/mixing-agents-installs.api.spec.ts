@@ -1,12 +1,7 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import {
-  type APIRequestContext,
-  expect,
-  request as playwrightRequest,
-  test,
-} from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
 
@@ -57,28 +52,13 @@ async function call<T>(
 const setting = async () =>
   call<{ allowed: boolean }>(await server.adminRequest(), 'app_python_settings')
 
-/** An agent on this computer, with the shared agent token. */
-async function agent(): Promise<APIRequestContext> {
-  const admin = await server.adminRequest()
-  const { token } = (
-    await (await admin.get('/api/mixing/agents/connection')).json()
-  ).data as { token: string }
-  return playwrightRequest.newContext({
-    baseURL: server.baseURL,
-    extraHTTPHeaders: {
-      Authorization: `Bearer ${token}`,
-      'X-Church-Hub-Agent': 'codex',
-    },
-  })
-}
-
 test.afterAll(() => server.dispose())
 
 test('turned off before: it stays off, and an agent installs nothing', async () => {
   await start()
   await restartWith({ allowed: false, autoInstall: true })
   expect((await setting()).allowed).toBe(false)
-  const codex = await agent()
+  const codex = await server.agentRequest()
   try {
     for (const tool of ['python_env', 'rust_env']) {
       const refused = await codex.post(`/api/mixing/tools/${tool}`, {
@@ -111,7 +91,7 @@ test('never touched: it is on, starting downloads nothing, and an agent installs
   expect((await setting()).allowed).toBe(true)
   expect(installBegan()).toBe(false)
 
-  const codex = await agent()
+  const codex = await server.agentRequest()
   try {
     const missing = await call<{ status: string }>(codex, 'python_env')
     expect(missing.status).toBe('missing')

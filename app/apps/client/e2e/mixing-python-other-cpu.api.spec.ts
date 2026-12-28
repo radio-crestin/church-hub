@@ -70,13 +70,6 @@ async function tool<T>(
 type Env = { status: string; error?: string }
 
 test('Python and Rust left by the Intel version are not used, and Python installs again with the added libraries', async () => {
-  // Installs are turned off on this computer.
-  await server.start()
-  const before = await server.adminRequest()
-  await tool(before, 'app_python_settings', { allowed: false })
-  await before.dispose()
-  await server.stop()
-
   const mixing = join(server.dataDir, 'mixing')
   const python = join(mixing, 'python')
   const venvPython = join(python, 'venv', 'bin', 'python')
@@ -115,15 +108,16 @@ test('Python and Rust left by the Intel version are not used, and Python install
       expect(env.status, name).toBe('failed')
       expect(env.error, name).toContain('another kind of processor')
     }
-    // Installs are off, so nothing was removed either.
+    // Neither the start nor someone who only looks installs or removes anything.
     expect(existsSync(oldInterpreter)).toBe(true)
 
-    await tool(api, 'app_python_settings', { allowed: true })
+    const agent = await server.agentRequest()
     await expect
-      .poll(async () => (await tool<Env>(api, 'python_env')).status, {
+      .poll(async () => (await tool<Env>(agent, 'python_env')).status, {
         timeout: 30_000,
       })
       .toBe('ready')
+    await agent.dispose()
     expect(readFileSync(venvPython, 'utf8')).toContain('#!/bin/sh')
     expect(existsSync(oldInterpreter)).toBe(false)
     expect(readFileSync(uvLog, 'utf8')).toMatch(/pip install .* madmom\n/)
