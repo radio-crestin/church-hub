@@ -97,6 +97,7 @@ test.describe
       await expect(scene).toHaveAttribute('data-live', 'ready', {
         timeout: 150_000,
       })
+      // What it loads in this time is the measure.
       await page.waitForTimeout(SETTLE_MS)
       const firstLoadMb = sentMb()
       const settledCpu = await cpuPercent(browser, page)

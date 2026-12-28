@@ -1,3 +1,5 @@
+import { broadcastAiMixingTool } from './broadcastAiMixing'
+import { broadcastAiMixingCopyTool } from './broadcastAiMixingCopy'
 import { broadcastApplyTool } from './broadcastApply'
 import { broadcastBusSetTool } from './broadcastBusSet'
 import { broadcastChannelAddTool } from './broadcastChannelAdd'
@@ -66,4 +68,6 @@ export const broadcastTools = [
   broadcastOutputTool,
   broadcastOnAirTool,
   broadcastSoloTool,
+  broadcastAiMixingTool,
+  broadcastAiMixingCopyTool,
 ]

@@ -1,3 +1,4 @@
+import { useLiveReturns } from '~/features/kept-pages/hooks/useLiveReturns'
 import { ScreenPreview } from './ScreenPreview'
 import { useScreen } from '../hooks/useScreen'
 import { useScreenContent } from '../hooks/useScreenContent'
@@ -17,7 +18,11 @@ interface ScreenThumbnailProps {
  * A small live picture of what a screen shows now, in its own proportions,
  * inside a 16:9 frame: to tell screens apart at a glance.
  */
-export function ScreenThumbnail({
+export function ScreenThumbnail(props: ScreenThumbnailProps) {
+  return <ThumbnailPicture key={useLiveReturns()} {...props} />
+}
+
+function ThumbnailPicture({
   screenId,
   state,
   hideClock = false,

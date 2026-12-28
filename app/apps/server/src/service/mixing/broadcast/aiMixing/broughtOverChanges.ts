@@ -2,7 +2,6 @@ import { convertMix } from './convert/convertMix'
 import { planCard } from './planCard'
 import type { AiMixingSetup } from './types'
 import { voiceIsolatorStatus } from '../../hostfx/voiceIsolator/voiceIsolatorStatus'
-import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { type PlanText, text } from '../../planText/planText'
 import { broadcastTarget } from '../changes/broadcastTarget'
 import { readBroadcastValue } from '../changes/readBroadcastValue'
@@ -34,17 +33,19 @@ function otherwise(setup: AiMixingSetup, config: BroadcastConfig): PlanText[] {
 
 /**
  * What bringing AI Mixing's setup over writes, each only where it differs from now, and what of it can't come: its
- * mix as Church Hub's, checked by the engine's own rules, and the card settings it needs for the console chosen here.
+ * mix as virtual mixer `mixerId`'s, checked by the engine's own rules, and the card settings it needs for the console
+ * chosen here.
  */
 export async function broughtOverChanges(
   setup: AiMixingSetup,
   consoleId: string,
+  mixerId: string,
 ): Promise<{ changes: BroadcastValue[]; left: PlanText[] }> {
-  const now = readBroadcastState()
+  const now = readBroadcastState(mixerId)
   const { config, left } = convertMix(setup.mix, now.config.output)
   await checkedSetup(() => callBroadcast('validate', { config }))
   const card = setup.card && (await planCard(setup.card, now.card, consoleId))
-  const target = broadcastTarget(playingMixerId())
+  const target = broadcastTarget(mixerId)
   const wanted: BroadcastValue[] = []
   if (card?.device) {
     wanted.push({

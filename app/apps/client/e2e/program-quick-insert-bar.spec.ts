@@ -54,7 +54,7 @@ test('the bar between entries inserts a song and verses right there', async ({
 
     // One bar, between the two entries (none after the last).
     const bars = page.getByTestId('schedule-quick-insert-bar')
-    await expect(bars).toHaveCount(1, { timeout: 10000 })
+    await expect(bars).toHaveCount(1)
     const insert = bars.getByTestId('schedule-quick-insert')
     await bars.hover()
     await insert.hover()
@@ -72,7 +72,7 @@ test('the bar between entries inserts a song and verses right there', async ({
     const row = modal
       .getByTestId('song-picker-row')
       .filter({ hasText: `E2E Bar Inserted ${stamp}` })
-    await expect(row).toBeVisible({ timeout: 10000 })
+    await expect(row).toBeVisible()
     await row.click()
     await modal.getByTestId('add-schedule-item-preview-add').click()
     await expect

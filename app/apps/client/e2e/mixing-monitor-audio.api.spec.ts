@@ -1,6 +1,8 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { rawRequest } from './helpers/raw-request'
 
 /**
  * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
@@ -46,6 +48,7 @@ async function streams(request: APIRequestContext) {
   return (await res.json()).data as {
     mixes: { mixKey: string; usbChannels: number[] }[]
     streams: { mixKey: string; listeners: number }[]
+    virtual: { parts: { mixKey: string; kind: string }[] } | null
   }
 }
 
@@ -88,9 +91,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     const cookie = await cookieOf(request)
     const first = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => first.packets.length, { timeout: 10_000 })
-      .toBeGreaterThan(10)
+    await expect.poll(() => first.packets.length).toBeGreaterThan(10)
     expect(first.texts[0]).toEqual({
       type: 'start',
       mixKey: 'main',
@@ -104,9 +105,7 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
 
     // A second listener shares the same encoder.
     const second = listen(baseURL as string, cookie, 'main')
-    await expect
-      .poll(() => second.packets.length, { timeout: 5_000 })
-      .toBeGreaterThan(5)
+    await expect.poll(() => second.packets.length).toBeGreaterThan(5)
     expect(second.texts[0]).toEqual(first.texts[0])
     expect((await streams(request)).streams).toEqual([
       { mixKey: 'main', listeners: 2 },
@@ -129,5 +128,84 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
       },
     ])
     expect((await streams(request)).streams).toEqual([])
+  })
+
+  test("Church Hub's virtual mixer is heard before it goes anywhere, and only while it runs", async ({
+    request,
+    baseURL,
+  }) => {
+    const cookie = await cookieOf(request)
+    const off = listen(baseURL as string, cookie, 'broadcast')
+    await off.closed
+    expect(off.texts).toMatchObject([{ type: 'error', code: 'mixOff' }])
+
+    const on = await tool(request, 'broadcast_enable', { enabled: true })
+    expect(on.ok(), await on.text()).toBe(true)
+    const heard = listen(baseURL as string, cookie, 'broadcast')
+    await expect
+      .poll(() => heard.packets.length, { timeout: 10_000 })
+      .toBeGreaterThan(10)
+    expect(heard.texts[0]).toMatchObject({
+      type: 'start',
+      mixKey: 'broadcast',
+      channels: 2,
+    })
+    const saved = await (await tool(request, 'broadcast_get', {})).json()
+    expect(saved.data.config.output.target).toBe('none')
+
+    await tool(request, 'broadcast_enable', { enabled: false })
+    await heard.closed
+    expect(heard.texts.at(-1)).toMatchObject({ type: 'error', code: 'mixOff' })
+    await expect.poll(async () => (await streams(request)).streams).toEqual([])
+  })
+
+  test('one group or one input of the virtual mixer is heard alone; an input only by who runs the mixer', async ({
+    request,
+    baseURL,
+  }) => {
+    const { config } = (await (await tool(request, 'broadcast_get', {})).json())
+      .data
+    const applied = await tool(request, 'broadcast_apply', {
+      label: 'One voice',
+      config: {
+        ...config,
+        channels: [{ name: 'Voice', source: 9, follow: 'alwaysOn' }],
+      },
+    })
+    expect(applied.ok(), await applied.text()).toBe(true)
+    await tool(request, 'broadcast_enable', { enabled: true })
+
+    const parts = (await streams(request)).virtual?.parts ?? []
+    const keyOf = (kind: string) =>
+      parts.find((part) => part.kind === kind)?.mixKey as string
+    expect(keyOf('channel')).toBe('broadcast:channel:Voice')
+    const cookie = await cookieOf(request)
+    for (const mix of [keyOf('group'), keyOf('channel')]) {
+      const heard = listen(baseURL as string, cookie, encodeURIComponent(mix))
+      await expect
+        .poll(() => heard.packets.length, { message: mix })
+        .toBeGreaterThan(10)
+      expect(heard.texts[0]).toMatchObject({ type: 'start', mixKey: mix })
+      heard.socket.close()
+      await heard.closed
+    }
+
+    const gone = listen(baseURL as string, cookie, 'broadcast:channel:Nobody')
+    await gone.closed
+    expect(gone.texts).toMatchObject([{ type: 'error', code: 'noPart' }])
+
+    const viewer = await createUser(request, ['mixing.view'])
+    const token = await loginToken(baseURL as string, viewer)
+    const asViewer = (mix: string) =>
+      rawRequest(
+        baseURL as string,
+        `/api/mixing/monitor/stream?mix=${encodeURIComponent(mix)}`,
+        { headers: { Cookie: `user_auth=${token}` } },
+      )
+    expect((await asViewer(keyOf('channel'))).status).toBe(403)
+    // Allowed so far: it only isn't a WebSocket.
+    expect((await asViewer(keyOf('group'))).status).toBe(400)
+
+    await tool(request, 'broadcast_enable', { enabled: false })
   })
 })

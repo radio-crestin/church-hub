@@ -154,7 +154,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
   {
     files:
-      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/tauri\/src\/server\.rs/,
+      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/apps\/server\/src\/db\/closeDatabaseForExit|^app\/tauri\/src\/server\.rs/,
     specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
     addsToNames: true,
   },
@@ -180,6 +180,13 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/src\/(service\/livestream\/youtube\/|service\/bible\/findPassageByText|db\/migrations\/add-youtube-broadcast-settings)|^app\/apps\/client\/src\/features\/livestream\/components\/youtube-settings\//,
     specs: /^youtube-description/,
     addsToNames: true,
+  },
+  // Every page is kept by it when the user leaves, and shown again as it was.
+  {
+    files: /^app\/apps\/client\/src\/features\/kept-pages\//,
+    specs:
+      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation|context-menus)\./,
+    smoke: true,
   },
   {
     files:
@@ -289,8 +296,8 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|test-affected|test-full|test-smoke|ensure-client-build)/,
-    specs: /test-affected/,
+      /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|full-run\/|e2e-shard|test-affected|test-full|test-smoke|ensure-client-build)/,
+    specs: /test-affected|full-run/,
   },
   {
     files:

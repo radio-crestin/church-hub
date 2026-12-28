@@ -1,7 +1,7 @@
 import { GripVertical, Music } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import {
   getSongDragState,
   type SongDragState,
@@ -23,7 +23,7 @@ export function SongDragGhost() {
 
   if (!state.song) return null
 
-  return createPortal(
+  return createPagePortal(
     <div
       data-testid="song-drag-ghost"
       className="pointer-events-none fixed z-[100] flex max-w-xs items-center gap-2 rounded-[10px] border border-line bg-panel px-3 py-2 text-sm shadow-popover"

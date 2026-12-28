@@ -28,10 +28,9 @@ import { startMixerAutomations } from '../automations/mixer/startMixerAutomation
  * At start-up, on the church computer and in the demo's browser server
  * alike: pages hear that the mixer changed and read it again through the
  * permission-checked API, and get the meters they watch, the console's, the
- * Host FX engine's and those of this computer's sound inputs; the mixers'
- * automations follow the service; watches for the operator's moves on the
- * console, streams the
- * watched meters across reconnects, follows the recordings and playback the
+ * Host FX engine's and this computer's sound inputs'; the mixers' automations
+ * follow the service; watches for the operator's moves on the console, streams
+ * the watched meters across reconnects, follows the recordings and playback the
  * audio process runs (marking those left running interrupted), ticks the
  * playbook steps the app's state shows done, follows the Host FX engine's
  * events, backs up each saved console, puts back the test routing an

@@ -42,13 +42,11 @@ test.describe('Escape hides the projection', () => {
         window.localStorage.setItem('song-editor-layout', 'powerpoint')
       })
       await page.goto(`/songs/${opened.id}`)
-      await expect(page.locator('[data-editing]')).toBeVisible({
-        timeout: 10000,
-      })
+      await expect(page.locator('[data-editing]')).toBeVisible()
       // The page has nothing of its own to hide, so Escape must fall through to
       // the app-wide handler instead of being swallowed.
       await page.keyboard.press('Escape')
-      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
+      await expect.poll(() => isHidden(request)).toBe(true)
 
       await request.post('/api/presentation/temporary-song', {
         data: { songId: presented.id },
@@ -57,7 +55,7 @@ test.describe('Escape hides the projection', () => {
       await page.goto(`/screen/${screen.id}`)
       await page.waitForLoadState('networkidle')
       await page.keyboard.press('Escape')
-      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
+      await expect.poll(() => isHidden(request)).toBe(true)
     } finally {
       await request.post('/api/presentation/clear-temporary').catch(() => {})
       await request.delete(`/api/songs/${presented.id}`).catch(() => {})

@@ -18,7 +18,7 @@ export interface MonitorStreamStart {
   frame: number
 }
 
-/** One mix streamed from the console's USB, while someone listens. */
+/** One mix streamed while someone listens: from the console's USB, or Church Hub's own broadcast mix. */
 export interface MonitorStream {
   mixKey: string
   listeners: Set<MonitorSink>
@@ -34,6 +34,8 @@ export type MonitorEndCode =
   | 'soloNotOnUsb'
   | 'noMix'
   | 'notOnUsb'
+  | 'mixOff'
+  | 'noPart'
   | 'noAudioDevice'
   | 'audioProcess'
   | 'usbLost'

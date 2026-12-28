@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** Where AI Mixing keeps its settings under a home folder, by system. */
@@ -135,6 +135,13 @@ export function installAiMixing(home: string, card: object = {}) {
     writeFileSync(join(folder, name), text)
   }
   return {
+    /** Its mix as another file, or gone (null). */
+    setMix: (text: string | null) =>
+      text === null
+        ? rmSync(join(folder, 'broadcast.json'))
+        : writeFileSync(join(folder, 'broadcast.json'), text),
+    restore: () =>
+      writeFileSync(join(folder, 'broadcast.json'), files['broadcast.json']),
     untouched: () =>
       Object.entries(files).every(
         ([name, text]) => readFileSync(join(folder, name), 'utf8') === text,

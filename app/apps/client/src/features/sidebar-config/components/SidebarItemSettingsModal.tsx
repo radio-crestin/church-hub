@@ -16,6 +16,7 @@ import { useAppShortcuts } from '~/features/keyboard-shortcuts/hooks'
 import type { GlobalShortcutActionId } from '~/features/keyboard-shortcuts/types'
 import { VALID_ACTION_IDS } from '~/features/keyboard-shortcuts/utils'
 import { useOBSScenes } from '~/features/livestream/hooks'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { isTauri } from '~/utils/isTauri'
 import { IconColorPicker } from './IconColorPicker'
@@ -134,7 +135,7 @@ export function SidebarItemSettingsModal({
   }, [item, isCustom, t])
 
   // Reset form when modal opens or item changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen && item) {
       const builtinId = isBuiltin
         ? (item as BuiltInMenuItem).builtinId

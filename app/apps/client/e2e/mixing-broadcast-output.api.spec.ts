@@ -2,6 +2,7 @@ import type { ChildProcess } from 'node:child_process'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { killAndWait } from './helpers/kill-and-wait'
+import { forgetObsSound } from './helpers/mix-in-obs'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { readFeed } from './helpers/read-feed'
@@ -103,6 +104,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     await killAndWait(callers)
     await tool(request, 'broadcast_output', { target: 'none' })
     await tool(request, 'broadcast_enable', { enabled: false })
+    await forgetObsSound(request)
     await request.post('/api/livestream/obs/disconnect')
     await request.put('/api/livestream/obs/config', { data: savedObsConfig })
     await obs.close()
@@ -147,7 +149,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
       muted: false,
       inputSettings: { input: feedUrl(port), input_format: 'wav' },
     })
-    // OBS's own microphone would play over the mix: reported, never muted.
+    // OBS's own microphone, in none of its scenes: reported, never muted.
     expect((await output(request)).obs?.otherAudio).toEqual(['Mic/Aux'])
     expect(muted('Mic/Aux')).toBe(false)
   })
@@ -171,9 +173,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
 
     const dropped = await request.post('/api/mixing/test/broadcast-feed-drop')
     expect(dropped.status(), await dropped.text()).toBe(200)
-    await expect
-      .poll(async () => (await feed(request))?.state, { timeout: 10_000 })
-      .toBe('down')
+    await expect.poll(async () => (await feed(request))?.state).toBe('down')
     await read(1)
     expect(muted(MIX)).toBe(false)
   })

@@ -1,7 +1,6 @@
 import { applyWaiting } from './applyWaiting'
 import { firstObsSound } from './firstObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
-import { isConsoleConnected } from '../../broadcast/follow/isConsoleConnected'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 import { text } from '../../planText/planText'
@@ -29,11 +28,11 @@ export async function settleObsSound(now?: number): Promise<void> {
       error: String(error),
     })
     const why = error instanceof MixingConflictError ? error.text : undefined
-    if (isConsoleConnected()) failures++
+    failures++
     const givesUp = failures >= TRIES
     if (givesUp) failures = 0
     upsertObsSound({
-      ...(givesUp && { waiting: null }),
+      ...(givesUp && { waiting: null, waitingMixer: null }),
       failed: why ?? text('obsSound.notSet'),
     })
   }

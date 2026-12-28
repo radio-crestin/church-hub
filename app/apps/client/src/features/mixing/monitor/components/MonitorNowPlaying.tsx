@@ -3,6 +3,8 @@ import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
+import { usePlayingMixerId } from '../../mixers/virtual/hooks/usePlayingMixerId'
+import { useVirtualMixerName } from '../../mixers/virtual/hooks/useVirtualMixerName'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
 import type { MonitorStats } from '../types'
 
@@ -19,6 +21,8 @@ const CODES = new Set([
   'noMix',
   'notOnUsb',
   'noAudioDevice',
+  'mixOff',
+  'noPart',
   'audioProcess',
   'usbLost',
   'released',
@@ -44,6 +48,11 @@ export function MonitorNowPlaying({
   const [stats, setStats] = useState<MonitorStats | null>(null)
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const playing = state.kind === 'playing' ? state : null
+  const virtualName = useVirtualMixerName(usePlayingMixerId())
+  const name =
+    playing?.mixKey === 'broadcast'
+      ? (virtualName ?? t('monitor.virtualMixer'))
+      : playing?.label
   return (
     <section
       data-testid="monitor-now"
@@ -59,7 +68,7 @@ export function MonitorNowPlaying({
                 className="truncate text-base font-semibold text-fg"
                 data-testid="monitor-now-label"
               >
-                {playing.label}
+                {name}
               </p>
             </>
           ) : (
@@ -87,11 +96,7 @@ export function MonitorNowPlaying({
           <button
             type="button"
             onClick={player.stop}
-            aria-label={
-              playing
-                ? t('monitor.stopLabel', { name: playing.label })
-                : undefined
-            }
+            aria-label={playing ? t('monitor.stopLabel', { name }) : undefined}
             data-testid="monitor-stop"
             className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >

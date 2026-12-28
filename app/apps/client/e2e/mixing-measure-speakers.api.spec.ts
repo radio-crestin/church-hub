@@ -228,7 +228,7 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
     cancel.abort()
     expect(await first).toBe('AbortError')
     // Stopped at once: neither the rest of the sweep nor the second speaker plays.
-    await expect.poll(running, { timeout: 8000, intervals: [250] }).toBeNull()
+    await expect.poll(running, { intervals: [250] }).toBeNull()
     expect(await read(request)).toEqual(before)
     const state = await tool<{ measurement: { leftRouting: unknown } }>(
       request,

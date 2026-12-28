@@ -1,9 +1,14 @@
 import type { MixerTag, RestoreResult } from '../types'
 
+/** The virtual mixer the app's own links open (its id on the server). */
+export const VIRTUAL_MIXER = { kind: 'virtual', id: 'virtual' } as const
+
 /** A mixer's saved configuration: the base the OBS scene and song layers go on top of. */
 export interface MixerConfiguration {
   id: number
   name: string
+  /** The mixer's own first one, always there: not renamed, deleted or saved over. */
+  isDefault?: true
   createdAt: number
   updatedAt: number
 }
@@ -20,11 +25,13 @@ export interface Mixer extends MixerTag {
     playing: boolean
     enabled: boolean
     channels: number
+    /** None of its inputs is this computer's own: its sound comes from the console over USB. */
+    fromConsole: boolean
   }
   /** The chosen console: where changes go. */
   active: boolean
   configurations: MixerConfiguration[]
-  activeConfigId: number | null
+  activeConfigId: number
   /** Changes people made on it since its configuration was applied or saved. */
   editedSince: number
 }

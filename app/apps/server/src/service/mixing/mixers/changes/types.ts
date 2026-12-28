@@ -3,7 +3,7 @@ import type { MixerTarget, MixValue } from '../../types'
 
 /**
  * A setting of a mixer itself, not of its sound: `saved` (the whole of it as JSON, '' while it doesn't exist: added,
- * removed), `name`, `roomId`, a console's `address` and `soloLoop`, a virtual mixer's `sourceConsoleId`.
+ * removed), `configuration/<id>` (a saved configuration of it, whole, the same way), `name`, `roomId`, a console's `address` and `soloLoop`, a virtual mixer's `sourceConsoleId`.
  */
 export interface MixerValue extends MixValue {
   target: MixerTarget

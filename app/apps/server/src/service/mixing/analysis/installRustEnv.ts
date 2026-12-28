@@ -17,6 +17,7 @@ import { rustEnv } from './rustEnv'
 import { rustHost } from './rustHost'
 import type { RustState } from './types'
 import { writeRustState } from './writeRustState'
+import { builtForOtherCpu } from '../../../utils/builtForOtherCpu'
 import { mixingLogger } from '../logger'
 
 /**
@@ -44,7 +45,8 @@ export async function installRustEnv(): Promise<RustState> {
       )
     const env = rustEnv()
     const log = { env, log: p.log }
-    if (existsSync(join(p.bin, exeName('cargo')))) {
+    const cargo = join(p.bin, exeName('cargo'))
+    if (existsSync(cargo) && !builtForOtherCpu(cargo)) {
       await runStep(join(p.bin, exeName('rustup')), ['update', 'stable'], log)
     } else {
       const url = `https://static.rust-lang.org/rustup/dist/${host}/${exeName('rustup-init')}`
@@ -54,6 +56,9 @@ export async function installRustEnv(): Promise<RustState> {
       const init = join(p.download, exeName('rustup-init'))
       writeFileSync(init, binary)
       if (process.platform !== 'win32') chmodSync(init, 0o755)
+      // A toolchain for another CPU, if that is what was here.
+      rmSync(p.rustupHome, { recursive: true, force: true })
+      rmSync(p.bin, { recursive: true, force: true })
       await runStep(
         init,
         [

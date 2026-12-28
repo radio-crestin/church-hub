@@ -57,8 +57,6 @@
   },
   "stream": {
     "startStream": "Start livestream",
-    "start": "Start",
-    "stop": "Stop",
     "stopStream": "Stop livestream",
     "isLive": "Live",
     "notStreaming": "Not live",
@@ -88,16 +86,20 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Current livestream",
-    "noBroadcast": "No active livestream",
     "loading": "Loading livestream details…",
-    "copyMessage": "Copy message",
-    "messageCopied": "Message copied",
     "copyToClipboard": "Copy message",
     "copied": "Copied",
-    "openInYouTube": "Open in YouTube",
-    "watchLive": "Watch live",
-    "openStudio": "Open YouTube Studio"
+    "openOnYouTube": "Open on YouTube",
+    "linkNotReady": "This link isn’t ready yet. Viewers can watch once the livestream is live.",
+    "openStudio": "Open YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube is preparing the video…",
+      "needsGoLive": "YouTube is receiving the video. Click “Go live” in YouTube Studio to start.",
+      "live": "Live on YouTube",
+      "noSignal": "YouTube isn’t receiving the video. Check the source and the internet connection.",
+      "ended": "YouTube ended this livestream. Stop it here too, then start a new one.",
+      "unknown": "Couldn’t check the livestream on YouTube. Trying again…"
+    }
   },
   "scenes": {
     "title": "Scenes",
@@ -376,21 +378,18 @@
       "title": "Sound in OBS",
       "description": "Choose where OBS gets the stream’s sound. Only one is heard at a time.",
       "church-hub": {
-        "title": "Church Hub",
-        "caption": "OBS plays Church Hub’s broadcast mix, with the mixer’s own sound as a backup."
+        "title": "Church Hub’s virtual mixer",
+        "caption": "OBS plays the mix made in Church Hub for the stream, with the mixer’s own sound as a backup."
       },
       "mixer": {
         "title": "Straight from the mixer",
-        "caption": "OBS takes the sound from the mixer by itself, without Church Hub’s mix."
-      },
-      "ai-mixing": {
-        "title": "AI Mixing",
-        "caption": "OBS plays the sound from AI Mixing’s own source."
+        "caption": "OBS takes the sound from the mixer by itself, without Church Hub’s virtual mixer."
       },
       "live": "A service is live. A change you choose now is made after it ends.",
       "waiting": "The sound changes to “{{name}}” about a minute after the service ends.",
       "keep": "Don’t change it",
       "own": "OBS plays sound of its own now: {{names}}. It stays like this until you choose.",
+      "playsOwn": "OBS plays its own sound now. It stays like this until you choose.",
       "connectFirst": "Connect OBS above, and Church Hub sets its sound up.",
       "needsSetup": "To change the sound, you need the mixing setup permission.",
       "confirm": {
@@ -398,10 +397,16 @@
         "message": "This is what changes in OBS. You can put it back as it was at any time.",
         "confirm": "Change the sound",
         "cancel": "Leave it as it is",
-        "addsMix": "Church Hub’s broadcast mix is added to every scene.",
+        "addsMix": "The sound of Church Hub’s virtual mixer is added to every scene.",
         "usesMixer": "The mixer’s input is used, or added if OBS doesn’t have one.",
         "mutes": "Muted: {{names}}",
-        "hidesAiMixing": "AI Mixing’s source is hidden."
+        "hidesOwn": "The sound OBS plays now is hidden, so only one is heard.",
+        "useTitle": "Use {{name}} in OBS?",
+        "useMessage": "Church Hub sets it up in OBS for you. OBS’s earlier sound is remembered: “Put OBS back” brings it back.",
+        "use": "Use in OBS",
+        "addsMixer": "{{name}} is added to every scene.",
+        "replaces": "{{name}} is heard in OBS in place of {{other}}.",
+        "later": "A service is live. OBS changes about a minute after it ends."
       },
       "putBack": {
         "since": "Church Hub has set OBS’s sound since {{date}}.",
@@ -409,9 +414,13 @@
         "title": "Put OBS back as it was?",
         "message": "The sound, its delay and the cameras’ delays in OBS go back to how they were on {{date}}. What Church Hub added is removed."
       },
-      "broughtOver": "AI Mixing's virtual mixer was copied into Church Hub on {{when}}. Changes made in AI Mixing after that aren't copied.",
-      "left": "What wasn't copied or works differently",
-      "open": "Open the broadcast mix"
+      "open": "Open the virtual mixer",
+      "listen": {
+        "title": "Hear it before you switch",
+        "hint": "Church Hub’s virtual mixer plays only on this device. OBS keeps the sound it has.",
+        "action": "Listen",
+        "notStarted": "The virtual mixer couldn’t start. If another sound program is open, it may be keeping the mixer’s sound card busy. Close it, then try again."
+      }
     },
     "cameraSync": {
       "title": "Camera sync",
@@ -448,7 +457,7 @@
       "newKey": "Create key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
-        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
+        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first. When you go live, start the livestream here first, then start streaming in OBS.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS is set to stream to another destination.",
         "outdated": "OBS is using an outdated Church Hub address or key. Set up OBS again.",
@@ -539,6 +548,12 @@
       "silent": "The microphone “{{name}}” sends no sound. Check that it is turned on and its cable is connected, then try again.",
       "failed": "The microphone “{{name}}” didn’t open. Unplug it and plug it back in, then try again.",
       "none": "No microphone found. Connect one, or choose “No sound” in the source settings."
+    },
+    "obs": {
+      "not-started": "OBS tried to stream before the livestream was started. Press “Start livestream” here: Church Hub starts OBS too.",
+      "still-on-church-hub": "OBS tried to stream to Church Hub, but the chosen source is “{{source}}”. Restore the OBS settings, or choose “OBS → Church Hub”.",
+      "wrong-key": "Church Hub turned OBS away: the server address in OBS has an old key or no key. Copy the address into OBS again.",
+      "keeps-dropping": "OBS connects, but the connection keeps breaking. If OBS is on another computer, check the network cable or Wi-Fi. If not, restart OBS."
     }
   },
   "sceneSettingsPage": {
@@ -549,7 +564,7 @@
     "hlsLabel": "HLS",
     "storage": {
       "title": "Bucket",
-      "description": "Use an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO). Each livestream has its own folder, and the secret key stays on this computer.",
+      "description": "Use an S3-compatible bucket (Hetzner, AWS S3, Cloudflare R2, MinIO). Each livestream has its own folder, and the secret key stays on this computer.",
       "enable": "Upload each livestream",
       "enabledHint": "Each new livestream uploads to the bucket as it happens.",
       "offHint": "When off, Church Hub won’t upload livestreams to S3.",
@@ -560,10 +575,12 @@
       "testOk": "Connection works",
       "testFailed": "Couldn’t test the connection ({{error}}). Check the bucket settings.",
       "save": "Save",
+      "saveWithAddress": "Save with this address",
       "saved": "HLS & S3 settings saved",
       "saveFailed": "Couldn’t save the settings ({{error}}). Try again.",
       "watchPage": {
         "ready": "Connection works, and watch pages can play from this bucket.",
+        "wrong_address": "Connection works, but the public address doesn’t open the bucket’s files, so livestream links won’t open. The files open at {{address}}",
         "not_public": "Connection works, but the public address doesn’t open the files, so watch pages can’t play them. Allow public reads of the bucket or check the public address.",
         "no_cors": "Connection works, but watch pages can’t play from this bucket. Church Hub couldn’t add its CORS rule: allow GET from {{origin}} in the bucket’s CORS settings.",
         "lists_files": "Connection works, but anyone can list this bucket’s files, so one video’s address leads to all the others. Turn off public listing and keep public reads."

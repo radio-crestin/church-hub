@@ -176,7 +176,7 @@ test.describe('Clock on by default', () => {
         await expect(
           visibleClock(pages[type]),
           `${type} shows the clock ${state}`,
-        ).toHaveCount(1, { timeout: 10000 })
+        ).toHaveCount(1)
       }
       await expect(
         visibleClock(pages.livestream),
@@ -194,7 +194,7 @@ test.describe('Clock on by default', () => {
       await expect(
         pages[type].getByText(LYRIC, { exact: true }).filter({ visible: true }),
         `${type} shows the song`,
-      ).toHaveCount(1, { timeout: 10000 })
+      ).toHaveCount(1)
     }
     await expectClocks('with a song')
 
@@ -203,7 +203,7 @@ test.describe('Clock on by default', () => {
       await expect(
         pages[type].getByText(VERSE).filter({ visible: true }),
         `${type} shows the verse`,
-      ).toHaveCount(1, { timeout: 10000 })
+      ).toHaveCount(1)
     }
     await expectClocks('with a Bible verse')
 
@@ -214,7 +214,7 @@ test.describe('Clock on by default', () => {
     expect(scene.ok()).toBeTruthy()
     await expect(
       pages.primary.getByText(VERSE).filter({ visible: true }),
-    ).toHaveCount(0, { timeout: 10000 })
+    ).toHaveCount(0)
     await expectClocks('during a scene item')
 
     // Every bundled design shows it with content, the lower third never.

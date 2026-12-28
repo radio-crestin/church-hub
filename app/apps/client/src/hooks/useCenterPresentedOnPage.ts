@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { getVisibleScrollArea } from '~/ui/scroll/getVisibleScrollArea'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 
@@ -35,7 +34,7 @@ export function useCenterPresentedOnPage(
   position: number,
   enabled: boolean,
 ): void {
-  useEffect(() => {
+  useEffectOnChange(() => {
     const page = listRef.current?.closest<HTMLElement>('[data-page-scroll]')
     if (!enabled || position < 0 || !page) return
 

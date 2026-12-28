@@ -6,9 +6,9 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 
 export type BibleHistoryExportScope = 'session' | 'all'
@@ -109,7 +109,7 @@ export function BibleHistoryExportMenu({
       </button>
 
       {open && coords
-        ? createPortal(
+        ? createPagePortal(
             <div
               ref={menuRef}
               role="menu"

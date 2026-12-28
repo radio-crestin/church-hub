@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { startFakeAudioServer } from './helpers/fake-audio'
+import { openSocket, type OpenSocket as Socket } from './helpers/open-socket'
 
 /**
  * The church computer's music is controlled over the server's socket, and
@@ -14,11 +15,6 @@ import { startFakeAudioServer } from './helpers/fake-audio'
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
 
-interface Message {
-  type: string
-  payload?: Record<string, unknown>
-}
-
 const createdUsers: number[] = []
 
 async function createUser(request: APIRequestContext, permissions: string[]) {
@@ -30,25 +26,6 @@ async function createUser(request: APIRequestContext, permissions: string[]) {
   createdUsers.push(data.user.id)
   return { id: data.user.id as number, token: data.token as string }
 }
-
-/** A socket like the app's: signed in with `?token=`, or none. */
-async function openSocket(baseURL: string, token?: string) {
-  const query = token ? `?token=${encodeURIComponent(token)}` : ''
-  const socket = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/ws${query}`)
-  const messages: Message[] = []
-  socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)))
-  await new Promise<void>((resolve, reject) => {
-    socket.onopen = () => resolve()
-    socket.onerror = () => reject(new Error('The socket did not open'))
-  })
-  return {
-    messages,
-    send: (message: Message) => socket.send(JSON.stringify(message)),
-    close: () => socket.close(),
-  }
-}
-
-type Socket = Awaited<ReturnType<typeof openSocket>>
 
 const volumes = (socket: Socket) =>
   socket.messages
@@ -149,7 +126,7 @@ test.describe('Music commands check the account', () => {
               setVolume(allowed, initialVolume)
               return refusals(allowed).length
             },
-            { intervals: [1000], timeout: 10_000 },
+            { intervals: [1000] },
           )
           .toBeGreaterThan(0)
       } finally {

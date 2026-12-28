@@ -1,19 +1,16 @@
-import { isConsoleConnected } from '../../../broadcast/follow/isConsoleConnected'
+import { whyEmptyMix } from './whyEmptyMix'
+import { mixCanRun } from '../../../broadcast/cards/mixCanRun'
 import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { text } from '../../../planText/planText'
 
-/** Why Church Hub's mix has no sound for OBS now; null: it has. */
-export function whyNotMix(): MixingConflictError | null {
-  if (readBroadcast().config.channels.length === 0) {
+/** Why a virtual mixer (the one that plays, when not said) has no sound for OBS now; null: it has. */
+export function whyNotMix(mixerId?: string): MixingConflictError | null {
+  const empty = whyEmptyMix(mixerId)
+  if (empty) return empty
+  if (!mixCanRun(readBroadcast(mixerId).config)) {
     return new MixingConflictError(
-      'The broadcast mix has no channels yet: OBS would play silence.',
-      text('obsSound.emptyMix'),
-    )
-  }
-  if (!isConsoleConnected()) {
-    return new MixingConflictError(
-      'No mixer is connected: the broadcast mix has no sound to send.',
+      'No console is connected, and the virtual mixer takes all its sound from it: it has none to send.',
       text('obsSound.noMixer'),
     )
   }

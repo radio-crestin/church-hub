@@ -52,7 +52,7 @@ export function SubjectColumns({
         {!nothing && (
           <section
             aria-label={label}
-            className={`min-w-0 rounded-xl border border-line bg-panel ${editor ? 'relative hidden min-h-96 w-72 shrink-0 @2xl:block' : 'flex-1'}`}
+            className={`min-w-0 rounded-xl border border-line bg-panel ${editor ? 'relative hidden min-h-96 w-60 shrink-0 @min-[38rem]:block @2xl:w-72' : 'flex-1'}`}
           >
             <div
               className={`p-2 ${editor ? 'scrollbar-thin absolute inset-0 overflow-y-auto' : ''}`}
@@ -69,7 +69,7 @@ export function SubjectColumns({
           >
             <Button
               variant="ghost"
-              className="mb-2 h-11 @2xl:hidden"
+              className="mb-2 h-11 @min-[38rem]:hidden"
               onClick={onBack}
             >
               {t('people.back')}

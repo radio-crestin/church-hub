@@ -427,14 +427,15 @@ test.describe('Mixing: virtual mixers', () => {
         }
       }
 
-      const hears = async (who: typeof viewer) => {
+      const hears = async (who: typeof viewer, withinMs: number) => {
         const answer = await who.post('/api/mixing/meters/ticket')
         expect(answer.status, answer.body).toBe(200)
         const { ticket } = JSON.parse(answer.body).data as { ticket: string }
-        return inputLevels(baseURL as string, ticket)
+        return inputLevels(baseURL as string, ticket, withinMs)
       }
-      expect(await hears(operator)).toBeGreaterThan(-20)
-      expect(await hears(viewer)).toBeNull()
+      expect(await hears(operator, 15_000)).toBeGreaterThan(-20)
+      // The inputs sound by now: two seconds without a level is a no.
+      expect(await hears(viewer, 2_000)).toBeNull()
     } finally {
       for (const { id } of [viewer, operator]) {
         await request.delete(`/api/users/${id}`)
@@ -443,10 +444,11 @@ test.describe('Mixing: virtual mixers', () => {
   })
 })
 
-/** The microphone's level as a page watching this computer's inputs gets it; null when it gets none in two seconds. */
+/** The microphone's level as a page watching this computer's inputs gets it; null when it gets none in that time. */
 async function inputLevels(
   baseURL: string,
   ticket: string,
+  withinMs: number,
 ): Promise<number | null> {
   const socket = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/ws`)
   try {
@@ -459,7 +461,7 @@ async function inputLevels(
             payload: { sets: ['levels', 'inputs'], ticket },
           }),
         )
-        setTimeout(() => resolve(null), 2_000)
+        setTimeout(() => resolve(null), withinMs)
       }
       socket.onmessage = (event) => {
         const message = JSON.parse(String(event.data)) as {

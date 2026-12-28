@@ -1,6 +1,8 @@
 import { listMixersTool } from './listMixersTool'
 import { mixerConfigurationApplyTool } from './mixerConfigurationApply'
+import { mixerConfigurationDeleteTool } from './mixerConfigurationDelete'
 import { mixerConfigurationSaveTool } from './mixerConfigurationSave'
+import { mixerConfigurationUpdateTool } from './mixerConfigurationUpdate'
 import { mixerCreateTool } from './mixerCreate'
 import { mixerInputsTool } from './mixerInputs'
 
@@ -11,4 +13,6 @@ export const mixersTools = [
   mixerCreateTool,
   mixerConfigurationSaveTool,
   mixerConfigurationApplyTool,
+  mixerConfigurationUpdateTool,
+  mixerConfigurationDeleteTool,
 ] as const

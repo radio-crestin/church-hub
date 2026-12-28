@@ -2,6 +2,7 @@ import { Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
 import { useCreateTodayProgram, useUpsertSchedule } from '../hooks'
@@ -33,9 +34,12 @@ export function CreateScheduleModal({
       dialogRef.current?.close()
       return
     }
-    setTitle('')
     dialogRef.current?.showModal()
     setTimeout(() => inputRef.current?.focus(), 100)
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (isOpen) setTitle('')
   }, [isOpen])
 
   useEffect(() => {

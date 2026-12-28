@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
 import { useListScrollElement } from '~/ui/scroll/useListScrollElement'
 
@@ -67,7 +68,7 @@ export function VirtualSongList<T extends { id: number }>({
 
   // Keep the keyboard-selected song in view even when its row is unmounted.
   // `auto` only scrolls when the row is off-screen.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (selectedIndex < 0) return
     smoothScrollToIndex(virtualizer, selectedIndex)
   }, [selectedIndex, virtualizer])

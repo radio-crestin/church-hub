@@ -62,6 +62,7 @@ test.describe('Shortcuts: permissions', () => {
         await expect(page.locator('a[href="/bible"]')).toHaveCount(0)
 
         await page.keyboard.press(shortcut)
+        // Nothing may open: longer than a page change takes.
         await page.waitForTimeout(1000)
         await expect(page).toHaveURL(/\/songs/)
       } finally {

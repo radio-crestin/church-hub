@@ -67,11 +67,14 @@ async function saveSetup(
   upsertBroadcast({ config: wired }, mixerId)
 }
 
+const isEmpty = ({ config }: BroadcastState) => config.channels.length === 0
+
 /** Where the sound that is heard goes, or whether there is any, changes with this. */
 const changesOutput = ({ mixerId, before, after }: BroadcastCommit) =>
   before.live.enabled !== after.live.enabled ||
   (mixerId === playingMixerId() &&
-    !same(before.config.output, after.config.output))
+    (isEmpty(before) !== isEmpty(after) ||
+      !same(before.config.output, after.config.output)))
 
 /**
  * Makes virtual mixers what `after` says, from `before`: a new setup is checked by the engine's own rules, taken by

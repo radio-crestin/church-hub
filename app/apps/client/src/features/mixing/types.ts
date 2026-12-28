@@ -187,9 +187,6 @@ export type MixingView =
   | 'settings'
   | 'agents'
 
-/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
-export type StreamPlace = 'broadcast'
-
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSectionKeys'
 
@@ -234,6 +231,8 @@ export interface MixChange {
   undoneBy: number | null
   /** The effect type change whose new effect reset this setting: shown and undone with it. */
   resetOf: number | null
+  /** Undoing it needs `mixing.setup`. */
+  needsSetup?: boolean
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null

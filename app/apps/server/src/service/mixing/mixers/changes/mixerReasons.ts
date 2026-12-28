@@ -8,3 +8,9 @@ export const mixerReason = (
   what: 'on' | 'off' | 'removed',
   { name }: Pick<VirtualMixerSaved, 'name'>,
 ) => `mixer-${what}:${name ?? ''}`
+
+/** The same for a configuration kept, given another name or deleted: "Configuration <name> saved". */
+export const savedReason = (
+  what: 'saved' | 'renamed' | 'deleted',
+  name: string,
+) => `configuration-${what}:${name}`

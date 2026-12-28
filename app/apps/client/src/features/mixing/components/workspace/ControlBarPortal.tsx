@@ -1,6 +1,6 @@
 import { type ReactNode, useContext } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import {
   ControlBarSlotContext,
   type ControlBarSlots,
@@ -17,5 +17,5 @@ export function ControlBarPortal({
   children,
 }: ControlBarPortalProps) {
   const slot = useContext(ControlBarSlotContext)[place]
-  return slot ? createPortal(children, slot) : null
+  return slot ? createPagePortal(children, slot) : null
 }

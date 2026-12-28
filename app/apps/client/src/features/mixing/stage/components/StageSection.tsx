@@ -124,7 +124,7 @@ export function StageSection() {
       <div className="@container flex flex-1 flex-col">
         <div className={`flex gap-3 ${rows.length === 0 ? 'flex-1' : ''}`}>
           <section
-            className={`@container min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel p-2 ${selection ? 'hidden @2xl:flex' : 'flex'}`}
+            className={`@container min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel p-2 ${selection ? 'hidden @min-[38rem]:flex' : 'flex'}`}
             aria-label={t('stage.inputs')}
           >
             <div className="flex items-center gap-2 px-2 pb-2 pt-1">
@@ -195,7 +195,7 @@ export function StageSection() {
           </section>
           {selection && (
             <aside
-              className="min-w-0 rounded-xl border border-line bg-panel p-4 @max-2xl:flex-1 @2xl:w-80 @2xl:shrink-0"
+              className="min-w-0 rounded-xl border border-line bg-panel p-4 @max-[38rem]:flex-1 @min-[38rem]:w-72 @min-[38rem]:shrink-0 @2xl:w-80"
               aria-label={t('stage.editor')}
             >
               {selection.kind === 'mic' ? (

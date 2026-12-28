@@ -1,10 +1,14 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
+import { createLogger } from '~/utils/logger'
 import { type AttachedStream, attachStream, seekableEnd } from './attachStream'
+
+const logger = createLogger('church-videos:player')
 
 /**
  * Plays an address in the video element. `waiting`: it can't be read yet (a
- * livestream just started) or any more, and is tried again.
+ * livestream just started) or any more, and is tried again. A video that
+ * plays goes on at its next address, when the church corrects it meanwhile.
  */
 export function useStream(
   video: RefObject<HTMLVideoElement | null>,
@@ -12,6 +16,7 @@ export function useStream(
 ) {
   const [waiting, setWaiting] = useState(false)
   const stream = useRef<AttachedStream | null>(null)
+  const goesOn = useRef(false)
 
   useEffect(() => {
     const element = video.current
@@ -21,11 +26,17 @@ export function useStream(
       onWaiting: () => setWaiting(true),
       onReady: () => setWaiting(false),
     }).then((attached) => {
-      if (gone) attached.detach()
-      else stream.current = attached
+      if (gone) return attached.detach()
+      stream.current = attached
+      if (!goesOn.current) return
+      goesOn.current = false
+      element.play().catch((error: unknown) => {
+        logger.debug('The video did not go on at its new address', error)
+      })
     })
     return () => {
       gone = true
+      goesOn.current ||= !element.paused
       stream.current?.detach()
       stream.current = null
     }

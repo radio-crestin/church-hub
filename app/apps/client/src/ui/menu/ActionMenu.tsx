@@ -1,6 +1,7 @@
-import { Check, type LucideIcon, MoreVertical } from 'lucide-react'
+import { Check, ChevronDown, type LucideIcon, MoreVertical } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 
 /**
  * A single row in the menu. `active` turns the row into a toggle
@@ -21,8 +22,10 @@ export interface ActionMenuItem {
 
 interface ActionMenuProps {
   items: ActionMenuItem[]
-  /** Accessible name of the icon-only trigger and its tooltip, e.g. "More". */
+  /** Accessible name of the trigger and its tooltip, e.g. "More". */
   label: string
+  /** Writes the name on the trigger, with a chevron, in place of the icon. */
+  showsLabel?: boolean
   testId?: string
   className?: string
   /** Which trigger edge the panel lines up with. */
@@ -57,6 +60,7 @@ function getPortalContainer(element: HTMLElement | null): HTMLElement {
 export function ActionMenu({
   items,
   label,
+  showsLabel = false,
   testId,
   className,
   align = 'end',
@@ -344,25 +348,42 @@ export function ActionMenu({
         onClick={() => (isOpen ? close(false) : open(-1))}
         onKeyDown={handleTriggerKeyDown}
         className={
-          size === 'compact'
-            ? `inline-flex items-center justify-center p-1.5 touch:min-h-11 touch:min-w-11 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+          showsLabel
+            ? `inline-flex items-center gap-1.5 h-8 px-2.5 touch:h-11 rounded-lg text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
               }`
-            : `inline-flex items-center justify-center h-8 w-8 touch:h-11 touch:w-11 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                isOpen
-                  ? 'bg-selected text-fg'
-                  : 'bg-raised text-fg-label hover:bg-hover hover:text-fg'
-              }`
+            : size === 'compact'
+              ? `inline-flex items-center justify-center p-1.5 touch:min-h-11 touch:min-w-11 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  isOpen
+                    ? 'bg-selected text-fg'
+                    : 'text-fg-label hover:bg-hover hover:text-fg'
+                }`
+              : `inline-flex items-center justify-center h-8 w-8 touch:h-11 touch:w-11 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  isOpen
+                    ? 'bg-selected text-fg'
+                    : 'bg-raised text-fg-label hover:bg-hover hover:text-fg'
+                }`
         }
       >
-        <TriggerIcon
-          size={size === 'compact' ? 14 : 16}
-          strokeWidth={size === 'compact' ? 1.75 : 1.5}
-        />
+        {showsLabel ? (
+          <>
+            {label}
+            <ChevronDown
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-3.5 w-3.5 text-fg-hint"
+            />
+          </>
+        ) : (
+          <TriggerIcon
+            size={size === 'compact' ? 14 : 16}
+            strokeWidth={size === 'compact' ? 1.75 : 1.5}
+          />
+        )}
       </button>
-      {isOpen && createPortal(panel, getPortalContainer(buttonRef.current))}
+      {isOpen && createPagePortal(panel, getPortalContainer(buttonRef.current))}
     </div>
   )
 }

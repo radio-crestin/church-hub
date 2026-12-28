@@ -57,8 +57,6 @@
   },
   "stream": {
     "startStream": "Pornește transmisiunea",
-    "start": "Pornește",
-    "stop": "Oprește",
     "stopStream": "Oprește transmisiunea",
     "isLive": "Live",
     "notStreaming": "Nu se transmite",
@@ -88,16 +86,20 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Transmisiunea curentă",
-    "noBroadcast": "Nicio transmisiune activă",
     "loading": "Se încarcă detaliile transmisiunii…",
-    "copyMessage": "Copiază mesajul",
-    "messageCopied": "Mesaj copiat",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
-    "openInYouTube": "Deschide în YouTube",
-    "watchLive": "Urmărește live",
-    "openStudio": "Deschide YouTube Studio"
+    "openOnYouTube": "Deschide pe YouTube",
+    "linkNotReady": "Linkul nu e gata încă. Se poate urmări când transmisiunea e live.",
+    "openStudio": "Deschide YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube pregătește transmisiunea…",
+      "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
+      "live": "Live pe YouTube",
+      "noSignal": "YouTube nu primește imaginea. Verifică sursa și conexiunea la internet.",
+      "ended": "YouTube a încheiat transmisiunea. Oprește-o și aici, apoi pornește alta.",
+      "unknown": "Nu s-a putut verifica transmisiunea pe YouTube. Se încearcă din nou…"
+    }
   },
   "scenes": {
     "title": "Scene",
@@ -377,21 +379,18 @@
       "title": "Sunetul din OBS",
       "description": "Alege de unde ia OBS sunetul transmisiunii. Se aude doar unul.",
       "church-hub": {
-        "title": "Church Hub",
-        "caption": "În OBS se aude mixajul transmisiunii din Church Hub, cu sunetul mixerului ca rezervă."
+        "title": "Mixerul virtual Church Hub",
+        "caption": "În OBS se aude mixajul făcut în Church Hub pentru transmisiune, cu sunetul mixerului ca rezervă."
       },
       "mixer": {
         "title": "Direct din mixer",
-        "caption": "OBS ia singur sunetul din mixer, fără mixajul din Church Hub."
-      },
-      "ai-mixing": {
-        "title": "AI Mixing",
-        "caption": "În OBS se aude sunetul din sursa AI Mixing."
+        "caption": "OBS ia singur sunetul din mixer, fără mixerul virtual Church Hub."
       },
       "live": "Slujba e în direct. Schimbarea aleasă acum se face după ce se termină.",
       "waiting": "Sunetul trece pe „{{name}}” la aproximativ un minut după ce se termină slujba.",
       "keep": "Nu-l schimba",
       "own": "Acum OBS are sunetul lui: {{names}}. Rămâne așa până alegi tu.",
+      "playsOwn": "Acum OBS are sunetul lui. Rămâne așa până alegi tu.",
       "connectFirst": "Conectează mai sus OBS, iar Church Hub îi pregătește sunetul.",
       "needsSetup": "Ca să schimbi sunetul, ai nevoie de permisiunea de configurare a mixajului.",
       "confirm": {
@@ -399,10 +398,16 @@
         "message": "Asta se schimbă în OBS. Poți pune oricând totul la loc.",
         "confirm": "Schimbă sunetul",
         "cancel": "Lasă-l așa",
-        "addsMix": "Mixajul transmisiunii din Church Hub se adaugă în fiecare scenă.",
+        "addsMix": "Sunetul mixerului virtual Church Hub se adaugă în fiecare scenă.",
         "usesMixer": "Se folosește intrarea mixerului; dacă OBS nu are una, se adaugă.",
         "mutes": "Fără sunet: {{names}}",
-        "hidesAiMixing": "Sursa AI Mixing se ascunde."
+        "hidesOwn": "Sunetul de acum din OBS se ascunde, ca să se audă doar unul.",
+        "useTitle": "Folosești {{name}} în OBS?",
+        "useMessage": "Church Hub îl configurează în OBS în locul tău. Sunetul de dinainte rămâne ținut minte: „Pune OBS la loc” îl aduce înapoi.",
+        "use": "Folosește în OBS",
+        "addsMixer": "{{name}} se adaugă în fiecare scenă.",
+        "replaces": "{{name}} se aude în OBS în locul lui {{other}}.",
+        "later": "Slujba e în direct. OBS se schimbă la vreun minut după ce se termină."
       },
       "putBack": {
         "since": "Church Hub se ocupă de sunetul din OBS din {{date}}.",
@@ -410,9 +415,13 @@
         "title": "Pui OBS la loc, cum era?",
         "message": "Sunetul, întârzierea lui și întârzierile camerelor din OBS revin la cum erau pe {{date}}. Ce a adăugat Church Hub se șterge."
       },
-      "broughtOver": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
-      "left": "Ce nu s-a copiat sau funcționează altfel",
-      "open": "Deschide mixajul transmisiunii"
+      "open": "Deschide mixerul virtual",
+      "listen": {
+        "title": "Ascultă-l înainte să schimbi",
+        "hint": "Mixerul virtual Church Hub se aude doar pe acest dispozitiv. OBS rămâne cu sunetul de acum.",
+        "action": "Ascultă",
+        "notStarted": "Mixerul virtual nu a putut porni. Dacă e deschis alt program de sunet, poate că ține ocupată placa de sunet a mixerului. Închide-l, apoi încearcă din nou."
+      }
     },
     "cameraSync": {
       "title": "Sincronizarea camerelor",
@@ -449,7 +458,7 @@
       "newKey": "Creează cheia",
       "keyframes": "În OBS, setează Output › Keyframe Interval la 2 s pentru transmisiunea pe web.",
       "obs": {
-        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi.",
+        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi. Când intri în direct, pornește întâi transmisiunea aici, apoi pornește transmisiunea și în OBS.",
         "usesChurchHub": "OBS transmite către Church Hub.",
         "elsewhere": "OBS e configurat să transmită către altă destinație.",
         "outdated": "OBS folosește o adresă sau o cheie Church Hub veche. Configurează din nou OBS.",
@@ -541,6 +550,12 @@
       "silent": "Microfonul „{{name}}” nu trimite sunet. Verifică dacă e pornit și dacă are cablul conectat, apoi încearcă din nou.",
       "failed": "Microfonul „{{name}}” nu s-a deschis. Deconectează-l, conectează-l la loc și încearcă din nou.",
       "none": "Nu s-a găsit niciun microfon. Conectează unul sau alege „Fără sunet” în setările sursei."
+    },
+    "obs": {
+      "not-started": "OBS a încercat să transmită înainte să pornești transmisiunea. Apasă aici „Pornește transmisiunea”: Church Hub pornește și OBS.",
+      "still-on-church-hub": "OBS a încercat să transmită către Church Hub, dar sursa aleasă e „{{source}}”. Restaurează setările OBS sau alege „OBS → Church Hub”.",
+      "wrong-key": "Church Hub a refuzat OBS: adresa serverului din OBS are o cheie veche sau nu are cheie. Copiază din nou adresa în OBS.",
+      "keeps-dropping": "OBS se conectează, dar legătura se întrerupe mereu. Dacă OBS e pe alt calculator, verifică cablul de rețea sau Wi-Fi-ul. Dacă nu, repornește OBS."
     }
   },
   "sceneSettingsPage": {
@@ -551,7 +566,7 @@
     "hlsLabel": "HLS",
     "storage": {
       "title": "Bucket",
-      "description": "Folosește un bucket compatibil S3 (AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune are propriul folder, iar cheia secretă rămâne pe acest calculator.",
+      "description": "Folosește un bucket compatibil S3 (Hetzner, AWS S3, Cloudflare R2, MinIO). Fiecare transmisiune are propriul folder, iar cheia secretă rămâne pe acest calculator.",
       "enable": "Încarcă fiecare transmisiune",
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
       "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
@@ -562,10 +577,12 @@
       "testOk": "Conexiunea funcționează",
       "testFailed": "Nu s-a putut testa conexiunea ({{error}}). Verifică setările bucketului.",
       "save": "Salvează",
+      "saveWithAddress": "Salvează cu această adresă",
       "saved": "Setările HLS și S3 au fost salvate",
       "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
       "watchPage": {
         "ready": "Conexiunea funcționează, iar paginile de vizionare pot reda din acest bucket.",
+        "wrong_address": "Conexiunea funcționează, dar adresa publică nu deschide fișierele din bucket, așa că linkurile transmisiunilor nu se deschid. Fișierele se deschid la {{address}}",
         "not_public": "Conexiunea funcționează, dar adresa publică nu deschide fișierele, așa că paginile de vizionare nu le pot reda. Permite citirea publică a bucketului sau verifică adresa publică.",
         "no_cors": "Conexiunea funcționează, dar paginile de vizionare nu pot reda din acest bucket. Church Hub nu a putut adăuga regula CORS: permite GET de la {{origin}} în setările CORS ale bucketului.",
         "lists_files": "Conexiunea funcționează, dar oricine poate vedea lista fișierelor din bucket, așa că adresa unui video duce la toate celelalte. Oprește listarea publică și păstrează citirea publică."

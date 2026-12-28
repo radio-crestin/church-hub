@@ -10,3 +10,10 @@ export const mixerRefArg = z
   .describe(
     'The mixer (list_mixers): the connected console when omitted. A console must be the connected one.',
   )
+
+/** One of its saved configurations (list_mixers); never the default one, 0. */
+export const configurationIdArg = z
+  .number()
+  .int()
+  .positive()
+  .describe("The configuration's id (list_mixers)")

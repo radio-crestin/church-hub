@@ -45,7 +45,7 @@ export function ChangeLog({
   markers = NO_MARKERS,
 }: ChangeLogProps) {
   const { t, i18n } = useTranslation('mixing')
-  const { mix, canControl, isConnected } = useMixingConsole()
+  const { mix, canControl, canSetup, isConnected } = useMixingConsole()
   const { selectedKey } = useMixSelection()
   const changes = useMixChanges(true)
   const all = changes.data?.pages.flatMap((page) => page.changes) ?? []
@@ -105,7 +105,11 @@ export function ChangeLog({
                   <ChangeGroupRow
                     group={item.group}
                     mix={mix}
-                    canUndo={canControl}
+                    canUndo={
+                      canControl &&
+                      (canSetup ||
+                        !item.group.changes.some((change) => change.needsSetup))
+                    }
                     selectedKey={selectedKey}
                     onSelectStrip={onSelectStrip}
                   />

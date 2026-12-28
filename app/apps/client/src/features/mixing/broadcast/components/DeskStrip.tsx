@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { SoloButton } from './SoloButton'
 import { Fader } from '../../components/strip/Fader'
+import { FaderLevel } from '../../components/strip/FaderLevel'
 import { PanKnob } from '../../components/strip/PanKnob'
 import { LevelMeter } from '../../meters/components/LevelMeter'
-import { formatDb } from '../../utils/formatDb'
 
 interface DeskStripProps {
   name: string
@@ -86,9 +86,7 @@ export function DeskStrip({
         />
       )}
       {children}
-      <p className="whitespace-nowrap rounded-md bg-field py-0.5 text-center text-xs tabular-nums tracking-tight text-fg">
-        {formatDb(faderDb)} dB
-      </p>
+      <FaderLevel level={faderDb} name={name} />
       <div className="flex min-h-56 flex-1 justify-center gap-1.5">
         <LevelMeter
           stripId={meterId}

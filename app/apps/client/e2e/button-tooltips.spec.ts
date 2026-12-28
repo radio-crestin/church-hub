@@ -145,6 +145,7 @@ test('a button with words has no tooltip that repeats them; a disabled one still
   // Moving on from one tooltip, the next would show at once.
   await collapse.hover()
   await expect(tooltip(page)).toHaveCount(0)
+  // Nothing may show later either: longer than the 350 ms a tooltip waits.
   await page.waitForTimeout(600)
   await expect(tooltip(page)).toHaveCount(0)
 })

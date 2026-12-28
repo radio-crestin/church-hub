@@ -1,14 +1,9 @@
-import {
-  ChevronLeft,
-  ListChecks,
-  Plus,
-  Radio,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ListChecks, Plus, Radio, SlidersHorizontal } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { AiMixingSetup } from './AiMixingSetup'
 import { BroadcastDesk } from './BroadcastDesk'
 import { BroadcastSwitch } from './BroadcastSwitch'
 import { DeviceChain } from './DeviceChain'
@@ -27,6 +22,7 @@ import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog
 import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
+import { MixerInObs } from '../../obs/components/MixerInObs'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
 import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
@@ -35,10 +31,10 @@ import { atName } from '../utils/atName'
 const BROADCAST = ['broadcast'] as const
 
 /**
- * A virtual mixer's desk, full width: its switch, what is on air and how loud, the strips, and the selected strip's chain of
+ * A virtual mixer's desk (Mixer, on a virtual mixer): its switch, what is on air and how loud, the strips, and the selected strip's chain of
  * effects below; its inputs, output, profiles and own settings in dialogs. Its meters stream only while it runs and the page is seen.
  */
-export function BroadcastView({ onBack }: { onBack: () => void }) {
+export function BroadcastView() {
   const { t } = useTranslation('mixing')
   const saved = useBroadcast()
   const status = useBroadcastStatus()
@@ -64,15 +60,6 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
       data-testid="broadcast-view"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button
-          type="button"
-          onClick={onBack}
-          data-testid="broadcast-back"
-          className="-ml-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-        >
-          <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          {t('broadcast.back')}
-        </button>
         <h1 className="sr-only">{name}</h1>
         <BroadcastSwitch label={name} />
         <span className="ml-auto flex flex-wrap gap-2">
@@ -116,6 +103,9 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
           </Button>
         </span>
       </header>
+      {/* Before OBS: it never gets an empty mix where AI Mixing's setup can come over first. */}
+      <AiMixingSetup />
+      {mixer && <MixerInObs mixer={mixer} status={status.data} />}
       {!running && mixer && (
         <MixStopped
           saved={saved.data}
@@ -160,7 +150,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
         <VirtualMixerSettingsDialog
           mixer={mixer}
           onClose={() => setDialog(null)}
-          onRemoved={onBack}
+          onRemoved={() => setDialog(null)}
         />
       )}
       {dialog === 'output' && config && (
