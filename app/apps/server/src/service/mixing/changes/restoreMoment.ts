@@ -44,7 +44,8 @@ export async function restoreMoment(
     const back = net
       .filter(
         (entry) =>
-          entry.target.kind !== 'hostfx' && entry.target.kind !== 'broadcast',
+          // A mixer added or removed since stays so: a moment is of the sound.
+          !['hostfx', 'broadcast', 'mixer'].includes(entry.target.kind),
       )
       // What is written is the value it had then.
       .map((entry) => ({ ...entry, before: entry.after, after: entry.before }))

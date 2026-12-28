@@ -1,5 +1,4 @@
 import { deviceAddTool } from './deviceAdd'
-import { deviceAddSoftwareMixerTool } from './deviceAddSoftwareMixer'
 import { deviceDuplicateTool } from './deviceDuplicate'
 import { deviceListTool } from './deviceList'
 import { deviceRemoveTool } from './deviceRemove'
@@ -46,7 +45,6 @@ export const consoleTools = [
   oscRemoveDeviceTool,
   deviceRemoveTool,
   deviceAddTool,
-  deviceAddSoftwareMixerTool,
   deviceUpdateTool,
   deviceDuplicateTool,
   oscGetStateTool,

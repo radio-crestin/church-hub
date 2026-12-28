@@ -16,6 +16,10 @@ pub struct StartArgs {
     #[serde(default)]
     pub buffer_frames: Option<u32>,
     pub config: BroadcastConfig,
+    /// The cards beside `device_id`, for the channels whose `card` is 1 and on; none given: the mix that runs keeps
+    /// its own, one that starts has none.
+    #[serde(default)]
+    pub cards: Option<Vec<CardArgs>>,
     /// The bundled ffmpeg, for the relay's feed; none: only OBS can be fed.
     #[serde(default)]
     pub ffmpeg_path: Option<PathBuf>,
@@ -25,10 +29,22 @@ pub struct StartArgs {
     pub model_path: Option<PathBuf>,
 }
 
+/// An extra card.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CardArgs {
+    /// None: a card that isn't there; its channels are silent.
+    pub device_id: Option<String>,
+    #[serde(default)]
+    pub sample_rate: Option<u32>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ApplyArgs {
     pub config: BroadcastConfig,
+    #[serde(default)]
+    pub cards: Option<Vec<CardArgs>>,
 }
 
 #[derive(Deserialize)]

@@ -1,6 +1,7 @@
 import { activeMixer } from './activeMixer'
-import { mixerTag } from './consoleTag'
+import { mixerTag, virtualTag } from './consoleTag'
 import type { MixerRef, MixerTag } from './types'
+import { findVirtualMixer } from './virtual/findVirtualMixer'
 import { MixingInputError } from '../console/mixingErrors'
 
 /**
@@ -26,7 +27,5 @@ export function resolveMixer(ref?: MixerRef | null): MixerTag {
     }
     return active
   }
-  const virtual = mixerTag('virtual', ref.id)
-  if (!virtual) throw new MixingInputError('No such mixer')
-  return virtual
+  return virtualTag(findVirtualMixer(ref.id))
 }

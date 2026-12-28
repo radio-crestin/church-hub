@@ -57,6 +57,10 @@ function targetPrefix(kind: ConsoleKind, target: MixTarget): string {
       throw new MixingInputError(
         'The broadcast mix is on the virtual mixer, not the console: the broadcast_* tools change it.',
       )
+    case 'mixer':
+      throw new MixingInputError(
+        'A mixer itself is not a parameter of the console: device_update and device_remove change it.',
+      )
     default:
       return `/${stripPath(kind, target)}/`
   }

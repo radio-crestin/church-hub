@@ -46,7 +46,14 @@
       "addressDescription": "Use “localhost” if OBS is on this computer. Otherwise, enter the IP address of the computer running OBS.",
       "addressPlaceholder": "localhost",
       "noteDescription": "Use the same password in OBS. Church Hub uses it automatically when it connects."
-    }
+    },
+    "needs": {
+      "close_obs": "Close OBS now. Its connection was never switched on, and OBS must be closed for that. Church Hub sees it close and switches it on.",
+      "open_obs": "Now open OBS. Church Hub connects to it by itself.",
+      "find_obs": "Church Hub found no OBS on this computer. Open OBS here once, or enter the address of the computer it runs on in the OBS settings.",
+      "wait": "OBS is starting…"
+    },
+    "connectFailed": "OBS didn't answer, or it asks for another password. Check that it is open, and its address and password in the OBS settings."
   },
   "stream": {
     "startStream": "Start livestream",
@@ -176,7 +183,7 @@
     "obs": {
       "title": "Connect OBS Studio",
       "install": "Install the free OBS Studio app on the computer you stream from. It sends your camera feed and the text from Church Hub to YouTube.",
-      "connect": "In OBS, open Tools → WebSocket Server Settings and turn on the server. Use the password from the OBS settings in Church Hub to connect the two apps.",
+      "connect": "Then press Connect in the OBS settings of Church Hub. It sets the connection up in OBS by itself.",
       "sound": "Church Hub then sets up OBS’s sound by itself. If OBS already has its own sound, it stays until you change it in the OBS settings.",
       "openSetup": "Open OBS settings",
       "download": "Download OBS Studio"
@@ -365,17 +372,17 @@
     "title": "OBS settings",
     "connection": {
       "title": "Connection",
-      "description": "Church Hub controls OBS through its WebSocket server.",
+      "description": "Church Hub sets up OBS on this computer by itself: there is nothing to type in OBS.",
       "autoConnectHint": "Church Hub connects to OBS each time it starts."
     },
     "access": {
       "title": "Address and password",
-      "description": "Use the same port and password in OBS → Tools → WebSocket Server Settings.",
+      "description": "Only for an OBS on another computer: use the same port and password there, in Tools → WebSocket Server Settings.",
       "portHint": "Use 4455 unless you changed it in OBS.",
       "save": "Save"
     },
     "steps": {
-      "title": "Set up OBS once"
+      "title": "OBS on another computer"
     },
     "sound": {
       "title": "Sound in OBS",
@@ -403,7 +410,13 @@
         "addsMix": "The sound of Church Hub’s virtual mixer is added to every scene.",
         "usesMixer": "The mixer’s input is used, or added if OBS doesn’t have one.",
         "mutes": "Muted: {{names}}",
-        "hidesOwn": "The sound OBS plays now is hidden, so only one is heard."
+        "hidesOwn": "The sound OBS plays now is hidden, so only one is heard.",
+        "useTitle": "Use {{name}} in OBS?",
+        "useMessage": "Church Hub sets it up in OBS for you. OBS’s earlier sound is remembered: “Put OBS back” brings it back.",
+        "use": "Use in OBS",
+        "addsMixer": "Its sound is added to every scene, as “Church Hub · Broadcast mix”.",
+        "replaces": "{{name}} is heard in OBS in place of {{other}}.",
+        "later": "A service is live. OBS changes about a minute after it ends."
       },
       "putBack": {
         "since": "Church Hub has set OBS’s sound since {{date}}.",

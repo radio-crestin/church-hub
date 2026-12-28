@@ -91,7 +91,7 @@ async function saveNew(page: Page, name: string) {
 }
 
 /** The tools a page only reads with; broadcast_ai_mixing says whether AI Mixing's setup can be copied. */
-const READS = /\/(\w+_(get|status|effects|ai_mixing)|meters\/ticket)$/
+const READS = /\/(\w+_(get|status|effects|ai_mixing)|obs_sound|meters\/ticket)$/
 
 /** What the page asks the server to do, from now on: everything but reading. */
 function writesOf(page: Page): string[] {
@@ -397,6 +397,8 @@ test.describe('Mixing: the mixer picker', () => {
     await preview.getByRole('button', { name: 'Apply on the console' }).click()
     await expect.poll(() => levelOf(request, 5)).toBeCloseTo(-12, 0)
     await expect(name).toHaveText('Default')
+    // The list closes by itself once the switch is done.
+    await expect(panel).toBeHidden()
 
     // Renamed, chosen, then deleted: the mixer is on Default, as it sounds now.
     const saved = (await openConfigurations(page))
@@ -413,6 +415,7 @@ test.describe('Mixing: the mixer picker', () => {
     // Saved at the level Default has: nothing to apply, only to choose.
     await preview.getByRole('button', { name: 'Choose it' }).click()
     await expect(name).toHaveText('Baptism 2')
+    await expect(panel).toBeHidden()
     const before = await lastChangeId(request)
     await openConfigurations(page)
     await panel.getByTestId(`${id}-menu`).click()
@@ -422,7 +425,8 @@ test.describe('Mixing: the mixer picker', () => {
       .getByRole('button', { name: 'Delete' })
       .click()
     await expect(name).toHaveText('Default')
-    expect(await lastChangeId(request)).toBe(before)
+    // Changes says it was deleted, and nothing else changed.
+    expect(await lastChangeId(request)).toBe(before + 1)
     expect(await levelOf(request, 5)).toBeCloseTo(-12, 0)
   })
 })

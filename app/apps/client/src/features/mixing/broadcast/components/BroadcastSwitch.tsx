@@ -5,8 +5,13 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useBroadcast } from '../hooks/useBroadcast'
 import { useBroadcastAction } from '../hooks/useBroadcastAction'
 
-/** The broadcast mix, on or off: on the virtual mixer's desk and in Stream. */
-export function BroadcastSwitch() {
+interface BroadcastSwitchProps {
+  /** What it switches, when it isn't "Broadcast mix": the mixer's name on its desk. */
+  label?: string
+}
+
+/** A virtual mixer, on or off: on its desk and in Stream. */
+export function BroadcastSwitch({ label }: BroadcastSwitchProps) {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
   const saved = useBroadcast()
@@ -21,7 +26,7 @@ export function BroadcastSwitch() {
         data-testid="broadcast-enable"
       />
       <span id="broadcast-enable-label" className="text-sm font-medium text-fg">
-        {t('broadcast.place.enable')}
+        {label ?? t('broadcast.place.enable')}
       </span>
     </span>
   )

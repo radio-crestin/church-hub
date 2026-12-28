@@ -3,7 +3,7 @@
 //! integrated and range measurements (a new service).
 
 use super::super::graph::probe::ProbeReader;
-use super::super::run::shared::{Loudness, Shared};
+use super::super::run::shared::{Loudness, Shared, SILENT_LUFS};
 use ebur128::{EbuR128, Mode};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -45,7 +45,10 @@ pub fn spawn(mut reader: ProbeReader, rate: u32, shared: Arc<Shared>) -> Result<
                     }
                 }
                 let lufs = |v: Result<f64, ebur128::Error>| {
-                    v.ok().filter(|x| x.is_finite()).unwrap_or(-70.0).max(-70.0)
+                    v.ok()
+                        .filter(|x| x.is_finite())
+                        .unwrap_or(SILENT_LUFS)
+                        .max(SILENT_LUFS)
                 };
                 *shared.loudness.lock().expect("loudness lock") = Loudness {
                     momentary_lufs: lufs(meter.loudness_momentary()),

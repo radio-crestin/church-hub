@@ -1,6 +1,13 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test'
 
+import { runTool } from './helpers/mixing-tool'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { signedInUser } from './helpers/signed-in-user'
 
 /**
  * The mixer picker's server side (CH-324): the consoles and the virtual
@@ -257,11 +264,14 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
       request.post(`${base}/${saved.configuration.id}/apply`, { data: {} }),
     )
     await setLevel(request, 5, -22)
-    const { length } = await changes(request, 'limit=200')
+    const [last] = await changes(request, '')
     await data(request.delete(`${base}/${saved.configuration.id}`))
     expect(await now()).toMatchObject({ activeConfigId: 0, editedSince: 0 })
     expect(await levelOf(request, 5)).toBeCloseTo(-22, 0)
-    expect(await changes(request, 'limit=200')).toHaveLength(length)
+    // Changes says so, and nothing else changed.
+    const [deleted, before] = await changes(request, '')
+    expect(deleted.reason).toBe('configuration-deleted:Baptism')
+    expect(before.id).toBe(last.id)
   })
 
   test('a second practice console is a mixer of its own; another console refuses writes and undo', async ({
@@ -335,5 +345,140 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
     expect(((await mixers(request)).at(-1) as Mixer).activeConfigId).toBe(0)
     await data(request.delete(`${base}/${saved.configuration.id}`))
     expect((await request.delete(`${base}/0`)).status()).toBe(400)
+  })
+
+  test('a configuration renamed, saved over or deleted by an agent is in Changes by name, and comes back whole with Undo', async ({
+    request,
+  }) => {
+    const desk = (await mixers(request)).find((m) => m.active) as Mixer
+    const named = async (mixer: string) =>
+      (
+        (await mixers(request)).find((m) => m.id === mixer) as Mixer
+      ).configurations
+        .map((c) => c.name)
+        .sort()
+    const tool = <T>(name: string, input: object) =>
+      runTool<T>(request, `mixer_configuration_${name}`, input)
+    const lastChange = async () => {
+      const [last] = await changes(request, '')
+      return last as Change & { before: string; after: string }
+    }
+    const undo = ({ groupId }: Change) =>
+      data(
+        request.post(`/api/mixing/changes/groups/${groupId}/undo`, {
+          data: {},
+        }),
+      )
+
+    for (const mixer of [
+      { kind: desk.kind, id: desk.id },
+      { kind: 'virtual', id: 'virtual' },
+    ]) {
+      const before = await named(mixer.id)
+      const { configuration } = await tool<{ configuration: { id: number } }>(
+        'save',
+        { mixer, name: 'Morning' },
+      )
+      const configId = configuration.id
+      expect(await lastChange()).toMatchObject({
+        reason: 'configuration-saved:Morning',
+        mixer: { id: mixer.id },
+        before: '',
+        // Its name alone: the whole of it stays in the log.
+        after: '{"name":"Morning"}',
+      })
+
+      await tool('update', { mixer, configId, name: 'Evening' })
+      expect(await named(mixer.id)).toEqual([...before, 'Evening'].sort())
+      const renamed = await lastChange()
+      expect(renamed.reason).toBe('configuration-renamed:Evening')
+      await undo(renamed)
+      expect(await named(mixer.id)).toEqual([...before, 'Morning'].sort())
+
+      await tool('delete', { mixer, configId })
+      expect(await named(mixer.id)).toEqual(before)
+      const deleted = await lastChange()
+      expect(deleted.reason).toBe('configuration-deleted:Morning')
+      await undo(deleted)
+      expect(await named(mixer.id)).toEqual([...before, 'Morning'].sort())
+      // It is the same one, with what it holds.
+      const preview = await data<{ planned: unknown[] }>(
+        request.post(
+          `/api/mixing/mixers/${mixer.id}/configurations/${configId}/apply`,
+          { data: { dryRun: true } },
+        ),
+      )
+      expect(preview.planned).toEqual([])
+      await tool('delete', { mixer, configId })
+    }
+  })
+
+  test('who may mix undoes a configuration they saved, renamed or deleted; a mixer renamed stays for who sets the mixers up', async ({
+    request,
+    baseURL,
+  }) => {
+    const operator = await playwrightRequest.newContext({
+      baseURL,
+      extraHTTPHeaders: {
+        Cookie: `user_auth=${await signedInUser(request, baseURL as string, [
+          'mixing.view',
+          'mixing.control',
+        ])}`,
+      },
+    })
+    const names = async () =>
+      (await mixers(request))
+        .find((m) => m.id === 'virtual')
+        ?.configurations.map((c) => c.name)
+    const undoNewest = async (who: APIRequestContext) => {
+      const [newest] = (await changes(who, 'limit=1')) as (Change & {
+        needsSetup?: boolean
+      })[]
+      const undone = await who.post(
+        `/api/mixing/changes/groups/${newest?.groupId}/undo`,
+        { data: {} },
+      )
+      return { status: undone.status(), needsSetup: newest?.needsSetup }
+    }
+    const allowed = { status: 200, needsSetup: undefined }
+    const base = '/api/mixing/mixers/virtual/configurations'
+    const save = async () =>
+      (
+        await data<{ configuration: { id: number } }>(
+          operator.post(base, { data: { name: 'Choir' } }),
+        )
+      ).configuration.id
+
+    try {
+      const before = await names()
+      await save()
+      expect(await undoNewest(operator)).toEqual(allowed)
+      expect(await names()).toEqual(before)
+
+      const withChoir = [...(before ?? []), 'Choir']
+      const saved = `${base}/${await save()}`
+      await data(operator.put(saved, { data: { name: 'Band' } }))
+      expect(await undoNewest(operator)).toEqual(allowed)
+      expect(await names()).toEqual(withChoir)
+      await data(operator.delete(saved))
+      expect(await undoNewest(operator)).toEqual(allowed)
+      expect(await names()).toEqual(withChoir)
+      await data(operator.delete(saved))
+
+      await runTool(request, 'device_update', {
+        deviceId: 'virtual',
+        name: 'Stream mix',
+      })
+      expect(await undoNewest(operator)).toEqual({
+        status: 403,
+        needsSetup: true,
+      })
+      expect(await undoNewest(request)).toEqual({
+        status: 200,
+        needsSetup: true,
+      })
+    } finally {
+      await operator.dispose()
+    }
   })
 })

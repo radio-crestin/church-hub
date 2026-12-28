@@ -1,4 +1,4 @@
-import { Cable, SlidersHorizontal, Unplug, WifiOff } from 'lucide-react'
+import { Cable, SlidersHorizontal, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,8 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
+import { VirtualMixerList } from '../mixers/virtual/components/VirtualMixerList'
 import type { MixState } from '../types'
 
 interface ConsoleGateProps {
@@ -16,7 +18,7 @@ interface ConsoleGateProps {
 
 /**
  * Shows the console's strips once it answers, or what to do when it doesn't:
- * connect one, wait while it connects, or check it while it isn't answering
+ * open a virtual mixer, make one or connect a console, wait while it connects, or check it while it isn't answering
  * (the last strips stay, frozen).
  */
 export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
@@ -49,21 +51,28 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   if (state === 'disconnected' || !mix) {
     return (
       <EmptyState
-        icon={Unplug}
+        icon={SlidersHorizontal}
         title={t('empty.disconnectedTitle')}
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         panel
         testId="mixing-no-console"
         action={
-          canSetup && (
-            <Button
-              size="sm"
-              onClick={onOpenSetup}
-              data-testid="mixing-open-setup"
-            >
-              {t('empty.openSetup')}
-            </Button>
-          )
+          <div className="mt-2 flex w-full flex-col items-center gap-4">
+            <VirtualMixerList />
+            {canSetup && (
+              <span className="flex flex-wrap justify-center gap-2">
+                <NewVirtualMixerButton size="sm" />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onOpenSetup}
+                  data-testid="mixing-open-setup"
+                >
+                  {t('empty.openSetup')}
+                </Button>
+              </span>
+            )}
+          </div>
         }
       />
     )

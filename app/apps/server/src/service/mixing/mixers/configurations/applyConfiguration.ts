@@ -52,13 +52,15 @@ async function switchVirtual(
     id === DEFAULT_CONFIGURATION.id
       ? (defaultVirtualSettings(mixer.id) ?? {})
       : getVirtualConfig(id).settings
-  const sections = diffVirtualSettings(settings)
+  const sections = diffVirtualSettings(mixer.id, settings)
   // One change group, "Switched to <name>": one undo in Changes puts it all back.
   const log = {
     writer: { ...writer, reason: `${CONFIGURATION_REASON}${name}` },
     groupId: randomUUID(),
   }
-  const applied = dryRun ? 0 : await applyVirtualSettings(settings, log)
+  const applied = dryRun
+    ? 0
+    : await applyVirtualSettings(mixer.id, settings, log)
   return {
     ...NOTHING_TO_WRITE,
     mixer,

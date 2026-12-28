@@ -17,8 +17,17 @@ export interface MixerConfiguration {
 export interface Mixer extends MixerTag {
   /** A console's address. */
   console?: { kind: 'x32' | 'xair' | 'practice'; host: string; port: number }
-  /** The connected console; the virtual mixer while a console feeds it. */
+  /** It can be changed now: the connected console; always for a virtual mixer. */
   connected: boolean
+  /** A virtual mixer's state: many are saved, one plays at a time. */
+  virtual?: {
+    /** The one that plays when switched on. */
+    playing: boolean
+    enabled: boolean
+    channels: number
+    /** None of its inputs is this computer's own: its sound comes from the console over USB. */
+    fromConsole: boolean
+  }
   /** The chosen console: where changes go. */
   active: boolean
   configurations: MixerConfiguration[]

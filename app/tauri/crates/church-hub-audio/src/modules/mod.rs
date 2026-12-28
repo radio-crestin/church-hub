@@ -12,14 +12,13 @@ mod mix_render;
 mod monitor;
 mod play;
 mod record;
-mod sinc_resampler;
 mod speech;
 
 use crate::registry::Module;
 
 pub fn all() -> Vec<Box<dyn Module>> {
     vec![
-        Box::new(devices::Devices),
+        Box::<devices::Devices>::default(),
         Box::<fx::Fx>::default(),
         Box::<record::Record>::default(),
         Box::<play::Play>::default(),

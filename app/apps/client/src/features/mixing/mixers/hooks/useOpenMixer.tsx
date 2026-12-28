@@ -54,6 +54,8 @@ export function OpenMixerProvider({
   const mixer =
     mixers?.find((m) => m.kind === 'virtual' && m.id === virtualId) ??
     mixers?.find((m) => m.active) ??
+    // No console: the virtual mixer that is on, also on a device that never opened it.
+    (view === 'mixer' ? mixers?.find((m) => m.virtual?.enabled) : null) ??
     null
   const value = useMemo<OpenMixer>(
     () => ({

@@ -4,6 +4,7 @@ import type {
   OBSConfig,
   OBSScene,
   OBSStatus,
+  ObsNeeds,
   SceneAutomationState,
   SceneShortcut,
   StartStreamResponse,
@@ -16,12 +17,13 @@ export async function getOBSStatus(): Promise<OBSStatus> {
   return response.data
 }
 
-export async function connectToOBS(): Promise<OBSStatus> {
-  const response = await fetcher<{ data: OBSStatus }>(
+/** Connects at the saved address; an OBS on this computer is set up on the way. What it still needs, null once connected. */
+export async function connectToOBS(): Promise<ObsNeeds | null> {
+  const response = await fetcher<{ data: { needs: ObsNeeds | null } }>(
     '/api/livestream/obs/connect',
     { method: 'POST' },
   )
-  return response.data
+  return response.data.needs
 }
 
 export async function disconnectFromOBS(): Promise<OBSStatus> {

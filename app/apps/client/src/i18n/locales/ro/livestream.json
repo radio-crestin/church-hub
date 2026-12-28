@@ -46,7 +46,14 @@
       "addressDescription": "Scrie „localhost” dacă OBS rulează pe acest calculator. Altfel, scrie adresa IP a calculatorului pe care rulează OBS.",
       "addressPlaceholder": "localhost",
       "noteDescription": "Folosește aceeași parolă în OBS. Church Hub o folosește automat la conectare."
-    }
+    },
+    "needs": {
+      "close_obs": "Închide OBS acum. Conexiunea lui nu a fost pornită niciodată, iar pentru asta OBS trebuie să fie închis. Church Hub vede că l-ai închis și o pornește.",
+      "open_obs": "Acum deschide OBS. Church Hub se conectează singur la el.",
+      "find_obs": "Church Hub nu a găsit OBS pe acest calculator. Deschide OBS aici o dată sau scrie, în setările OBS, adresa calculatorului pe care rulează.",
+      "wait": "OBS pornește…"
+    },
+    "connectFailed": "OBS nu răspunde sau cere altă parolă. Verifică dacă este deschis și ce adresă și parolă are în setările OBS."
   },
   "stream": {
     "startStream": "Pornește transmisiunea",
@@ -176,7 +183,7 @@
     "obs": {
       "title": "Conectează OBS Studio",
       "install": "Instalează aplicația gratuită OBS Studio pe calculatorul de pe care transmiți. Ea trimite imaginea camerei și textul din Church Hub către YouTube.",
-      "connect": "În OBS, deschide Tools → WebSocket Server Settings și pornește serverul. Folosește parola din setările OBS din Church Hub ca să conectezi cele două aplicații.",
+      "connect": "Apoi apasă „Conectează OBS” în setările OBS din Church Hub. Conexiunea o pregătește singur în OBS.",
       "sound": "Church Hub îi pregătește apoi singur și sunetul. Dacă OBS are deja sunetul lui, rămâne așa până îl schimbi din setările OBS.",
       "openSetup": "Deschide setările OBS",
       "download": "Descarcă OBS Studio"
@@ -366,17 +373,17 @@
     "title": "Setări OBS",
     "connection": {
       "title": "Conexiune",
-      "description": "Church Hub controlează OBS prin serverul WebSocket din OBS.",
+      "description": "Pe acest calculator, Church Hub pregătește singur OBS: nu ai nimic de scris în OBS.",
       "autoConnectHint": "Church Hub se conectează la OBS de fiecare dată când pornește."
     },
     "access": {
       "title": "Adresă și parolă",
-      "description": "Folosește același port și aceeași parolă în OBS → Tools → WebSocket Server Settings.",
+      "description": "Doar pentru un OBS de pe alt calculator: folosește acolo același port și aceeași parolă, în Tools → WebSocket Server Settings.",
       "portHint": "Folosește 4455 dacă nu ai schimbat portul în OBS.",
       "save": "Salvează"
     },
     "steps": {
-      "title": "Configurează OBS o singură dată"
+      "title": "OBS pe alt calculator"
     },
     "sound": {
       "title": "Sunetul din OBS",
@@ -404,7 +411,13 @@
         "addsMix": "Sunetul mixerului virtual Church Hub se adaugă în fiecare scenă.",
         "usesMixer": "Se folosește intrarea mixerului; dacă OBS nu are una, se adaugă.",
         "mutes": "Fără sunet: {{names}}",
-        "hidesOwn": "Sunetul de acum din OBS se ascunde, ca să se audă doar unul."
+        "hidesOwn": "Sunetul de acum din OBS se ascunde, ca să se audă doar unul.",
+        "useTitle": "Folosești {{name}} în OBS?",
+        "useMessage": "Church Hub îl configurează în OBS în locul tău. Sunetul de dinainte rămâne ținut minte: „Pune OBS la loc” îl aduce înapoi.",
+        "use": "Folosește în OBS",
+        "addsMixer": "Sunetul lui se adaugă în fiecare scenă, cu numele „Church Hub · Broadcast mix”.",
+        "replaces": "{{name}} se aude în OBS în locul lui {{other}}.",
+        "later": "Slujba e în direct. OBS se schimbă la vreun minut după ce se termină."
       },
       "putBack": {
         "since": "Church Hub se ocupă de sunetul din OBS din {{date}}.",
