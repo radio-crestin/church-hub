@@ -8,6 +8,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { startWithCollapsedSidebar } from './helpers/collapsed-sidebar'
+import { rememberAppSettings } from './helpers/keep-app-settings'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -77,6 +78,13 @@ const titleField = (page: Page) =>
 const programName = (page: Page) => page.getByLabel('Title', { exact: true })
 
 const link = (page: Page, id: string) => page.getByTestId(`sidebar-link-${id}`)
+
+/** Closes the menu a question was over, which listens again a moment after it. */
+const closeMenu = (page: Page) =>
+  expect(async () => {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 500 })
+  }).toPass()
 
 /** The clock is ten minutes later from here on. */
 const letTenMinutesPass = (page: Page) =>
@@ -439,8 +447,7 @@ test.describe('on a computer', () => {
         await expect(question).toBeHidden()
         await expect(menu).toBeVisible()
       }
-      await page.keyboard.press('Escape')
-      await expect(menu).toHaveCount(0)
+      await closeMenu(page)
       await link(page, 'songs').click()
       await expect(titleField(page)).toHaveValue('A private title')
 
@@ -476,6 +483,9 @@ test.describe('on a computer', () => {
     }
     const config = '/api/livestream/obs/config'
     const before = (await (await request.get(config)).json()).data
+    const putSettingsBack = await rememberAppSettings(request, [
+      'songs_ai_search_config',
+    ])
     const access = page.getByTestId('obs-settings-access')
     const address = access.getByLabel('OBS address', { exact: true })
     // Also in the songs' titles, so a search for it finds some.
@@ -510,11 +520,7 @@ test.describe('on a computer', () => {
       await expect(page.getByRole('dialog')).toContainText('Unsaved changes')
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden()
-      // The menu under it listens again a moment later.
-      await expect(async () => {
-        await page.keyboard.press('Escape')
-        await expect(page.getByRole('menu')).toBeHidden({ timeout: 500 })
-      }).toPass()
+      await closeMenu(page)
 
       await link(page, 'settings').click()
       await expect(address).toHaveValue(typed)
@@ -555,7 +561,7 @@ test.describe('on a computer', () => {
     } finally {
       const { host, port, autoConnect } = before
       await request.put(config, { data: { host, port, autoConnect } })
-      await request.delete('/api/settings/app_settings/songs_ai_search_config')
+      await putSettingsBack()
     }
   })
 
