@@ -44,6 +44,8 @@ import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
+import { MonitorAudioModal } from '../monitor/components/MonitorAudioModal'
+import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -164,6 +166,7 @@ function MixingWorkspace({
   // phone the top bar is its own, with the way back.
   const sectionHasHeader = tab === 'view' && view === 'console' && !!part
   const history = useUndoRedo(true)
+  const monitor = useMonitorModal()
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
@@ -358,6 +361,9 @@ function MixingWorkspace({
               className="min-h-0 flex-1"
             />
           </div>
+          {monitor.isOpen && (
+            <MonitorAudioModal onClose={monitor.closeMonitor} />
+          )}
         </Page>
       </ControlBarSlotContext.Provider>
     </VirtualMixerContext>

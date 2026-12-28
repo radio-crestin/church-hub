@@ -7,16 +7,13 @@ export async function monitorChannels(
 ): Promise<{ label: string; channels: number[] }> {
   const status = await monitorStatus()
   if (!status.mixes) {
-    throw new MonitorRefusal(
-      'noConsole',
-      'Connect the console first (Settings › Mixing › Devices).',
-    )
+    throw new MonitorRefusal('noConsole', 'The console is not connected.')
   }
   if (mixKey === 'solo') {
     if (!status.solo) {
       throw new MonitorRefusal(
         'noSoloLoop',
-        'This console has no solo loop: set it in Settings › Mixing › Devices.',
+        'This console has no solo loop set up.',
       )
     }
     if (status.solo.problem) {

@@ -22,6 +22,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
   mixer?: string
+  /** Monitor audio, open over the page. */
+  monitor?: boolean
 }
 
 /** A link from before Mixing's settings moved to Settings: its own Settings view, or the console's preferences (now on the mixer's page). */
@@ -48,6 +50,7 @@ export const Route = createFileRoute('/mixing/')({
       typeof search.mixer === 'string' && search.mixer
         ? search.mixer
         : undefined,
+    monitor: search.monitor === true ? true : undefined,
   }),
   // Views that moved out of Mixing in v0.1.120: their old links still open. Its
   // settings are in Settings now, and the Service view became the Automations page.
