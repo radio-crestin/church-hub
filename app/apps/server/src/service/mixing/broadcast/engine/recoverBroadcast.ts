@@ -24,7 +24,7 @@ async function retry(): Promise<void> {
   const { config, live } = readBroadcast()
   if (!live.enabled || !mixCanRun(config)) return
   try {
-    // An input that was unplugged may be back, under another id.
+    // An input that was unplugged may be back.
     if (hasOwnInput(config)) await listAudioDevices(true)
     await startBroadcast()
     backAt = Date.now()

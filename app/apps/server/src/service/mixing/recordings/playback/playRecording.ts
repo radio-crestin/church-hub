@@ -13,7 +13,10 @@ export interface TrackSetting {
   solo?: boolean
 }
 
-/** Plays a recording through the console, each track into the channel that took what it recorded unless mapped. */
+/**
+ * Plays a recording through the console, each track into the channel that took what it recorded unless mapped. What
+ * plays now stops first.
+ */
 export async function playRecording(
   recordingId: string,
   options: {
@@ -58,6 +61,7 @@ export async function playRecording(
         chosen.filter((t) => setting(t.index)?.channel === undefined),
       ),
       sampleRate: recording.sampleRate,
+      replaces: true,
     },
     caller,
   )

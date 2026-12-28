@@ -54,7 +54,10 @@ which is a dropped or repeated piece of sound every few seconds if nothing is do
 
 - **The mix's own card** (card 0, the console's) paces the mix, exactly as when it is the only one. If it goes, the mix
   stops and starts again on the first card that is there; the one that went is then tried every few seconds as one of the
-  others, by its name too when another socket gave it another id, and joins again. The console's state, the backup's inputs and a recording played or rendered through
+  others and joins again. Another card never plays in its place, not even one of the same name: that is a second
+  microphone, which nobody put in the mix. Only a console's is found by its name too, when another socket gave it another
+  id; any other is then chosen again. Linux's sound server would move the recording to another microphone by itself: the
+  stream ends instead (`audio-io/src/source_watch.rs`). The console's state, the backup's inputs and a recording played or rendered through
   the mix are about this card's inputs only: a channel on another card that follows the console is always open, plays on
   live during a playback, and is silent in a render.
 - **The others** (up to 7) are brought to its clock (`audio_io::ClockedTap`). Both cards' callbacks note when their

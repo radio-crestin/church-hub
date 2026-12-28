@@ -91,7 +91,7 @@ fn asio_built() -> bool {
 /// The last listing, kept until a refresh.
 static LISTED: Mutex<Option<Vec<DeviceInfo>>> = Mutex::new(None);
 
-/// The name of every device ever listed, by its id: one that was unplugged is known by it in another socket.
+/// The name of every device ever listed, by its id: what one that was unplugged is called.
 static NAMES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 /// Every device, the null one last. `refresh` reads the hosts again (after a device was plugged in).
@@ -228,9 +228,10 @@ pub fn is_asio(id: &str) -> bool {
         .is_ok_and(|id| id.host().name() == "ASIO")
 }
 
-/// Opens a card by its saved id, in the host the id names, else by name in every host: ASIO only for an ASIO
-/// id or a bare name, as looking there loads each driver in turn, and a card that is gone is looked for every few
-/// seconds.
+/// Opens a card by its saved id, in the host the id names. A console's that isn't there is looked for by its name, as
+/// another socket gives it another id; any other isn't: the one with its name is a second microphone, which nobody chose.
+/// A bare name is looked for in every host. ASIO only for an ASIO id or a bare name, as looking there loads each driver in
+/// turn, and a card that is gone is looked for every few seconds.
 pub(crate) fn find_card(id: &str) -> Option<Card> {
     let device_id = id.parse::<cpal::DeviceId>().ok();
     if let Some(device_id) = &device_id {
@@ -243,7 +244,10 @@ pub(crate) fn find_card(id: &str) -> Option<Card> {
             return Some(card);
         }
     }
-    let name = listed_name(id).unwrap_or_else(|| id.to_string());
+    let name = match &device_id {
+        Some(_) => listed_name(id).filter(|name| looks_like_mixer(name))?,
+        None => id.to_string(),
+    };
     let skip_asio = device_id.is_some_and(|id| id.host().name() != "ASIO");
     let hosts = hosts()
         .into_iter()

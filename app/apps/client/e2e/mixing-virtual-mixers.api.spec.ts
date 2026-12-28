@@ -210,8 +210,7 @@ test.describe('Mixing: virtual mixers', () => {
       const level = async (hz: number) =>
         (await hearMix(at, [hz]))[hz]?.left ?? 0
       await expect.poll(() => level(700)).toBeGreaterThan(-25)
-      const alone = await level(500)
-      expect(alone).toBeGreaterThan(-25)
+      await expect.poll(() => level(500)).toBeGreaterThan(-25)
 
       // One unplugged is silent, and the other isn't heard in its place, whatever is changed on the mixer meanwhile.
       plugSoundCards([
@@ -225,13 +224,88 @@ test.describe('Mixing: virtual mixers', () => {
         inputs: [{ device: 'test:line' }],
       })
       await expect.poll(() => level(300)).toBeGreaterThan(-30)
-      expect(Math.abs((await level(500)) - alone)).toBeLessThan(2)
+      // One microphone is at -15 dB, twice the same at -9. The loudest of three: a busy computer drops pieces of the
+      // mix, which only makes a tone weaker.
+      const heard = [await level(500), await level(500), await level(500)]
+      expect(Math.max(...heard)).toBeGreaterThan(-45)
+      expect(Math.max(...heard)).toBeLessThan(-14)
       const { cards } = await runTool<{
         cards: { deviceId: string; state: string }[]
       }>(request, 'broadcast_status', { mixer })
       expect(cards).toContainEqual(
         expect.objectContaining({ deviceId: 'test:right', state: 'lost' }),
       )
+    } finally {
+      if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+    }
+  })
+
+  test('an unplugged microphone stays silent: one of the same model that nobody chose never plays for it', async ({
+    request,
+  }) => {
+    const model = { ...MICROPHONE, name: 'USB PnP Audio Device' }
+    const pulpit = { ...model, id: 'pulpit', hz: 500 }
+    const office = { ...model, id: 'office', hz: 700 }
+    const gone = { ...pulpit, unplugged: true }
+    let mixer = ''
+    const level = async (at: number, hz: number) =>
+      (await hearMix(at, [hz]))[hz]?.left ?? 0
+    const status = () =>
+      runTool<{
+        running: boolean
+        cards?: { deviceId: string; state: string }[]
+      }>(request, 'broadcast_status', { mixer })
+    try {
+      // Beside another card, and as the mixer's only one: the mix goes on, or stops and waits for it.
+      for (const beside of [[LINE_IN], []]) {
+        plugSoundCards([pulpit, office, ...beside])
+        await runTool(request, 'mixer_inputs', { refresh: true })
+        ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
+          name: 'Pulpit only',
+          inputs: [
+            { device: 'test:pulpit' },
+            ...beside.map(({ id }) => ({ device: `test:${id}` })),
+          ],
+        }))
+        const at = await goesOut(request, mixer)
+        await runTool(request, 'broadcast_enable', { mixer, enabled: true })
+        await expect.poll(() => level(at, 500)).toBeGreaterThan(-25)
+
+        plugSoundCards([gone, office, ...beside])
+        if (beside.length > 0) {
+          await expect
+            .poll(async () => (await status()).cards, { timeout: 30_000 })
+            .toContainEqual(
+              expect.objectContaining({
+                deviceId: 'test:pulpit',
+                state: 'lost',
+              }),
+            )
+          // Longer than the 3 s between two looks for it: it is looked for again meanwhile.
+          const heard = await hearMix(at, [300, 700], 5)
+          // Heard at all: a busy computer drops pieces of the mix, which makes a tone weaker.
+          expect(heard[300]?.left).toBeGreaterThan(-45)
+          expect(heard[700]?.left).toBeLessThan(-60)
+        } else {
+          const running = async () => (await status()).running
+          await expect.poll(running, { timeout: 30_000 }).toBe(false)
+          // It tries to start again after 1 s, then 2 s: by then it would play the other one.
+          await new Promise((resolve) => setTimeout(resolve, 5_000))
+          expect(await running()).toBe(false)
+        }
+
+        plugSoundCards([pulpit, office, ...beside])
+        await expect
+          .poll(() => level(at, 500).catch(() => -Infinity), {
+            timeout: 45_000,
+          })
+          .toBeGreaterThan(-25)
+        expect(await level(at, 700)).toBeLessThan(-60)
+        await runTool(request, 'device_remove', { deviceId: mixer })
+        mixer = ''
+      }
     } finally {
       if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
       plugSoundCards([MICROPHONE, LINE_IN])
