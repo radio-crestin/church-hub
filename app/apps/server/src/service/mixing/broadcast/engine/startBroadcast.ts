@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 
-import { broadcastRun, broadcastRuns } from './broadcastRun'
+import { broadcastRun, broadcastRuns, broadcastStarting } from './broadcastRun'
 import { callBroadcast } from './callBroadcast'
 import { sendLiveState } from './sendLiveState'
 import { getFfmpegPath } from '../../../livestream/stream-engine/ffmpeg/getFfmpegPath'
@@ -17,13 +17,7 @@ import { ensureFeedPort } from '../output/ensureFeedPort'
 import { syncObsFeeds } from '../output/obsFeedInputs'
 import { readBroadcast } from '../store/readBroadcast'
 
-/**
- * Starts the virtual mixer that plays on its sound cards (mixCards), then
- * sends the live state it can't keep: which channels the console has open,
- * the OBS scene, the profile set by hand and the leg on air. Rejects when it
- * can't (no card, a source the card lacks).
- */
-export async function startBroadcast(): Promise<void> {
+async function start(): Promise<void> {
   await ensureFeedPort()
   const { config, live } = readBroadcast()
   const cards = await mixCards(config, broadcastRun())
@@ -56,5 +50,21 @@ export async function startBroadcast(): Promise<void> {
   await sendLiveState(live)
   void syncBroadcastMeters()
   void syncObsFeeds()
-  emitMixingEvent({ type: 'broadcast' })
+}
+
+/**
+ * Starts the virtual mixer that plays on its sound cards (mixCards), then
+ * sends the live state it can't keep: which channels the console has open,
+ * the OBS scene, the profile set by hand and the leg on air. Rejects when it
+ * can't (no card, a source the card lacks). `again`: one that stopped by
+ * itself; until it plays, its status goes on saying why it stopped.
+ */
+export async function startBroadcast({ again = false } = {}): Promise<void> {
+  broadcastStarting(!again)
+  try {
+    await start()
+  } finally {
+    broadcastStarting(false)
+    emitMixingEvent({ type: 'broadcast' })
+  }
 }

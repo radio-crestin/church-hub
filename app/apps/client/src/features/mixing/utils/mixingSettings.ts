@@ -1,4 +1,5 @@
 import { createPersistedStore } from './createPersistedStore'
+import { STRIP_TABS, type StripTab } from './stripTabs'
 import type { StripSize } from '../components/strip/ChannelStrip'
 import type { MixingPane, MixingView } from '../types'
 
@@ -17,20 +18,11 @@ export const openMixerSetting = createPersistedStore<string | null>(
   (raw) => (typeof raw === 'string' && raw ? raw : null),
 )
 
-/** The control bar's groups of buttons that can be hidden (the Mixer view's). */
-export const BAR_SECTIONS = ['muteGroups', 'spill'] as const
-export type BarSection = (typeof BAR_SECTIONS)[number]
-
-/** Which of the control bar's groups show; both until someone hides one. */
-export const barSectionsSetting = createPersistedStore<
-  Record<BarSection, boolean>
->('mixing-bar-sections', (raw) => {
-  const stored = (raw ?? {}) as Partial<Record<BarSection, unknown>>
-  return {
-    muteGroups: stored.muteGroups !== false,
-    spill: stored.spill !== false,
-  }
-})
+/** The desk's tab on this device; the whole desk until someone chooses one. */
+export const stripTabSetting = createPersistedStore<StripTab>(
+  'mixing-strip-tab',
+  (raw) => (STRIP_TABS.includes(raw as StripTab) ? (raw as StripTab) : 'all'),
+)
 
 /** Only the panes someone opened or closed, per view: a default is never stored, so it never leaks to another width. */
 export type ToggledPanes = Partial<

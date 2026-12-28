@@ -19,7 +19,7 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 
 ## Using it
 
-1. **Open it.** Mixing › **Monitor audio** (in its **More** menu, ⋯ on a phone). It opens over the Mixer, as a
+1. **Open it.** Mixing › **Monitor audio** (in the control bar's **More** menu, ⋯ on a phone). It opens over the Mixer, as a
    sheet on a phone, and closing it stops the sound. `/mixing/monitor` opens it on any device signed in
    to Church Hub (it needs `mixing.view`).
 2. **The mixer.** With none chosen, the page looks for one: the only one that answers is connected by itself, several

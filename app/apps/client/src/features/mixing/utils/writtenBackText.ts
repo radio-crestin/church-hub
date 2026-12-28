@@ -8,7 +8,7 @@ import type { MixChange, MixState } from '../types'
 
 /**
  * What undoing a change writes back, as Undo and Redo name it: "Lead Vox · Fader, back to -10.0 dB"; a whole part of
- * a virtual mixer, or a mixer added or removed, only by its name: "Broadcast mix · Setup".
+ * a virtual mixer, or a mixer added or removed, only by its name: "Virtual mixer · Setup".
  */
 export function writtenBackText(
   { change: { target, param }, before }: MixChange,

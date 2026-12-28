@@ -104,8 +104,8 @@ export interface HostFxTarget {
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix (`mix`), a
  * channel, group or effects bus by its name, or the master; `insert` one
- * effect of its chain, by id. `label` is how Changes names it ("Broadcast ·
- * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
+ * effect of its chain, by id. `label` is how Changes names it, by the
+ * mixer's name ("Virtual mixer · Preacher", "Stream · Master · ss-eq"). Its params: a strip's
  * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
  * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
  * and `preset`, and the mix's `config`, `channels`, `enabled`, `manualProfile`,

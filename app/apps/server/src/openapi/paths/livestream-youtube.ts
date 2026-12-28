@@ -22,6 +22,14 @@ const json = (schema: object, description: string) => ({
   },
 })
 
+const messageTemplate = {
+  type: 'object',
+  properties: {
+    template: { type: 'string', example: '{day} {date}\n{link}' },
+    defaultTemplate: { type: 'string' },
+  },
+}
+
 const privacy = { type: 'string', enum: ['public', 'unlisted', 'private'] }
 const latency = { type: 'string', enum: ['normal', 'low', 'ultraLow'] }
 
@@ -431,13 +439,14 @@ export const livestreamYouTubePaths = {
     get: {
       tags,
       summary: 'The text announcing a broadcast',
-      description: `The day (Sunday split into morning and evening) and date in Romanian, then the broadcast’s link when given, e.g. to post in a group chat. ${READ}`,
+      description: `The church’s message (/api/livestream/message/template) with its day (in Romanian, Sunday split into morning and evening), date and link filled in, e.g. to post in a group chat. It is only returned, never sent. ${READ}`,
       security,
       parameters: [
         {
           name: 'broadcastUrl',
           in: 'query',
-          description: 'Added on a second line',
+          description:
+            'The link to share (YouTube’s or the watch page’s), put where the template has {link}; on a line of its own when it has none',
           schema: { type: 'string' },
         },
       ],
@@ -455,6 +464,44 @@ export const livestreamYouTubePaths = {
           },
           'The text',
         ),
+        '401': errors['401'],
+        '403': errors['403'],
+      },
+    },
+  },
+  '/api/livestream/message/template': {
+    get: {
+      tags,
+      summary: 'The message template',
+      description: `What GET /api/livestream/message fills in: {day}, {date} and {link}. ${READ}`,
+      security,
+      responses: {
+        '200': json(messageTemplate, 'The template'),
+        '401': errors['401'],
+        '403': errors['403'],
+      },
+    },
+    put: {
+      tags,
+      summary: 'Change the message template',
+      description:
+        'An empty text goes back to the default one. Needs `settings.edit`.',
+      security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['template'],
+              properties: { template: { type: 'string', maxLength: 2000 } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': json(messageTemplate, 'The template as saved'),
+        '400': { description: 'Not a text, or too long' },
         '401': errors['401'],
         '403': errors['403'],
       },

@@ -117,6 +117,7 @@ export function BroadcastDesk({
                 size="sm"
                 onClick={onAddInputs}
                 data-testid="virtual-add-inputs-empty"
+                className="shrink-0 whitespace-nowrap"
               >
                 <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
                 {t('virtual.add.open')}
