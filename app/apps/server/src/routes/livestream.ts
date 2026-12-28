@@ -14,7 +14,13 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { generateBroadcastMessage } from '../service/livestream/message'
+import {
+  DEFAULT_MESSAGE_TEMPLATE,
+  generateBroadcastMessage,
+  getMessageTemplate,
+  MESSAGE_TEMPLATE_MAX,
+  saveMessageTemplate,
+} from '../service/livestream/message'
 import {
   createScene,
   deleteScene,
@@ -1045,6 +1051,37 @@ export async function handleLivestreamRoutes(
         headers: { 'Content-Type': 'application/json' },
       }),
     )
+  }
+
+  // GET, PUT /api/livestream/message/template
+  if (url.pathname === '/api/livestream/message/template') {
+    const answer = (template: string) =>
+      handleCors(
+        req,
+        Response.json({
+          data: { template, defaultTemplate: DEFAULT_MESSAGE_TEMPLATE },
+        }),
+      )
+    if (req.method === 'GET') return answer(getMessageTemplate())
+    if (req.method === 'PUT') {
+      const body = (await req.json().catch(() => null)) as {
+        template?: unknown
+      } | null
+      const template = body?.template
+      if (
+        typeof template !== 'string' ||
+        template.length > MESSAGE_TEMPLATE_MAX
+      ) {
+        return handleCors(
+          req,
+          Response.json(
+            { error: `template: a text of at most ${MESSAGE_TEMPLATE_MAX}` },
+            { status: 400 },
+          ),
+        )
+      }
+      return answer(saveMessageTemplate(template))
+    }
   }
 
   // No matching route

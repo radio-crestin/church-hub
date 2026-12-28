@@ -130,4 +130,14 @@ export const LIVESTREAM_PERMISSIONS: RoutePermission[] = [
     path: '/api/livestream/message',
     permission: READ_LIVESTREAM,
   },
+  {
+    method: 'GET',
+    path: '/api/livestream/message/template',
+    permission: READ_LIVESTREAM,
+  },
+  {
+    method: 'PUT',
+    path: '/api/livestream/message/template',
+    permission: 'settings.edit',
+  },
 ]
