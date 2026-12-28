@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { type MouseEvent, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TAP_RESET_MS, tapInterval } from './tapInterval'
@@ -19,8 +19,9 @@ export function TapTempo({ time, disabled, onWrite }: TapTempoProps) {
   const tooltip = t('routingFx.effects.tapInfo')
   const range = time.type.kind === 'linf' ? time.type : { min: 1, max: 3000 }
 
-  const tap = () => {
-    const now = performance.now()
+  const tap = (event: MouseEvent) => {
+    // When it was pressed, not when a busy page got to it: the beat is the hand's.
+    const now = event.timeStamp
     const last = taps.current.at(-1)
     if (last !== undefined && now - last > TAP_RESET_MS) taps.current = []
     taps.current.push(now)

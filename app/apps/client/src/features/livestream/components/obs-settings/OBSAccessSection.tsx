@@ -1,8 +1,9 @@
 import { KeyRound } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { useOBSConfig } from '../../hooks'
@@ -20,7 +21,7 @@ export function OBSAccessSection() {
   const [port, setPort] = useState(4455)
   const password = config?.password || generatedPassword
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!config) return
     setHost(config.host)
     setPort(config.port)

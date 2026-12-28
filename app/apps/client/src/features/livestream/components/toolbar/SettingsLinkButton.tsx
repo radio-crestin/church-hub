@@ -66,7 +66,7 @@ function LinkButton({
       <ChevronRight
         size={16}
         strokeWidth={1.5}
-        className="shrink-0 text-fg-hint"
+        className="shrink-0 text-fg-hint @5xl:hidden @7xl:block"
         aria-hidden
       />
     </Link>

@@ -7,11 +7,13 @@ import { PracticeMixerCard } from './PracticeMixerCard'
 import { PreacherChannelRow } from './PreacherChannelRow'
 import { SavedConsolesCard } from './SavedConsolesCard'
 import { SoloLoopCard } from './SoloLoopCard'
+import { useFindMixerOnce } from './useFindMixerOnce'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 
 /** Settings › Devices: the consoles this computer knows, the preacher's channel, the chosen one's solo loop, finding or adding one, the practice mixer, then phones and tablets. */
 export function DevicesSection() {
   const { status, canSetup } = useMixingConsole()
+  useFindMixerOnce()
   return (
     <>
       <CurrentConsoleCard status={status} canSetup={canSetup} />

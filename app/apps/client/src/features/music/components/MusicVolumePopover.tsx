@@ -1,7 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { Button } from '~/ui/button'
 import { useAnchoredPopover } from '~/ui/popover'
@@ -53,7 +53,7 @@ export function MusicVolumePopover({
         <Icon className="h-4 w-4" strokeWidth={1.5} />
       </Button>
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={panelRef}
             {...panelProps}

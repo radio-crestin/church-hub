@@ -1,4 +1,10 @@
-import { type RefObject, useEffect, useLayoutEffect, useState } from 'react'
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { createLogger } from '~/utils/logger'
 import { applyParagraphStates } from '../animations/applyParagraphStates'
@@ -49,6 +55,8 @@ export function useDeckSlideAnimations({
   const showsPrevious =
     hasTransition(shown) && !!shown.previous && transitionDoneKey !== shown.key
 
+  const played = useRef<typeof shown>(null)
+  const playedGroups = useRef<typeof groups>(null)
   useLayoutEffect(() => {
     const root = currentRef.current
     if (!root) return
@@ -57,7 +65,11 @@ export function useDeckSlideAnimations({
       groups,
       deckTargetStates(groups, shown.buildIndex),
     )
-    if (shown.entry === 'static') return
+    // The page it is on came back: the step was already seen.
+    const isPlayed = played.current === shown && playedGroups.current === groups
+    if (shown.entry === 'static' || isPlayed) return
+    played.current = shown
+    playedGroups.current = groups
 
     logger.debug(
       `Deck item ${shown.itemId}: slide ${shown.slideIndex + 1}, build ${shown.buildIndex} (${shown.entry})`,

@@ -304,9 +304,39 @@ test.describe('Mixing: the mixer picker', () => {
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
       await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
       // Where a mixer is found or added, not only the page that holds it.
-      await expect(page.getByTestId('mixing-search-network')).toBeInViewport({
-        ratio: 1,
-      })
+      const search = page.getByTestId('mixing-search-network')
+      await expect(search).toBeInViewport({ ratio: 1 })
+
+      // Scrolled away since, the page stays there when it is left and opened again.
+      const heightOf = async () => (await search.boundingBox())?.y ?? 0
+      const opened = await heightOf()
+      await page.getByTestId('mixing-setup-devices').evaluate(
+        (el) =>
+          new Promise<void>((scrolled) => {
+            document.addEventListener('scroll', () => scrolled(), {
+              capture: true,
+              once: true,
+            })
+            el.scrollIntoView()
+          }),
+      )
+      await expect.poll(heightOf).toBeGreaterThan(opened + 200)
+      const left = await heightOf()
+      await page.evaluate(() => history.pushState({}, '', '/songs'))
+      await expect(page.getByTestId('mixing-page')).toHaveCount(0)
+      await page.goBack()
+      await expect(search).toBeAttached()
+      // Time is what is tested: nothing scrolls it once it is back.
+      await page.waitForTimeout(500)
+      expect(await heightOf()).toBeCloseTo(left, 0)
+
+      // The next Add mixer goes there again. On a phone the selector is on the pages before.
+      if (screen.width < 768) {
+        await page.evaluate(() => history.pushState({}, '', '/mixing'))
+      }
+      await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
+      await expect.poll(heightOf).toBeLessThan(left - 200)
+      await expect(search).toBeInViewport({ ratio: 1 })
     })
 
     test(`Add mixer is the last row of the selector, by touch or keyboard, and opens where one is added: on ${screen.on}`, async ({

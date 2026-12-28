@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CategoryPicker } from '~/features/songs/components'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { PermissionGate } from '~/ui/PermissionGate'
 import type { ImportOptions, ParsedSong } from '../types'
 import type { ParsedPptx } from '../utils/parsePptx'
@@ -49,7 +50,7 @@ export function ImportConfirmationModal({
     }
   }, [isOpen])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) {
       setCategoryId(null)
       setOverwriteDuplicates(false)

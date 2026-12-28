@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { useMenuArrowKeys } from '~/hooks/useMenuArrowKeys'
 import { followElement } from './followElement'
@@ -114,7 +114,7 @@ export function MenuPopover({
       document.activeElement?.scrollIntoView({ block: 'nearest' })
   }, [isPlaced])
 
-  return createPortal(
+  return createPagePortal(
     <>
       {asSheet && (
         <div

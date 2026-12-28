@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import { createPortal } from 'react-dom'
+
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 
 /** Where the phone layout puts a page's own bottom bar (see PhoneBottomBar). */
 export const PhoneBottomBarSlotContext = createContext<HTMLElement | null>(null)
@@ -20,7 +21,7 @@ export function PhoneBottomBar({
 }) {
   const slot = useContext(PhoneBottomBarSlotContext)
   if (!slot) return null
-  return createPortal(
+  return createPagePortal(
     <div
       data-phone-bottom-bar=""
       data-replaces-tab-bar={keepsTabBar ? undefined : ''}
