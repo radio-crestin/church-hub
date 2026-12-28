@@ -46,6 +46,8 @@ import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
+import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContext'
+import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
 import type {
   MixingPane,
   MixingView,
@@ -154,6 +156,7 @@ function MixingWorkspace({
     workspaceRef,
   } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
+  const unsentMessages = useUnsentMessages()
   const isPhone = useIsPhone()
   const { part } = useSearch({ from: '/mixing/' })
   // An open section of Setup or Routing & FX is a page inside this one: on a
@@ -263,7 +266,9 @@ function MixingWorkspace({
           )}
           {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
-            <TerminalsView onOpenChanges={() => toggle('changes', true)} />
+            <UnsentMessagesContext.Provider value={unsentMessages}>
+              <TerminalsView onOpenChanges={() => toggle('changes', true)} />
+            </UnsentMessagesContext.Provider>
           )}
         </div>
       ),

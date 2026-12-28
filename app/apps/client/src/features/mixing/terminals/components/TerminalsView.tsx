@@ -5,7 +5,7 @@ import {
   MonitorSmartphone,
   SquareTerminal,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
@@ -25,6 +25,7 @@ import { TerminalTools } from './TerminalTools'
 import { ControlBarPortal } from '../../components/workspace/ControlBarPortal'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { TERMINAL_VIEW_PERMISSIONS } from '../constants'
+import { UnsentMessagesContext } from '../context/UnsentMessagesContext'
 import { ConversationPane } from '../conversation/components/ConversationPane'
 import { useNewTerminal } from '../hooks/useNewTerminal'
 import { useSelectedTerminal } from '../hooks/useSelectedTerminal'
@@ -56,6 +57,10 @@ export function TerminalsView({
   const terminals = list.data?.terminals ?? []
   const canRun = list.data?.canRun ?? false
   const selected = useSelectedTerminal()
+  const unsent = useContext(UnsentMessagesContext)
+  useEffect(() => {
+    if (list.data) unsent.keepOnly(list.data.terminals.map(({ id }) => id))
+  }, [list.data, unsent])
   const [closing, setClosing] = useState<TerminalInfo | null>(null)
   const [searching, setSearching] = useState(false)
   // The terminal opened on this screen: it takes the size and the keyboard.

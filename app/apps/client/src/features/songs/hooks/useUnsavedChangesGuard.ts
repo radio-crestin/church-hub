@@ -1,10 +1,7 @@
 import { useBlocker } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import {
-  goesOnWithoutText,
-  holdUnsaved,
-} from '~/features/app-runtime/service/unsavedText'
+import { useHoldUnsaved } from '~/features/app-runtime/hooks/useHoldUnsaved'
 import { useKeptPage } from '~/features/kept-pages/hooks/useKeptPage'
 
 interface UseUnsavedChangesGuardOptions {
@@ -55,22 +52,7 @@ export function useUnsavedChangesGuard({
     }
   }, [status, proceed])
 
-  // Starting over on another server waits for the changes (startOver).
-  useEffect(() => (isDirty ? holdUnsaved() : undefined), [isDirty])
-
-  // Browser beforeunload handler for browser close/refresh
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty && !goesOnWithoutText()) {
-        e.preventDefault()
-        // Required for Chrome - setting returnValue shows native browser dialog
-        e.returnValue = ''
-      }
-    }
-
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [isDirty])
+  useHoldUnsaved(isDirty)
 
   /** Closes the editor through `leave`, asking first when there are changes. */
   const close = useCallback(
