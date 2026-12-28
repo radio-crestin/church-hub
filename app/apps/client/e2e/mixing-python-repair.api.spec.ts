@@ -1,16 +1,18 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { hasUv } from './helpers/mixcheck-python'
 
 /**
  * The agents' Python on a computer that installed it while numpy 2.6.0 was
  * new (CH-421): uv had put a numba beside it that doesn't start, so librosa,
  * and every mix check with it, failed. The next version of Church Hub puts it
  * right by itself when it starts, and no library an agent adds later breaks it.
+ * An update that can't finish leaves Python as it was, for the next start.
  *
  * With the real uv and the real packages, from this machine's uv cache
  * (seconds after the first time).
@@ -20,9 +22,13 @@ test.skip(
   process.platform === 'win32',
   'uv is started through a shell script, to share its cache',
 )
+test.skip(!hasUv(), 'needs uv to set up a Python')
 
 const server = new ExtraServer()
 test.afterAll(() => server.dispose())
+
+/** The app's own library list and the versions it allows. */
+const SHIPPED = fileURLToPath(new URL('../../server/python', import.meta.url))
 
 const uv = (...args: string[]) =>
   execFileSync('uv', args, { stdio: 'pipe', timeout: 300_000 })
@@ -74,8 +80,9 @@ test('a Python whose numpy and numba do not go together is put right at the next
     ...['numpy==2.6.0', 'numba==0.63.0b1', 'librosa'],
   )
   expect(() => runLibrosa(python)).toThrow('row_stack')
+  const state = join(root, 'state.json')
   writeFileSync(
-    join(root, 'state.json'),
+    state,
     JSON.stringify({
       status: 'ready',
       python,
@@ -87,13 +94,28 @@ test('a Python whose numpy and numba do not go together is put right at the next
     }),
   )
 
+  // The update's first start can't install: Python stays as it was.
+  await server.start({ CHURCH_HUB_UV: 'false' })
+  await expect
+    .poll(() => JSON.parse(readFileSync(state, 'utf8')))
+    .toMatchObject({ status: 'ready', error: expect.any(String) })
+  await server.stop()
+
+  // As installed on a Mac, in a folder with a space in its name, with a uv
+  // from before 0.13 on the computer, which splits some paths there.
+  const resources = join(server.dataDir, 'Church Hub.app', 'Resources')
+  cpSync(SHIPPED, join(resources, 'python'), { recursive: true })
   const sharedUv = join(server.dataDir, 'uv-shared-cache')
   writeFileSync(
     sharedUv,
-    '#!/bin/sh\nunset UV_CACHE_DIR UV_PYTHON_INSTALL_DIR\nexec uv "$@"\n',
+    '#!/bin/sh\nunset UV_CACHE_DIR UV_PYTHON_INSTALL_DIR\nexec uv tool run --from uv==0.12.24 uv "$@"\n',
   )
   chmodSync(sharedUv, 0o755)
-  await server.start({ CHURCH_HUB_UV: sharedUv })
+  await server.start({
+    CHURCH_HUB_UV: sharedUv,
+    TAURI_MODE: 'true',
+    CHURCH_HUB_RESOURCES_DIR: resources,
+  })
   const api = await server.adminRequest()
   try {
     await expect
@@ -108,18 +130,19 @@ test('a Python whose numpy and numba do not go together is put right at the next
       .toMatch(/^ready, numpy (?!2\.6\.0$)\d/)
     expect(runLibrosa(python)).toContain('(1,')
 
-    await tool(api, 'python_install', {
-      packages: ['numpy>=2.6'],
-      use: 'the newest numpy',
-    })
+    // Too new for the numba there is, then too old for it.
+    for (const spec of ['numpy>=2.6', 'llvmlite<0.50']) {
+      await tool(api, 'python_install', { packages: [spec], use: 'a script' })
+      expect(runLibrosa(python), spec).toContain('(1,')
+    }
+    // Removed again, what librosa needs of it stays.
+    await tool(api, 'python_uninstall', { package: 'llvmlite' })
     expect(runLibrosa(python)).toContain('(1,')
   } finally {
     await api.dispose()
   }
 })
 
-/** The app's own library list and the versions it allows. */
-const SHIPPED = fileURLToPath(new URL('../../server/python', import.meta.url))
 /** Of v0.1.119's list of libraries. */
 const HASH_BEFORE = '99c727cc3a212ef3'
 

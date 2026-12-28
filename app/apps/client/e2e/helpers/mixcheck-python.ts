@@ -27,7 +27,7 @@ const PACKAGE_DIR = resolve(
 /** What mixcheck imports: the agents' full list would take minutes. */
 const LIBRARIES = ['numpy', 'scipy', 'soundfile', 'librosa']
 
-function hasUv(): boolean {
+export function hasUv(): boolean {
   try {
     execFileSync('uv', ['--version'], { stdio: 'pipe', timeout: 10_000 })
     return true
@@ -58,13 +58,17 @@ function writeState(state: object) {
 export function readyMixcheckPython(): boolean {
   if (!existsSync(PYTHON)) {
     if (!hasUv()) return false
-    const options = { stdio: 'pipe' as const, timeout: 300_000 }
+    const options = {
+      stdio: 'pipe' as const,
+      timeout: 300_000,
+      cwd: PACKAGE_DIR,
+    }
     execFileSync('uv', ['venv', '--python', '3.12', VENV], options)
     execFileSync(
       'uv',
       [
         ...['pip', 'install', '--python', PYTHON],
-        ...['--constraint', join(PACKAGE_DIR, 'constraints.txt')],
+        ...['--constraint', 'constraints.txt'],
         ...LIBRARIES,
       ],
       options,
