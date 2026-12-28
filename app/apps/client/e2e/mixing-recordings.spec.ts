@@ -9,6 +9,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { openMixingView } from './helpers/open-mixing-view'
 import { withDatabase } from './helpers/plain-secrets'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { soundIsRead } from './helpers/recording-sound'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -85,6 +86,12 @@ async function shortTake(request: APIRequestContext, name: string) {
     recordingId: started.recording.id,
   })
   return started.recording
+}
+
+/** Repeats a section: a take of seconds stops by itself, on a busy computer before the test looks. */
+async function repeat(page: Page) {
+  await page.getByTestId('mixing-recordings-loop').click()
+  await expect(page.getByTestId('mixing-recordings-loop-region')).toBeVisible()
 }
 
 /** Opens a recording in the player from its row. */
@@ -208,6 +215,10 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(
       player.locator('[data-testid^="mixing-recordings-lane-"]'),
     ).toHaveCount(32)
+    await soundIsRead(request, recording.id)
+    await expect(
+      player.getByTestId('mixing-recordings-waveform-status'),
+    ).toHaveCount(0)
     await player
       .getByTestId('mixing-recordings-ruler')
       .getByRole('button')
@@ -215,6 +226,7 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(page.getByRole('tooltip')).toContainText('Snare mic swapped')
 
     // Play through the console, mute a track while it plays, stop.
+    await repeat(page)
     await page.getByTestId('mixing-recordings-play').click()
     await expect
       .poll(async () => (await playback(request))?.status)
@@ -489,6 +501,7 @@ test.describe('Mixing: the Recordings view', () => {
     expect(await playback(request)).toBeNull()
 
     // A button clicked with the pointer leaves Space to play, as in Ableton.
+    await repeat(page)
     const mute2 = page.getByTestId('mixing-recordings-mute-2')
     await mute2.click()
     await expect(mute2).toHaveAttribute('aria-pressed', 'true')
@@ -527,6 +540,7 @@ test.describe('Mixing: the Recordings view', () => {
       await player.evaluate((node) => node.scrollWidth <= node.clientWidth),
     ).toBe(true)
     // Play from the phone.
+    await repeat(page)
     await player.getByTestId('mixing-recordings-play').click()
     await expect
       .poll(async () => (await playback(request))?.status)

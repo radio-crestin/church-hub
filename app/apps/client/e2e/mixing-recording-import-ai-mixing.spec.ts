@@ -21,6 +21,7 @@ import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
 } from './helpers/practice-mixer'
+import { soundIsRead } from './helpers/recording-sound'
 
 /**
  * Bringing AI Mixing's recordings from the Import dialog (CH-383): found by
@@ -131,6 +132,10 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
     await expect(player.getByTestId('mixing-recordings-incomplete')).toHaveText(
       'No sound was found for: Lead Vox.',
     )
+    await soundIsRead(request, 'sunday')
+    await expect(
+      player.getByTestId('mixing-recordings-waveform-status'),
+    ).toHaveCount(0)
     await player
       .getByTestId('mixing-recordings-waveform-1')
       .getByRole('button')
