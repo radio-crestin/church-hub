@@ -30,7 +30,6 @@ export function PluginsSection({
 }: PluginsSectionProps) {
   const { t } = useTranslation('mixing')
   const { data: settings } = useHostFxSettings()
-  const allow = useHostFxAction<object>('host_fx_settings')
   const { showToast } = useToast()
   const scan = useHostFxAction<object>('host_fx_plugins')
   const navigate = useNavigate()
@@ -62,16 +61,7 @@ export function PluginsSection({
       )}
       {settings?.canAllow && !settings.pluginsAllowed && (
         <BrowserAction
-          disabled={allow.isPending}
-          onClick={() =>
-            allow.mutate(
-              { pluginsAllowed: true },
-              {
-                onError: (error) =>
-                  showToast(hostFxErrorText(error, t), 'error'),
-              },
-            )
-          }
+          onClick={() => void navigate({ to: '/settings/mixing/effects' })}
           data-testid="hostfx-allow-plugins"
         >
           {t('hostFx.browser.allow')}

@@ -61,13 +61,10 @@ async function tool<T>(
 
 test('a Python whose numpy and numba do not go together is put right at the next start, and stays right', async () => {
   test.setTimeout(600_000)
-  // A person allowed installs, on the version before. No uv there: nothing installs yet.
+  // Installs are allowed, as on a new computer, and nothing asked for Python yet.
   await server.start({ CHURCH_HUB_UV: 'false' })
   const before = await server.adminRequest()
-  await tool(before, 'app_python_settings', { allowed: true })
-  await expect
-    .poll(async () => (await tool<PythonEnv>(before, 'python_env')).status)
-    .toBe('failed')
+  expect((await tool<PythonEnv>(before, 'python_env')).status).toBe('missing')
   await before.dispose()
   await server.stop()
 
@@ -150,8 +147,11 @@ test('a Python that works is left alone without permission, and stays ready when
   test.setTimeout(600_000)
   const computer = new ExtraServer(601)
   try {
-    // Nobody has allowed installs yet on this computer.
+    // Installs are turned off on this computer.
     await computer.start({ CHURCH_HUB_UV: 'false' })
+    const admin = await computer.adminRequest()
+    await tool(admin, 'app_python_settings', { allowed: false })
+    await admin.dispose()
     await computer.stop()
 
     const root = join(computer.dataDir, 'mixing', 'python')

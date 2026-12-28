@@ -26,17 +26,22 @@ export function RemoveMixerSection({
     onRemoved()
   }, 'consoles')
   const [asking, setAsking] = useState(false)
+  // A demo is never found on the network, nor by an address.
+  const hint = t(
+    saved.kind === 'practice'
+      ? 'mixersPage.removeDemoHint'
+      : 'setup.consoles.forgetMessage',
+  )
 
   return (
     <SettingsSection
       title={t('mixersPage.remove')}
-      description={t('setup.consoles.forgetMessage')}
+      description={hint}
       testId="mixer-remove"
       actions={
         <Button
-          variant="outline"
+          variant="danger"
           size="sm"
-          className="text-danger"
           disabled={forget.isPending}
           onClick={() => setAsking(true)}
           data-testid="mixer-remove-button"
@@ -48,11 +53,7 @@ export function RemoveMixerSection({
       <ConfirmModal
         isOpen={asking}
         title={t('mixersPage.removeTitle', { name: saved.name })}
-        message={t(
-          saved.active
-            ? 'setup.consoles.forgetActive'
-            : 'setup.consoles.forgetMessage',
-        )}
+        message={saved.active ? t('setup.consoles.forgetActive') : hint}
         confirmLabel={t('mixersPage.remove')}
         variant="danger"
         isLoading={forget.isPending}

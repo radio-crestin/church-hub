@@ -1345,6 +1345,20 @@
       "connected_one": "{{count}} connected",
       "connected_other": "{{count}} connected",
       "none": "Not connected"
+    },
+    "searchWords": {
+      "devices": "find console mixer settings rename change remove delete connect IP address search network virtual",
+      "console-setup": "plan channels",
+      "recordings": "record recording audio",
+      "effects": "plugin plugins VST effect reverb",
+      "stage": "inputs channels instruments",
+      "people": "singers musicians preacher band worship team",
+      "equipment": "microphone mic instrument",
+      "agents": "AI terminal assistant",
+      "playbooks": "guide steps Sunday",
+      "memory": "notes remember",
+      "analysis": "AI Python Rust hearing",
+      "layout": "strips panes view"
     }
   },
   "recordings": {
@@ -1824,7 +1838,7 @@
       "scan": "Scan for plug-ins",
       "scanning": "Scanning…",
       "scanned": "Scan finished",
-      "allow": "Allow plug-ins on this computer"
+      "allow": "Allow plug-ins in Settings…"
     },
     "voiceIsolator": {
       "needsFiles": "The voice isolator needs its model and ONNX Runtime (233 MB, not part of the app). Until they are downloaded, the voice passes through it untouched.",
@@ -1877,7 +1891,10 @@
       "missingFolder": "Not on this computer",
       "addFolder": "Add a folder to search",
       "folderPlaceholder": "Full path of a plug-in folder",
-      "add": "Add"
+      "add": "Add",
+      "allow": "Allow plug-ins on this computer",
+      "allowHint": "A plug-in is a program that runs on this computer. Add only the ones you trust.",
+      "allowAdminOnly": "Only an administrator can change this."
     },
     "logged": {
       "chain": "Effects",
@@ -4401,6 +4418,9 @@
     "backupsNote": "One is made each time this mixer connects.",
     "remove": "Remove mixer",
     "removeTitle": "Remove {{name}}?",
-    "gone": "This mixer is no longer in your list."
+    "gone": "This mixer is no longer in your list.",
+    "removeDemoHint": "You can add a demo mixer again at any time.",
+    "demoInUse": "{{demo}} is in use now instead of {{real}}.",
+    "backToReal": "Back to {{real}}"
   }
 }

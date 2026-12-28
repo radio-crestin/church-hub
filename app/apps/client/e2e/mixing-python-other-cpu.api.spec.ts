@@ -70,6 +70,13 @@ async function tool<T>(
 type Env = { status: string; error?: string }
 
 test('Python and Rust left by the Intel version are not used, and Python installs again with the added libraries', async () => {
+  // Installs are turned off on this computer.
+  await server.start()
+  const before = await server.adminRequest()
+  await tool(before, 'app_python_settings', { allowed: false })
+  await before.dispose()
+  await server.stop()
+
   const mixing = join(server.dataDir, 'mixing')
   const python = join(mixing, 'python')
   const venvPython = join(python, 'venv', 'bin', 'python')
@@ -108,7 +115,7 @@ test('Python and Rust left by the Intel version are not used, and Python install
       expect(env.status, name).toBe('failed')
       expect(env.error, name).toContain('another kind of processor')
     }
-    // Nobody has allowed installs yet, so nothing was removed either.
+    // Installs are off, so nothing was removed either.
     expect(existsSync(oldInterpreter)).toBe(true)
 
     await tool(api, 'app_python_settings', { allowed: true })

@@ -25,13 +25,14 @@ import { useMixersSettingsStatus } from '../../mixers/settings/useMixersSettings
 const canSetup = (ctx: SettingsVisibilityContext) =>
   ctx.hasPermission('mixing.setup')
 
-/** A page's id, address, icon, name and the line that says what it holds. */
+/** A page's id, address, icon, name, the line that says what it holds and more words it is found by. */
 const page = (id: string, icon: LucideIcon): SettingsSubpageDef => ({
   id,
   icon,
   to: `/settings/mixing/${id}`,
   labelKey: `mixing:settingsPages.rail.${id}`,
   descriptionKey: `mixing:settingsPages.overview.${id}`,
+  searchWordsKey: `mixing:settingsPages.searchWords.${id}`,
 })
 
 const group = (groupKey: string, pages: SettingsSubpageDef[]) =>
@@ -58,7 +59,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     },
     {
       ...page('console-setup', LayoutTemplate),
-      settings: ['mixing:consoleSetup.wizard.open'],
+      settings: ['mixing:consoleSetup.plan'],
     },
     {
       ...page('recordings', Disc),
@@ -74,6 +75,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
         'mixing:hostFx.interface.title',
         'mixing:hostFx.interface.rateLabel',
         'mixing:hostFx.interface.bufferLabel',
+        'mixing:hostFx.plugins.allow',
         'mixing:hostFx.plugins.manage',
       ],
     },
