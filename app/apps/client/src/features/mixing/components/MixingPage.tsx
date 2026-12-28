@@ -345,7 +345,12 @@ function MixingWorkspace({
           {!isPhone ? (
             <h1 className="sr-only">{t('title')}</h1>
           ) : (
-            !sectionHasHeader && <MixingPhoneHeader showsStrips={showsStrips} />
+            !sectionHasHeader && (
+              <MixingPhoneHeader
+                showsStrips={showsStrips}
+                toolsRef={barToolsRef}
+              />
+            )
           )}
           <ControlBar
             view={view}

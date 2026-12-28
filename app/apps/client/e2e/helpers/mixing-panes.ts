@@ -16,7 +16,7 @@ export async function setMixingPane(
   open: boolean,
 ): Promise<void> {
   const pane = page.getByTestId(`mixing-pane-${id}`)
-  const name = page.getByTestId(`mixing-pane-button-${id}`)
+  const name = page.getByTestId(`mixing-bar-pane-${id}`)
   await expect(name).toHaveAttribute('aria-pressed', /true|false/)
   if ((await name.getAttribute('aria-pressed')) !== String(open)) {
     if (!open) {

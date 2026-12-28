@@ -8,6 +8,7 @@ import {
 import { openActionsMenu, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
+import { expectBarWhole } from './helpers/control-bar'
 import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -128,7 +129,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
     // Its name in the bar, pressed while it is open.
-    const tab = page.getByTestId('mixing-pane-button-changes')
+    const tab = page.getByTestId('mixing-bar-pane-changes')
     await expect(pane).toBeVisible()
     await expect(tab).toHaveAttribute('aria-pressed', 'true')
     await pane.getByRole('button', { name: 'Close Changes' }).click()
@@ -198,39 +199,16 @@ test.describe('Mixing: the panes as a workspace', () => {
       ['mixing-redo', 'mixing-menu-redo'],
       ['mixing-copy', 'mixing-menu-copy'],
       ['mixing-paste', 'mixing-menu-paste'],
-      ['mixing-pane-button-browser', 'mixing-pane-toggle-browser'],
-      ['mixing-pane-button-detail', 'mixing-pane-toggle-detail'],
-      ['mixing-pane-button-changes', 'mixing-pane-toggle-changes'],
-      ['mixing-pane-button-agent', 'mixing-pane-toggle-agent'],
+      ['mixing-bar-pane-browser', 'mixing-pane-toggle-browser'],
+      ['mixing-bar-pane-detail', 'mixing-pane-toggle-detail'],
+      ['mixing-bar-pane-changes', 'mixing-pane-toggle-changes'],
+      ['mixing-bar-pane-agent', 'mixing-pane-toggle-agent'],
     ]
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
     for (const width of [1920, 1440, 1280, 1024]) {
       await page.setViewportSize({ width, height: 800 })
-      // Nothing shown reaches over the bar's edge, or over another button.
-      await expect(async () => {
-        const edge = await boxOf(page, 'mixing-control-bar')
-        const boxes: { x: number; y: number; width: number }[] = []
-        for (const button of await bar
-          .locator('button:visible, [role=tab]:visible')
-          .all()) {
-          const box = await button.boundingBox()
-          if (box) boxes.push(box)
-        }
-        expect(boxes.length, `${width}`).toBeGreaterThanOrEqual(8)
-        for (const box of boxes) {
-          expect(box.x).toBeGreaterThanOrEqual(edge.x)
-          expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width)
-          const covered = boxes.filter(
-            (other) =>
-              other !== box &&
-              Math.abs(other.y - box.y) < 4 &&
-              other.x < box.x + box.width - 1 &&
-              box.x < other.x + other.width - 1,
-          )
-          expect(covered, `${width}`).toEqual([])
-        }
-      }).toPass({ timeout: 15_000 })
+      await expectBarWhole(page)
 
       const menu = await openActionsMenu(page, 'mixing-actions-menu')
       for (const [inBar, inMenu] of buttons) {
@@ -259,31 +237,30 @@ test.describe('Mixing: the panes as a workspace', () => {
 
   test('the faders and Undo stay where they are while the agent mixes, at every width', async ({
     page,
-    context,
     request,
   }) => {
     /** Where they are at each width, the agent at work or not. */
-    const places = async (tab: Page, isMixing: boolean) => {
-      await tab.goto('/mixing?view=mixer')
+    const places = async (isMixing: boolean) => {
+      await page.goto('/mixing?view=mixer')
       // In words where there is room, else as a mark on Agent: never both.
-      const said = tab
+      const said = page
         .getByTestId('mixing-agent-activity')
-        .or(tab.getByTestId('mixing-agent-mark'))
+        .or(page.getByTestId('mixing-agent-mark'))
         .filter({ visible: true })
       const found: Record<number, unknown> = {}
       for (const width of [1920, 1440, 1366, 1280]) {
-        await tab.setViewportSize({ width, height: 800 })
+        await page.setViewportSize({ width, height: 800 })
         await expect(said, `${width}`).toHaveCount(isMixing ? 1 : 0)
         found[width] = [
-          await boxOf(tab, 'mixing-strip-ch/01-fader'),
-          await boxOf(tab, 'mixing-undo'),
+          await boxOf(page, 'mixing-strip-ch/01-fader'),
+          await boxOf(page, 'mixing-undo'),
         ]
       }
       return found
     }
     // Later than any change an earlier test made as the agent.
     await page.clock.install({ time: Date.now() + 10 * 60_000 })
-    const before = await places(page, false)
+    const before = await places(false)
     const res = await request.post('/api/mixing/test/apply-tracked', {
       data: {
         source: 'ai',
@@ -297,7 +274,8 @@ test.describe('Mixing: the panes as a workspace', () => {
       },
     })
     expect(res.ok()).toBe(true)
-    expect(await places(await context.newPage(), true)).toEqual(before)
+    await page.clock.setSystemTime(Date.now())
+    expect(await places(true)).toEqual(before)
   })
 
   test('Changes resized from its divider keeps its width after a reload', async ({

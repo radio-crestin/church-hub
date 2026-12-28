@@ -20,7 +20,7 @@ export function SpillButton({ dca, name, pressed, onSpill }: SpillButtonProps) {
       data-tooltip={t('mixer.spill.button', { name })}
       onClick={() => onSpill(dca)}
       data-testid={`mixing-dca-spill-${dca}`}
-      className={`h-7 w-full truncate rounded-md text-[11px] font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+      className={`h-7 w-full truncate rounded-md text-xs font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
         pressed
           ? 'bg-fg text-app'
           : 'bg-field text-fg-label hover:bg-hover hover:text-fg'

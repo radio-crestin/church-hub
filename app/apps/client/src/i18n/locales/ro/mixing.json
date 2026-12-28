@@ -108,7 +108,8 @@
       "button": "Arată doar canalele din {{name}}",
       "only": "Doar canalele din {{name}}",
       "none": "Niciun canal nu e în {{name}}",
-      "end": "Înapoi"
+      "end": "Înapoi",
+      "endInfo": "Arată mixerul ca înainte"
     }
   },
   "setup": {
@@ -4141,7 +4142,7 @@
     "title": "Mixajul transmisiunii",
     "desk": "Pupitrul transmisiunii",
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
-    "noChannelsConsole": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
+    "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",
@@ -4149,6 +4150,7 @@
       "running_one": "Pornit · {{count}} canal · {{latency}} ms",
       "running_few": "Pornit · {{count}} canale · {{latency}} ms",
       "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
+      "starting": "Pornește…",
       "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
     "onAir": {
@@ -4347,8 +4349,12 @@
       "mixFailed": "Mixul s-a oprit singur. Church Hub îl pornește din nou.",
       "processExited": "Mixul s-a oprit singur. Church Hub îl pornește din nou."
     },
-    "inputLost": "Nu vine sunet de la {{name}}. Mixul pornește din nou când revine.",
-    "otherSocket": "Dacă acum e în altă mufă, alege din nou intrarea în setările canalului.",
+    "inputLost_one": "Nu vine sunet de la {{name}}. Mixul pornește din nou când revine.",
+    "inputLost_few": "Nu vine sunet de la {{name}}. Mixul pornește din nou când revine unul dintre ele.",
+    "inputLost_other": "Nu vine sunet de la {{name}}. Mixul pornește din nou când revine unul dintre ele.",
+    "otherSocket_one": "Dacă acum e în altă mufă, alege din nou intrarea în setările canalului.",
+    "otherSocket_few": "Dacă acum sunt în alte mufe, alege-le din nou în setările canalelor.",
+    "otherSocket_other": "Dacă acum sunt în alte mufe, alege-le din nou în setările canalelor.",
     "lostCard_one": "Nu vine sunet de la {{name}}: {{channels}} nu se aude până revine.",
     "lostCard_few": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
     "lostCard_other": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
