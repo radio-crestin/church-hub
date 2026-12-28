@@ -100,7 +100,9 @@ test('a presentation starts by itself on its days, and right away on a computer 
     await restart(() => server.crash())
     await expect
       .poll(() => server.log)
-      .toContain(`Presentation ${first} not started: a crash interrupted a service`)
+      .toContain(
+        `Presentation ${first} not started: a crash interrupted a service`,
+      )
     expect(server.log).not.toContain('started by its day and time')
     expect(await running(api)).toBeUndefined()
   })
