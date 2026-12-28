@@ -239,14 +239,6 @@ export async function navigateTemporary(input: {
 }
 
 /**
- * Puts the slide a crash took off the screens back on them
- * (features/interrupted-slide). `missing` when none waits.
- */
-export function resumeInterruptedSlide(): Promise<PresentationState> {
-  return changeScreens('/api/presentation/interrupted/resume')
-}
-
-/**
  * Clear temporary content
  */
 export function clearTemporaryContent(): Promise<PresentationState> {

@@ -254,7 +254,7 @@ const SLIDES = `
   // First, as in the app: it and the slides import each other.
   await load('websocket/index.ts')
   const { getPresentationState, presentTemporaryAnnouncement, stopPresentation } = await load('service/presentation/presentation-state.ts')
-  const { dismissInterruptedSlide, getInterruptedSlide, keepInterruptedSlide } = await load('service/interrupted-slide/index.ts')
+  const { forgetInterruptedSlide, keepInterruptedSlide, readInterruptedState } = await load('service/interrupted-slide/interruptedRow.ts')
   const other = new Database(process.env.DATABASE_PATH)
   /** What the next start would find: the screens (1), and the slide kept beside them (2). */
   const stored = () => Object.fromEntries(
@@ -271,7 +271,7 @@ test('the slide a crash left is kept, and let go, while a heavy job writes', asy
     // As the server starts, with the screens already read from the database.
     getPresentationState()
     const kept = atOnce(() => { keepInterruptedSlide(); stopPresentation() })
-    const offered = getInterruptedSlide()?.content.data.content
+    const interruptedAt = readInterruptedState()?.temporaryContent.data.content
     await Bun.sleep(300)
     const crashedThen = stored()
     other.run('COMMIT')
@@ -279,20 +279,20 @@ test('the slide a crash left is kept, and let go, while a heavy job writes', asy
     const crashedLater = stored()
 
     other.run('BEGIN IMMEDIATE')
-    const letGo = atOnce(() => { presentTemporaryAnnouncement({ content: 'Two' }); dismissInterruptedSlide() })
-    const stillOffered = getInterruptedSlide()
+    const letGo = atOnce(() => { presentTemporaryAnnouncement({ content: 'Two' }); forgetInterruptedSlide() })
+    const stillInterrupted = readInterruptedState()
     await Bun.sleep(300)
     other.run('COMMIT')
     await until(() => stored()[1] === 'Two')
-    answer({ kept, offered, crashedThen, crashedLater, letGo, stillOffered, after: stored() })`)
+    answer({ kept, interruptedAt, crashedThen, crashedLater, letGo, stillInterrupted, after: stored() })`)
   expect(seen).toEqual({
     kept: true,
-    offered: 'One',
-    // Never both, nor none: whenever it stops again, the slide is offered.
+    interruptedAt: 'One',
+    // Never both, nor none: whenever it stops again, the slide is known.
     crashedThen: { 1: 'One' },
     crashedLater: { 1: null, 2: 'One' },
     letGo: true,
-    stillOffered: null,
+    stillInterrupted: null,
     after: { 1: 'Two' },
   })
 })

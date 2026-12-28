@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Eraser, EyeOff, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +9,8 @@ import { ShowCountdownButton } from '~/features/countdown/components/ShowCountdo
 import { useCanShowCountdown } from '~/features/countdown/hooks/useCanShowCountdown'
 import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
 import { ShareButton } from '~/features/shared-links'
+import { LastSongButton } from '~/features/songs/components/LastSongButton'
+import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
@@ -65,6 +68,7 @@ export function ControlRoom({
   playlistTitle,
 }: ControlRoomProps) {
   const { t } = useTranslation(['presentation', 'common'])
+  const navigate = useNavigate()
   // A phone has no arrow keys: previous, hide and next sit at the bottom.
   const isPhone = !useMediaQuery('(min-width: 1024px)')
   const hasPhoneTopBar = useIsPhone()
@@ -99,12 +103,25 @@ export function ControlRoom({
   // Prev/Next walk the live presentation, else the song or passage on screen.
   const canMove = !!liveProgram || (hasTemporaryContent && !isHidden)
 
-  // Render content button based on what's being presented
+  // What is on the screens, by name; nothing there, the song shown last.
+  const lastSong = useLastSongShown()
   const renderContentButton = () => {
     const temporaryContent = state?.temporaryContent
-    if (!temporaryContent || isHidden) return null
-
-    return <ContentTypeButton temporaryContent={temporaryContent} />
+    if (temporaryContent && !isHidden)
+      return <ContentTypeButton temporaryContent={temporaryContent} />
+    if (!state || !lastSong) return null
+    return (
+      <LastSongButton
+        title={lastSong.title}
+        onOpen={() =>
+          navigate({
+            to: '/songs/$songId',
+            params: { songId: String(lastSong.id) },
+          })
+        }
+        testId="control-room-open-last"
+      />
+    )
   }
 
   return (

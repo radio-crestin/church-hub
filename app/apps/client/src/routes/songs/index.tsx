@@ -35,7 +35,10 @@ import {
 } from '~/features/schedules'
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
+import { LastSongButton } from '~/features/songs/components/LastSongButton'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { useLastSongItem } from '~/features/songs/hooks/useLastSongItem'
+import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { useSongsPhoneMenu } from '~/features/songs/hooks/useSongsPhoneMenu'
 import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
@@ -458,8 +461,19 @@ function SongsPage() {
     onOpen: () => handleScheduleSongClick(songOnScreen.songId),
     testId: 'songs-open-on-screen',
   }
+  // None on the screens: the way back to the one shown last.
+  const lastSongShown = useLastSongShown()
+  const lastSong =
+    presentationState && !songOnScreen && lastSongShown
+      ? {
+          title: lastSongShown.title,
+          onOpen: () => handleScheduleSongClick(lastSongShown.id),
+          testId: 'songs-open-last',
+        }
+      : null
   const phoneMenuItems = [
     ...useOpenOnScreenItem(onScreen),
+    ...useLastSongItem(lastSong),
     ...useSongsPhoneMenu(),
   ]
   const menuItems = isPhone
@@ -477,6 +491,7 @@ function SongsPage() {
           actions={
             <>
               {onScreen && !isPhone && <OpenOnScreenButton {...onScreen} />}
+              {lastSong && !isPhone && <LastSongButton {...lastSong} />}
               {/* Discovering + importing from external sources is a create
                 operation — same gate as the create button, same route guard.
                 Songs waiting for approval add a small button that syncs them.

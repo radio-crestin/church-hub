@@ -89,6 +89,7 @@ import {
   SongStageBoard,
   SongVersionsPanel,
 } from '~/features/songs/components'
+import { LastSongButton } from '~/features/songs/components/LastSongButton'
 import type { SongEditorMode } from '~/features/songs/components/song-editor/SongEditorModeSwitch'
 import {
   useAddBookmark,
@@ -104,6 +105,8 @@ import {
   useSongSlideSelectionKeyboard,
   useUndismissedSuggestionCount,
 } from '~/features/songs/hooks'
+import { useLastSongItem } from '~/features/songs/hooks/useLastSongItem'
+import { useLastSongShown } from '~/features/songs/hooks/useLastSongShown'
 import { warmSongPage } from '~/features/songs/loaders/warmSongPage'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
@@ -888,7 +891,21 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           testId: 'song-open-on-screen',
         }
       : null
+  // None on the screens: the way back to the one shown last, if another.
+  const lastSongShown = useLastSongShown()
+  const otherLastSong =
+    presentationState &&
+    !songOnScreen &&
+    lastSongShown &&
+    lastSongShown.id !== numericId
+      ? {
+          title: lastSongShown.title,
+          onOpen: () => openOtherSong(lastSongShown.id),
+          testId: 'song-open-last',
+        }
+      : null
   const openOnScreenItem = useOpenOnScreenItem(otherSongOnScreen)
+  const lastSongItem = useLastSongItem(otherLastSong)
 
   /**
    * "Vezi si versete" is on and a verse row was clicked — jump into the Bible
@@ -1208,7 +1225,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
-    ...(isPhone ? openOnScreenItem : []),
+    ...(isPhone ? [...openOnScreenItem, ...lastSongItem] : []),
     // A phone's title line has room for the bookmark only: adding to a
     // program and setting the key open from here.
     ...(isPhone && canAddToProgram
@@ -1412,6 +1429,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             {otherSongOnScreen && !isPhone && (
               <OpenOnScreenButton {...otherSongOnScreen} />
             )}
+            {otherLastSong && !isPhone && <LastSongButton {...otherLastSong} />}
             <HeaderBookmarkButton
               isBookmarked={isBookmarked}
               onToggle={handleToggleBookmark}
