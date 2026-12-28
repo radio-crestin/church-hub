@@ -7,12 +7,14 @@ import {
 
 import { connectYouTube } from './helpers/connect-youtube'
 import { ExtraServer } from './helpers/extra-server'
+import { freePort } from './helpers/free-port'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import {
   CREATED_BROADCAST_ID,
   type MockYouTubeApi,
   startMockYouTubeApi,
 } from './helpers/mock-youtube-api'
+import { openSocket } from './helpers/open-socket'
 
 /**
  * T-419: the Live Stream page says how the video does on YouTube, by
@@ -27,6 +29,8 @@ let obs: MockObs
 let server: ExtraServer
 let api: APIRequestContext
 let page: Page
+/** Where the server takes a request for one from another computer. */
+let lanURL: string
 
 const status = () => page.getByTestId('youtube-video-status')
 const link = () => page.getByTestId('broadcast-link')
@@ -72,7 +76,10 @@ test.beforeAll(async ({ browser }) => {
   youtube = await startMockYouTubeApi()
   obs = await startMockObs()
   server = new ExtraServer()
+  const lanPort = await freePort()
+  lanURL = `http://127.0.0.1:${lanPort}`
   await server.start({
+    CHURCH_HUB_TEST_LAN_PORT: String(lanPort),
     YOUTUBE_API_ORIGIN: youtube.origin,
     CHURCH_HUB_YOUTUBE_STATE_MS: '300',
   })
@@ -177,4 +184,65 @@ test('a video YouTube ended says so, and YouTube is asked no more', async () => 
     { ready: true },
   )
   await isAskedNoMore()
+})
+
+test('only who may follow the livestream is told of its video', async () => {
+  await button().click()
+  await expect(button()).toHaveAttribute('data-state', 'idle')
+  await expect(button()).toBeEnabled()
+
+  const tokenOf = async (permission: string) => {
+    const made = await api.post('/api/users', {
+      data: { name: `E2E ${permission}`, permissions: [permission] },
+    })
+    expect(made.ok(), await made.text()).toBe(true)
+    return (await made.json()).data.token as string
+  }
+  const songs = await tokenOf('songs.view')
+  const followers = await Promise.all(
+    ['livestream.use', 'control_room.control'].map(tokenOf),
+  )
+  const openAll = async () => ({
+    told: await Promise.all(followers.map((t) => openSocket(lanURL, t))),
+    // An account for the songs, and another computer with no account.
+    untold: [await openSocket(lanURL, songs), await openSocket(lanURL)],
+  })
+  type Socket = Awaited<ReturnType<typeof openSocket>>
+  const hears = (sockets: Socket[], state: string) =>
+    expect
+      .poll(() =>
+        sockets.map(
+          ({ messages }) =>
+            messages.findLast(({ type }) => type === 'youtube_video_status')
+              ?.payload?.state,
+        ),
+      )
+      .toEqual(sockets.map(() => state))
+
+  youtube.video = { lifeCycleStatus: 'live', streamStatus: 'active' }
+  const before = await openAll()
+  await button().click()
+  await hears(before.told, 'live')
+  const during = await openAll()
+  await hears(during.told, 'live')
+  // By a second state, the first has reached everyone it was sent to.
+  youtube.video = { lifeCycleStatus: 'live', streamStatus: 'inactive' }
+  await hears([...before.told, ...during.told], 'no-signal')
+  await expect(button()).toHaveAttribute('data-state', 'live')
+  await button().click()
+  await expect(button()).toHaveAttribute('data-state', 'idle')
+  const after = await openAll()
+  await hears(after.told, 'no-signal')
+
+  // The id alone opens an unlisted video: no message at all may carry it.
+  const telling = ({ messages }: Socket) =>
+    messages
+      .filter((m) => JSON.stringify(m).includes(CREATED_BROADCAST_ID))
+      .map(({ type }) => type)
+  const all = [before, during, after]
+  for (const socket of all.flatMap(({ told }) => told))
+    expect(telling(socket)).toContain('youtube_video_status')
+  expect(all.flatMap(({ untold }) => untold.flatMap(telling))).toEqual([])
+  for (const { told, untold } of all)
+    for (const socket of [...told, ...untold]) socket.close()
 })
