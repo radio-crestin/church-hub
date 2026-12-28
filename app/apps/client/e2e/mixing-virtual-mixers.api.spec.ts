@@ -177,6 +177,105 @@ test.describe('Mixing: virtual mixers', () => {
     plugSoundCards([MICROPHONE, LINE_IN])
   })
 
+  test('two microphones of the same model are two inputs, each heard as itself', async ({
+    request,
+  }) => {
+    const twin = { ...MICROPHONE, name: 'USB PnP Audio Device' }
+    plugSoundCards([
+      { ...twin, id: 'left', hz: 500 },
+      { ...twin, id: 'right', hz: 700 },
+    ])
+    let mixer = ''
+    try {
+      const { inputs } = await runTool<{ inputs: Input[] }>(
+        request,
+        'mixer_inputs',
+        { refresh: true },
+      )
+      const devices = inputs.map(({ device }) => device?.id)
+      expect(devices).toEqual(
+        expect.arrayContaining(['test:left', 'test:right']),
+      )
+      ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
+        name: 'Twins',
+        inputs: [{ device: 'test:right' }],
+      }))
+      const at = await goesOut(request, mixer)
+      await runTool(request, 'broadcast_enable', { mixer, enabled: true })
+      const heard = await hearMix(at, [500, 700])
+      expect(heard[700]?.left).toBeGreaterThan(-25)
+      expect(heard[500]?.left).toBeLessThan(-60)
+    } finally {
+      if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+    }
+  })
+
+  test('changes of one mixer made at once are all kept', async ({
+    request,
+  }) => {
+    const channels = async (mixer: string) =>
+      (await mixOf(request, mixer)).config.channels as {
+        name: string
+        strip: { faderDb: number }
+      }[]
+    const names = async (mixer: string) =>
+      (await channels(mixer)).map(({ name }) => name).sort()
+    const { id: mixer } = await runTool<Created>(request, 'mixer_create', {
+      name: 'All at once',
+      inputs: [{ device: 'test:microphone', name: 'Pastor' }],
+    })
+    try {
+      const add = (name: string, input: number) =>
+        runTool(request, 'broadcast_channel_add', {
+          mixer,
+          inputs: [{ device: 'test:line', input, name }],
+        })
+      await Promise.all([
+        add('Piano', 1),
+        add('Guitar', 2),
+        runTool(request, 'broadcast_channel_set', {
+          mixer,
+          channel: 'Pastor',
+          faderDb: -20,
+        }),
+        add('Violin', 1),
+      ])
+      expect(await names(mixer)).toEqual([
+        'Guitar',
+        'Pastor',
+        'Piano',
+        'Violin',
+      ])
+      const pastor = (await channels(mixer)).find((c) => c.name === 'Pastor')
+      expect(pastor?.strip.faderDb).toBe(-20)
+      await Promise.all(
+        ['Piano', 'Guitar', 'Violin'].map((channel) =>
+          runTool(request, 'broadcast_channel_rename', {
+            mixer,
+            channel,
+            name: `${channel} 2`,
+          }),
+        ),
+      )
+      expect(await names(mixer)).toEqual([
+        'Guitar 2',
+        'Pastor',
+        'Piano 2',
+        'Violin 2',
+      ])
+      await Promise.all(
+        ['Piano 2', 'Violin 2'].map((channel) =>
+          runTool(request, 'broadcast_channel_remove', { mixer, channel }),
+        ),
+      )
+      expect(await names(mixer)).toEqual(['Guitar 2', 'Pastor'])
+    } finally {
+      await runTool(request, 'device_remove', { deviceId: mixer })
+    }
+  })
+
   test('one made with no console mixes two sound cards, and they are heard where it goes out', async ({
     request,
   }) => {

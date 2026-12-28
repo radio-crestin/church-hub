@@ -331,6 +331,57 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     await mix.stop(request)
   })
 
+  test('taken out of OBS and used there again, it is heard in every scene', async ({
+    request,
+  }) => {
+    const leaves: [string, () => Promise<unknown>][] = [
+      ['OBS put back', () => runTool(request, 'obs_sound_put_back')],
+      [
+        'the mixer switched off',
+        () =>
+          runTool(request, 'broadcast_enable', {
+            mixer: small,
+            enabled: false,
+          }),
+      ],
+      [
+        'the mixer removed, and back with an undo',
+        async () => {
+          const { groupId } = await runTool<{ groupId: string }>(
+            request,
+            'device_remove',
+            { deviceId: small },
+          )
+          expect(heardNow()).toEqual([MIC, MIXER])
+          const undone = await request.post(
+            `/api/mixing/changes/groups/${groupId}/undo`,
+          )
+          expect(undone.ok(), await undone.text()).toBe(true)
+        },
+      ],
+    ]
+    try {
+      for (const [how, leave] of leaves) {
+        await Promise.all([use(request, small), mix.play(request)])
+        await leave()
+        await mix.stop(request)
+        await Promise.all([use(request, small), mix.play(request)])
+        for (const scene of ['Intro', 'Live']) {
+          obs.show(scene)
+          expect(heardNow(), `${how}, then ${scene}`).toEqual([MIX])
+        }
+      }
+    } finally {
+      obs.show('Live')
+      await runTool(request, 'obs_sound_put_back')
+      await mix.stop(request)
+      await runTool(request, 'broadcast_enable', {
+        mixer: small,
+        enabled: false,
+      })
+    }
+  })
+
   test('a mixer that played here before OBS got one plays on here once OBS is put back', async ({
     request,
   }) => {
@@ -349,6 +400,38 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
       await mix.stop(request)
     }
     await runTool(request, 'broadcast_enable', { mixer: small, enabled: false })
+  })
+
+  test('with no virtual mixer left, OBS still gets its sound straight from the console', async ({
+    request,
+  }) => {
+    const removed: string[] = []
+    for (const { id } of await virtualMixers(request)) {
+      const { groupId } = await runTool<{ groupId: string }>(
+        request,
+        'device_remove',
+        { deviceId: id },
+      )
+      removed.push(groupId)
+    }
+    try {
+      expect(await virtualMixers(request)).toEqual([])
+      expect(await sound(request)).toMatchObject({ obsConnected: true })
+      const chosen = await runTool<ObsSound>(request, 'obs_sound_set', {
+        source: 'mixer',
+      })
+      expect(chosen).toMatchObject({ source: 'mixer', mixer: null })
+      expect(heardNow()).toEqual([MIXER])
+      await runTool(request, 'obs_sound_put_back')
+      expect(heardNow()).toEqual([MIC, MIXER])
+    } finally {
+      for (const groupId of removed.reverse()) {
+        const undone = await request.post(
+          `/api/mixing/changes/groups/${groupId}/undo`,
+        )
+        expect(undone.ok(), await undone.text()).toBe(true)
+      }
+    }
   })
 
   test('sent to an OBS Church Hub never set, by the mixer’s Output, it is heard once too', async ({
