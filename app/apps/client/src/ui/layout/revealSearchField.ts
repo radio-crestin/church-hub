@@ -27,6 +27,8 @@ export function revealSearchField(field: HTMLElement) {
   if (!area) return
   const toTop = isTouchScreen()
   const reveal = (framesLeft: number) => {
+    // Its page was left meanwhile: the area shows another one now.
+    if (!area.contains(field)) return
     area.scrollTop += scrollNeeded(area, field, toTop)
     if (framesLeft > 0) requestAnimationFrame(() => reveal(framesLeft - 1))
   }
