@@ -1336,6 +1336,20 @@
       "connected_few": "{{count}} conectați",
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
+    },
+    "searchWords": {
+      "devices": "mixerul mixer consolă setări nume redenumește redenumire schimbă scoate șterge elimină conectează adresa IP adresă caută rețea căști copie virtual",
+      "console-setup": "plan planifică canale",
+      "recordings": "înregistrare înregistrează audio",
+      "effects": "plugin pluginuri VST efect reverb",
+      "stage": "intrări canale instrumente",
+      "people": "cântăreț muzician predicator formație trupă echipă",
+      "equipment": "microfon microfoane instrument",
+      "agents": "AI terminal asistent",
+      "playbooks": "ghid pași duminică",
+      "memory": "notițe amintește",
+      "analysis": "AI Python Rust auz ascultă",
+      "layout": "canale panouri aspect"
     }
   },
   "recordings": {
@@ -1840,7 +1854,7 @@
       "scan": "Caută pluginuri",
       "scanning": "Se caută…",
       "scanned": "Căutarea s-a terminat",
-      "allow": "Permite pluginuri pe acest calculator"
+      "allow": "Permite pluginuri din Setări…"
     },
     "voiceIsolator": {
       "needsFiles": "Izolatorul de voce are nevoie de modelul său și de ONNX Runtime (233 MB, nu vin cu aplicația). Până se descarcă, vocea trece prin el neatinsă.",
@@ -1893,7 +1907,10 @@
       "missingFolder": "Nu există pe acest calculator",
       "addFolder": "Adaugă un dosar în care să se caute",
       "folderPlaceholder": "Calea întreagă a unui dosar de pluginuri",
-      "add": "Adaugă"
+      "add": "Adaugă",
+      "allow": "Permite pluginuri pe acest calculator",
+      "allowHint": "Un plugin este un program care rulează pe acest calculator. Adaugă doar pluginuri în care ai încredere.",
+      "allowAdminOnly": "Doar un administrator poate schimba asta."
     },
     "logged": {
       "chain": "Efecte",
@@ -2572,9 +2589,9 @@
     "external": "Folosiți un agent din afara aplicației",
     "otherDevices": {
       "label": "Terminale de pe alte dispozitive",
-      "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "hint": "Telefoanele și alte calculatoare pot urmări terminalele din Mixer › Agenți, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Setări › Mixer › Agenți AI."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}. {{zoom}} schimbă mărimea textului.",
@@ -4454,6 +4471,9 @@
     "backupsNote": "Se face una de fiecare dată când se conectează mixerul.",
     "remove": "Scoate mixerul",
     "removeTitle": "Scoți {{name}}?",
-    "gone": "Mixerul nu mai e în listă."
+    "gone": "Mixerul nu mai e în listă.",
+    "removeDemoHint": "Poți adăuga oricând din nou un mixer demo.",
+    "demoInUse": "{{demo}} e folosit acum în locul lui {{real}}.",
+    "backToReal": "Înapoi la {{real}}"
   }
 }

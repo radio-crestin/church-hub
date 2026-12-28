@@ -91,6 +91,8 @@ export interface SettingsSubpageDef {
   labelKey: string
   /** `namespace:key` i18n key of one line on what it holds, on the overview. */
   descriptionKey?: string
+  /** As on an item: `namespace:key` i18n key of more words it is found by. */
+  searchWordsKey?: string
   /**
    * `namespace:key` i18n key of the group it is listed in on the overview, one
    * after the other; an item with a few pages has none.

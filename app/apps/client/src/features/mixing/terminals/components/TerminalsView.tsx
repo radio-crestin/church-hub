@@ -16,7 +16,6 @@ import { ConfirmModal } from '~/ui/modal'
 import { EmptyState } from '~/ui/page'
 import { NewTerminalButtons } from './NewTerminalButtons'
 import { NewTerminalNotice } from './NewTerminalNotice'
-import { OtherDevicesRow } from './OtherDevicesRow'
 import { SessionModeSwitch } from './SessionModeSwitch'
 import { TerminalPane } from './TerminalPane'
 import { TERMINAL_PANEL_ID, terminalTabId } from './TerminalTab'
@@ -222,12 +221,6 @@ export function TerminalsView({
             />
           )}
         </div>
-      )}
-      {list.data && (
-        <OtherDevicesRow
-          on={list.data.otherDevices}
-          canChange={list.data.canChangeSettings}
-        />
       )}
       <Link
         to="/settings/mixing/agents"
