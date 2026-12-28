@@ -10,6 +10,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { runTool } from './helpers/mixing-tool'
 import { createUser, loginToken } from './helpers/mixing-user'
 
 /**
@@ -211,6 +212,37 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     )
     await expect(empty.getByRole('button')).toHaveCount(0)
     expect((await status(request)).state).toBe('disconnected')
+
+    // The Mixer page asks them which mixer only while there is one to open.
+    await page.goto('/mixing?view=mixer')
+    const gate = page.getByTestId('mixing-no-console')
+    await expect(gate.getByTestId('mixing-no-console-virtual')).toBeVisible()
+    await expect(gate).toContainText('Ce mixer folosești?')
+    const { data: mixers } = (await (
+      await request.get('/api/mixing/mixers')
+    ).json()) as { data: { kind: string; id: string }[] }
+    const removed: string[] = []
+    try {
+      for (const { kind, id } of mixers) {
+        if (kind !== 'virtual') continue
+        const { groupId } = await runTool<{ groupId: string }>(
+          request,
+          'device_remove',
+          { deviceId: id },
+        )
+        removed.push(groupId)
+      }
+      await expect(gate).toContainText('Niciun mixer conectat')
+      await expect(gate).not.toContainText('Ce mixer folosești?')
+      await expect(gate.getByRole('button')).toHaveCount(0)
+    } finally {
+      for (const groupId of removed.reverse()) {
+        const undone = await request.post(
+          `/api/mixing/changes/groups/${groupId}/undo`,
+        )
+        expect(undone.ok(), await undone.text()).toBe(true)
+      }
+    }
     await context.close()
     await request.delete(`/api/users/${userId}`)
   })
