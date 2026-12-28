@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
+import { openedRecordingState } from '~/features/mixing/recordings/utils/openedRecordingState'
 import {
   isRoutingFxPart,
   type RoutingFxPart,
@@ -21,6 +22,8 @@ interface MixingSearch {
   part?: RoutingFxPart
   /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
   mixer?: string
+  /** Recordings' open recording, by its id. */
+  recording?: string
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -34,6 +37,10 @@ export const Route = createFileRoute('/mixing/')({
       typeof search.mixer === 'string' && search.mixer
         ? search.mixer
         : undefined,
+    recording:
+      search.view === 'recordings' && typeof search.recording === 'string'
+        ? search.recording
+        : undefined,
   }),
   // The Service view became the Automations page (v0.1.120): its old links still open.
   beforeLoad: ({ location }) => {
@@ -46,13 +53,19 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const { view = DEFAULT_MIXING_VIEW, section, mixer } = Route.useSearch()
+  const {
+    view = DEFAULT_MIXING_VIEW,
+    section,
+    mixer,
+    recording,
+  } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
       view={view}
       section={section}
       mixerId={mixer}
+      recording={recording}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
@@ -63,7 +76,11 @@ function MixingRoute() {
             ...(next === 'mixer' && options.mixerId
               ? { mixer: options.mixerId }
               : {}),
+            ...(next === 'recordings' && options.recording
+              ? { recording: options.recording }
+              : {}),
           },
+          ...(options.recording ? { state: openedRecordingState } : {}),
         })
       }
     />

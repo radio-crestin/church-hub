@@ -18,6 +18,8 @@ export type RecordingLiveFrame =
       recordingId: string | null
       positionMs: number
       paused: boolean
+      /** It played to its end. */
+      ended?: true
     }
 
 type Listener = (frame: RecordingLiveFrame) => void

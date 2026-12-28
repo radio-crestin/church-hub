@@ -209,8 +209,8 @@ async function replaceDatabase(
     try {
       await moveFile(incomingPath, destPath)
       await initializeDatabase()
-      // The projector goes on with what it shows, and a slide that waits to
-      // be put back goes on waiting.
+      // The projector goes on with what it shows, and an interrupted service
+      // stays interrupted.
       savePresentationRow()
       saveInterruptedSlide()
       forgetSceneAutomationState()

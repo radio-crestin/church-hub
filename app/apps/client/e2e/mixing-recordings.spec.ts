@@ -9,6 +9,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { openMixingView } from './helpers/open-mixing-view'
 import { withDatabase } from './helpers/plain-secrets'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { soundIsRead } from './helpers/recording-sound'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -87,6 +88,12 @@ async function shortTake(request: APIRequestContext, name: string) {
   return started.recording
 }
 
+/** Repeats a section: a take of seconds stops by itself, on a busy computer before the test looks. */
+async function repeat(page: Page) {
+  await page.getByTestId('mixing-recordings-loop').click()
+  await expect(page.getByTestId('mixing-recordings-loop-region')).toBeVisible()
+}
+
 /** Opens a recording in the player from its row. */
 async function openInPlayer(page: Page, recording: Recording) {
   await page
@@ -100,13 +107,16 @@ async function openInPlayer(page: Page, recording: Recording) {
 
 /** The lane headers start where the waveforms do: under the timeline's head (band, ruler and its 1px border). */
 async function expectLanesAligned(page: Page) {
-  const ruler = (await page
-    .getByTestId('mixing-recordings-ruler')
-    .boundingBox())!
-  const lane = (await page
-    .getByTestId('mixing-recordings-lane-1')
-    .boundingBox())!
-  expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
+  // Measured one after the other: what shows above the player as it opens may move them in between.
+  await expect(async () => {
+    const ruler = (await page
+      .getByTestId('mixing-recordings-ruler')
+      .boundingBox())!
+    const lane = (await page
+      .getByTestId('mixing-recordings-lane-1')
+      .boundingBox())!
+    expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
+  }).toPass()
 }
 
 /** How many of a canvas's pixels are clearly green: the `meter` colour. */
@@ -205,9 +215,18 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(
       player.locator('[data-testid^="mixing-recordings-lane-"]'),
     ).toHaveCount(32)
-    await expect(player.getByText('Snare mic swapped')).toBeVisible()
+    await soundIsRead(request, recording.id)
+    await expect(
+      player.getByTestId('mixing-recordings-waveform-status'),
+    ).toHaveCount(0)
+    await player
+      .getByTestId('mixing-recordings-ruler')
+      .getByRole('button')
+      .hover()
+    await expect(page.getByRole('tooltip')).toContainText('Snare mic swapped')
 
     // Play through the console, mute a track while it plays, stop.
+    await repeat(page)
     await page.getByTestId('mixing-recordings-play').click()
     await expect
       .poll(async () => (await playback(request))?.status)
@@ -295,16 +314,14 @@ test.describe('Mixing: the Recordings view', () => {
       .locator('button[aria-pressed]')
       .click()
     const player = page.getByTestId('mixing-recordings-player')
-    const row = player.getByTestId(
-      `mixing-recordings-note-marker-${marker!.id}`,
-    )
+    // In one dot with the note the pause left there.
+    const dot = player
+      .getByTestId('mixing-recordings-ruler')
+      .locator(`[data-tooltip*="${marker!.name} · The choir was too quiet"]`)
+    await dot.click()
+    const row = page.getByTestId(`mixing-recordings-note-marker-${marker!.id}`)
     await expect(row).toContainText(marker!.name)
     await expect(row).toContainText('The choir was too quiet')
-    await expect(
-      page.getByTestId('mixing-recordings-ruler').getByRole('button', {
-        name: `${marker!.name} · The choir was too quiet`,
-      }),
-    ).toBeVisible()
 
     // Written on in the recording: the same note in Changes, and for agents in both.
     await row.getByRole('button', { name: 'Edit note' }).click()
@@ -455,12 +472,12 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(
       page.getByTestId('mixing-recordings-loop-region'),
     ).toBeVisible()
-    const start = page.getByRole('slider', { name: 'Loop start' })
+    const start = page.getByRole('slider', { name: 'Section start' })
     await expect(start).toBeFocused()
     await expect(start).toHaveAttribute('aria-valuenow', '0')
     await page.keyboard.press('ArrowRight')
     await expect(start).toHaveAttribute('aria-valuenow', '1000')
-    const end = page.getByRole('slider', { name: 'Loop end' })
+    const end = page.getByRole('slider', { name: 'Section end' })
     const endMs = Number(await end.getAttribute('aria-valuenow'))
     await end.focus()
     await page.keyboard.press('ArrowLeft')
@@ -484,6 +501,7 @@ test.describe('Mixing: the Recordings view', () => {
     expect(await playback(request)).toBeNull()
 
     // A button clicked with the pointer leaves Space to play, as in Ableton.
+    await repeat(page)
     const mute2 = page.getByTestId('mixing-recordings-mute-2')
     await mute2.click()
     await expect(mute2).toHaveAttribute('aria-pressed', 'true')
@@ -522,6 +540,7 @@ test.describe('Mixing: the Recordings view', () => {
       await player.evaluate((node) => node.scrollWidth <= node.clientWidth),
     ).toBe(true)
     // Play from the phone.
+    await repeat(page)
     await player.getByTestId('mixing-recordings-play').click()
     await expect
       .poll(async () => (await playback(request))?.status)

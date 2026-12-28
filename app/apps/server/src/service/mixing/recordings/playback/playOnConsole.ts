@@ -23,6 +23,8 @@ export interface PlayOptions {
   audioDevice?: string
   notes?: PlanText[]
   sampleRate?: number
+  /** Stops what plays now first, in place of being refused for it. */
+  replaces?: boolean
 }
 
 /**

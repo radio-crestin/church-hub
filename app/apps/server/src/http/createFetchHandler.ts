@@ -46,8 +46,8 @@ import { handleCountdownRoutes } from '../routes/countdown'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleHeavyJobsRoute } from '../routes/heavy-jobs'
-import { handleInterruptedSlideRoutes } from '../routes/interrupted-slide'
 import { handleLanAccessRoutes } from '../routes/lan-access'
+import { handleLastSongShownRoute } from '../routes/last-song-shown'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
@@ -2866,7 +2866,7 @@ export function createFetchHandler(): (
       }
       const denied = checkPermission('logs.view')
       if (denied) return denied
-      const result = openLogsFolder()
+      const result = await openLogsFolder()
       return handleCors(
         req,
         new Response(JSON.stringify({ data: result }), {
@@ -4551,18 +4551,6 @@ export function createFetchHandler(): (
       },
     )
     if (galleryMediaResponse) return galleryMediaResponse
-
-    const interruptedSlideResponse = handleInterruptedSlideRoutes(
-      req,
-      url,
-      handleCors,
-      checkPermission,
-      (state) => {
-        broadcastPresentationState(state)
-        triggerSceneAutomation(state)
-      },
-    )
-    if (interruptedSlideResponse) return interruptedSlideResponse
 
     // ============================================================
     // Songs API Endpoints
@@ -7851,6 +7839,15 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (musicResponse) return musicResponse
+
+    // The song shown last on the screens
+    const lastSongShownResponse = handleLastSongShownRoute(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (lastSongShownResponse) return lastSongShownResponse
 
     // Per-song edit history (list, entry detail, restore)
     const songHistoryResponse = await handleSongHistoryRoutes(

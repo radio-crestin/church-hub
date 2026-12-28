@@ -61,9 +61,9 @@ import { followCountdown } from './service/countdown'
 import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
 import { serviceLately } from './service/heavy-work/serviceLately'
 import {
+  goOnOnceShown,
   keepInterruptedSlide,
-  leaveNothingToResume,
-  withdrawOnceShown,
+  leaveNothingInterrupted,
 } from './service/interrupted-slide'
 import {
   isLanAccessOn,
@@ -465,7 +465,7 @@ async function runFtsRebuild(): Promise<void> {
  */
 async function runFinalizeBoot(): Promise<void> {
   // Clear the displayed slide on startup to ensure a clean state; one a crash
-  // left there is offered to the operator instead.
+  // left there is remembered, so nothing takes the screens by itself.
   let t = performance.now()
   keepInterruptedSlide()
   stopPresentation()
@@ -708,9 +708,9 @@ async function startRealServer(): Promise<void> {
   setBootReady()
 
   // The presentation marked "start when Church Hub starts", if any. What is
-  // shown after it means the service goes on: nothing to put back anymore.
+  // shown after it means an interrupted service goes on.
   void startAppStartSchedule()
-    .then(withdrawOnceShown)
+    .then(goOnOnceShown)
     // Then those whose day and time have come, now and while the app runs.
     .then(followStartDays)
 
@@ -754,7 +754,7 @@ async function shutdown(reason: ShutdownReason) {
     killAllTerminals(),
   ])
   try {
-    if (reason === 'closed') leaveNothingToResume()
+    if (reason === 'closed') leaveNothingInterrupted()
     clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()
