@@ -1,8 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useOBSScenes, useStreaming } from '~/features/livestream/hooks'
 import { useOpenSection } from '~/features/navigation/hooks/useOpenSection'
+import { openSearchAsLeft } from '~/features/navigation/service/openSearchAsLeft'
 import {
   useNavigateTemporary,
   useShowSlide,
@@ -36,6 +37,7 @@ const logger = createLogger('keyboard-shortcuts:manager')
 
 export function GlobalAppShortcutManager() {
   const navigate = useNavigate()
+  const router = useRouter()
   const pathname = usePathname()
   const { shortcuts, isLoading } = useAppShortcuts()
   const canUse = useShortcutPermissionCheck()
@@ -207,14 +209,18 @@ export function GlobalAppShortcutManager() {
         // This avoids state changes and preserves the current input value
         emitFocusSearchEvent(route)
       } else if (focusSearch) {
-        // Navigating to a different route with focus
-        navigate({ to: route, search: { focus: true } })
+        // Its search comes back as it was left, ready for the next one.
+        if (openSearchAsLeft(router, normalizedRoute)) {
+          emitFocusSearchEvent(route)
+        } else {
+          navigate({ to: route, search: { focus: true } })
+        }
         // Its own key opens a page as it was left, as its link does.
       } else if (!openSection(normalizedRoute)) {
         navigate({ to: route })
       }
     },
-    [navigate, pathname, openSection],
+    [navigate, router, pathname, openSection],
   )
 
   // A page-scoped key means whatever the OPEN page bound it to — and nothing
