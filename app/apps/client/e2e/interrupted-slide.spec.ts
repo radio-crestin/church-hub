@@ -342,7 +342,7 @@ test.describe
               return offer.contains(top)
             }).length,
         )
-      const toggle = page.getByTestId('workspace-preview-column-toggle')
+      const toggle = page.getByRole('button', { name: /^(Hide|Show) preview/ })
       for (const path of [
         '/bible',
         `/songs/${songId}`,
