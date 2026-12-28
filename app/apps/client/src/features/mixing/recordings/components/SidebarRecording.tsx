@@ -7,6 +7,7 @@ import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
 import { usePlayingRecording } from '../hooks/usePlayingRecording'
 import { useRecordingAction } from '../hooks/useRecordingAction'
+import { openedRecordingState } from '../utils/openedRecordingState'
 
 const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
 
@@ -55,6 +56,7 @@ export function SidebarRecording({
         <Link
           to="/mixing"
           search={{ view: 'recordings', recording: recordingId }}
+          state={openedRecordingState}
           onClick={onNavigate}
           aria-label={t('recording.open', { title })}
           data-tooltip={title}

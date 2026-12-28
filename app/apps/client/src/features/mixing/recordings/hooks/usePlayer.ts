@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useRecordingAction } from './useRecordingAction'
 import { wakeMeterLoop } from '../../meters/utils/meterLoop'
 import { readPlaybackLive } from '../service/recordingLiveStore'
@@ -41,7 +42,8 @@ export function usePlayer(recording: Recording, playing: PlaybackState | null) {
   const update = useRecordingAction<object>('playback_update')
   const stopAction = useRecordingAction<object>('playback_stop')
 
-  useEffect(() => {
+  // Once, as it ends: not again over a place chosen since, when the page comes back.
+  useEffectOnChange(() => {
     const live = readPlaybackLive()
     if (active || !live?.ended || live.recordingId !== recording.id) return
     startRef.current = 0

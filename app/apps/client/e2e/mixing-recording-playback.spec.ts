@@ -860,3 +860,138 @@ test('who may only look is not told of a right-click that adds notes', async ({
   await expect(noteMenu(viewer)).toHaveCount(0)
   await context.close()
 })
+
+/** To another page and back, as the browser's Back does it. */
+async function leaveAndReturn(page: Page, meanwhile = async () => {}) {
+  // Left once its last scroll was told, which the browser does in a frame.
+  await page.evaluate(
+    () =>
+      new Promise((told) =>
+        requestAnimationFrame(() => requestAnimationFrame(told)),
+      ),
+  )
+  await page.evaluate(() => history.pushState({}, '', '/songs'))
+  await expect(page.getByTestId('mixing-recordings')).toHaveCount(0)
+  await meanwhile()
+  await page.goBack()
+  await expect(page.getByTestId('mixing-recordings-player')).toBeVisible()
+  // What could move it again starts just after it shows: nothing may, for a while.
+  await page.waitForTimeout(500)
+}
+
+test('gone back to, Recordings is as it was left: the view, the place chosen and the note half typed', async ({
+  page,
+  request,
+}) => {
+  await dropNotes(request)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  await zoomAllIn(page)
+  const playhead = page.getByTestId('mixing-recordings-playhead')
+  const back = page.getByTestId('mixing-recordings-to-playhead')
+  const scrolled = () => timeline(page).evaluate((e) => e.scrollLeft)
+
+  await test.step('it still follows the playhead, which went on', async () => {
+    await tool(request, 'playback_start', { recordingId: LONG })
+    await expect(row(page, LONG)).toHaveAttribute('data-playback', 'playing')
+    // Near the right edge: it goes past it on the other page.
+    const view = (await timeline(page).boundingBox())!
+    const edgeMs = await momentAt(page, view.x + view.width)
+    await tool(request, 'playback_update', {
+      seekMs: Math.round(edgeMs - 1500),
+    })
+    await expect(playhead).toBeInViewport()
+    expect(await scrolled()).toBe(0)
+    await leaveAndReturn(page, async () => {
+      await expect(section(page)).toHaveAttribute('data-state', 'playing')
+      await expect
+        .poll(async () => (await playback(request))!.positionMs)
+        .toBeGreaterThan(edgeMs + 1000)
+    })
+    await expect.poll(scrolled).toBeGreaterThan(100)
+    await expect(playhead).toBeInViewport()
+    await expect(back).toHaveCount(0)
+  })
+
+  await test.step('scrolled away from it, it stays there', async () => {
+    await timeline(page).hover()
+    await page.mouse.wheel(-20_000, 0)
+    await expect(back).toBeVisible()
+    await page.mouse.wheel(3000, 0)
+    await expect.poll(scrolled).toBe(3000)
+    await leaveAndReturn(page)
+    await expect(back).toBeVisible()
+    expect(await scrolled()).toBe(3000)
+    // The sound is drawn over all of the part in sight.
+    const view = (await timeline(page).boundingBox())!
+    const sound = (await page
+      .getByTestId('mixing-recordings-waveform-1')
+      .locator('canvas')
+      .boundingBox())!
+    expect(sound.x).toBeLessThanOrEqual(view.x)
+    expect(sound.x + sound.width).toBeGreaterThanOrEqual(view.x + view.width)
+  })
+
+  await test.step('a note half typed leaves with its page, and is back with it', async () => {
+    const box = (await timeline(page).boundingBox())!
+    await page.mouse.click(box.x + box.width - 200, box.y + 80, {
+      button: 'right',
+    })
+    await menuRow(page, 'note').click()
+    await expect(noteHere(page)).toBeFocused()
+    await page.keyboard.type('Half a no')
+    await leaveAndReturn(page, () => expect(noteHere(page)).toHaveCount(0))
+    await expect(noteHere(page)).toHaveValue('Half a no')
+    await expect(noteHere(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(noteHere(page)).toHaveCount(0)
+    expect(await notesOf(request)).toEqual([])
+  })
+  await tool(request, 'playback_stop')
+
+  await test.step('once it ended, a place chosen since is where Play starts', async () => {
+    await openRecording(page, SHORT)
+    const position = page.getByTestId('mixing-recordings-position')
+    await tool(request, 'playback_start', { recordingId: SHORT, startMs: 5000 })
+    await expect(row(page, SHORT)).toHaveAttribute('data-playback', 'playing')
+    await expect(row(page, SHORT)).not.toHaveAttribute('data-playback')
+    await expect(position).toHaveText('0:00.0')
+    const times = (await ruler(page).boundingBox())!
+    await page.mouse.click(times.x + times.width / 2, times.y + 5)
+    await expect(position).toHaveText(/^0:0[23]/)
+    const chosen = await position.innerText()
+    await leaveAndReturn(page)
+    await expect(position).toHaveText(chosen)
+    await page.getByTestId('mixing-recordings-play').click()
+    await expect
+      .poll(async () => (await playback(request))?.positionMs)
+      .toBeGreaterThan(2000)
+  })
+})
+
+test('gone back to on a phone, the list stays where it was scrolled', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await tool(request, 'playback_start', { recordingId: LONG })
+  await openRecording(page, LONG)
+  const scroll = () =>
+    page
+      .getByTestId('mixing-recordings')
+      .evaluate((all) => all.closest('[data-page-scroll]')!.scrollTop)
+  await expect.poll(scroll).toBeGreaterThan(100)
+  await page
+    .getByTestId('mixing-recordings')
+    .evaluate((all) => all.closest('[data-page-scroll]')!.scrollTo(0, 40))
+  await expect.poll(scroll).toBe(40)
+  await leaveAndReturn(page)
+  expect(await scroll()).toBe(40)
+
+  // Its name in the menu still brings the player up.
+  await page.evaluate(() => history.pushState({}, '', '/songs'))
+  await expect(page.getByTestId('mixing-recordings')).toHaveCount(0)
+  await page.getByTestId('phone-menu-button').click()
+  await page.getByTestId('sidebar-recording-open').click()
+  await expect.poll(() => playIsUncovered(page)).toBe(true)
+})

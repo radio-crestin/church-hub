@@ -13,7 +13,6 @@ interface NoteAddFieldProps {
   track?: number
   /** What the empty field says; left out: that it goes at this moment. */
   placeholder?: string
-  autoFocus?: boolean
   onAdded?: () => void
   testId: string
 }
@@ -24,7 +23,6 @@ export function NoteAddField({
   atMs,
   track,
   placeholder,
-  autoFocus,
   onAdded,
   testId,
 }: NoteAddFieldProps) {
@@ -55,7 +53,6 @@ export function NoteAddField({
     <form onSubmit={submit} className="flex flex-col gap-1">
       <div className="flex gap-2">
         <input
-          autoFocus={autoFocus}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={placeholder ?? t('recordings.notes.addPlaceholder')}

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { NoteAddField } from './NoteAddField'
@@ -37,6 +37,11 @@ export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
   const { atMs, track, point } = place
   useCloseOnEscape(true, onClose)
 
+  // Not by `autoFocus`: the page's portal is put on screen just after the field is made.
+  useLayoutEffect(() => {
+    panel.current?.querySelector('input')?.focus()
+  }, [])
+
   useEffect(() => {
     const onPress = (event: PointerEvent) => {
       if (panel.current?.contains(event.target as Node)) return
@@ -50,7 +55,7 @@ export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
 
   const width = Math.min(WIDTH, window.innerWidth - GAP * 2)
   const lowest = window.innerHeight - HEIGHT - GAP
-  return createPortal(
+  return createPagePortal(
     <div
       ref={panel}
       role="dialog"
@@ -77,7 +82,6 @@ export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
         atMs={() => atMs}
         track={track?.index}
         placeholder={t('recordings.notes.write')}
-        autoFocus
         onAdded={onClose}
         testId="mixing-recordings-note-here"
       />

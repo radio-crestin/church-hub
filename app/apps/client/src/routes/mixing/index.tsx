@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
+import { openedRecordingState } from '~/features/mixing/recordings/utils/openedRecordingState'
 import {
   isRoutingFxPart,
   type RoutingFxPart,
@@ -79,6 +80,7 @@ function MixingRoute() {
               ? { recording: options.recording }
               : {}),
           },
+          ...(options.recording ? { state: openedRecordingState } : {}),
         })
       }
     />
