@@ -3,6 +3,7 @@ import {
   createContext,
   type ReactNode,
   useCallback,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -64,6 +65,18 @@ export function ToastProvider({ children }: ToastProviderProps) {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
+  // A modal dialog covers the whole page, toasts too: with one open they join
+  // the browser's top layer, over it.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const newestId = toasts.at(-1)?.id
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (newestId === undefined || !box?.showPopover) return
+    if (!document.querySelector('dialog:modal')) return
+    if (box.matches(':popover-open')) box.hidePopover()
+    box.showPopover()
+  }, [newestId])
+
   const getToastStyles = (type: ToastType) => {
     switch (type) {
       case 'error':
@@ -76,7 +89,11 @@ export function ToastProvider({ children }: ToastProviderProps) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[10000] flex flex-col gap-2">
+      <div
+        ref={boxRef}
+        popover="manual"
+        className="fixed inset-auto bottom-4 right-4 z-[10000] flex flex-col gap-2 overflow-visible bg-transparent"
+      >
         {toasts.map((toast) => (
           <div
             key={toast.id}

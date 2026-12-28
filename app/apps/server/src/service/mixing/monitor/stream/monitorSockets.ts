@@ -3,11 +3,13 @@ import type { ServerWebSocket } from 'bun'
 import { joinMonitorStream } from './joinMonitorStream'
 import { leaveMonitorStream } from './leaveMonitorStream'
 import type { MonitorSink } from './types'
+import { watchListenerAccess } from './watchListenerAccess'
 import type { WebSocketData } from '../../../../websocket'
 
 type Socket = ServerWebSocket<WebSocketData>
 
 const sinks = new WeakMap<Socket, MonitorSink>()
+const accessWatches = new WeakMap<Socket, () => void>()
 
 /** A listener's socket as the hub sends to it. */
 function sinkOf(ws: Socket): MonitorSink {
@@ -23,13 +25,15 @@ function sinkOf(ws: Socket): MonitorSink {
   return sink
 }
 
-/** A Monitor audio socket opened (its permission checked before the upgrade): it joins its mix's stream. */
+/** A Monitor audio socket opened (its permission checked before the upgrade, and while it listens): it joins its mix's stream. */
 export function openMonitorSocket(ws: Socket): void {
   const monitor = ws.data.monitor
   if (!monitor) return
+  accessWatches.set(ws, watchListenerAccess(ws, monitor.mixKey))
   void joinMonitorStream(sinkOf(ws), monitor.mixKey)
 }
 
 export function closeMonitorSocket(ws: Socket): void {
+  accessWatches.get(ws)?.()
   leaveMonitorStream(sinkOf(ws))
 }

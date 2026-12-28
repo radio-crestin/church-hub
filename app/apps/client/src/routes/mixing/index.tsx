@@ -24,6 +24,8 @@ interface MixingSearch {
   mixer?: string
   /** Recordings' open recording, by its id. */
   recording?: string
+  /** Monitor audio, open over the page. */
+  monitor?: boolean
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -41,6 +43,7 @@ export const Route = createFileRoute('/mixing/')({
       search.view === 'recordings' && typeof search.recording === 'string'
         ? search.recording
         : undefined,
+    monitor: search.monitor === true ? true : undefined,
   }),
   // The Service view became the Automations page (v0.1.120): its old links still open.
   beforeLoad: ({ location }) => {

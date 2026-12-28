@@ -1,6 +1,12 @@
 import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
+import {
+  expectHeard,
+  expectNothingHeard,
+  measureSpeakers,
+} from './helpers/heard-sound'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
 import { setRemoteAccess } from './helpers/set-remote-access'
@@ -14,7 +20,8 @@ import { SIGNALING_RELAY_URL } from '../playwright.config'
  * through the PC's room on churchhub-backend's /signal routes, signs in with
  * its device token as its own user, and runs the full app on the PC's live
  * API and WebSocket events: a song saved on the PC reaches the phone at
- * once (with the PC out of reach, web-app-without-pc.spec.ts). The PC
+ * once (with the PC out of reach, web-app-without-pc.spec.ts). Monitor audio
+ * is heard there too, over that same connection (CH-425). The PC
  * refuses a token it doesn't know, and a revoked device's session.
  */
 
@@ -223,6 +230,52 @@ test.describe
           await request.delete(`/api/songs/${songId}`)
         }
       })
+    })
+
+    test('Monitor audio from the church mixer is heard over the internet: joined, left, joined again', async ({
+      browser,
+      request,
+    }) => {
+      const tool = (name: string, input: Record<string, unknown>) =>
+        request.post(`/api/mixing/tools/${name}`, { data: input })
+      expect((await connectFreshPracticeMixer(request)).status()).toBe(200)
+      await tool('monitor_routing_apply', { mix: { kind: 'main' } })
+      const user = await request.post('/api/users', {
+        data: {
+          name: `E2E WebRTC sound ${Date.now()}`,
+          permissions: ['mixing.view'],
+        },
+      })
+      const listenerId = (await user.json()).data.user.id as number
+      const minted = await request.post('/api/sync/cloud/devices', {
+        data: { userId: listenerId, name: 'E2E listening phone' },
+      })
+      expect(minted.status()).toBe(201)
+      const phone = await browser.newContext({ ...devices['Pixel 7'] })
+      try {
+        const page = await phone.newPage()
+        await measureSpeakers(page)
+        await page.goto((await minted.json()).data.joinUrl)
+        await waitForApp(page)
+        expect(await onThePc(page)).toBe(true)
+        await page.goto(new URL('/mixing/monitor', page.url()).href)
+        for (const _ of ['joined', 'joined again']) {
+          await page
+            .getByTestId('monitor-listen-main')
+            .click({ timeout: 60_000 })
+          await expect(page.getByTestId('monitor-now-label')).toHaveText(
+            'Main L/R',
+          )
+          await expectHeard(page)
+          await page.getByTestId('monitor-stop').click()
+          await expectNothingHeard(page)
+        }
+      } finally {
+        await phone.close()
+        await tool('monitor_routing_release', { mix: { kind: 'main' } })
+        await request.post('/api/mixing/disconnect')
+        await request.delete(`/api/users/${listenerId}`)
+      }
     })
 
     test('the PC refuses a device token the service doesn’t know, and slows down guessing; revoking the device ends the phone’s session', async ({

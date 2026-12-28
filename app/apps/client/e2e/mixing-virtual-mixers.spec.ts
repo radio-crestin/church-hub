@@ -489,8 +489,13 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       if (kind === 'console')
         await runTool(request, 'device_remove', { deviceId: id })
     }
+    // Asked of the whole network, nobody answers: the test never meets a real mixer.
+    await page.route('**/api/mixing/discover', (route) =>
+      route.fulfill({ json: { data: [] } }),
+    )
     await page.goto('/mixing/monitor')
     const mixer = page.getByTestId('monitor-virtual')
+    await expect(page.getByTestId('monitor-no-mixer')).toBeVisible()
     const listen = mixer.getByRole('button', { name: /Small hall/ })
     await listen.click()
     await expect(page.getByTestId('monitor-now-label')).toHaveText('Small hall')
