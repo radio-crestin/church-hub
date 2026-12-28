@@ -17,7 +17,7 @@ let last: Promise<void> = Promise.resolve()
  * Brings OBS in line with the broadcast mix's output: its feed made and in every scene while the mix is enabled
  * with OBS as its target, removed otherwise (what OBS played before it shown again first: mixLeavesObs). Runs on
  * start, on a target change, when OBS connects and when its scenes change; OBS not connected: nothing to do until it
- * is. A failure is logged and shown in the output status, never thrown. One at a time: two at once would both find a
+ * is. A failure is logged and leaves no feed in the output status (so OBS doesn't count as playing it), never thrown. One at a time: two at once would both find a
  * scene without the feed and add it, and a source that is in a scene twice is heard twice as loud.
  */
 export function syncObsFeeds(): Promise<void> {
@@ -46,6 +46,7 @@ async function bringInLine(): Promise<void> {
       setObsFeedStatus(null)
     }
   } catch (error) {
+    setObsFeedStatus(null)
     mixingLogger.error('Broadcast mix: OBS feeds could not be set up', {
       error: String(error),
     })

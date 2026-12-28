@@ -6,6 +6,7 @@ import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { isSwitchingObs } from './switchingObs'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
+import { obsFeedStatus } from '../../broadcast/output/obsFeedStatus'
 import { mixingLogger } from '../../logger'
 import { obsRequester } from '../obsRequester'
 import { turns } from '../turns'
@@ -21,6 +22,8 @@ const inTurn = turns()
 export const mixFeedHeard = (): Promise<void> =>
   inTurn(async () => {
     if (!obsConnection.isConnected() || whyEmptyMix()) return
+    // OBS reads it also outside its scenes, where nobody hears it: once it is in them, this is asked again.
+    if (!obsFeedStatus()) return
     try {
       const switched = readObsSound().source !== 'church-hub'
       // Only as it is switched to: later, what the person unmutes in OBS stays so. A switch under way mutes them

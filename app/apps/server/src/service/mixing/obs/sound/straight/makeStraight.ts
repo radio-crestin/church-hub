@@ -5,6 +5,7 @@ import { readBroadcast } from '../../../broadcast/store/readBroadcast'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { text } from '../../../planText/planText'
 import { readSettings } from '../../inventory/readSettings'
+import { removeInput } from '../../inventory/removeInput'
 import type { ObsRequester } from '../../obsRequester'
 import { syncState } from '../../run/syncState'
 import { setAudioOffset } from '../../sync/setAudioOffset'
@@ -89,7 +90,7 @@ export async function makeStraight(
     })
     return OBS_STRAIGHT
   } catch (error) {
-    await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
+    await removeInput(obs, OBS_STRAIGHT)
     throw error
   }
 }
