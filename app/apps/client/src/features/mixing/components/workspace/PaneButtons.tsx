@@ -3,20 +3,17 @@ import { useTranslation } from 'react-i18next'
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import { BarButton } from './BarButton'
 import { BarMark } from './BarMark'
-import { PANES } from './barIcons'
+import { BAR_PANES, PANE_ICONS } from './barIcons'
 import { PANE_KEYS } from './paneKeys'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
-import type { MixingPane } from '../../types'
 
 interface PaneButtonsProps {
-  /** Those this view has no use for. */
-  hidden: ReadonlySet<MixingPane>
-  /** An agent is mixing, and the bar has no room to say it in words: a mark on Agent. */
+  /** An agent is mixing: a mark on Agent. */
   marksAgent: boolean
 }
 
-/** The panels beside the view by name, in the control bar: grey while open, a press opens or closes one. */
-export function PaneButtons({ hidden, marksAgent }: PaneButtonsProps) {
+/** The panels used often, in the control bar: grey while open, a press opens or closes one. */
+export function PaneButtons({ marksAgent }: PaneButtonsProps) {
   const { t } = useTranslation('mixing')
   const { layout, toggle } = useMixingPanes()
   return (
@@ -26,7 +23,7 @@ export function PaneButtons({ hidden, marksAgent }: PaneButtonsProps) {
       data-testid="mixing-bar-panes"
       className="flex shrink-0 gap-0.5"
     >
-      {PANES.filter((pane) => !hidden.has(pane)).map((pane) => {
+      {BAR_PANES.map((pane) => {
         const name = t('bar.pane', {
           pane: t(`panes.${pane}`),
           key: formatShortcutForDisplay(
@@ -37,6 +34,7 @@ export function PaneButtons({ hidden, marksAgent }: PaneButtonsProps) {
         return (
           <BarButton
             key={pane}
+            icon={PANE_ICONS[pane]}
             tooltip={isMixing ? `${t('bar.agentMixing')} · ${name}` : name}
             description={isMixing ? t('bar.agentMixing') : undefined}
             pressed={layout[pane]}

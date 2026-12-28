@@ -1,9 +1,10 @@
 import { Fragment, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { ClearSoloButton } from './ClearSoloButton'
 import { DcaEditPanel } from './DcaEditPanel'
+import { MixerBar } from './MixerBar'
 import { MuteGroups } from './MuteGroups'
 import { SpillNote } from './SpillNote'
 import { StripTabs } from './StripTabs'
@@ -28,8 +29,8 @@ interface MixerViewProps {
 }
 
 /**
- * The console's desk, the main mix pinned right. Its tabs, in the control
- * bar, choose what it shows: the channels, the groups (DCAs, and the mute
+ * The console's desk, the main mix pinned right. Its tabs, in the bar over
+ * it, choose what it shows: the channels, the groups (DCAs, and the mute
  * groups beside them), the outputs, the effects, or all of them in groups
  * that fold. Strips come in the size chosen in Settings › Mixing › Layout; a
  * phone always shows compact ones. A DCA's name and colour are edited from
@@ -40,7 +41,7 @@ interface MixerViewProps {
 export function MixerView({ onOpenSetup }: MixerViewProps) {
   const write = useMixWriter()
   const [chosen] = usePersistedStore(stripSizeSetting)
-  const isPhone = useMediaQuery('(max-width: 767px)')
+  const isPhone = useIsPhone()
   const size = isPhone ? 'compact' : chosen
   const [editing, setEditing] = useState<number | null>(null)
   const onEditStrip = useCallback(
@@ -110,8 +111,7 @@ function MixerDesk({
       data-strip-size={size}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
     >
-      {/* In the control bar, so the strips keep the height a row of them took. */}
-      <ControlBarPortal place="tabs">
+      <MixerBar>
         <StripTabs
           tabs={stripTabsOf(groups)}
           value={tab}
@@ -132,7 +132,7 @@ function MixerDesk({
             )
           }
         />
-      </ControlBarPortal>
+      </MixerBar>
       <ControlBarPortal>
         <ClearSoloButton disabled={frozen} />
       </ControlBarPortal>

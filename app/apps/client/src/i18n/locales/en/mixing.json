@@ -4084,7 +4084,8 @@
       "byMode": "Heard: {{mode}}",
       "manual": "Set by hand",
       "none": "No profile",
-      "choose": "Choose a profile"
+      "label": "Profile: {{name}} · {{reason}}",
+      "edit": "Edit profiles"
     },
     "content": {
       "quiet": "quiet",

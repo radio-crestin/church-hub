@@ -28,3 +28,6 @@ export interface ChosenInput {
 
 /** The inputs chosen so far: each sound input's key with its own inputs' numbers. */
 export type InputSelection = Record<string, number[]>
+
+/** A window that sets up a virtual mixer: its sound inputs, where it plays, its profiles, or its name and removing it. */
+export type VirtualMixerDialog = 'inputs' | 'output' | 'profiles' | 'settings'

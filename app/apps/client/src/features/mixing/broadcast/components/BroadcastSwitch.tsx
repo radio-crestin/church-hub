@@ -19,7 +19,7 @@ export function BroadcastSwitch({ mixer }: BroadcastSwitchProps) {
   const isOn = saved.data?.live.enabled ?? false
   return (
     <span
-      className={`flex min-h-11 shrink-0 items-center md:min-h-8 ${mixer ? 'gap-2' : 'gap-3'}`}
+      className={`flex min-h-11 shrink-0 items-center md:min-h-8 ${mixer ? 'mr-1 gap-2 @max-[36rem]:mr-0 @max-[36rem]:gap-1.5' : 'gap-3'}`}
     >
       <Switch
         checked={isOn}

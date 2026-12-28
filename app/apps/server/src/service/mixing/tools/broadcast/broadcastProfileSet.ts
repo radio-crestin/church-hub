@@ -6,6 +6,7 @@ import { writeResult } from './writeResult'
 import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
 import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
+import type { BroadcastValue } from '../../broadcast/changes/types'
 import { broadcastStatus } from '../../broadcast/engine/broadcastStatus'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { MixingInputError } from '../../console/mixingErrors'
@@ -16,7 +17,8 @@ export const broadcastProfileSetTool = defineTool({
   name: 'broadcast_profile_set',
   description:
     'Holds a profile on the broadcast mix by hand, or (null or "auto") lets the rules pick again: the OBS scene first, ' +
-    'then what it hears.',
+    'then what it hears. Chosen by hand, it also switches on the inputs of this computer that it has on air and someone ' +
+    'had switched off; the rules never do.',
   input: z.object({
     mixer: mixerArg,
     profile: z
@@ -31,21 +33,36 @@ export const broadcastProfileSetTool = defineTool({
     inBroadcastTurn(async () => {
       const mixerId = virtualMixerId(mixer)
       const name = profile && profile !== 'auto' ? profile : 'auto'
-      const { profiles } = readBroadcast(mixerId).config
-      if (name !== 'auto' && !profiles.some((p) => p.name === name)) {
+      const { channels, profiles } = readBroadcast(mixerId).config
+      const chosen = profiles.find((p) => p.name === name)
+      if (name !== 'auto' && !chosen) {
         throw new MixingInputError(
           `No profile "${name}" (there are: ${profiles.map((p) => p.name).join(', ') || 'none'})`,
         )
       }
+      const changes: BroadcastValue[] = [
+        {
+          target: broadcastTarget(mixerId),
+          param: 'manualProfile',
+          value: name,
+        },
+      ]
+      // They have only On and Off: one switched off for another profile would stay silent in this one.
+      channels.forEach((channel, index) => {
+        const isOn = chosen?.channels.some(
+          (c) => c.on && c.name === channel.name,
+        )
+        if (!isOn || !channel.device || channel.follow !== 'alwaysOff') return
+        const at = { node: 'channel', name: channel.name, index } as const
+        changes.push({
+          target: broadcastTarget(mixerId, at),
+          param: 'follow',
+          value: 'alwaysOn',
+        })
+      })
       const result = await applyBroadcastNow({
         ...broadcastWriter(caller, null),
-        changes: [
-          {
-            target: broadcastTarget(mixerId),
-            param: 'manualProfile',
-            value: name,
-          },
-        ],
+        changes,
       })
       const status = await broadcastStatus(mixerId)
       return {

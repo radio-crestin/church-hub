@@ -9,19 +9,16 @@ import {
 
 /** The space between two parts of the bar (its gap-x-2). */
 const GAP = 8
-/** Kept free in the row, for the lines between its groups. */
-const SPARE = 12
 
 /** The least the terminals' tabs need. */
-const GROWING_TABS = 240
+const LEAST_TABS = 240
 
 const ONE_ROW: BarArrangement = {
   viewsAbove: false,
   tabsBelow: false,
-  history: 'first',
-  clipboard: 'first',
+  showsHistory: true,
+  showsClipboard: true,
   showsPanes: true,
-  showsAgent: true,
 }
 
 const isSame = (a: BarArrangement, b: BarArrangement) =>
@@ -31,13 +28,13 @@ const isSame = (a: BarArrangement, b: BarArrangement) =>
  * What the control bar shows at its width (arrangeBar). Its parts are the
  * elements marked `data-bar-part`; one with no room stays there unseen, so
  * its width is known when there is room again. `isMeasured`: false on a
- * phone, where the bar is rows. `tabsGrow`: the view's tabs take all the
- * room left (the terminals').
+ * phone, where the bar is rows. `hasTabs`: the open terminals are in it, in
+ * all the room left.
  */
 export function useBarArrangement(
   barRef: RefObject<HTMLElement | null>,
   isMeasured: boolean,
-  tabsGrow: boolean,
+  hasTabs: boolean,
 ): BarArrangement {
   const [arrangement, setArrangement] = useState(ONE_ROW)
 
@@ -55,13 +52,11 @@ export function useBarArrangement(
         bar:
           bar.clientWidth -
           Number.parseFloat(paddingLeft) -
-          Number.parseFloat(paddingRight) -
-          SPARE,
+          Number.parseFloat(paddingRight),
         mixer: 0,
         views: 0,
-        tabs: tabsGrow ? GROWING_TABS + GAP : 0,
+        tabs: hasTabs ? LEAST_TABS + GAP : 0,
         tools: 0,
-        agent: 0,
         history: 0,
         clipboard: 0,
         panes: 0,
@@ -71,7 +66,7 @@ export function useBarArrangement(
         const name = part.dataset.barPart as Exclude<keyof BarWidths, 'bar'>
         widths[name] = part.offsetWidth + GAP
       }
-      const next = arrangeBar(widths, tabsGrow)
+      const next = arrangeBar(widths)
       setArrangement((now) => (isSame(now, next) ? now : next))
     }
 
@@ -101,7 +96,7 @@ export function useBarArrangement(
       contents.disconnect()
       sizes.disconnect()
     }
-  }, [barRef, isMeasured, tabsGrow])
+  }, [barRef, isMeasured, hasTabs])
 
   return isMeasured ? arrangement : ONE_ROW
 }
