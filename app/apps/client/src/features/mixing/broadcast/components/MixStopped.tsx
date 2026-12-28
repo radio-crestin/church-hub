@@ -17,7 +17,9 @@ export function MixStopped({ saved, status, mixerId }: MixStoppedProps) {
   const { t } = useTranslation('mixing')
   const { data: mixers = [] } = useMixers()
   const other = mixers.find((m) => m.virtual?.enabled && m.id !== mixerId)
-  const lost = status?.problem === 'streamLost' ? onlyInput(saved) : null
+  // Gone while it played, or not there when the app started.
+  const isWaiting = !status?.problem || status.problem === 'streamLost'
+  const lost = isWaiting ? onlyInput(saved) : null
   const text = saved?.live.enabled
     ? lost
       ? `${t('broadcast.inputLost', { name: lost.name })} ${t('broadcast.otherSocket')}`
