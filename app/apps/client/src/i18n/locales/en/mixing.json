@@ -1692,7 +1692,6 @@
       "device": "{{id}} · {{rate}} kHz · {{n}} samples",
       "cpu": "CPU",
       "dropouts": "Dropouts",
-      "audioInterface": "Audio interface",
       "addSlot": "Add slot",
       "recovery": {
         "restarting": "The audio process stopped: starting the effects again (try {{attempt}} of {{max}}).",

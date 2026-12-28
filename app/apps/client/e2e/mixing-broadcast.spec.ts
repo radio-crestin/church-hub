@@ -8,15 +8,13 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
 import { setMixingPane } from './helpers/mixing-panes'
-import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The broadcast mix's desk in Mixing › Stream (CH-299), on the practice
+ * The stream's mix, the virtual mixer in Mixer (CH-299), on the practice
  * mixer and the real audio process: opened from Settings › Livestream ›
  * Source, its strips and Master, a fader moved with the keyboard logged as
- * "Virtual mixer · Kick" in Changes, an effect added from its dialog and from the
- * effects Browser beside the desk, the on-air
+ * "Virtual mixer · Kick" in Changes, an effect added from its dialog, the on-air
  * leg ringed in the projector's red in both themes, and 44px targets on a
  * phone.
  */
@@ -123,16 +121,9 @@ test.describe('Mixing: the broadcast mix desk', () => {
       view.getByTestId('mixing-meter-broadcast:master'),
     ).toBeVisible()
 
-    // Stream has it too, switched on or off, and opens it.
-    await openMixingView(page, 'stream')
-    const place = page.getByTestId('mixing-place-broadcast')
-    await expect(place).toBeVisible()
-    await expect(place.getByTestId('broadcast-enable')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
-    await expect(place.getByTestId('broadcast-place-state')).toContainText(
-      '2 channels',
+    // Named over the faders with who hears it, so nobody takes it for the hall's.
+    await expect(page.getByTestId('mixer-heard')).toHaveText(
+      /^Heard on the stream/,
     )
   })
 
@@ -152,6 +143,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       .toBe(was - 1)
 
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const row = page
       .locator('li[data-testid^="mixing-change-"]')
       .filter({ hasText: 'Virtual mixer · Kick' })
@@ -173,6 +165,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       label: 'Another loudness',
     })
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const undo = page.getByTestId('mixing-undo')
     const redo = page.getByTestId('mixing-redo')
     await expect(undo).toHaveAccessibleName(
@@ -221,35 +214,6 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await expect(chain.getByTestId('broadcast-insert-plate')).toHaveAttribute(
       'data-bypass',
       'true',
-    )
-  })
-
-  test('the effects Browser beside the desk adds to the selected strip', async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await setAppLanguage(page, 'en')
-    await page.goto('/mixing?mixer=virtual')
-    await setMixingPane(page, 'browser', true)
-    await page.getByTestId('broadcast-strip-0-select').click()
-    await expect(page.getByTestId('hostfx-browser-target')).toHaveText(
-      'Click to add to Kick in the broadcast mix.',
-    )
-    await page.getByTestId('hostfx-browser-plate').click()
-    await expect(
-      page.getByTestId('broadcast-chain').getByTestId('broadcast-insert-plate'),
-    ).toBeVisible()
-    await expect
-      .poll(async () =>
-        (await config(request)).channels[0]!.inserts.map((i) => i.effect),
-      )
-      .toEqual(['plate'])
-
-    // Back on Stream, the Browser adds to a Host FX slot again.
-    await openMixingView(page, 'stream')
-    await expect(page.getByTestId('hostfx-browser-target')).not.toContainText(
-      'broadcast mix',
     )
   })
 

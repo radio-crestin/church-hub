@@ -8,6 +8,7 @@ import {
 import { waitForAgentWriteWindow } from './helpers/agent-write-window'
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openAgent } from './helpers/open-agent'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -81,6 +82,7 @@ test.describe('Mixing › Agents: what the agent changed', () => {
   }) => {
     await moveFaders(request, [-7])
     await openClaude(page)
+    await setMixingPane(page, 'changes', true)
     await expect(scope(page, 'everyone')).toHaveAttribute(
       'aria-selected',
       'true',

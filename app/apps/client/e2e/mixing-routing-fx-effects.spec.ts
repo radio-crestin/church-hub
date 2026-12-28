@@ -6,9 +6,10 @@ import {
 import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
- * Routing & FX › Effects on an XR18 (the UDP emulator): each slot's effect
+ * The console's effects, under Mixer's Effects strips, on an XR18 (the UDP emulator): each slot's effect
  * changed from its list, a setting turned by name and unit, a choice picked,
  * a graphic EQ's band moved on its fader, and where a slot is heard (the
  * strip that inserts it), each landing on the console.
@@ -25,7 +26,7 @@ const fxType = (slot: number) => emulator.mixer.scene.get(`/fx/${slot}`)?.[0]
 const fxPar = (slot: number, index: number) =>
   emulator.mixer.scene.get(`/fx/${slot}/par`)?.[index - 1]
 
-test.describe('Mixing: Routing & FX › Effects', () => {
+test.describe('Mixer: the console’s effects', () => {
   test.beforeAll(async ({ request }) => {
     emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
     emulator.mixer.send('/ch/03/config/name', 'Piano')
@@ -56,11 +57,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     page,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=console&part=effects')
-    await expect(
-      page.getByTestId('mixing-routing-fx').getByTestId('mixer-tag'),
-    ).toContainText('Console')
-
+    await page.goto('/mixing?strips=effects')
     const slot1 = page.getByTestId('mixing-fx-slot-1')
     await expect(slot1).toContainText('Inserted on Piano')
     const type1 = page.getByTestId('mixing-detail-fx:1-type')
@@ -118,7 +115,8 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await otherApp.bind()
     try {
       await setAppLanguage(page, 'en')
-      await page.goto('/mixing?view=console&part=effects')
+      await page.goto('/mixing?strips=effects')
+      await setMixingPane(page, 'changes', true)
       const mode = page.locator(
         'select[data-testid="mixing-detail-fx:3-par-03"]',
       )
@@ -144,7 +142,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
 
   test("moves a graphic EQ's band on its fader", async ({ page }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=console&part=effects')
+    await page.goto('/mixing?strips=effects')
     const type2 = page.getByTestId('mixing-detail-fx:2-type')
     await type2.selectOption('GEQ')
     await expect.poll(() => fxType(2)).toBe('GEQ')
@@ -162,7 +160,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
   test('fits a phone: the bands scroll inside their slot', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=console&part=effects')
+    await page.goto('/mixing?strips=effects')
     const slot2 = page.getByTestId('mixing-fx-slot-2')
     await expect(slot2.getByTestId('mixing-detail-fx:2-par-01')).toBeAttached()
     const box = await slot2.boundingBox()

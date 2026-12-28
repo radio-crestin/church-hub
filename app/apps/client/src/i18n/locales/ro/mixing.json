@@ -1734,7 +1734,6 @@
       "device": "{{id}} · {{rate}} kHz · {{n}} eșantioane",
       "cpu": "Procesor",
       "dropouts": "Întreruperi",
-      "audioInterface": "Interfață audio",
       "addSlot": "Adaugă slot",
       "recovery": {
         "restarting": "Procesul audio s-a oprit: efectele pornesc din nou (încercarea {{attempt}} din {{max}}).",

@@ -6,8 +6,8 @@ import {
 } from '@playwright/test'
 
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { mixingTab, openMixingTab } from './helpers/mixing-tabs'
 import { openAgent } from './helpers/open-agent'
-import { openMixingView } from './helpers/open-mixing-view'
 import { startShell as startShellByApi } from './helpers/terminal-shell'
 
 /**
@@ -117,9 +117,9 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await openMixingView(page, 'mixer')
+    await openMixingTab(page, 'mixer')
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
-    await openMixingView(page, 'agents')
+    await openMixingTab(page, 'agents')
     const terminal = page.getByTestId('mixing-terminal')
     await expect(terminal).toHaveAttribute('data-terminal-id', id)
     await expect(terminal).toHaveAttribute('data-connected', 'true')
@@ -336,7 +336,7 @@ test.describe('Mixing › Agents', () => {
     } finally {
       removeFakeAgents()
     }
-    await openMixingView(page, 'mixer')
+    await openMixingTab(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
     // The number keys reach it too.
     await page.keyboard.press('6')
@@ -506,8 +506,8 @@ test.describe('Mixing › Agents', () => {
       await expect(rows).not.toContainText('kept-2')
 
       // Away and back through the views' row: the scrollback is still on screen.
-      await page.getByTestId('mixing-view-mixer').tap()
-      await page.getByTestId('mixing-view-agents').tap()
+      await mixingTab(page, 'mixer').tap()
+      await mixingTab(page, 'agents').tap()
       await expect(
         page.getByTestId('mixing-terminal-screen').locator('.xterm-rows'),
       ).toContainText('phone-42')

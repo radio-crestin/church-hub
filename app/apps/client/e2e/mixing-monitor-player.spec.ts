@@ -11,7 +11,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The Monitor audio player on the practice mixer: leaving the page closes
+ * The player of Listen on the practice mixer: leaving the page closes
  * its stream; a dropped stream reconnects by itself ("Reconnecting…"
  * meanwhile); audio the device suspends comes back from "Tap to resume";
  * a refusal retrying won't change (the mix released, a socket the server
@@ -36,15 +36,15 @@ async function streams(request: APIRequestContext) {
     .streams as { mixKey: string; listeners: number }[]
 }
 
-/** Opens Monitor audio and listens to Main L/R until decoded audio plays. */
+/** Opens Listen and listens to the hall until decoded audio plays. */
 async function listenToMain(page: Page) {
   await page.goto('/mixing/monitor')
   await page.getByTestId('monitor-listen-main').click()
-  await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
+  await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
   await expect(page.getByTestId('monitor-stats')).toContainText(/Delay \d+ ms/)
 }
 
-test.describe('Mixing: the Monitor audio player', () => {
+test.describe('Mixing: the player of Listen', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
@@ -65,7 +65,7 @@ test.describe('Mixing: the Monitor audio player', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('closing Monitor audio closes its stream; a click outside leaves it playing', async ({
+  test('closing Listen closes its stream; a click outside leaves it playing', async ({
     page,
     request,
   }) => {
@@ -111,7 +111,7 @@ test.describe('Mixing: the Monitor audio player', () => {
     await expect.poll(() => sockets.length).toBe(2)
 
     await drop(1)
-    await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
     await expect(page.getByTestId('monitor-stats')).toContainText(
       /Delay \d+ ms/,
     )
@@ -312,7 +312,7 @@ test.describe('Mixing: the Monitor audio player', () => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing/monitor')
     await page.getByTestId('monitor-listen-main').click()
-    await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Hall')
     await expect.poll(() => streams(request)).toHaveLength(1)
 
     await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })

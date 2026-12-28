@@ -3,7 +3,7 @@ import type { PlanText } from '../types'
 /** The mix to listen to: Main L/R or a bus. */
 export type MonitorMixRef = { kind: 'main' } | { kind: 'bus'; number: number }
 
-/** A mix Monitor audio can offer, and where it is on USB now. */
+/** A mix Listen can offer, and where it is on USB now. */
 export interface MonitorMix {
   mix: MonitorMixRef
   /** "main", "bus-2" */

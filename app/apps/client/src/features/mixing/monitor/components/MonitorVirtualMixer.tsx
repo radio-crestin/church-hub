@@ -3,9 +3,9 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useObsSound } from '~/features/livestream/hooks/useObsSound'
 import { MonitorMixRow } from './MonitorMixRow'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
+import { useIsOnStream } from '../hooks/useIsOnStream'
 import type { MonitorVirtual } from '../types'
 
 const WHOLE = 'broadcast'
@@ -29,11 +29,7 @@ export function MonitorVirtualMixer({
   canControl,
 }: MonitorVirtualMixerProps) {
   const { t } = useTranslation('mixing')
-  const { data: stream } = useObsSound(true).sound
-  const isStream =
-    stream?.obsConnected === true &&
-    stream.source === 'church-hub' &&
-    stream.mixer === mixer.id
+  const isStream = useIsOnStream(mixer.id)
   const name = mixerName({ ...mixer, kind: 'virtual' }, t)
   const row = (
     mixKey: string,

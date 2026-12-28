@@ -261,7 +261,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files:
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
-    specs: /^sidebar-|custom-page|whatsapp-opens/,
+    specs: /^sidebar-|^mixing-tabs\.|custom-page|whatsapp-opens/,
   },
   // The countdown before the service, in presentations that run by themselves.
   {

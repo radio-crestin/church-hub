@@ -5,7 +5,7 @@ import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
 
 /**
  * What a person sees of the OBS camera sync (CH-296): Settings › Livestream
- * › OBS leads to Mixing › Stream › Cameras, where the scenes and their
+ * › OBS leads to Cameras beside it, where the scenes and their
  * cameras sit in a grid; "Flash on this screen" runs the whole test in the
  * app (OBS records while it flashes and beeps), the result shows each
  * camera's delay, Apply sets OBS and Undo puts it back.
@@ -48,13 +48,13 @@ test.describe('OBS camera sync page', () => {
     })
   })
 
-  test('Settings › Livestream › OBS opens the camera sync in Mixing', async ({
+  test('Settings › Livestream › OBS opens Cameras, beside it', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/settings/livestream/obs')
     await page.getByTestId('obs-settings-open-camera-sync').click()
-    await expect(page).toHaveURL(/\/mixing\?view=stream/)
+    await expect(page).toHaveURL(/\/settings\/livestream\/cameras$/)
     const place = page.getByTestId('mixing-place-cameras')
     await expect(place).toBeVisible()
     // Scenes down, cameras across; the scene on air is marked.
@@ -79,7 +79,7 @@ test.describe('OBS camera sync page', () => {
   }) => {
     test.setTimeout(90_000)
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/livestream/cameras')
     const place = page.getByTestId('mixing-place-cameras')
     const matched = place.getByTestId('obs-sound-sync')
     const before = await matched.innerText()
@@ -161,7 +161,7 @@ test.describe('OBS camera sync page', () => {
     page,
   }) => {
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/livestream/cameras')
     const place = page.getByTestId('mixing-place-cameras')
     await place
       .getByTestId('obs-sync-scene-Intro')

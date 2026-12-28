@@ -10,7 +10,7 @@ interface MonitorMixerRowProps {
   disabled?: boolean
 }
 
-/** A mixer to hear in Monitor audio: a tap connects it, and the window stays open. */
+/** A mixer to hear in Listen: a tap connects it, and the window stays open. */
 export function MonitorMixerRow({
   name,
   address,

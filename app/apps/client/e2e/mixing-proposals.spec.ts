@@ -14,6 +14,7 @@ import {
   installFakeAgent,
   removeFakeAgents,
 } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
 
@@ -401,7 +402,8 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
       await expect.poll(() => plateDecay(request)).toBe(1.8)
 
       // The insert's routing on the console, named as In/Out names it, never by its address.
-      await page.goto('/mixing?view=console&part=routing')
+      await page.goto('/mixing')
+      await setMixingPane(page, 'changes', true)
       const changes = page.getByTestId('mixing-pane-changes')
       await expect(changes).toContainText('Inputs 1-8 source')
       const own = await changeRowsSince(changes, before)

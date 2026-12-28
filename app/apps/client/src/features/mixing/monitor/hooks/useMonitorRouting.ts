@@ -11,7 +11,7 @@ import { releaseMonitorRoute } from '../service/releaseMonitorRoute'
 import type { MonitorMix, MonitorMixRef, MonitorPlan } from '../types'
 
 /**
- * Putting a mix on the console's USB for Monitor audio: plan it (shown
+ * Putting a mix on the console's USB for Listen: plan it (shown
  * before anything changes), apply the plan, or release a mix routed here.
  * A refusal is said in a toast, by its code. An open plan closes once its
  * mix is routed (here or by someone else).

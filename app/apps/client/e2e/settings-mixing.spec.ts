@@ -49,7 +49,6 @@ test.describe('Settings › Mixing', () => {
       ['/mixing?view=settings&section=devices', '/settings/mixing/devices'],
       ['/mixing?view=settings&section=stage', '/settings/mixing/stage'],
       ['/mixing?view=settings&section=nothing', '/settings/mixing'],
-      ['/mixing?view=console&part=preferences', '/settings/mixing/devices'],
       ['/settings/mixing/python', '/settings/mixing/analysis'],
       ['/settings/mixing/hearing', '/settings/mixing/analysis'],
     ]) {

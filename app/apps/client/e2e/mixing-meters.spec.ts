@@ -6,7 +6,8 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { openMixingView } from './helpers/open-mixing-view'
+import { closeMixingPane } from './helpers/mixing-panes'
+import { openMixingTab } from './helpers/mixing-tabs'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -230,7 +231,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     // A view with no meters stops them.
-    await openMixingView(page, 'recordings')
+    await openMixingTab(page, 'recordings')
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
@@ -454,8 +455,8 @@ test.describe('Mixing meters on a phone', () => {
   }) => {
     await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-strip-ch/13-select').tap()
-    // On a phone the Detail pane is a tab.
-    await page.getByTestId('workspace-tab-detail').tap()
+    // On a phone its sound is a sheet over the faders.
+    await expect(page.getByTestId('mixing-pane-sheet')).toBeVisible()
     const analyser = page.getByTestId('mixing-analyser')
     await analyser.scrollIntoViewIfNeeded()
     const box = await analyser.boundingBox()
@@ -483,8 +484,7 @@ test.describe('Mixing meters on a phone', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true)
-    // The strips are on the view's tab.
-    await page.getByTestId('workspace-tab-view').tap()
+    await closeMixingPane(page, 'detail')
     const clip = await page
       .getByTestId('mixing-clip-ch/13')
       .evaluate((node) => {

@@ -7,12 +7,14 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openStrip } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Host FX in Mixing › Stream (CH-295) on the practice mixer and the fake
- * audio engine: a send slot added through the dialog (the changes shown
- * before they apply), its chain, an effect added from the browser, a knob
+ * The effects on this computer (CH-295) on the practice mixer and the fake
+ * audio engine: a send slot added from the panel of the bus that feeds it (the
+ * changes shown before they apply), its chain, an effect chosen for it, every
+ * slot in Settings › Mixing › Effects, a knob
  * set by typing a value, bypass, measuring latency (and the engine's reason
  * when the ping fails), the lost-routing banner and re-applying,
  * the Romanian UI saying the catalog, a refused apply and the engine's
@@ -83,7 +85,7 @@ async function pageAs(
   return userPage
 }
 
-test.describe('Mixing: Host FX in the Stream view', () => {
+test.describe('Mixing: the effects on this computer', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
@@ -99,17 +101,20 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await setAppLanguage(page, 'en')
   })
 
-  test('a send slot is added through the dialog, shows its chain and takes an effect from the browser', async ({
+  test('a send slot is added from its bus’s panel, takes an effect there, and is in Settings with the others', async ({
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     await expect(page.getByTestId('hostfx-empty')).toBeVisible({
       timeout: 15_000,
     })
-    await page.getByTestId('hostfx-add-slot').click()
+    await page.goto('/mixing')
+    await openStrip(page, 'bus/05')
+    await page.getByTestId('mixing-detail-hostfx-add').click()
     const dialog = page.getByTestId('hostfx-add-dialog')
-    await dialog.getByTestId('hostfx-add-source').selectOption('bus:5')
+    // It starts from the bus it was asked on.
+    await expect(dialog.getByTestId('hostfx-add-source')).toHaveValue('bus:5')
     await dialog.getByTestId('hostfx-add-return').selectOption('31')
     await dialog.getByTestId('hostfx-add-name').fill('Vocal Plate')
     await dialog.getByTestId('hostfx-add-review').click()
@@ -132,20 +137,32 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     )
     expect((await slots(request))[0]?.state).toBe('ok')
 
-    // The browser beside the view adds to the slot.
-    await expect(page.getByTestId('hostfx-browser-target')).toContainText(
-      'Vocal Plate',
-    )
-    await page.getByTestId('hostfx-browser-plate').click()
-    await expect(page.getByTestId(`hostfx-effect-${SLOT}-plate`)).toBeVisible()
+    await page.getByTestId(`hostfx-add-to-${SLOT}`).click()
+    await page
+      .getByTestId('hostfx-browser')
+      .getByTestId('hostfx-browser-plate')
+      .click()
+    await expect(page.getByTestId('hostfx-browser')).toHaveCount(0)
+    const effect = page.getByTestId(`hostfx-effect-${SLOT}-plate`)
+    await expect(effect).toBeVisible()
     expect((await slots(request))[0]?.chain.map((e) => e.id)).toEqual(['plate'])
+
+    // Another channel's panel has none of it; Settings lists every one.
+    await openStrip(page, 'ch/01')
+    await expect(page.getByTestId('mixing-detail')).toHaveAttribute(
+      'data-target',
+      'channel:1',
+    )
+    await expect(slot).toHaveCount(0)
+    await page.goto('/settings/mixing/effects')
+    await expect(effect).toBeVisible()
   })
 
   test('the plan reads in the app language, never in keys or English', async ({
     page,
   }) => {
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     await expect(page.getByTestId('hostfx-engine')).not.toContainText('samples')
     await page.getByTestId('hostfx-add-slot').click()
     const dialog = page.getByTestId('hostfx-add-dialog')
@@ -165,12 +182,15 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     request,
   }) => {
     await setAppLanguage(page, 'ro')
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     // The catalog's description and a knob's help, from the app's texts: the server keeps English for agents.
     const info = page.getByRole('tooltip')
+    await page.getByTestId(`hostfx-add-to-${SLOT}`).click()
     await page.getByTestId('hostfx-browser-plate').hover()
     await expect(info).toContainText('Reverb plate Dattorro: dens, lin')
     await expect(info).not.toContainText('smooth')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('hostfx-browser')).toHaveCount(0)
     await page
       .getByTestId(`hostfx-effect-${SLOT}-plate-decay`)
       .getByRole('slider')
@@ -267,7 +287,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     const effect = page.getByTestId(`hostfx-effect-${SLOT}-plate`)
     const decay = effect.getByTestId(`hostfx-effect-${SLOT}-plate-decay`)
     await decay.getByRole('button', { name: /Plate Decay/ }).click()
@@ -292,9 +312,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=stream')
-    await page.getByTestId('hostfx-interface').click()
-    await expect(page).toHaveURL(/\/settings\/mixing\/effects$/)
+    await page.goto('/settings/mixing/effects')
     const card = page.getByTestId('hostfx-interface-settings')
     // Automatic (the console's USB) until someone chooses.
     await expect(card.getByTestId('hostfx-interface-card')).toHaveValue('')
@@ -317,7 +335,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
   test('measuring latency shows the round trip, and a ping that does not come back says why', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     await page.getByTestId(`hostfx-measure-${SLOT}`).click()
     const dialog = page.getByTestId('hostfx-measure-dialog')
     await dialog.getByTestId('hostfx-measure-run').click()
@@ -349,7 +367,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=stream')
+    await page.goto('/settings/mixing/effects')
     await expect(page.getByTestId(`hostfx-slot-${SLOT}`)).toHaveAttribute(
       'data-state',
       'ok',
@@ -387,21 +405,21 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     request,
   }) => {
     const viewer = await pageAs(browser, page, request, ['mixing.view'])
-    await viewer.goto('/mixing?view=stream')
+    await viewer.goto('/mixing')
+    await openStrip(viewer, 'bus/05')
     const slot = viewer.getByTestId(`hostfx-slot-${SLOT}`)
     await expect(slot.getByTestId(`hostfx-effect-${SLOT}-plate`)).toBeVisible({
       timeout: 15_000,
     })
-    await expect(viewer.getByTestId('hostfx-add-slot')).toHaveCount(0)
+    await expect(viewer.getByTestId('mixing-detail-hostfx-add')).toHaveCount(0)
     await expect(viewer.getByTestId(`hostfx-measure-${SLOT}`)).toHaveCount(0)
-    await expect(viewer.getByTestId(`hostfx-drop-${SLOT}`)).toHaveCount(0)
+    await expect(viewer.getByTestId(`hostfx-add-to-${SLOT}`)).toHaveCount(0)
     await expect(
       slot.getByTestId(`hostfx-effect-${SLOT}-plate-bypass`),
     ).toBeDisabled()
     await expect(
       slot.getByTestId(`hostfx-effect-${SLOT}-plate-decay`).getByRole('slider'),
     ).toHaveAttribute('aria-disabled', 'true')
-    await expect(viewer.getByTestId('hostfx-browser-plate')).toBeDisabled()
     await viewer.context().close()
   })
 })

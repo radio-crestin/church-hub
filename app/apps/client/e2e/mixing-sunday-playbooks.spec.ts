@@ -61,7 +61,7 @@ async function freshPowerUp(request: APIRequestContext) {
   })
 }
 
-/** The Mixing desk with the agent pane open, power-up's checklist shown. */
+/** Mixer's Agents tab, power-up's checklist shown at its right. */
 async function openPowerUp(page: Page) {
   await page.goto('/mixing?view=mixer')
   await openAgentSection(page, 'playbooks')

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { openAgentSection } from './helpers/agent-pane'
+import { setMixingPane } from './helpers/mixing-panes'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -21,7 +22,7 @@ test.describe('Mixing: the mixer fits the window', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('the page never scrolls sideways, with or without the agent pane', async ({
+  test('the page never scrolls sideways, with or without the agent beside the faders, nor on Agents', async ({
     page,
   }) => {
     await page.goto('/mixing?view=mixer')
@@ -30,6 +31,9 @@ test.describe('Mixing: the mixer fits the window', () => {
       page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       )
+    await expect.poll(overflow).toBeLessThanOrEqual(0)
+
+    await setMixingPane(page, 'agent', true)
     await expect.poll(overflow).toBeLessThanOrEqual(0)
 
     await openAgentSection(page, 'pages')

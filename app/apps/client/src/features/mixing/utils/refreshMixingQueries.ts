@@ -47,7 +47,7 @@ export function refreshMixingQueries(
     case 'params':
       // A loop channel's sends are its parameters: the loop's safety reads them.
       refresh(SOLO_LOOP_QUERY_KEY)
-      // A USB send moved: Monitor audio's mixes and routings (lost or not).
+      // A USB send moved: Listen's mixes and routings (lost or not).
       refresh(MONITOR_QUERY_KEY)
       if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
       for (const target of targets) {

@@ -8,6 +8,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openAgent } from './helpers/open-agent'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -188,6 +189,7 @@ test.describe('Mixing › the mixer controls as pictures', () => {
     const before = await newestChangeId(request)
 
     await page.goto('/mixing')
+    await setMixingPane(page, 'changes', true)
     const drawer = page.getByTestId('mixing-changes')
     // Made together: one line, opened to its changes.
     await drawer.getByTestId('mixing-change-group-toggle').first().click()
