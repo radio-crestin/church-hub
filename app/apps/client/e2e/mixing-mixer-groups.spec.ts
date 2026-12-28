@@ -229,11 +229,22 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       [1280, 720],
       [1920, 1080],
     ] as const
-    const fader = () => page.getByTestId('mixing-strip-lr-fader').boundingBox()
+    // A phone's layout and a computer's each have a desk of their own, and one takes the other's place just after the
+    // resize: until then, the fader read is the one about to go.
+    const resize = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      await expect(page.getByTestId('workspace-pinned')).toHaveCount(
+        width < 1024 ? 1 : 0,
+      )
+    }
+    const fader = async () => {
+      const box = await page.getByTestId('mixing-strip-lr-fader').boundingBox()
+      if (!box) throw new Error('the main fader is not on the screen')
+      return box
+    }
     const before: Record<number, Awaited<ReturnType<typeof fader>>> = {}
     for (const [width, height] of sizes) {
-      await page.setViewportSize({ width, height })
-      await expect(page.getByTestId('mixing-strip-lr-fader')).toBeVisible()
+      await resize(width, height)
       before[width] = await fader()
     }
 
@@ -247,7 +258,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       await expect(clear).toBeVisible()
       // It comes and goes without moving a fader someone may be holding.
       for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height })
+        await resize(width, height)
         await expect(clear).toBeVisible()
         expect(await fader(), `${width}`).toEqual(before[width])
       }
