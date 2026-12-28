@@ -2,7 +2,9 @@ import {
   listActiveConfigurations,
   upsertActiveConfiguration,
 } from './activeConfigurations'
-import { checkConfigurationOwner } from './checkConfigurationOwner'
+import { checkEditable } from './checkEditable'
+import { checkedName } from './checkedName'
+import { inConfigurationTurn } from './inConfigurationTurn'
 import { MixingInputError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
 import { deleteScene } from '../../scenes/deleteScene'
@@ -17,9 +19,10 @@ import {
 export function renameConfiguration(
   ref: MixerRef,
   configId: number,
-  name: string,
+  newName: string,
 ): MixerConfiguration {
-  checkConfigurationOwner(ref, configId)
+  checkEditable(ref, configId)
+  const name = checkedName(newName)
   const renamed =
     ref.kind === 'virtual'
       ? upsertVirtualConfig({ id: configId, name })
@@ -30,14 +33,19 @@ export function renameConfiguration(
   return { id, name: renamed.name, createdAt, updatedAt }
 }
 
-/** Deletes a mixer's configuration; a mixer on it is then on none. */
-export function deleteConfiguration(ref: MixerRef, configId: number): void {
-  checkConfigurationOwner(ref, configId)
-  if (ref.kind === 'virtual') deleteVirtualConfig(configId)
-  else deleteScene(configId)
-  if (listActiveConfigurations()[ref.id]?.configId === configId) {
-    upsertActiveConfiguration(ref.id, null)
-  } else {
-    emitMixingEvent({ type: 'mixers' })
-  }
+/** Deletes a mixer's configuration; a mixer on it stays as it sounds, on its default one. */
+export function deleteConfiguration(
+  ref: MixerRef,
+  configId: number,
+): Promise<void> {
+  return inConfigurationTurn(ref, async () => {
+    checkEditable(ref, configId)
+    if (ref.kind === 'virtual') deleteVirtualConfig(configId)
+    else deleteScene(configId)
+    if (listActiveConfigurations()[ref.id]?.configId === configId) {
+      upsertActiveConfiguration(ref.id, null)
+    } else {
+      emitMixingEvent({ type: 'mixers' })
+    }
+  })
 }

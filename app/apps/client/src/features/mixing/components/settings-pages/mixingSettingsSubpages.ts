@@ -19,11 +19,7 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
     descriptionKey: 'mixing:settingsPages.overview.layout',
     icon: PanelsTopLeft,
     to: '/settings/mixing/layout',
-    settings: [
-      'mixing:settings.strips.title',
-      'mixing:settings.infoLine.label',
-      'mixing:settings.panes.title',
-    ],
+    settings: ['mixing:settings.strips.title', 'mixing:settings.panes.title'],
   },
   {
     id: 'agents',

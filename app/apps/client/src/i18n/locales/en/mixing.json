@@ -82,7 +82,8 @@
       "label": "Mute groups",
       "button": "Mute group {{number}}",
       "members": "{{number}}: {{names}}",
-      "none": "Mute group {{number}} has no strips"
+      "none": "Mute group {{number}} has no strips",
+      "short": "Mute"
     },
     "clearSolo": "Clear solo",
     "clearSoloInfo": "Turns off every solo on the console",
@@ -254,20 +255,21 @@
     "count_one": "{{count}} change",
     "count_other": "{{count}} changes",
     "countOn_one": "{{count}} change on {{name}}",
-    "countOn_other": "{{count}} changes on {{name}}"
+    "countOn_other": "{{count}} changes on {{name}}",
+    "redo": "Redo"
   },
   "bar": {
     "noConsole": "No mixer",
-    "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
+    "consoleLabel": "{{name}}, {{state}}. Choose a mixer",
     "practice": "practice",
     "agentMixing": "AI is mixing",
-    "undo": "Undo {{what}} ({{key}})",
-    "redo": "Redo {{what}} ({{key}})",
+    "undo": "Undo {{what}}",
+    "redo": "Redo {{what}}",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, back to {{value}}",
-    "sections": "Show or hide"
+    "more": "More"
   },
   "panes": {
     "browser": "Browser",
@@ -276,10 +278,6 @@
     "changes": "Changes",
     "agent": "Agent",
     "close": "Close {{pane}}"
-  },
-  "info": {
-    "selected": "{{name}} is selected. ← → move the selection; 1–6 switch views.",
-    "idle": "Point at a control to see what it does. Select a strip by its name."
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -651,8 +649,8 @@
       "copy": "Copy",
       "paste": "Paste",
       "copied": "{{name}} copied: select another strip and Paste",
-      "copyInfo": "Copy this strip's settings, to paste them onto another strip of the same kind",
-      "pasteInfo": "Paste {{name}}'s settings onto this strip: you choose which, and one Undo puts them back",
+      "copyInfo": "Copy {{name}}'s settings, to paste them onto another strip of the same kind",
+      "pasteInfo": "Paste {{name}}'s settings onto {{to}}: you choose which, and one Undo puts them back",
       "pasteNothing": "Copy a strip of the same kind first",
       "pasteTitle": "Paste {{from}} onto {{to}}?",
       "pasteMessage": "The ticked parts of {{from}} replace this strip's. One Undo puts them back.",
@@ -663,7 +661,8 @@
         "eq": "EQ",
         "comp": "Compressor",
         "sends": "Sends and out"
-      }
+      },
+      "selectFirst": "Select a strip by its name first"
     }
   },
   "scenes": {
@@ -1102,11 +1101,6 @@
     "strips": {
       "title": "Strips",
       "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
-    },
-    "infoLine": {
-      "title": "Info line",
-      "label": "Show the info line",
-      "description": "A line under the workspace that explains whatever is under the pointer."
     },
     "panes": {
       "title": "Panes",
@@ -1558,11 +1552,9 @@
     "info": {
       "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
       "loopBand": "Loop band: drag over the part to repeat; click to clear it",
-      "lane": "{{name}}: click to play from that moment",
       "mute": "Mute {{name}}: silence this track in the playback",
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",
-      "play": "Play or pause the recording (Space)",
       "stop": "Stop the playback",
       "loop": "Loop is on: the chosen part repeats; click to turn it off",
       "note": "Note: {{note}}. Click to go to it",
@@ -2505,10 +2497,9 @@
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",
+      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}. {{zoom}} changes the text size.",
       "close": "Closes this session. A running one asks first.",
-      "search": "Find in the terminal ({{shortcut}}).",
-      "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
+      "search": "Find in the terminal ({{shortcut}})."
     },
     "drop": {
       "hint": "Drop to give the files to the terminal",
@@ -3891,17 +3882,13 @@
     "streamOnly": "Stream only",
     "noConsole": "No console is chosen. Connect one first.",
     "notConnected": "That console isn’t connected. Pick it first.",
-    "pickerLabel": "Mixers and configurations",
+    "pickerLabel": "Mixers",
     "consoles": "Consoles",
-    "addConsole": "Add console",
     "virtualFedBy": "From {{name}} over USB, processed for the stream",
     "virtualNoConsole": "Fed by a console over USB: connect one first",
     "connected": "Connected",
     "chosen": "Not answering",
     "connect": "Connect",
-    "connectLabel": "Connect {{name}}",
-    "noConfigs": "No saved configurations yet.",
-    "saveNew": "Save as a new configuration",
     "namePlaceholder": "Sunday service",
     "nameLabel": "Configuration name",
     "saveLabel": "Save configuration",
@@ -3929,13 +3916,23 @@
     "switched_one": "Switched to {{name}}: {{count}} change.",
     "switched_other": "Switched to {{name}}: {{count}} changes.",
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
-    "switchedSame": "Already on {{name}}: nothing differs."
+    "switchedSame": "Already on {{name}}: nothing differs.",
+    "add": "Add mixer",
+    "configuration": "Configuration",
+    "configurationLabel": "Configuration {{name}}. Choose another one",
+    "configurationsOf": "Configurations of {{name}}",
+    "default": "Default",
+    "namedDefault": "“Default” is taken: it is always in the list. Choose another name.",
+    "newConfiguration": "New configuration",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteOn": "The mixer stays as it sounds now, on Default. Default takes these settings in place of its own.",
+    "deleteOther": "Nothing changes on the mixer. The configuration can’t be brought back.",
+    "choose": "Choose it"
   },
   "broadcast": {
     "title": "Broadcast mix",
-    "back": "Stream",
     "desk": "Broadcast desk",
-    "noChannels": "No channels yet: switch the mix on and it takes them from the console's USB inputs.",
+    "noChannels": "No channels yet. Switch the broadcast mix on: it takes them from the console's USB inputs.",
     "place": {
       "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
       "enable": "Broadcast mix",

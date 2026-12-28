@@ -1,4 +1,3 @@
-import { useInfo } from '../../hooks/useInfoLine'
 import { EFFECT_DRAG_TYPE } from '../constants'
 
 interface EffectBrowserItemProps {
@@ -7,7 +6,7 @@ interface EffectBrowserItemProps {
   name: string
   /** Its format on the right ("VST3"); none for a built-in one, listed under its kind. */
   tag?: string
-  /** What it does, for the info line. */
+  /** What it does, for the tooltip. */
   info: string
   disabled: boolean
   onAdd: () => void
@@ -22,7 +21,6 @@ export function EffectBrowserItem({
   disabled,
   onAdd,
 }: EffectBrowserItemProps) {
-  const infoProps = useInfo(info)
   return (
     <li>
       <button
@@ -35,7 +33,7 @@ export function EffectBrowserItem({
         }}
         onClick={onAdd}
         data-testid={`hostfx-browser-${effect}`}
-        {...infoProps}
+        data-tooltip={info}
         className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-body hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 max-lg:h-11"
       >
         <span className="min-w-0 flex-1 truncate">{name}</span>

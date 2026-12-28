@@ -40,7 +40,12 @@ export function MuteGroupButtons({
       className="flex items-center gap-x-2 max-md:w-full"
     >
       <span className="text-xs font-medium whitespace-nowrap text-fg-label">
-        {t('mixer.muteGroups.label')}
+        <span className="md:max-[90rem]:hidden">
+          {t('mixer.muteGroups.label')}
+        </span>
+        <span className="hidden md:max-[90rem]:inline">
+          {t('mixer.muteGroups.short')}
+        </span>
       </span>
       <div className="flex gap-0.5 max-md:flex-1">
         {groups.map(({ info, number }) => {
