@@ -70,6 +70,14 @@
       "standard": "Normal",
       "tall": "Înalt"
     },
+    "tabs": {
+      "label": "Ce arată mixerul",
+      "channels": "Canale",
+      "groups": "Grupuri",
+      "outputs": "Ieșiri",
+      "effects": "Efecte",
+      "all": "Toate"
+    },
     "groups": {
       "channels": "Intrări",
       "auxins": "Aux in",
@@ -81,10 +89,10 @@
     },
     "muteGroups": {
       "label": "Grupuri de mute",
+      "info": "O apăsare oprește sunetul tuturor canalelor din grup.",
       "button": "Grupul de mute {{number}}",
-      "members": "{{number}}: {{names}}",
-      "none": "Grupul de mute {{number}} nu are canale",
-      "short": "Mut"
+      "none": "Niciun canal",
+      "on": "Grupuri de mute pornite: {{numbers}}"
     },
     "clearSolo": "Oprește solo",
     "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
@@ -96,8 +104,11 @@
       "colorHint": "Culoarea apare doar pe afișajul consolei; în Church Hub canalele rămân gri."
     },
     "spill": {
-      "label": "Doar DCA",
-      "button": "Arată doar canalele din {{name}}"
+      "short": "Canale",
+      "button": "Arată doar canalele din {{name}}",
+      "only": "Doar canalele din {{name}}",
+      "none": "Niciun canal nu e în {{name}}",
+      "end": "Înapoi"
     }
   },
   "setup": {
@@ -288,6 +299,7 @@
     "more": "Mai multe"
   },
   "panes": {
+    "label": "Panouri",
     "browser": "Bibliotecă",
     "detail": "Detalii",
     "detailOf": "Detalii · {{name}}",
@@ -4371,6 +4383,14 @@
   "virtual": {
     "name": "Nume",
     "cancel": "Renunță",
+    "on": "Pornit",
+    "off": "Oprit",
+    "controls": {
+      "inputs": "Adaugă canale din intrările de sunet ale acestui calculator sau din mixer",
+      "output": "Unde merge sunetul acestui mixer",
+      "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei",
+      "settings": "Numele și intrările acestui mixer și eliminarea lui"
+    },
     "new": {
       "title": "Mixer virtual nou",
       "defaultName": "Mixer virtual {{number}}",

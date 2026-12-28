@@ -40,10 +40,14 @@ export function ProfileMenu({ saved, status }: ProfileMenuProps) {
   ]
   return (
     <span
-      className="ml-auto flex min-w-0 items-center gap-2 text-sm"
+      // As wide whatever it says: it changes by itself during a service, and nothing beside it may move.
+      className="flex w-44 min-w-0 items-center gap-1 text-sm max-md:w-auto max-md:flex-1"
       data-testid="broadcast-profile"
     >
-      <span className="min-w-0 truncate">
+      <span
+        className="min-w-0 truncate max-md:flex-1"
+        data-tooltip={`${status.profile?.active ?? t('broadcast.profile.none')} · ${profileReason(status, t)}`}
+      >
         <span className="font-medium text-fg">
           {status.profile?.active ?? t('broadcast.profile.none')}
         </span>
