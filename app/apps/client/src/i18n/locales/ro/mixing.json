@@ -3959,6 +3959,7 @@
     "connected": "Conectat",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
+    "connectLabel": "Conectează {{name}}",
     "namePlaceholder": "Serviciul de duminică",
     "nameLabel": "Numele configurației",
     "saveLabel": "Salvează configurația",
