@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { ParamWrite } from './paramWrite'
 import { paramTestId } from './paramWrite'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { MixParamInfo } from '../../types'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
 import { mixTargetKey } from '../../utils/mixValueKey'
@@ -32,13 +31,11 @@ export function ParamText({ info, disabled, onWrite, label }: ParamTextProps) {
   useEffectOnChange(() => {
     if (!editing) setText(value)
   }, [value, editing])
-  const infoProps = useInfo(
-    t('controls.info', {
-      info: paramInfoText(info, name, t),
-      value,
-      hint: t('detail.setup.nameHint'),
-    }),
-  )
+  const tooltip = t('controls.info', {
+    info: paramInfoText(info, name, t),
+    value,
+    hint: t('detail.setup.nameHint'),
+  })
   const commit = () => {
     setEditing(false)
     const next = text.trim()
@@ -55,10 +52,8 @@ export function ParamText({ info, disabled, onWrite, label }: ParamTextProps) {
         maxLength={MAX_LENGTH}
         disabled={disabled || info.readonly}
         spellCheck={false}
-        onFocus={() => {
-          setEditing(true)
-          infoProps.onFocus()
-        }}
+        onFocus={() => setEditing(true)}
+        data-tooltip={tooltip}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           event.stopPropagation()
@@ -71,10 +66,7 @@ export function ParamText({ info, disabled, onWrite, label }: ParamTextProps) {
         }}
         onBlur={() => {
           if (editing) commit()
-          infoProps.onBlur()
         }}
-        onPointerEnter={infoProps.onPointerEnter}
-        onPointerLeave={infoProps.onPointerLeave}
         data-testid={paramTestId(info, mixTargetKey(info.target))}
         className="h-8 w-full min-w-0 rounded-lg bg-field px-2 text-base text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus disabled:cursor-not-allowed disabled:text-fg-hint md:text-sm [@media(pointer:coarse)]:h-11"
       />

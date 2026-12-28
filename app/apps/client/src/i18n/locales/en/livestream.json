@@ -76,16 +76,26 @@
       "message": "If you stop now, the livestream won’t start.",
       "confirm": "Stop livestream",
       "cancel": "Continue"
-    }
+    },
+    "notLiveYet": "Not live yet",
+    "checkingYouTube": "Checking YouTube…",
+    "stoppingHint": "This takes a few seconds."
   },
   "broadcast": {
     "loading": "Loading livestream details…",
     "copyToClipboard": "Copy message",
     "copied": "Copied",
     "openOnYouTube": "Open on YouTube",
-    "linkNotReady": "This link isn’t ready yet. Viewers can watch once the livestream is live.",
+    "linkNotReady": "not ready yet",
     "openStudio": "Open YouTube Studio",
+    "link": "Livestream link",
+    "linkAfterStart": "It shows here after you start.",
+    "linkComing": "Getting the link…",
+    "noLink": "No YouTube link",
     "youtube": {
+      "idle": "No livestream right now",
+      "notConnected": "YouTube isn’t connected. Connect it to get a link.",
+      "webOnly": "This livestream isn’t on YouTube.",
       "waiting": "YouTube is preparing the video…",
       "needsGoLive": "YouTube is receiving the video. Click “Go live” in YouTube Studio to start.",
       "live": "Live on YouTube",

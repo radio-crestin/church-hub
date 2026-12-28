@@ -6,11 +6,7 @@ import {
   isRoutingFxPart,
   type RoutingFxPart,
 } from '~/features/mixing/routing-fx/components/routingFxParts'
-import type {
-  MixingView,
-  SetupSection,
-  StreamPlace,
-} from '~/features/mixing/types'
+import type { MixingView, SetupSection } from '~/features/mixing/types'
 import {
   DEFAULT_MIXING_VIEW,
   isMixingView,
@@ -23,8 +19,8 @@ interface MixingSearch {
   section?: SetupSection
   /** Routing & FX's open section. */
   part?: RoutingFxPart
-  /** Stream's place opened full width: the broadcast mix's desk. */
-  place?: StreamPlace
+  /** The virtual mixer the Mixer view shows, by its id; without it, the console or the one last shown. */
+  mixer?: string
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -34,9 +30,9 @@ export const Route = createFileRoute('/mixing/')({
     view: isMixingView(search.view) ? search.view : undefined,
     section: isSetupSection(search.section) ? search.section : undefined,
     part: isRoutingFxPart(search.part) ? search.part : undefined,
-    place:
-      search.view === 'stream' && search.place === 'broadcast'
-        ? 'broadcast'
+    mixer:
+      typeof search.mixer === 'string' && search.mixer
+        ? search.mixer
         : undefined,
   }),
   // The Service view became the Automations page (v0.1.120): its old links still open.
@@ -50,13 +46,13 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const { view = DEFAULT_MIXING_VIEW, section, place } = Route.useSearch()
+  const { view = DEFAULT_MIXING_VIEW, section, mixer } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
       view={view}
       section={section}
-      place={place}
+      mixerId={mixer}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
@@ -64,8 +60,8 @@ function MixingRoute() {
             ...(next === 'settings' && options.section
               ? { section: options.section }
               : {}),
-            ...(next === 'stream' && options.place
-              ? { place: options.place }
+            ...(next === 'mixer' && options.mixerId
+              ? { mixer: options.mixerId }
               : {}),
           },
         })

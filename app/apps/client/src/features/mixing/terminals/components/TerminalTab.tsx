@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useInfo } from '../../hooks/useInfoLine'
 import type { TerminalInfo } from '../types'
+import { isMac } from '../utils/isMac'
 import { tabShortcutKeys } from '../utils/tabShortcut'
 
 interface TerminalTabProps {
@@ -33,15 +33,14 @@ export function TerminalTab({
       ? t('terminals.status.failed')
       : t('terminals.status.exited')
   const { previous, next } = tabShortcutKeys()
-  const tabInfo = useInfo(
-    t('terminals.info.session', {
-      label: terminal.label,
-      status,
-      previous,
-      next,
-    }),
-  )
-  const closeInfo = useInfo(t('terminals.info.close'))
+  const tabInfo = t('terminals.info.session', {
+    label: terminal.label,
+    status,
+    previous,
+    next,
+    zoom: `${isMac() ? '⌘' : 'Ctrl'} + / −`,
+  })
+  const closeInfo = t('terminals.info.close')
 
   return (
     <div
@@ -59,7 +58,7 @@ export function TerminalTab({
         data-testid={`mixing-terminal-tab-${terminal.id}`}
         data-running={terminal.running}
         onClick={onSelect}
-        {...tabInfo}
+        data-tooltip={tabInfo}
         className={`flex h-full items-center gap-2 rounded-lg pl-2.5 text-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${canRun ? 'pr-1' : 'pr-2.5'} ${active ? 'font-medium text-fg' : 'text-fg-label'}`}
       >
         <span
@@ -85,7 +84,7 @@ export function TerminalTab({
           aria-label={t('terminals.closeNamed', { label: terminal.label })}
           data-testid={`mixing-terminal-close-${terminal.id}`}
           onClick={onClose}
-          {...closeInfo}
+          data-tooltip={closeInfo}
           className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-hint hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:mr-0 max-md:size-11"
         >
           <X size={14} strokeWidth={1.5} aria-hidden />

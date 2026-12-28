@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 
+import { checkNotDefault } from './checkNotDefault'
 import { toMixScene } from './toMixScene'
 import type { MixScene, SceneFamily, SceneKind, SceneOrigin } from './types'
 import { getDatabase } from '../../../db'
@@ -47,8 +48,9 @@ export function insertScene(entry: SceneEntry): MixScene {
   return toMixScene(row)
 }
 
-/** Renames a scene; null when there's none with that id. */
+/** Renames a scene; null when there's none with that id. A default configuration is refused. */
 export function renameScene(id: number, name: string): MixScene | null {
+  checkNotDefault(id)
   const row = getDatabase()
     .update(mixingScenes)
     .set({ name: name.trim(), updatedAt: new Date() })

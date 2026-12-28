@@ -24,7 +24,9 @@ export interface MixerTag extends MixerRef {
 export interface MixerConfiguration {
   id: number
   name: string
-  /** Unix ms. */
+  /** The mixer's own first one (id 0), always there: not renamed, deleted or saved over. */
+  isDefault?: true
+  /** Unix ms (the default one's: 0). */
   createdAt: number
   updatedAt: number
 }
@@ -34,6 +36,8 @@ export interface ActiveConfiguration {
   configId: number
   /** Unix ms. */
   appliedAt: number
+  /** What a switch to it that stopped left unwritten: they count as edits, so it can be chosen again. */
+  unwritten?: number
 }
 
 /** A mixer with its configurations (GET /api/mixing/mixers, list_mixers). */
@@ -45,7 +49,7 @@ export interface MixerSummary extends MixerTag {
   /** The mixer changes and proposals go to when none is named: the connected console. */
   active: boolean
   configurations: MixerConfiguration[]
-  activeConfigId: number | null
-  /** How many changes were made on it since its configuration was applied or saved (0: as saved). */
+  activeConfigId: number
+  /** How many changes were made on it since its configuration was applied or saved (0: as saved; always 0 on the default one, which keeps itself). */
   editedSince: number
 }

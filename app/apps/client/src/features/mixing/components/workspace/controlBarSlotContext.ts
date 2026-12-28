@@ -4,7 +4,7 @@ import { createContext } from 'react'
 export interface ControlBarSlots {
   /** After the mixer, in all the room there is: what is open in the view (the Agents view's terminals). */
   tabs: HTMLElement | null
-  /** On the right, before the bar's own buttons. */
+  /** On the right, before the bar's own menu. */
   tools: HTMLElement | null
 }
 

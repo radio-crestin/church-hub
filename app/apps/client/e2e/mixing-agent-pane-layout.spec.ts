@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 
 /**
  * The agent pane, laid out for what matters now (CH-312): its sections (the
@@ -61,10 +62,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
     page,
   }) => {
     await page.goto('/mixing?view=mixer')
-    const toggle = page.getByTestId('mixing-pane-toggle-agent')
-    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-      await toggle.click()
-    }
+    await setMixingPane(page, 'agent', true)
 
     // By default: the agents' proposals (what waits on the person) and the
     // Sunday on top, the agents' changes below them in a half of their own,
@@ -143,10 +141,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
     request,
   }) => {
     await page.goto('/mixing?view=mixer')
-    const toggle = page.getByTestId('mixing-pane-toggle-agent')
-    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-      await toggle.click()
-    }
+    await setMixingPane(page, 'agent', true)
     await expect(page.getByTestId('mixing-sunday')).toBeVisible()
 
     const agent = await asAgent(request)

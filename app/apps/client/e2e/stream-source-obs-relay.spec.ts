@@ -217,7 +217,9 @@ test('OBS is set up with consent, relayed to YouTube and the HLS, and restored; 
   await page
     .getByRole('button', { name: /^(Stop livestream|Oprește transmisiunea)/ })
     .click()
-  await expect(status).toHaveCount(0, { timeout: 30_000 })
+  await expect(status).toHaveAttribute('data-receiving', 'false', {
+    timeout: 30_000,
+  })
   await expect.poll(playlist).toMatch(/#EXT-X-ENDLIST\n$/)
   await expect.poll(() => push).toBeNull()
 

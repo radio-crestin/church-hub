@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
@@ -135,9 +136,7 @@ test.describe('Mixing: the Changes pane', () => {
 
     // The same snapshot sits in the browser.
     await openMixingView(page, 'mixer')
-    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-      await page.getByTestId('mixing-pane-toggle-browser').click()
-    }
+    await setMixingPane(page, 'browser', true)
     const kept = page
       .getByTestId('mixing-browser-snapshots')
       .getByTestId(`mixing-scene-${snapshot.id}`)
@@ -186,9 +185,7 @@ test.describe('Mixing: the Changes pane', () => {
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
       await openMixingView(page, 'mixer')
-      if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-        await page.getByTestId('mixing-pane-toggle-browser').click()
-      }
+      await setMixingPane(page, 'browser', true)
       const row = page
         .getByTestId('mixing-browser-snapshots')
         .getByTestId(`mixing-scene-${partly.id}`)
@@ -217,10 +214,7 @@ test.describe('Mixing: the Changes pane', () => {
     )
 
     await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-pane-toggle-browser').waitFor()
-    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
-      await page.getByTestId('mixing-pane-toggle-browser').click()
-    }
+    await setMixingPane(page, 'browser', true)
     const list = page.getByTestId('mixing-browser-snapshots')
     await list.getByTestId(`mixing-scene-${a.id}-menu`).click()
     await page.getByTestId(`mixing-scene-${a.id}-set-a`).click()
@@ -328,10 +322,13 @@ test.describe('Mixing: the Changes pane', () => {
 
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
-    // Its header is the title, the two buttons and Close.
+    // Its header is the title and Close; under it, four buttons with their names.
     await expect(
       pane.getByRole('heading').locator('..').getByRole('button'),
-    ).toHaveCount(3)
+    ).toHaveCount(1)
+    await expect(
+      pane.getByTestId('mixing-undo').locator('..').getByRole('button'),
+    ).toHaveText(['Undo', 'Redo', 'Snapshot', 'Marker'])
     await expect(pane.getByRole('group')).toHaveCount(0)
     await expect(pane.getByRole('combobox')).toHaveCount(0)
 
