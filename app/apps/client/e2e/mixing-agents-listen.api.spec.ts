@@ -526,8 +526,11 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     ).data as { consoles: { id: string; active: boolean }[] }
     const deviceId = consoles.find((c) => c.active)?.id
     const soloLoop = { channels: [31, 32] }
+    const card = '/config/routing/CARD/25-32'
+    const routed = await read(request, [card])
     await tool(request, 'device_update', { deviceId, soloLoop })
-    await set(request, { '/-stat/solosw/02': false })
+    // The headphones' cable comes back on inputs 31 and 32, which the card sends on.
+    await set(request, { [card]: 'AN25-32', '/-stat/solosw/02': false })
     const askFirst = async () =>
       (await tool<{ askFirst: boolean }>(agent, 'solo_buses')).askFirst
     const { cookies } = await request.storageState()
@@ -568,7 +571,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     } finally {
       phones?.close()
       await tool(request, 'device_update', { deviceId, soloLoop: null })
-      await set(request, { '/-stat/solosw/02': true })
+      await set(request, { ...routed, '/-stat/solosw/02': true })
       await agent.dispose()
     }
   })
