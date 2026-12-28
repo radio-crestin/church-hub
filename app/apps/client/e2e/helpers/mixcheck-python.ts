@@ -19,7 +19,7 @@ const PYTHON =
   process.platform === 'win32'
     ? join(VENV, 'Scripts', 'python.exe')
     : join(VENV, 'bin', 'python')
-/** The church_hub package, from this checkout. */
+/** The church_hub package and the versions the app allows, from this checkout. */
 const PACKAGE_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../../server/python',
@@ -62,7 +62,11 @@ export function readyMixcheckPython(): boolean {
     execFileSync('uv', ['venv', '--python', '3.12', VENV], options)
     execFileSync(
       'uv',
-      ['pip', 'install', '--python', PYTHON, ...LIBRARIES],
+      [
+        ...['pip', 'install', '--python', PYTHON],
+        ...['--constraint', join(PACKAGE_DIR, 'constraints.txt')],
+        ...LIBRARIES,
+      ],
       options,
     )
   }

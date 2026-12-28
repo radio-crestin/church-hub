@@ -1,6 +1,9 @@
+import { constraintsFile } from './constraintsFile'
+
 /**
- * `uv pip install` for one or more requirements, built wheels only: a source
- * package's build script never runs on this computer.
+ * `uv pip install` for one or more requirements, within constraints.txt and
+ * built wheels only: a source package's build script never runs on this
+ * computer.
  */
 export function pipInstallArgs(python: string, specs: string[]): string[] {
   return [
@@ -8,6 +11,8 @@ export function pipInstallArgs(python: string, specs: string[]): string[] {
     'install',
     '--only-binary',
     ':all:',
+    '--constraint',
+    constraintsFile(),
     '--python',
     python,
     ...specs,
