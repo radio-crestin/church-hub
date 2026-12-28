@@ -6,7 +6,6 @@ import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { TerminalExitBar } from './TerminalExitBar'
 import { TerminalKeyBar } from './TerminalKeyBar'
 import { TerminalSearch } from './TerminalSearch'
-import { useInfo } from '../../hooks/useInfoLine'
 import { useDroppedFiles } from '../hooks/useDroppedFiles'
 import { useFontSize } from '../hooks/useFontSize'
 import { usePageVisible } from '../hooks/usePageVisible'
@@ -14,7 +13,6 @@ import { useTerminalViewer } from '../hooks/useTerminalViewer'
 import { useThemeVersion } from '../hooks/useThemeVersion'
 import { useXterm } from '../hooks/useXterm'
 import type { TerminalInfo } from '../types'
-import { isMac } from '../utils/isMac'
 import { quotePath } from '../utils/quotePath'
 import { terminalKeys } from '../utils/terminalKeys'
 import { terminalTheme } from '../utils/terminalTheme'
@@ -57,7 +55,6 @@ export function TerminalPane({
   const xterm = useXterm(container, { fontSize: font.size, touch })
   const viewer = useTerminalViewer(terminal.id, xterm, visible)
   const { state } = viewer
-  const mod = isMac() ? '⌘' : 'Ctrl'
   const windows = Boolean(xterm?.term.options.windowsPty?.backend)
   // A dropped file's path is typed in, quoted for the shell, as a native terminal does.
   const typePaths = useCallback(
@@ -71,12 +68,6 @@ export function TerminalPane({
     terminal.id,
     state.canInput && state.running,
     typePaths,
-  )
-  const screenInfo = useInfo(
-    t('terminals.info.screen', {
-      find: isMac() ? '⌘F' : 'Ctrl+Shift+F',
-      zoom: `${mod} + / −`,
-    }),
   )
 
   // Once attached, a session opened here is this screen's to size and type in.
@@ -145,12 +136,8 @@ export function TerminalPane({
         <div
           ref={container}
           data-testid="mixing-terminal-screen"
-          {...screenInfo}
           onPointerDown={viewer.activate}
-          onFocus={() => {
-            viewer.activate()
-            screenInfo.onFocus()
-          }}
+          onFocus={viewer.activate}
           className="absolute inset-0 overflow-auto py-2 pl-3"
         />
         {searching && xterm && (

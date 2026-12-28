@@ -55,7 +55,7 @@ export async function answerMixingMixers(
         ),
       })
     case 'DELETE ':
-      deleteConfiguration(mixer, configId)
+      await deleteConfiguration(mixer, configId)
       return Response.json({ data: { deleted: configId } })
     case 'POST save':
       return Response.json({

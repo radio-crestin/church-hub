@@ -19,7 +19,7 @@ export function BroadcastMixSection() {
     >
       <Link
         to="/mixing"
-        search={{ view: 'stream', place: 'broadcast' }}
+        search={{ mixer: 'virtual' }}
         className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-field px-3 py-2 text-sm font-medium text-fg hover:bg-hover"
         data-testid="livestream-broadcast-mix-link"
       >

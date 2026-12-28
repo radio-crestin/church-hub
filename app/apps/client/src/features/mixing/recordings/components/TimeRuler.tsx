@@ -2,7 +2,6 @@ import { useReducer, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { RulerNoteMarker } from './RulerNoteMarker'
-import { useTimelineInfo } from '../hooks/useTimelineInfo'
 import type { RecordingNote } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 import { rulerStep } from '../utils/rulerStep'
@@ -42,7 +41,9 @@ export function TimeRuler({
 }: TimeRulerProps) {
   const { t } = useTranslation('mixing')
   const ref = useRef<HTMLDivElement>(null)
-  const info = useTimelineInfo(t('recordings.info.ruler'), canEdit)
+  const info = canEdit
+    ? `${t('recordings.info.ruler')}; ${t('recordings.info.noteMenu')}`
+    : t('recordings.info.ruler')
   // A seek only moves the playhead's ref; re-render so the slider's value follows a key.
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const step = rulerStep(durationMs, width)
@@ -82,7 +83,7 @@ export function TimeRuler({
       aria-valuenow={position}
       aria-valuetext={formatDuration(position)}
       data-testid="mixing-recordings-ruler"
-      {...info}
+      data-tooltip={info}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         // A right-click (Ctrl and a click on a Mac) opens the menu: the playhead stays.

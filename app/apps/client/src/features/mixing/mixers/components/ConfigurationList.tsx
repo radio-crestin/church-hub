@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfigurationRow } from './ConfigurationRow'
 import { SwitchPreviewModal } from './SwitchPreviewModal'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixerConfigurationActions } from '../hooks/useMixerConfigurationActions'
 import type { ConfigurationSwitch, Mixer } from '../types'
 
@@ -14,9 +15,9 @@ interface ConfigurationListProps {
 }
 
 /**
- * A mixer's saved configurations: the one it is on (with "edited", Save and
+ * A mixer's configurations: the one it is on (with "edited", Save and
  * Back to it once something moved since), the others to switch to after a
- * preview, and Save as a new configuration.
+ * preview, and a new one, which keeps how the mixer is now.
  */
 export function ConfigurationList({
   mixer,
@@ -26,7 +27,8 @@ export function ConfigurationList({
   const actions = useMixerConfigurationActions()
   const [draft, setDraft] = useState<string | null>(null)
   const [preview, setPreview] = useState<ConfigurationSwitch | null>(null)
-  const ready = mixer.connected
+  const { canControl } = useMixingConsole()
+  const ready = mixer.connected && canControl
   const testId = `mixer-configs-${mixer.kind}`
 
   const askSwitch = (configId: number) =>
@@ -43,12 +45,7 @@ export function ConfigurationList({
   }
 
   return (
-    <div data-testid={testId} className="pb-1 pl-6">
-      {mixer.configurations.length === 0 && (
-        <p className="px-2 py-1 text-xs text-fg-hint">
-          {t('mixers.noConfigs')}
-        </p>
-      )}
+    <div data-testid={testId} className="pb-1">
       <ul>
         {mixer.configurations.map((configuration) => (
           <ConfigurationRow
@@ -67,16 +64,18 @@ export function ConfigurationList({
         ))}
       </ul>
       {draft === null ? (
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() => setDraft('')}
-          data-testid={`${testId}-save-new`}
-          className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-60 max-md:h-11"
-        >
-          <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-          {t('mixers.saveNew')}
-        </button>
+        canControl && (
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => setDraft('')}
+            data-testid={`${testId}-add`}
+            className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-60 max-md:h-11"
+          >
+            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            {t('mixers.newConfiguration')}
+          </button>
+        )
       ) : (
         <form
           onSubmit={(event) => {

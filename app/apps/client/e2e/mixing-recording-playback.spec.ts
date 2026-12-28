@@ -807,10 +807,9 @@ test('who may only look is not told of a right-click that adds notes', async ({
   const wave = (of: Page) => of.getByTestId('mixing-recordings-waveform-1')
   const says = async (of: Page) => {
     await openRecording(of, LONG)
-    await wave(of).hover()
-    const line = of.getByTestId('mixing-info-line')
-    await expect(line).toContainText('click to play from that moment')
-    return (await line.textContent())!
+    const ruler = of.getByTestId('mixing-recordings-ruler')
+    await expect(ruler).toHaveAttribute('data-tooltip', /move the playhead/)
+    return (await ruler.getAttribute('data-tooltip'))!
   }
   expect(await says(page)).toContain('right-click to add a note or a marker')
 

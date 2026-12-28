@@ -1,29 +1,24 @@
 import { upsertActiveConfiguration } from './activeConfigurations'
-import { checkConfigurationOwner } from './checkConfigurationOwner'
+import { checkEditable } from './checkEditable'
+import { checkedName } from './checkedName'
+import { isOnDefault } from './currentConfiguration'
+import { keepDefault } from './defaultConfiguration'
+import { inConfigurationTurn } from './inConfigurationTurn'
+import { inConsoleTurn } from '../../changes/consoleTurn'
 import { MixingInputError } from '../../console/mixingErrors'
 import { readConsoleScene } from '../../scenes/readConsoleScene'
-import { MAX_SCENE_NAME } from '../../scenes/types'
 import { insertScene, replaceSceneLines } from '../../scenes/upsertScene'
 import { resolveMixer } from '../resolveMixer'
 import type { MixerConfiguration, MixerRef, MixerTag } from '../types'
 import { upsertVirtualConfig } from '../virtual/virtualConfigs'
 import { captureVirtualSettings } from '../virtual/virtualSections'
 
-function checkedName(name: string): string {
-  const trimmed = name.trim()
-  if (!trimmed || trimmed.length > MAX_SCENE_NAME) {
-    throw new MixingInputError(
-      `A configuration's name is 1 to ${MAX_SCENE_NAME} characters`,
-    )
-  }
-  return trimmed
-}
-
 /**
  * Keeps how a mixer is now as a configuration, new (`name`) or over a saved
  * one (`configId`), and puts the mixer on it: its "edited" count starts over.
  * The console is read whole (as a snapshot is); the virtual mixer keeps its
- * settings by section. The console must be the connected one.
+ * settings by section. A mixer leaving its default configuration has that one
+ * kept too, as it is now. The console must be the connected one.
  * AI Mixing: mixer_configuration_save.
  */
 export async function saveConfiguration(
@@ -31,9 +26,18 @@ export async function saveConfiguration(
   input: { name: string } | { configId: number },
 ): Promise<{ mixer: MixerTag; configuration: MixerConfiguration }> {
   const mixer = resolveMixer(ref)
-  if ('configId' in input) checkConfigurationOwner(mixer, input.configId)
+  return inConfigurationTurn(mixer, () => saveInTurn(mixer, input))
+}
+
+async function saveInTurn(
+  mixer: MixerTag,
+  input: { name: string } | { configId: number },
+): Promise<{ mixer: MixerTag; configuration: MixerConfiguration }> {
+  if ('configId' in input) checkEditable(mixer, input.configId)
+  const leavesDefault = isOnDefault(mixer)
   let configuration: MixerConfiguration | null
   if (mixer.kind === 'virtual') {
+    if (leavesDefault) await keepDefault(mixer)
     configuration = upsertVirtualConfig({
       ...('configId' in input
         ? { id: input.configId }
@@ -41,7 +45,8 @@ export async function saveConfiguration(
       settings: captureVirtualSettings(),
     })
   } else {
-    const scene = await readConsoleScene()
+    const scene = await inConsoleTurn(readConsoleScene)
+    if (leavesDefault) await keepDefault(mixer, scene)
     configuration =
       'configId' in input
         ? replaceSceneLines(input.configId, scene.lines, scene.missing)

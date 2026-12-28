@@ -82,7 +82,8 @@
       "label": "Grupuri de mute",
       "button": "Grupul de mute {{number}}",
       "members": "{{number}}: {{names}}",
-      "none": "Grupul de mute {{number}} nu are canale"
+      "none": "Grupul de mute {{number}} nu are canale",
+      "short": "Mut"
     },
     "clearSolo": "Oprește solo",
     "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
@@ -258,20 +259,21 @@
     "count_other": "{{count}} de modificări",
     "countOn_one": "{{count}} modificare pe {{name}}",
     "countOn_few": "{{count}} modificări pe {{name}}",
-    "countOn_other": "{{count}} de modificări pe {{name}}"
+    "countOn_other": "{{count}} de modificări pe {{name}}",
+    "redo": "Refă"
   },
   "bar": {
     "noConsole": "Niciun mixer",
-    "consoleLabel": "{{name}}, {{state}}. Alege un mixer sau o configurație",
+    "consoleLabel": "{{name}}, {{state}}. Alege un mixer",
     "practice": "exercițiu",
     "agentMixing": "Asistentul mixează",
-    "undo": "Anulează {{what}} ({{key}})",
-    "redo": "Refă {{what}} ({{key}})",
+    "undo": "Anulează {{what}}",
+    "redo": "Refă {{what}}",
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
     "backTo": "{{what}}, înapoi la {{value}}",
-    "sections": "Arată sau ascunde"
+    "more": "Mai multe"
   },
   "panes": {
     "browser": "Bibliotecă",
@@ -280,10 +282,6 @@
     "changes": "Modificări",
     "agent": "Asistent",
     "close": "Închide {{pane}}"
-  },
-  "info": {
-    "selected": "{{name}} e selectat. ← → mută selecția; 1–6 schimbă vederea.",
-    "idle": "Ține cursorul pe un buton ca să vezi ce face. Selectează un canal după nume."
   },
   "controls": {
     "info": "{{info}}. {{value}}. {{hint}}",
@@ -657,8 +655,8 @@
       "copy": "Copiază",
       "paste": "Lipește",
       "copied": "Ai copiat {{name}}: alege alt canal și apasă Lipește",
-      "copyInfo": "Copiază setările acestui canal, ca să le lipești pe altul de același fel",
-      "pasteInfo": "Lipește setările lui {{name}} pe acest canal: alegi care, iar un Anulează le aduce înapoi",
+      "copyInfo": "Copiază setările de pe {{name}}, ca să le lipești pe alt canal de același fel",
+      "pasteInfo": "Lipește setările de pe {{name}} pe {{to}}: alegi care, iar un Anulează le aduce înapoi",
       "pasteNothing": "Copiază întâi un canal de același fel",
       "pasteTitle": "Lipești {{from}} peste {{to}}?",
       "pasteMessage": "Părțile bifate din {{from}} le înlocuiesc pe ale acestui canal. Un Anulează le aduce înapoi.",
@@ -669,7 +667,8 @@
         "eq": "Egalizator",
         "comp": "Compresor",
         "sends": "Trimiteri și ieșire"
-      }
+      },
+      "selectFirst": "Alege întâi un canal, după nume"
     }
   },
   "scenes": {
@@ -1117,11 +1116,6 @@
       "title": "Canale",
       "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
     },
-    "infoLine": {
-      "title": "Linia de ajutor",
-      "label": "Arată linia de ajutor",
-      "description": "Un rând sub spațiul de lucru care explică ce e sub cursor."
-    },
     "panes": {
       "title": "Panouri",
       "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixer le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
@@ -1487,7 +1481,6 @@
       "playKey": "Redă (Spațiu)",
       "pauseKey": "Pauză (Spațiu)",
       "loopSet": "Alege o secțiune de la cursorul de redare și repet-o",
-      "markerHint": "Pune un marcaj la cursorul de redare",
       "loopClear": "Șterge secțiunea",
       "loopEdge": {
         "start": "Începutul secțiunii",
@@ -1496,7 +1489,7 @@
       "zoomIn": "Mărește",
       "zoomInHint": "Mărește (Ctrl + rotița sau Ctrl +)",
       "zoomOut": "Micșorează",
-      "zoomOutHint": "Micșorează (Ctrl + rotița sau Ctrl −)",
+      "zoomOutHint": "Micșorează (Ctrl + rotița sau Ctrl −; Ctrl 0 o arată toată)",
       "toPlayhead": "Înapoi la redare"
     },
     "notes": {
@@ -1611,19 +1604,16 @@
     "info": {
       "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s",
       "loopBand": "Secțiune: trage peste partea de repetat, aici sau, cu mouse-ul, pe piste; trage de capete ca să le muți",
-      "lane": "{{name}}: dă clic ca să redai din acel moment; trage ca să alegi o secțiune",
       "noteMenu": "clic dreapta ca să adaugi o notiță sau un marcaj",
       "mute": "Mut {{name}}: pista nu se aude la redare",
       "solo": "Solo {{name}}: se aud doar pistele cu solo",
       "channel": "Canalul mixerului în care se redă {{name}}",
-      "play": "Redă sau pune pauză (Spațiu)",
       "stop": "Oprește redarea",
       "marker": "Pune un marcaj la cursorul de redare; îi scrii numele mai jos, la notițe. Cu clic dreapta pe cronologie pui unul oriunde",
       "loop": "Secțiunea se repetă; un clic și redarea merge mai departe",
       "loopOff": "Secțiunea e păstrată, dar nu se repetă; un clic și se repetă",
       "note": "Notiță: {{note}}. Dă clic ca să mergi la ea",
-      "loopEdge": "Capătul secțiunii: trage de el sau mută-l cu săgețile cu 1 s, cu Shift 10 s; Delete șterge secțiunea",
-      "zoom": "Mărește sau micșorează cronologia (Ctrl sau Cmd cu rotița, două degete, ori + și −; 0 o arată toată); apoi derulează în lateral prin înregistrare"
+      "loopEdge": "Capătul secțiunii: trage de el sau mută-l cu săgețile cu 1 s, cu Shift 10 s; Delete șterge secțiunea"
     },
     "align": {
       "open": "Aliniază două microfoane",
@@ -2605,10 +2595,9 @@
       "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}.",
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}. {{zoom}} schimbă mărimea textului.",
       "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
-      "search": "Caută în terminal ({{shortcut}}).",
-      "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
+      "search": "Caută în terminal ({{shortcut}})."
     },
     "drop": {
       "hint": "Lăsați fișierele aici ca să ajungă în terminal",
@@ -4014,17 +4003,13 @@
     "streamOnly": "Doar pe transmisiune",
     "noConsole": "Nicio consolă aleasă. Conectează una mai întâi.",
     "notConnected": "Consola aceea nu e conectată. Alege-o mai întâi.",
-    "pickerLabel": "Mixere și configurații",
+    "pickerLabel": "Mixere",
     "consoles": "Console",
-    "addConsole": "Adaugă o consolă",
     "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
     "virtualNoConsole": "Primește sunetul de la o consolă prin USB: conectează una mai întâi",
     "connected": "Conectată",
     "chosen": "Nu răspunde",
     "connect": "Conectează",
-    "connectLabel": "Conectează {{name}}",
-    "noConfigs": "Nicio configurație salvată încă.",
-    "saveNew": "Salvează ca o configurație nouă",
     "namePlaceholder": "Serviciul de duminică",
     "nameLabel": "Numele configurației",
     "saveLabel": "Salvează configurația",
@@ -4056,13 +4041,23 @@
     "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
     "switched_other": "Trecut pe {{name}}: {{count}} de schimbări.",
     "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
-    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic."
+    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
+    "add": "Adaugă mixer",
+    "configuration": "Configurație",
+    "configurationLabel": "Configurația {{name}}. Alege alta",
+    "configurationsOf": "Configurații pentru {{name}}",
+    "default": "Implicită",
+    "namedDefault": "„Implicită” există deja, mereu, în listă. Alege alt nume.",
+    "newConfiguration": "Configurație nouă",
+    "deleteTitle": "Ștergi {{name}}?",
+    "deleteOn": "Mixerul rămâne cum se aude acum, pe configurația Implicită. Aceasta preia setările de acum în locul celor pe care le avea.",
+    "deleteOther": "Pe mixer nu se schimbă nimic. Configurația nu mai poate fi readusă.",
+    "choose": "Alege-o"
   },
   "broadcast": {
     "title": "Mixajul transmisiunii",
-    "back": "Transmisiune",
     "desk": "Pupitrul transmisiunii",
-    "noChannels": "Încă nu sunt canale: pornește mixajul și le ia din intrările USB ale consolei.",
+    "noChannels": "Încă nu sunt canale. Pornește mixajul transmisiunii: le ia din intrările USB ale consolei.",
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",

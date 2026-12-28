@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next'
 import { HeaderIconButton } from '~/ui/button'
 import { LiveClock } from './LiveClock'
 import { SectionControls } from './SectionControls'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { AddMarker } from '../hooks/useAddMarker'
 import type { Player } from '../hooks/usePlayer'
 import type { TimelineView } from '../hooks/useTimelineView'
@@ -48,10 +47,7 @@ export function Transport({
   const { t } = useTranslation('mixing')
   const playing = player.status === 'playing'
   const disabled = blocked !== null || player.busy
-  const playInfo = useInfo(blocked ?? t('recordings.info.play'))
-  const stopInfo = useInfo(t('recordings.info.stop'))
-  const markerInfo = useInfo(t('recordings.info.marker'))
-  const zoomInfo = useInfo(t('recordings.info.zoom'))
+  const stopInfo = t('recordings.info.stop')
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
       <button
@@ -67,7 +63,6 @@ export function Transport({
             : t('recordings.player.playKey'))
         }
         disabled={disabled}
-        {...playInfo}
         onClick={playing ? player.pause : player.play}
         className={button}
       >
@@ -81,7 +76,7 @@ export function Transport({
         type="button"
         data-testid="mixing-recordings-stop"
         aria-label={t('recordings.player.stop')}
-        {...stopInfo}
+        data-tooltip={stopInfo}
         disabled={player.status === 'stopped' || player.busy}
         onClick={player.stop}
         className={button}
@@ -100,10 +95,9 @@ export function Transport({
       {marker && (
         <HeaderIconButton
           label={t('changes.addMarker')}
-          tooltip={t('recordings.player.markerHint')}
+          tooltip={t('recordings.info.marker')}
           disabled={marker.isPending}
           onClick={() => marker.add(player.positionAt(performance.now()))}
-          {...markerInfo}
           data-testid="mixing-recordings-marker"
         >
           <Flag strokeWidth={1.5} className="h-4 w-4" />
@@ -114,7 +108,6 @@ export function Transport({
         tooltip={t('recordings.player.zoomOutHint')}
         disabled={!view.zoomOut}
         onClick={view.zoomOut}
-        {...zoomInfo}
         data-testid="mixing-recordings-zoom-out"
       >
         <ZoomOut strokeWidth={1.5} className="h-4 w-4" />
@@ -124,7 +117,6 @@ export function Transport({
         tooltip={t('recordings.player.zoomInHint')}
         disabled={!view.zoomIn}
         onClick={view.zoomIn}
-        {...zoomInfo}
         data-testid="mixing-recordings-zoom-in"
       >
         <ZoomIn strokeWidth={1.5} className="h-4 w-4" />

@@ -8,7 +8,6 @@ import { LiveClock } from './LiveClock'
 import { MissingInputsText } from './MissingInputsText'
 import { NoteAddField } from './NoteAddField'
 import { ToolError } from './ToolError'
-import { useInfo } from '../../hooks/useInfoLine'
 import { useDroppedFrames } from '../hooks/useDroppedFrames'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import { readRecordingLive } from '../service/recordingLiveStore'
@@ -39,7 +38,7 @@ export function LiveRecordingStrip({
     if (live?.id !== recording.id) return recording.durationMs
     return live.paused ? live.positionMs : live.positionMs + (now - live.at)
   }
-  const stopInfo = useInfo(t('recordings.live.stopHint'))
+  const stopInfo = t('recordings.live.stopHint')
   const busy = pause.isPending || resume.isPending || stop.isPending
   return (
     <section
@@ -90,8 +89,7 @@ export function LiveRecordingStrip({
               size="sm"
               variant="secondary"
               disabled={busy}
-              data-tooltip={t('recordings.live.stopHint')}
-              {...stopInfo}
+              data-tooltip={stopInfo}
               data-testid="mixing-recordings-live-stop"
               onClick={() => stop.mutate({ recordingId: recording.id })}
               className="max-md:h-11"

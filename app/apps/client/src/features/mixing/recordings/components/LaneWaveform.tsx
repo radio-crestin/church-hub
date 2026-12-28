@@ -1,12 +1,10 @@
 import { useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { LaneNoteMarker } from './LaneNoteMarker'
 import { LaneSoundText } from './LaneSoundText'
 import { meterColors } from '../../meters/utils/meterColors'
 import type { NoteMenuTrigger } from '../hooks/useNoteMenu'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
-import { useTimelineInfo } from '../hooks/useTimelineInfo'
 import type { RecordingNote } from '../types'
 import { peakAtColumn } from '../utils/peakAtColumn'
 import { timeAtX } from '../utils/timeAtX'
@@ -28,7 +26,6 @@ interface LaneWaveformProps {
   onSeek: (ms: number) => void
   /** What opens the menu that adds a note here. */
   noteMenu: NoteMenuTrigger
-  canEdit: boolean
 }
 
 /**
@@ -46,11 +43,8 @@ export function LaneWaveform({
   durationMs,
   onSeek,
   noteMenu,
-  canEdit,
 }: LaneWaveformProps) {
-  const { t } = useTranslation('mixing')
   const lane = useRef<HTMLDivElement>(null)
-  const info = useTimelineInfo(t('recordings.info.lane', { name }), canEdit)
   const ref = useStaticCanvas(
     (ctx, drawnWidth, height) => {
       if (!peaks?.length) return
@@ -71,7 +65,6 @@ export function LaneWaveform({
     <div
       ref={lane}
       data-testid={`mixing-recordings-waveform-${index}`}
-      {...info}
       {...noteMenu}
       onClick={(event) =>
         onSeek(timeAtX(event.clientX, lane.current!, durationMs))
