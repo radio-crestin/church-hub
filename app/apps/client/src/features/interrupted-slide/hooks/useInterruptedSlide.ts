@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { useCanPresent } from '~/features/presentation'
+import { useCanPresent } from '~/features/presentation/hooks/useCanPresent'
 import { interruptedSlideKey } from './interruptedSlideKey'
 import { getInterruptedSlide } from '../service/interruptedSlideApi'
 

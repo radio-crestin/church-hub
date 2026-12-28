@@ -23,6 +23,7 @@ import { InstallAppItem } from '../../features/app-install/components/InstallApp
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
 import { FeedbackTool } from '../../features/feedback'
+import { InterruptedSlideInSidebar } from '../../features/interrupted-slide'
 import { useKioskSettings } from '../../features/kiosk'
 import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
 import { MixingSidebarSubmenu } from '../../features/mixing/components/nav/MixingSidebarSubmenu'
@@ -336,6 +337,10 @@ export function Sidebar({
             )}
           </div>
         </nav>
+
+        {/* The slide a crash took off the screens, on a page that has no
+            projector's picture to offer it in */}
+        <InterruptedSlideInSidebar isCollapsed={isCollapsed} />
 
         {/* The recording playing through the mixer, its own section */}
         <SidebarRecording

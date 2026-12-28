@@ -1,37 +1,50 @@
 import type { TFunction } from 'i18next'
 
 import { isCountdownShown } from '~/features/countdown/utils/isCountdownShown'
-import type { TemporaryContent } from '~/features/presentation/types'
 import { contentLink } from '~/features/presentation/utils/contentLink'
+import type { InterruptedSlide } from '../types'
 
-/** What the slide is, in a few words: "Joy to the World, slide 4 of 7". */
+interface InterruptedSlideName {
+  /** What it is of: "Joy to the World". */
+  title: string
+  /** Which of its slides, apart, so a long title never cuts it off: "slide 4 of 7". */
+  place?: string
+}
+
 export function interruptedSlideName(
-  content: TemporaryContent,
+  { content, schedule }: InterruptedSlide,
   t: TFunction<['presentation', 'gallery', 'schedules', 'countdown']>,
-): string {
+): InterruptedSlideName {
   const place = (index: number, total: number) =>
     t('presentation:interrupted.place', { current: index + 1, total })
   switch (content.type) {
     case 'song': {
       const { title, currentSlideIndex, slides } = content.data
-      return `${title}, ${place(currentSlideIndex, slides.length)}`
+      return { title, place: place(currentSlideIndex, slides.length) }
     }
     case 'deck_slide':
-      return place(content.data.slideIndex, content.data.slideCount)
+      return {
+        title: schedule?.title ?? '',
+        place: place(content.data.slideIndex, content.data.slideCount),
+      }
     case 'versete_tineri':
-      return (
-        content.data.entries[content.data.currentEntryIndex]?.reference ?? ''
-      )
+      return {
+        title:
+          content.data.entries[content.data.currentEntryIndex]?.reference ?? '',
+      }
     case 'announcement':
-      if (!content.data.content && isCountdownShown(content.countdown))
-        return t('countdown:title')
-      return t('schedules:slideTemplates.announcement')
+      return {
+        title:
+          !content.data.content && isCountdownShown(content.countdown)
+            ? t('countdown:title')
+            : t('schedules:slideTemplates.announcement'),
+      }
     case 'scene':
-      return content.data.obsSceneName
+      return { title: content.data.obsSceneName }
     case 'image':
     case 'video':
-      return t(`gallery:kinds.${content.type}`)
+      return { title: t(`gallery:kinds.${content.type}`) }
     default:
-      return contentLink(content, () => '')?.label ?? ''
+      return { title: contentLink(content, () => '')?.label ?? '' }
   }
 }
