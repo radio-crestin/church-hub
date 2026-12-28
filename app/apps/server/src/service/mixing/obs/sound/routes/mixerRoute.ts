@@ -4,6 +4,7 @@ import { MixingConflictError } from '../../../console/mixingErrors'
 import { text } from '../../../planText/planText'
 import { estimateStraight } from '../../hold/estimateStraight'
 import { readInventory } from '../../inventory/readInventory'
+import { removeInput } from '../../inventory/removeInput'
 import { useRank } from '../../inventory/useRank'
 import { obsRequester } from '../../obsRequester'
 import { aiMixingNames } from '../aiMixingNames'
@@ -30,7 +31,7 @@ export const mixerRoute: ObsSoundRoute = {
     const silent =
       (!has || useRank(has) === 'program') && !(await soundArrives(obs, name))
     if (silent) {
-      if (!has) await obs.request('RemoveInput', { inputName: OBS_STRAIGHT })
+      if (!has) await removeInput(obs, OBS_STRAIGHT)
       throw new MixingConflictError(
         `OBS gets no sound from "${name}": its sound device didn't open.`,
         text('obsSound.mixerSilent', { name }),

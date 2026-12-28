@@ -9,7 +9,7 @@ export function currentConfiguration(mixer: MixerRef): ActiveConfiguration {
   const active = listActiveConfigurations()[mixer.id]
   const saved =
     mixer.kind === 'virtual'
-      ? listVirtualConfigs()
+      ? listVirtualConfigs(mixer.id)
       : listConsoleConfigurations(mixer.id)
   return active && saved.some((c) => c.id === active.configId)
     ? active

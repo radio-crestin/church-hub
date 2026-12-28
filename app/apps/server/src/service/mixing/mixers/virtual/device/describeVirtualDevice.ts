@@ -1,27 +1,24 @@
 import { followsChosenConsole } from './followsChosenConsole'
-import type { VirtualDevice, VirtualDeviceSettings } from './types'
+import type { VirtualDevice } from './types'
 import { listSavedConsoles } from '../../../consoles/listSavedConsoles'
 import { activeRoomId } from '../../../rooms/activeRoomId'
 import { findRoom } from '../../../rooms/findRoom'
-import { VIRTUAL_MIXER_ID } from '../../types'
+import { virtualTag } from '../../consoleTag'
+import type { VirtualMixerSaved } from '../types'
 
-/** The broadcast mix as a device: its console, the room it mixes for, and whether it follows the chosen console now. */
-export function describeVirtualDevice(
-  settings: VirtualDeviceSettings,
-): VirtualDevice {
-  const source = listSavedConsoles().find(
-    (c) => c.id === settings.sourceConsoleId,
-  )
+/** A virtual mixer as a device: its console, the room it mixes for, and whether it follows the chosen console now. */
+export function describeVirtualDevice(mixer: VirtualMixerSaved): VirtualDevice {
+  const source = listSavedConsoles().find((c) => c.id === mixer.sourceConsoleId)
   const roomId =
-    [settings.roomId, source?.roomId].find((id) => id && findRoom(id)) ??
+    [mixer.roomId, source?.roomId].find((id) => id && findRoom(id)) ??
     activeRoomId()
   return {
-    id: VIRTUAL_MIXER_ID,
+    id: mixer.id,
     kind: 'software',
-    name: settings.name,
-    sourceDeviceId: settings.sourceConsoleId,
+    name: virtualTag(mixer).name,
+    sourceDeviceId: mixer.sourceConsoleId,
     sourceName: source?.name ?? null,
     roomId,
-    following: followsChosenConsole(),
+    following: followsChosenConsole(mixer),
   }
 }

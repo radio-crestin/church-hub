@@ -1,7 +1,7 @@
 //! The failover: which leg is on air, the mix or the backup, with an equal-power 10 ms crossfade between them.
 //! A mix block that doesn't come in time switches to the backup at once. In `mix` mode an outage under a second
 //! returns to the mix by itself after 5 s with no miss; a longer one waits for the operator. `backup` held by hand
-//! stays on the backup.
+//! stays on the backup. With no backup inputs there is nothing to switch to: only the late blocks are missed.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -34,6 +34,7 @@ pub enum Change {
 pub struct Switch {
     pub leg: Leg,
     hand: bool,
+    has_backup: bool,
     /// 0: all mix, 1: all backup.
     fade: f32,
     step: f32,
@@ -44,11 +45,12 @@ pub struct Switch {
 }
 
 impl Switch {
-    pub fn new(sample_rate: f32, hand: bool) -> Self {
+    pub fn new(sample_rate: f32, hand: bool, has_backup: bool) -> Self {
         let leg = if hand { Leg::Backup } else { Leg::Mix };
         Self {
             leg,
             hand,
+            has_backup,
             fade: if hand { 1.0 } else { 0.0 },
             step: 1.0 / (0.01 * sample_rate),
             missing: 0,
@@ -78,7 +80,8 @@ impl Switch {
         out: &mut [f32],
     ) -> Option<Change> {
         let change = self.follow(mix.is_some());
-        let target = if self.leg == Leg::Backup { 1.0 } else { 0.0 };
+        let is_mix = self.leg == Leg::Mix && mix.is_some();
+        let target = if is_mix { 0.0 } else { 1.0 };
         for (f, frame) in out.as_chunks_mut::<2>().0.iter_mut().enumerate() {
             if self.fade != target {
                 self.fade = if self.fade < target {
@@ -106,7 +109,7 @@ impl Switch {
         if !came {
             self.missing += 1;
             self.steady = 0;
-            if self.leg == Leg::Mix {
+            if self.leg == Leg::Mix && self.has_backup {
                 self.leg = Leg::Backup;
                 return Some(Change::FailedOver);
             }
@@ -141,7 +144,7 @@ mod tests {
 
     #[test]
     fn a_late_block_fails_over_and_a_short_outage_returns_after_5_s() {
-        let mut s = Switch::new(48_000.0, false);
+        let mut s = Switch::new(48_000.0, false, true);
         assert_eq!(run(&mut s, true).1[0], 1.0);
         assert_eq!(run(&mut s, false).0, Some(Change::FailedOver));
         let (_, out) = run(&mut s, true);
@@ -157,8 +160,27 @@ mod tests {
     }
 
     #[test]
+    fn with_no_backup_only_the_late_blocks_are_missed() {
+        let silence = [0.0f32; 960];
+        let mix = [1.0f32; 960];
+        let mut out = [0.0f32; 960];
+        let mut s = Switch::new(48_000.0, false, false);
+        s.block(Some(&mix), &silence, &mut out);
+        // Longer than a backup would wait for the operator.
+        for _ in 0..150 {
+            assert_eq!(s.block(None, &silence, &mut out), None);
+            assert_eq!(out, silence);
+        }
+        assert_eq!(s.block(Some(&mix), &silence, &mut out), None);
+        assert!(out[0] < 0.01, "the mix comes back softly: {}", out[0]);
+        assert_eq!(s.block(Some(&mix), &silence, &mut out), None);
+        assert_eq!(out, mix);
+        assert_eq!(s.leg, Leg::Mix);
+    }
+
+    #[test]
     fn a_long_outage_and_a_hand_hold_wait_for_the_operator() {
-        let mut s = Switch::new(48_000.0, false);
+        let mut s = Switch::new(48_000.0, false, true);
         for _ in 0..150 {
             run(&mut s, false);
         }

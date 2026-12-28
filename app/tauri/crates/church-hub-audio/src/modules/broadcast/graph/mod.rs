@@ -8,7 +8,7 @@
 //! Scalar and planar; sums are f64. Latency is compensated twice: channels are delayed to the slowest channel's
 //! inserts, and buses to the slowest bus's, so nothing smears when an insert with lookahead is added. Every stage
 //! can be probed. The master always ends with a true-peak limiter at −1 dBTP that can't be removed. The same graph
-//! runs live (on the card's inputs, on the mix thread) and offline (a render); `process` never allocates.
+//! runs live (on the cards' inputs, on the mix thread) and offline (a render); `process` never allocates.
 
 pub mod bus;
 pub mod chain;
@@ -18,10 +18,11 @@ pub mod strip;
 mod tests;
 
 use super::config::{BroadcastConfig, InsertConfig, StripParams, FX_SENDS};
+use super::layout::Layout;
 use super::node::{Node, ProbePoint, Stage};
 use bus::Bus;
 use chain::{Chain, InsertShared};
-use probe::{feed, Probe, MAX_PROBES};
+use probe::{blend, feed, feed_with, Probe, MAX_PROBES};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use strip::{fader_gain, Strip};
@@ -62,8 +63,8 @@ pub struct Graph {
     pub sample_rate: f32,
     max_block: usize,
     pub names: Vec<String>,
-    /// Each channel's input, 0-based.
-    sources: Vec<usize>,
+    /// Each channel's column of the input; none: silence.
+    sources: Vec<Option<usize>>,
     strips: Vec<Strip>,
     chains: Vec<Chain>,
     params: Vec<StripParams>,
@@ -92,8 +93,10 @@ pub struct Graph {
 }
 
 impl Graph {
+    /// `layout`: where the channels' inputs lie in what `process` is given.
     pub fn build(
         config: &BroadcastConfig,
+        layout: &Layout,
         sample_rate: f32,
         max_block: usize,
     ) -> Result<Self, String> {
@@ -125,7 +128,7 @@ impl Graph {
             sources: config
                 .channels
                 .iter()
-                .map(|c| c.source as usize - 1)
+                .map(|c| layout.column(c.card, c.source))
                 .collect(),
             strips: (0..channels).map(|_| Strip::new(sample_rate)).collect(),
             chains,
@@ -314,17 +317,65 @@ impl Graph {
         out
     }
 
-    /// Hands every probe to `other` (a new graph taking over), keeping those whose point it still has.
-    pub fn move_probes_to(&mut self, other: &mut Graph) {
-        for probe in self.probes.drain(..) {
-            if other.has_point(probe.point) && other.probes.len() < MAX_PROBES {
-                other.probes.push(probe);
+    /// The next block is its last: `take_over` on the new graph follows it.
+    pub fn leave(&mut self) {
+        self.probes.iter_mut().for_each(|probe| probe.leave());
+    }
+
+    /// Takes over from `old` within a block it mixed last (after `leave`): mixes the same one, and goes over from the
+    /// one's sound to the other's, in the mix and in every probe. Allocation-free.
+    pub fn take_over(&mut self, old: &mut Graph, input: &[f32], stride: usize, frames: usize) {
+        // A recording that plays goes on in the same channels.
+        let channels = self.channels().min(old.channels());
+        self.replaced[..channels].copy_from_slice(&old.replaced[..channels]);
+        let played = channels * self.max_block;
+        self.replacement[..played].copy_from_slice(&old.replacement[..played]);
+        old.pass_probes_to(self, frames);
+        self.process(input, stride, frames);
+        for (n, x) in self.output[..2 * frames].iter_mut().enumerate() {
+            *x = blend(old.output[n], *x, n / 2, frames);
+        }
+    }
+
+    /// Hands every probe to `other`, where its part is by name now; one whose part is gone ends, and stays here to be
+    /// freed with this graph.
+    fn pass_probes_to(&mut self, other: &mut Graph, frames: usize) {
+        let mut i = 0;
+        while i < self.probes.len() {
+            match self.node_in(other, self.probes[i].point.node) {
+                Some(node) if other.probes.len() < MAX_PROBES => {
+                    let mut probe = self.probes.swap_remove(i);
+                    probe.arrive(node);
+                    other.probes.push(probe);
+                }
+                _ => {
+                    self.probes[i].end(frames);
+                    i += 1;
+                }
             }
         }
     }
 
-    fn has_point(&self, point: ProbePoint) -> bool {
-        self.has_node(point.node)
+    /// Where the part at `node` is in `other`: the one of the same name.
+    fn node_in(&self, other: &Graph, node: Node) -> Option<Node> {
+        let bus = |here: &[Bus], there: &[Bus], index: u8| {
+            let at = usize::from(index);
+            place(&here.get(at)?.name, at, there.iter().map(|b| &b.name)).map(|i| i as u8)
+        };
+        Some(match node {
+            Node::Channel { index } => {
+                let at = usize::from(index);
+                let index = place(self.names.get(at)?, at, other.names.iter())? as u16;
+                Node::Channel { index }
+            }
+            Node::Group { index } => Node::Group {
+                index: bus(&self.groups, &other.groups, index)?,
+            },
+            Node::Fx { index } => Node::Fx {
+                index: bus(&self.fx, &other.fx, index)?,
+            },
+            Node::Master => Node::Master,
+        })
     }
 
     pub fn has_node(&self, node: Node) -> bool {
@@ -337,7 +388,7 @@ impl Graph {
     }
 
     pub fn add_probe(&mut self, probe: Box<Probe>) -> Result<(), Box<Probe>> {
-        if self.probes.len() >= MAX_PROBES || !self.has_point(probe.point) {
+        if self.probes.len() >= MAX_PROBES || !self.has_node(probe.point.node) {
             return Err(probe);
         }
         self.probes.push(probe);
@@ -360,7 +411,8 @@ impl Graph {
         &mut self.replacement[c * self.max_block..(c + 1) * self.max_block]
     }
 
-    /// Mixes one block. `input` is interleaved with `stride` channels; returns the stereo output, interleaved.
+    /// Mixes one block. `input` is interleaved with `stride` channels; returns the stereo output, interleaved
+    /// (`output` gives it again).
     /// `frames` must not exceed the graph's max block. Allocation-free.
     pub fn process(&mut self, input: &[f32], stride: usize, frames: usize) -> &[f32] {
         let frames = frames.min(self.max_block);
@@ -377,8 +429,10 @@ impl Graph {
             if self.replaced[c] {
                 let from = &self.replacement[c * mb..c * mb + frames];
                 self.strips[c].input(from, 1, 0, lane);
+            } else if let Some(source) = self.sources[c] {
+                self.strips[c].input(input, stride, source, lane);
             } else {
-                self.strips[c].input(input, stride, self.sources[c], lane);
+                self.strips[c].input(&[], 1, 0, lane);
             }
             feed(
                 &mut self.probes,
@@ -405,6 +459,14 @@ impl Graph {
                     )
                 });
             }
+            let ((left, right), lane) = (self.pan[c], &self.lane);
+            let panned = ProbePoint {
+                node,
+                stage: Stage::Panned,
+            };
+            feed_with(&mut self.probes, panned, frames, |i, side| {
+                lane[i] * if side == 0 { left } else { right }
+            });
             let solo_here = soloed && self.solo.channels[c];
             if solo_here && !self.solo.afl {
                 for (i, &x) in self.lane[..frames].iter().enumerate() {
@@ -423,7 +485,6 @@ impl Graph {
                 mb,
                 frames,
             );
-            let (left, right) = self.pan[c];
             if solo_here && self.solo.afl {
                 for (i, &x) in self.lane[..frames].iter().enumerate() {
                     self.solo.mix[i] += x * left;
@@ -504,6 +565,11 @@ impl Graph {
             self.output[2 * i] = self.mix[i];
             self.output[2 * i + 1] = self.mix[mb + i];
         }
+        self.output(frames)
+    }
+
+    /// The last block mixed, stereo, interleaved.
+    pub fn output(&self, frames: usize) -> &[f32] {
         &self.output[..2 * frames]
     }
 
@@ -533,6 +599,18 @@ impl Graph {
         bus.peak = [0.0; 2];
         Some(peak)
     }
+}
+
+/// Where `name`, at `at` before, is among `names`: still there, else the first of that name.
+fn place<'a>(
+    name: &str,
+    at: usize,
+    names: impl Iterator<Item = &'a String> + Clone,
+) -> Option<usize> {
+    let stayed = names.clone().nth(at).is_some_and(|n| n == name);
+    stayed
+        .then_some(at)
+        .or_else(|| names.clone().position(|n| n == name))
 }
 
 fn add(mix: &mut [f32], bus: &[f32], stride: usize, frames: usize) {

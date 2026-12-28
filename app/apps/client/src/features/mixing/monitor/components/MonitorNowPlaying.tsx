@@ -3,6 +3,8 @@ import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
+import { usePlayingMixerId } from '../../mixers/virtual/hooks/usePlayingMixerId'
+import { useVirtualMixerName } from '../../mixers/virtual/hooks/useVirtualMixerName'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
 import type { MonitorStats } from '../types'
 
@@ -19,6 +21,8 @@ const CODES = new Set([
   'noMix',
   'notOnUsb',
   'noAudioDevice',
+  'mixOff',
+  'noPart',
   'audioProcess',
   'usbLost',
   'released',
@@ -44,8 +48,11 @@ export function MonitorNowPlaying({
   const [stats, setStats] = useState<MonitorStats | null>(null)
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const playing = state.kind === 'playing' ? state : null
+  const virtualName = useVirtualMixerName(usePlayingMixerId())
   const name =
-    playing?.mixKey === 'broadcast' ? t('monitor.virtualMixer') : playing?.label
+    playing?.mixKey === 'broadcast'
+      ? (virtualName ?? t('monitor.virtualMixer'))
+      : playing?.label
   return (
     <section
       data-testid="monitor-now"

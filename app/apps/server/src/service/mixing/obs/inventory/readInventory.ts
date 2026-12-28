@@ -1,3 +1,4 @@
+import { ifInObs } from './ifInObs'
 import {
   AUDIO_KINDS,
   CAMERA_KINDS,
@@ -93,7 +94,7 @@ export async function readInventory(obs: ObsRequester): Promise<ObsInventory> {
         const audio = await readAudioState(obs, input.inputName)
         const settings =
           audio || MEDIA_KINDS.has(kind)
-            ? await readSettings(obs, input.inputName)
+            ? await ifInObs(readSettings(obs, input.inputName))
             : {}
         return { input, kind, audio, settings }
       }),
@@ -108,10 +109,11 @@ export async function readInventory(obs: ObsRequester): Promise<ObsInventory> {
           onProgram: false,
         })
 
-  const cameras: Promise<InventoryCamera>[] = []
+  const cameras: Promise<InventoryCamera | null>[] = []
   const audioInputs: ObsAudioInput[] = []
   const otherVideo: OtherVideo[] = []
   for (const { input, kind, audio, settings } of probes) {
+    if (!settings) continue
     const use = useOf(input.inputName)
     const entry = { name: input.inputName, kind: input.inputKind }
     const picture = CAMERA_KINDS.has(kind) || VIDEO_KINDS.has(kind)
@@ -139,14 +141,16 @@ export async function readInventory(obs: ObsRequester): Promise<ObsInventory> {
       })
     } else if (CAMERA_KINDS.has(kind)) {
       cameras.push(
-        readCamera(obs, entry.name, entry.kind).then((camera) => ({
-          ...camera,
-          ...use,
-          ...(FEED_KINDS.has(kind) && { maybeOverlay: true as const }),
-          ...(use.usedInScenes.length === 0 && {
-            note: `${unusedText(use, scenes)}: not in the default set`,
-          }),
-        })),
+        ifInObs(
+          readCamera(obs, entry.name, entry.kind).then((camera) => ({
+            ...camera,
+            ...use,
+            ...(FEED_KINDS.has(kind) && { maybeOverlay: true as const }),
+            ...(use.usedInScenes.length === 0 && {
+              note: `${unusedText(use, scenes)}: not in the default set`,
+            }),
+          })),
+        ),
       )
     } else {
       otherVideo.push({ ...entry, ...use })
@@ -156,7 +160,7 @@ export async function readInventory(obs: ObsRequester): Promise<ObsInventory> {
   return {
     programScene,
     scenes,
-    cameras: await Promise.all(cameras),
+    cameras: (await Promise.all(cameras)).filter((camera) => camera !== null),
     audioInputs,
     otherVideo,
     video: {

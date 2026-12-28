@@ -1,3 +1,4 @@
+import { targetMixerId } from './targetMixerId'
 import type { BroadcastApply, BroadcastValue, BroadcastWrite } from './types'
 import { getDatabase } from '../../../../db'
 import { getUserById } from '../../../users/users'
@@ -7,7 +8,6 @@ import { type ChangeEntry, upsertChange } from '../../changes/log/upsertChange'
 import { mixValueKey } from '../../changes/mixValueKey'
 import type { MixChange, SkipReason } from '../../changes/types'
 import { sameMixValue } from '../../changes/undo/sameMixValue'
-import { VIRTUAL_MIXER_ID } from '../../mixers/types'
 import type { MixParamValue } from '../../types'
 
 export interface BroadcastLog {
@@ -27,7 +27,7 @@ const unchanged = (a: MixParamValue | null, b: MixParamValue | null) =>
   a !== null && b !== null && sameMixValue(a, b)
 
 /**
- * Logs the broadcast mix's writes on the virtual mixer, as applyTracked logs the console's: each with the value it
+ * Logs the writes to a mix on its virtual mixer, as applyTracked logs the console's: each with the value it
  * replaced (a drag as one change, from where it began to its last value; back where it began, none), and the
  * skipped ones with why. One transaction for the group.
  */
@@ -55,7 +55,7 @@ export function logBroadcastWrites(log: BroadcastLog): {
     user,
     agent: input.agent ?? null,
     sessionId: input.sessionId ?? null,
-    mixer: { kind: 'virtual', id: VIRTUAL_MIXER_ID },
+    mixer: { kind: 'virtual', id: targetMixerId(change) },
   })
   const { gesture } = input
   const applied: MixChange[] = []

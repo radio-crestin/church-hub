@@ -35,6 +35,7 @@ export type MonitorEndCode =
   | 'noMix'
   | 'notOnUsb'
   | 'mixOff'
+  | 'noPart'
   | 'noAudioDevice'
   | 'audioProcess'
   | 'usbLost'

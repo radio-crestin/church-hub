@@ -27,7 +27,7 @@ import { setAppLanguage } from './helpers/app-language'
 test.describe.configure({ mode: 'serial' })
 
 const OBS_SETTINGS = '/settings/livestream/obs'
-const VIRTUAL_MIXER = '/mixing?mixer=virtual'
+const VIRTUAL_MIXER = '/mixing?view=mixer&mixer=virtual'
 
 test.describe('Settings: whose sound OBS plays', () => {
   let church: AiMixingChurch

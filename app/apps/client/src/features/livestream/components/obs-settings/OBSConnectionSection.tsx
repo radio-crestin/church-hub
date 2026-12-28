@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button/Button'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
-import { useOBSConfig, useOBSConnection } from '../../hooks'
+import { useConnectObs, useOBSConfig, useOBSConnection } from '../../hooks'
+import { ObsNeedsNotice } from '../ObsNeedsNotice'
 
 /** Whether Church Hub talks to OBS now, and whether it connects at start. */
 export function OBSConnectionSection() {
   const { t } = useTranslation('livestream')
-  const { isConnected, isConnecting, isDisconnecting, connect, disconnect } =
-    useOBSConnection()
+  const { isConnected, isDisconnecting, disconnect } = useOBSConnection()
+  const { connect, isConnecting, needs, hasFailed } = useConnectObs()
   const { config, update } = useOBSConfig()
 
   return (
@@ -37,11 +38,16 @@ export function OBSConnectionSection() {
             {t('obs.disconnect')}
           </Button>
         ) : (
-          <Button onClick={() => connect()} disabled={isConnecting}>
+          <Button
+            onClick={connect}
+            disabled={isConnecting}
+            data-testid="obs-connect"
+          >
             {t('obs.connect')}
           </Button>
         )}
       </div>
+      {!isConnected && <ObsNeedsNotice needs={needs} hasFailed={hasFailed} />}
       {config && (
         <SwitchRow
           label={t('obs.autoConnect')}

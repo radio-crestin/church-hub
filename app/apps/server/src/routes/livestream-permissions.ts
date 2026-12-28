@@ -75,7 +75,8 @@ export const LIVESTREAM_PERMISSIONS: RoutePermission[] = [
   {
     method: 'POST',
     path: `${OBS}/connect`,
-    permission: RUN_LIVESTREAM,
+    // Mixing connects it too: for the cameras, and to give OBS its sound.
+    permission: [...RUN_LIVESTREAM, 'mixing.setup'],
   },
   {
     method: 'POST',

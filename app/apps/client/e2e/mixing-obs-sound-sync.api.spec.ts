@@ -212,12 +212,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     ).toBeLessThan(NEAR_MS)
 
     // As it was: nothing lined up, the mix out of OBS, the card's clock not known.
-    await Promise.all([
-      mixingTool(request, 'obs_sound_put_back'),
-      mix.play(request),
-    ])
+    await mixingTool(request, 'obs_sound_put_back')
     await mix.stop(request)
     await setOutput(request, 'none')
+    await mixingTool(request, 'broadcast_enable', { enabled: true })
     await mixingTool(request, 'obs_sync_undo')
     await mixingTool(request, 'obs_sync_profile_delete', profile)
     await look(request, ON_TIME_MS, null)
@@ -351,7 +349,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     const right = input.syncOffsetMs
     input.syncOffsetMs = 33
     await mix.play(request, 400)
-    expect(await soundSync(request)).toMatchObject({ again: 'changedInObs' })
+    // Known once the mixer's own sound is muted there: OBS plays one sound then.
+    await expect
+      .poll(() => soundSync(request))
+      .toMatchObject({ again: 'changedInObs' })
     // Once OBS joined, it is made to play it at the offset it has, and Church Hub looks at it.
     await expect.poll(() => input.playsAtMs, { timeout: 15_000 }).toBe(33)
     await look(request)
@@ -535,10 +536,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
       measuredAt: expect.any(String),
     })
 
-    // It played the mix before anyone chose: put back, it still does.
+    // Put back, it plays the mixer's own input, as before the mix got there.
     await mixingTool(request, 'obs_sound_put_back')
     expect(await mixingTool(request, 'obs_sound')).toMatchObject({
-      source: 'church-hub',
+      source: 'mixer',
       setSince: null,
     })
   })
@@ -547,9 +548,13 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     request,
   }) => {
     await mix.stop(request)
+    // Put back, OBS has nothing lined up, as before the mix got there: its input is again.
+    await mixingTool(request, 'obs_sync_profile_apply', { name: 'Sunday' })
     await request.post('/api/mixing/disconnect')
     expect(await look(request), 'no card to follow').toBeNull()
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
-    await expect.poll(() => look(request)).toMatch(/^watch \d+$/)
+    await expect
+      .poll(() => look(request), { timeout: 30_000 })
+      .toMatch(/^watch \d+$/)
   })
 })

@@ -53,7 +53,9 @@ export function useUndoMixChange() {
             ? 'changes.changedSince'
             : otherMixer
               ? 'changes.otherMixer'
-              : 'changes.notUndoable',
+              : reasons.includes('mixer_removed')
+                ? 'changes.mixerRemoved'
+                : 'changes.notUndoable',
         ),
         'error',
         movedSince

@@ -8,10 +8,13 @@
 //!   frame: samples per channel in a packet).
 //! - event `monitor.packet {id, data}`: one Opus packet, base64.
 //! - event `monitor.ended {id, reason}`: it stopped by itself: `streamLost` (the device went, and the monitor with
-//!   it), `sourceStopped` (the broadcast mix it played stopped), or `encoderFailed` (its worker panicked;
+//!   it), `sourceStopped` (the broadcast mix it played stopped, or its part of it is gone), or `encoderFailed` (its worker panicked;
 //!   `monitor.stop` still removes its tap).
-//! - `monitor.start {source: "broadcast", bitrate?}`: the broadcast mix's monitor point instead (the livestream's
-//!   own mix, or what is soloed on it), in stereo, while it runs; it ends with `sourceStopped` when the mix stops.
+//! - `monitor.start {source: "broadcast", node?, bitrate?}`: the broadcast mix's monitor point instead (the
+//!   livestream's own mix, or what is soloed on it), in stereo, while it runs; it ends with `sourceStopped` when the
+//!   mix stops. With `node` (`{kind: "channel"|"group"|"fx", index}`), that part of it alone, whatever is soloed: a
+//!   group or an effects bus as it goes into the master, a channel after its inserts, before its fader and mute,
+//!   panned. It follows the part by name through a new setup, and ends when it is gone.
 //! - `monitor.stop {id}`; `monitor.list`.
 //!
 //! Debugging only: with `CHURCH_HUB_MONITOR_RECORD=<folder>`, each monitor also writes what its encoder was fed to
@@ -25,6 +28,7 @@ mod packetizer;
 mod resampler;
 mod worker;
 
+use crate::modules::broadcast::node::Node;
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use audio_io::{NodeId, StreamOptions, Tap, TapSource, WavWriter};
@@ -56,6 +60,9 @@ pub struct Monitor {
 struct StartArgs {
     #[serde(default)]
     source: Option<SourceKind>,
+    /// The part of the broadcast mix to hear alone.
+    #[serde(default)]
+    node: Option<Node>,
     #[serde(default)]
     device_id: Option<String>,
     #[serde(default)]
@@ -108,6 +115,11 @@ impl Monitor {
                 "`channels` are the mix's 1 or 2 input channels, 1-based",
             ));
         }
+        if a.node.is_some() && !broadcast {
+            return Err(Failure::bad_request(
+                "`node` is a part of the broadcast mix: it goes with `source: \"broadcast\"`",
+            ));
+        }
         let bitrate = a
             .bitrate
             .unwrap_or(if width == 2 { 160_000 } else { 96_000 });
@@ -118,8 +130,7 @@ impl Monitor {
         }
         let packets = Packetizer::new(width, bitrate).map_err(Failure::failed)?;
         let (input, rate, tap) = if broadcast {
-            let feed = crate::modules::broadcast::monitor_source::monitor_reader()
-                .ok_or_else(|| Failure::failed("The broadcast mix isn't running"))?;
+            let feed = crate::modules::broadcast::monitor_source::monitor_reader(a.node)?;
             let rate = feed.rate;
             (Input::Broadcast(feed), rate, None)
         } else {
@@ -168,7 +179,7 @@ impl Monitor {
             ..Default::default()
         };
         // The stream may already run (a recording on the same card): its rate is the one that counts.
-        let rate_now = ctx.engine.stream(&device).map(|s| s.info.sample_rate);
+        let rate_now = ctx.engine.rate(&device);
         let ring = rate_now
             .or(a.sample_rate)
             .unwrap_or(SAMPLE_RATE)
@@ -179,7 +190,8 @@ impl Monitor {
             .engine
             .add_node(&device, &options, Box::new(tap))
             .map_err(Failure::failed)?;
-        let info = &ctx.engine.stream(&device).expect("opened by add_node").info;
+        let stream = ctx.engine.stream_of(&device, node);
+        let info = &stream.expect("opened by add_node").info;
         let card_rate = info.sample_rate;
         let inputs = info.input_channels as usize;
         let refusal = a.channels.iter().find(|c| **c > inputs).map(|beyond| {
@@ -229,7 +241,10 @@ impl Module for Monitor {
         let lost: Vec<u64> = self
             .running
             .iter()
-            .filter(|(_, r)| r.tap.as_ref().is_some_and(|(d, _)| d == device))
+            .filter(|(_, r)| {
+                let tap = r.tap.as_ref().filter(|(on, _)| on == device);
+                tap.is_some_and(|(_, node)| !ctx.engine.runs(device, *node))
+            })
             .map(|(id, _)| *id)
             .collect();
         for id in lost {

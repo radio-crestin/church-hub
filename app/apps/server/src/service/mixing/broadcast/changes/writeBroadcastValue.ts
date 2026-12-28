@@ -48,6 +48,7 @@ function writeMix(draft: BroadcastState, change: BroadcastValue): void {
     case 'manualProfile':
       draft.live.manualProfile = value === 'auto' ? null : String(value)
       return
+    case 'channels':
     case 'profiles':
     case 'rules':
     case 'detect':

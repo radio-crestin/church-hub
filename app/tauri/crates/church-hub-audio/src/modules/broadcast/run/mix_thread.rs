@@ -1,12 +1,16 @@
 //! The broadcast mix thread: reads every input of the card from its tap (the audio callback only copies them
 //! there), mixes 10 ms blocks, and hands each finished block to the output thread. Between blocks it takes the
 //! control side's commands, and every 50 ms it publishes the levels (and sends them as `broadcast.meters` while
-//! someone watches). It never touches the card or the console.
+//! someone watches). It never touches a card or the console, and only the master card paces it: the others' sound is
+//! there in time or it is silence (`inputs`).
 
 use super::super::graph::Graph;
 use super::super::offline::playback::Playback;
 use super::super::output::mix_queue::MixBlock;
 use super::commands::{Command, Garbage};
+use super::inputs::Inputs;
+use super::listen::Listen;
+use super::next::Next;
 use super::shared::{ChannelLevels, Levels, Shared};
 use crate::out::Out;
 use audio_io::{TapCounters, TapReader};
@@ -24,7 +28,7 @@ const PUBLISH_EVERY: u64 = 5;
 pub struct MixThread {
     pub graph: Box<Graph>,
     pub reader: TapReader,
-    pub inputs: usize,
+    pub inputs: Inputs,
     pub commands: Receiver<Command>,
     pub garbage: Sender<Garbage>,
     pub shared: Arc<Shared>,
@@ -52,6 +56,10 @@ pub fn spawn(mix: MixThread) -> Result<std::thread::JoinHandle<()>, String> {
 
 struct State {
     graph: Box<Graph>,
+    /// Takes over with the next block.
+    next: Option<Box<Next>>,
+    inputs: Inputs,
+    listen: Option<Box<Listen>>,
     playback: Option<Box<Playback>>,
     output: Option<rtrb::Producer<MixBlock>>,
     garbage: Sender<Garbage>,
@@ -68,10 +76,14 @@ fn run(mix: MixThread) {
         out,
     } = mix;
     let counters: TapCounters = reader.counters();
-    let width = inputs.max(1);
+    // The master card's: a graph swapped in may take more extra cards, never another master.
+    let width = inputs.layout().master;
     let block_seconds = BLOCK as f32 / graph.sample_rate;
     let mut state = State {
         graph,
+        next: None,
+        inputs,
+        listen: None,
         playback: None,
         output: None,
         garbage,
@@ -80,7 +92,11 @@ fn run(mix: MixThread) {
     let mut blocks = 0u64;
     let mut levels = Levels::default();
     while !shared.stop.load(Ordering::Relaxed) {
-        while let Ok(command) = commands.try_recv() {
+        // What comes after a new graph is meant for it: it waits until that one runs.
+        while state.next.is_none() {
+            let Ok(command) = commands.try_recv() else {
+                break;
+            };
             apply(&mut state, command);
         }
         reader.read_into(&mut pending);
@@ -93,14 +109,31 @@ fn run(mix: MixThread) {
         let first = read - (pending.len() / width) as u64;
         for b in 0..whole {
             let started = Instant::now();
-            let input = &pending[b * BLOCK * width..(b + 1) * BLOCK * width];
+            let master = &pending[b * BLOCK * width..(b + 1) * BLOCK * width];
+            let position = first + (b * BLOCK) as u64;
+            let stride = state.inputs.layout().stride();
+            let input = state.inputs.next(master, position);
+            if let Some(listen) = state.listen.as_mut() {
+                listen.push(input, stride);
+            }
             if let Some(play) = state.playback.as_mut() {
                 play.fill(&mut state.graph, BLOCK);
             }
-            let block = state.graph.process(input, width, BLOCK);
+            if state.next.is_some() {
+                state.graph.leave();
+            }
+            state.graph.process(input, stride, BLOCK);
+            if let Some(mut next) = state.next.take() {
+                next.take_over(&mut state.graph, &mut state.inputs);
+                if let Some(listen) = state.listen.as_mut() {
+                    listen.place(state.inputs.layout());
+                }
+                let _ = state.garbage.send(Garbage::Swapped(next));
+            }
+            let block = state.graph.output(BLOCK);
             if let Some(queue) = state.output.as_mut() {
                 // Full: the output is far behind, and has the backup.
-                let _ = queue.push(MixBlock::new(first + (b * BLOCK) as u64, block));
+                let _ = queue.push(MixBlock::new(position, block));
             }
             let percent = started.elapsed().as_secs_f32() / block_seconds * 100.0;
             shared.record_cpu(percent);
@@ -127,14 +160,24 @@ fn run(mix: MixThread) {
 fn apply(state: &mut State, command: Command) {
     let graph = &mut state.graph;
     match command {
-        Command::Swap(mut next) => {
-            graph.move_probes_to(&mut next);
-            if let Some(play) = state.playback.as_ref() {
-                // The new graph plays the same channels from the recording.
-                play.release(graph);
+        Command::Swap(next) => state.next = Some(next),
+        Command::Card(key, reader) => {
+            if let Some(old) = state.inputs.set_feed(key, reader) {
+                let _ = state.garbage.send(Garbage::Card(old));
             }
-            let old = std::mem::replace(graph, next);
-            let _ = state.garbage.send(Garbage::Graph(old));
+        }
+        Command::Clock(clock) => {
+            if let Some(old) = std::mem::replace(&mut state.inputs.clock, clock) {
+                let _ = state.garbage.send(Garbage::Clock(old));
+            }
+        }
+        Command::Listen(mut listen) => {
+            if let Some(listen) = listen.as_mut() {
+                listen.place(state.inputs.layout());
+            }
+            if let Some(old) = std::mem::replace(&mut state.listen, listen) {
+                let _ = state.garbage.send(Garbage::Listen(old));
+            }
         }
         Command::Strip(c, params) => graph.set_strip(c, &params),
         Command::BusFader(node, db) => graph.set_bus_fader(node, db),
