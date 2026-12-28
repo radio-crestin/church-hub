@@ -242,6 +242,45 @@ test.describe
       await context.close()
     })
 
+    test('a page whose preview is hidden still has the offer, once', async ({
+      page,
+    }) => {
+      await showSong(1)
+      await crash()
+      /** The offers a person sees: those whose button is under its own middle. */
+      const pressable = () =>
+        page.getByTestId('interrupted-slide').evaluateAll(
+          (offers) =>
+            offers.filter((offer) => {
+              const { x, y, width, height } = offer
+                .querySelector('[data-testid=interrupted-slide-resume]')!
+                .getBoundingClientRect()
+              const top = document.elementFromPoint(
+                x + width / 2,
+                y + height / 2,
+              )
+              return offer.contains(top)
+            }).length,
+        )
+      const toggle = page.getByTestId('workspace-preview-column-toggle')
+      for (const path of [
+        '/bible',
+        `/songs/${songId}`,
+        `/schedules/${programId}`,
+      ]) {
+        await test.step(path, async () => {
+          await openApp(page, path)
+          await expect.poll(pressable).toBe(1)
+          await toggle.click()
+          await expect(page.getByTestId('live-preview')).not.toBeInViewport()
+          await expect.poll(pressable).toBe(1)
+          await toggle.click()
+          await expect(page.getByTestId('live-preview')).toBeInViewport()
+          await expect.poll(pressable).toBe(1)
+        })
+      }
+    })
+
     test('a program step: it goes on with the next step, from its page', async ({
       page,
     }) => {
