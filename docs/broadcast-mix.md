@@ -22,7 +22,9 @@ its page.
   there is no polling timer. *Always on* and *always off* ignore the console.
 - **Profiles.** Named sets of channels on or off and insert values ("Sermon", "Worship"). They are chosen by the OBS
   scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection hears the inputs as the mix does,
-  on a thread of its own, and compares each microphone with its own quiet level.
+  on a thread of its own, and compares each microphone with its own quiet level. A channel that is *always off* stays
+  off in every profile the scene or the detection chooses. Chosen by hand, a profile switches on the inputs of this
+  computer that it has on air (they have only On and Off), in the same undo step.
 - **Output.** The mix leaves by one feed on `127.0.0.1`. The backup, made from one or two USB inputs so it doesn't
   depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late: the mix
   waits 40 to 50 ms for its blocks, and 10 ms more each time a minute has ten late ones, up to 100 ms. With no backup

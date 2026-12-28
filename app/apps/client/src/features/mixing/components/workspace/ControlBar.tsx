@@ -64,7 +64,7 @@ export function ControlBar({
   const agentIsMixing = useAgentIsMixing()
   const barRef = useRef<HTMLDivElement>(null)
   const hasTerminals = view === 'agents'
-  const { viewsAbove, showsHistory, showsClipboard, showsPanes } =
+  const { viewsAbove, tabsBelow, showsHistory, showsClipboard, showsPanes } =
     useBarArrangement(barRef, !isPhone, hasTerminals)
   const hasHistory = !hasTerminals && canControl
 
@@ -77,10 +77,10 @@ export function ControlBar({
       {!isPhone && (
         <div data-bar-part="mixer" className="flex shrink-0 items-center gap-1">
           <MixerPicker />
-          {/* Last with no mixer, which has no configurations to part from it. */}
+          {/* Last with no mixer, which has no configurations to part from it. On the narrowest tablet Undo and Redo need its room. */}
           <span
             aria-hidden="true"
-            className="mx-1 h-5 w-px bg-line last:hidden"
+            className="mx-1 h-5 w-px bg-line last:hidden md:max-[50rem]:hidden"
           />
           <ConfigurationPicker />
         </div>
@@ -97,7 +97,11 @@ export function ControlBar({
       <div
         ref={tabsRef}
         data-testid="mixing-control-bar-tabs"
-        className="flex items-center gap-1 empty:hidden max-md:order-last max-md:w-full max-md:min-w-0 md:min-w-60 md:flex-1"
+        className={`flex items-center gap-1 empty:hidden max-md:order-last max-md:w-full max-md:min-w-0 ${
+          tabsBelow
+            ? 'md:order-last md:min-w-0 md:basis-full'
+            : 'md:min-w-60 md:flex-1'
+        }`}
       />
       {!isPhone && (
         <div className="ml-auto flex shrink-0 items-center gap-2">

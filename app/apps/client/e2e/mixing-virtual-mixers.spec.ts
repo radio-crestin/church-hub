@@ -5,7 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
-import { selectAction } from './helpers/actions-menu'
+import { openActionsMenu, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { expectBarsWhole } from './helpers/control-bar'
 import { ExtraServer } from './helpers/extra-server'
@@ -285,6 +285,17 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     for (const width of [768, 820, 1024, 1112, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       await expectBarsWhole(page)
+      // What the switch says is beside it, whatever comes after.
+      await expect(bar.getByText('Pornit', { exact: true })).toBeVisible()
+      // In the row or in More, never in both.
+      const inRow = bar.getByTestId('virtual-add-inputs-open')
+      await expect(inRow).toHaveCount(width < 1280 ? 0 : 1)
+      const menu = await openActionsMenu(page, 'mixing-actions-menu')
+      await expect(menu.getByTestId('virtual-add-inputs-open')).toHaveCount(
+        width < 1280 ? 1 : 0,
+      )
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
     }
   })
 
@@ -614,6 +625,19 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await selectAction(page, 'mixing-actions-menu', 'virtual-add-inputs-open')
     await expect(page.getByTestId('virtual-add-inputs')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-changes')).toBeHidden()
+    await page.keyboard.press('Escape')
+
+    // Left with a window open, the desk comes back without it.
+    await page.getByTestId('mixing-view-recordings').click()
+    await page.getByTestId('mixing-view-mixer').click()
+    await selectAction(page, 'mixing-actions-menu', 'broadcast-open-output')
+    const output = page.getByTestId('broadcast-output')
+    await expect(output).toBeVisible()
+    await page.goBack()
+    await expect(page.getByTestId('mixing-view-panel-recordings')).toBeVisible()
+    await page.getByTestId('mixing-view-mixer').click()
+    await expect(page.getByTestId('mixer-bar')).toBeVisible()
+    await expect(output).toHaveCount(0)
     await phone.close()
   })
 })

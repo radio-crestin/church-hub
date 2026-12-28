@@ -21,6 +21,8 @@ export interface BarWidths {
 export interface BarArrangement {
   /** Mixing's pages take a row of their own over the rest. */
   viewsAbove: boolean
+  /** The open terminals take a row of their own under the rest. */
+  tabsBelow: boolean
   /** Each, when not shown, is in More. */
   showsHistory: boolean
   showsClipboard: boolean
@@ -28,17 +30,21 @@ export interface BarArrangement {
 }
 
 /**
- * What the bar shows at its width, in one row: Copy and Paste go in More
- * first, then the panels, Undo and Redo last. Clear solo comes and goes without a row of its own, as
+ * What the bar shows at its width, in one row but for the pages and the open
+ * terminals where they don't fit: Copy and Paste go in More first, then the
+ * panels, Undo and Redo last. Clear solo comes and goes without a row of its own, as
  * the faders would jump while someone holds one.
  */
 export function arrangeBar(widths: BarWidths): BarArrangement {
   const { views, tabs, tools, history, clipboard, panes } = widths
   const row = widths.bar - widths.mixer - widths.more
   const viewsAbove = views + tabs + history + panes > row
-  const free = row - (viewsAbove ? 0 : views) - tabs - tools
+  const beside = row - (viewsAbove ? 0 : views) - tools
+  const tabsBelow = tabs > beside
+  const free = beside - (tabsBelow ? 0 : tabs)
   return {
     viewsAbove,
+    tabsBelow,
     showsHistory: history <= free,
     showsPanes: history + panes <= free,
     showsClipboard: history + panes + clipboard <= free,

@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsPhone } from '~/hooks/useIsPhone'
 import { AiMixingSetup } from './AiMixingSetup'
 import { BroadcastDesk } from './BroadcastDesk'
 import { BroadcastSwitch } from './BroadcastSwitch'
@@ -25,6 +24,7 @@ import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
 import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
+import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
 import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import { MixerInObs } from '../../obs/components/MixerInObs'
@@ -49,10 +49,10 @@ interface BroadcastViewProps {
 export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
+  const hasAddInput = useRowHasAddInput()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
   const [node, setNode] = useState<BroadcastNode>({ kind: 'master' })
-  const isPhone = useIsPhone()
   const { data: mixers = [] } = useMixers()
   const shown = useContext(VirtualMixerContext)
   const mixer = mixers.find((m) =>
@@ -72,6 +72,10 @@ export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
       <h1 className="sr-only">{name}</h1>
       <MixerBar>
         <BroadcastSwitch mixer={name} />
+        {/* Off, nothing is on air to choose. */}
+        {running && saved.data && status.data && (
+          <OnAirControls saved={saved.data} status={status.data} />
+        )}
         {saved.data && status.data && (
           <ProfileMenu
             saved={saved.data}
@@ -79,11 +83,7 @@ export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
             onEdit={() => onDialog('profiles')}
           />
         )}
-        {/* Off, nothing is on air to choose. */}
-        {running && saved.data && status.data && (
-          <OnAirControls saved={saved.data} status={status.data} />
-        )}
-        {!isPhone && canControl && (
+        {hasAddInput && canControl && (
           <div className="ml-auto flex">
             <BarButton
               icon={Plus}

@@ -9,14 +9,13 @@ import {
 
 /** The space between two parts of the bar (its gap-x-2). */
 const GAP = 8
-/** Kept free in the row, for the lines between its groups. */
-const SPARE = 12
 
 /** The least the terminals' tabs need. */
 const LEAST_TABS = 240
 
 const ONE_ROW: BarArrangement = {
   viewsAbove: false,
+  tabsBelow: false,
   showsHistory: true,
   showsClipboard: true,
   showsPanes: true,
@@ -53,8 +52,7 @@ export function useBarArrangement(
         bar:
           bar.clientWidth -
           Number.parseFloat(paddingLeft) -
-          Number.parseFloat(paddingRight) -
-          SPARE,
+          Number.parseFloat(paddingRight),
         mixer: 0,
         views: 0,
         tabs: hasTabs ? LEAST_TABS + GAP : 0,

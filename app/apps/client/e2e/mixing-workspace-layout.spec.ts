@@ -250,11 +250,16 @@ test.describe('Mixing: the panes as a workspace', () => {
     }
   })
 
-  test('on a tablet each pane has its tab, whole and with its icon', async ({
-    page,
+  test('on a tablet each pane has its tab, whole and with its icon, and every button takes a finger', async ({
+    browser,
   }) => {
+    const tablet = await browser.newContext({
+      viewport: { width: 768, height: 1024 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await tablet.newPage()
     await setAppLanguage(page, 'ro')
-    await page.setViewportSize({ width: 768, height: 1024 })
     await page.goto('/mixing?view=mixer')
     const row = page.getByTestId('workspace-pinned').getByRole('tablist')
     const tabs = row.getByRole('tab')
@@ -270,6 +275,27 @@ test.describe('Mixing: the panes as a workspace', () => {
       await row.evaluate((track) => track.scrollWidth - track.clientWidth),
     ).toBeLessThanOrEqual(0)
     await expectBarsWhole(page)
+    for (const id of [
+      'mixing-undo',
+      'mixing-redo',
+      'mixing-actions-menu',
+      'mixing-strip-tab-groups',
+    ]) {
+      const { width, height } = await boxOf(page, id)
+      expect(Math.min(width, height), id).toBeGreaterThanOrEqual(44)
+    }
+
+    // In Agents the open terminals go under the rest, never More alone.
+    await page.goto('/mixing?view=agents')
+    await expect(page.getByTestId('mixing-terminal-new')).toBeVisible()
+    await expect(async () => {
+      const mixer = await boxOf(page, 'mixing-console-badge')
+      const more = await boxOf(page, 'mixing-actions-menu')
+      const terminals = await boxOf(page, 'mixing-control-bar-tabs')
+      expect(more.y).toBeLessThan(mixer.y + mixer.height)
+      expect(terminals.y).toBeGreaterThanOrEqual(more.y + more.height)
+    }).toPass({ timeout: 15_000 })
+    await tablet.close()
   })
 
   test('the faders and Undo stay where they are while the agent mixes, at every width', async ({
@@ -283,7 +309,7 @@ test.describe('Mixing: the panes as a workspace', () => {
         .getByTestId('mixing-agent-mark')
         .filter({ visible: true })
       const found: Record<number, unknown> = {}
-      for (const width of [1920, 1440, 1366, 1280]) {
+      for (const width of [1920, 1440, 1366, 1280, 1024, 900]) {
         await page.setViewportSize({ width, height: 800 })
         await expect(mark, `${width}`).toHaveCount(isMixing ? 1 : 0)
         found[width] = [

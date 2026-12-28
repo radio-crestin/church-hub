@@ -25,6 +25,7 @@ import { MixerView } from './mixer/MixerView'
 import { MIXING_VIEW_ICONS } from './nav/mixingViewIcons'
 import { StreamView } from './places/StreamView'
 import { SetupView } from './setup/SetupView'
+import { BarMark } from './workspace/BarMark'
 import { PANE_ICONS } from './workspace/barIcons'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
@@ -33,6 +34,7 @@ import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
 import { BroadcastView } from '../broadcast/components/BroadcastView'
+import { useAgentIsMixing } from '../hooks/useAgentIsMixing'
 import { MixComparisonProvider } from '../hooks/useMixComparison'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { MixingPanesProvider, useMixingPanes } from '../hooks/useMixingPanes'
@@ -180,6 +182,7 @@ function MixingWorkspace({
   } = useMixingPanes()
   const unsentMessages = useUnsentMessages()
   const isPhone = useIsPhone()
+  const agentIsMixing = useAgentIsMixing()
   const { part } = useSearch({ from: '/mixing/' })
   // An open section of Setup or Routing & FX is a page inside this one: on a
   // phone the top bar is its own, with the way back.
@@ -190,11 +193,17 @@ function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
-  // Its own mixer's only: that one may be gone, and another open.
   const [virtualDialog, setVirtualDialog] = useState<{
     mixer: string
     dialog: VirtualMixerDialog
   } | null>(null)
+  // It goes with its desk: another view, another mixer.
+  if (
+    virtualDialog &&
+    virtualDialog.mixer !== (showsVirtual ? openMixer.id : null)
+  ) {
+    setVirtualDialog(null)
+  }
   const onVirtualDialog = showsVirtual
     ? (dialog: VirtualMixerDialog | null) => {
         // On a phone another pane's tab may be open over the desk.
@@ -306,11 +315,7 @@ function MixingWorkspace({
           {showsVirtual && onVirtualDialog && (
             <BroadcastView
               key={openMixer.id}
-              dialog={
-                virtualDialog?.mixer === openMixer.id
-                  ? virtualDialog.dialog
-                  : null
-              }
+              dialog={virtualDialog?.dialog ?? null}
               onDialog={onVirtualDialog}
             />
           )}
@@ -357,7 +362,16 @@ function MixingWorkspace({
       },
     ),
     pane('changes', t('panes.changes'), <ChangesPane />),
-    pane('agent', t('panes.agent'), <AgentPane />),
+    {
+      ...pane('agent', t('panes.agent'), <AgentPane />),
+      tabBadge: agentIsMixing && (
+        // A dot at the end of its name, which takes no room.
+        <span className="relative -ml-1.5 h-4 w-0">
+          <span className="sr-only">{t('bar.agentMixing')}</span>
+          <BarMark className="bg-fg" testId="mixing-agent-mark" />
+        </span>
+      ),
+    },
   ]
   const panels = showsVirtual
     ? allPanels.filter((panel) => panel.id !== 'detail')

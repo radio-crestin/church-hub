@@ -14,7 +14,8 @@ export async function expectBarsWhole(page: Page): Promise<void> {
         const box = await button.boundingBox()
         if (box) boxes.push(box)
       }
-      expect(boxes.length, id).toBeGreaterThanOrEqual(5)
+      // A virtual mixer's own row has the fewest: its switch, Mix, Backup and the profile.
+      expect(boxes.length, id).toBeGreaterThanOrEqual(4)
       for (const box of boxes) {
         expect(box.x, id).toBeGreaterThanOrEqual(edge.x)
         expect(box.x + box.width, id).toBeLessThanOrEqual(edge.x + edge.width)

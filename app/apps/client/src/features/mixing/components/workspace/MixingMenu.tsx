@@ -16,12 +16,14 @@ import { useTranslation } from 'react-i18next'
 import { useEditLayoutAction } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
+import { BarMark } from './BarMark'
 import { BAR_PANES, PANE_ICONS, PANES } from './barIcons'
 import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
 import { useOpenMixer } from '../../mixers/hooks/useOpenMixer'
+import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
 import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import type { MixingPane } from '../../types'
 import { useStripClipboard } from '../detail/copy-strip/useStripClipboard'
@@ -67,6 +69,7 @@ export function MixingMenu({
   const editLayout = useEditLayoutAction('mixing')
   const { mixer } = useOpenMixer()
   const { canControl } = useMixingConsole()
+  const rowHasAddInput = useRowHasAddInput()
 
   const hasClipboard = showsStrips && !inBar?.clipboard
 
@@ -99,8 +102,7 @@ export function MixingMenu({
         testId: 'virtual-mixer-open-settings',
       },
     )
-    // On its desk's own row where there is room.
-    if (isPhone && canControl) {
+    if (!rowHasAddInput && canControl) {
       items.unshift({
         id: 'inputs',
         label: t('virtual.add.open'),
@@ -195,7 +197,13 @@ export function MixingMenu({
               strokeWidth={1.5}
               className="h-4 w-4"
             />
-            {t('bar.more')}
+            <span className="relative">
+              {t('bar.more')}
+              {/* Where Agent, which has the dot, is in here. */}
+              {isWide && agentIsMixing && !inBar?.panes && (
+                <BarMark className="bg-fg" testId="mixing-agent-mark" />
+              )}
+            </span>
           </>
         )}
       </ActionMenu>

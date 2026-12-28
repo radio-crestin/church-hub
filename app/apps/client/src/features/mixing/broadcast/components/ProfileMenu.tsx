@@ -62,8 +62,8 @@ export function ProfileMenu({ saved, status, onEdit }: ProfileMenuProps) {
       items={items}
       align="start"
       testId="broadcast-profile-menu"
-      // As wide whatever it says: it changes by itself during a service, and nothing beside it may move.
-      className="w-56 min-w-0 max-md:w-auto max-md:flex-1"
+      // As wide as its words, last in its row: it changes by itself during a service, and moves nothing.
+      className="min-w-0"
     >
       <ListChecks
         aria-hidden="true"
@@ -71,11 +71,12 @@ export function ProfileMenu({ saved, status, onEdit }: ProfileMenuProps) {
         className="h-4 w-4 shrink-0 @max-[36rem]:hidden"
       />
       <span
-        className="min-w-0 flex-1 truncate text-left"
+        className="min-w-0 truncate text-left"
+        data-tooltip={`${name} · ${reason}`}
         data-testid="broadcast-profile"
       >
         <span className="text-fg">{name}</span>
-        <span className="font-normal text-fg-hint">
+        <span className="font-normal text-fg-hint @max-[36rem]:hidden">
           {' · '}
           {reason}
         </span>
