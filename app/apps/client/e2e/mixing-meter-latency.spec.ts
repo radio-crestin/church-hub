@@ -194,11 +194,11 @@ test.describe('Mixing meters against an X Air console', () => {
     expect([sent, received, shown].map((jumps) => jumps.length)).toEqual([
       8, 8, 8,
     ])
-    // To the page at once: the server answered hardly a ping between the console sending a jump and the page having it.
+    // To the page at once: the server answered two pings at most between the console sending a jump and the page having it.
     const heldBack = sent.map((jump, i) =>
       answeredMs(pings, jump.at, received[i]!.at),
     )
-    expect(median(heldBack)).toBeLessThan(40)
+    expect(median(heldBack)).toBeLessThan(30)
     // On screen within a frame or two of its coming.
     const framesLate = shown.map(
       (turn, i) => turn.displayFrame - received[i]!.displayFrame,

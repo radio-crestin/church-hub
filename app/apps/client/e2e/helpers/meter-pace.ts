@@ -146,8 +146,10 @@ export function answeredMs(pings: Ping[], from: number, to: number): number {
 /**
  * How well one kind of frame keeps up with the console from `from` on, once
  * both witnesses saw `seconds` pass: `missed`, the share of the console's
- * ticks that brought none, and `longestGap`, the longest wait between two, in
- * the ms both witnesses saw.
+ * ticks that brought none before the server and the page answered a ping sent
+ * after them, and `longestGap`, the longest wait between two, in the ms both
+ * witnesses saw. A frame of meters counts only with channel 1's level in it:
+ * the gain reduction comes in frames of its own, which would hide lost levels.
  */
 export async function meterPace(
   page: Page,
@@ -171,19 +173,23 @@ export async function meterPace(
   const { frames, pings } = await meterPageLog(page)
   const times = frames
     .filter((f) => f.type === type && f.at >= from && f.at <= to)
+    .filter((f) => type === 'mixing_rta' || f.level !== undefined)
     .map((f) => f.at)
   const waits = [...times, to].map((until, i) => {
     const since = times[i - 1] ?? from
-    const passed = ticks.filter((t) => t.at > since && t.at < until).length
     // The last tick of a wait is the one its frame brings.
-    return Math.min(
-      Math.max(0, passed - 1) * TICK_MS,
-      answeredMs(pings, since, until),
-    )
+    const passed = ticks
+      .filter((tick) => tick.at > since && tick.at < until)
+      .slice(0, -1)
+    return {
+      missed: passed.filter((tick) => answeredMs(pings, tick.at, until) > 0)
+        .length,
+      ms: Math.min(passed.length * TICK_MS, answeredMs(pings, since, until)),
+    }
   })
-  const missed = waits.reduce((sum, ms) => sum + Math.floor(ms / TICK_MS), 0)
+  const missed = waits.reduce((sum, wait) => sum + wait.missed, 0)
   return {
     missed: missed / ticks.filter((t) => t.at >= from && t.at <= to).length,
-    longestGap: Math.max(...waits),
+    longestGap: Math.max(...waits.map((wait) => wait.ms)),
   }
 }
