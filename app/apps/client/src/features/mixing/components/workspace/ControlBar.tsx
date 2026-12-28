@@ -117,7 +117,8 @@ export function ControlBar({
             tabsGrow
               ? 'md:min-w-60 md:flex-1'
               : tabsBelow
-                ? 'shrink-0'
+                ? // Longer than the bar, they wrap (a virtual mixer's, on a tablet).
+                  'min-w-0'
                 : 'md:shrink-0 md:before:mr-1 md:before:h-5 md:before:w-px md:before:bg-line'
           }`}
         />

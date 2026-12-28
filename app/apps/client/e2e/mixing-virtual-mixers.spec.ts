@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { expectBarWhole } from './helpers/control-bar'
 import { ExtraServer } from './helpers/extra-server'
 import { runTool } from './helpers/mixing-tool'
 import { plugSoundCards, type TestSoundCard } from './helpers/sound-cards'
@@ -262,6 +263,15 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     await onOff.click()
     await expect(onOff).toBeChecked()
     await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+
+    // On a tablet too each is whole and in reach, with the longer Romanian names.
+    await setAppLanguage(page, 'ro')
+    await page.reload()
+    await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+    for (const width of [768, 820, 1024, 1112, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expectBarWhole(page)
+    }
   })
 
   test('a card whose cable is pulled is named with its silent channels, until it is back', async ({
@@ -338,7 +348,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     }
   })
 
-  test('started with the microphone in another socket, the app says so too', async ({
+  test('started with every microphone in another socket, the app names them all and says what to do', async ({
     browser,
   }) => {
     const server = new ExtraServer()
@@ -349,13 +359,17 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       const first = await server.adminRequest()
       const { id } = await runTool<{ id: string }>(first, 'mixer_create', {
         name: 'Pulpit',
-        inputs: [{ device: 'test:mic' }],
+        inputs: [{ device: 'test:mic' }, { device: 'test:line' }],
       })
       await runTool(first, 'broadcast_enable', { mixer: id, enabled: true })
       await first.dispose()
       await server.stop()
 
-      plugSoundCards([{ ...MICROPHONE, id: 'mic-moved' }, LINE_IN])
+      // As when the hub they are in goes in another port.
+      plugSoundCards([
+        { ...MICROPHONE, id: 'mic-moved' },
+        { ...LINE_IN, id: 'line-moved' },
+      ])
       await start()
       const admin = await server.adminRequest()
       const context = await browser.newContext({
@@ -366,7 +380,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       await setAppLanguage(page, 'en')
       await page.goto(`/mixing?view=mixer&mixer=${id}`)
       await expect(page.getByTestId('broadcast-stopped')).toHaveText(
-        'No sound comes from USB microphone. The mix starts again once it is back. If it is in another socket now, choose it again in the channel’s settings.',
+        'No sound comes from USB microphone and Line in. The mix starts again once one of them is back. If they are in other sockets now, choose them again in the channels’ settings.',
       )
       await context.close()
       await admin.dispose()

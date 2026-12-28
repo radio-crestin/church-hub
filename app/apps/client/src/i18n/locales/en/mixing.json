@@ -4238,8 +4238,10 @@
       "mixFailed": "The mix stopped by itself. Church Hub starts it again.",
       "processExited": "The mix stopped by itself. Church Hub starts it again."
     },
-    "inputLost": "No sound comes from {{name}}. The mix starts again once it is back.",
-    "otherSocket": "If it is in another socket now, choose it again in the channel’s settings.",
+    "inputLost_one": "No sound comes from {{name}}. The mix starts again once it is back.",
+    "inputLost_other": "No sound comes from {{name}}. The mix starts again once one of them is back.",
+    "otherSocket_one": "If it is in another socket now, choose it again in the channel’s settings.",
+    "otherSocket_other": "If they are in other sockets now, choose them again in the channels’ settings.",
     "lostCard_one": "No sound comes from {{name}}: {{channels}} is silent until it is back.",
     "lostCard_other": "No sound comes from {{name}}: {{channels}} are silent until it is back.",
     "theConsole": "the console"

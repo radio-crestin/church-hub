@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import type { BroadcastSaved, BroadcastStatus } from '../types'
-import { onlyInput } from '../utils/onlyInput'
+import { ownInputs } from '../utils/ownInputs'
 import { stoppedText } from '../utils/stoppedText'
 
 interface MixStoppedProps {
@@ -14,15 +14,16 @@ interface MixStoppedProps {
 
 /** Why the desk's mixer makes no sound now: what it waits for, which other mixer plays, or that it is off. */
 export function MixStopped({ saved, status, mixerId }: MixStoppedProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const { data: mixers = [] } = useMixers()
   const other = mixers.find((m) => m.virtual?.enabled && m.id !== mixerId)
   // Gone while it played, or not there when the app started.
   const isWaiting = !status?.problem || status.problem === 'streamLost'
-  const lost = isWaiting ? onlyInput(saved) : null
+  const lost = isWaiting ? ownInputs(saved) : []
+  const names = new Intl.ListFormat(i18n.language)
   const text = saved?.live.enabled
-    ? lost
-      ? `${t('broadcast.inputLost', { name: lost.name })} ${t('broadcast.otherSocket')}`
+    ? lost.length > 0
+      ? `${t('broadcast.inputLost', { name: names.format(lost.map(({ name }) => name)), count: lost.length })} ${t('broadcast.otherSocket', { count: lost.length })}`
       : stoppedText(status, t)
     : other
       ? t('virtual.desk.otherPlays', { name: mixerName(other, t) })

@@ -8,6 +8,7 @@ import {
 import { openActionsMenu, selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
+import { expectBarWhole } from './helpers/control-bar'
 import { setMixingPane } from './helpers/mixing-panes'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -207,30 +208,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
     for (const width of [1920, 1440, 1280, 1024]) {
       await page.setViewportSize({ width, height: 800 })
-      // Nothing shown reaches over the bar's edge, or over another button.
-      await expect(async () => {
-        const edge = await boxOf(page, 'mixing-control-bar')
-        const boxes: { x: number; y: number; width: number }[] = []
-        for (const button of await bar
-          .locator('button:visible, [role=tab]:visible')
-          .all()) {
-          const box = await button.boundingBox()
-          if (box) boxes.push(box)
-        }
-        expect(boxes.length, `${width}`).toBeGreaterThanOrEqual(8)
-        for (const box of boxes) {
-          expect(box.x).toBeGreaterThanOrEqual(edge.x)
-          expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width)
-          const covered = boxes.filter(
-            (other) =>
-              other !== box &&
-              Math.abs(other.y - box.y) < 4 &&
-              other.x < box.x + box.width - 1 &&
-              box.x < other.x + other.width - 1,
-          )
-          expect(covered, `${width}`).toEqual([])
-        }
-      }).toPass({ timeout: 15_000 })
+      await expectBarWhole(page)
 
       const menu = await openActionsMenu(page, 'mixing-actions-menu')
       for (const [inBar, inMenu] of buttons) {
