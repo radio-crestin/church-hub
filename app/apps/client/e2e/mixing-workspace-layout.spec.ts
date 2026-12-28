@@ -274,7 +274,8 @@ test.describe('Mixing: the panes as a workspace', () => {
     const share = browser.width / (browser.width + changes.width)
     expect(share).toBeGreaterThan(0.18)
     expect(share).toBeLessThan(0.34)
-    expect(changes.x + changes.width).toBeGreaterThan(bar.x)
+    expect(browser.x).toBeGreaterThanOrEqual(changes.x + changes.width)
+    expect(browser.x + browser.width).toBeGreaterThan(bar.x)
   })
 
   test('Settings › Mixing › Layout sets which views open with Changes', async ({
@@ -398,11 +399,21 @@ test.describe('Mixing: the panes as a workspace', () => {
         await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(
           0,
         )
+        // Their names are all on the right edge; the channels start where the page does.
+        const channels = await boxOf(page, 'mixing-desk')
         for (const pane of panes) {
-          await expect(
-            page.getByTestId(`workspace-edge-tab-${pane}`),
-          ).toBeVisible()
+          const name = await boxOf(page, `workspace-edge-tab-${pane}`)
+          expect(name.x).toBeGreaterThanOrEqual(channels.x + channels.width)
         }
+        const bar = await boxOf(page, 'mixing-control-bar')
+        expect(channels.x).toBeLessThan(bar.x + 8)
+        // One opened from there opens there.
+        await setMixingPane(page, 'browser', true)
+        const [view, browser] = [
+          await boxOf(page, 'mixing-view-panel-mixer'),
+          await boxOf(page, 'mixing-pane-browser'),
+        ]
+        expect(browser.x).toBeGreaterThanOrEqual(view.x + view.width)
       }
       const since = await lastChangeId(request)
       const mute = page.getByTestId('mixing-strip-ch/03-mute')

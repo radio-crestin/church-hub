@@ -69,15 +69,13 @@ interface MixingPageProps {
 const WIDE = '(min-width: 1024px)'
 
 /**
- * Where the panes sit until the operator moves them (Edit layout): the
- * browser on the left, the view with Detail under it, Changes and the agent
- * on the right.
+ * Where the panes sit until the operator moves them (Edit layout): Detail
+ * under the view; the browser, Changes and the agent on its right.
  */
 const MIXING_LAYOUT: WorkspaceLayout = {
   columns: [
-    { id: 'col-browser', panelIds: ['browser'] },
     { id: 'col-view', panelIds: ['view', 'detail'] },
-    { id: 'col-side', panelIds: ['changes', 'agent'] },
+    { id: 'col-side', panelIds: ['browser', 'changes', 'agent'] },
   ],
 }
 
