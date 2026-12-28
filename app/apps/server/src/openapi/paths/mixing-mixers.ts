@@ -11,8 +11,13 @@ const configuration = {
   description:
     "A mixer's saved configuration: the base the OBS scene and song layers go on top of.",
   properties: {
-    id: { type: 'integer' },
+    id: { type: 'integer', description: '0: the default configuration.' },
     name: { type: 'string', example: 'Sunday service' },
+    isDefault: {
+      type: 'boolean',
+      description:
+        'The default configuration, always there and first: how the mixer was before a saved one was used. It keeps itself, so it is never renamed, deleted or saved over.',
+    },
     createdAt: { type: 'integer', description: 'Unix time in ms.' },
     updatedAt: { type: 'integer', description: 'Unix time in ms.' },
   },
@@ -47,8 +52,8 @@ const mixer = {
     },
     configurations: { type: 'array', items: configuration },
     activeConfigId: {
-      type: ['integer', 'null'],
-      description: 'The configuration it is on.',
+      type: 'integer',
+      description: 'The configuration it is on (0: the default one).',
     },
     editedSince: {
       type: 'integer',
@@ -121,7 +126,7 @@ export const mixingMixersPaths = {
       tags: ['Mixing'],
       summary: 'Rename a configuration',
       description:
-        'Any saved console’s, connected or not. Needs `mixing.control`.',
+        'Any saved console’s, connected or not; not the default one (400). Needs `mixing.control`.',
       security,
       parameters: [mixerParam, configParam],
       requestBody: nameBody(true),
@@ -134,7 +139,8 @@ export const mixingMixersPaths = {
     delete: {
       tags: ['Mixing'],
       summary: 'Delete a configuration',
-      description: 'A mixer on it is then on none. Needs `mixing.control`.',
+      description:
+        'A mixer on it is then on its default configuration, which keeps how the mixer is now: nothing is written to it. The default one is not deleted (400). Needs `mixing.control`.',
       security,
       parameters: [mixerParam, configParam],
       responses: {
@@ -145,6 +151,7 @@ export const mixingMixersPaths = {
             properties: { deleted: { type: 'integer' } },
           }),
         },
+        '400': notThisConsole,
         '404': { description: 'No such configuration', content: errorBody },
       },
     },
@@ -154,7 +161,7 @@ export const mixingMixersPaths = {
       tags: ['Mixing'],
       summary: 'Save over a configuration',
       description:
-        'Keeps how the mixer is now in this configuration (after edits), and puts the mixer on it: its edits count starts over. Needs `mixing.control`.',
+        'Keeps how the mixer is now in this configuration (after edits), and puts the mixer on it: its edits count starts over. Not over the default one (400). Needs `mixing.control`.',
       security,
       parameters: [mixerParam, configParam],
       responses: {
@@ -169,7 +176,7 @@ export const mixingMixersPaths = {
       tags: ['Mixing'],
       summary: 'Switch to a configuration',
       description:
-        'On a console, writes what differs from now as one change group ("Switched to <name>", reason `configuration:<name>`) that one undo takes back; routing and +48V stay as they are. On the virtual mixer, puts back its sections\' settings. `dryRun` only says what would change. 200 even when the console stopped answering midway (`failed`). Needs `mixing.control`.',
+        'On a console, writes what differs from now as one change group ("Switched to <name>", reason `configuration:<name>`) that one undo takes back; routing and +48V stay as they are. On the virtual mixer, puts back its sections\' settings. A mixer that leaves its default configuration is kept in it first, as it is now, so switching to the default one (0) puts that back. `dryRun` only says what would change. 200 even when the console stopped answering midway (`failed`): a mixer that was leaving its default configuration is then on the new one, in part. Needs `mixing.control`.',
       security,
       parameters: [mixerParam, configParam],
       requestBody: {

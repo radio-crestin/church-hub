@@ -5,7 +5,9 @@
 //! ask for `darwin-x86_64` forever and keep running through Rosetta, which
 //! macOS 28 no longer offers to apps (Apple's support article 102527). When
 //! the Intel build finds itself translated, it asks for the Apple Silicon
-//! build instead, whose archive replaces the bundle in place.
+//! build instead, whose archive replaces the bundle in place. It asks its own
+//! version's release first: the latest release is older than a pre-release,
+//! which would otherwise never move.
 
 use tauri::plugin::TauriPlugin;
 use tauri::Runtime;
@@ -15,6 +17,33 @@ use crate::logging;
 
 /// The manifest entry of the Apple Silicon build.
 const APPLE_SILICON_TARGET: &str = "darwin-aarch64";
+
+/// The manifest on the running version's own release, a pre-release too (the
+/// plugin fills the version in).
+const OWN_RELEASE_MANIFEST: &str =
+    "https://github.com/radio-crestin/church-hub/releases/download/v{{current_version}}/latest.json";
+
+/// Puts the running version's own release first among the updater's
+/// endpoints, for an Intel build under Rosetta. Without such a release (or
+/// offline from it) the usual endpoints follow. Before the app is built,
+/// since the plugin's builder takes no endpoints.
+pub fn ask_own_release_first(config: &mut tauri::Config) {
+    if runs_under_rosetta() {
+        put_own_release_first(config);
+    }
+}
+
+fn put_own_release_first(config: &mut tauri::Config) {
+    if let Some(endpoints) = config
+        .plugins
+        .0
+        .get_mut("updater")
+        .and_then(|updater| updater.get_mut("endpoints"))
+        .and_then(|endpoints| endpoints.as_array_mut())
+    {
+        endpoints.insert(0, OWN_RELEASE_MANIFEST.into());
+    }
+}
 
 /// The plugin, with endpoint, public key and Windows install mode from
 /// `plugins.updater` in tauri.conf.json.
@@ -58,4 +87,26 @@ fn runs_under_rosetta() -> bool {
 #[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
 fn runs_under_rosetta() -> bool {
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// With the app's real configuration, which the plugin must still read.
+    #[test]
+    fn the_running_versions_release_is_asked_before_the_latest_one() {
+        let mut config: tauri::Config =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json");
+        put_own_release_first(&mut config);
+
+        let updater: Config =
+            serde_json::from_value(config.plugins.0["updater"].clone()).expect("the plugin's configuration");
+        let endpoints: Vec<String> = updater.endpoints.iter().map(ToString::to_string).collect();
+        assert_eq!(endpoints.len(), 3);
+        assert!(
+            endpoints[0].contains("/releases/download/v%7B%7Bcurrent_version%7D%7D/latest.json"),
+            "{endpoints:?}"
+        );
+    }
 }

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useLiveReturns } from '~/features/kept-pages/hooks/useLiveReturns'
 import { createLogger } from '~/utils/logger'
 import { useCanSeeScreen } from './useCanSeeScreen'
 import { getPresentationState } from '../service/presentation'
@@ -23,6 +24,8 @@ export function usePresentationState() {
   const canSeeScreen = useCanSeeScreen()
   const socketConnected = useSocketConnected()
   const queryClient = useQueryClient()
+  // A page back on screen reads the state as it is now in its first frame.
+  useLiveReturns()
   return useQuery({
     enabled: canSeeScreen,
     queryKey: presentationStateQueryKey,

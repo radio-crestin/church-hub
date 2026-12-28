@@ -36,7 +36,7 @@ export function ObsSoundListen({ live, switching }: ObsSoundListenProps) {
           </p>
           <Link
             to="/mixing"
-            search={{ view: 'stream', place: 'broadcast' }}
+            search={{ mixer: 'virtual' }}
             className="mt-1 flex min-h-8 w-fit items-center font-medium text-fg underline max-md:min-h-11"
             data-testid="obs-sound-open-mix"
           >

@@ -6,6 +6,7 @@ import {
   classifyUpdateError,
   type UpdateErrorCode,
 } from './classifyUpdateError'
+import { isMoveToAppleSilicon } from '../utils/isMoveToAppleSilicon'
 
 export type UpdateDownloadPhase =
   | 'idle'
@@ -18,6 +19,8 @@ export interface UpdateDownloadState {
   phase: UpdateDownloadPhase
   /** Version the store holds a handle for, without a leading "v". */
   version: string | null
+  /** That handle is the Apple silicon build of the running version. */
+  movesToAppleSilicon: boolean
   receivedBytes: number
   /** Null until the server has sent a Content-Length. */
   totalBytes: number | null
@@ -42,6 +45,7 @@ const PROGRESS_FLUSH_MS = 100
 const IDLE: UpdateDownloadState = {
   phase: 'idle',
   version: null,
+  movesToAppleSilicon: false,
   receivedBytes: 0,
   totalBytes: null,
   error: null,
@@ -97,7 +101,11 @@ export function setPendingUpdate(next: Update | null): void {
   }
   if (update && update !== next) void update.close()
   update = next
-  setState({ ...IDLE, version })
+  setState({
+    ...IDLE,
+    version,
+    movesToAppleSilicon: !!next && isMoveToAppleSilicon(next),
+  })
 }
 
 function sleep(ms: number): Promise<void> {

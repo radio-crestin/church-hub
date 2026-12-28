@@ -9,6 +9,7 @@ import {
   useChapters,
   useDefaultBibleTranslation,
 } from '~/features/bible'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import { useAddItemToSchedule, useUpdateScheduleSlide } from '../hooks'
 import { passageRangeToReadingFields } from '../utils/passageRangeToReadingFields'
@@ -58,7 +59,6 @@ export function BiblePassagePickerModal({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const wasOpenRef = useRef(false)
   const addItemMutation = useAddItemToSchedule()
   const updateMutation = useUpdateScheduleSlide()
 
@@ -113,30 +113,32 @@ export function BiblePassagePickerModal({
 
   // Dialog open/close handling - only initialize when modal opens (not on every editingItem reference change)
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      // Modal just opened - initialize state
-      wasOpenRef.current = true
+    if (isOpen) {
       dialogRef.current?.showModal()
-
-      // Load editing item data or reset state
-      if (editingItem?.biblePassageReference) {
-        // Strip translation suffix (e.g., "Ioan 4:5-83 - VDCC" -> "Ioan 4:5-83")
-        const referenceWithoutSuffix =
-          editingItem.biblePassageReference.replace(/\s+-\s+[A-Za-z0-9]+$/, '')
-        setReferenceInput(referenceWithoutSuffix)
-      } else {
-        setReferenceInput('')
-      }
-      setParsedResult(null)
-      setMatchedBookId(undefined)
       // Focus input after modal opens
       setTimeout(() => inputRef.current?.focus(), 100)
-    } else if (!isOpen && wasOpenRef.current) {
-      // Modal just closed
-      wasOpenRef.current = false
+    } else {
       dialogRef.current?.close()
     }
-  }, [isOpen, editingItem])
+  }, [isOpen])
+
+  // Filled in when it opens
+  useEffectOnChange(() => {
+    if (!isOpen) return
+    // Load editing item data or reset state
+    if (editingItem?.biblePassageReference) {
+      // Strip translation suffix (e.g., "Ioan 4:5-83 - VDCC" -> "Ioan 4:5-83")
+      const referenceWithoutSuffix = editingItem.biblePassageReference.replace(
+        /\s+-\s+[A-Za-z0-9]+$/,
+        '',
+      )
+      setReferenceInput(referenceWithoutSuffix)
+    } else {
+      setReferenceInput('')
+    }
+    setParsedResult(null)
+    setMatchedBookId(undefined)
+  }, [isOpen])
 
   const isPending = addItemMutation.isPending || updateMutation.isPending
 

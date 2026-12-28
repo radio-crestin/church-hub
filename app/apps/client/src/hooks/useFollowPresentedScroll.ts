@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 
 /**
@@ -101,7 +100,7 @@ export function useFollowPresentedScroll(
   targetRef: React.RefObject<HTMLElement | null>,
   key: unknown,
 ): void {
-  useEffect(() => {
+  useEffectOnChange(() => {
     // Deliberately NOT guarded on the refs being set yet. Crossing into another
     // program item collapses one item and expands another, so at the moment the
     // live position changes the new row has not mounted — bailing here would

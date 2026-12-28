@@ -142,7 +142,10 @@ export const mixingScenesPaths = {
       requestBody: nameBody(true),
       responses: {
         '200': { description: 'Renamed', content: dataOf(scene) },
-        '400': { description: 'No `name`', content: errorBody },
+        '400': {
+          description: 'No `name`, or a console’s default configuration',
+          content: errorBody,
+        },
         '404': { description: 'No such scene', content: errorBody },
       },
     },
@@ -159,6 +162,10 @@ export const mixingScenesPaths = {
             type: 'object',
             properties: { deleted: { type: 'integer' } },
           }),
+        },
+        '400': {
+          description: 'A console’s default configuration, never deleted',
+          content: errorBody,
         },
         '404': { description: 'No such scene', content: errorBody },
       },

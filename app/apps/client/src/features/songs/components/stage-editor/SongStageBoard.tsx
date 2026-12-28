@@ -10,6 +10,7 @@ import {
   usePreviewScreen,
 } from '~/features/presentation'
 import type { ScheduleFlatNavigation } from '~/features/schedules'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { createLogger } from '~/utils/logger'
 import { SlideNotesPanel } from './SlideNotesPanel'
 import { SlideStyleToolbar } from './SlideStyleToolbar'
@@ -319,7 +320,7 @@ export function SongStageBoard({
   // Without it the canvas stayed put until this page's own next navigation.
   // This page's Next/Prev bump it too, and snap to the same slide anyway.
   const [followSeq, setFollowSeq] = useState(0)
-  useEffect(() => {
+  useEffectOnChange(() => {
     const projectedHere = projectedHereRef.current === presentedSlideIndex
     projectedHereRef.current = null
     if (presentedSlideIndex === null || projectedHere) return

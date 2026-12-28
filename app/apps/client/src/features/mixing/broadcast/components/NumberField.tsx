@@ -1,4 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
+
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 
 interface NumberFieldProps {
   label: string
@@ -27,7 +29,7 @@ export function NumberField({
 }: NumberFieldProps) {
   const id = useId()
   const [text, setText] = useState(String(value))
-  useEffect(() => setText(String(value)), [value])
+  useEffectOnChange(() => setText(String(value)), [value])
   const commit = () => {
     const next = Number(text.replace(',', '.'))
     if (!Number.isFinite(next) || next < min || next > max) {

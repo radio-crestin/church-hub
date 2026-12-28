@@ -49,7 +49,7 @@ const notification = {
     data: {
       type: 'object',
       description:
-        'songs-synced and songs-pending: `{ sources: [{ sourceId, name, added, updated }] }` (added and updated are song sets). app-update: `{ version }`. backup: `{ kind, target, scheduled, status, error, errorDetails, audioFailed }`, how the last backup or restore of that kind and target ended (as `GET /api/backup/job`).',
+        'songs-synced and songs-pending: `{ sources: [{ sourceId, name, added, updated }] }` (added and updated are song sets). app-update: `{ version, movesToAppleSilicon? }` (movesToAppleSilicon: the same version for Apple silicon, for an Intel one running on such a Mac). backup: `{ kind, target, scheduled, status, error, errorDetails, audioFailed }`, how the last backup or restore of that kind and target ended (as `GET /api/backup/job`).',
       properties: {
         version: { type: 'string' },
         sources: {
@@ -144,7 +144,14 @@ export const notificationsPaths = {
             schema: {
               type: 'object',
               required: ['version'],
-              properties: { version: { type: 'string', example: '0.1.104' } },
+              properties: {
+                version: { type: 'string', example: '0.1.104' },
+                movesToAppleSilicon: {
+                  type: 'boolean',
+                  description:
+                    'The version already running, built for Apple silicon: the app is the Intel one, on an Apple silicon Mac.',
+                },
+              },
             },
           },
         },

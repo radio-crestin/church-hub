@@ -1,4 +1,4 @@
-import type { StreamProblem } from '../types'
+import type { CaptureProblem } from '../types'
 
 /**
  * The stream's FFmpeg didn't start. The pages get the problem found, or this
@@ -7,7 +7,7 @@ import type { StreamProblem } from '../types'
 export class StreamStartError extends Error {
   constructor(
     cause: unknown,
-    readonly problem: StreamProblem | null,
+    readonly problem: CaptureProblem | null,
   ) {
     super('Failed to start stream', { cause })
   }

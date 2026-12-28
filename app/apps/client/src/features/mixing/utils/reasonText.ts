@@ -30,8 +30,10 @@ export function reasonText(
     })
   }
   if (reason.startsWith('configuration:')) {
+    const name = reason.slice('configuration:'.length)
     return t('mixing:changes.reason.configuration', {
-      name: reason.slice('configuration:'.length),
+      // The default one, as the server names it.
+      name: name === 'Default' ? t('mixing:mixers.default') : name,
     })
   }
   if (reason.startsWith('moment:')) {

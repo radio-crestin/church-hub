@@ -155,7 +155,6 @@ export function Timeline({
                     durationMs={durationMs}
                     onSeek={player.seek}
                     noteMenu={noteMenu.triggerProps(track)}
-                    canEdit={canEdit}
                   />
                 )
               })}

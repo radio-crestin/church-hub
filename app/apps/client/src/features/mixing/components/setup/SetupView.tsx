@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSlot } from '~/features/kept-pages/hooks/useSlot'
 import { SettingsShell, SettingsSubpage } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
@@ -27,7 +27,7 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
   const open = section ?? SETUP_SECTION_KEYS[0]
   const { Panel, descriptionKey, needsSetup, headerActions } =
     SETUP_SECTIONS[open]
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [slot, slotRef] = useSlot()
   // A phone's section is a page of its own: its top bar has the way back.
   const shell = isWide
     ? null
@@ -58,7 +58,7 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
           title={t(`setup.sections.${open}`)}
           description={t(descriptionKey)}
           descriptionActions={
-            headerActions && <div ref={setSlot} className="contents" />
+            headerActions && <div ref={slotRef} className="contents" />
           }
           testId={`mixing-setup-${open}`}
         >

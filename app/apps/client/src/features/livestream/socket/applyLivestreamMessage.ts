@@ -19,6 +19,7 @@ const LIVESTREAM_MESSAGE_TYPES = new Set<string>([
   'livestream_status',
   'youtube_auth_status',
   'stream_start_progress',
+  'youtube_video_status',
   'hls_status',
 ])
 
@@ -78,6 +79,9 @@ export function applyLivestreamMessage(
     case 'livestream_status':
       updateLivestreamSocketState({ livestreamStatus: data.payload })
       queryClient.invalidateQueries({ queryKey: ['livestream', 'broadcast'] })
+      return
+    case 'youtube_video_status':
+      updateLivestreamSocketState({ youtubeVideoStatus: data.payload })
       return
     case 'youtube_auth_status':
       logger.info(

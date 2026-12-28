@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { SongTag } from '../../types'
 
 interface TagFormProps {
@@ -33,7 +34,7 @@ export function TagForm({
     }
   }, [isOpen])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setName(tag?.name ?? '')
   }, [tag])
 

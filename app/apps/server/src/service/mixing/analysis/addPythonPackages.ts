@@ -58,7 +58,7 @@ export async function addPythonPackages(
       `\nAdding ${wanted.join(' ')}, ${new Date().toISOString()}\n`,
     )
     const uv = await findOrFetchUv(p.log)
-    const env = uvEnv(p.root)
+    const env = uvEnv()
     // One at a time: one that won't build doesn't stop the others.
     for (const spec of wanted) {
       await runStep(uv, pipInstallArgs(state.python, [spec]), {

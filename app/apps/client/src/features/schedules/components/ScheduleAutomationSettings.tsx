@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { HeldBackHint } from '~/features/automations/components/HeldBackHint'
 import { presentationKey } from '~/features/automations/constants'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Slider } from '~/ui/slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast'
@@ -44,7 +45,7 @@ export function ScheduleAutomationSettings({
     automation.musicVolume ?? DEFAULT_MUSIC_VOLUME,
   )
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setSeconds(automation.autoplaySeconds ?? DEFAULT_AUTOPLAY_SECONDS)
     setVolume(automation.musicVolume ?? DEFAULT_MUSIC_VOLUME)
   }, [automation.autoplaySeconds, automation.musicVolume])

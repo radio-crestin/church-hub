@@ -19,6 +19,7 @@ import { newSlide } from '../../utils/newSlide'
 import { useDeckEditorKeys } from '../hooks/useDeckEditorKeys'
 import { useDeckPreview } from '../hooks/useDeckPreview'
 import { useDeckAutosave } from '../state/useDeckAutosave'
+import { useDeckChangedElsewhere } from '../state/useDeckChangedElsewhere'
 import { useDeckHistory } from '../state/useDeckHistory'
 import type { DeckAction } from '../types'
 import { mediaIdOf } from '../utils/mediaIdOf'
@@ -36,6 +37,8 @@ interface DeckEditorProps {
   initialSlideIndex: number
   /** Told which slide is open, by its place in the deck. */
   onSlideOpen: (index: number) => void
+  /** Someone else changed the deck while this page was left. */
+  onChangedElsewhere: () => void
   onBack: () => void
 }
 
@@ -53,6 +56,7 @@ export function DeckEditor({
   initialDeck,
   initialSlideIndex,
   onSlideOpen,
+  onChangedElsewhere,
   onBack,
 }: DeckEditorProps) {
   const { t } = useTranslation('schedules')
@@ -61,6 +65,12 @@ export function DeckEditor({
   const { deck, change, undo, redo, canUndo, canRedo } =
     useDeckHistory(initialDeck)
   const status = useDeckAutosave(scheduleId, itemId, deck)
+  useDeckChangedElsewhere({
+    deck,
+    serverDeck: initialDeck,
+    isSaved: status === 'saved',
+    onChanged: onChangedElsewhere,
+  })
   const [slideId, setSlideId] = useState(
     initialDeck.slides[initialSlideIndex]?.id ??
       initialDeck.slides[0]?.id ??

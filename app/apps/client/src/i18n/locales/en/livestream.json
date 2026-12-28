@@ -50,8 +50,6 @@
   },
   "stream": {
     "startStream": "Start livestream",
-    "start": "Start",
-    "stop": "Stop",
     "stopStream": "Stop livestream",
     "isLive": "Live",
     "notStreaming": "Not live",
@@ -81,16 +79,20 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Current livestream",
-    "noBroadcast": "No active livestream",
     "loading": "Loading livestream details…",
-    "copyMessage": "Copy message",
-    "messageCopied": "Message copied",
     "copyToClipboard": "Copy message",
     "copied": "Copied",
-    "openInYouTube": "Open in YouTube",
-    "watchLive": "Watch live",
-    "openStudio": "Open YouTube Studio"
+    "openOnYouTube": "Open on YouTube",
+    "linkNotReady": "This link isn’t ready yet. Viewers can watch once the livestream is live.",
+    "openStudio": "Open YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube is preparing the video…",
+      "needsGoLive": "YouTube is receiving the video. Click “Go live” in YouTube Studio to start.",
+      "live": "Live on YouTube",
+      "noSignal": "YouTube isn’t receiving the video. Check the source and the internet connection.",
+      "ended": "YouTube ended this livestream. Stop it here too, then start a new one.",
+      "unknown": "Couldn’t check the livestream on YouTube. Trying again…"
+    }
   },
   "scenes": {
     "title": "Scenes",
@@ -442,7 +444,7 @@
       "newKey": "Create key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
-        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
+        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first. When you go live, start the livestream here first, then start streaming in OBS.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS is set to stream to another destination.",
         "outdated": "OBS is using an outdated Church Hub address or key. Set up OBS again.",
@@ -533,6 +535,12 @@
       "silent": "The microphone “{{name}}” sends no sound. Check that it is turned on and its cable is connected, then try again.",
       "failed": "The microphone “{{name}}” didn’t open. Unplug it and plug it back in, then try again.",
       "none": "No microphone found. Connect one, or choose “No sound” in the source settings."
+    },
+    "obs": {
+      "not-started": "OBS tried to stream before the livestream was started. Press “Start livestream” here: Church Hub starts OBS too.",
+      "still-on-church-hub": "OBS tried to stream to Church Hub, but the chosen source is “{{source}}”. Restore the OBS settings, or choose “OBS → Church Hub”.",
+      "wrong-key": "Church Hub turned OBS away: the server address in OBS has an old key or no key. Copy the address into OBS again.",
+      "keeps-dropping": "OBS connects, but the connection keeps breaking. If OBS is on another computer, check the network cable or Wi-Fi. If not, restart OBS."
     }
   },
   "sceneSettingsPage": {

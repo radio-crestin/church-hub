@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { holdUnsaved } from '~/features/app-runtime/service/unsavedText'
 import { setScheduleItemConfig } from '~/features/schedules/media-items/service/scheduleItemsApi'
@@ -69,22 +75,17 @@ export function useDeckAutosave(
     return () => clearInterval(retry)
   }, [status, save])
 
-  // Starting over on another server waits until it is saved (startOver).
+  // Starting over on another server waits until it is saved (startOver). Let
+  // go of before its page hides (a layout effect): leaving saves it.
   const isSaved = status === 'saved'
-  useEffect(() => (isSaved ? undefined : holdUnsaved()), [isSaved])
+  useLayoutEffect(() => (isSaved ? undefined : holdUnsaved()), [isSaved])
 
-  // Closing the editor saves what is still waiting.
+  // Closing the editor, or leaving its page, saves what is still waiting.
   useEffect(
     () => () => {
-      const toSave = pendingRef.current
-      if (!toSave) return
-      setScheduleItemConfig(scheduleId, itemId, toSave)
-        .then(() =>
-          queryClient.invalidateQueries({ queryKey: ['schedule', scheduleId] }),
-        )
-        .catch((error: unknown) => logger.error('Deck not saved', error))
+      queueRef.current = queueRef.current.then(save)
     },
-    [itemId, queryClient, scheduleId],
+    [save],
   )
 
   return status

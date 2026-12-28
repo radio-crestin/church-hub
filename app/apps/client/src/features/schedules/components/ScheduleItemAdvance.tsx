@@ -1,8 +1,8 @@
 import { Timer } from 'lucide-react'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover'
 
 interface ScheduleItemAdvanceProps {
@@ -81,7 +81,7 @@ export function ScheduleItemAdvance({
         {label}
       </button>
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={popoverRef}
             role="dialog"

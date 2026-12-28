@@ -50,8 +50,6 @@
   },
   "stream": {
     "startStream": "Pornește transmisiunea",
-    "start": "Pornește",
-    "stop": "Oprește",
     "stopStream": "Oprește transmisiunea",
     "isLive": "Live",
     "notStreaming": "Nu se transmite",
@@ -81,16 +79,20 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Transmisiunea curentă",
-    "noBroadcast": "Nicio transmisiune activă",
     "loading": "Se încarcă detaliile transmisiunii…",
-    "copyMessage": "Copiază mesajul",
-    "messageCopied": "Mesaj copiat",
     "copyToClipboard": "Copiază mesajul",
     "copied": "Copiat",
-    "openInYouTube": "Deschide în YouTube",
-    "watchLive": "Urmărește live",
-    "openStudio": "Deschide YouTube Studio"
+    "openOnYouTube": "Deschide pe YouTube",
+    "linkNotReady": "Linkul nu e gata încă. Se poate urmări când transmisiunea e live.",
+    "openStudio": "Deschide YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube pregătește transmisiunea…",
+      "needsGoLive": "YouTube primește imaginea. Apasă „Intră live” în YouTube Studio ca să începi.",
+      "live": "Live pe YouTube",
+      "noSignal": "YouTube nu primește imaginea. Verifică sursa și conexiunea la internet.",
+      "ended": "YouTube a încheiat transmisiunea. Oprește-o și aici, apoi pornește alta.",
+      "unknown": "Nu s-a putut verifica transmisiunea pe YouTube. Se încearcă din nou…"
+    }
   },
   "scenes": {
     "title": "Scene",
@@ -443,7 +445,7 @@
       "newKey": "Creează cheia",
       "keyframes": "În OBS, setează Output › Keyframe Interval la 2 s pentru transmisiunea pe web.",
       "obs": {
-        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi.",
+        "notConnected": "Church Hub nu e conectat la OBS. Introdu aceste setări în OBS sau <obs>conectează OBS</obs> mai întâi. Când intri în direct, pornește întâi transmisiunea aici, apoi pornește transmisiunea și în OBS.",
         "usesChurchHub": "OBS transmite către Church Hub.",
         "elsewhere": "OBS e configurat să transmită către altă destinație.",
         "outdated": "OBS folosește o adresă sau o cheie Church Hub veche. Configurează din nou OBS.",
@@ -535,6 +537,12 @@
       "silent": "Microfonul „{{name}}” nu trimite sunet. Verifică dacă e pornit și dacă are cablul conectat, apoi încearcă din nou.",
       "failed": "Microfonul „{{name}}” nu s-a deschis. Deconectează-l, conectează-l la loc și încearcă din nou.",
       "none": "Nu s-a găsit niciun microfon. Conectează unul sau alege „Fără sunet” în setările sursei."
+    },
+    "obs": {
+      "not-started": "OBS a încercat să transmită înainte să pornești transmisiunea. Apasă aici „Pornește transmisiunea”: Church Hub pornește și OBS.",
+      "still-on-church-hub": "OBS a încercat să transmită către Church Hub, dar sursa aleasă e „{{source}}”. Restaurează setările OBS sau alege „OBS → Church Hub”.",
+      "wrong-key": "Church Hub a refuzat OBS: adresa serverului din OBS are o cheie veche sau nu are cheie. Copiază din nou adresa în OBS.",
+      "keeps-dropping": "OBS se conectează, dar legătura se întrerupe mereu. Dacă OBS e pe alt calculator, verifică cablul de rețea sau Wi-Fi-ul. Dacă nu, repornește OBS."
     }
   },
   "sceneSettingsPage": {

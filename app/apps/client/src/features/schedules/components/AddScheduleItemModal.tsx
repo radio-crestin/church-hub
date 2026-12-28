@@ -23,6 +23,7 @@ import { useCountdownSetting } from '~/features/countdown/hooks/useCountdownSett
 import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { BackButton } from '~/ui/button'
 import type { MediaItemType } from '../media-items/types'
 import type { SlideTemplate } from '../types'
@@ -150,12 +151,16 @@ export function AddScheduleItemModal({
     const dialog = dialogRef.current
     if (!dialog) return
     if (isOpen && !dialog.open) {
-      setStep('menu')
-      setPreviewSongId(null)
       dialog.showModal()
     } else if (!isOpen && dialog.open) {
       dialog.close()
     }
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (!isOpen) return
+    setStep('menu')
+    setPreviewSongId(null)
   }, [isOpen])
 
   const handleClose = useCallback(() => {

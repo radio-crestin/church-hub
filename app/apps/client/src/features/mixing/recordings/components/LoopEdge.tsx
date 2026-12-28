@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 
-import { useInfo } from '../../hooks/useInfoLine'
 import type { LoopRegion } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 import { movedLoop } from '../utils/movedLoop'
@@ -31,7 +30,7 @@ export function LoopEdge({
   ref,
 }: LoopEdgeProps) {
   const { t } = useTranslation('mixing')
-  const info = useInfo(t('recordings.info.loopEdge'))
+  const info = t('recordings.info.loopEdge')
   const value = edge === 'start' ? loop.startMs : loop.endMs
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -64,7 +63,7 @@ export function LoopEdge({
       aria-valuenow={value}
       aria-valuetext={formatDuration(value)}
       data-testid={`mixing-recordings-loop-${edge}`}
-      {...info}
+      data-tooltip={info}
       data-edge={edge}
       onKeyDown={onKeyDown}
       className={`absolute inset-y-0 z-10 w-3 cursor-ew-resize outline-none after:pointer-events-none after:absolute after:inset-y-0 after:w-0.5 after:bg-fg focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:w-11 ${edge === 'start' ? '-ml-2 after:left-2 max-md:-ml-9 max-md:after:left-9' : '-ml-1 after:right-2 max-md:-ml-2 max-md:after:right-9'}`}

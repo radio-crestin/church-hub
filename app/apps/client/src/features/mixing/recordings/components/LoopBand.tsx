@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoopEdge } from './LoopEdge'
-import { useInfo } from '../../hooks/useInfoLine'
 import type { SectionDrag } from '../hooks/useSectionDrag'
 import type { LoopRegion } from '../types'
 import { loopFrom } from '../utils/loopFrom'
@@ -42,7 +41,6 @@ export function LoopBand({
   const set = useRef<HTMLButtonElement>(null)
   /** A key set or cleared the loop: focus follows to what replaced the control it was on. */
   const keyed = useRef(false)
-  const info = useInfo(t('recordings.info.loopBand'))
   const { draft } = drag
   const region = draft ?? loop
   const onKeyLoop = (next: LoopRegion | null) => {
@@ -58,11 +56,10 @@ export function LoopBand({
 
   return (
     <div
-      data-tooltip={t('recordings.player.loopBand')}
       aria-label={t('recordings.player.loopBand')}
       role="group"
       data-testid="mixing-recordings-loop-band"
-      {...info}
+      data-tooltip={t('recordings.info.loopBand')}
       {...drag.handlers({ touch: true })}
       onClick={(event) => {
         // Enter or Space on the button below has no detail; a press on an end only takes hold of it.
