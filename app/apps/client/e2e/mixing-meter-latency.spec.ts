@@ -169,6 +169,7 @@ test.describe('Mixing meters against an X Air console', () => {
     await expect
       .poll(async () => (await meterPageLog(page)).frames.length)
       .toBeGreaterThan(10)
+    await heard.watchWork(page)
     const from = Date.now()
 
     // Channel 1 jumps on the console, eight times.
@@ -214,6 +215,12 @@ test.describe('Mixing meters against an X Air console', () => {
       from,
       seconds: 12,
     })
+    console.log(
+      'PACE',
+      JSON.stringify(pace),
+      'threads',
+      heard.ticks.at(-1)?.worked,
+    )
     expect(pace.missed).toBeLessThanOrEqual(0.2)
     expect(pace.longestGap).toBeLessThan(300)
 
@@ -266,10 +273,17 @@ test.describe('Mixing meters against an X Air console', () => {
           ).length,
       )
       .toBeGreaterThan(10)
+    await heard.watchWork(page)
     const pace = await meterPace(page, heard, 'mixing_rta', {
       from: Date.now(),
       seconds: 2,
     })
+    console.log(
+      'PACE',
+      JSON.stringify(pace),
+      'threads',
+      heard.ticks.at(-1)?.worked,
+    )
     expect(pace.missed).toBeLessThanOrEqual(0.2)
     expect(pace.longestGap).toBeLessThan(300)
 
