@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMIDIShortcut, useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '~/ui/modal'
+import { StreamButtonDetail } from './StreamButtonDetail'
 import { StreamStateIcon } from './StreamStateIcon'
 import {
   STREAM_BUTTON_LABELS,
@@ -19,7 +20,8 @@ import {
 
 /**
  * The Live Stream page's one big button: starts the livestream, cancels a
- * start under way (once agreed to), stops a running one. Its icon shows which.
+ * start under way (once agreed to), stops a running one. Its icon and the line
+ * under its name show which; its size and their places never change.
  */
 export function StreamControls() {
   const { t } = useTranslation('livestream')
@@ -65,6 +67,7 @@ export function StreamControls() {
       : 'idle'
   })()
   const isLocked = state === 'idle' && !hasConnection
+  const detailId = useId()
   const isDisabled =
     isLocked || state === 'stopping' || (state === 'starting' && !canCancel)
 
@@ -86,7 +89,7 @@ export function StreamControls() {
   }
 
   return (
-    <div className="shrink-0 md:self-end lg:self-auto">
+    <div className="lg:order-last">
       <button
         type="button"
         onClick={handleClick}
@@ -94,18 +97,27 @@ export function StreamControls() {
         data-testid="stream-button"
         data-state={state}
         aria-label={t(STREAM_BUTTON_LABELS[state])}
-        data-tooltip={isLocked ? t('stream.connectRequired') : undefined}
-        className={`flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-stream-fill px-6 text-base font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white enabled:hover:bg-stream-fill-hover disabled:cursor-not-allowed md:w-auto md:min-w-80 ${isLocked ? 'opacity-50' : ''}`}
+        aria-describedby={detailId}
+        className="relative flex h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-stream-fill px-4 pt-5 text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white enabled:hover:bg-stream-fill-hover disabled:cursor-not-allowed xl:h-44"
       >
-        <StreamStateIcon state={icon} />
-        {isOnAir && (
-          <span className="border-r border-white/50 pr-3">
-            {t(STREAM_STATE_LABELS.live)}
-          </span>
-        )}
-        {t(STREAM_BUTTON_LABELS[state])}
+        {/* Locked, only these dim: the line under them says what to do. */}
+        <span
+          className={`flex flex-col items-center gap-2 text-xl font-semibold lg:text-2xl ${isLocked ? 'opacity-50' : ''}`}
+        >
+          <StreamStateIcon state={icon} />
+          {t(STREAM_BUTTON_LABELS[state])}
+        </span>
+        <StreamButtonDetail
+          id={detailId}
+          state={state}
+          isLocked={isLocked}
+          videoState={videoState}
+          progress={streamStartProgress}
+        />
         {keys && (
-          <KeyboardShortcutBadge shortcut={keys} className="text-white" />
+          <span className="absolute right-3 top-3 hidden lg:block">
+            <KeyboardShortcutBadge shortcut={keys} className="text-white" />
+          </span>
         )}
       </button>
       <span role="status" className="sr-only">
