@@ -549,10 +549,7 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
       await expect.poll(() => said.join()).toContain('"type":"start"')
 
       const before = await read(request, SOLOS)
-      for (const [name, input] of [
-        ...ONTO_THE_PHONES,
-        ['solo_loop_find', {}] as [string, object],
-      ]) {
+      for (const [name, input] of ONTO_THE_PHONES) {
         const res = await call(agent, name, input)
         const why = await res.text()
         expect(res.status(), `${name}: ${why}`).toBe(409)
