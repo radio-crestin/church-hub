@@ -18,8 +18,8 @@ const GROWING_TABS = 240
 const ONE_ROW: BarArrangement = {
   viewsAbove: false,
   tabsBelow: false,
-  showsHistory: true,
-  showsClipboard: true,
+  history: 'first',
+  clipboard: 'first',
   showsPanes: true,
   showsAgent: true,
 }

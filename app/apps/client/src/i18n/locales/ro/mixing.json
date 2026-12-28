@@ -107,7 +107,8 @@
       "button": "Arată doar canalele din {{name}}",
       "only": "Doar canalele din {{name}}",
       "none": "Niciun canal nu e în {{name}}",
-      "end": "Înapoi"
+      "end": "Înapoi",
+      "endInfo": "Arată mixerul ca înainte"
     }
   },
   "setup": {
@@ -4120,7 +4121,7 @@
     "title": "Mixajul transmisiunii",
     "desk": "Pupitrul transmisiunii",
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
-    "noChannelsConsole": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului sau pornește mixajul ca să le ia pe cele USB ale consolei.",
+    "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
     "place": {
       "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
       "enable": "Mixajul transmisiunii",

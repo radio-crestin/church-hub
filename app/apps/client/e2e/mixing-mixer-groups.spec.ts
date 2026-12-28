@@ -103,15 +103,14 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
           .locator('[data-strip-select]')
           .evaluateAll((names) => names.map((name) => name.dataset.testid))
       ).map((id) => id?.replace(/^mixing-strip-(.*)-select$/, '$1') ?? '')
-    const kinds = async () => [
-      ...new Set((await strips()).map((id) => id.split('/')[0])),
-    ]
     const tab = (id: string) => page.getByTestId(`mixing-strip-tab-${id}`)
 
     // Until someone chooses, the whole console, as before the tabs.
     await expect(tab('all')).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByTestId('mixing-strip-dca/4-select')).toBeAttached()
     const all = await strips()
+    // The main mix is pinned at the end.
+    const main = all.at(-1)
 
     // Together the tabs hold every strip once; Main is on each.
     const found: string[] = []
@@ -119,61 +118,70 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       await tab(id).click()
       await expect(tab(id)).toHaveAttribute('aria-selected', 'true')
       const shown = await strips()
-      expect(shown.filter((strip) => strip.startsWith('main'))).toHaveLength(1)
-      const own = shown.filter((strip) => !strip.startsWith('main'))
+      expect(shown.at(-1), id).toBe(main)
+      const own = shown.slice(0, -1)
       expect(own.length, id).toBeGreaterThan(0)
       found.push(...own)
     }
-    expect([...found].sort()).toEqual(
-      all.filter((strip) => !strip.startsWith('main')).sort(),
-    )
+    expect([...found].sort()).toEqual(all.slice(0, -1).sort())
 
     // The arrow keys go along them, and move no strip's selection.
     await tab('effects').press('ArrowLeft')
     await expect(tab('outputs')).toBeFocused()
-    expect(await kinds()).toEqual(['bus', 'main'])
+    const outputs = await strips()
+    expect(outputs.every((id) => id === main || id.startsWith('bus/'))).toBe(
+      true,
+    )
     await expect(page.locator('[data-selected=true]')).toHaveCount(0)
 
     await page.reload()
     await expect(tab('outputs')).toHaveAttribute('aria-selected', 'true')
-    expect(await kinds()).toEqual(['bus', 'main'])
+    await expect(page.getByTestId('mixing-strip-bus/1-select')).toBeVisible()
+    expect(await strips()).toEqual(outputs)
   })
 
-  test('a DCA shows its channels alone, and Back or a tab brings the desk back', async ({
-    page,
-  }) => {
-    await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-strip-tab-groups').click()
-    const vox = page.getByTestId('mixing-strip-ch/13')
-    const kick = page.getByTestId('mixing-strip-ch/01')
-    await expect(vox).toHaveCount(0)
+  for (const screen of [
+    { on: 'a computer', width: 1440, height: 900 },
+    { on: 'a phone', width: 390, height: 844 },
+  ]) {
+    test(`a DCA shows its channels alone, and Back brings the desk back, with no fader moved: on ${screen.on}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(screen)
+      await setAppLanguage(page, 'en')
+      await page.goto('/mixing?view=mixer')
+      const tabs = page.getByTestId('mixing-strip-tabs')
+      await page.getByTestId('mixing-strip-tab-groups').click()
+      const vox = page.getByTestId('mixing-strip-ch/13')
+      const kick = page.getByTestId('mixing-strip-ch/01')
+      await expect(vox).toHaveCount(0)
+      const main = page.getByTestId('mixing-strip-lr')
+      const before = await main.boundingBox()
 
-    await page.getByTestId('mixing-dca-spill-1').click()
-    await expect(vox).toBeVisible()
-    await expect(kick).toHaveCount(0)
-    const note = page.getByTestId('mixing-spill-note')
-    await expect(note).toContainText('Only the channels in DCA 1')
-    // No tab is open: none of them says what is on screen.
-    await expect(
-      page.getByTestId('mixing-strip-tabs').locator('[aria-selected=true]'),
-    ).toHaveCount(0)
+      await page.getByTestId('mixing-dca-spill-1').click()
+      await expect(vox).toBeVisible()
+      await expect(kick).toHaveCount(0)
+      const note = page.getByTestId('mixing-spill-note')
+      await expect(note).toHaveText('Only the channels in DCA 1')
+      // Said in the tabs' place, as none of them says what is on screen.
+      await expect(tabs).toBeHidden()
+      expect(await main.boundingBox()).toEqual(before)
 
-    await page.getByTestId('mixing-spill-end').click()
-    await expect(note).toHaveCount(0)
-    await expect(vox).toHaveCount(0)
-    await expect(page.getByTestId('mixing-strip-tab-groups')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+      // Back, by the keyboard: it goes on from the tab that is open.
+      await page.getByTestId('mixing-spill-end').press('Enter')
+      await expect(note).toHaveCount(0)
+      await expect(vox).toHaveCount(0)
+      const groups = page.getByTestId('mixing-strip-tab-groups')
+      await expect(groups).toHaveAttribute('aria-selected', 'true')
+      await expect(groups).toBeFocused()
 
-    await page.getByTestId('mixing-dca-spill-2').click()
-    await expect(note).toContainText('No channel is in DCA 2')
-    await page.getByTestId('mixing-strip-tab-channels').click()
-    await expect(note).toHaveCount(0)
-    await expect(kick).toBeVisible()
-    await expect(vox).toBeVisible()
-  })
+      await page.getByTestId('mixing-dca-spill-2').click()
+      await expect(note).toHaveText('No channel is in DCA 2')
+      // The same button ends it too.
+      await page.getByTestId('mixing-dca-spill-2').click()
+      await expect(tabs).toBeVisible()
+    })
+  }
 
   test("a DCA's name and colour are edited from its strip, its meter streamed while shown", async ({
     page,
@@ -215,6 +223,20 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     await expect(page.getByTestId('mixing-meter-dca/1')).toBeAttached()
     await expect(clear).toHaveCount(0)
 
+    const sizes = [
+      [390, 844],
+      [1024, 768],
+      [1280, 720],
+      [1920, 1080],
+    ] as const
+    const fader = () => page.getByTestId('mixing-strip-lr-fader').boundingBox()
+    const before: Record<number, Awaited<ReturnType<typeof fader>>> = {}
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
+      await expect(page.getByTestId('mixing-strip-lr-fader')).toBeVisible()
+      before[width] = await fader()
+    }
+
     // Solos pressed on the console itself (X AIR Edit, the desk).
     const desk = new OscClient('127.0.0.1', emulator.port)
     await desk.bind()
@@ -223,6 +245,12 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       desk.send('/-stat/solosw/13', 1)
       desk.send('/-stat/solo', 1)
       await expect(clear).toBeVisible()
+      // It comes and goes without moving a fader someone may be holding.
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height })
+        await expect(clear).toBeVisible()
+        expect(await fader(), `${width}`).toEqual(before[width])
+      }
       await clear.click()
       const solo = async (sw: string) =>
         (await desk.request(`/-stat/solosw/${sw}`)).args[0]

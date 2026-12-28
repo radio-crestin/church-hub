@@ -27,7 +27,7 @@ export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
     <section
       aria-label={t('mixer.muteGroups.label')}
       data-testid="mixing-mute-groups"
-      className="flex max-h-full w-52 shrink-0 flex-col gap-1.5 self-start overflow-y-auto rounded-lg border border-line bg-panel p-2 scrollbar-thin"
+      className="flex max-h-full w-52 shrink-0 max-md:w-40 flex-col gap-1.5 self-start overflow-y-auto rounded-lg border border-line bg-panel p-2 scrollbar-thin"
     >
       <h3 className="px-1 text-xs font-semibold text-fg">
         {t('mixer.muteGroups.label')}
@@ -58,7 +58,7 @@ export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
               })
             }
             data-testid={`mixing-mute-group-${number}`}
-            className={`flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors pointer-coarse:min-h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
               muting
                 ? MUTE_LOOK.muted
                 : `${MUTE_LOOK.open} enabled:hover:bg-hover enabled:hover:text-fg`
@@ -70,7 +70,7 @@ export function MuteGroups({ mix, disabled, onWrite }: MuteGroupsProps) {
               className="h-3.5 w-3.5 shrink-0"
             />
             <span className="tabular-nums">{number}</span>
-            <span className="min-w-0 flex-1 truncate text-xs font-normal">
+            <span className="line-clamp-2 min-w-0 flex-1 text-xs leading-4 font-normal">
               {holds}
             </span>
           </button>

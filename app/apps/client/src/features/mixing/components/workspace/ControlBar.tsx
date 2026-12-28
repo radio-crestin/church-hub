@@ -26,7 +26,7 @@ interface ControlBarProps {
   hiddenPanes: ReadonlySet<MixingPane>
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
-  /** Where the view shown puts its own tabs and tools (ControlBarPortal). */
+  /** Where the view shown puts its own tabs and tools (ControlBarPortal); on a phone its tools are in the top bar. */
   tabsRef: (slot: HTMLElement | null) => void
   toolsRef: (slot: HTMLElement | null) => void
 }
@@ -41,9 +41,9 @@ const partLook = (shown: boolean) =>
  * Over the panes, always in view: the mixer shown and its configuration, the
  * views (where the sidebar doesn't list them), the view's own tabs, Undo,
  * Redo, Copy and Paste, the panes by name and one menu with the rest. Every
- * one says its name. What the width has no room for is in the menu, and the
- * view's tabs take a second row at the last (arrangeBar). On a phone the
- * mixer, its configuration and the menu are in the page's top bar
+ * one says its name. Where it doesn't all fit, the view's tabs take a second
+ * row, Undo beside them, and the menu has the rest (arrangeBar). On a phone
+ * the mixer, its configuration and the menu are in the page's top bar
  * (MixingPhoneHeader).
  */
 export function ControlBar({
@@ -64,14 +64,19 @@ export function ControlBar({
   const barRef = useRef<HTMLDivElement>(null)
   // The terminals' tabs take all the room the rest leaves them.
   const tabsGrow = view === 'agents'
-  const {
-    viewsAbove,
-    tabsBelow,
-    showsHistory,
-    showsClipboard,
-    showsPanes,
-    showsAgent,
-  } = useBarArrangement(barRef, !isPhone, tabsGrow)
+  const { viewsAbove, tabsBelow, history, clipboard, showsPanes, showsAgent } =
+    useBarArrangement(barRef, !isPhone, tabsGrow)
+  const historyButtons = !isPhone && !tabsGrow && canControl && (
+    <div data-bar-part="history" className={partLook(history !== 'more')}>
+      <HistoryButtons />
+    </div>
+  )
+  const clipboardButtons = !isPhone && showsStrips && (
+    <div data-bar-part="clipboard" className={partLook(clipboard !== 'more')}>
+      <StripClipboardButtons />
+    </div>
+  )
+
   return (
     <div
       ref={barRef}
@@ -99,53 +104,52 @@ export function ControlBar({
         </div>
       )}
       <div
-        ref={tabsRef}
-        data-testid="mixing-control-bar-tabs"
-        className={`flex items-center gap-1 empty:hidden max-md:order-last max-md:w-full max-md:min-w-0 ${
-          tabsGrow
-            ? 'md:min-w-60 md:flex-1'
-            : tabsBelow
-              ? 'order-last basis-full'
-              : 'md:shrink-0 md:before:mr-1 md:before:h-5 md:before:w-px md:before:bg-line'
-        }`}
-      />
-      <div className="ml-auto flex shrink-0 items-center gap-2 max-md:w-full max-md:has-[>:first-child>:empty]:hidden">
+        className={
+          tabsBelow
+            ? 'order-last flex basis-full items-center gap-2'
+            : 'contents'
+        }
+      >
         <div
-          data-bar-part="tools"
-          className="flex shrink-0 items-center gap-1 max-md:w-full"
-        >
-          <div
-            ref={toolsRef}
-            data-testid="mixing-control-bar-tools"
-            className="flex items-center gap-1 empty:hidden max-md:w-full"
-          />
-        </div>
+          ref={tabsRef}
+          data-testid="mixing-control-bar-tabs"
+          className={`flex items-center gap-1 empty:hidden max-md:order-last max-md:w-full max-md:min-w-0 ${
+            tabsGrow
+              ? 'md:min-w-60 md:flex-1'
+              : tabsBelow
+                ? 'shrink-0'
+                : 'md:shrink-0 md:before:mr-1 md:before:h-5 md:before:w-px md:before:bg-line'
+          }`}
+        />
+        {tabsBelow && (
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {history === 'second' && historyButtons}
+            {clipboard === 'second' && clipboardButtons}
+          </div>
+        )}
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-2 max-md:hidden">
         {!isPhone && (
           <>
+            <div
+              ref={toolsRef}
+              data-bar-part="tools"
+              data-testid="mixing-control-bar-tools"
+              className="flex shrink-0 items-center gap-1 empty:hidden"
+            />
             {agentIsMixing && (
               <div data-bar-part="agent" className={partLook(showsAgent)}>
                 <AgentActivity onOpen={() => toggle('agent', true)} />
               </div>
             )}
-            {!tabsGrow && canControl && (
-              <div data-bar-part="history" className={partLook(showsHistory)}>
-                <HistoryButtons />
-              </div>
-            )}
-            {showsStrips && (
-              <div
-                data-bar-part="clipboard"
-                className={partLook(showsClipboard)}
-              >
-                <StripClipboardButtons />
-              </div>
-            )}
+            {history !== 'second' && historyButtons}
+            {clipboard !== 'second' && clipboardButtons}
             {isWide && (
               <div data-bar-part="panes" className={partLook(showsPanes)}>
                 {/* Parts them from what is before; as wide with nothing there, so the bar's sums hold. */}
                 <span
                   aria-hidden="true"
-                  className={`mr-1 h-5 w-px ${showsHistory ? 'bg-line' : ''}`}
+                  className={`mr-1 h-5 w-px ${history === 'first' ? 'bg-line' : ''}`}
                 />
                 <PaneButtons
                   hidden={hiddenPanes}
@@ -159,8 +163,8 @@ export function ControlBar({
                 isWide={isWide}
                 hiddenPanes={hiddenPanes}
                 inBar={{
-                  history: !tabsGrow && canControl && showsHistory,
-                  clipboard: showsClipboard,
+                  history: !tabsGrow && canControl && history !== 'more',
+                  clipboard: clipboard !== 'more',
                   panes: showsPanes,
                   // In words, or as a mark on its panel's name.
                   agent: showsAgent || (isWide && showsPanes),

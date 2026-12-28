@@ -66,7 +66,7 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
   return (
     <section
       aria-label={t('virtual.obs.label')}
-      className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-panel py-1.5 pr-1.5 pl-3"
       data-testid="mixer-in-obs"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -81,6 +81,7 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
           {canControl && canSetup && !isListening && !cantPlay && (
             <Button
               variant="secondary"
+              size="sm"
               disabled={hear.starting || busy || (data.live && !hear.running)}
               onClick={hear.listen}
               data-testid="mixer-listen"
@@ -104,6 +105,7 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
           )}
           {canSetup && !isHeard && !isChosen && (
             <Button
+              size="sm"
               disabled={
                 cantPlay ||
                 busy ||

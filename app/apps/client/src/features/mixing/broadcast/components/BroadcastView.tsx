@@ -56,20 +56,23 @@ export function BroadcastView() {
   const config = saved.data?.config
   useShareBroadcastTarget(config ? atName(config, node) || null : null)
 
-  const onAir = running && saved.data && status.data && (
+  const onAir = saved.data && status.data && (
     <OnAirControls saved={saved.data} status={status.data} />
   )
 
   return (
     <div
-      className="flex min-w-0 flex-1 flex-col gap-3"
+      className="flex min-w-0 flex-1 flex-col gap-2"
       data-testid="broadcast-view"
     >
       <h1 className="sr-only">{name}</h1>
       <ControlBarPortal place="tabs">
-        <VirtualMixerControls name={name} onOpen={setDialog}>
-          {!isPhone && onAir}
-        </VirtualMixerControls>
+        <VirtualMixerControls
+          name={name}
+          onOpen={setDialog}
+          onAir={!isPhone && onAir}
+          playsNow={running}
+        />
       </ControlBarPortal>
       {/* Before OBS: it never gets an empty mix where AI Mixing's setup can come over first. */}
       <AiMixingSetup />

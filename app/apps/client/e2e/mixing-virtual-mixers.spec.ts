@@ -158,7 +158,11 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       'USB microphone',
     )
     await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
-    await expect(desk.getByRole('switch').first()).toBeChecked()
+    await expect(
+      page
+        .getByTestId('mixing-control-bar')
+        .getByRole('switch', { name: 'Small hall' }),
+    ).toBeChecked()
 
     // On a device that never opened it, Mixing shows the mixer that is on.
     const other = await browser.newContext()
@@ -243,13 +247,18 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
       ratio: 1,
     })
 
+    // Pressed twice at the same place, it is as it was, at any width.
+    await page.setViewportSize({ width: 1440, height: 900 })
     const onOff = bar.getByRole('switch', { name: mixer?.name })
     await expect(onOff).toBeChecked()
+    await expect(bar.getByTestId('broadcast-onair')).toBeVisible()
+    const place = await onOff.boundingBox()
     await onOff.click()
     await expect(onOff).not.toBeChecked()
     await expect(page.getByTestId('broadcast-stopped')).toBeVisible()
     // Off, nothing is on air to choose.
-    await expect(bar.getByTestId('broadcast-onair')).toHaveCount(0)
+    await expect(bar.getByTestId('broadcast-onair')).toBeHidden()
+    expect(await onOff.boundingBox()).toEqual(place)
     await onOff.click()
     await expect(onOff).toBeChecked()
     await expect(bar.getByTestId('broadcast-onair')).toBeVisible()

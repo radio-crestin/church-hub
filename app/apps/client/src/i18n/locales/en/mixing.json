@@ -107,7 +107,8 @@
       "button": "Show only the channels in {{name}}",
       "only": "Only the channels in {{name}}",
       "none": "No channel is in {{name}}",
-      "end": "Back"
+      "end": "Back",
+      "endInfo": "Shows the desk as it was"
     }
   },
   "setup": {
@@ -4033,7 +4034,7 @@
     "title": "Broadcast mix",
     "desk": "Broadcast desk",
     "noChannels": "No sounds yet: add this computer's.",
-    "noChannelsConsole": "No sounds yet: add this computer's, or switch the mix on to take the console's USB inputs.",
+    "noChannelsConsole": "No sounds yet. Add input takes them from this computer or, over USB, from the console.",
     "place": {
       "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
       "enable": "Broadcast mix",
