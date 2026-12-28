@@ -23,7 +23,7 @@ export function PanelIconButton({
       disabled={!onClick}
       onClick={onClick}
       data-testid={testId}
-      className="shrink-0"
+      className="shrink-0 @max-[360px]:min-w-8"
     >
       <Icon className="size-4" />
     </Button>

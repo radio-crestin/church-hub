@@ -618,7 +618,8 @@
     "label": "Link to share",
     "hls": "HLS player",
     "hasProblem": "It has a problem",
-    "onlyHls": "This livestream has no watch page. Its HLS link is for a video player."
+    "onlyHls": "This livestream has no watch page. Its HLS link is for a video player.",
+    "notOnHls": "This livestream isn’t on the HLS player."
   },
   "message": {
     "label": "Message to share",

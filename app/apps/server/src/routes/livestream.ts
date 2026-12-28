@@ -19,6 +19,7 @@ import {
   generateBroadcastMessage,
   getMessageTemplate,
   MESSAGE_TEMPLATE_MAX,
+  MESSAGE_TEMPLATE_SETTING,
   saveMessageTemplate,
 } from '../service/livestream/message'
 import {
@@ -70,6 +71,7 @@ import {
   broadcastLivestreamStatus,
   broadcastOBSConnectionStatus,
   broadcastOBSCurrentScene,
+  broadcastSettingsUpdated,
   broadcastYouTubeAuthStatus,
 } from '../websocket'
 
@@ -1080,7 +1082,10 @@ export async function handleLivestreamRoutes(
           ),
         )
       }
-      return answer(saveMessageTemplate(template))
+      const saved = saveMessageTemplate(template)
+      // Every open page shows and copies the new message.
+      broadcastSettingsUpdated('app_settings', MESSAGE_TEMPLATE_SETTING)
+      return answer(saved)
     }
   }
 

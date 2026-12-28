@@ -1,6 +1,9 @@
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePersistedChoice } from '~/hooks/usePersistedChoice'
+import { EditMessageContext } from './EditMessageContext'
+import { EditMessageDialog } from './EditMessageDialog'
 import { PLAYERS, PlayerSwitch } from './PlayerSwitch'
 import { StreamProblem } from './StreamProblem'
 import { HlsPlayer } from '../../hls'
@@ -19,6 +22,10 @@ export function StreamPanel() {
     PLAYERS,
     'youtube',
   )
+  // Kept here, not in the player: what is typed outlives a livestream that
+  // starts meanwhile.
+  const [editsMessage, setEditsMessage] = useState(false)
+  const editMessage = useCallback(() => setEditsMessage(true), [])
   const Player = player === 'hls' ? HlsPlayer : YouTubePlayer
 
   return (
@@ -27,10 +34,15 @@ export function StreamPanel() {
       data-testid="stream-panel"
       className="@container min-w-0 rounded-xl border border-line bg-panel @2xl:flex-1"
     >
-      <Player
-        playerSwitch={<PlayerSwitch value={player} onChange={setPlayer} />}
-        problem={<StreamProblem />}
-      />
+      <EditMessageContext.Provider value={editMessage}>
+        <Player
+          playerSwitch={<PlayerSwitch value={player} onChange={setPlayer} />}
+          problem={<StreamProblem />}
+        />
+      </EditMessageContext.Provider>
+      {editsMessage && (
+        <EditMessageDialog onClose={() => setEditsMessage(false)} />
+      )}
     </section>
   )
 }

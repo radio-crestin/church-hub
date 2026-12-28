@@ -12,8 +12,11 @@ export const broadcastMessageQuery = (url: string | null) =>
     queryFn: () => generateBroadcastMessage(LINK),
   })
 
-/** The message that shares the livestream at `url`; with none yet, all of it but the link. */
-export function useBroadcastMessage(url: string | null) {
+/**
+ * The message that shares a livestream, in the pieces between its links: the
+ * link goes between each two of them.
+ */
+export function useBroadcastMessage(url: string | null): string[] {
   const queryClient = useQueryClient()
   const { data: text } = useQuery({
     ...broadcastMessageQuery(url),
@@ -21,8 +24,5 @@ export function useBroadcastMessage(url: string | null) {
     placeholderData: () =>
       queryClient.getQueryData(broadcastMessageQuery(null).queryKey),
   })
-  return (text ?? LINK)
-    .split(LINK)
-    .join(url ?? '')
-    .trim()
+  return (text ?? LINK).split(LINK)
 }

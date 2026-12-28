@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyHlsLink } from './CopyHlsLink'
 import { PlayerStep } from './PlayerStep'
+import { SourceStep } from './SourceStep'
 import { StepLink } from './StepLink'
 import { WatchPageActions } from './WatchPageActions'
 import { InlineDot } from '../../components/stream-panel/InlineDot'
@@ -13,6 +14,7 @@ import {
 } from '../../components/stream-panel/PlayerView'
 import { ProblemOverlay } from '../../components/stream-panel/ProblemOverlay'
 import { ShareMessage } from '../../components/stream-panel/ShareMessage'
+import { useStreamSourceConfig } from '../../hooks'
 import { useUploadHealth } from '../hooks/useUploadHealth'
 import type { HlsUploadStatus } from '../types'
 
@@ -28,6 +30,7 @@ export function LiveHlsPlayer({
   const { t } = useTranslation(['livestream', 'videos'])
   const [showsError, setShowsError] = useState(false)
   const { tone, words, details } = useUploadHealth(upload)
+  const { config: source } = useStreamSourceConfig()
   const { watchUrl, watchProblem, hlsUrl, lastError } = upload
 
   const content = () => {
@@ -51,16 +54,24 @@ export function LiveHlsPlayer({
         </PlayerStep>
       )
     }
+    if (!hlsUrl) {
+      return source?.source === 'obs-direct' ? (
+        <SourceStep />
+      ) : (
+        <ShareMessage
+          url={null}
+          noLink={{ words: t('broadcast.linkComing'), isComing: true }}
+        />
+      )
+    }
     return (
       <PlayerStep
         actions={
-          hlsUrl && (
-            <LinkField
-              url={hlsUrl}
-              copyLabel={t('hls.live.copyLink')}
-              testId="hls-url"
-            />
-          )
+          <LinkField
+            url={hlsUrl}
+            copyLabel={t('hls.live.copyLink')}
+            testId="hls-url"
+          />
         }
       >
         {t('player.onlyHls')}

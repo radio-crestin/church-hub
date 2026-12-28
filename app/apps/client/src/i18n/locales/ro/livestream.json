@@ -621,7 +621,8 @@
     "label": "Linkul de trimis",
     "hls": "Player HLS",
     "hasProblem": "Are o problemă",
-    "onlyHls": "Transmisiunea asta nu are pagină de vizionare. Linkul HLS e pentru un player video."
+    "onlyHls": "Transmisiunea asta nu are pagină de vizionare. Linkul HLS e pentru un player video.",
+    "notOnHls": "Transmisiunea asta nu e pe playerul HLS."
   },
   "message": {
     "label": "Mesajul de trimis",

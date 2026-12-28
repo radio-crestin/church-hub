@@ -6,6 +6,7 @@ import { getAppRuntime } from '~/features/app-runtime/service/appRuntime'
 import { useChurchVideos } from '~/features/church-videos'
 import { CopyHlsLink } from './CopyHlsLink'
 import { PlayerStep } from './PlayerStep'
+import { SourceStep } from './SourceStep'
 import { StepLink } from './StepLink'
 import { StorageActions } from './StorageActions'
 import { storageRequestText } from './storageRequestText'
@@ -17,7 +18,7 @@ import {
   PlayerView,
 } from '../../components/stream-panel/PlayerView'
 import { ShareMessage } from '../../components/stream-panel/ShareMessage'
-import { useStreamSourceConfig } from '../../hooks'
+import { useStreaming, useStreamSourceConfig } from '../../hooks'
 import { useHlsConfig } from '../hooks/useHlsConfig'
 
 /**
@@ -30,6 +31,7 @@ export function NextHlsPlayer(props: PlayerProps) {
   const { videos, cloudOff, isPending } = useChurchVideos()
   const { config: storage, isLoading } = useHlsConfig()
   const { config: stream } = useStreamSourceConfig()
+  const { isLive } = useStreaming()
   const last = videos?.videos[0]
   const isLoadingAny = isPending || isLoading
 
@@ -64,14 +66,7 @@ export function NextHlsPlayer(props: PlayerProps) {
         <StorageActions canRequest={!request} />,
       )
     }
-    if (stream?.source === 'obs-direct') {
-      return step(
-        <span data-testid="watch-source">{t('watch.source')}</span>,
-        <StepLink to="/settings/livestream/source">
-          {t('watch.sourceLink')}
-        </StepLink>,
-      )
-    }
+    if (stream?.source === 'obs-direct') return <SourceStep />
     if (!last) return waiting(t('livestream:broadcast.linkAfterStart'))
     return step(
       <>
@@ -99,7 +94,11 @@ export function NextHlsPlayer(props: PlayerProps) {
       status={
         <>
           <InlineDot tone="busy" />
-          {t('livestream:broadcast.youtube.idle')}
+          {t(
+            isLive
+              ? 'livestream:player.notOnHls'
+              : 'livestream:broadcast.youtube.idle',
+          )}
         </>
       }
       actions={

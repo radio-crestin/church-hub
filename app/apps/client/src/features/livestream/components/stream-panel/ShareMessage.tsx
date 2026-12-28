@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { useHasPermission } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button/Button'
-import { EditMessageDialog } from './EditMessageDialog'
+import { useEditMessage } from './EditMessageContext'
+import { MessageText } from './MessageText'
 import { useBroadcastMessage } from '../../hooks'
 
 interface ShareMessageProps {
@@ -22,13 +23,13 @@ interface ShareMessageProps {
 export function ShareMessage({ url, noLink, describedBy }: ShareMessageProps) {
   const { t } = useTranslation('livestream')
   const canEdit = useHasPermission('settings.edit')
-  const message = useBroadcastMessage(url)
+  const pieces = useBroadcastMessage(url)
   const [copied, setCopied] = useState(false)
-  const [edits, setEdits] = useState(false)
+  const editMessage = useEditMessage()
   const Icon = copied ? Check : Copy
 
   const copy = async () => {
-    await navigator.clipboard.writeText(message)
+    await navigator.clipboard.writeText(pieces.join(url ?? ''))
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -46,22 +47,26 @@ export function ShareMessage({ url, noLink, describedBy }: ShareMessageProps) {
           data-testid="share-message"
           className="select-text whitespace-pre-wrap [overflow-wrap:anywhere]"
         >
-          {message}
+          <MessageText
+            pieces={pieces}
+            link={
+              url ?? (
+                <span
+                  data-testid={noLink.isComing ? 'link-loading' : 'link-none'}
+                  className="text-fg-label"
+                >
+                  {noLink.isComing && (
+                    <Loader2
+                      className="mr-1.5 inline size-4 animate-spin align-text-bottom motion-reduce:animate-none"
+                      aria-hidden
+                    />
+                  )}
+                  {noLink.words}
+                </span>
+              )
+            }
+          />
         </p>
-        {!url && (
-          <p
-            data-testid={noLink.isComing ? 'link-loading' : 'link-none'}
-            className="flex items-center gap-2 text-fg-label"
-          >
-            {noLink.isComing && (
-              <Loader2
-                className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
-                aria-hidden
-              />
-            )}
-            {noLink.words}
-          </p>
-        )}
       </div>
       <div className="flex shrink-0 gap-1.5 whitespace-nowrap @md:w-44 @md:flex-col">
         <Button
@@ -84,7 +89,7 @@ export function ShareMessage({ url, noLink, describedBy }: ShareMessageProps) {
             size="sm"
             variant="ghost"
             aria-label={t('message.edit')}
-            onClick={() => setEdits(true)}
+            onClick={editMessage}
             data-testid="share-message-edit"
           >
             <Pencil size={16} strokeWidth={1.5} aria-hidden />
@@ -92,7 +97,6 @@ export function ShareMessage({ url, noLink, describedBy }: ShareMessageProps) {
           </Button>
         )}
       </div>
-      {edits && <EditMessageDialog onClose={() => setEdits(false)} />}
     </div>
   )
 }

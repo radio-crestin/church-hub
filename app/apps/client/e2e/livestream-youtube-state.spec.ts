@@ -49,7 +49,8 @@ async function showsNoVideo() {
   await expect(status()).toHaveAttribute('data-state', 'idle')
   await expect(waitsForLink()).toBeVisible()
   // The church's message is there already, all of it but the link.
-  await expect(link()).toContainText(/\d\d\.\d\d\.\d{4}$/)
+  await expect(link()).toContainText(/\d\d\.\d\d\.\d{4}/)
+  await expect(link()).not.toContainText('http')
   await expect(copy()).toBeDisabled()
   await expect(open()).toBeDisabled()
 }
@@ -206,10 +207,27 @@ test('the message is the church’s own text, filled in, and only settings edito
   await page.getByTestId('edit-message-link').click()
   await text.press('End')
   await text.pressSequentially(' ($& {altceva})')
+  // One the server didn't save stays there, and says so.
+  const route = '**/api/livestream/message/template'
+  await page.route(route, (request) =>
+    request.fulfill({ status: 500, json: { error: 'disk full' } }),
+  )
+  const dialog = page.getByTestId('edit-message-dialog')
   await page.getByTestId('edit-message-save').click()
-  await expect(page.getByTestId('edit-message-dialog')).toHaveCount(0)
+  await expect(dialog.getByRole('alert')).toContainText('disk full')
+  await expect(text).toHaveValue('Pace! Ne vedem la {link} ($& {altceva})')
+  await page.unroute(route)
+  const elsewhere = await page.context().newPage()
+  await elsewhere.goto('/livestream')
+  const shownElsewhere = elsewhere.getByTestId('share-message')
+  await expect(shownElsewhere).toContainText(/\d\d\.\d\d\.\d{4}/)
+  await page.getByTestId('edit-message-save').click()
+  await expect(dialog).toHaveCount(0)
+  // Every page that is open has it at once.
+  await expect(shownElsewhere).toContainText('Pace! Ne vedem la')
+  await elsewhere.close()
   // What isn't a place stays as it was written.
-  await expect(link()).toHaveText('Pace! Ne vedem la  ($& {altceva})')
+  await expect(link()).toHaveText(/^Pace! Ne vedem la .+ \(\$& \{altceva\}\)$/)
   expect(await messageFor(youTubeLink)).toBe(
     `Pace! Ne vedem la ${youTubeLink} ($& {altceva})`,
   )
@@ -232,7 +250,7 @@ test('the message is the church’s own text, filled in, and only settings edito
     fetch(`${lanURL}${template}`, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        'X-User-Auth': token,
         'Content-Type': 'application/json',
       },
       body: method === 'PUT' ? '{"template":"x"}' : undefined,
