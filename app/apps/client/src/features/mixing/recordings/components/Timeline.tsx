@@ -75,7 +75,7 @@ export function Timeline({
         ref={scroller}
         onScroll={view.onScroll}
         data-testid="mixing-recordings-timeline"
-        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-x-contain scrollbar-thin max-lg:max-h-[max(14rem,calc(100dvh-21rem))]"
+        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-x-contain scrollbar-thin max-lg:max-h-[max(14rem,calc(100dvh-21rem))] max-lg:group-has-[[data-waveform-status]]/player:max-h-[max(14rem,calc(100dvh-26rem))]"
       >
         <div className={`flex ${view.zoomedWidth ? 'w-max' : ''}`}>
           <div

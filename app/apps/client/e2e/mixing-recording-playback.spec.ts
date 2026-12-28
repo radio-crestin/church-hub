@@ -769,7 +769,16 @@ test('with many tracks on a phone, Back to the playhead stays in reach, and the 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  // Its sound is still being read, for minutes on a long service: a message says so over the timeline.
+  const waveform = '**/api/mixing/tools/recording_waveform'
+  await page.route(waveform, (route) =>
+    route.fulfill({
+      json: { data: { tracks: {}, reading: true, error: null } },
+    }),
+  )
   await openRecording(page, MANY)
+  const reading = page.getByTestId('mixing-recordings-waveform-status')
+  await expect(reading).toBeVisible()
   await zoomAllIn(page)
   await timeline(page).evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
   const back = page.getByTestId('mixing-recordings-to-playhead')
@@ -782,10 +791,16 @@ test('with many tracks on a phone, Back to the playhead stays in reach, and the 
       [box.x + box.width / 2, box.y + box.height / 2],
     )
   expect(await isHit(), 'the button is in reach').toBe(true)
-  // The sideways scroll bar is at its lower edge: above the tabs.
-  const lanes = (await timeline(page).boundingBox())!
-  const tabs = (await page.getByTestId('mobile-tab-bar').boundingBox())!
-  expect(lanes.y + lanes.height).toBeLessThanOrEqual(tabs.y)
+  // The sideways scroll bar is at its lower edge: above the tabs, with the message and once it is gone.
+  const barIsAboveTabs = async () => {
+    const lanes = (await timeline(page).boundingBox())!
+    const tabs = (await page.getByTestId('mobile-tab-bar').boundingBox())!
+    expect(lanes.y + lanes.height).toBeLessThanOrEqual(tabs.y)
+  }
+  await barIsAboveTabs()
+  await page.unroute(waveform)
+  await expect(reading).toHaveCount(0)
+  await barIsAboveTabs()
 
   await page.getByTestId('phone-menu-button').click()
   await expect.poll(isHit, 'the menu covers it').toBe(false)
@@ -796,6 +811,22 @@ test('with many tracks on a phone, Back to the playhead stays in reach, and the 
   await expect
     .poll(() => timeline(page).evaluate((el) => el.scrollLeft))
     .toBe(0)
+})
+
+test('zoomed in, the ruler says over the part in sight what a right-click there does', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openRecording(page, LONG)
+  await zoomAllIn(page)
+  const seen = (await timeline(page).boundingBox())!
+  const { y } = (await ruler(page).boundingBox())!
+  await page.mouse.move(seen.x + seen.width - 60, y + 8)
+  const tooltip = page.getByRole('tooltip')
+  await expect(tooltip).toContainText('right-click to add a note or a marker')
+  const box = (await tooltip.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(seen.x)
+  expect(box.x + box.width).toBeLessThanOrEqual(seen.x + seen.width)
 })
 
 test('who may only look is not told of a right-click that adds notes', async ({

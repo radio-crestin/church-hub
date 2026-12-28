@@ -15,6 +15,8 @@ export function WaveformStatus({ waveform, tracks }: WaveformStatusProps) {
     <p
       role={waveform.error ? 'alert' : 'status'}
       data-testid="mixing-recordings-waveform-status"
+      // The timeline under it is this much shorter on a phone: its scroll bar stays over the tabs.
+      data-waveform-status
       className={`border-b border-line px-4 py-2 text-sm tabular-nums ${waveform.error ? 'text-warning' : 'text-fg-hint'}`}
     >
       {waveform.error

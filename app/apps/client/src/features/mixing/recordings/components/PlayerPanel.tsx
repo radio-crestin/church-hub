@@ -77,7 +77,7 @@ export function PlayerPanel({
         name: recordingName(recording, t),
       })}
       data-testid="mixing-recordings-player"
-      className="flex min-h-[24rem] min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel lg:min-h-0"
+      className="group/player flex min-h-[24rem] min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel lg:min-h-0"
     >
       <Transport
         player={player}
