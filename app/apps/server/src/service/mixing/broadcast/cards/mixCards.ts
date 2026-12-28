@@ -1,5 +1,5 @@
 import { consoleCard, type EngineCard } from './consoleCard'
-import { findInputDevice } from './findInputDevice'
+import { findInputDevices } from './findInputDevices'
 import { InputsMissingError } from './inputsMissingError'
 import { takesConsole } from './takesConsole'
 import { MixingConflictError } from '../../console/mixingErrors'
@@ -49,12 +49,13 @@ export async function mixCards(
   run: BroadcastRun,
 ): Promise<MixCards> {
   const onConsole = await consoleCardFor(config, run)
-  const inputs = await Promise.all(
-    inputsOf(config).map(async (device) => {
-      const found = await findInputDevice(device)
-      return { device, isThere: !!found, deviceId: found?.id ?? device.id }
-    }),
-  )
+  const wanted = inputsOf(config)
+  const found = await findInputDevices(wanted)
+  const inputs = wanted.map((device, i) => ({
+    device,
+    isThere: !!found[i],
+    deviceId: found[i]?.id ?? device.id,
+  }))
   const running = run.running && run.deviceId ? run.deviceId : null
   const first = running ?? inputs.find((i) => i.isThere)?.deviceId ?? null
   const master = onConsole ?? (first ? { deviceId: first } : null)
