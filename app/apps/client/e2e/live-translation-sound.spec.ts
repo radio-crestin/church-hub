@@ -7,6 +7,9 @@ import {
   OPENAI_REALTIME_PRELOAD,
   startFakeOpenAiRealtime,
 } from './helpers/fake-openai-realtime'
+import { freePort } from './helpers/free-port'
+import { levelsOverTime, recordMix } from './helpers/hear-mix'
+import { runTool } from './helpers/mixing-tool'
 
 /**
  * Live translation's sound goes through the app's audio process on every
@@ -77,6 +80,58 @@ test('the translation hears the microphone and speaks, each time it is started',
     await api.post('/api/live-translation/stop')
     expect((await state()).isActive).toBe(false)
   }
+})
+
+test('beside a virtual mixer on the same card, neither cuts the other', async () => {
+  const connected = await api.post('/api/mixing/connect', {
+    data: { kind: 'practice' },
+  })
+  expect(connected.ok(), await connected.text()).toBe(true)
+  const { config } = await runTool<{ config: object }>(api, 'broadcast_get')
+  // The room's steady hiss: a gap would show.
+  await runTool(api, 'broadcast_apply', {
+    label: 'The hiss of the room',
+    config: {
+      ...config,
+      channels: [{ name: 'Room', source: 25, follow: 'alwaysOn' }],
+    },
+  })
+  const port = await freePort()
+  await runTool(api, 'broadcast_output', { target: 'obs', port })
+  await runTool(api, 'broadcast_enable', { enabled: true })
+  const mix = () =>
+    runTool<{ running: boolean; uptimeS?: number }>(api, 'broadcast_status')
+  await expect.poll(async () => (await mix()).uptimeS ?? 0).toBeGreaterThan(1)
+  const before = await mix()
+
+  // Heard on the card the mix takes in, and spoken there: the mix has only its inputs open.
+  await save({ outputDeviceId: 'practice' })
+  let done = false
+  const heard = recordMix(port, () => done)
+  const started = await api.post('/api/live-translation/start', { data: {} })
+  expect(started.status(), await started.text()).toBe(200)
+  await expect.poll(() => openAi.heard().seconds).toBeGreaterThan(1)
+  openAi.speak('Good morning')
+  await expect
+    .poll(async () => (await state()).outputAudioLevel)
+    .toBeGreaterThan(0.1)
+  await api.post('/api/live-translation/stop')
+  await expect.poll(async () => (await state()).isActive).toBe(false)
+  done = true
+  const levels = levelsOverTime(await heard)
+  const usual = levels.toSorted((a, b) => a - b)[levels.length >> 1] ?? -99
+  expect(usual).toBeGreaterThan(-60)
+  expect(Math.min(...levels)).toBeGreaterThan(usual - 6)
+  expect((await mix()).uptimeS).toBeGreaterThan(before.uptimeS ?? 0)
+
+  // The mix that stops leaves the translation its microphone.
+  await api.post('/api/live-translation/start', { data: {} })
+  await expect.poll(() => openAi.heard().seconds).toBeGreaterThan(0.5)
+  await runTool(api, 'broadcast_enable', { enabled: false })
+  const { seconds } = openAi.heard()
+  await expect.poll(() => openAi.heard().seconds).toBeGreaterThan(seconds + 1)
+  expect((await state()).errorCode).toBeUndefined()
+  await api.post('/api/live-translation/stop')
 })
 
 test('a microphone that is gone is said on the page, and another one starts', async ({

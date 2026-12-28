@@ -91,13 +91,26 @@ export interface HostFxTarget {
  */
 export interface BroadcastTarget {
   kind: 'broadcast'
+  /** Which virtual mixer's, by its id; none: the ready-made one's. */
+  mixer?: string
   node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
   name?: string
   insert?: string
   label: string
 }
 
-/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX or the broadcast mix on the virtual mixer. */
+/**
+ * A mixer itself, not its sound: added or removed (`saved`, the whole of it, '' while it doesn't exist), its name,
+ * room, address, solo loop or source console. `label` is its name then.
+ */
+export interface MixerSettingTarget {
+  kind: 'mixer'
+  mixer: 'console' | 'virtual'
+  id: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), Host FX or a virtual mixer's sound, or a mixer itself. */
 export type MixTarget =
   | StripTarget
   | { kind: 'send'; channel: number; bus: number }
@@ -106,6 +119,7 @@ export type MixTarget =
   | { kind: 'console' }
   | HostFxTarget
   | BroadcastTarget
+  | MixerSettingTarget
 
 export type MixParamValue = boolean | number | string
 
@@ -217,6 +231,8 @@ export interface MixChange {
   undoneBy: number | null
   /** The effect type change whose new effect reset this setting: shown and undone with it. */
   resetOf: number | null
+  /** Undoing it needs `mixing.setup`. */
+  needsSetup?: boolean
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null
@@ -233,7 +249,12 @@ export interface ChangePage {
 
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
+  reason:
+    | 'changed_since'
+    | 'already_undone'
+    | 'not_undoable'
+    | 'other_mixer'
+    | 'mixer_removed'
   current?: MixParamValue
 }
 

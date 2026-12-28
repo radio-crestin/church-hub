@@ -125,8 +125,10 @@ dependencies = [
  "audio_thread_priority",
  "cpal",
  "log",
+ "pulseaudio",
  "rtrb",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -20,6 +20,7 @@ export function sceneStripKey(family: SceneFamily, key: string): string {
     case 'console':
     case 'hostfx':
     case 'broadcast':
+    case 'mixer':
       throw new MixingInputError(
         `${key} is not a strip: name one like channel:5, bus:1, dca:1, fx:1 or main`,
       )

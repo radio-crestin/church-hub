@@ -1,4 +1,4 @@
-import { and, count, eq, gt, inArray } from 'drizzle-orm'
+import { and, count, eq, gt, inArray, notLike } from 'drizzle-orm'
 
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
@@ -18,6 +18,8 @@ export function countEditsSince(mixerId: string, since: number): number {
         eq(mixingChanges.status, 'applied'),
         inArray(mixingChanges.source, ['operator', 'console', 'ai']),
         gt(mixingChanges.createdAt, new Date(since)),
+        // Its name, console or room isn't its sound.
+        notLike(mixingChanges.paramKey, 'mixer:%'),
       ),
     )
     .get()

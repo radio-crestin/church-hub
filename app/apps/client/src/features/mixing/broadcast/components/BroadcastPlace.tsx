@@ -7,6 +7,7 @@ import { LufsReadout } from './LufsReadout'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { MixerTag } from '../../mixers/components/MixerTag'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
+import { stoppedText } from '../utils/stoppedText'
 
 const BROADCAST = ['broadcast'] as const
 
@@ -58,8 +59,8 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
                   latency: Math.round(status.data?.latencyMs ?? 0),
                 })
               : enabled
-                ? (status.data?.problem ?? t('broadcast.place.stopped'))
-                : t('broadcast.place.disabled')}
+                ? stoppedText(status.data, t)
+                : t('virtual.desk.off')}
           </span>
         </div>
         {running && (

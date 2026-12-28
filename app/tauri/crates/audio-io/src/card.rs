@@ -88,6 +88,18 @@ impl Card {
             .unwrap_or_default()
     }
 
+    /// The source it records from on Linux's sound server, by the server's name for it; none on another host.
+    #[cfg(target_os = "linux")]
+    pub fn served_source(&self) -> Option<String> {
+        let id = self
+            .input
+            .as_ref()
+            .filter(|_| self.is_served())?
+            .id()
+            .ok()?;
+        Some(id.id().to_string())
+    }
+
     fn is_served(&self) -> bool {
         self.host.name() == SOUND_SERVER
     }

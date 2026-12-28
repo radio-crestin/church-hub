@@ -1,3 +1,5 @@
+import type { MixerKind } from './mixers/types'
+
 /** The consoles Mixing drives: Behringer/Midas X32 or M32, X Air (XR12/16/18, MR18), or the built-in practice mixer (an offline X32). */
 export type ConsoleKind = 'x32' | 'xair' | 'practice'
 
@@ -106,14 +108,27 @@ export interface HostFxTarget {
  * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
  * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
  * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
- * and `preset`, and the mix's `config`, `enabled`, `manualProfile`,
+ * and `preset`, and the mix's `config`, `channels`, `enabled`, `manualProfile`,
  * `profiles`, `rules`, `detect`, `output` and `onAir`.
  */
 export interface BroadcastTarget {
   kind: 'broadcast'
+  /** The virtual mixer it is of; absent: the ready-made one. */
+  mixer?: string
   node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
   name?: string
   insert?: string
+  label: string
+}
+
+/**
+ * A mixer itself, not its sound (CH-421): a console or virtual mixer added, renamed, set up or removed. Its params are
+ * in mixers/changes/types.ts. `label` is its name when it changed.
+ */
+export interface MixerTarget {
+  kind: 'mixer'
+  mixer: MixerKind
+  id: string
   label: string
 }
 
@@ -133,6 +148,7 @@ export type MixTarget =
   | { kind: 'console' }
   | HostFxTarget
   | BroadcastTarget
+  | MixerTarget
 
 /**
  * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and

@@ -1,5 +1,3 @@
-import { useTranslation } from 'react-i18next'
-
 import { DeskStrip } from './DeskStrip'
 import { FollowChip } from './FollowChip'
 import { InsertDots } from './InsertDots'
@@ -8,6 +6,8 @@ import type { ChannelStatus, Follow, Strip } from '../types'
 interface BroadcastStripProps {
   index: number
   channel: Strip
+  /** The input it takes, in words. */
+  detail: string
   /** How it runs now; none while the mix is stopped. */
   live: ChannelStatus | undefined
   selected: boolean
@@ -31,6 +31,7 @@ interface BroadcastStripProps {
 export function BroadcastStrip({
   index,
   channel,
+  detail,
   live,
   selected,
   soloed,
@@ -40,12 +41,11 @@ export function BroadcastStrip({
   onWrite,
   onSolo,
 }: BroadcastStripProps) {
-  const { t } = useTranslation('mixing')
   const testId = `broadcast-strip-${index}`
   return (
     <DeskStrip
       name={channel.name}
-      detail={t('broadcast.strip.source', { input: channel.source })}
+      detail={detail}
       selected={selected}
       onSelect={onSelect}
       meterId={`broadcast:ch:${index}:out`}
@@ -61,6 +61,7 @@ export function BroadcastStrip({
     >
       <FollowChip
         follow={channel.follow}
+        isConsoles={!channel.device}
         live={live}
         name={channel.name}
         disabled={disabled}

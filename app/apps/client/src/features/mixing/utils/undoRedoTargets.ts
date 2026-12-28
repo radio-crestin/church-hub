@@ -13,15 +13,25 @@ export interface UndoRedoTargets {
  * What the control bar's Undo and Redo act on, from the change log (newest
  * first). An undo that undid an undo is a redo, so it counts as a change
  * again: Undo after Redo takes it back. Only the connected console's
- * changes (`mixerId`): another console's can't be written back now.
+ * changes (`mixerId`): another console's can't be written back now. What
+ * needs `mixing.setup` is passed over for who hasn't it (`canSetup`), with
+ * all that is undone together with it.
  */
 export function undoRedoTargets(
   log: MixChange[],
-  mixerId: string | null,
+  { mixerId, canSetup }: { mixerId: string | null; canSetup: boolean },
 ): UndoRedoTargets {
+  const refused = new Set(
+    log
+      .filter((change) => change.needsSetup && !canSetup)
+      .map((change) => change.groupId),
+  )
   // A setting a new effect reset goes back with its type change, never alone.
   const changes = log.filter(
-    (change) => change.resetOf === null && isOnMixer(change, mixerId),
+    (change) =>
+      change.resetOf === null &&
+      !refused.has(change.groupId) &&
+      isOnMixer(change, mixerId),
   )
   const byId = new Map(changes.map((change) => [change.id, change]))
   const isBackward = (change: MixChange) =>

@@ -178,6 +178,8 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await expect(undo).toHaveAccessibleName(
       /^Undo Broadcast mix · Setup \([^()]+\)$/,
     )
+    const row = page.locator('li[data-testid^="mixing-change-"]').first()
+    await expect(row).toContainText(/Setup\s*changed/)
     await undo.click()
     await expect(redo).toHaveAccessibleName(
       /^Redo Broadcast mix · Setup \([^()]+\)$/,

@@ -4,6 +4,8 @@ import { type ChangeFilter, pageCondition } from './changeFilter'
 import { withUndone } from './withUndone'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { writesSetup } from '../../console/writesSetup'
+import { shortMixerChange } from '../../mixers/changes/shortMixerChange'
 import type { MixChange } from '../types'
 
 export interface ChangePage {
@@ -17,6 +19,11 @@ export interface ChangeQuery extends ChangeFilter {
   /** Changes older than this id (the next page). */
   before?: number
 }
+
+const listed = (change: MixChange): MixChange => ({
+  ...shortMixerChange(change),
+  ...(writesSetup([change.change]) && { needsSetup: true }),
+})
 
 /**
  * The log, newest first: `limit` changes older than the id `before`, by
@@ -32,7 +39,7 @@ export function listChanges(query: ChangeQuery): ChangePage {
     .all()
   const page = rows.slice(0, query.limit)
   return {
-    changes: withUndone(page),
+    changes: withUndone(page).map(listed),
     nextBefore: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
   }
 }

@@ -11,8 +11,8 @@ export type CopyCheck =
   | { why: PlanText }
   | { why: null; setup: AiMixingSetup; consoleId: string }
 
-/** Whether AI Mixing's setup can come over now: the setup and the console it is for, or why it can't. */
-export function whyNotCopy(): CopyCheck {
+/** Whether AI Mixing's setup can come into virtual mixer `mixerId` now: the setup and the console it is for, or why it can't. */
+export function whyNotCopy(mixerId: string): CopyCheck {
   let setup: AiMixingSetup | null
   try {
     setup = findAiMixingSetup()
@@ -37,7 +37,7 @@ export function whyNotCopy(): CopyCheck {
   }
   // Nothing takes the place of a setup that a service or OBS may be playing.
   if (serviceLiveNow()) return { why: text('aiMixing.cannot.live') }
-  if (readBroadcast().config.output.target !== 'none') {
+  if (readBroadcast(mixerId).config.output.target !== 'none') {
     return { why: text('aiMixing.cannot.inUse') }
   }
   return { why: null, setup, consoleId: active.id }

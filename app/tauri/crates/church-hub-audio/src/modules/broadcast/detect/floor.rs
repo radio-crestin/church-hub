@@ -35,6 +35,10 @@ impl Floor {
         self.weight += weight;
     }
 
+    pub fn heard(&self) -> bool {
+        self.weight > 0.0
+    }
+
     pub fn quantile(&self, q: f32) -> f32 {
         let target = self.weight * q;
         let mut sum = 0.0;

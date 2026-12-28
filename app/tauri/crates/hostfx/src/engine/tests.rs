@@ -227,7 +227,10 @@ fn a_ping_in_flight_fails_when_the_engine_stops() {
     engine.upsert_slot(&mut streams, slot("a", &[])).unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
     engine.ping("a", Some((1, 1)), Box::new(move |result| tx.send(result).unwrap()));
-    engine.stream_lost(NULL_DEVICE_ID, "gone");
+    engine.stream_lost(&streams, NULL_DEVICE_ID, "gone");
+    assert!(rx.try_recv().is_err(), "another stream of the card: its own runs on");
+    streams = NullStreams::default();
+    engine.stream_lost(&streams, NULL_DEVICE_ID, "gone");
     assert!(rx.try_recv().unwrap().unwrap_err().contains("didn't finish"));
     assert!(engine.pending_ping.is_none());
 }

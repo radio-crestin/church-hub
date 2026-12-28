@@ -4,11 +4,11 @@ import { readHostFxSettings } from '../../hostfx/settings/readHostFxSettings'
 import { readConsoleAudioDevices } from '../../recordings/consoleAudioDevices'
 import type { BroadcastState } from '../types'
 
-/** The broadcast mix with the sound card settings it runs on: what a change of it starts from. */
-export function readBroadcastState(): BroadcastState {
+/** A virtual mixer's mix with the sound card settings it runs on: what a change of it starts from. */
+export function readBroadcastState(mixerId?: string): BroadcastState {
   const { bufferFrames } = readHostFxSettings().interface
   return {
-    ...readBroadcast(),
+    ...readBroadcast(mixerId),
     card: {
       consoles: readConsoleAudioDevices(),
       bufferFrames: bufferFrames ?? DEFAULT_BUFFER_FRAMES,

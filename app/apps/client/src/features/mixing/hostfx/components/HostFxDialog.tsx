@@ -50,7 +50,7 @@ export function HostFxDialog({
       onClick={(event) => {
         if (downOnBackdrop.current && event.target === ref.current) onClose()
       }}
-      className="m-auto w-[min(36rem,calc(100vw-2rem))] max-h-[85dvh] rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-app/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"
+      className="m-auto whitespace-normal text-left w-[min(36rem,calc(100vw-2rem))] max-h-[85dvh] rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-app/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"
     >
       <div className="flex max-h-[85dvh] flex-col">
         <header className="flex shrink-0 items-start gap-2 border-b border-line py-3 pl-5 pr-2">

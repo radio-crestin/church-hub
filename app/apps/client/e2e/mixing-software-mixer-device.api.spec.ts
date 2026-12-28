@@ -1,15 +1,15 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { tryTool as call, runTool as tool } from './helpers/mixing-tool'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * The broadcast mix as a device (CH-339, AI Mixing's
- * device_add_software_mixer mapped onto CH-324's virtual mixer): listed with
- * the console it reads from, the room it mixes for (its console's, or one of
- * its own) and device memory of its own; it follows the chosen console only
- * while that is its console. The practice mixer keeps its own way in
- * (device_add deviceType "practice"), so no tool name means two things.
- * Through the tools' REST twins on the practice mixer.
+ * A virtual mixer as a device (CH-339, AI Mixing's software mixer): listed
+ * with the console its USB inputs come from, the room it mixes for (its
+ * console's, or one of its own) and device memory of its own; it follows the
+ * chosen console only while that is its console. The ready-made one is there
+ * from the start and can be renamed like the others. Through the tools' REST
+ * twins on the practice mixer; making more: mixing-virtual-mixers.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -28,44 +28,37 @@ interface SoftwareMixer {
 
 interface DeviceList {
   consoles: { id: string; kind: string; active: boolean; roomId?: string }[]
-  softwareMixer: SoftwareMixer | null
+  softwareMixers: SoftwareMixer[]
 }
 
-async function call(
-  request: APIRequestContext,
-  name: string,
-  input: object = {},
-) {
-  const res = await request.post(`/api/mixing/tools/${name}`, { data: input })
-  return { status: res.status(), body: await res.text() }
-}
-
-async function tool<T>(
-  request: APIRequestContext,
-  name: string,
-  input: object = {},
-): Promise<T> {
-  const { status, body } = await call(request, name, input)
-  expect(status, `${name} ${JSON.stringify(input)}: ${body}`).toBe(200)
-  return JSON.parse(body).data as T
-}
+const readyMade = async (request: APIRequestContext) =>
+  (await tool<DeviceList>(request, 'device_list')).softwareMixers.find(
+    (mixer) => mixer.id === 'virtual',
+  )
 
 const ROOM = 'E2E Stream room'
 
-test.describe('Mixing: the broadcast mix as a device', () => {
+test.describe('Mixing: a virtual mixer as a device', () => {
   let practiceId = ''
   let otherId = ''
   let roomId = ''
+  let name = ''
 
   test.beforeAll(async ({ request }) => {
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
     const list = await tool<DeviceList>(request, 'device_list')
     practiceId = list.consoles.find((c) => c.active)?.id ?? ''
     expect(practiceId).not.toBe('')
+    name = (await readyMade(request))?.name ?? ''
   })
 
   test.afterAll(async ({ request }) => {
-    await call(request, 'device_remove', { deviceId: 'virtual' })
+    await call(request, 'device_update', {
+      deviceId: 'virtual',
+      name,
+      sourceDeviceId: null,
+      roomId: null,
+    })
     if (otherId) await call(request, 'device_remove', { deviceId: otherId })
     if (roomId) await call(request, 'room_delete', { roomId })
   })
@@ -73,28 +66,17 @@ test.describe('Mixing: the broadcast mix as a device', () => {
   test('it is listed with the chosen console, its room and memory of its own', async ({
     request,
   }) => {
-    await call(request, 'device_remove', { deviceId: 'virtual' })
-    expect(
-      (await tool<DeviceList>(request, 'device_list')).softwareMixer,
-    ).toBeNull()
-
-    const added = await tool<SoftwareMixer>(
-      request,
-      'device_add_software_mixer',
-    )
-    expect(added).toMatchObject({
+    const listed = await readyMade(request)
+    expect(listed).toMatchObject({
       id: 'virtual',
       kind: 'software',
-      name: 'Broadcast mix',
-      sourceDeviceId: practiceId,
+      name: 'Virtual mixer',
+      sourceDeviceId: null,
       following: true,
     })
     // It shares its console's room.
     const { id: consoleRoom } = await tool<{ id: string }>(request, 'room_get')
-    expect(added.roomId).toBe(consoleRoom)
-    expect(
-      (await tool<DeviceList>(request, 'device_list')).softwareMixer,
-    ).toEqual(added)
+    expect(listed?.roomId).toBe(consoleRoom)
 
     // Device memory of its own, apart from the console's.
     await tool(request, 'device_memory_add_observation', {
@@ -109,7 +91,7 @@ test.describe('Mixing: the broadcast mix as a device', () => {
     )
     expect(memory.deviceId).toBe('virtual')
     expect(memory.content).toContain('E2E: the stream needs 2 dB more')
-    expect(memory.content).toContain('Broadcast mix')
+    expect(memory.content).toContain('Virtual mixer')
     const consoleMemory = await tool<{ content: string }>(
       request,
       'device_memory_get',
@@ -160,7 +142,7 @@ test.describe('Mixing: the broadcast mix as a device', () => {
     expect(any.roomId).not.toBe(roomId)
   })
 
-  test("a console's arguments and the broadcast mix's are kept apart", async ({
+  test("a console's arguments and a virtual mixer's are kept apart, and one removed is gone until an undo", async ({
     request,
   }) => {
     const wrong = [
@@ -168,22 +150,33 @@ test.describe('Mixing: the broadcast mix as a device', () => {
       ['device_update', { deviceId: 'virtual', soloLoop: null }],
       ['device_update', { deviceId: practiceId, sourceDeviceId: practiceId }],
       ['device_update', { deviceId: 'virtual', roomId: 'no-such-room' }],
-      ['device_add_software_mixer', { sourceDeviceId: 'no-such-console' }],
+      [
+        'device_update',
+        { deviceId: 'virtual', sourceDeviceId: 'no-such-console' },
+      ],
     ] as const
     for (const [name, input] of wrong) {
       const res = await call(request, name, input)
       expect(res.status, `${name} ${JSON.stringify(input)}`).toBe(400)
     }
 
-    await tool(request, 'device_remove', { deviceId: 'virtual' })
-    expect(
-      (await tool<DeviceList>(request, 'device_list')).softwareMixer,
-    ).toBeNull()
+    const before = await readyMade(request)
+    const { groupId } = await tool<{ groupId: string }>(
+      request,
+      'device_remove',
+      { deviceId: 'virtual' },
+    )
+    expect(await readyMade(request)).toBeUndefined()
     const again = await call(request, 'device_update', {
       deviceId: 'virtual',
       name: 'x',
     })
     expect(again.status).toBe(400)
-    expect(again.body).toContain('device_add_software_mixer')
+
+    const undone = await request.post(
+      `/api/mixing/changes/groups/${groupId}/undo`,
+    )
+    expect(undone.status(), await undone.text()).toBe(200)
+    expect(await readyMade(request)).toEqual(before)
   })
 })

@@ -1,5 +1,7 @@
+import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '~/ui/button'
 import { BroadcastStrip } from './BroadcastStrip'
 import { BusStrip } from './BusStrip'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
@@ -12,12 +14,15 @@ import type {
   Follow,
 } from '../types'
 import { sameNode } from '../utils/sameNode'
+import { stripSourceText } from '../utils/stripSourceText'
 
 interface BroadcastDeskProps {
   config: BroadcastConfig
   status: BroadcastStatus | undefined
   selected: BroadcastNode
   onSelect: (node: BroadcastNode) => void
+  /** Opens the window that adds sounds. */
+  onAddInputs: () => void
 }
 
 type ChannelInput = {
@@ -36,9 +41,10 @@ export function BroadcastDesk({
   status,
   selected,
   onSelect,
+  onAddInputs,
 }: BroadcastDeskProps) {
   const { t } = useTranslation('mixing')
-  const { canControl } = useMixingConsole()
+  const { canControl, isConnected } = useMixingConsole()
   const writeChannel = useBroadcastWrite<ChannelInput>('broadcast_channel_set')
   const writeBus = useBroadcastWrite<{ at: string; faderDb: number }>(
     'broadcast_bus_set',
@@ -79,6 +85,7 @@ export function BroadcastDesk({
             key={channel.name}
             index={index}
             channel={channel}
+            detail={stripSourceText(channel, config.channels, t)}
             live={status?.channels?.[index]}
             selected={sameNode(selected, { kind: 'channel', index })}
             soloed={soloed.has(channel.name)}
@@ -96,9 +103,26 @@ export function BroadcastDesk({
           />
         ))}
         {isEmpty && (
-          <p className="m-auto max-w-64 text-balance px-2 text-center text-sm text-fg-hint">
-            {t('broadcast.noChannels')}
-          </p>
+          <div className="m-auto flex max-w-64 flex-col items-center gap-3 px-2 py-4">
+            <p className="text-balance text-center text-sm text-fg-hint">
+              {t(
+                isConnected
+                  ? 'broadcast.noChannelsConsole'
+                  : 'broadcast.noChannels',
+              )}
+            </p>
+            {canControl && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onAddInputs}
+                data-testid="virtual-add-inputs-empty"
+              >
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                {t('virtual.add.open')}
+              </Button>
+            )}
+          </div>
         )}
       </div>
       <div
