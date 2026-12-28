@@ -87,6 +87,7 @@ export function SongSelectionPicker({
           {t('selection.songs')}
         </legend>
         <Input
+          inputMode="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t('selection.search')}

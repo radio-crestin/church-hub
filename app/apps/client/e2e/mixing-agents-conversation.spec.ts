@@ -503,6 +503,74 @@ test.describe('Mixing › Agents: a conversation', () => {
     expect(fakeAgentCalls('claude').length).toBe(before + 2)
   })
 
+  test('a message stays written until it has left, whatever shows meanwhile', async ({
+    page,
+  }) => {
+    const input = page.getByTestId('mixing-conversation-input')
+    const chats = page.getByTestId('mixing-terminal-sessions').getByRole('tab')
+    const link = (id: string) => page.getByTestId(`sidebar-link-${id}`)
+    const openView = (view: string) =>
+      page.evaluate(
+        (to) => history.pushState({}, '', to),
+        `/mixing?view=${view}`,
+      )
+    const asksOnClosing = () =>
+      page.evaluate(
+        () =>
+          !window.dispatchEvent(
+            new Event('beforeunload', { cancelable: true }),
+          ),
+      )
+    await startAgent(page, 'claude-code')
+    await startAgent(page, 'codex')
+    await expect(chats).toHaveCount(2)
+    await chats.first().click()
+    await input.fill('not sent yet')
+
+    await test.step('while another chat, view or page shows', async () => {
+      await chats.last().click()
+      await expect(input).toHaveValue('')
+      expect(await asksOnClosing()).toBe(true)
+      await openView('console')
+      await expect(input).toHaveCount(0)
+      expect(await asksOnClosing()).toBe(true)
+      await openView('agents')
+      await expect(input).toHaveCount(1)
+      await link('songs').click()
+      await expect(page).toHaveURL(/\/songs/)
+      expect(await asksOnClosing()).toBe(true)
+      await link('mixing').click()
+      await chats.first().click()
+      await expect(input).toHaveValue('not sent yet')
+    })
+    await test.step('while its page, just back, connects again', async () => {
+      await link('songs').click()
+      await expect(page).toHaveURL(/\/songs/)
+      let connect = () => {}
+      const held = new Promise<void>((resolve) => {
+        connect = resolve
+      })
+      await page.route('**/api/mixing/terminals/*/ticket', async (route) => {
+        await held
+        await route.continue()
+      })
+      await link('mixing').click()
+      await expect(input).toHaveValue('not sent yet')
+      await input.press('Enter')
+      await expect(input).toHaveValue('not sent yet')
+      const send = page.getByTestId('mixing-conversation-send')
+      await expect(send).toBeDisabled()
+      connect()
+      await expect(send).toBeEnabled()
+      await input.press('Enter')
+      await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
+        'not sent yet',
+      )
+      await expect(input).toHaveValue('')
+      expect(await asksOnClosing()).toBe(false)
+    })
+  })
+
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 

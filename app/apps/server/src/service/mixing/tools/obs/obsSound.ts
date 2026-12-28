@@ -17,5 +17,6 @@ export const obsSoundTool = defineTool({
   input: z.object({ mixer: mixerArg }),
   permission: 'mixing.view',
   readOnly: true,
-  run: ({ mixer }) => obsSoundStatus(virtualMixerId(mixer)),
+  // None named: also in a church that removed its virtual mixers, whose OBS takes the console's own sound.
+  run: ({ mixer }) => obsSoundStatus(mixer && virtualMixerId(mixer)),
 })

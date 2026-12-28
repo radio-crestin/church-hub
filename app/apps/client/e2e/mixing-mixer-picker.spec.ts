@@ -363,6 +363,8 @@ test.describe('Mixing: the mixer picker', () => {
     await preview.getByRole('button', { name: 'Apply on the console' }).click()
     await expect.poll(() => levelOf(request, 5)).toBeCloseTo(-12, 0)
     await expect(name).toHaveText('Default')
+    // The list closes by itself once the switch is done.
+    await expect(panel).toBeHidden()
 
     // Renamed, chosen, then deleted: the mixer is on Default, as it sounds now.
     const saved = (await openConfigurations(page))
@@ -379,6 +381,7 @@ test.describe('Mixing: the mixer picker', () => {
     // Saved at the level Default has: nothing to apply, only to choose.
     await preview.getByRole('button', { name: 'Choose it' }).click()
     await expect(name).toHaveText('Baptism 2')
+    await expect(panel).toBeHidden()
     const before = await lastChangeId(request)
     await openConfigurations(page)
     await panel.getByTestId(`${id}-menu`).click()

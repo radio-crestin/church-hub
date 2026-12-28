@@ -22,7 +22,7 @@ export function readStoredRow(id: RowId): PresentationRow | null {
 
 /**
  * Saves a row before the request is answered, or deletes it (null): after a
- * crash the slide offered is the one that was shown. Only a heavy job writing
+ * crash the slide found is the one that was shown. Only a heavy job writing
  * right then puts it off, until after that piece. Rows stored in the same
  * moment are saved together: a crash never finds one without the other.
  */

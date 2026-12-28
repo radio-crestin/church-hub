@@ -12,6 +12,7 @@ import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { isVirtualMixer } from '../../mixers/virtual/isVirtualMixer'
 import { text } from '../../planText/planText'
 import { ifInObs } from '../inventory/ifInObs'
+import { removeInput } from '../inventory/removeInput'
 import { obsRequester } from '../obsRequester'
 import { saveSyncState, syncState } from '../run/syncState'
 import { placeCameras } from '../sync/placeCameras'
@@ -75,7 +76,7 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
     })
     if (!mixAgain) await takeMixOut(writer, before.mix)
     if (there.has(OBS_STRAIGHT)) {
-      await ifInObs(obs.request('RemoveInput', { inputName: OBS_STRAIGHT }))
+      await removeInput(obs, OBS_STRAIGHT)
     }
     const state = syncState()
     state.sounds = before.held
@@ -87,6 +88,6 @@ export async function putObsBack(writer: BroadcastWriter): Promise<void> {
       obs,
       before.cameras.filter(({ name }) => there.has(name)),
     )
-    upsertObsSound({ before: null })
+    upsertObsSound({ before: null, chosen: true })
   })
 }

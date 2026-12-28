@@ -194,12 +194,19 @@ function getSongIdFromSlide(songSlideId: number): number | null {
 
 let countedPresentations = 0
 
+/** When a song was last counted (epoch seconds). */
+let lastCountedAt = 0
+
 /**
  * Counts the song as presented once more, a moment later (writeSoon: the
- * slide never waits for it), then tells the pages.
+ * slide never waits for it), then tells the pages. The songs keep the order
+ * they were shown in: one shown in the same second as the one before it is a
+ * second later, so the one shown last is known.
  */
 function countSongPresentation(songId: number): void {
   countedPresentations++
+  lastCountedAt = Math.max(Math.floor(Date.now() / 1000), lastCountedAt + 1)
+  const lastPresentedAt = new Date(lastCountedAt * 1000)
   writeSoon(
     `song-presented-${countedPresentations}`,
     () => {
@@ -207,7 +214,7 @@ function countSongPresentation(songId: number): void {
         .update(songs)
         .set({
           presentationCount: sql`${songs.presentationCount} + 1`,
-          lastPresentedAt: sql`(unixepoch())`,
+          lastPresentedAt,
         })
         .where(eq(songs.id, songId))
         .run()

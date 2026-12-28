@@ -28,7 +28,7 @@ export function LoudnessPanel({ target }: { target: number }) {
     <section
       aria-label={t('broadcast.loudness.title')}
       data-testid="broadcast-loudness"
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-x-5 rounded-xl border border-line bg-panel px-3 py-1.5 text-sm"
     >
       <LufsReadout
         meter="m"

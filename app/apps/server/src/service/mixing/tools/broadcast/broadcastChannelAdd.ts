@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { nodeNames } from '../../broadcast/config/nodeOf'
 import { MAX_CHANNELS } from '../../broadcast/defaults'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
@@ -22,27 +23,28 @@ export const broadcastChannelAddTool = defineTool({
     'inputs.',
   input: z.object({ mixer: mixerArg, inputs: inputsArg.min(1) }),
   permission: 'mixing.control',
-  run: async ({ mixer, inputs }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const added = await inputStrips(inputs, nodeNames(config))
-    const channels = [...config.channels, ...added]
-    if (channels.length > MAX_CHANNELS) {
-      throw new MixingInputError(
-        `A virtual mixer has at most ${MAX_CHANNELS} channels: this would make ${channels.length}`,
-      )
-    }
-    const names = added.map((strip) => strip.name)
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes: [
-        {
-          target: broadcastTarget(mixerId),
-          param: 'channels',
-          value: JSON.stringify(channels),
-        },
-      ],
-    })
-    return { ...writeResult(result), added: names }
-  },
+  run: ({ mixer, inputs }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const added = await inputStrips(inputs, nodeNames(config))
+      const channels = [...config.channels, ...added]
+      if (channels.length > MAX_CHANNELS) {
+        throw new MixingInputError(
+          `A virtual mixer has at most ${MAX_CHANNELS} channels: this would make ${channels.length}`,
+        )
+      }
+      const names = added.map((strip) => strip.name)
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes: [
+          {
+            target: broadcastTarget(mixerId),
+            param: 'channels',
+            value: JSON.stringify(channels),
+          },
+        ],
+      })
+      return { ...writeResult(result), added: names }
+    }),
 })

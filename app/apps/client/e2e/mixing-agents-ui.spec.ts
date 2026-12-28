@@ -290,6 +290,49 @@ test.describe('Mixing: AI agents in the app', () => {
     }
   })
 
+  test('a proposal made while the page still reads the first time is shown too', async ({
+    page,
+    request,
+  }) => {
+    const agent = await asAgent(request)
+    try {
+      await tool(request, 'map_clear', {})
+      // The page's first answer is from before the proposal, and comes after it.
+      let release = () => {}
+      const proposed = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let reads = 0
+      await page.route('**/api/mixing/tools/map_status', async (route) => {
+        reads++
+        if (reads > 1) return route.continue()
+        const before = await route.fetch()
+        await proposed
+        await route.fulfill({ response: before })
+      })
+      const socket = page.waitForEvent('websocket')
+      await page.goto('/mixing?view=mixer')
+      await (await socket).waitForEvent('framereceived')
+      await expect.poll(() => reads).toBe(1)
+
+      const pinged = (await socket).waitForEvent('framereceived', {
+        predicate: ({ payload }) => String(payload).includes('"what":"map"'),
+      })
+      await tool(agent, 'map_highlight', {
+        reason: 'Bring the lead vocal up',
+        changes: [{ target: 'channel:13', param: 'level', value: -6 }],
+      })
+      await pinged
+      release()
+      await expect(page.getByTestId('mixing-map-bar')).toContainText(
+        'Bring the lead vocal up',
+      )
+    } finally {
+      await tool(request, 'map_clear', {})
+      await agent.dispose()
+    }
+  })
+
   test('map mode outlines what an agent proposes, and writes it as the agent only once applied', async ({
     page,
     request,

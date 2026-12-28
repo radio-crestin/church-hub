@@ -41,6 +41,7 @@ export function InputPicker({
           {t('virtual.inputs.question')}
         </p>
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           disabled={isLooking}

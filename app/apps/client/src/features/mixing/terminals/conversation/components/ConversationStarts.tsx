@@ -5,10 +5,15 @@ const STARTS = ['next', 'fullMix', 'voices', 'review'] as const
 interface ConversationStartsProps {
   /** Says it to the agent, as if the person wrote it. */
   onSay: (text: string) => void
+  /** While it connects nothing said would leave. */
+  disabled: boolean
 }
 
 /** What a conversation nobody wrote in yet offers to begin with: a tap says it, and the agent proposes the playbook for it. */
-export function ConversationStarts({ onSay }: ConversationStartsProps) {
+export function ConversationStarts({
+  onSay,
+  disabled,
+}: ConversationStartsProps) {
   const { t } = useTranslation('mixing')
   return (
     <ul
@@ -22,8 +27,9 @@ export function ConversationStarts({ onSay }: ConversationStartsProps) {
           <li key={start}>
             <button
               type="button"
+              disabled={disabled}
               onClick={() => onSay(text)}
-              className="h-8 rounded-md border border-line px-3 text-sm text-fg-label hover:bg-field hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+              className="h-8 rounded-md border border-line px-3 text-sm text-fg-label hover:bg-field hover:text-fg disabled:opacity-50 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
             >
               {text}
             </button>

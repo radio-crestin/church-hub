@@ -70,21 +70,28 @@ export function useContextMenu(testId?: string) {
   }, [])
 
   const triggerProps = useCallback(
-    (getContent: () => ContextMenuContent) => ({
+    (
+      /** `point`: where it opens; `pointer`: under a pointer or a finger, not from the keyboard. */
+      getContent: (point: MenuPoint, pointer: boolean) => ContextMenuContent,
+    ) => ({
       onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
         event.preventDefault()
         // Android follows a long press with its own contextmenu event.
         if (longPress.hasFired()) return
-        show(getContent(), { x: event.clientX, y: event.clientY }, false)
+        const point = { x: event.clientX, y: event.clientY }
+        show(getContent(point, true), point, false)
       },
       onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
         if (!isContextMenuKey(event)) return
         event.preventDefault()
         event.stopPropagation()
-        show(getContent(), pointBelow(event.currentTarget), true)
+        const point = pointBelow(event.currentTarget)
+        show(getContent(point, false), point, true)
       },
       onPointerDown: (event: React.PointerEvent<HTMLElement>) =>
-        longPress.begin(event, (point) => show(getContent(), point, false)),
+        longPress.begin(event, (point) =>
+          show(getContent(point, true), point, false),
+        ),
       onPointerMove: longPress.move,
       onPointerUp: longPress.cancel,
       onPointerCancel: longPress.cancel,

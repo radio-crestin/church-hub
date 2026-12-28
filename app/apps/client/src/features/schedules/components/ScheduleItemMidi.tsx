@@ -1,8 +1,8 @@
 import { Music } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useCanUseMusic } from '~/features/music/hooks/useCanUseMusic'
 import { useSongMusic } from '~/features/song-music/hooks/useSongMusic'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
@@ -120,7 +120,7 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
         }}
       />
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={popoverRef}
             role="dialog"

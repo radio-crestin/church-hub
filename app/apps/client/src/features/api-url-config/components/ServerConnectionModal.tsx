@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { getStoredApiUrl, parseAuthUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -37,7 +38,7 @@ export function ServerConnectionModal({
   } = useConnectionTest()
 
   // Load current URL on open
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) {
       const storedUrl = getStoredApiUrl()
       // An invite's address is the app's own: nothing to show or change.

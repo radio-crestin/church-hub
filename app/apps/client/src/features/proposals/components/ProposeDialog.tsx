@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ConfirmModal } from '~/ui/modal'
 import { Select } from '~/ui/select'
 import { useSendProposal } from '../hooks/useSendProposal'
@@ -22,7 +23,7 @@ export function ProposeDialog() {
   const [note, setNote] = useState('')
   const [endVerse, setEndVerse] = useState(0)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setNote('')
     setEndVerse(request?.target.kind === 'bible' ? request.target.endVerse : 0)
   }, [request])

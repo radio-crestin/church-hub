@@ -28,7 +28,7 @@ export interface PythonState {
   /** Extras and added libraries that would not install (a core library failing fails the install). */
   failed: string[]
   error?: string
-  /** Of libraries.json: a changed list installs again. */
+  /** Of libraries.json and constraints.txt: a change installs again. */
   listHash?: string
   updatedAt: string
 }

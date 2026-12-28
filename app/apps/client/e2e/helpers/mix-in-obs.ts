@@ -78,6 +78,18 @@ export function mixInObs(obs: () => FakeObsSync) {
   return { play, stop }
 }
 
+/** Both sounds, or none, for as long as OBS takes to be told: no service is live then. A fault stays far longer. */
+const CHANGING_MS = 3_000
+
+/** The room was heard twice, or not at all, only while OBS was being told. */
+export function heardOnce(since: FakeObsSync['heard']): void {
+  for (const [i, { at, names }] of since.entries()) {
+    if (names.length === 1) continue
+    const until = since[i + 1]?.at ?? Date.now()
+    expect(until - at, `heard: ${names.join(' + ')}`).toBeLessThan(CHANGING_MS)
+  }
+}
+
 /** The practice mixer with a mix of its channel 9, and Livestream connected to `obs`; the answer puts the settings back. */
 export async function connectMixAndObs(
   request: APIRequestContext,

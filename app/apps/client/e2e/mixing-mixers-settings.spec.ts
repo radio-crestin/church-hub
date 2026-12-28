@@ -340,7 +340,10 @@ test('a virtual mixer is made from the Add window, listed beside the real one, o
     'Mixed on this computer · On',
   )
   const [made] = await madeVirtual(request)
-  await page.getByTestId('settings-back').click()
+  // The way back is the list, with no window open again.
+  await page.goBack()
+  await expect(page.getByTestId('mixers-list')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   const row = page.getByTestId(`mixer-row-${made?.id}`)
   await expect(row).toContainText('Small hall')
   await expect(row).toContainText('On')
@@ -351,10 +354,10 @@ test('a virtual mixer is made from the Add window, listed beside the real one, o
   await row.getByRole('link').click()
   await page.getByTestId('virtual-mixer-open').click()
   await expect(page.getByTestId('broadcast-view')).toContainText('Small hall')
-  await page.goBack()
 
+  // Typed the moment the page is back, before it runs again: it stays, and is saved.
   const name = page.getByTestId('virtual-mixer-name')
-  await name.fill('Youth hall')
+  await page.evaluate(typeOnceBack, 'Youth hall')
   await name.press('Enter')
   await expect(
     page.getByRole('heading', { name: 'Youth hall', level: 1 }),
@@ -386,3 +389,26 @@ test('from the mixer selector, Add mixer makes a virtual one too and opens its d
   await expect(page.getByTestId('broadcast-view')).toContainText('Foyer')
   expect((await madeVirtual(request)).map((m) => m.name)).toEqual(['Foyer'])
 })
+
+/** Goes back and types a name in the same step its field returns to the page, then lets the page draw and run. */
+function typeOnceBack(text: string) {
+  return new Promise<void>((resolve) => {
+    const seen = new MutationObserver(() => {
+      const field = document.querySelector<HTMLInputElement>(
+        '[data-testid="virtual-mixer-name"]',
+      )
+      if (!field) return
+      seen.disconnect()
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(field, text)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      requestIdleCallback(() =>
+        requestAnimationFrame(() => setTimeout(resolve)),
+      )
+    })
+    seen.observe(document.body, { childList: true, subtree: true })
+    history.back()
+  })
+}

@@ -41,7 +41,7 @@ export function ObsSoundConfirm({
     ? say('addsMix')
     : replaces
       ? say('replaces', { name: mixer, other: replaces })
-      : say('addsMixer', { name: mixer })
+      : say('addsMixer')
   const lines: { icon: LucideIcon; text: string }[] = [
     source === 'church-hub'
       ? { icon: Volume2, text: adds }

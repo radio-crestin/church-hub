@@ -87,7 +87,7 @@ export interface HostFxTarget {
 
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix, a channel, group or effects bus by name, or the
- * master; `insert` one effect of its chain. `label` names it ("Broadcast · Kick").
+ * master; `insert` one effect of its chain. `label` names it ("Virtual mixer · Kick").
  */
 export interface BroadcastTarget {
   kind: 'broadcast'

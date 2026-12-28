@@ -3,6 +3,7 @@ import { Loader2, Music, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ClearSearchButton } from '~/ui/search'
 import { SongCategoryFilter } from './SongCategoryFilter'
 import { SongTagFilter } from './SongTagFilter'
@@ -71,7 +72,7 @@ export function SongSearchPicker({
   }, [query])
 
   // A new query or filter always restarts the reveal window and scroll position.
-  useEffect(() => {
+  useEffectOnChange(() => {
     setVisibleCount(PAGE_SIZE)
     scrollRef.current?.scrollTo({ top: 0 })
   }, [debouncedQuery, categoryIds, tagIds])
@@ -181,6 +182,7 @@ export function SongSearchPicker({
         <input
           ref={searchInputRef}
           type="text"
+          inputMode="search"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)

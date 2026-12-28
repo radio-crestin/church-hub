@@ -104,8 +104,8 @@ export interface HostFxTarget {
 /**
  * The broadcast mix on the virtual mixer (CH-299): the whole mix (`mix`), a
  * channel, group or effects bus by its name, or the master; `insert` one
- * effect of its chain, by id. `label` is how Changes names it ("Broadcast ·
- * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
+ * effect of its chain, by id. `label` is how Changes names it, by the
+ * mixer's name ("Virtual mixer · Preacher", "Stream · Master · ss-eq"). Its params: a strip's
  * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
  * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
  * and `preset`, and the mix's `config`, `channels`, `enabled`, `manualProfile`,
@@ -231,3 +231,7 @@ export type MixingEvent =
   | { type: 'signal' }
   /** Recordings changed: one started, stopped, was renamed, imported or deleted, a note, a playback or a pending routing restore. */
   | { type: 'recordings' }
+  /** What plays through the console changed: it started, paused, played on, ended or stopped (every page's side menu shows it). */
+  | { type: 'playback' }
+  /** More of a recording's waveform was read, or all of it: the recordings' ids. */
+  | { type: 'waveform'; targets: string[] }

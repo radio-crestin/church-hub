@@ -349,7 +349,10 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     const right = input.syncOffsetMs
     input.syncOffsetMs = 33
     await mix.play(request, 400)
-    expect(await soundSync(request)).toMatchObject({ again: 'changedInObs' })
+    // Known once the mixer's own sound is muted there: OBS plays one sound then.
+    await expect
+      .poll(() => soundSync(request))
+      .toMatchObject({ again: 'changedInObs' })
     // Once OBS joined, it is made to play it at the offset it has, and Church Hub looks at it.
     await expect.poll(() => input.playsAtMs, { timeout: 15_000 }).toBe(33)
     await look(request)
@@ -545,9 +548,13 @@ test.describe('Mixing: OBS’s sound stays lined up with the cameras', () => {
     request,
   }) => {
     await mix.stop(request)
+    // Put back, OBS has nothing lined up, as before the mix got there: its input is again.
+    await mixingTool(request, 'obs_sync_profile_apply', { name: 'Sunday' })
     await request.post('/api/mixing/disconnect')
     expect(await look(request), 'no card to follow').toBeNull()
     expect((await connectFreshPracticeMixer(request)).ok()).toBe(true)
-    await expect.poll(() => look(request)).toMatch(/^watch \d+$/)
+    await expect
+      .poll(() => look(request), { timeout: 30_000 })
+      .toMatch(/^watch \d+$/)
   })
 })

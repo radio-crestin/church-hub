@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
-import { InterruptedSlideBar } from '~/features/interrupted-slide'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { NotificationCorner } from '~/features/notifications/components/NotificationCorner'
@@ -19,7 +18,6 @@ import { WebviewRouteManager } from '~/features/sidebar-config/components/Webvie
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { useIsStandalone } from '~/hooks/useIsStandalone'
-import { usePathname } from '~/hooks/usePathname'
 import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
@@ -34,7 +32,6 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const pathname = usePathname()
   const { isDebugMode } = useDebugMode()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [phoneBottomBarSlot, setPhoneBottomBarSlot] =
@@ -85,11 +82,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Only the app's own areas scroll while it shows.
   useEffect(lockPageScroll, [])
 
-  // Full-screen mode for screen/display windows
-  if (pathname.startsWith('/screen/')) {
-    return <>{children}</>
-  }
-
   // Standalone mode - hide sidebar for native page windows
   if (isStandalone) {
     return (
@@ -129,7 +121,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
         >
           <PhoneDemoBar />
-          <InterruptedSlideBar />
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
               full p-6 up top reads as dead space before the page title.

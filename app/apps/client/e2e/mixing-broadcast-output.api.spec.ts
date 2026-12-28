@@ -207,8 +207,18 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     }
     expect(skipped.map((s) => s.skipReason)).toEqual(['step_too_large'])
 
-    const small = await write([{ at: 'Keys', param: 'faderDb', value: -6 }])
-    expect((await small.json()).data.applied).toHaveLength(1)
+    // The assistant writes once in 10 s, and the spec before this one may just have.
+    await expect
+      .poll(
+        async () => {
+          const small = await write([
+            { at: 'Keys', param: 'faderDb', value: -6 },
+          ])
+          return (await small.json()).data.applied.length
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(1)
   })
 
   test('takes its Media Sources out of OBS when the output goes elsewhere', async ({

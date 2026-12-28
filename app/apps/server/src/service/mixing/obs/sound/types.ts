@@ -46,6 +46,8 @@ export interface ObsSoundSaved {
   waiting: ObsSoundSource | null
   /** The virtual mixer chosen then, by its id; null: the one that plays. */
   waitingMixer: string | null
+  /** Someone was asked whose sound OBS plays, or chose: a new OBS gets none by itself any more. */
+  chosen: boolean
   /** Why OBS couldn't get the sound Church Hub was to give it by itself. */
   failed: PlanText | null
   /** What "put OBS back" goes back to; null: Church Hub set no sound in this OBS yet. */

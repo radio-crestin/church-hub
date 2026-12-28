@@ -57,8 +57,6 @@
   },
   "stream": {
     "startStream": "Start livestream",
-    "start": "Start",
-    "stop": "Stop",
     "stopStream": "Stop livestream",
     "isLive": "Live",
     "notStreaming": "Not live",
@@ -85,19 +83,32 @@
       "message": "If you stop now, the livestream won’t start.",
       "confirm": "Stop livestream",
       "cancel": "Continue"
-    }
+    },
+    "notLiveYet": "Not live yet",
+    "checkingYouTube": "Checking YouTube…",
+    "stoppingHint": "This takes a few seconds."
   },
   "broadcast": {
-    "currentBroadcast": "Current livestream",
-    "noBroadcast": "No active livestream",
     "loading": "Loading livestream details…",
-    "copyMessage": "Copy message",
-    "messageCopied": "Message copied",
     "copyToClipboard": "Copy message",
     "copied": "Copied",
-    "openInYouTube": "Open in YouTube",
-    "watchLive": "Watch live",
-    "openStudio": "Open YouTube Studio"
+    "openOnYouTube": "Open on YouTube",
+    "linkNotReady": "Link not ready yet",
+    "openStudio": "Open YouTube Studio",
+    "linkAfterStart": "The link shows here after you start.",
+    "linkComing": "Getting the link…",
+    "noLink": "No YouTube link",
+    "youtube": {
+      "idle": "No livestream right now",
+      "notConnected": "Not connected. Connect it to get a link.",
+      "webOnly": "This livestream isn’t on it.",
+      "waiting": "Preparing the video…",
+      "needsGoLive": "Click “Go live” in YouTube Studio.",
+      "live": "Live",
+      "noSignal": "No video arriving. Check the source and the internet.",
+      "ended": "Ended by YouTube. Stop it here too, then start again.",
+      "unknown": "Couldn’t check. Trying again…"
+    }
   },
   "scenes": {
     "title": "Scenes",
@@ -402,7 +413,7 @@
         "useTitle": "Use {{name}} in OBS?",
         "useMessage": "Church Hub sets it up in OBS for you. OBS’s earlier sound is remembered: “Put OBS back” brings it back.",
         "use": "Use in OBS",
-        "addsMixer": "{{name}} is added to every scene.",
+        "addsMixer": "Its sound is added to every scene, as “Church Hub · Broadcast mix”.",
         "replaces": "{{name}} is heard in OBS in place of {{other}}.",
         "later": "A service is live. OBS changes about a minute after it ends."
       },
@@ -455,7 +466,7 @@
       "newKey": "Create key",
       "keyframes": "In OBS, set Output › Keyframe Interval to 2 s for web streaming.",
       "obs": {
-        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first.",
+        "notConnected": "Church Hub isn’t connected to OBS. Enter these settings in OBS or <obs>connect OBS</obs> first. When you go live, start the livestream here first, then start streaming in OBS.",
         "usesChurchHub": "OBS streams to Church Hub.",
         "elsewhere": "OBS is set to stream to another destination.",
         "outdated": "OBS is using an outdated Church Hub address or key. Set up OBS again.",
@@ -546,6 +557,12 @@
       "silent": "The microphone “{{name}}” sends no sound. Check that it is turned on and its cable is connected, then try again.",
       "failed": "The microphone “{{name}}” didn’t open. Unplug it and plug it back in, then try again.",
       "none": "No microphone found. Connect one, or choose “No sound” in the source settings."
+    },
+    "obs": {
+      "not-started": "OBS tried to stream before the livestream was started. Press “Start livestream” here: Church Hub starts OBS too.",
+      "still-on-church-hub": "OBS tried to stream to Church Hub, but the chosen source is “{{source}}”. Restore the OBS settings, or choose “OBS → Church Hub”.",
+      "wrong-key": "Church Hub turned OBS away: the server address in OBS has an old key or no key. Copy the address into OBS again.",
+      "keeps-dropping": "OBS connects, but the connection keeps breaking. If OBS is on another computer, check the network cable or Wi-Fi. If not, restart OBS."
     }
   },
   "sceneSettingsPage": {
@@ -590,7 +607,11 @@
       "uploaded_other": "{{count}} segments uploaded",
       "behind": "{{seconds}} s behind",
       "upToDate": "Up to date",
-      "lastError": "Last error: {{error}}"
+      "lastError": "Last error: {{error}}",
+      "copyLink": "Copy HLS link",
+      "failing": "The upload has a problem.",
+      "details": "Details",
+      "noPage": "No watch page yet"
     }
   },
   "youtubeConnection": {
@@ -605,5 +626,28 @@
     "stop": "stop the livestream before changing the source",
     "failed": "no confirmation from the church computer",
     "invalid": "check the source settings"
+  },
+  "player": {
+    "label": "Link to share",
+    "hls": "HLS player",
+    "hasProblem": "It has a problem",
+    "onlyHls": "This livestream has no watch page. Its HLS link is for a video player.",
+    "notOnHls": "This livestream isn’t on the HLS player."
+  },
+  "message": {
+    "label": "Message to share",
+    "edit": "Edit message",
+    "title": "Message to share",
+    "hint": "Church Hub fills in the day, the date and the link for each livestream. You copy the message; it’s never sent by itself.",
+    "text": "Your message",
+    "places": {
+      "day": "Add day",
+      "date": "Add date",
+      "link": "Add link"
+    },
+    "useDefault": "Use default",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveFailed": "Couldn’t save the message ({{error}}). Try again."
   }
 }

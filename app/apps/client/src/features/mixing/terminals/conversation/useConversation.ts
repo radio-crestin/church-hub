@@ -95,12 +95,16 @@ export function useConversation(id: string, visible: boolean) {
     return () => {
       current.close()
       viewer.current = null
+      // Its page back from hidden, it connects again first.
+      setState((previous) => ({ ...previous, connected: false }))
     }
   }, [id, visible])
 
-  const send = useCallback((request: ConversationRequest) => {
-    viewer.current?.send(request)
-  }, [])
+  /** Whether it left: not while it (re)connects. */
+  const send = useCallback(
+    (request: ConversationRequest) => viewer.current?.send(request) ?? false,
+    [],
+  )
 
   return { state, send }
 }

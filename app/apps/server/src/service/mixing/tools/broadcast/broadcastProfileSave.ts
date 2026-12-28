@@ -4,8 +4,9 @@ import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { profileShape } from './schemas'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import type { BroadcastValue } from '../../broadcast/changes/types'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import type { Rules } from '../../broadcast/types'
@@ -34,31 +35,36 @@ export const broadcastProfileSaveTool = defineTool({
     remove: z.boolean().optional(),
   }),
   permission: 'mixing.control',
-  run: async ({ mixer, profile, remove }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const others = config.profiles.filter((p) => p.name !== profile.name)
-    if (remove && others.length === config.profiles.length) {
-      throw new MixingInputError(`No profile "${profile.name}"`)
-    }
-    const profiles = remove ? others : [...others, profile]
-    const target = broadcastTarget(mixerId)
-    const changes: BroadcastValue[] = [
-      { target, param: 'profiles', value: JSON.stringify(profiles) },
-    ]
-    if (remove) {
-      changes.push({
-        target,
-        param: 'rules',
-        value: JSON.stringify(rulesWithout(config.rules, profile.name)),
+  run: ({ mixer, profile, remove }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const others = config.profiles.filter((p) => p.name !== profile.name)
+      if (remove && others.length === config.profiles.length) {
+        throw new MixingInputError(`No profile "${profile.name}"`)
+      }
+      const profiles = remove ? others : [...others, profile]
+      const target = broadcastTarget(mixerId)
+      const changes: BroadcastValue[] = [
+        { target, param: 'profiles', value: JSON.stringify(profiles) },
+      ]
+      if (remove) {
+        changes.push({
+          target,
+          param: 'rules',
+          value: JSON.stringify(rulesWithout(config.rules, profile.name)),
+        })
+      }
+      const reason = `${remove ? 'Removed' : 'Saved'} profile ${profile.name}`
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, reason),
+        changes,
       })
-    }
-    const reason = `${remove ? 'Removed' : 'Saved'} profile ${profile.name}`
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, reason),
-      changes,
-    })
-    const now = readBroadcast(mixerId).config
-    return { ...writeResult(result), profiles: now.profiles, rules: now.rules }
-  },
+      const now = readBroadcast(mixerId).config
+      return {
+        ...writeResult(result),
+        profiles: now.profiles,
+        rules: now.rules,
+      }
+    }),
 })

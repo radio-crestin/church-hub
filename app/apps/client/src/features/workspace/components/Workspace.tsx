@@ -30,7 +30,6 @@ import {
 import { isWebApp } from '~/config'
 import { isDemoPage } from '~/features/demo/demoPaths'
 import { WorkspaceColumnView } from './WorkspaceColumnView'
-import { WorkspaceEdgeTabs } from './WorkspaceEdgeTabs'
 import { WorkspaceEditToolbar } from './WorkspaceEditToolbar'
 import { WorkspaceSeparator } from './WorkspaceSeparator'
 import { WorkspaceTabs } from './WorkspaceTabs'
@@ -46,7 +45,6 @@ import { usePreviewColumnToggle } from '../hooks/usePreviewColumnToggle'
 import { useWorkspaceEditing } from '../hooks/useWorkspaceEditing'
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
 import { columnMaxWidth } from '../service/columnMaxWidth'
-import { edgeTabPanels } from '../service/edgeTabPanels'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
 import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
@@ -77,11 +75,6 @@ interface WorkspaceProps {
    * it, until the operator shows it (a choice the stored sizes keep).
    */
   previewPanelId?: string
-  /**
-   * The panel that is always open: panels with an `edgeTab` have it on the
-   * edge of the workspace on their side of this one.
-   */
-  centerPanelId?: string
   /**
    * `true` on small screens: panels stack in their default order, with no
    * resizing and no dragging. The stored desktop arrangement is left untouched.
@@ -131,7 +124,6 @@ export function Workspace({
   defaultLayout,
   defaultColumnSizes: defaultColumnSizesOf,
   previewPanelId,
-  centerPanelId,
   stacked,
   stackedAsTabs = false,
   activeTab,
@@ -310,9 +302,7 @@ export function Workspace({
       groupRef={groupRef}
       orientation="horizontal"
       className={
-        editing || centerPanelId
-          ? 'min-h-0 min-w-0 flex-1'
-          : `min-h-0 min-w-0 ${className}`
+        editing ? 'min-h-0 min-w-0 flex-1' : `min-h-0 min-w-0 ${className}`
       }
       defaultLayout={columnSizes}
       onLayoutChanged={(sizes, meta) => {
@@ -370,15 +360,6 @@ export function Workspace({
     </Group>
   )
 
-  const edges =
-    centerPanelId && !editing
-      ? edgeTabPanels(
-          layout,
-          new Map(panels.map((panel) => [panel.id, panel])),
-          centerPanelId,
-        )
-      : null
-
   return (
     <DndContext
       sensors={sensors}
@@ -400,16 +381,6 @@ export function Workspace({
             onDone={() => setEditing(false)}
           />
           {group}
-        </div>
-      ) : edges ? (
-        <div className={`flex min-h-0 min-w-0 ${className}`}>
-          <WorkspaceEdgeTabs
-            side="left"
-            panels={edges.left}
-            footPanels={edges.below}
-          />
-          {group}
-          <WorkspaceEdgeTabs side="right" panels={edges.right} />
         </div>
       ) : (
         group

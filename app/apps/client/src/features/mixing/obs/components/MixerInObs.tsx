@@ -58,13 +58,15 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
     change.reset()
     putBack.reset()
     setAsked(true)
-    if (!data.obsConnected) obs.connect()
+    if (data.obsConnected) return
+    // The question is the person's to answer: a new OBS would else get Church Hub's sound as it connects.
+    change.mutate({ source: null }, { onSuccess: obs.connect })
   }
 
   return (
     <section
       aria-label={t('virtual.obs.label')}
-      className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-panel py-1.5 pr-1.5 pl-3"
       data-testid="mixer-in-obs"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -79,6 +81,7 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
           {canControl && canSetup && !isListening && !cantPlay && (
             <Button
               variant="secondary"
+              size="sm"
               disabled={hear.starting || busy || (data.live && !hear.running)}
               onClick={hear.listen}
               data-testid="mixer-listen"
@@ -102,6 +105,7 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
           )}
           {canSetup && !isHeard && !isChosen && (
             <Button
+              size="sm"
               disabled={
                 cantPlay ||
                 busy ||

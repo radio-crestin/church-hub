@@ -1,8 +1,7 @@
-import { ListChecks, Plus, Radio, SlidersHorizontal } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
 import { AiMixingSetup } from './AiMixingSetup'
 import { BroadcastDesk } from './BroadcastDesk'
 import { BroadcastSwitch } from './BroadcastSwitch'
@@ -10,17 +9,22 @@ import { DeviceChain } from './DeviceChain'
 import { LostCards } from './LostCards'
 import { LoudnessPanel } from './LoudnessPanel'
 import { MixStopped } from './MixStopped'
-import { OnAirBar } from './OnAirBar'
+import { OnAirControls } from './OnAirControls'
+import { OnAirState } from './OnAirState'
 import { OutputDialog } from './OutputDialog'
 import { PlaybackBar } from './PlaybackBar'
+import { ProfileMenu } from './ProfileMenu'
 import { ProfilesDialog } from './ProfilesDialog'
 import { SoloBar } from './SoloBar'
+import { MixerBar } from '../../components/mixer/MixerBar'
+import { BarButton } from '../../components/workspace/BarButton'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
-import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
+import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
+import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import { MixerInObs } from '../../obs/components/MixerInObs'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
@@ -30,19 +34,24 @@ import { atName } from '../utils/atName'
 
 const BROADCAST = ['broadcast'] as const
 
+interface BroadcastViewProps {
+  /** The window open over the desk: from its own row, or the page's More menu. */
+  dialog: VirtualMixerDialog | null
+  onDialog: (dialog: VirtualMixerDialog | null) => void
+}
+
 /**
- * A virtual mixer's desk (Mixer, on a virtual mixer): its switch, what is on air and how loud, the strips, and the selected strip's chain of
- * effects below; its inputs, output, profiles and own settings in dialogs. Its meters stream only while it runs and the page is seen.
+ * A virtual mixer's desk (Mixer, on a virtual mixer): where it is heard and how loud, the strips, and the selected strip's chain of effects
+ * below. Over it, a row with its switch, the profile, what is on air, and Add input; its output and profiles open in windows, from the page's More menu, which also leads to its settings. Its meters stream only while it
+ * runs and the page is seen.
  */
-export function BroadcastView() {
+export function BroadcastView({ dialog, onDialog }: BroadcastViewProps) {
   const { t } = useTranslation('mixing')
+  const { canControl } = useMixingConsole()
+  const hasAddInput = useRowHasAddInput()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
   const [node, setNode] = useState<BroadcastNode>({ kind: 'master' })
-  const [dialog, setDialog] = useState<
-    'inputs' | 'output' | 'profiles' | 'settings' | null
-  >(null)
-  const { canControl } = useMixingConsole()
   const { data: mixers = [] } = useMixers()
   const shown = useContext(VirtualMixerContext)
   const mixer = mixers.find((m) =>
@@ -56,57 +65,40 @@ export function BroadcastView() {
 
   return (
     <div
-      className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4"
+      className="flex min-w-0 flex-1 flex-col gap-2"
       data-testid="broadcast-view"
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="sr-only">{name}</h1>
-        <BroadcastSwitch label={name} />
-        <span className="ml-auto flex flex-wrap gap-2">
-          {canControl && (
-            <Button
-              variant="raised"
-              size="sm"
-              onClick={() => setDialog('inputs')}
-              data-testid="virtual-add-inputs-open"
+      <h1 className="sr-only">{name}</h1>
+      <MixerBar>
+        <BroadcastSwitch mixer={name} />
+        {/* Off, nothing is on air to choose. */}
+        {running && saved.data && status.data && (
+          <OnAirControls saved={saved.data} status={status.data} />
+        )}
+        {saved.data && status.data && (
+          <ProfileMenu
+            saved={saved.data}
+            status={status.data}
+            onEdit={() => onDialog('profiles')}
+          />
+        )}
+        {hasAddInput && canControl && (
+          <div className="ml-auto flex">
+            <BarButton
+              icon={Plus}
+              tooltip={t('virtual.controls.inputs')}
+              onClick={() => onDialog('inputs')}
+              testId="virtual-add-inputs-open"
             >
-              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
               {t('virtual.add.open')}
-            </Button>
-          )}
-          <Button
-            variant="raised"
-            size="sm"
-            onClick={() => setDialog('settings')}
-            data-testid="virtual-mixer-open-settings"
-          >
-            <SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />
-            {t('virtual.settings.title')}
-          </Button>
-          <Button
-            variant="raised"
-            size="sm"
-            onClick={() => setDialog('profiles')}
-            data-testid="broadcast-open-profiles"
-          >
-            <ListChecks size={16} strokeWidth={1.5} aria-hidden="true" />
-            {t('broadcast.profiles.title')}
-          </Button>
-          <Button
-            variant="raised"
-            size="sm"
-            onClick={() => setDialog('output')}
-            data-testid="broadcast-open-output"
-          >
-            <Radio size={16} strokeWidth={1.5} aria-hidden="true" />
-            {t('broadcast.output.title')}
-          </Button>
-        </span>
-      </header>
+            </BarButton>
+          </div>
+        )}
+      </MixerBar>
       {/* Before OBS: it never gets an empty mix where AI Mixing's setup can come over first. */}
       <AiMixingSetup />
       {mixer && <MixerInObs mixer={mixer} status={status.data} />}
-      {!running && mixer && (
+      {!running && mixer && saved.data && status.data && (
         <MixStopped
           saved={saved.data}
           status={status.data}
@@ -115,7 +107,7 @@ export function BroadcastView() {
       )}
       {running && saved.data && status.data && (
         <>
-          <OnAirBar saved={saved.data} status={status.data} />
+          <OnAirState status={status.data} />
           <LostCards config={saved.data.config} status={status.data} />
           {/* On a phone the channels come first, on screen: the selected
               strip's chain follows the desk, then the loudness readout. */}
@@ -133,7 +125,7 @@ export function BroadcastView() {
             status={status.data}
             selected={node}
             onSelect={setNode}
-            onAddInputs={() => setDialog('inputs')}
+            onAddInputs={() => onDialog('inputs')}
           />
           <div className="max-md:order-1">
             <DeviceChain config={config} status={status.data} node={node} />
@@ -143,28 +135,21 @@ export function BroadcastView() {
       {dialog === 'inputs' && config && (
         <AddInputsDialog
           channels={config.channels}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === 'settings' && mixer && (
-        <VirtualMixerSettingsDialog
-          mixer={mixer}
-          onClose={() => setDialog(null)}
-          onRemoved={() => setDialog(null)}
+          onClose={() => onDialog(null)}
         />
       )}
       {dialog === 'output' && config && (
         <OutputDialog
           output={config.output}
           status={status.data?.output}
-          onClose={() => setDialog(null)}
+          onClose={() => onDialog(null)}
         />
       )}
       {dialog === 'profiles' && config && (
         <ProfilesDialog
           config={config}
           status={status.data}
-          onClose={() => setDialog(null)}
+          onClose={() => onDialog(null)}
         />
       )}
     </div>

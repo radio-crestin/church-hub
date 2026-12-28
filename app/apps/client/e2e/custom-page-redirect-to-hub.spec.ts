@@ -115,7 +115,9 @@ test.describe
             .getByTestId('main-sidebar')
             .getByTestId(`sidebar-link-${id}`)
             .click()
-          const frame = page.locator('iframe')
+          // The pages opened before it stay in the document, hidden.
+          const frame = page.locator(`iframe[title="${id}"]`)
+          await expect(frame).toBeVisible()
           await expect(frame).toHaveAttribute('sandbox', /allow-same-origin/)
           const sandbox = await frame.getAttribute('sandbox')
           expect((await refused).failure()?.errorText).toMatch(

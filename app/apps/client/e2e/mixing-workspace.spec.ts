@@ -755,14 +755,14 @@ test.describe('Mixing workspace', () => {
       const copy = await actionsMenuItem(
         page,
         'mixing-actions-menu',
-        'mixing-copy',
+        'mixing-menu-copy',
       )
       await expect(copy).toContainText('Copy')
       expect((await copy.boundingBox())?.height).toBeGreaterThanOrEqual(44)
       await copy.tap()
       for (const number of [2, 3]) {
         await page.getByTestId(`mixing-strip-ch/0${number}-select`).tap()
-        await selectAction(page, 'mixing-actions-menu', 'mixing-paste')
+        await selectAction(page, 'mixing-actions-menu', 'mixing-menu-paste')
         await page
           .getByTestId('mixing-paste-strip-dialog')
           .getByRole('button', { name: 'Paste' })

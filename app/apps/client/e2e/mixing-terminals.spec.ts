@@ -169,6 +169,40 @@ test.describe('Mixing › Agents', () => {
       await empty.getByRole('button').click()
       await expect(page.getByTestId('mixing-terminal-new-dialog')).toBeVisible()
       expect(await running()).toBe(0)
+      await page.keyboard.press('Escape')
+
+      const away = async () => {
+        await page.getByTestId('sidebar-link-songs').click()
+        await expect(page).toHaveURL(/\/songs/)
+      }
+      const back = () => page.getByTestId('sidebar-link-mixing').click()
+      await test.step('back on the page, one started elsewhere meanwhile is shown, alone', async () => {
+        await away()
+        const id = await startShellByApi(request)
+        let started = 0
+        page.on('request', (sent) => {
+          if (sent.method() !== 'POST') return
+          if (new URL(sent.url()).pathname === '/api/mixing/terminals')
+            started++
+        })
+        await back()
+        await expect(page.getByTestId('mixing-terminal')).toHaveAttribute(
+          'data-terminal-id',
+          id,
+        )
+        await expect(page.getByTestId('mixing-terminal')).toHaveAttribute(
+          'data-connected',
+          'true',
+        )
+        expect(started).toBe(0)
+        await away()
+        await request.delete(`/api/mixing/terminals/${id}`)
+      })
+      await test.step('back on the page with none left, one opens again', async () => {
+        await back()
+        await expect(tabs).toHaveText([/^Codex/])
+        expect(await running()).toBe(1)
+      })
     } finally {
       removeFakeAgents()
     }

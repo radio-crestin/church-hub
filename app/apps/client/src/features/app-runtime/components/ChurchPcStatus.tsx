@@ -1,7 +1,7 @@
 import { MonitorOff } from 'lucide-react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useAnchoredPopover } from '~/ui/popover'
 import { ReconnectToPc } from './ReconnectToPc'
 import { isPhoneWithoutPc } from '../service/appRuntime'
@@ -35,7 +35,7 @@ export function ChurchPcStatus() {
         <MonitorOff strokeWidth={1.5} className="h-5 w-5" aria-hidden="true" />
       </button>
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={panelRef}
             role="dialog"

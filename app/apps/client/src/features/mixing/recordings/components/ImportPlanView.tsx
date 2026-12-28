@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button'
 import { type ImportTrackChoice, ImportTrackRow } from './ImportTrackRow'
 import { MissingMedia } from './MissingMedia'
@@ -45,7 +46,7 @@ export function ImportPlanView({
   const takeId = useId()
   const [name, setName] = useState(plan.name)
   const [choices, setChoices] = useState(() => choicesOf(plan))
-  useEffect(() => {
+  useEffectOnChange(() => {
     setChoices(choicesOf(plan))
     setName(plan.name)
   }, [plan])

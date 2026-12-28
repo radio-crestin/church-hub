@@ -85,6 +85,8 @@ export interface ImportedFrom {
   progress: number
   /** What one from AI Mixing lacks (a track's sound was gone), said in the person's language. */
   missing?: PlanText[]
+  /** One from AI Mixing: whether every track is silent. Undefined until it was looked at (repairImports). */
+  silent?: boolean
 }
 
 export interface Recording {

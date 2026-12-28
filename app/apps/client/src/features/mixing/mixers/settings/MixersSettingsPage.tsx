@@ -15,7 +15,7 @@ import { useMixers } from '../hooks/useMixers'
 interface MixersSettingsPageProps {
   /** The Add window is open (`?add=true`). */
   isAdding: boolean
-  onAddingChange: (isAdding: boolean) => void
+  onAddingChange: (isAdding: boolean) => Promise<void>
 }
 
 /** Settings › Mixing › Devices: the mixers this computer knows, and one Add button. */
@@ -33,7 +33,7 @@ export function MixersSettingsPage({
   const addButton = canSetup && (
     <Button
       size="sm"
-      onClick={() => onAddingChange(true)}
+      onClick={() => void onAddingChange(true)}
       data-testid="mixers-add"
     >
       <Plus strokeWidth={1.75} className="h-4 w-4" aria-hidden />
@@ -79,13 +79,15 @@ export function MixersSettingsPage({
       )}
       {isAdding && canSetup && (
         <AddMixerWindow
-          onClose={() => onAddingChange(false)}
-          onVirtualMade={(mixerId) =>
-            void navigate({
+          onClose={() => void onAddingChange(false)}
+          onVirtualMade={async (mixerId) => {
+            // Closed first, so the way back leads to the list, not to this window.
+            await onAddingChange(false)
+            await navigate({
               to: '/settings/mixing/devices/$mixerId',
               params: { mixerId },
             })
-          }
+          }}
         />
       )}
     </SettingsSubpage>

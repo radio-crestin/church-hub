@@ -275,6 +275,15 @@ test.describe('Sidebar: Mixing views', () => {
         'aria-selected',
         'true',
       )
+      // Another page closes it too when nothing in it was tapped.
+      const menu = page.getByTestId('main-sidebar')
+      await page.getByTestId('phone-menu-button').tap()
+      await expect(menu).toHaveAttribute('data-open', 'true')
+      await page.goBack()
+      await expect(page).toHaveURL(/\/songs/)
+      await expect(menu).toHaveAttribute('data-open', 'false')
+      await page.goForward()
+      await expect(page).toHaveURL(/view=recordings/)
       await page.getByTestId('phone-menu-button').tap()
       await toggleOf(page).tap()
       await expectOpen(page, false)

@@ -1,10 +1,11 @@
 import { setPlayback } from './currentPlayback'
+import { endPlayback } from './endPlayback'
 import { framesOf } from './framesOf'
 import { PLAYBACK_OWNER } from './playbackOwner'
+import { inPlaybackTurn } from './playbackTurns'
 import type { TrackSetting } from './playRecording'
 import { requirePlayback } from './requirePlayback'
 import { startPlayer } from './startPlayer'
-import { stopPlayback } from './stopPlayback'
 import { trackGains } from './trackGains'
 import type { LoopRegion, PlaybackState } from './types'
 import { audioRequest } from '../../audio/audioSidecarClient'
@@ -27,10 +28,14 @@ export interface PlaybackUpdate {
 /**
  * Changes the playback while it runs: pause or play on, mute or solo, seek, set or clear the loop (a loop the position
  * is outside of starts at its beginning). A track moved to another channel switches that channel to USB first and
- * plays on from the same spot; one that ran out plays again from the start (or its loop). A player that doesn't
- * start again ends the playback and switches its channels back.
+ * plays on from the same spot. A player that doesn't start again ends the playback and switches its channels back.
  */
-export async function updatePlayback(
+export const updatePlayback = (
+  update: PlaybackUpdate,
+  caller: ToolCaller,
+): Promise<PlaybackState> => inPlaybackTurn(() => updateNow(update, caller))
+
+async function updateNow(
   update: PlaybackUpdate,
   caller: ToolCaller,
 ): Promise<PlaybackState> {
@@ -55,62 +60,54 @@ export async function updatePlayback(
   const remapped = tracks.some((t, i) => t.channel !== state.tracks[i]?.channel)
   let next: PlaybackState = { ...state, tracks, loop, positionMs }
 
-  if (remapped || state.status === 'ended') {
-    if (remapped) {
-      const channels = [...new Set(tracks.map((t) => t.channel))]
-      const beyond = channels.filter((c) => c > state.output.channels)
-      if (beyond.length) {
-        throw new MixingInputError(
-          `"${state.output.deviceName}" plays into channels 1-${state.output.channels}, not ${beyond.join(', ')}.`,
-        )
-      }
-      const routing = await planPlaybackRouting(channels)
-      await refuseHeldRouting(
-        routing.changes,
-        channels.filter((c) => !state.channels.includes(c)),
+  if (remapped) {
+    const channels = [...new Set(tracks.map((t) => t.channel))]
+    const beyond = channels.filter((c) => c > state.output.channels)
+    if (beyond.length) {
+      throw new MixingInputError(
+        `"${state.output.deviceName}" plays into channels 1-${state.output.channels}, not ${beyond.join(', ')}.`,
       )
-      const label = `Playing "${state.title}"`
-      if (routing.changes.length) {
-        await applyRoutingWithRestore({
-          label,
-          owner: PLAYBACK_OWNER,
-          changes: routing.changes,
-          writer: writerOf(caller, label),
-        })
-      }
-      next = {
-        ...next,
-        channels: [...new Set([...state.channels, ...routing.channels])],
-        changes: [...state.changes, ...routing.changes],
-      }
     }
-    const restart =
-      state.status === 'ended' && update.seekMs === undefined
-        ? (loop?.startMs ?? 0)
-        : positionMs
+    const routing = await planPlaybackRouting(channels)
+    await refuseHeldRouting(
+      routing.changes,
+      channels.filter((c) => !state.channels.includes(c)),
+    )
+    const label = `Playing "${state.title}"`
+    if (routing.changes.length) {
+      await applyRoutingWithRestore({
+        label,
+        owner: PLAYBACK_OWNER,
+        changes: routing.changes,
+        writer: writerOf(caller, label),
+      })
+    }
+    next = {
+      ...next,
+      channels: [...new Set([...state.channels, ...routing.channels])],
+      changes: [...state.changes, ...routing.changes],
+    }
     const paused = update.paused ?? state.status === 'paused'
     const id = crypto.randomUUID()
     try {
-      if (state.status !== 'ended')
-        await audioRequest('play.stop', { id: state.id })
+      await audioRequest('play.stop', { id: state.id })
       await startPlayer({
         id,
         deviceId: state.output.deviceId,
         tracks,
-        startMs: restart,
+        startMs: positionMs,
         loop,
         sampleRate: state.sampleRate,
         paused,
       })
     } catch (error) {
       setPlayback(next)
-      await stopPlayback(writerOf(caller, `"${state.title}" stopped`))
+      await endPlayback(writerOf(caller, `"${state.title}" stopped`))
       throw error
     }
     next = {
       ...next,
       id,
-      positionMs: restart,
       status: paused ? 'paused' : 'playing',
     }
   } else {

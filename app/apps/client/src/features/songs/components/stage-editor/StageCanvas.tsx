@@ -116,8 +116,11 @@ export function StageCanvas({
 
   // A slide just added opens for typing. Declared after the switch above, so
   // in the render that shows the new slide this runs last and wins.
+  const answeredRequestRef = useRef(0)
   useLayoutEffect(() => {
-    if (editRequest > 0) setEditing(true)
+    if (editRequest === answeredRequestRef.current) return
+    answeredRequestRef.current = editRequest
+    setEditing(true)
   }, [editRequest])
 
   // The in-place editor is only mounted while actually editing — that's what

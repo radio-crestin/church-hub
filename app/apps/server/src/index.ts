@@ -61,9 +61,9 @@ import { followCountdown } from './service/countdown'
 import { stopHeavyJobs } from './service/heavy-work/runHeavyJob'
 import { serviceLately } from './service/heavy-work/serviceLately'
 import {
+  goOnOnceShown,
   keepInterruptedSlide,
-  leaveNothingToResume,
-  withdrawOnceShown,
+  leaveNothingInterrupted,
 } from './service/interrupted-slide'
 import {
   isLanAccessOn,
@@ -80,6 +80,7 @@ import {
 } from './service/livestream/obs'
 import { endEngineStreamBeforeExit } from './service/livestream/stream-control'
 import { killOrphanedFfmpeg } from './service/livestream/stream-engine'
+import { startVideoStateWatch } from './service/livestream/youtube/video-state/startVideoStateWatch'
 import {
   initializeMIDI,
   setAllLEDs,
@@ -407,6 +408,8 @@ async function main() {
   // Each livestream's HLS, subtitles and events go to the S3 bucket while
   // HLS & S3 is on.
   startHlsUploader()
+  // Pages show how the livestream's video does on YouTube, by its own word.
+  startVideoStateWatch()
   startWebhooks()
 
   // Pages learn at once when the sync service or the relay goes down or
@@ -462,7 +465,7 @@ async function runFtsRebuild(): Promise<void> {
  */
 async function runFinalizeBoot(): Promise<void> {
   // Clear the displayed slide on startup to ensure a clean state; one a crash
-  // left there is offered to the operator instead.
+  // left there is remembered, so nothing takes the screens by itself.
   let t = performance.now()
   keepInterruptedSlide()
   stopPresentation()
@@ -705,9 +708,9 @@ async function startRealServer(): Promise<void> {
   setBootReady()
 
   // The presentation marked "start when Church Hub starts", if any. What is
-  // shown after it means the service goes on: nothing to put back anymore.
+  // shown after it means an interrupted service goes on.
   void startAppStartSchedule()
-    .then(withdrawOnceShown)
+    .then(goOnOnceShown)
     // Then those whose day and time have come, now and while the app runs.
     .then(followStartDays)
 
@@ -751,7 +754,7 @@ async function shutdown(reason: ShutdownReason) {
     killAllTerminals(),
   ])
   try {
-    if (reason === 'closed') leaveNothingToResume()
+    if (reason === 'closed') leaveNothingInterrupted()
     clearHistory()
     shutdownMusicPlayer()
     shutdownMIDI()

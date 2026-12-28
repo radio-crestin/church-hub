@@ -4,12 +4,10 @@ import { readVirtualMixers } from '../../mixers/virtual/store/readVirtualMixers'
 import type { BroadcastTarget } from '../../types'
 import type { Located } from '../config/nodeOf'
 
-/** What the change log calls the mix of a virtual mixer: the ready-made one's as while there was only one, another's by its name. */
+/** What the change log calls a virtual mixer: its name, as it is shown everywhere else. */
 function mixLabel(mixerId: string): string {
   const mixer = readVirtualMixers().mixers.find(({ id }) => id === mixerId)
-  return mixer && mixerId !== VIRTUAL_MIXER_ID
-    ? virtualTag(mixer).name
-    : 'Broadcast'
+  return mixer ? virtualTag(mixer).name : 'Virtual mixer'
 }
 
 /**
@@ -26,10 +24,7 @@ export function broadcastTarget(
     ...(mixerId !== VIRTUAL_MIXER_ID && { mixer: mixerId }),
   }
   const mix = mixLabel(mixerId)
-  if (!at) {
-    const label = target.mixer ? mix : `${mix} mix`
-    return { ...target, node: 'mix', label }
-  }
+  if (!at) return { ...target, node: 'mix', label: mix }
   const named = at.node === 'master' ? {} : { name: at.name }
   return {
     ...target,

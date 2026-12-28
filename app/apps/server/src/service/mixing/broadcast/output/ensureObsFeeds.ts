@@ -2,8 +2,10 @@ import { addToScenes } from './addToScenes'
 import { createObsFeed } from './createObsFeed'
 import { OBS_FEED, OBS_FEED_NAMES, OLD_BACKUP_FEED } from './obsFeedNames'
 import { obsFeedSettings } from './obsFeedSettings'
+import { ObsRequestError } from '../../../livestream/obs/ObsRequestError'
 import { ifInObs } from '../../obs/inventory/ifInObs'
 import { readAudioState } from '../../obs/inventory/readAudioState'
+import { removeInput } from '../../obs/inventory/removeInput'
 import type { ObsRequester } from '../../obs/obsRequester'
 import type { ObsFeedStatus } from '../types'
 
@@ -24,6 +26,10 @@ async function pointAtFeed(obs: ObsRequester, port: number): Promise<void> {
   })
 }
 
+/** Someone removed the feed in OBS, which still holds it in the scenes that aren't on screen: it goes in none any more. */
+const isRemoved = (error: unknown) =>
+  error instanceof ObsRequestError && error.requestType === 'CreateSceneItem'
+
 /**
  * Makes sure OBS plays the broadcast mix: its feed exists, reads this computer's port, and sits in every scene (OBS
  * plays a source's sound only while its scene is on program). Unmuted audio that isn't ours is reported, never muted.
@@ -38,13 +44,21 @@ export async function ensureObsFeeds(
   ])
   const existing = new Set(inputs.map((input) => input.inputName))
   if (existing.has(OLD_BACKUP_FEED)) {
-    await obs.request('RemoveInput', { inputName: OLD_BACKUP_FEED })
+    await removeInput(obs, OLD_BACKUP_FEED)
   }
   const kept =
     existing.has(OBS_FEED) &&
     (await ifInObs(pointAtFeed(obs, port).then(() => true)))
-  if (!kept) await createObsFeed(obs, scenes.currentProgramSceneName, port)
-  await addToScenes(obs, OBS_FEED)
+  const create = () => createObsFeed(obs, scenes.currentProgramSceneName, port)
+  if (!kept) await create()
+  try {
+    await addToScenes(obs, OBS_FEED)
+  } catch (error) {
+    if (!isRemoved(error)) throw error
+    await removeInput(obs, OBS_FEED)
+    await create()
+    await addToScenes(obs, OBS_FEED)
+  }
   const others = [...existing].filter((name) => !OBS_FEED_NAMES.has(name))
   const audio = await Promise.all(
     [OBS_FEED, ...others].map(async (name) => ({

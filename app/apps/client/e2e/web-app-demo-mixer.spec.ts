@@ -107,7 +107,7 @@ test.describe
       await expect(badge).toHaveAttribute('data-state', 'connected', {
         timeout: 30_000,
       })
-      await expect(badge).toContainText('practice')
+      await expect(badge).toContainText('demo')
 
       // The demo band's strips, and meters that move.
       await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')

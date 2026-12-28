@@ -4,8 +4,9 @@ import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { followArg, gestureArg } from './schemas'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import type { BroadcastValue } from '../../broadcast/changes/types'
 import { nodeOf, partOf } from '../../broadcast/config/nodeOf'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
@@ -53,37 +54,38 @@ export const broadcastChannelSetTool = defineTool({
     gesture: gestureArg,
   }),
   permission: 'mixing.control',
-  run: async (input, caller) => {
-    const mixerId = virtualMixerId(input.mixer)
-    const { config } = readBroadcast(mixerId)
-    const at = nodeOf(config, input.channel)
-    if (at.node !== 'channel') {
-      throw new MixingInputError(
-        `"${input.channel}" is not a channel: broadcast_bus_set sets a bus`,
+  run: (input, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(input.mixer)
+      const { config } = readBroadcast(mixerId)
+      const at = nodeOf(config, input.channel)
+      if (at.node !== 'channel') {
+        throw new MixingInputError(
+          `"${input.channel}" is not a channel: broadcast_bus_set sets a bus`,
+        )
+      }
+      const target = broadcastTarget(mixerId, at)
+      const changes: BroadcastValue[] = FIELDS.flatMap((param) =>
+        input[param] === undefined
+          ? []
+          : [{ target, param, value: input[param] }],
       )
-    }
-    const target = broadcastTarget(mixerId, at)
-    const changes: BroadcastValue[] = FIELDS.flatMap((param) =>
-      input[param] === undefined
-        ? []
-        : [{ target, param, value: input[param] }],
-    )
-    for (const [bus, db] of Object.entries(input.sends ?? {})) {
-      const fx = nodeOf(config, bus)
-      if (fx.node !== 'fx')
-        throw new MixingInputError(`"${bus}" is not an effects bus`)
-      changes.push({ target, param: `send/${fx.name}`, value: db })
-    }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null, input.gesture),
-      changes,
-    })
-    const channel = partOf(readBroadcast(mixerId).config, at) as Strip
-    return {
-      ...writeResult(result),
-      channel: channel.name,
-      strip: channel.strip,
-      follow: channel.follow,
-    }
-  },
+      for (const [bus, db] of Object.entries(input.sends ?? {})) {
+        const fx = nodeOf(config, bus)
+        if (fx.node !== 'fx')
+          throw new MixingInputError(`"${bus}" is not an effects bus`)
+        changes.push({ target, param: `send/${fx.name}`, value: db })
+      }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null, input.gesture),
+        changes,
+      })
+      const channel = partOf(readBroadcast(mixerId).config, at) as Strip
+      return {
+        ...writeResult(result),
+        channel: channel.name,
+        strip: channel.strip,
+        follow: channel.follow,
+      }
+    }),
 })

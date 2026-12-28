@@ -60,7 +60,13 @@ interface Created {
 
 interface Mix {
   config: {
-    channels: { name: string; device?: { id: string }; source: number }[]
+    channels: {
+      name: string
+      device?: { id: string }
+      source: number
+      follow: string
+      strip: { faderDb: number }
+    }[]
     output: { target: string; port: number }
   }
   live: { enabled: boolean }
@@ -177,6 +183,198 @@ test.describe('Mixing: virtual mixers', () => {
     plugSoundCards([MICROPHONE, LINE_IN])
   })
 
+  test('two microphones of the same model are two inputs, each heard as itself', async ({
+    request,
+  }) => {
+    const twin = { ...MICROPHONE, name: 'USB PnP Audio Device' }
+    plugSoundCards([
+      { ...twin, id: 'left', hz: 500 },
+      { ...twin, id: 'right', hz: 700 },
+    ])
+    let mixer = ''
+    try {
+      const { inputs } = await runTool<{ inputs: Input[] }>(
+        request,
+        'mixer_inputs',
+        { refresh: true },
+      )
+      const devices = inputs.map(({ device }) => device?.id)
+      expect(devices).toEqual(
+        expect.arrayContaining(['test:left', 'test:right']),
+      )
+      ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
+        name: 'Twins',
+        inputs: [{ device: 'test:left' }, { device: 'test:right' }],
+      }))
+      const at = await goesOut(request, mixer)
+      await runTool(request, 'broadcast_enable', { mixer, enabled: true })
+      const level = async (hz: number) =>
+        (await hearMix(at, [hz]))[hz]?.left ?? 0
+      await expect.poll(() => level(700)).toBeGreaterThan(-25)
+      await expect.poll(() => level(500)).toBeGreaterThan(-25)
+
+      // One unplugged is silent, and the other isn't heard in its place, whatever is changed on the mixer meanwhile.
+      plugSoundCards([
+        { ...twin, id: 'left', hz: 500 },
+        { ...twin, id: 'right', hz: 700, unplugged: true },
+        LINE_IN,
+      ])
+      await expect.poll(() => level(700)).toBeLessThan(-60)
+      await runTool(request, 'broadcast_channel_add', {
+        mixer,
+        inputs: [{ device: 'test:line' }],
+      })
+      await expect.poll(() => level(300)).toBeGreaterThan(-30)
+      // One microphone is at -15 dB, twice the same at -9. The loudest of three: a busy computer drops pieces of the
+      // mix, which only makes a tone weaker.
+      const heard = [await level(500), await level(500), await level(500)]
+      expect(Math.max(...heard)).toBeGreaterThan(-45)
+      expect(Math.max(...heard)).toBeLessThan(-14)
+      const { cards } = await runTool<{
+        cards: { deviceId: string; state: string }[]
+      }>(request, 'broadcast_status', { mixer })
+      expect(cards).toContainEqual(
+        expect.objectContaining({ deviceId: 'test:right', state: 'lost' }),
+      )
+    } finally {
+      if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+    }
+  })
+
+  test('an unplugged microphone stays silent: one of the same model that nobody chose never plays for it', async ({
+    request,
+  }) => {
+    const model = { ...MICROPHONE, name: 'USB PnP Audio Device' }
+    const pulpit = { ...model, id: 'pulpit', hz: 500 }
+    const office = { ...model, id: 'office', hz: 700 }
+    const gone = { ...pulpit, unplugged: true }
+    let mixer = ''
+    const level = async (at: number, hz: number) =>
+      (await hearMix(at, [hz]))[hz]?.left ?? 0
+    const status = () =>
+      runTool<{
+        running: boolean
+        cards?: { deviceId: string; state: string }[]
+      }>(request, 'broadcast_status', { mixer })
+    try {
+      // Beside another card, and as the mixer's only one: the mix goes on, or stops and waits for it.
+      for (const beside of [[LINE_IN], []]) {
+        plugSoundCards([pulpit, office, ...beside])
+        await runTool(request, 'mixer_inputs', { refresh: true })
+        ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
+          name: 'Pulpit only',
+          inputs: [
+            { device: 'test:pulpit' },
+            ...beside.map(({ id }) => ({ device: `test:${id}` })),
+          ],
+        }))
+        const at = await goesOut(request, mixer)
+        await runTool(request, 'broadcast_enable', { mixer, enabled: true })
+        await expect.poll(() => level(at, 500)).toBeGreaterThan(-25)
+
+        plugSoundCards([gone, office, ...beside])
+        if (beside.length > 0) {
+          await expect
+            .poll(async () => (await status()).cards, { timeout: 30_000 })
+            .toContainEqual(
+              expect.objectContaining({
+                deviceId: 'test:pulpit',
+                state: 'lost',
+              }),
+            )
+          // Longer than the 3 s between two looks for it: it is looked for again meanwhile.
+          const heard = await hearMix(at, [300, 700], 5)
+          // Heard at all: a busy computer drops pieces of the mix, which makes a tone weaker.
+          expect(heard[300]?.left).toBeGreaterThan(-45)
+          expect(heard[700]?.left).toBeLessThan(-60)
+        } else {
+          const running = async () => (await status()).running
+          await expect.poll(running, { timeout: 30_000 }).toBe(false)
+          // It tries to start again after 1 s, then 2 s: by then it would play the other one.
+          await new Promise((resolve) => setTimeout(resolve, 5_000))
+          expect(await running()).toBe(false)
+        }
+
+        plugSoundCards([pulpit, office, ...beside])
+        await expect
+          .poll(() => level(at, 500).catch(() => -Infinity), {
+            timeout: 45_000,
+          })
+          .toBeGreaterThan(-25)
+        expect(await level(at, 700)).toBeLessThan(-60)
+        await runTool(request, 'device_remove', { deviceId: mixer })
+        mixer = ''
+      }
+    } finally {
+      if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+    }
+  })
+
+  test('changes of one mixer made at once are all kept', async ({
+    request,
+  }) => {
+    const channels = async (mixer: string) =>
+      (await mixOf(request, mixer)).config.channels
+    const names = async (mixer: string) =>
+      (await channels(mixer)).map(({ name }) => name).sort()
+    const { id: mixer } = await runTool<Created>(request, 'mixer_create', {
+      name: 'All at once',
+      inputs: [{ device: 'test:microphone', name: 'Pastor' }],
+    })
+    try {
+      const add = (name: string, input: number) =>
+        runTool(request, 'broadcast_channel_add', {
+          mixer,
+          inputs: [{ device: 'test:line', input, name }],
+        })
+      await Promise.all([
+        add('Piano', 1),
+        add('Guitar', 2),
+        runTool(request, 'broadcast_channel_set', {
+          mixer,
+          channel: 'Pastor',
+          faderDb: -20,
+        }),
+        add('Violin', 1),
+      ])
+      expect(await names(mixer)).toEqual([
+        'Guitar',
+        'Pastor',
+        'Piano',
+        'Violin',
+      ])
+      const pastor = (await channels(mixer)).find((c) => c.name === 'Pastor')
+      expect(pastor?.strip.faderDb).toBe(-20)
+      await Promise.all(
+        ['Piano', 'Guitar', 'Violin'].map((channel) =>
+          runTool(request, 'broadcast_channel_rename', {
+            mixer,
+            channel,
+            name: `${channel} 2`,
+          }),
+        ),
+      )
+      expect(await names(mixer)).toEqual([
+        'Guitar 2',
+        'Pastor',
+        'Piano 2',
+        'Violin 2',
+      ])
+      await Promise.all(
+        ['Piano 2', 'Violin 2'].map((channel) =>
+          runTool(request, 'broadcast_channel_remove', { mixer, channel }),
+        ),
+      )
+      expect(await names(mixer)).toEqual(['Guitar 2', 'Pastor'])
+    } finally {
+      await runTool(request, 'device_remove', { deviceId: mixer })
+    }
+  })
+
   test('one made with no console mixes two sound cards, and they are heard where it goes out', async ({
     request,
   }) => {
@@ -213,6 +411,65 @@ test.describe('Mixing: virtual mixers', () => {
       expect(heard[600]?.left).toBeLessThan(-60)
       expect(heard[1000]?.left).toBeLessThan(-60)
     }).toPass({ timeout: 30_000 })
+  })
+
+  test('a profile chosen by hand puts on air the inputs it was saved with, and one Undo puts all back', async ({
+    request,
+  }) => {
+    const mixer = small.id
+    const follows = async () =>
+      (await mixOf(request, mixer)).config.channels.map(({ follow }) => follow)
+    const channels = (await mixOf(request, mixer)).config.channels.map(
+      ({ name }) => ({ name, on: true }),
+    )
+    const save = (name: string, list: { name: string; on: boolean }[]) =>
+      runTool(request, 'broadcast_profile_save', {
+        mixer,
+        profile: { name, channels: list, inserts: [] },
+      })
+    await save('Worship', channels)
+    const [first, ...rest] = channels
+    if (!first) throw new Error('the mixer has no input')
+    // Switched off by hand, then saved so, as a person does.
+    await runTool(request, 'broadcast_channel_set', {
+      mixer,
+      channel: first.name,
+      follow: 'alwaysOff',
+    })
+    await save('Talk', [{ ...first, on: false }, ...rest])
+
+    const { groupId } = await runTool<{ groupId: string }>(
+      request,
+      'broadcast_profile_set',
+      { mixer, profile: 'Worship' },
+    )
+    expect(await follows()).toEqual(channels.map(() => 'alwaysOn'))
+    await expect
+      .poll(async () => (await hearMix(port, [440]))[440]?.left)
+      .toBeGreaterThan(-20)
+
+    expect((await undoGroup(request, groupId)).ok()).toBe(true)
+    expect(await follows()).toEqual([
+      'alwaysOff',
+      ...rest.map(() => 'alwaysOn'),
+    ])
+    // One it has off is left as it is.
+    await runTool(request, 'broadcast_profile_set', { mixer, profile: 'Talk' })
+    expect((await follows())[0]).toBe('alwaysOff')
+
+    await runTool(request, 'broadcast_profile_set', { mixer, profile: null })
+    for (const { name } of [{ name: 'Worship' }, { name: 'Talk' }]) {
+      await runTool(request, 'broadcast_profile_save', {
+        mixer,
+        profile: { name, channels: [], inserts: [] },
+        remove: true,
+      })
+    }
+    await runTool(request, 'broadcast_channel_set', {
+      mixer,
+      channel: first.name,
+      follow: 'alwaysOn',
+    })
   })
 
   test('while it plays an input is taken off, and another added and renamed', async ({

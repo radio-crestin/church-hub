@@ -9,6 +9,7 @@ import {
   changesAsked,
   connectMixAndObs,
   forgetObsSound,
+  heardOnce,
   MIX,
   mixInObs,
 } from './helpers/mix-in-obs'
@@ -30,8 +31,6 @@ test.describe.configure({ mode: 'serial' })
 const MIXER = 'Mixer (X32 USB)'
 const MIC = 'Mic/Aux'
 const READY_MADE = 'virtual'
-/** Both sounds, or none, for as long as OBS takes to be told. */
-const CHANGING_MS = 1_000
 
 interface ObsSound {
   source: 'church-hub' | 'mixer' | null
@@ -92,16 +91,6 @@ async function create(
     inputs,
   })
   return id
-}
-
-/** Since `from`, the room was heard twice, or not at all, only while OBS was being told. */
-function heardOnce(from: number): void {
-  const since = obs.heard.slice(from)
-  for (const [i, { at, names }] of since.entries()) {
-    if (names.length === 1) continue
-    const until = since[i + 1]?.at ?? Date.now()
-    expect(until - at, `heard: ${names.join(' + ')}`).toBeLessThan(CHANGING_MS)
-  }
 }
 
 /** The stream starts, or ends, and Church Hub knows. */
@@ -173,7 +162,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     const from = obs.heard.length
     await Promise.all([use(request, small), mix.play(request)])
     expect(heardNow()).toEqual([MIX])
-    heardOnce(from)
+    heardOnce(obs.heard.slice(from))
     expect(await sound(request)).toMatchObject({
       source: 'church-hub',
       mixer: small,
@@ -192,7 +181,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     const from = obs.heard.length
     await Promise.all([use(request, READY_MADE), mix.play(request)])
     expect(heardNow()).toEqual([MIX])
-    heardOnce(from)
+    heardOnce(obs.heard.slice(from))
     expect((await sound(request)).mixer).toBe(READY_MADE)
     // OBS has one source for whichever mixer plays.
     expect(
@@ -249,7 +238,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     await goLive(request, false)
     const from = obs.heard.length
     await Promise.all([look(request), mix.play(request)])
-    heardOnce(from)
+    heardOnce(obs.heard.slice(from))
     expect(await sound(request)).toMatchObject({
       waiting: null,
       waitingMixer: null,
@@ -331,7 +320,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     ])
     expect(undone.ok(), await undone.text()).toBe(true)
     await expect.poll(heardNow).toEqual([MIX])
-    heardOnce(from)
+    heardOnce(obs.heard.slice(from))
     expect(await sound(request)).toMatchObject({
       source: 'church-hub',
       mixer: READY_MADE,
@@ -340,6 +329,52 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     await runTool(request, 'obs_sound_put_back')
     expect(heardNow()).toEqual([MIC, MIXER])
     await mix.stop(request)
+  })
+
+  test('taken out of OBS and used there again, it is heard in every scene', async ({
+    request,
+  }) => {
+    const leaves: [string, () => Promise<unknown>][] = [
+      ['OBS put back', () => runTool(request, 'obs_sound_put_back')],
+      [
+        'the mixer switched off',
+        () =>
+          runTool(request, 'broadcast_enable', {
+            mixer: small,
+            enabled: false,
+          }),
+      ],
+      [
+        'the mixer removed, and back with an undo',
+        async () => {
+          const { groupId } = await runTool<{ groupId: string }>(
+            request,
+            'device_remove',
+            { deviceId: small },
+          )
+          // The console's sound, alone: neither silent nor heard twice.
+          await expect.poll(heardNow).toEqual([MIXER])
+          const undone = await request.post(
+            `/api/mixing/changes/groups/${groupId}/undo`,
+          )
+          expect(undone.ok(), await undone.text()).toBe(true)
+        },
+      ],
+    ]
+    await Promise.all([use(request, small), mix.play(request)])
+    for (const [how, leave] of leaves) {
+      await leave()
+      await mix.stop(request)
+      await Promise.all([use(request, small), mix.play(request)])
+      for (const scene of ['Intro', 'Live']) {
+        obs.show(scene)
+        expect(heardNow(), `${how}, then ${scene}`).toEqual([MIX])
+      }
+    }
+    await runTool(request, 'obs_sound_put_back')
+    expect(heardNow()).toEqual([MIC, MIXER])
+    await mix.stop(request)
+    await runTool(request, 'broadcast_enable', { mixer: small, enabled: false })
   })
 
   test('a mixer that played here before OBS got one plays on here once OBS is put back', async ({
@@ -362,6 +397,38 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
     await runTool(request, 'broadcast_enable', { mixer: small, enabled: false })
   })
 
+  test('with no virtual mixer left, OBS still gets its sound straight from the console', async ({
+    request,
+  }) => {
+    const removed: string[] = []
+    for (const { id } of await virtualMixers(request)) {
+      const { groupId } = await runTool<{ groupId: string }>(
+        request,
+        'device_remove',
+        { deviceId: id },
+      )
+      removed.push(groupId)
+    }
+    try {
+      expect(await virtualMixers(request)).toEqual([])
+      expect(await sound(request)).toMatchObject({ obsConnected: true })
+      const chosen = await runTool<ObsSound>(request, 'obs_sound_set', {
+        source: 'mixer',
+      })
+      expect(chosen).toMatchObject({ source: 'mixer', mixer: null })
+      expect(heardNow()).toEqual([MIXER])
+      await runTool(request, 'obs_sound_put_back')
+      expect(heardNow()).toEqual([MIC, MIXER])
+    } finally {
+      for (const groupId of removed.reverse()) {
+        const undone = await request.post(
+          `/api/mixing/changes/groups/${groupId}/undo`,
+        )
+        expect(undone.ok(), await undone.text()).toBe(true)
+      }
+    }
+  })
+
   test('sent to an OBS Church Hub never set, by the mixer’s Output, it is heard once too', async ({
     request,
   }) => {
@@ -373,7 +440,7 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
       mix.play(request),
     ])
     await expect.poll(heardNow).toEqual([MIX])
-    heardOnce(from)
+    heardOnce(obs.heard.slice(from))
     expect(await sound(request)).toMatchObject({
       source: 'church-hub',
       mixer: small,

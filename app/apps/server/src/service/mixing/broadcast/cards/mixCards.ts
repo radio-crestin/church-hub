@@ -1,6 +1,6 @@
 import { consoleCard, type EngineCard } from './consoleCard'
-import { findInputDevice } from './findInputDevice'
 import { InputsMissingError } from './inputsMissingError'
+import { pluggedIn } from './pluggedIn'
 import { takesConsole } from './takesConsole'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { text } from '../../planText/planText'
@@ -49,18 +49,14 @@ export async function mixCards(
   run: BroadcastRun,
 ): Promise<MixCards> {
   const onConsole = await consoleCardFor(config, run)
-  const inputs = await Promise.all(
-    inputsOf(config).map(async (device) => {
-      const found = await findInputDevice(device)
-      return { device, isThere: !!found, deviceId: found?.id ?? device.id }
-    }),
-  )
+  const inputs = inputsOf(config)
+  const there = await pluggedIn(inputs)
   const running = run.running && run.deviceId ? run.deviceId : null
-  const first = running ?? inputs.find((i) => i.isThere)?.deviceId ?? null
+  const first = running ?? inputs.find(({ id }) => there.has(id))?.id ?? null
   const master = onConsole ?? (first ? { deviceId: first } : null)
   if (!master) {
     if (inputs.length > 0) {
-      throw new InputsMissingError(inputs.map(({ device }) => device))
+      throw new InputsMissingError(inputs)
     }
     throw new MixingConflictError(
       "No console is connected, and the mix has no sound input of this computer's own",
@@ -69,9 +65,9 @@ export async function mixCards(
   }
   const ids: (string | null)[] = [master.deviceId]
   const cards = new Map<string, number>()
-  for (const { device, deviceId } of inputs) {
-    const at = ids.indexOf(deviceId)
-    cards.set(device.id, at < 0 ? ids.push(deviceId) - 1 : at)
+  for (const { id } of inputs) {
+    const at = ids.indexOf(id)
+    cards.set(id, at < 0 ? ids.push(id) - 1 : at)
   }
   const consoleAt = onConsole
     ? 0

@@ -4,7 +4,8 @@ import { type WebSocket, WebSocketServer } from 'ws'
 
 /**
  * A local stand-in for OBS's WebSocket server (protocol v5):
- * it greets, identifies and answers every request, and StartStream /
+ * it greets, identifies and answers every request (it refuses a start and new
+ * stream settings while its stream is on, as OBS does), and StartStream /
  * StopStream switch its stream on and off, so a spec can start and stop a
  * livestream without OBS. The other methods play what an operator does in
  * OBS itself, sending the events OBS sends.
@@ -20,6 +21,12 @@ export interface MockObs {
   currentScene: () => string
   /** The stream goes live or ends, through OBS's in-between state. */
   setStreaming: (active: boolean) => void
+  /** The operator starts the stream in OBS and nobody answers: it ends before it began. */
+  failToConnect: () => void
+  /** The stream's connection broke: OBS tries again, its stream still on. */
+  loseConnection: () => void
+  /** Whether OBS's stream is on, one that tries to connect again too. */
+  isStreaming: () => boolean
   setRecording: (active: boolean) => void
   /** Where OBS streams to (Settings › Stream), as Church Hub last set it. */
   streamService: () => StreamService
@@ -105,6 +112,10 @@ const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('base64')
 const answerTo = (password: string) =>
   sha256(sha256(password + ASKED.salt) + ASKED.challenge)
+
+/** What OBS refuses while its stream is on (RequestStatus::OutputRunning). */
+const WHILE_NOT_STREAMING = ['StartStream', 'SetStreamServiceSettings']
+const OUTPUT_RUNNING = 500
 
 export async function startMockObs({
   streaming: streamingAtStart = false,
@@ -276,20 +287,22 @@ export async function startMockObs({
           .filter((part) => part !== undefined)
           .join(' '),
       )
-      const responseData = answer(
-        type,
-        (d.requestData ?? {}) as Record<string, unknown>,
-      )
+      const refused = streaming && WHILE_NOT_STREAMING.includes(type)
+      const responseData = refused
+        ? {}
+        : answer(type, (d.requestData ?? {}) as Record<string, unknown>)
       const reply = () =>
         send(ws, OP.RequestResponse, {
           requestType: type,
           requestId: d.requestId,
-          requestStatus: { result: true, code: 100 },
+          requestStatus: refused
+            ? { result: false, code: OUTPUT_RUNNING }
+            : { result: true, code: 100 },
           responseData,
         })
       if (answerAfterMs > 0) setTimeout(reply, answerAfterMs)
       else reply()
-      if (type === 'StartStream' || type === 'StopStream') {
+      if (!refused && (type === 'StartStream' || type === 'StopStream')) {
         streaming = type === 'StartStream'
         onStream?.(streaming, streamService)
         send(ws, OP.Event, {
@@ -330,6 +343,22 @@ export async function startMockObs({
         outputState: outputState(active),
       })
     },
+    failToConnect: () => {
+      for (const state of ['STARTING', 'STOPPED']) {
+        emit('StreamStateChanged', {
+          outputActive: false,
+          outputState: `OBS_WEBSOCKET_OUTPUT_${state}`,
+        })
+      }
+    },
+    loseConnection: () => {
+      streaming = true
+      emit('StreamStateChanged', {
+        outputActive: false,
+        outputState: 'OBS_WEBSOCKET_OUTPUT_RECONNECTING',
+      })
+    },
+    isStreaming: () => streaming,
     streamService: () => structuredClone(streamService),
     setStreamService: (service) => {
       streamService = structuredClone(service)

@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /**
@@ -11,6 +12,8 @@ export interface WorkspacePanel {
   id: string
   /** Human label shown while dragging and in the move handle's tooltip. */
   title: string
+  /** Beside its title where the panels are tabs. */
+  icon?: LucideIcon
   /** Renders the panel body. Called on every render, so keep it cheap. */
   render: () => ReactNode
   /**
@@ -18,12 +21,6 @@ export interface WorkspacePanel {
    * to see it). Hidden panels keep their stored position for when they return.
    */
   available?: boolean
-  /**
-   * For a panel its own Close puts away: while it is not on screen (closed, or
-   * its column dragged shut), its name as a tab on the workspace's edge where
-   * it sits, which opens it again. `null` while it is shown.
-   */
-  edgeTab?: { tooltip: string; onOpen: () => void } | null
   /** Smallest size this panel may be dragged to, as a CSS size. Default `"10%"`. */
   minSize?: string
   /** Height this panel opens at before the operator resizes it, e.g. `"40%"`. */

@@ -1965,7 +1965,12 @@
         "check": "Check now",
         "checking": "Checking…",
         "upToDate": "You are on the latest version (v{{version}})",
-        "available": "Version {{version}} is available"
+        "available": "Version {{version}} is available",
+        "intelVersion": "This copy is made for Intel Macs"
+      },
+      "appleSilicon": {
+        "title": "Church Hub for Apple silicon",
+        "description": "This copy of Church Hub is made for Intel Macs, and macOS 28 won’t open it on this Mac. Install the one made for your Mac’s chip: your songs, presentations, and settings are kept."
       },
       "available": {
         "download": "Download",

@@ -6,6 +6,8 @@ import { waitForMixFeed } from './waitForMixFeed'
 import { whyNotMix } from './whyNotMix'
 import type { BroadcastWriter } from '../../../broadcast/changes/types'
 import { feedsGone } from '../../../broadcast/output/feedStates'
+import { syncObsFeeds } from '../../../broadcast/output/obsFeedInputs'
+import { obsFeedStatus } from '../../../broadcast/output/obsFeedStatus'
 import { MixingConflictError } from '../../../console/mixingErrors'
 import { mixingLogger } from '../../../logger'
 import { playingMixerId } from '../../../mixers/virtual/playingMixerId'
@@ -38,11 +40,15 @@ export const churchHubRoute = {
         writer,
         groupId,
       )
-      if (await waitForMixFeed(HEARD_WITHIN_MS)) {
-        await hearMix()
-        return
+      if (!(await waitForMixFeed(HEARD_WITHIN_MS))) {
+        throw new Error(
+          `OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`,
+        )
       }
-      throw new Error(`OBS did not read it within ${HEARD_WITHIN_MS / 1000} s`)
+      // Read, but in no scene, it would leave OBS silent: once more, where it failed before.
+      if (!obsFeedStatus()) await syncObsFeeds()
+      if (!obsFeedStatus()) throw new Error('it is not in the scenes of OBS')
+      await hearMix()
     } catch (error) {
       mixingLogger.warn('OBS sound: the virtual mixer could not take over', {
         error: String(error),

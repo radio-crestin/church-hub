@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Checkbox } from '~/ui/checkbox'
 import { LevelBar } from '../../../meters/components/LevelBar'
 import type { MixerInput } from '../types'
@@ -10,16 +12,20 @@ interface InputChannelsProps {
   onChange: (chosen: number[]) => void
 }
 
-/** A card's or the console's own inputs, each to choose by its name and its bar. */
+/** The console's own inputs, by their names, or a card's, by their number under the card's name; each has its bar. */
 export function InputChannels({
   input,
   chosen,
   taken,
   onChange,
 }: InputChannelsProps) {
+  const { t } = useTranslation('mixing')
   const key = inputKey(input)
   return (
-    <ul className="grid gap-x-6 pr-3 pb-2 pl-10 sm:grid-cols-2">
+    <ul
+      aria-label={input.name}
+      className="grid grid-cols-1 gap-x-6 pr-3 pb-2 pl-10 sm:grid-cols-2"
+    >
       {input.channels.map(({ source, name }) => {
         const isTaken = taken.includes(source)
         return (
@@ -28,7 +34,11 @@ export function InputChannels({
               id={`virtual-input-${key}-${source}`}
               checked={isTaken || chosen.includes(source)}
               disabled={isTaken}
-              label={name}
+              label={
+                input.kind === 'console'
+                  ? name
+                  : t('virtual.inputs.nth', { number: source })
+              }
               onCheckedChange={(checked) =>
                 onChange(
                   checked

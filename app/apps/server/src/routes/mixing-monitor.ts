@@ -1,11 +1,14 @@
 import { SOCKET_UPGRADED } from './screen-share'
 import type { FetchServer } from '../http/fetchServer'
+import { isLocalhost } from '../middleware/auth'
 import type { CheckPermission } from '../middleware/route-permissions'
 import { monitorStatus } from '../service/mixing/monitor/routing/monitorStatus'
+import { listenPermission } from '../service/mixing/monitor/stream/listenPermission'
 import { monitorStreamsStatus } from '../service/mixing/monitor/stream/monitorStreamsStatus'
-import { partOfMixKey } from '../service/mixing/monitor/virtual/virtualMixKey'
 import { virtualMonitor } from '../service/mixing/monitor/virtual/virtualMonitor'
 import { getActiveConsole } from '../service/mixing/tools/getActiveConsole'
+import { MONITOR_STREAM_PATH } from '../websocket/listenerSignIn'
+import { socketTokens } from '../websocket/socketAuth'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -46,7 +49,7 @@ export async function handleMixingMonitorRoutes(
     )
   }
 
-  if (url.pathname === '/api/mixing/monitor/stream') {
+  if (url.pathname === MONITOR_STREAM_PATH) {
     const mixKey = url.searchParams.get('mix') ?? ''
     if (!MIX_KEY.test(mixKey)) {
       return handleCors(
@@ -60,11 +63,8 @@ export async function handleMixingMonitorRoutes(
         ),
       )
     }
-    // One microphone alone is heard before its fader and mute, off the air too: for who runs the mixer.
-    if (partOfMixKey(mixKey)?.kind === 'channel') {
-      const denied = checkPermission('mixing.control')
-      if (denied) return denied
-    }
+    const denied = checkPermission(listenPermission(mixKey))
+    if (denied) return denied
     // Always the console's own sound card: a viewer never opens another input of this computer (its microphone).
     if (url.searchParams.has('device')) {
       return handleCors(
@@ -79,7 +79,12 @@ export async function handleMixingMonitorRoutes(
       )
     }
     const upgraded = server.upgrade(req, {
-      data: { clientId: '', monitor: { mixKey } },
+      data: {
+        clientId: '',
+        local: isLocalhost(req),
+        tokens: socketTokens(req, url),
+        monitor: { mixKey },
+      },
     })
     return upgraded
       ? SOCKET_UPGRADED

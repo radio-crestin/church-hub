@@ -89,7 +89,7 @@ export function useMonitorPlayer() {
     player.current?.setVolume(next)
   }, [])
 
-  useEffect(() => () => player.current?.stop(), [])
+  useEffect(() => stop, [stop])
 
   return {
     state,

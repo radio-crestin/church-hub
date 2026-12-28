@@ -1,10 +1,18 @@
 import { ArrowUp, Paperclip, Square, X } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { UnsentMessagesContext } from '../../context/UnsentMessagesContext'
 
 interface ComposerProps {
+  terminalId: string
   /** Takes the keyboard once it can be written in (not on a phone, where that opens the phone's own). */
   takeOver: boolean
   agentLabel: string
@@ -12,13 +20,16 @@ interface ComposerProps {
   files: string[]
   onRemoveFile: (path: string) => void
   onAttach: (files: File[]) => void
-  onSend: (text: string) => void
+  /** Returns whether it left: else it stays in the box. */
+  onSend: (text: string) => boolean
   onStop: () => void
   busy: boolean
   /** May write. */
   canInput: boolean
   /** The server said this person only watches: the box explains why it is off. */
   watching: boolean
+  /** What is written can leave now. */
+  connected: boolean
   uploading: boolean
 }
 
@@ -30,6 +41,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path
  * is a new line and Send sends), files to attach, and Stop while it works.
  */
 export function Composer({
+  terminalId,
   takeOver,
   agentLabel,
   files,
@@ -40,24 +52,32 @@ export function Composer({
   busy,
   canInput,
   watching,
+  connected,
   uploading,
 }: ComposerProps) {
   const { t } = useTranslation('mixing')
-  const [text, setText] = useState('')
+  const unsent = useContext(UnsentMessagesContext)
+  const [text, setText] = useState(() => unsent.of(terminalId).text)
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const touch = useMediaQuery('(pointer: coarse)')
   const canSend =
-    canInput && !uploading && (text.trim() !== '' || files.length > 0)
+    canInput &&
+    connected &&
+    !uploading &&
+    (text.trim() !== '' || files.length > 0)
+
+  useEffect(
+    () => unsent.keep(terminalId, { text, files }),
+    [unsent, terminalId, text, files],
+  )
 
   useEffect(() => {
     if (takeOver && canInput && !touch) box.current?.focus()
   }, [takeOver, canInput, touch])
 
   const send = () => {
-    if (!canSend) return
-    onSend(text)
-    setText('')
+    if (canSend && onSend(text)) setText('')
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
