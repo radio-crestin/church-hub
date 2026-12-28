@@ -27,6 +27,8 @@ interface MixingSearch {
   recording?: string
   /** Monitor audio, open over the page. */
   monitor?: boolean
+  /** Just this page, in a window of its own: no tabs. A link to another page leaves it out, so the tabs are there. */
+  alone?: boolean
 }
 
 /** A link from before Mixing's settings moved to Settings: its own Settings view, or the console's preferences (now on the mixer's page). */
@@ -58,6 +60,7 @@ export const Route = createFileRoute('/mixing/')({
         ? search.recording
         : undefined,
     monitor: search.monitor === true ? true : undefined,
+    alone: search.alone === true ? true : undefined,
   }),
   // Views that moved out of Mixing in v0.1.120: their old links still open. Its
   // settings are in Settings now, and the Service view became the Automations page.
@@ -73,13 +76,15 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const { view, mixer, recording } = Route.useSearch()
+  const { view: asked, mixer, recording, alone } = Route.useSearch()
+  const view = isMixingView(asked) ? asked : DEFAULT_MIXING_VIEW
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
-      view={isMixingView(view) ? view : DEFAULT_MIXING_VIEW}
+      view={view}
       mixerId={mixer}
       recording={recording}
+      isAlone={!!alone}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
@@ -90,6 +95,7 @@ function MixingRoute() {
             ...(next === 'recordings' && options.recording
               ? { recording: options.recording }
               : {}),
+            ...(next === view && alone ? { alone } : {}),
           },
           ...(options.recording ? { state: openedRecordingState } : {}),
         })

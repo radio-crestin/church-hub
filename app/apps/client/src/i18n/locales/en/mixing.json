@@ -1,5 +1,33 @@
 {
-  "title": "Mixing",
+  "title": "Mixer",
+  "tabs": {
+    "label": "Mixer’s tabs",
+    "names": {
+      "mixer": "Mixer",
+      "agents": "Agents",
+      "recordings": "Recordings",
+      "rooms": "Room",
+      "console": "Routing & FX",
+      "stream": "Stream"
+    },
+    "shortcut": "{{tab}} ({{key}})",
+    "list": "Tabs",
+    "listHidden_one": "Tabs · {{count}} hidden",
+    "listHidden_other": "Tabs · {{count}} hidden",
+    "arrange": "Arrange tabs",
+    "dragHint": "Drag a row to change the order.",
+    "drag": "Move {{tab}}",
+    "show": "Show {{tab}}",
+    "alwaysShown": "Always shown",
+    "newWindow": "New window",
+    "openInWindow": "Open {{tab}} in a new window",
+    "reset": "Back to the first order",
+    "openInNewWindow": "Open in new window",
+    "alwaysInNewWindow": "Always in a new window",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "hide": "Hide tab"
+  },
   "state": {
     "disconnected": "Mixer disconnected",
     "connecting": "Connecting…",

@@ -11,17 +11,19 @@ interface MixingPhoneHeaderProps {
   /** Where the view puts what it shows for a while (Clear solo): here it moves no fader. */
   toolsRef: (slot: HTMLElement | null) => void
   onVirtualDialog?: (dialog: VirtualMixerDialog) => void
+  /** Opens the list that arranges the tabs; none in a tab's own window. */
+  onArrangeTabs?: () => void
 }
 
 /**
  * The Mixer's top bar on a phone: the mixer shown and its configuration under
- * its name, each tapped to choose another, and ⋯. The rest stays in the
- * control bar under it.
+ * its name, each tapped to choose another, and ⋮ with the rest.
  */
 export function MixingPhoneHeader({
   showsStrips,
   toolsRef,
   onVirtualDialog,
+  onArrangeTabs,
 }: MixingPhoneHeaderProps) {
   const { t } = useTranslation('mixing')
   return (
@@ -40,6 +42,7 @@ export function MixingPhoneHeader({
             showsStrips={showsStrips}
             isWide={false}
             onVirtualDialog={onVirtualDialog}
+            onArrangeTabs={onArrangeTabs}
           />
         </>
       }

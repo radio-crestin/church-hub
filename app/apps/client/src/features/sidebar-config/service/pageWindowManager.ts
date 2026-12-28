@@ -273,20 +273,11 @@ export async function closePageWindow(pageId: string): Promise<void> {
   }
 }
 
-/**
- * Checks if a page window is currently open
- */
-export async function isPageWindowOpen(pageId: string): Promise<boolean> {
-  if (!isTauri()) return false
-
-  try {
-    const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
-    const windowLabel = `page-${pageId}`
-    const win = await WebviewWindow.getByLabel(windowLabel)
-    return win !== null
-  } catch {
-    return false
-  }
+/** The app window a page is open in; null when it has none, and in a browser. */
+export async function getPageWindow(pageId: string) {
+  if (!isTauri()) return null
+  const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow')
+  return WebviewWindow.getByLabel(`page-${pageId}`)
 }
 
 /**

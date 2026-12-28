@@ -1,6 +1,10 @@
 import { createPersistedStore } from './createPersistedStore'
 import { STRIP_TABS, type StripTab } from './stripTabs'
 import type { StripSize } from '../components/strip/ChannelStrip'
+import {
+  parseTabArrangement,
+  type TabArrangement,
+} from '../tabs/utils/tabArrangement'
 import type { MixingPane, MixingView } from '../types'
 
 export const STRIP_SIZES: StripSize[] = ['compact', 'standard', 'tall']
@@ -22,6 +26,12 @@ export const openMixerSetting = createPersistedStore<string | null>(
 export const stripTabSetting = createPersistedStore<StripTab>(
   'mixing-strip-tab',
   (raw) => (STRIP_TABS.includes(raw as StripTab) ? (raw as StripTab) : 'all'),
+)
+
+/** Mixer's tabs on this device: their order, and the ones hidden. */
+export const tabArrangementSetting = createPersistedStore<TabArrangement>(
+  'mixing-tabs',
+  parseTabArrangement,
 )
 
 /** Only the panes someone opened or closed, per view: a default is never stored, so it never leaks to another width. */

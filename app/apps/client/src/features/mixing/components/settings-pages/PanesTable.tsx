@@ -45,7 +45,7 @@ export function PanesTable() {
                 scope="row"
                 className="py-2.5 pr-3 text-left font-medium text-fg"
               >
-                {t(`sidebar:mixingViews.${view}`)}
+                {t(`tabs.names.${view}`)}
               </th>
               {PANES.map((pane) => (
                 <td key={pane} className="py-2.5 text-center">

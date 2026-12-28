@@ -14,7 +14,6 @@ import { useIsPhone } from '~/hooks/useIsPhone'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
-import { useSidebarShown } from '~/ui/sidebar/use-sidebar-shown'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
 import { ChangesPane } from './changes/ChangesPane'
@@ -22,7 +21,6 @@ import { DetailPane } from './detail/DetailPane'
 import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
-import { MIXING_VIEW_ICONS } from './nav/mixingViewIcons'
 import { StreamView } from './places/StreamView'
 import { BarMark } from './workspace/BarMark'
 import { PANE_ICONS } from './workspace/barIcons'
@@ -54,6 +52,10 @@ import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
+import { MixingTabs } from '../tabs/components/MixingTabs'
+import { TabsSheet } from '../tabs/components/TabsSheet'
+import { useMixingTabs } from '../tabs/hooks/useMixingTabs'
+import { MIXING_VIEW_ICONS } from '../tabs/utils/mixingViewIcons'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContext'
 import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
@@ -72,6 +74,8 @@ interface MixingPageProps {
   mixerId: string | undefined
   /** The recording open in Recordings. */
   recording: string | undefined
+  /** The page in a window of its own, with no tabs. */
+  isAlone: boolean
   onNavigate: (
     view: MixingView,
     options?: { mixerId?: string; recording?: string },
@@ -126,6 +130,8 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
 const NONE: ReadonlySet<MixingPane> = new Set()
 const DETAIL_PANE: ReadonlySet<MixingPane> = new Set(['detail'])
 
+const NO_TABS: MixingView[] = []
+
 /**
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
  * view and the browser, Detail, Changes and agent panes as a Workspace, which
@@ -163,13 +169,12 @@ export function MixingPage(props: MixingPageProps) {
 function MixingWorkspace({
   view,
   recording,
+  isAlone,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
   useUntouchedColumnMigration('mixing', FORMER_BROWSER_COLUMN, 'view')
-  // The sidebar lists the views beside the page; without it, the control bar does.
-  const showViews = !useSidebarShown()
   const {
     layout,
     open,
@@ -229,6 +234,9 @@ function MixingWorkspace({
     [onNavigate, setTab],
   )
 
+  const tabs = useMixingTabs(view, onView)
+  const [isArranging, setIsArranging] = useState(false)
+
   const [stripTab] = usePersistedStore(stripTabSetting)
   const moveSelection = useCallback(
     (step: number) => {
@@ -250,7 +258,8 @@ function MixingWorkspace({
   )
 
   useWorkspaceShortcuts({
-    onView,
+    tabs: isAlone ? NO_TABS : tabs.arrangement.shown,
+    onTab: tabs.open,
     onTogglePane: toggle,
     onUndo: canControl ? history.runUndo : undefined,
     onRedo: canControl ? history.runRedo : undefined,
@@ -288,17 +297,14 @@ function MixingWorkspace({
   const allPanels: WorkspacePanel[] = [
     {
       id: 'view',
-      title: t(`sidebar:mixingViews.${view}`),
+      title: t(`tabs.names.${view}`),
       icon: MIXING_VIEW_ICONS[view],
       render: () => (
         <div
           id="mixing-view-panel"
-          {...(showViews
-            ? { role: 'tabpanel', 'aria-labelledby': `mixing-view-${view}` }
-            : {
-                role: 'region',
-                'aria-label': t(`sidebar:mixingViews.${view}`),
-              })}
+          {...(isAlone
+            ? { role: 'region', 'aria-label': t(`tabs.names.${view}`) }
+            : { role: 'tabpanel', 'aria-labelledby': `mixing-tab-${view}` })}
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
@@ -381,19 +387,20 @@ function MixingWorkspace({
                 showsStrips={showsStrips}
                 toolsRef={barToolsRef}
                 onVirtualDialog={onVirtualDialog}
+                onArrangeTabs={isAlone ? undefined : () => setIsArranging(true)}
               />
             )
           )}
-          <ControlBar
-            view={view}
-            onView={onView}
-            showsStrips={showsStrips}
-            isWide={isWide}
-            hiddenPanes={hiddenPanes}
-            showViews={showViews}
-            toolsRef={barToolsRef}
-            onVirtualDialog={onVirtualDialog}
-          />
+          {!isAlone && <MixingTabs tabs={tabs} isPhone={isPhone} />}
+          {!isPhone && (
+            <ControlBar
+              showsStrips={showsStrips}
+              isWide={isWide}
+              hiddenPanes={hiddenPanes}
+              toolsRef={barToolsRef}
+              onVirtualDialog={onVirtualDialog}
+            />
+          )}
           <MapBar isConnected={isConnected} canControl={canControl} />
           {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
           <div
@@ -417,6 +424,9 @@ function MixingWorkspace({
               className="min-h-0 flex-1"
             />
           </div>
+          {isArranging && (
+            <TabsSheet tabs={tabs} onClose={() => setIsArranging(false)} />
+          )}
           {monitor.isOpen && (
             <MonitorAudioModal onClose={monitor.closeMonitor} />
           )}

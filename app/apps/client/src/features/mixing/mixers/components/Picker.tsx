@@ -22,11 +22,15 @@ interface PickerProps {
   listTestId: string
   /** The connection's state, on the mixer's button. */
   state?: string
+  /** The side of the button the list lines up with, on a wide screen. */
+  align?: 'start' | 'end'
+  /** The list's width, on a wide screen. */
+  widthClass?: string
   list: (close: () => void) => ReactNode
 }
 
 /**
- * A selector of the control bar (the mixer's, its configurations'): a button
+ * A selector (the mixer's, its configurations', the list of tabs): a button
  * with what is chosen, and the list it opens. A dropdown on a wide screen, a
  * sheet from the bottom on a phone.
  */
@@ -39,6 +43,8 @@ export function Picker({
   testId,
   listTestId,
   state,
+  align = 'start',
+  widthClass = 'md:w-80',
   list,
 }: PickerProps) {
   // On a phone, the line under the page's name.
@@ -114,7 +120,9 @@ export function Picker({
           role="dialog"
           aria-label={listLabel}
           data-testid={listTestId}
-          className="z-50 overflow-y-auto whitespace-normal border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:left-0 md:top-full md:mt-1 md:max-h-[70vh] md:w-80 md:rounded-xl"
+          className={`z-50 overflow-y-auto whitespace-normal border border-line bg-panel p-1 shadow-popover max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[80dvh] max-md:rounded-t-xl max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:absolute md:top-full md:mt-1 md:max-h-[70vh] md:rounded-xl ${widthClass} ${
+            align === 'end' ? 'md:right-0' : 'md:left-0'
+          }`}
         >
           <p className="px-2 pt-2 pb-1 text-xs font-medium text-fg-hint">
             {listLabel}

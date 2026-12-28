@@ -5,6 +5,7 @@ import {
   Cog,
   Copy,
   Ellipsis,
+  PanelsTopLeft,
   Plus,
   Radio,
   Redo2,
@@ -45,6 +46,8 @@ interface MixingMenuProps {
   }
   /** On a virtual mixer's desk: opens what sets it up. */
   onVirtualDialog?: (dialog: VirtualMixerDialog) => void
+  /** A phone: opens the list that arranges Mixer's tabs. */
+  onArrangeTabs?: () => void
 }
 
 /**
@@ -60,6 +63,7 @@ export function MixingMenu({
   hiddenPanes,
   inBar,
   onVirtualDialog,
+  onArrangeTabs,
 }: MixingMenuProps) {
   const { t } = useTranslation(['mixing', 'common'])
   const navigate = useNavigate()
@@ -199,6 +203,15 @@ export function MixingMenu({
     })
   }
   if (isWide) items.push(editLayout)
+  if (onArrangeTabs) {
+    items.push({
+      id: 'tabs',
+      label: t('tabs.arrange'),
+      icon: <PanelsTopLeft strokeWidth={1.5} />,
+      onSelect: onArrangeTabs,
+      testId: 'mixing-arrange-tabs',
+    })
+  }
 
   return (
     <>

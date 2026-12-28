@@ -48,7 +48,10 @@ import { ProgramProposalsHost } from '~/features/program-proposals'
 import { ProposalsHost } from '~/features/proposals'
 import { ServerChangedNotice } from '~/features/server-identity'
 import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageGate'
-import { useAutoOpenPageWindows } from '~/features/sidebar-config/hooks'
+import {
+  useAutoOpenPageWindows,
+  useReopenWindowsLeftOpen,
+} from '~/features/sidebar-config/hooks'
 import { FileDropZoneProvider } from '~/features/song-import'
 import { SongDragGhost } from '~/features/songs/components/SongDragGhost'
 import { usePathname } from '~/hooks/usePathname'
@@ -114,6 +117,7 @@ function ScreensFollowDisplays() {
  */
 function AutoOpenPageWindows() {
   useAutoOpenPageWindows()
+  useReopenWindowsLeftOpen()
   return null
 }
 

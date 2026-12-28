@@ -1,13 +1,13 @@
 import type { MixingView } from '../types'
 
-/** The views in the switcher's order; the number keys 1-6 open them. */
+/** Mixer's tabs, in the order they have until someone moves one. */
 export const MIXING_VIEWS: MixingView[] = [
   'mixer',
-  'console',
+  'agents',
   'recordings',
   'rooms',
+  'console',
   'stream',
-  'agents',
 ]
 
 /** The view Mixing opens on (`/mixing` with no `view`): the full desk. */

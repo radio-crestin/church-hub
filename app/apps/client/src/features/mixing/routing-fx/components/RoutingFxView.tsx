@@ -40,7 +40,7 @@ export function RoutingFxView() {
     : {
         back: (
           <BackButton
-            destination={t('sidebar:mixingViews.console')}
+            destination={t('tabs.names.console')}
             onClick={() =>
               navigate({ to: '/mixing', search: { view: 'console' } })
             }
@@ -51,7 +51,7 @@ export function RoutingFxView() {
 
   return (
     <SettingsShell
-      title={t('sidebar:mixingViews.console')}
+      title={t('tabs.names.console')}
       titleAs="h2"
       rail={
         <nav aria-label={t('routingFx.label')} className="space-y-0.5 pt-1">

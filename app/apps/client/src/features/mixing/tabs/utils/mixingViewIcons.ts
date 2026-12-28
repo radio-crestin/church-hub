@@ -10,7 +10,7 @@ import {
 
 import type { MixingView } from '../../types'
 
-/** What each of Mixing's views shows in a sidebar collapsed to icons. */
+/** Each of Mixer's pages as an icon. */
 export const MIXING_VIEW_ICONS: Record<MixingView, LucideIcon> = {
   mixer: SlidersVertical,
   console: Route,

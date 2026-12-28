@@ -1,5 +1,34 @@
 {
   "title": "Mixer",
+  "tabs": {
+    "label": "Filele paginii Mixer",
+    "names": {
+      "mixer": "Mixer",
+      "agents": "Agenți",
+      "recordings": "Înregistrări",
+      "rooms": "Sală",
+      "console": "Rutare și efecte",
+      "stream": "Transmisiune"
+    },
+    "shortcut": "{{tab}} ({{key}})",
+    "list": "File",
+    "listHidden_one": "File · {{count}} ascunsă",
+    "listHidden_few": "File · {{count}} ascunse",
+    "listHidden_other": "File · {{count}} ascunse",
+    "arrange": "Aranjează filele",
+    "dragHint": "Trage un rând ca să schimbi ordinea.",
+    "drag": "Mută {{tab}}",
+    "show": "Arată {{tab}}",
+    "alwaysShown": "Mereu afișată",
+    "newWindow": "Fereastră nouă",
+    "openInWindow": "Deschide {{tab}} într-o fereastră nouă",
+    "reset": "Înapoi la ordinea inițială",
+    "openInNewWindow": "Deschide într-o fereastră nouă",
+    "alwaysInNewWindow": "Mereu într-o fereastră nouă",
+    "moveLeft": "Mută la stânga",
+    "moveRight": "Mută la dreapta",
+    "hide": "Ascunde fila"
+  },
   "state": {
     "disconnected": "Mixer deconectat",
     "connecting": "Se conectează…",

@@ -11,7 +11,6 @@ import {
 const GAP = 8
 
 const ONE_ROW: BarArrangement = {
-  viewsAbove: false,
   showsHistory: true,
   showsClipboard: true,
   showsPanes: true,
@@ -23,18 +22,16 @@ const isSame = (a: BarArrangement, b: BarArrangement) =>
 /**
  * What the control bar shows at its width (arrangeBar). Its parts are the
  * elements marked `data-bar-part`; one with no room stays there unseen, so
- * its width is known when there is room again. `isMeasured`: false on a
- * phone, where the bar is rows.
+ * its width is known when there is room again.
  */
 export function useBarArrangement(
   barRef: RefObject<HTMLElement | null>,
-  isMeasured: boolean,
 ): BarArrangement {
   const [arrangement, setArrangement] = useState(ONE_ROW)
 
   useLayoutEffect(() => {
     const bar = barRef.current
-    if (!bar || !isMeasured) return
+    if (!bar) return
     const partsOf = () => [
       ...bar.querySelectorAll<HTMLElement>('[data-bar-part]'),
     ]
@@ -48,7 +45,6 @@ export function useBarArrangement(
           Number.parseFloat(paddingLeft) -
           Number.parseFloat(paddingRight),
         mixer: 0,
-        views: 0,
         tools: 0,
         history: 0,
         clipboard: 0,
@@ -89,7 +85,7 @@ export function useBarArrangement(
       contents.disconnect()
       sizes.disconnect()
     }
-  }, [barRef, isMeasured])
+  }, [barRef])
 
-  return isMeasured ? arrangement : ONE_ROW
+  return arrangement
 }
