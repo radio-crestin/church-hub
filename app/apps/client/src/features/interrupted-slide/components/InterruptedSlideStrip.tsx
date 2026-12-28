@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { DismissOfferButton } from './DismissOfferButton'
 import { InterruptedSlidePicture } from './InterruptedSlidePicture'
+import { OfferWords } from './OfferWords'
 import { PutBackButton } from './PutBackButton'
 import { useInterruptedSlide } from '../hooks/useInterruptedSlide'
 import { useInterruptedSlideOffer } from '../hooks/useInterruptedSlideOffer'
@@ -28,21 +29,12 @@ function StripOffer({ slide }: { slide: InterruptedSlide }) {
       data-testid="interrupted-slide"
       className="flex h-16 items-center gap-2 border-t border-line bg-panel px-3"
     >
-      <InterruptedSlidePicture slide={slide} className="w-[min(6rem,26.5vw)]" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs text-fg-hint">
-          {t('interrupted.wasOnScreen')}
-        </p>
-        <p
-          data-testid="interrupted-slide-name"
-          className="truncate text-sm leading-tight font-medium text-fg"
-        >
-          {offer.title}
-        </p>
-        {offer.place && (
-          <p className="truncate text-xs text-fg-label">{offer.place}</p>
-        )}
-      </div>
+      {/* The narrowest phones have room for the words alone. */}
+      <InterruptedSlidePicture
+        slide={slide}
+        className="w-[min(6rem,26.5vw)] max-[359px]:hidden"
+      />
+      <OfferWords offer={offer} />
       <PutBackButton offer={offer} short className="h-11 shrink-0" />
       <DismissOfferButton offer={offer} className="-mr-3 h-11 w-11 shrink-0" />
     </section>

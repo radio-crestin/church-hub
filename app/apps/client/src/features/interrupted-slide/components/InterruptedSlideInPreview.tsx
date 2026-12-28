@@ -30,8 +30,7 @@ function PreviewOffer({ slide }: { slide: InterruptedSlide }) {
   const offer = useInterruptedSlideOffer(slide)
   const card = useRef<HTMLElement>(null)
   const isInView = useIsInView(card)
-  const { title, place } = offer
-  const program = slide.schedule?.title
+  const { title, place, program } = offer
   // A small preview (a narrow column, a tablet's once its page scrolls) keeps
   // the name and the button.
   const inRoom = '[@container_(width<20rem)_or_(height<11rem)]:hidden'
@@ -55,9 +54,7 @@ function PreviewOffer({ slide }: { slide: InterruptedSlide }) {
               {title}
             </p>
             <p className="truncate text-fg-body">
-              {[place, program !== title && program]
-                .filter(Boolean)
-                .join(' · ')}
+              {[place, program].filter(Boolean).join(' · ')}
             </p>
             <p className={`text-xs text-pretty text-fg-hint ${inRoom}`}>
               {t('interrupted.shownAt', {

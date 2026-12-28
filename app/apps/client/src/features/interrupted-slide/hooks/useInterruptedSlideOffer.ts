@@ -26,8 +26,12 @@ export function useInterruptedSlideOffer(slide: InterruptedSlide) {
   // Again as the offer leaves, however slowly the server answered: something
   // else stands under the finger from then on.
   useLayoutEffect(() => () => void (answered.current && ignorePresses()), [])
+  const name = interruptedSlideName(slide, t)
+  const program = slide.schedule?.title
   return {
-    ...interruptedSlideName(slide, t),
+    ...name,
+    /** The program it is a step of, unless that is its title already. */
+    program: program === name.title ? undefined : program,
     putBack: () => answer(resume),
     dismiss: () => answer(dismiss),
     isBusy: resume.isPending || dismiss.isPending,

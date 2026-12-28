@@ -244,6 +244,37 @@ test.describe
         }
       })
 
+      await test.step('a phone held sideways: the pages in the sidebar keep their room', async () => {
+        await page.context().close()
+        page = await openWindow({
+          viewport: { width: 844, height: 390 },
+          hasTouch: true,
+        })
+        await openApp(page)
+        const toggle = page.getByTestId('sidebar-collapse-toggle')
+        const checkRoom = async () => {
+          await offer()
+            .getByTestId('interrupted-slide-resume')
+            .click({ trial: true })
+          await expect(
+            offer().getByTestId('interrupted-slide-picture'),
+          ).toBeVisible()
+          const link = page.getByTestId('sidebar-link-songs')
+          await link.click({ trial: true })
+          const row = await box(link)
+          const feedback = await box(page.getByTestId('sidebar-feedback'))
+          expect(row.y + row.height).toBeLessThanOrEqual(feedback.y)
+          const last = await box(toggle)
+          expect(last.y + last.height).toBeLessThanOrEqual(390)
+        }
+        await checkRoom()
+        await toggle.click()
+        await expect
+          .poll(async () => (await box(sidebar())).width)
+          .toBeLessThan(100)
+        await checkRoom()
+      })
+
       await test.step('a phone: above the tabs', async () => {
         await page.context().close()
         page = await openWindow({
@@ -291,26 +322,28 @@ test.describe
           await showSong(1)
           await crash()
           await openApp(page, path)
-          // The second press comes as soon as something else is there.
-          await page
+          const resume = page
             .getByTestId('interrupted-slide-resume')
             .filter({ visible: true })
-            .evaluate((button: HTMLElement) => {
-              const { x, y, width, height } = button.getBoundingClientRect()
-              const press = () =>
-                document
-                  .elementFromPoint(x + width / 2, y + height / 2)
-                  ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-              press()
-              return new Promise<void>((resolve) => {
-                const onceGone = () => {
-                  if (button.isConnected) return requestAnimationFrame(onceGone)
-                  press()
-                  resolve()
-                }
-                onceGone()
-              })
+          // The start-up screen is gone from over it.
+          await resume.click({ trial: true })
+          // The second press comes as soon as something else is there.
+          await resume.evaluate((button: HTMLElement) => {
+            const { x, y, width, height } = button.getBoundingClientRect()
+            const press = () =>
+              document
+                .elementFromPoint(x + width / 2, y + height / 2)
+                ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+            press()
+            return new Promise<void>((resolve) => {
+              const onceGone = () => {
+                if (button.isConnected) return requestAnimationFrame(onceGone)
+                press()
+                resolve()
+              }
+              onceGone()
             })
+          })
           await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
           await page.keyboard.press('ArrowRight')
           await expect
