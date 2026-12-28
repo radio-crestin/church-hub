@@ -347,6 +347,63 @@ for (const [device, viewport] of [
   })
 }
 
+for (const [device, viewport] of [
+  ['computer', { width: 1280, height: 800 }],
+  ['phone', { width: 390, height: 844 }],
+] as const) {
+  for (const [trouble, status] of [
+    [
+      'fails',
+      {
+        watchUrl: 'https://churchhub.example.org/live/AbC123dEf456',
+        lastError: 'Unable to connect. Is the computer able to access the url?',
+      },
+    ],
+    ['has no watch page', { watchProblem: 'lists_files' }],
+  ] as const) {
+    test(`the HLS link can be copied while the upload ${trouble} (${device})`, async ({
+      page,
+    }) => {
+      await setAppLanguage(page, 'ro')
+      await page.setViewportSize(viewport)
+      await page.route('**/api/livestream/hls/status', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              state: 'live',
+              folder: 'e2e',
+              hlsUrl: 'https://cdn.example.org/master.m3u8',
+              watchUrl: null,
+              watchProblem: null,
+              eventsUrl: null,
+              hasVideo: true,
+              segmentsUploaded: 4,
+              segmentsWaiting: 0,
+              behindSeconds: 0,
+              lastError: null,
+              updatedAt: Date.now(),
+              ...status,
+            },
+          },
+        }),
+      )
+      await openLivestream(page)
+      const copy = page.getByTestId('hls-url-copy')
+      await expect(copy).toBeVisible()
+      // What a press at its middle lands on: words cut after two lines hide it.
+      await expect
+        .poll(() =>
+          copy.evaluate((link) => {
+            const { x, y, width, height } = link.getBoundingClientRect()
+            const at = document.elementFromPoint(x + width / 2, y + height / 2)
+            return link.contains(at)
+          }),
+        )
+        .toBe(true)
+    })
+  }
+}
+
 test('on a phone the button is under the top bar, across the page', async ({
   page,
 }) => {
