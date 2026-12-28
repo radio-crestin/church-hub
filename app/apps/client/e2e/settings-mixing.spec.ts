@@ -138,7 +138,7 @@ test.describe('Settings › Mixing', () => {
     page,
   }) => {
     await page.goto('/mixing?view=agents')
-    await expect(page.getByTestId('mixing-terminals-external')).toBeVisible()
+    await expect(page.getByTestId('mixing-terminals-window')).toBeVisible()
     await expect(page.getByRole('switch')).toHaveCount(0)
     await page.goto('/settings/mixing/agents')
     await expect(

@@ -11,6 +11,7 @@ import { readAnalysisSettings } from '../../analysis/readAnalysisSettings'
 import { readLibraryList } from '../../analysis/readLibraryList'
 import { readPythonState } from '../../analysis/readPythonState'
 import type { Library } from '../../analysis/types'
+import { updatePythonEnv } from '../../analysis/updatePythonEnv'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
 import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
@@ -31,8 +32,8 @@ export const pythonEnvTool = defineTool({
     'The Python 3.12 for analysis scripts, with numpy, scipy, pandas, soundfile, librosa, pyloudnorm (LUFS), matplotlib, plotly and more, ' +
     'and the church_hub package: every Church Hub mixing tool from Python (`import church_hub; mx = church_hub.connect(); mx.osc_get_meters()`; ' +
     'church_hub.show(...) makes a page). Returns the interpreter to run scripts with, the libraries (versions, what each is for) and the status. ' +
-    'install: true sets it up in the background the first time, or again when it failed or an update changed its libraries (outdated), unless a person turned that off in ' +
-    'Settings › Mixing › Listening and analysis (minutes; call again to see it ready). A library it lacks: python_install. Never touches the console.',
+    'install: true sets it up in the background the first time, or again when it failed (minutes; call again to see it ready); one that a Church Hub update left outdated is updated when you ask here. Neither when a person turned installs off in ' +
+    'Settings › Mixing › Listening and analysis. A library it lacks: python_install. Never touches the console.',
   input: z.object({
     install: z
       .boolean()
@@ -61,6 +62,8 @@ export const pythonEnvTool = defineTool({
           error: String(error),
         }),
       )
+    } else {
+      updatePythonEnv(caller)
     }
     const state = readPythonState()
     const settings = readAnalysisSettings()
