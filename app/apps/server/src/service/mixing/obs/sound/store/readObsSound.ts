@@ -18,6 +18,7 @@ export function readObsSound(): ObsSoundSaved {
     })),
     waiting: savedSource(saved.waiting),
     waitingMixer: saved.waitingMixer ?? null,
+    chosen: saved.chosen ?? false,
     // Up to v0.1.119: why AI Mixing's source, a choice then, couldn't be heard.
     failed:
       saved.failed?.key === 'obsSound.noAiMixing'

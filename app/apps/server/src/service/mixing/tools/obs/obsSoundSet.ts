@@ -17,7 +17,8 @@ export const obsSoundSetTool = defineTool({
     '`mixer`: the input straight from the mixer that OBS has, or one made for it, then the mix leaves OBS and stops. ' +
     "Never both and never none: one that can't start leaves OBS as it was, and a mix with no channels is refused. " +
     'Waits up to 15 seconds for OBS. While OBS streams or records nothing is switched: the choice waits ' +
-    '(`waiting`) until about a minute after that ends; `null` forgets it and leaves OBS as it is. obs_sound_put_back undoes all.',
+    '(`waiting`) until about a minute after that ends; `null` forgets it and leaves OBS as it is, also a new OBS, which ' +
+    "otherwise gets Church Hub's sound by itself. obs_sound_put_back undoes all.",
   input: z.object({
     source: z.enum(['church-hub', 'mixer']).nullable(),
     mixer: mixerArg,
@@ -25,6 +26,7 @@ export const obsSoundSetTool = defineTool({
   permission: 'mixing.setup',
   run: async ({ source, mixer }, caller) => {
     const mixerId = virtualMixerId(mixer)
+    upsertObsSound({ chosen: true })
     if (source) {
       await applyObsSound(source, broadcastWriter(caller, 'OBS sound'), mixerId)
     } else {

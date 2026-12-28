@@ -58,7 +58,9 @@ export function MixerInObs({ mixer, status }: MixerInObsProps) {
     change.reset()
     putBack.reset()
     setAsked(true)
-    if (!data.obsConnected) obs.connect()
+    if (data.obsConnected) return
+    // The question is the person's to answer: a new OBS would else get Church Hub's sound as it connects.
+    change.mutate({ source: null }, { onSuccess: obs.connect })
   }
 
   return (

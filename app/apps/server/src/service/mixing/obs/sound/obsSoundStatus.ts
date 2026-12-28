@@ -16,7 +16,7 @@ import { obsRequester } from '../obsRequester'
 export interface ObsSoundStatus {
   /**
    * null: OBS plays neither, or a sound of its own (`playsOwn`). While it isn't connected: Church Hub's, which it is
-   * to play, unless this computer had another virtual mixer.
+   * to play, unless this computer had another virtual mixer or someone chose OBS's own sound.
    */
   source: ObsSoundSource | null
   /** The virtual mixer OBS plays, or is to play, by its id; null: none of Church Hub's. */
@@ -51,11 +51,11 @@ const isPast = (failed: PlanText | null) =>
 export async function obsSoundStatus(
   mixerId?: string,
 ): Promise<ObsSoundStatus> {
-  const { source, hidden, waiting, waitingMixer, failed, before } =
+  const { source, hidden, waiting, waitingMixer, chosen, failed, before } =
     readObsSound()
   const obs = obsConnection.isConnected() ? obsRequester() : null
   const hadAnother = hidden.length > 0 || readBroughtOver() !== null
-  const unconnected = source ?? (hadAnother ? null : 'church-hub')
+  const unconnected = source ?? (hadAnother || chosen ? null : 'church-hub')
   const noMix = whyNotMix(mixerId)?.text ?? null
   const now = obs ? await obsSoundSource(obs) : unconnected
   return {
