@@ -1,16 +1,17 @@
-import { reconcileWorkspaceLayout } from './reconcileWorkspaceLayout'
 import { readWorkspaceLayout, writeWorkspaceLayout } from './workspaceStorage'
-import type { WorkspaceColumn, WorkspaceLayout } from '../types'
+import type { WorkspaceColumn } from '../types'
 
 /**
  * Moves the panels of `former`, a column the page no longer has by default, to
- * where `fallback` puts them now, in a stored arrangement where nobody touched
- * that column: it still holds just its own panels. The rest stays as arranged.
+ * the right of `centerId` in a stored arrangement where nobody touched that
+ * column: it still holds just its own panels. They go on top of the last
+ * column, or in a new one when the center panel's is the last. The rest stays
+ * as arranged.
  */
 export function moveUntouchedColumn(
   workspaceId: string,
   former: WorkspaceColumn,
-  fallback: WorkspaceLayout,
+  centerId: string,
 ): void {
   const stored = readWorkspaceLayout(workspaceId)
   const columns = stored?.columns.filter(
@@ -19,8 +20,14 @@ export function moveUntouchedColumn(
       column.panelIds.join('|') !== former.panelIds.join('|'),
   )
   if (!stored || !columns || columns.length === stored.columns.length) return
-  writeWorkspaceLayout(
-    workspaceId,
-    reconcileWorkspaceLayout({ columns }, fallback, former.panelIds),
-  )
+  const last = columns.at(-1)
+  if (last && !last.panelIds.includes(centerId)) {
+    columns[columns.length - 1] = {
+      id: last.id,
+      panelIds: [...former.panelIds, ...last.panelIds],
+    }
+  } else {
+    columns.push({ id: `${former.id}-right`, panelIds: former.panelIds })
+  }
+  writeWorkspaceLayout(workspaceId, { columns })
 }

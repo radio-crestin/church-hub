@@ -295,18 +295,30 @@ test.describe('Mixing: the panes as a workspace', () => {
         changes: await boxOf(page, 'mixing-pane-changes'),
       }
     }
+    const untouched = { id: 'col-browser', panelIds: ['browser'] }
     const view = { id: 'col-view', panelIds: ['view', 'detail'] }
 
-    // Only Changes was moved, under the agent.
-    const untouched = await openWith([
-      { id: 'col-browser', panelIds: ['browser'] },
-      view,
-      { id: 'col-side', panelIds: ['agent', 'changes'] },
-    ])
-    expect(untouched.browser.x).toBeGreaterThanOrEqual(
-      untouched.view.x + untouched.view.width,
-    )
-    expect(await arrangement(page)).toContainEqual(['view', 'detail'])
+    // Only other panels were moved: they stay, wherever they were put.
+    for (const moved of [
+      [view, { id: 'col-side', panelIds: ['agent', 'changes'] }],
+      [
+        { id: 'col-view', panelIds: ['view', 'detail', 'changes'] },
+        { id: 'col-side', panelIds: ['agent'] },
+      ],
+      [
+        { id: 'col-4', panelIds: ['changes'] },
+        view,
+        { id: 'col-side', panelIds: ['agent'] },
+      ],
+      [{ id: 'col-view', panelIds: ['view', 'changes', 'agent', 'detail'] }],
+    ]) {
+      const { browser, view: channels } = await openWith([untouched, ...moved])
+      expect(browser.x).toBeGreaterThanOrEqual(channels.x + channels.width)
+      const others = ((await arrangement(page)) ?? [])
+        .map((column) => column.filter((id) => id !== 'browser'))
+        .filter((column) => column.length > 0)
+      expect(others).toEqual(moved.map((column) => column.panelIds))
+    }
 
     // Changes was put with the Browser on the left: both stay there.
     const chosen = await openWith([

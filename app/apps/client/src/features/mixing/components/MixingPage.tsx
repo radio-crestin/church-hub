@@ -151,7 +151,7 @@ function MixingWorkspace({
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
-  useUntouchedColumnMigration('mixing', FORMER_BROWSER_COLUMN, MIXING_LAYOUT)
+  useUntouchedColumnMigration('mixing', FORMER_BROWSER_COLUMN, 'view')
   // The sidebar lists the views beside the page; without it, the control bar does.
   const showViews = !useSidebarShown()
   const {
