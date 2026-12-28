@@ -2,12 +2,14 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { SlideLabelPicker } from './SlideLabelPicker'
 import { SongChordsView } from './SongChordsView'
@@ -136,8 +138,9 @@ export function SongTextEditor({
     return next
   }, [withLabels])
 
-  // Closing the editor (back to the slides) keeps what was typed last.
-  useEffect(
+  // Closing the editor (back to the slides) or leaving its page keeps what was
+  // typed last. A layout effect: the textarea is gone when the others end.
+  useLayoutEffect(
     () => () => {
       flush()
     },
@@ -286,7 +289,7 @@ export function SongTextEditor({
     setText(next)
   }, [])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     autoIds.current = new Set(
       slidesRef.current.filter((s) => !s.label?.trim()).map((s) => s.id),
     )
