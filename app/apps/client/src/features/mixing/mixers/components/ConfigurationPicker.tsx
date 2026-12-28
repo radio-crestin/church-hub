@@ -1,3 +1,4 @@
+import { FileSliders } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfigurationList } from './ConfigurationList'
@@ -27,15 +28,19 @@ export function ConfigurationPicker() {
       listTestId="mixer-configurations"
       list={(close) => <ConfigurationList mixer={mixer} onSwitched={close} />}
     >
-      {/* Its room goes to the bar's buttons first, and a virtual mixer has more of them; the name alone says it. */}
-      {mixer.kind === 'console' && (
-        <span className="shrink-0 text-fg-hint max-[105rem]:hidden">
-          {t('mixers.configuration')}
-        </span>
-      )}
+      <FileSliders
+        aria-hidden="true"
+        strokeWidth={1.5}
+        // On the narrowest tablet Undo and Redo need its room.
+        className="h-4 w-4 shrink-0 md:max-[50rem]:hidden"
+      />
+      {/* Its room goes to the bar's buttons first. */}
+      <span className="shrink-0 text-fg-hint max-[90rem]:hidden">
+        {t('mixers.configuration')}
+      </span>
       <span
         data-testid="mixer-configuration-name"
-        className="max-w-48 min-w-0 truncate max-[105rem]:max-w-32"
+        className="max-w-48 min-w-0 truncate max-[90rem]:max-w-32"
       >
         {name}
         {isEdited && (

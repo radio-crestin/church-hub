@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { type ReactNode, useRef } from 'react'
 
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
@@ -5,6 +6,8 @@ import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 interface SegmentedTab {
   id: string
   title: string
+  /** Before the title from a tablet on; a phone has no room for it. */
+  icon?: LucideIcon
   /** After the title, e.g. how many wait (CountBadge). */
   badge?: ReactNode
 }
@@ -55,6 +58,13 @@ export function SegmentedTabs({
               : 'text-fg-label hover:text-fg'
           }`}
         >
+          {tab.icon && (
+            <tab.icon
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-4 w-4 shrink-0 max-md:hidden"
+            />
+          )}
           {tab.title}
           {tab.badge}
         </button>

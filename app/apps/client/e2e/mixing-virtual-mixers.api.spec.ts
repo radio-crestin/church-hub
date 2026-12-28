@@ -64,6 +64,7 @@ interface Mix {
       name: string
       device?: { id: string }
       source: number
+      follow: string
       strip: { faderDb: number }
     }[]
     output: { target: string; port: number }
@@ -410,6 +411,65 @@ test.describe('Mixing: virtual mixers', () => {
       expect(heard[600]?.left).toBeLessThan(-60)
       expect(heard[1000]?.left).toBeLessThan(-60)
     }).toPass({ timeout: 30_000 })
+  })
+
+  test('a profile chosen by hand puts on air the inputs it was saved with, and one Undo puts all back', async ({
+    request,
+  }) => {
+    const mixer = small.id
+    const follows = async () =>
+      (await mixOf(request, mixer)).config.channels.map(({ follow }) => follow)
+    const channels = (await mixOf(request, mixer)).config.channels.map(
+      ({ name }) => ({ name, on: true }),
+    )
+    const save = (name: string, list: { name: string; on: boolean }[]) =>
+      runTool(request, 'broadcast_profile_save', {
+        mixer,
+        profile: { name, channels: list, inserts: [] },
+      })
+    await save('Worship', channels)
+    const [first, ...rest] = channels
+    if (!first) throw new Error('the mixer has no input')
+    // Switched off by hand, then saved so, as a person does.
+    await runTool(request, 'broadcast_channel_set', {
+      mixer,
+      channel: first.name,
+      follow: 'alwaysOff',
+    })
+    await save('Talk', [{ ...first, on: false }, ...rest])
+
+    const { groupId } = await runTool<{ groupId: string }>(
+      request,
+      'broadcast_profile_set',
+      { mixer, profile: 'Worship' },
+    )
+    expect(await follows()).toEqual(channels.map(() => 'alwaysOn'))
+    await expect
+      .poll(async () => (await hearMix(port, [440]))[440]?.left)
+      .toBeGreaterThan(-20)
+
+    expect((await undoGroup(request, groupId)).ok()).toBe(true)
+    expect(await follows()).toEqual([
+      'alwaysOff',
+      ...rest.map(() => 'alwaysOn'),
+    ])
+    // One it has off is left as it is.
+    await runTool(request, 'broadcast_profile_set', { mixer, profile: 'Talk' })
+    expect((await follows())[0]).toBe('alwaysOff')
+
+    await runTool(request, 'broadcast_profile_set', { mixer, profile: null })
+    for (const { name } of [{ name: 'Worship' }, { name: 'Talk' }]) {
+      await runTool(request, 'broadcast_profile_save', {
+        mixer,
+        profile: { name, channels: [], inserts: [] },
+        remove: true,
+      })
+    }
+    await runTool(request, 'broadcast_channel_set', {
+      mixer,
+      channel: first.name,
+      follow: 'alwaysOn',
+    })
   })
 
   test('while it plays an input is taken off, and another added and renamed', async ({

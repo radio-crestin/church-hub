@@ -1,32 +1,29 @@
-import { useTranslation } from 'react-i18next'
+import { Redo2, Undo2 } from 'lucide-react'
 
-import { BarButton } from './BarButton'
+import { BarIconButton } from './BarIconButton'
 import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
 
-/** Undo and Redo, in the control bar: at hand whichever panels are open. */
+/** Undo and Redo as icons, in the control bar: at hand whichever panels are open. */
 export function HistoryButtons() {
-  const { t } = useTranslation('mixing')
   const { undo, redo } = useUndoRedoActions()
   return (
     <>
-      <BarButton
-        tooltip={undo.label}
+      <BarIconButton
         label={undo.label}
         disabled={undo.disabled}
         onClick={undo.run}
         testId="mixing-undo"
       >
-        {t('changes.undo')}
-      </BarButton>
-      <BarButton
-        tooltip={redo.label}
+        <Undo2 aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+      </BarIconButton>
+      <BarIconButton
         label={redo.label}
         disabled={redo.disabled}
         onClick={redo.run}
         testId="mixing-redo"
       >
-        {t('changes.redo')}
-      </BarButton>
+        <Redo2 aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+      </BarIconButton>
     </>
   )
 }

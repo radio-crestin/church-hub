@@ -2,7 +2,11 @@ import {
   AudioLines,
   ClipboardPaste,
   Copy,
+  Ellipsis,
+  Plus,
+  Radio,
   Redo2,
+  Settings,
   Sparkles,
   Undo2,
 } from 'lucide-react'
@@ -11,11 +15,15 @@ import { useTranslation } from 'react-i18next'
 import { useEditLayoutAction } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
-import { PANE_ICONS, PANES } from './barIcons'
+import { BarMark } from './BarMark'
+import { BAR_PANES, PANE_ICONS, PANES } from './barIcons'
 import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingPanes } from '../../hooks/useMixingPanes'
 import { useUndoRedoActions } from '../../hooks/useUndoRedoActions'
 import { useOpenMixer } from '../../mixers/hooks/useOpenMixer'
+import { useRowHasAddInput } from '../../mixers/virtual/hooks/useRowHasAddInput'
+import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 import { useMonitorModal } from '../../monitor/hooks/useMonitorModal'
 import type { MixingPane } from '../../types'
 import { useStripClipboard } from '../detail/copy-strip/useStripClipboard'
@@ -27,19 +35,21 @@ interface MixingMenuProps {
   isWide: boolean
   /** The panes this view has no use for, on a wide screen. */
   hiddenPanes?: ReadonlySet<MixingPane>
-  /** What the control bar shows itself, by name; not given on a phone, where it is all here. */
+  /** What the control bar or the mixer's own shows itself; not given on a phone, where it is all here. */
   inBar?: {
     history: boolean
     clipboard: boolean
     panes: boolean
-    agent: boolean
   }
+  /** On a virtual mixer's desk: opens what sets it up. */
+  onVirtualDialog?: (dialog: VirtualMixerDialog) => void
 }
 
 /**
  * What is needed now and then in Mixing, in one menu, each by its name:
- * Monitor audio, the panels' places, and what the control bar has no room
- * for (undo and redo, Copy and Paste, the panels' names, the agent at work).
+ * what sets up the virtual mixer shown, Monitor audio, the panels and their
+ * places, and what the control bar has no room for (Undo and Redo, Copy and
+ * Paste, the agent at work).
  * Narrower, where the panes are tabs, which tabs there are.
  */
 export function MixingMenu({
@@ -47,6 +57,7 @@ export function MixingMenu({
   isWide,
   hiddenPanes,
   inBar,
+  onVirtualDialog,
 }: MixingMenuProps) {
   const { t } = useTranslation(['mixing', 'common'])
   const { openMonitor } = useMonitorModal()
@@ -57,6 +68,8 @@ export function MixingMenu({
   const { layout, toggle } = useMixingPanes()
   const editLayout = useEditLayoutAction('mixing')
   const { mixer } = useOpenMixer()
+  const { canControl } = useMixingConsole()
+  const rowHasAddInput = useRowHasAddInput()
 
   const hasClipboard = showsStrips && !inBar?.clipboard
 
@@ -70,6 +83,36 @@ export function MixingMenu({
       testId: 'mixing-open-monitor',
     },
   ]
+  if (onVirtualDialog) {
+    items.unshift(
+      {
+        id: 'output',
+        label: t('broadcast.output.title'),
+        description: t('virtual.controls.output'),
+        icon: <Radio strokeWidth={1.5} />,
+        onSelect: () => onVirtualDialog('output'),
+        testId: 'broadcast-open-output',
+      },
+      {
+        id: 'virtual-settings',
+        label: t('virtual.settings.title'),
+        description: t('virtual.controls.settings'),
+        icon: <Settings strokeWidth={1.5} />,
+        onSelect: () => onVirtualDialog('settings'),
+        testId: 'virtual-mixer-open-settings',
+      },
+    )
+    if (!rowHasAddInput && canControl) {
+      items.unshift({
+        id: 'inputs',
+        label: t('virtual.add.open'),
+        description: t('virtual.controls.inputs'),
+        icon: <Plus strokeWidth={1.5} />,
+        onSelect: () => onVirtualDialog('inputs'),
+        testId: 'virtual-add-inputs-open',
+      })
+    }
+  }
   if (hasClipboard) {
     items.unshift(
       {
@@ -112,7 +155,8 @@ export function MixingMenu({
       },
     )
   }
-  if (agentIsMixing && !inBar?.agent) {
+  // Else a mark on its panel in the bar.
+  if (agentIsMixing && !inBar?.panes) {
     items.unshift({
       id: 'agent-activity',
       label: t('bar.agentMixing'),
@@ -123,7 +167,7 @@ export function MixingMenu({
   }
   for (const pane of PANES) {
     const isLeftOut = isWide
-      ? inBar?.panes || hiddenPanes?.has(pane)
+      ? (inBar?.panes && BAR_PANES.includes(pane)) || hiddenPanes?.has(pane)
       : // The virtual mixer has its strips' effects on its own desk.
         pane === 'detail' && mixer?.kind === 'virtual'
     if (isLeftOut) continue
@@ -144,9 +188,25 @@ export function MixingMenu({
       <ActionMenu
         items={items}
         label={isPhone ? t('common:actionsMenu.trigger') : t('bar.more')}
-        showsLabel={!isPhone}
         testId="mixing-actions-menu"
-      />
+      >
+        {!isPhone && (
+          <>
+            <Ellipsis
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-4 w-4"
+            />
+            <span className="relative">
+              {t('bar.more')}
+              {/* Where Agent, which has the dot, is in here. */}
+              {isWide && agentIsMixing && !inBar?.panes && (
+                <BarMark className="bg-fg" testId="mixing-agent-mark" />
+              )}
+            </span>
+          </>
+        )}
+      </ActionMenu>
       {hasClipboard && dialog}
     </>
   )
