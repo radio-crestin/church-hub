@@ -719,7 +719,10 @@
     "label": "The slide from before Church Hub stopped",
     "place": "slide {{current}} of {{total}}",
     "shownAt": "On screen from {{time}}, until Church Hub stopped",
+    "wasOnScreen": "Was on screen",
     "putBack": "Put back on screen",
+    "putBackShort": "Put back",
+    "putBackNamed": "Put back on screen: {{slide}}",
     "dismiss": "Dismiss"
   },
   "openOnScreen": {

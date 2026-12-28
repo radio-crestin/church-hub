@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from '@playwright/test'
@@ -103,7 +104,7 @@ test.describe
       await server.dispose()
     })
 
-    test('a song: the bar names the slide on every open page, one press puts it back and opens the song, which goes on from there', async ({
+    test('a song: the offer names the slide on every open page, one press puts it back and opens the song, which goes on from there', async ({
       page,
       context,
     }) => {
@@ -115,7 +116,7 @@ test.describe
       expect((await live()).temporaryContent).toBeNull()
 
       await openApp(page)
-      const bar = page.getByTestId('interrupted-slide')
+      const offered = page.getByTestId('interrupted-slide')
       await expect(page.getByTestId('interrupted-slide-name')).toHaveText(
         `${SONG.title}, slide 2 of 3`,
       )
@@ -129,7 +130,7 @@ test.describe
 
       await page.getByTestId('interrupted-slide-resume').click()
       await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
-      await expect(bar).toBeHidden()
+      await expect(offered).toHaveCount(0)
       await expect(other.getByTestId('interrupted-slide')).toBeHidden()
       const back = await live()
       expect(back).toMatchObject({ isPresenting: true, isHidden: false })
@@ -140,6 +141,93 @@ test.describe
         .poll(async () => (await live()).temporaryContent?.data)
         .toMatchObject({ songId, currentSlideIndex: 2 })
       expect((await resume()).status()).toBe(404)
+    })
+
+    test('the offer stands where the projector is shown, once on every page, and moves nothing on it', async ({
+      page,
+    }) => {
+      await showSong(1)
+      await crash()
+      const song = `/songs/${songId}`
+      const program = `/schedules/${programId}`
+      const offered = page
+        .getByTestId('interrupted-slide')
+        .filter({ visible: true })
+      const preview = page.getByTestId('live-preview')
+      const phoneTabs = page.getByTestId('mobile-tab-bar')
+      const pageArea = page.locator('[data-page-area]')
+      const box = async (of: Locator) => (await of.boundingBox())!
+
+      /** `offered` lies wholly in `place`, and its button can be pressed. */
+      async function expectIn(place: Locator) {
+        await expect(offered).toHaveCount(1)
+        await offered.getByTestId('interrupted-slide-resume').click({
+          trial: true,
+        })
+        const inner = await box(offered)
+        const outer = await box(place)
+        expect(inner.x).toBeGreaterThanOrEqual(outer.x)
+        expect(inner.y).toBeGreaterThanOrEqual(outer.y)
+        expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width)
+        expect(inner.y + inner.height).toBeLessThanOrEqual(
+          outer.y + outer.height,
+        )
+      }
+
+      for (const [width, height] of [
+        [1440, 900],
+        [1100, 720],
+      ]) {
+        await test.step(`a ${width} px window`, async () => {
+          await page.setViewportSize({ width, height })
+          for (const path of ['/present', song, program]) {
+            await openApp(page, path)
+            await expectIn(preview)
+          }
+          await openApp(page)
+          await expectIn(page.getByTestId('main-sidebar'))
+        })
+      }
+
+      await test.step('from page to page and back', async () => {
+        for (const to of ['/present', '/settings', '/present']) {
+          await page
+            .locator(`[data-testid=main-sidebar] a[href^="${to}"]`)
+            .click()
+          await expect(page).toHaveURL(new RegExp(to))
+          await expectIn(
+            to === '/present' ? preview : page.getByTestId('main-sidebar'),
+          )
+        }
+      })
+
+      await test.step('a phone: above the tabs', async () => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        for (const path of ['/present', song, program, '/settings']) {
+          await openApp(page, path)
+          await expectIn(page.locator('main'))
+          const { y, height } = await box(offered)
+          expect(y + height).toBeLessThanOrEqual((await box(phoneTabs)).y)
+          expect((await box(pageArea)).y).toBeLessThan(y)
+        }
+      })
+
+      await test.step('gone, it leaves the page where it was', async () => {
+        for (const [width, height] of [
+          [390, 844],
+          [1440, 900],
+        ]) {
+          await page.setViewportSize({ width, height })
+          await showSong(1)
+          await crash()
+          await openApp(page)
+          await expect(offered).toHaveCount(1)
+          const { x, y } = await box(pageArea)
+          await offered.getByTestId('interrupted-slide-dismiss').click()
+          await expect(offered).toHaveCount(0)
+          expect(await box(pageArea)).toMatchObject({ x, y })
+        }
+      })
     })
 
     test('a program step: it goes on with the next step, from its page', async ({
