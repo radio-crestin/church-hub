@@ -4,11 +4,13 @@ import { PageHeader } from '~/ui/page'
 import { MixingMenu } from './MixingMenu'
 import { ConfigurationPicker } from '../../mixers/components/ConfigurationPicker'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
+import type { VirtualMixerDialog } from '../../mixers/virtual/types'
 
 interface MixingPhoneHeaderProps {
   showsStrips: boolean
   /** Where the view puts what it shows for a while (Clear solo): here it moves no fader. */
   toolsRef: (slot: HTMLElement | null) => void
+  onVirtualDialog?: (dialog: VirtualMixerDialog) => void
 }
 
 /**
@@ -19,6 +21,7 @@ interface MixingPhoneHeaderProps {
 export function MixingPhoneHeader({
   showsStrips,
   toolsRef,
+  onVirtualDialog,
 }: MixingPhoneHeaderProps) {
   const { t } = useTranslation('mixing')
   return (
@@ -33,7 +36,11 @@ export function MixingPhoneHeader({
       actions={
         <>
           <span ref={toolsRef} className="contents" />
-          <MixingMenu showsStrips={showsStrips} isWide={false} />
+          <MixingMenu
+            showsStrips={showsStrips}
+            isWide={false}
+            onVirtualDialog={onVirtualDialog}
+          />
         </>
       }
     />

@@ -4118,7 +4118,8 @@
       "byMode": "Se aude: {{mode}}",
       "manual": "Ales de mână",
       "none": "Niciun profil",
-      "choose": "Alege un profil"
+      "label": "Profil: {{name}} · {{reason}}",
+      "edit": "Editează profilurile"
     },
     "content": {
       "quiet": "liniște",

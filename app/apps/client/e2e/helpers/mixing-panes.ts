@@ -1,14 +1,14 @@
 import { expect, type Page } from '@playwright/test'
 
-import { selectAction } from './actions-menu'
+import { openActionsMenu } from './actions-menu'
 
 export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 
 /**
  * Opens or closes one of Mixing's panes on a wide screen the way a person
- * does: by its name in the control bar (in its More menu where the bar has
- * no room for it), or by the × on itself. Nothing when it is as asked
- * already, whatever an earlier test left.
+ * does: Changes and the agent by their name in the control bar, the others
+ * (and those, where the bar has no room) in its More menu. Nothing when it is
+ * as asked already, whatever an earlier test left.
  */
 export async function setMixingPane(
   page: Page,
@@ -17,18 +17,19 @@ export async function setMixingPane(
 ): Promise<void> {
   const pane = page.getByTestId(`mixing-pane-${id}`)
   const name = page.getByTestId(`mixing-bar-pane-${id}`)
-  await expect(name).toHaveAttribute('aria-pressed', /true|false/)
-  if ((await name.getAttribute('aria-pressed')) !== String(open)) {
-    if (!open) {
-      await pane.getByRole('button', { name: /^(Close|Închide) / }).click()
-    } else if (await name.isVisible()) {
+  await expect(page.getByTestId('mixing-actions-menu')).toBeVisible()
+  if (await name.isVisible()) {
+    if ((await name.getAttribute('aria-pressed')) !== String(open)) {
       await name.click()
+    }
+  } else {
+    const menu = await openActionsMenu(page, 'mixing-actions-menu')
+    const item = menu.getByTestId(`mixing-pane-toggle-${id}`)
+    if ((await item.getAttribute('aria-checked')) !== String(open)) {
+      await item.click()
     } else {
-      await selectAction(
-        page,
-        'mixing-actions-menu',
-        `mixing-pane-toggle-${id}`,
-      )
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
     }
   }
   await expect(pane).toHaveCount(open ? 1 : 0)

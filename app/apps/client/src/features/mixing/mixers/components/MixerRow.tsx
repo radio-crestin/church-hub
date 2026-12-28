@@ -1,10 +1,11 @@
-import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useMixers } from '../hooks/useMixers'
 import { useOpenMixer } from '../hooks/useOpenMixer'
 import type { Mixer } from '../types'
+import { MIXER_ICONS } from '../utils/mixerIcons'
 import { mixerName } from '../virtual/utils/mixerName'
 import { virtualMixerPlace } from '../virtual/utils/virtualMixerPlace'
 
@@ -33,7 +34,7 @@ export function MixerRow({
   const { connect } = useSavedConsoleActions()
   const isVirtual = mixer.kind === 'virtual'
   const needsConnecting = !isVirtual && !mixer.active
-  const Icon = isVirtual ? Cpu : SlidersHorizontal
+  const Icon = MIXER_ICONS[mixer.kind]
 
   const detail = mixer.virtual
     ? virtualMixerPlace(mixer.virtual, mixers, t)

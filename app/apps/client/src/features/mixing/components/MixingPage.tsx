@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
@@ -22,7 +22,10 @@ import { DetailPane } from './detail/DetailPane'
 import { StripMemoryButton } from './detail/StripMemoryButton'
 import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
+import { MIXING_VIEW_ICONS } from './nav/mixingViewIcons'
 import { StreamView } from './places/StreamView'
+import { BarMark } from './workspace/BarMark'
+import { PANE_ICONS } from './workspace/barIcons'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
@@ -30,6 +33,7 @@ import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
 import { BroadcastView } from '../broadcast/components/BroadcastView'
+import { useAgentIsMixing } from '../hooks/useAgentIsMixing'
 import { MixComparisonProvider } from '../hooks/useMixComparison'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { MixingPanesProvider, useMixingPanes } from '../hooks/useMixingPanes'
@@ -43,6 +47,7 @@ import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { AddMixerProvider } from '../mixers/hooks/useAddMixer'
 import { OpenMixerProvider, useOpenMixer } from '../mixers/hooks/useOpenMixer'
 import { VirtualMixerContext } from '../mixers/virtual/context/VirtualMixerContext'
+import type { VirtualMixerDialog } from '../mixers/virtual/types'
 import { MonitorAudioModal } from '../monitor/components/MonitorAudioModal'
 import { useMonitorModal } from '../monitor/hooks/useMonitorModal'
 import { RecordingsView } from '../recordings/components/RecordingsView'
@@ -173,6 +178,7 @@ function MixingWorkspace({
   } = useMixingPanes()
   const unsentMessages = useUnsentMessages()
   const isPhone = useIsPhone()
+  const agentIsMixing = useAgentIsMixing()
   const { part } = useSearch({ from: '/mixing/' })
   // An open section of Routing & FX is a page inside this one: on a
   // phone the top bar is its own, with the way back.
@@ -182,6 +188,24 @@ function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
+  const [virtualDialog, setVirtualDialog] = useState<{
+    mixer: string
+    dialog: VirtualMixerDialog
+  } | null>(null)
+  // It goes with its desk: another view, another mixer.
+  if (
+    virtualDialog &&
+    virtualDialog.mixer !== (showsVirtual ? openMixer.id : null)
+  ) {
+    setVirtualDialog(null)
+  }
+  const onVirtualDialog = showsVirtual
+    ? (dialog: VirtualMixerDialog | null) => {
+        // On a phone another pane's tab may be open over the desk.
+        if (dialog) setTab('view')
+        setVirtualDialog(dialog && { mixer: openMixer.id, dialog })
+      }
+    : undefined
   const hiddenPanes = showsVirtual ? DETAIL_PANE : NONE
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
@@ -246,6 +270,7 @@ function MixingWorkspace({
   ): WorkspacePanel => ({
     id,
     title,
+    icon: PANE_ICONS[id],
     defaultSize,
     available: open[id],
     render: () => (
@@ -266,6 +291,7 @@ function MixingWorkspace({
     {
       id: 'view',
       title: t(`sidebar:mixingViews.${view}`),
+      icon: MIXING_VIEW_ICONS[view],
       render: () => (
         <div
           id="mixing-view-panel"
@@ -278,7 +304,13 @@ function MixingWorkspace({
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
-          {showsVirtual && <BroadcastView key={openMixer.id} />}
+          {showsVirtual && onVirtualDialog && (
+            <BroadcastView
+              key={openMixer.id}
+              dialog={virtualDialog?.dialog ?? null}
+              onDialog={onVirtualDialog}
+            />
+          )}
           {showsDesk && <MixerView />}
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && (
@@ -321,7 +353,16 @@ function MixingWorkspace({
       },
     ),
     pane('changes', t('panes.changes'), <ChangesPane />),
-    pane('agent', t('panes.agent'), <AgentPane />),
+    {
+      ...pane('agent', t('panes.agent'), <AgentPane />),
+      tabBadge: agentIsMixing && (
+        // A dot at the end of its name, which takes no room.
+        <span className="relative -ml-1.5 h-4 w-0">
+          <span className="sr-only">{t('bar.agentMixing')}</span>
+          <BarMark className="bg-fg" testId="mixing-agent-mark" />
+        </span>
+      ),
+    },
   ]
   const panels = showsVirtual
     ? allPanels.filter((panel) => panel.id !== 'detail')
@@ -337,6 +378,7 @@ function MixingWorkspace({
               <MixingPhoneHeader
                 showsStrips={showsStrips}
                 toolsRef={barToolsRef}
+                onVirtualDialog={onVirtualDialog}
               />
             )
           )}
@@ -349,14 +391,15 @@ function MixingWorkspace({
             showViews={showViews}
             tabsRef={barTabsRef}
             toolsRef={barToolsRef}
+            onVirtualDialog={onVirtualDialog}
           />
           <MapBar isConnected={isConnected} canControl={canControl} />
           {/* Down to the window's edge, but for the gap the bar has over it. Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
           <div
             className={`flex min-h-0 flex-1 flex-col lg:-mt-1 lg:-mb-3 ${
               layout.detail && !showsVirtual
-                ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
-                : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+                ? 'lg:min-h-[calc(34.25rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(46.25rem+22rem)]'
+                : 'lg:min-h-[33.5rem] lg:has-[[data-strip-size=tall]]:min-h-[45.5rem]'
             }`}
           >
             <Workspace

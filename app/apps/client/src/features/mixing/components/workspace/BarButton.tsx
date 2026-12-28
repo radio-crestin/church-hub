@@ -1,6 +1,8 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 interface BarButtonProps {
+  icon: LucideIcon
   /** Its name in the bar. */
   children: ReactNode
   /** What it does now, or why it can't. */
@@ -16,8 +18,9 @@ interface BarButtonProps {
   testId: string
 }
 
-/** A button of the control bar: its name alone, grey while pressed. */
+/** A button of the control bar or the mixer's own: its icon and its name, grey while pressed. */
 export function BarButton({
+  icon: Icon,
   children,
   tooltip,
   label,
@@ -43,6 +46,7 @@ export function BarButton({
           : 'text-fg-label enabled:hover:bg-hover enabled:hover:text-fg'
       }`}
     >
+      <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 shrink-0" />
       {children}
     </button>
   )

@@ -1,7 +1,7 @@
-import { Cpu, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { MixerKind } from '../../types'
+import { MIXER_ICONS } from '../utils/mixerIcons'
 
 interface MixerTagProps {
   kind: MixerKind
@@ -24,7 +24,7 @@ export function MixerTag({
   className = '',
 }: MixerTagProps) {
   const { t } = useTranslation('mixing')
-  const Icon = kind === 'console' ? SlidersHorizontal : Cpu
+  const Icon = MIXER_ICONS[kind]
   const title =
     kind === 'console'
       ? name
