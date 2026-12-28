@@ -37,7 +37,7 @@ export function NotePopover({ recordingId, place, onClose }: NotePopoverProps) {
   const { atMs, track, point } = place
   useCloseOnEscape(true, onClose)
 
-  // Not by `autoFocus`: the page's portal is put on screen just after the field is made.
+  // Not by `autoFocus`, which leaves the field without the keys when its page is gone back to.
   useLayoutEffect(() => {
     panel.current?.querySelector('input')?.focus()
   }, [])
