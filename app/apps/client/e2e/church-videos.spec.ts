@@ -234,7 +234,8 @@ test.afterAll(async () => {
 test('a church without storage asks for some, and sees that it did', async () => {
   // Without the cloud there is no hub to watch it on: the card says so.
   await app.goto('/livestream')
-  const card = app.getByTestId('watch-page-card')
+  await app.getByTestId('player-hls').click()
+  const card = app.getByTestId('hls-player')
   await expect(card.getByTestId('videos-cloud-off')).toBeVisible({
     timeout: 60_000,
   })
@@ -331,16 +332,20 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   await expect(live.getByTestId('watch-listed-storage')).toBeVisible({
     timeout: 60_000,
   })
-  await expect(live.getByTestId('watch-url')).toHaveCount(0)
+  await expect(live.getByTestId('share-message')).toHaveCount(0)
   await expect(secretPage.getByTestId('live-badge')).toHaveCount(0)
   rig.s3.listsPublicly = null
-  await expect(live.getByTestId('watch-url')).toContainText('/live/', {
+  const message = live.getByTestId('share-message')
+  await expect(message).toContainText('/live/', {
     timeout: 60_000,
   })
   await expect(live.getByTestId('watch-listed-storage')).toHaveCount(0)
-  watchUrl = (await live.getByTestId('watch-url').textContent()) ?? ''
-  await live.getByTestId('watch-url-copy').click()
-  expect(await copied(app)).toBe(watchUrl)
+  const shared = await message.innerText()
+  watchUrl = shared.match(/https?:\/\/\S+\/live\/\S+/)?.[0] ?? ''
+  await live.getByTestId('share-message-copy').click()
+  await expect.poll(() => copied(app)).toBe(shared)
+  await live.getByTestId('hls-url-copy').click()
+  await expect.poll(() => copied(app)).toMatch(/\.m3u8$/)
 
   // Pushed to the open secret page: the same page, never reloaded.
   const onSecretPage = secretPage.getByTestId(`video-${videoIdOf(watchUrl)}`)

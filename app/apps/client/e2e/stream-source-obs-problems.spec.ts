@@ -37,7 +37,16 @@ test.describe.configure({ mode: 'serial' })
 test.setTimeout(120_000)
 
 const problem = () => page.getByTestId('stream-problem')
-const status = () => page.getByTestId('stream-source-status')
+/** OBS's stream comes in. */
+const receives = () =>
+  expect
+    .poll(
+      async () =>
+        (await (await api.get('/api/livestream/source/status')).json()).data
+          .receiving,
+      { timeout: 60_000 },
+    )
+    .toBe(true)
 
 const ok = async (
   method: 'get' | 'post' | 'put',
@@ -116,9 +125,7 @@ test('OBS started before the livestream: the page says so, and Start brings OBS 
   // OBS was connected before, and keeps trying: it is started anew.
   obs.loseConnection()
   await page.getByRole('button', { name: START }).click()
-  await expect(status()).toHaveAttribute('data-receiving', 'true', {
-    timeout: 60_000,
-  })
+  await receives()
   await expect(problem()).toHaveCount(0)
 })
 
@@ -157,9 +164,7 @@ test('an OBS with an old key is turned away: the page says so until it has the r
     timeout: 30_000,
   })
   await pushFromObs()
-  await expect(status()).toHaveAttribute('data-receiving', 'true', {
-    timeout: 60_000,
-  })
+  await receives()
   await expect(problem()).toHaveCount(0)
   await ok('post', '/obs/stream/stop')
 })
