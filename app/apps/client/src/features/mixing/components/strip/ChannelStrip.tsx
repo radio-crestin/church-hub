@@ -7,6 +7,7 @@ import { FaderLevel } from './FaderLevel'
 import { ListenButton } from './ListenButton'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
+import { SpillButton } from './SpillButton'
 import { StripChain } from './StripChain'
 import { StripNoteMark } from '../../agents/components/notes/StripNoteMark'
 import { useMapHighlight } from '../../agents/hooks/useMapHighlight'
@@ -31,6 +32,10 @@ interface ChannelStripProps {
   onWrite: (value: MixValue, end?: boolean) => void
   /** A DCA's name and colour can be edited here (the Mixer view). */
   onEdit?: (strip: MixStrip) => void
+  /** A DCA's channels can be shown alone from here (the Mixer view). */
+  onSpill?: (dca: number) => void
+  /** Only this DCA's channels are shown. */
+  isSpilled?: boolean
   /** A DCA's meter: the console reports DCA levels (an X Air, while the Mixer view watches them). */
   showsDcaMeter?: boolean
 }
@@ -50,6 +55,8 @@ export const ChannelStrip = memo(function ChannelStrip({
   onSelect,
   onWrite,
   onEdit,
+  onSpill,
+  isSpilled = false,
   showsDcaMeter,
 }: ChannelStripProps) {
   const { t } = useTranslation('mixing')
@@ -106,6 +113,14 @@ export const ChannelStrip = memo(function ChannelStrip({
         >
           <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
         </button>
+      )}
+      {onSpill && (
+        <SpillButton
+          dca={strip.number}
+          name={name}
+          pressed={isSpilled}
+          onSpill={onSpill}
+        />
       )}
       {showsPan && (
         <PanKnob

@@ -1124,7 +1124,7 @@ test.describe('on a phone', () => {
       await connectFreshPracticeMixer(request)
       try {
         await page.goto('/mixing')
-        await expect(page.getByTestId('mixing-mute-groups')).toBeVisible()
+        await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
         await stays('/mixing')
       } finally {
         await resetPracticeMixer(request)

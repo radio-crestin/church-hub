@@ -175,7 +175,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     const [mixer] = await others(request)
     await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     const desk = page.getByTestId('broadcast-view')
-    await desk.getByTestId('virtual-add-inputs-open').click()
+    await page.getByTestId('virtual-add-inputs-open').click()
     const add = page.getByTestId('virtual-add-inputs')
     await expect(add.getByTestId('virtual-input-test:mic')).toContainText(
       'Already in this mixer',
@@ -313,7 +313,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
     const [mixer] = await others(request)
     await page.goto(`/mixing?view=mixer&mixer=${mixer?.id}`)
     const desk = page.getByTestId('broadcast-view')
-    await desk.getByTestId('virtual-mixer-open-settings').click()
+    await page.getByTestId('virtual-mixer-open-settings').click()
     const name = page.getByTestId('virtual-mixer-name')
     await name.fill('Youth hall')
     await name.press('Enter')

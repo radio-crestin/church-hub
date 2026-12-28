@@ -122,18 +122,19 @@ test.describe('Mixing: the panes as a workspace', () => {
     expect(reset.x).toBeGreaterThanOrEqual(desk.x + desk.width)
   })
 
-  test('Changes is shown or hidden per view, from its edge, its Close or the side column, and remembered', async ({
+  test('Changes is shown or hidden per view, from its name in the bar, its Close or the side column, and remembered', async ({
     page,
   }) => {
     await page.goto('/mixing?view=mixer')
     const pane = page.getByTestId('mixing-pane-changes')
-    // Its name on the edge, only while it is closed.
-    const tab = page.getByTestId('workspace-edge-tab-changes')
+    // Its name in the bar, pressed while it is open.
+    const tab = page.getByTestId('mixing-pane-button-changes')
     await expect(pane).toBeVisible()
-    await expect(tab).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
     await pane.getByRole('button', { name: 'Close Changes' }).click()
     await expect(pane).toHaveCount(0)
     await expect(tab).toHaveText('Changes')
+    await expect(tab).toHaveAttribute('aria-pressed', 'false')
     await page.reload()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect(pane).toHaveCount(0)
@@ -141,7 +142,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     // Hidden in the Mixer view only: Routing & FX still has it.
     await openMixingView(page, 'console')
     await expect(pane).toBeVisible()
-    // Recordings opens without it, and the edge brings it in there too.
+    // Recordings opens without it, and its name brings it in there too.
     await openMixingView(page, 'recordings')
     await expect(pane).toHaveCount(0)
     await tab.click()
@@ -156,20 +157,20 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toBeVisible()
 
     // The side column also hides from its divider, as on the Bible's page,
-    // and stays hidden after a reload. The edge has its name: one state.
+    // and stays hidden after a reload. Its name in the bar says so: one state.
     const paneWidth = async () => (await pane.boundingBox())?.width ?? 0
     await page.getByTestId('workspace-last-column-toggle').click()
     await expect.poll(paneWidth).toBeLessThan(4)
-    await expect(tab).toBeVisible()
+    await expect(tab).toHaveAttribute('aria-pressed', 'false')
     await page.reload()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect.poll(paneWidth).toBeLessThan(4)
-    await expect(tab).toBeVisible()
+    await expect(tab).toHaveAttribute('aria-pressed', 'false')
 
     // Its name brings the column back, at the width it had.
     await tab.click()
     await expect.poll(paneWidth).toBeGreaterThan(200)
-    await expect(tab).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
 
     // So does the shortcut, and the divider again.
     await page.getByTestId('workspace-last-column-toggle').click()
@@ -177,12 +178,120 @@ test.describe('Mixing: the panes as a workspace', () => {
     await page.locator('body').click({ position: { x: 5, y: 5 } })
     await page.keyboard.press('ControlOrMeta+Alt+KeyC')
     await expect.poll(paneWidth).toBeGreaterThan(200)
-    await expect(tab).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
     await page.getByTestId('workspace-last-column-toggle').click()
     await expect.poll(paneWidth).toBeLessThan(4)
     await page.getByTestId('workspace-last-column-toggle').click()
     await expect.poll(paneWidth).toBeGreaterThan(200)
-    await expect(tab).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('the bar keeps every button whole at every width: in it by name, or in More, and never twice', async ({
+    page,
+  }) => {
+    // Romanian has the longer names.
+    await setAppLanguage(page, 'ro')
+    const bar = page.getByTestId('mixing-control-bar')
+    /** In the bar's testid, in the menu's. */
+    const buttons = [
+      ['mixing-undo', 'mixing-menu-undo'],
+      ['mixing-redo', 'mixing-menu-redo'],
+      ['mixing-copy', 'mixing-menu-copy'],
+      ['mixing-paste', 'mixing-menu-paste'],
+      ['mixing-pane-button-browser', 'mixing-pane-toggle-browser'],
+      ['mixing-pane-button-detail', 'mixing-pane-toggle-detail'],
+      ['mixing-pane-button-changes', 'mixing-pane-toggle-changes'],
+      ['mixing-pane-button-agent', 'mixing-pane-toggle-agent'],
+    ]
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-strip-tabs')).toBeVisible()
+    for (const width of [1920, 1440, 1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      // Nothing shown reaches over the bar's edge, or over another button.
+      await expect(async () => {
+        const edge = await boxOf(page, 'mixing-control-bar')
+        const boxes: { x: number; y: number; width: number }[] = []
+        for (const button of await bar
+          .locator('button:visible, [role=tab]:visible')
+          .all()) {
+          const box = await button.boundingBox()
+          if (box) boxes.push(box)
+        }
+        expect(boxes.length, `${width}`).toBeGreaterThanOrEqual(8)
+        for (const box of boxes) {
+          expect(box.x).toBeGreaterThanOrEqual(edge.x)
+          expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width)
+          const covered = boxes.filter(
+            (other) =>
+              other !== box &&
+              Math.abs(other.y - box.y) < 4 &&
+              other.x < box.x + box.width - 1 &&
+              box.x < other.x + other.width - 1,
+          )
+          expect(covered, `${width}`).toEqual([])
+        }
+      }).toPass({ timeout: 15_000 })
+
+      const menu = await openActionsMenu(page, 'mixing-actions-menu')
+      for (const [inBar, inMenu] of buttons) {
+        const shown = await page.getByTestId(inBar).isVisible()
+        await expect(
+          menu.getByTestId(inMenu),
+          `${inBar} at ${width}`,
+        ).toHaveCount(shown ? 0 : 1)
+      }
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+      // The tabs always have their place, and mute groups and Spill none.
+      await expect(bar.getByRole('tab')).toHaveText([
+        'Canale',
+        'Grupuri',
+        'Ieșiri',
+        'Efecte',
+        'Toate',
+      ])
+      await expect(bar.getByTestId('mixing-mute-groups')).toHaveCount(0)
+      await expect(bar.locator('[data-testid^=mixing-dca-spill]')).toHaveCount(
+        0,
+      )
+    }
+  })
+
+  test('the faders are where they were while the agent mixes, at every width', async ({
+    page,
+    context,
+    request,
+  }) => {
+    /** Where the first fader is at each width, "AI is mixing" shown or not. */
+    const faders = async (tab: Page, isMixing: boolean) => {
+      await tab.goto('/mixing?view=mixer')
+      const places: Record<number, unknown> = {}
+      for (const width of [1920, 1440, 1366, 1280]) {
+        await tab.setViewportSize({ width, height: 800 })
+        await expect(tab.getByTestId('mixing-agent-activity')).toHaveCount(
+          isMixing ? 1 : 0,
+        )
+        places[width] = await boxOf(tab, 'mixing-strip-ch/01-fader')
+      }
+      return places
+    }
+    // Later than any change an earlier test made as the agent.
+    await page.clock.install({ time: Date.now() + 10 * 60_000 })
+    const before = await faders(page, false)
+    const res = await request.post('/api/mixing/test/apply-tracked', {
+      data: {
+        source: 'ai',
+        changes: [
+          {
+            target: { kind: 'channel', number: 9 },
+            param: 'level',
+            value: -33,
+          },
+        ],
+      },
+    })
+    expect(res.ok()).toBe(true)
+    expect(await faders(await context.newPage(), true)).toEqual(before)
   })
 
   test('Changes resized from its divider keeps its width after a reload', async ({
@@ -390,41 +499,29 @@ test.describe('Mixing: the panes as a workspace', () => {
       await expect(desk).toBeVisible()
       const isPhone = screen.width < 1024
       const panes = ['browser', 'detail', 'changes', 'agent'] as const
-      const groups = [
-        ['mixing-bar-toggle-muteGroups', 'mixing-mute-groups'],
-        ['mixing-bar-toggle-spill', 'mixing-dca-spill'],
-      ] as [string, string][]
-      const inMenu = [
-        ...groups,
-        ...(isPhone
-          ? panes.map((pane) => [
-              `mixing-pane-toggle-${pane}`,
-              `workspace-tab-${pane}`,
-            ])
-          : []),
-      ] as [string, string][]
-
-      // By name in the menu, which closes with each choice; on a computer
-      // the panes close on themselves and open from their edge.
-      const openMenu = async () => {
-        await openActionsMenu(page, 'mixing-actions-menu')
-        await expect(page.getByRole('menuitemcheckbox')).toHaveText(
-          isPhone
-            ? ['Mute groups', 'Spill', 'Browser', 'Detail', 'Changes', 'Agent']
-            : ['Mute groups', 'Spill', /^Arrange panels/],
-        )
-      }
+      // On a computer the bar names them; on a phone each has its tab, shown
+      // or not from the menu, which closes with each choice.
       const show = async (on: boolean) => {
-        for (const [toggle, section] of inMenu) {
-          await openMenu()
-          const item = page.getByTestId(toggle)
+        for (const pane of panes) {
+          if (!isPhone) {
+            await setMixingPane(page, pane, on)
+            continue
+          }
+          await openActionsMenu(page, 'mixing-actions-menu')
+          await expect(page.getByRole('menuitemcheckbox')).toHaveText([
+            'Browser',
+            'Detail',
+            'Changes',
+            'Agent',
+          ])
+          const item = page.getByTestId(`mixing-pane-toggle-${pane}`)
           if ((await item.getAttribute('aria-checked')) === String(on)) {
             await page.keyboard.press('Escape')
           } else await item.click()
-          await expect(page.getByTestId(section)).toHaveCount(on ? 1 : 0)
+          await expect(page.getByTestId(`workspace-tab-${pane}`)).toHaveCount(
+            on ? 1 : 0,
+          )
         }
-        if (isPhone) return
-        for (const pane of panes) await setMixingPane(page, pane, on)
       }
 
       // Taller, or (its strips at their least height, on a phone) higher up.
@@ -446,22 +543,23 @@ test.describe('Mixing: the panes as a workspace', () => {
       await page.goto('/songs')
       await page.goto('/mixing?view=mixer')
       await expect(desk).toBeVisible()
-      for (const [, section] of inMenu) {
-        await expect(page.getByTestId(section)).toHaveCount(0)
-      }
-      if (!isPhone) {
+      if (isPhone) {
+        for (const pane of panes) {
+          await expect(page.getByTestId(`workspace-tab-${pane}`)).toHaveCount(0)
+        }
+      } else {
         await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(
           0,
         )
-        // Their names are all on the right edge; the channels start where the page does.
+        // Their names are in the bar: beside the channels nothing is left, on
+        // either side.
         const channels = await boxOf(page, 'mixing-desk')
-        for (const pane of panes) {
-          const name = await boxOf(page, `workspace-edge-tab-${pane}`)
-          expect(name.x).toBeGreaterThanOrEqual(channels.x + channels.width)
-        }
         const bar = await boxOf(page, 'mixing-control-bar')
         expect(channels.x).toBeLessThan(bar.x + 8)
-        // One opened from there opens there.
+        expect(channels.x + channels.width).toBeGreaterThan(
+          bar.x + bar.width - 8,
+        )
+        // The Browser opens on the right of them.
         await setMixingPane(page, 'browser', true)
         const [view, browser] = [
           await boxOf(page, 'mixing-view-panel-mixer'),
@@ -475,8 +573,10 @@ test.describe('Mixing: the panes as a workspace', () => {
       await mute.click()
       await expect(mute).not.toHaveAttribute('aria-pressed', was)
       await expect.poll(() => lastChangeId(request)).toBeGreaterThan(since)
-      // Changes is closed: Undo is in the menu.
-      await selectAction(page, 'mixing-actions-menu', 'mixing-menu-undo')
+      // Changes is closed: Undo is in the bar, on a phone in the menu.
+      if (isPhone) {
+        await selectAction(page, 'mixing-actions-menu', 'mixing-menu-undo')
+      } else await page.getByTestId('mixing-undo').click()
       await expect(mute).toHaveAttribute('aria-pressed', was)
 
       await show(true)

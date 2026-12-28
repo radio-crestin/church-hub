@@ -16,7 +16,7 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 
 ## Using it
 
-1. **Open it.** Mixing › **Monitor audio** (the sound-wave button in the control bar), or `/mixing/monitor` on any phone signed in to Church
+1. **Open it.** Mixing › **Monitor audio** (in the control bar's More menu), or `/mixing/monitor` on any phone signed in to Church
    Hub (it needs `mixing.view`).
 2. **Put a mix on USB.** A mix not on USB has **Route to USB**: it shows what changes on the console and changes nothing
    before **Apply**. **Release** puts the console back exactly. A mix already on a USB send (a host FX send, or the
