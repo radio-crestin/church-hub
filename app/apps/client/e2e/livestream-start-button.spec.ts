@@ -48,8 +48,23 @@ async function openLivestream(page: Page, { connected = true } = {}) {
         startedAt: isLive ? Date.now() : null,
       })
     },
-    progress: (step: string) =>
-      send('stream_start_progress', { step, progress: 40 }),
+    progress: (step: string, more: object = {}) =>
+      send('stream_start_progress', { step, progress: 40, ...more }),
+    /** The upload to the web runs, with its links, or doesn't. */
+    hls: (state: 'live' | 'idle') =>
+      send('hls_status', {
+        state,
+        folder: state === 'live' ? 'e2e' : null,
+        hlsUrl: state === 'live' ? 'https://cdn.example.org/master.m3u8' : null,
+        watchUrl: null,
+        watchProblem: null,
+        eventsUrl: null,
+        hasVideo: state === 'live',
+        segmentsUploaded: 0,
+        segmentsWaiting: 0,
+        behindSeconds: 0,
+        lastError: null,
+      }),
   }
 }
 
@@ -132,7 +147,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await shows('stopping', 'Stopping…', true)
     await expect(button).toBeDisabled()
     // Nothing beside it still says it is live.
-    await expect(video).toHaveCount(0)
+    await expect(video).toHaveAttribute('data-state', 'stopping')
+    await expect(page.getByTestId('broadcast-link')).toHaveCount(0)
 
     live(false)
     stopped()
@@ -175,10 +191,15 @@ test('with nothing to stream to, the button is locked and says why', async ({
   )
   const { button } = await openLivestream(page, { connected: false })
   await expect(button).toBeDisabled()
-  await expect(button).toHaveAttribute(
-    'data-tooltip',
+  await expect(button).toHaveAccessibleDescription(
     'Connect YouTube or OBS to start the livestream.',
   )
+  // No link can come: nothing beside it pretends to wait for one.
+  await expect(page.getByTestId('youtube-video-status')).toHaveAttribute(
+    'data-state',
+    'not-connected',
+  )
+  await expect(page.getByTestId('broadcast-link-loading')).toHaveCount(0)
 })
 
 test('on a computer the button is big, on the right and below the settings', async ({
@@ -204,12 +225,120 @@ test('on a computer the button is big, on the right and below the settings', asy
   live(true)
   await expect(button).toHaveAttribute('data-state', 'live')
   expect(await right()).toBe(edge)
-  // What the livestream does is beside it, on its left.
-  const video = await page.getByTestId('youtube-video-status').boundingBox()
-  const wide = await button.boundingBox()
-  expect((video?.x ?? 0) + (video?.width ?? 0)).toBeLessThan(wide?.x ?? 0)
-  expect(video?.y).toBeLessThan((wide?.y ?? 0) + (wide?.height ?? 0))
+  // YouTube's section is beside it, on its left, and of its size.
+  const video = await page.getByTestId('youtube-section').boundingBox()
+  const at = await button.boundingBox()
+  expect((video?.x ?? 0) + (video?.width ?? 0)).toBeLessThan(at?.x ?? 0)
+  expect(video?.y).toBe(at?.y)
+  expect(video?.width).toBeCloseTo(at?.width ?? 0, 0)
+  expect(video?.height).toBe(at?.height)
 })
+
+for (const [device, viewport] of [
+  ['computer', { width: 1366, height: 768 }],
+  ['phone', { width: 390, height: 844 }],
+  ['small phone', { width: 320, height: 568 }],
+] as const) {
+  test(`whatever the livestream does, nothing on the page moves (${device})`, async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.setViewportSize(viewport)
+    const { button, live, progress, hls } = await openLivestream(page)
+    const scenes = page.getByTestId('livestream-scenes')
+    await expect(scenes).toBeVisible()
+    const video = page.getByTestId('youtube-video-status')
+    const places = () =>
+      Promise.all(
+        [
+          button,
+          page.getByTestId('youtube-section'),
+          page.getByTestId('stream-source-status'),
+          scenes,
+        ].map((part) => part.boundingBox()),
+      )
+    const before = await places()
+    // The button and YouTube's section are of one size, on every screen.
+    expect(before[1]?.width).toBeCloseTo(before[0]?.width ?? 0, 0)
+    expect(before[1]?.height).toBe(before[0]?.height)
+    const icon = () => button.locator('svg').first().boundingBox()
+    const iconAt = await icon()
+    const stays = async (state: string, videoState: string) => {
+      await expect(button).toHaveAttribute('data-state', state)
+      await expect(video).toHaveAttribute('data-state', videoState)
+      expect(await places()).toEqual(before)
+      expect(await icon()).toEqual(iconAt)
+      // What YouTube says fits above the link.
+      const words = await video.boundingBox()
+      const label = await page
+        .getByTestId('youtube-section')
+        .getByText(/^Linkul transmisiunii/)
+        .boundingBox()
+      expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
+        label?.y ?? 0,
+      )
+    }
+
+    await stays('idle', 'idle')
+    progress('creating_broadcast')
+    await stays('starting', 'waiting')
+    progress('delay_before_stream', { secondsLeft: 9, broadcastId: 'e2e' })
+    await expect(page.getByTestId('broadcast-link')).toBeVisible()
+    await stays('starting', 'waiting')
+    live(true, 'waiting')
+    progress('completed')
+    // The upload to the web, with its links, comes under the scenes.
+    hls('live')
+    await expect(page.getByTestId('hls-live-status')).toBeVisible()
+    await stays('live', 'waiting')
+    for (const state of [
+      'needs-go-live',
+      'live',
+      'no-signal',
+      'unknown',
+      'ended',
+    ]) {
+      live(true, state)
+      await stays('live', state)
+    }
+    const stopped = await holdAnswer(page, STOP_PATH)
+    await button.click()
+    await stays('stopping', 'stopping')
+    live(false)
+    hls('idle')
+    stopped()
+    await expect(page.getByTestId('hls-live-status')).toHaveCount(0)
+    await stays('idle', 'idle')
+
+    // A start that failed, with the longest words it can have.
+    progress('error', {
+      problem: {
+        kind: 'capture',
+        device: 'camera',
+        reason: 'busy',
+        name: 'Cam Link 4K',
+        usedBy: null,
+      },
+    })
+    const error = page.getByTestId('stream-start-error')
+    await expect(error).toBeVisible()
+    const [buttonAt, sectionAt, , scenesAt] = before
+    expect(await button.boundingBox()).toEqual(buttonAt)
+    expect(await page.getByTestId('youtube-section').boundingBox()).toEqual(
+      sectionAt,
+    )
+    expect(await scenes.boundingBox()).toEqual(scenesAt)
+    const words = await error.boundingBox()
+    expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(
+      scenesAt?.y ?? 0,
+    )
+    // It hides nothing YouTube says.
+    const said = await video.boundingBox()
+    expect(words?.y).toBeGreaterThanOrEqual(
+      (said?.y ?? 0) + (said?.height ?? 0),
+    )
+  })
+}
 
 test('on a phone the button is under the top bar, across the page', async ({
   page,

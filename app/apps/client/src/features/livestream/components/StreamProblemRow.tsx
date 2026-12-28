@@ -20,7 +20,7 @@ export function StreamProblemRow({
   const { t } = useTranslation('livestream')
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-2"
+      className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2"
       data-testid="stream-problem"
       data-reason={reason}
     >
