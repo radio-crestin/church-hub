@@ -1,4 +1,12 @@
 import {
+  AudioLines,
+  Group,
+  LayoutGrid,
+  type LucideIcon,
+  Mic,
+  Speaker,
+} from 'lucide-react'
+import {
   type KeyboardEvent,
   type ReactNode,
   useLayoutEffect,
@@ -8,6 +16,14 @@ import { useTranslation } from 'react-i18next'
 
 import type { StripTab } from '../../utils/stripTabs'
 import { BarMark } from '../workspace/BarMark'
+
+const TAB_ICONS: Record<StripTab, LucideIcon> = {
+  channels: Mic,
+  groups: Group,
+  outputs: Speaker,
+  effects: AudioLines,
+  all: LayoutGrid,
+}
 
 interface StripTabsProps {
   tabs: StripTab[]
@@ -19,7 +35,7 @@ interface StripTabsProps {
   instead?: ReactNode
 }
 
-/** The desk's tabs, in the control bar: the console's channels, groups, outputs, effects, or all of them. ← → move along them. */
+/** The desk's tabs, in the mixer's own bar: the console's channels, groups, outputs, effects, or all of them. ← → move along them. */
 export function StripTabs({
   tabs,
   value,
@@ -58,44 +74,49 @@ export function StripTabs({
   }
 
   return (
-    <div
-      data-bar-part="tabs"
-      className="relative flex shrink-0 max-md:w-full max-md:min-w-0"
-    >
+    <div className="relative flex min-w-0 max-md:w-full">
       <div
         ref={list}
         role="tablist"
         aria-label={t('mixer.tabs.label')}
         onKeyDown={onKeyDown}
         data-testid="mixing-strip-tabs"
-        className={`flex shrink-0 gap-0.5 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] ${isCovered ? 'invisible' : ''}`}
+        className={`flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none] max-md:w-full ${isCovered ? 'invisible' : ''}`}
       >
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            aria-controls="mixing-view-panel"
-            tabIndex={tab === value ? 0 : -1}
-            onClick={() => onChange(tab)}
-            aria-description={tab === 'groups' ? muting : undefined}
-            data-tooltip={tab === 'groups' ? muting : undefined}
-            data-testid={`mixing-strip-tab-${tab}`}
-            className={`h-8 shrink-0 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:h-11 max-md:flex-auto pointer-coarse:h-11 ${
-              tab === value
-                ? 'bg-selected text-fg'
-                : 'text-fg-label hover:bg-hover hover:text-fg'
-            }`}
-          >
-            <span className="relative">
-              {t(`mixer.tabs.${tab}`)}
-              {tab === 'groups' && muting && (
-                <BarMark className="bg-warning" testId="mixing-muting-mark" />
-              )}
-            </span>
-          </button>
-        ))}
+        {tabs.map((tab) => {
+          const Icon = TAB_ICONS[tab]
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              aria-controls="mixing-view-panel"
+              tabIndex={tab === value ? 0 : -1}
+              onClick={() => onChange(tab)}
+              aria-description={tab === 'groups' ? muting : undefined}
+              data-tooltip={tab === 'groups' ? muting : undefined}
+              data-testid={`mixing-strip-tab-${tab}`}
+              className={`flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:h-11 max-md:flex-auto pointer-coarse:h-11 ${
+                tab === value
+                  ? 'bg-selected text-fg'
+                  : 'text-fg-label hover:bg-hover hover:text-fg'
+              }`}
+            >
+              <Icon
+                aria-hidden="true"
+                strokeWidth={1.5}
+                className="h-4 w-4 max-md:hidden"
+              />
+              <span className="relative">
+                {t(`mixer.tabs.${tab}`)}
+                {tab === 'groups' && muting && (
+                  <BarMark className="bg-warning" testId="mixing-muting-mark" />
+                )}
+              </span>
+            </button>
+          )
+        })}
       </div>
       {instead && (
         <div className="absolute inset-0 flex items-center gap-1">

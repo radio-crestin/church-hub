@@ -18,11 +18,11 @@ export function SpillNote({ name, isEmpty, onEnd }: SpillNoteProps) {
   return (
     <>
       <BarButton
+        icon={ChevronLeft}
         tooltip={t('mixer.spill.endInfo')}
         onClick={onEnd}
         testId="mixing-spill-end"
       >
-        <ChevronLeft aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
         {t('mixer.spill.end')}
       </BarButton>
       <span

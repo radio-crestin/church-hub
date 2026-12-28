@@ -1,3 +1,4 @@
+import { ClipboardPaste, Copy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useStripClipboard } from './useStripClipboard'
@@ -10,6 +11,7 @@ export function StripClipboardButtons() {
   return (
     <>
       <BarButton
+        icon={Copy}
         tooltip={copy.info}
         disabled={copy.disabled}
         onClick={copy.run}
@@ -18,6 +20,7 @@ export function StripClipboardButtons() {
         {t('detail.copy.copy')}
       </BarButton>
       <BarButton
+        icon={ClipboardPaste}
         tooltip={paste.info}
         disabled={paste.disabled}
         onClick={paste.run}
