@@ -215,12 +215,6 @@ test.describe('Mixing meters against an X Air console', () => {
       from,
       seconds: 12,
     })
-    console.log(
-      'PACE',
-      JSON.stringify(pace),
-      'threads',
-      heard.ticks.at(-1)?.worked,
-    )
     expect(pace.missed).toBeLessThanOrEqual(0.2)
     expect(pace.longestGap).toBeLessThan(300)
 
@@ -278,12 +272,6 @@ test.describe('Mixing meters against an X Air console', () => {
       from: Date.now(),
       seconds: 2,
     })
-    console.log(
-      'PACE',
-      JSON.stringify(pace),
-      'threads',
-      heard.ticks.at(-1)?.worked,
-    )
     expect(pace.missed).toBeLessThanOrEqual(0.2)
     expect(pace.longestGap).toBeLessThan(300)
 
