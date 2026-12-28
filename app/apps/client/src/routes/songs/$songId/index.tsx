@@ -126,6 +126,7 @@ import {
 } from '~/features/workspace'
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useIsPhone } from '~/hooks/useIsPhone'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
@@ -905,8 +906,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
         }
       : null
   const openOnScreenItem = useOpenOnScreenItem(otherSongOnScreen)
-  // Below a large screen the title needs the header's room: it is in the menu.
-  const lastSongItem = useLastSongItem(isLargeScreen ? null : otherLastSong)
+  // Below 1536px the title needs the header's room: it is in the menu.
+  const lastSongInHeader = useMediaQuery('(min-width: 1536px)')
+  const lastSongItem = useLastSongItem(lastSongInHeader ? null : otherLastSong)
 
   /**
    * "Vezi si versete" is on and a verse row was clicked — jump into the Bible
@@ -1431,7 +1433,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             {otherSongOnScreen && !isPhone && (
               <OpenOnScreenButton {...otherSongOnScreen} />
             )}
-            {otherLastSong && isLargeScreen && (
+            {otherLastSong && lastSongInHeader && (
               <LastSongButton {...otherLastSong} />
             )}
             <HeaderBookmarkButton
