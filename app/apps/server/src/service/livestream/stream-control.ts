@@ -10,19 +10,21 @@
  */
 
 import { startStreaming, stopStreaming } from './obs'
+import { stopObsStream } from './obs/stopObsStream'
 import { obsConnection } from './obs/websocket-client'
 import {
+  type CaptureProblem,
   getStreamEngineStatus,
   getStreamSourceConfig,
   isStreamEngineRunning,
   obsDestinationRefusal,
   onStreamEngineGaveUp,
   type StartRefusal,
-  type StreamProblem,
   StreamStartError,
   startCameraStream,
   startRelayStream,
   stopStreamEngine,
+  watchObsAttempts,
 } from './stream-engine'
 import {
   endStreamSession,
@@ -121,7 +123,7 @@ type StartResult = {
   /** Refused before it began: OBS sends somewhere the source does not. */
   refused?: StartRefusal
   /** What keeps the stream's FFmpeg from starting: a camera in use, unplugged… */
-  problem?: StreamProblem
+  problem?: CaptureProblem
   broadcast?: {
     broadcastId: string
     url: string
@@ -131,7 +133,7 @@ type StartResult = {
 
 interface StartErrorDetails {
   errorCode?: StartRefusal
-  problem?: StreamProblem
+  problem?: CaptureProblem
 }
 
 /** The start's error goes off the pages: its source or settings changed since. */
@@ -434,7 +436,12 @@ async function startEngineStream(
       broadcastId: broadcast?.broadcastId,
       updatedAt: Date.now(),
     })
-    await startStreaming()
+    // An OBS that streamed here too early waits longer between its tries each
+    // time: it is started anew, not left to find Church Hub by itself.
+    if (!getStreamEngineStatus().receiving) {
+      await stopObsStream()
+      await startStreaming()
+    }
     signal.throwIfAborted()
   }
 
@@ -696,6 +703,9 @@ onStreamEngineGaveUp((error) => {
   )
 })
 
+// OBS trying to stream here before the livestream is started: the page says so.
+watchObsAttempts()
+
 /**
  * Toggle the livestream
  * Starts if not live, stops if live
@@ -705,9 +715,12 @@ export async function toggleStream(): Promise<{
   error?: string
   action?: 'start' | 'stop'
 }> {
-  const streamingStatus = obsConnection.getStreamingStatus()
+  // OBS streaming to a Church Hub that isn't live yet is no livestream to stop.
+  const obsIsLive =
+    getStreamSourceConfig().source === 'obs-direct' &&
+    obsConnection.getStreamingStatus().isStreaming
 
-  if (streamingStatus.isStreaming || isStreamEngineRunning()) {
+  if (obsIsLive || isStreamEngineRunning()) {
     const result = await stopStream()
     return { ...result, action: 'stop' }
   } else {
