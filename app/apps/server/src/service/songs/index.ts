@@ -25,6 +25,8 @@ export {
   matchVersionsInTurns,
 } from './discovery'
 export { exportSongs } from './export/exportSongs'
+// The song shown last on the screens
+export { getLastSongShown } from './getLastSongShown'
 export {
   completeSongReplacement,
   type ReplaceSongReferencesResult,

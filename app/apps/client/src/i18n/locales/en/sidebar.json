@@ -150,5 +150,12 @@
     "recordings": "Recordings",
     "rooms": "Rooms",
     "agents": "Agents"
+  },
+  "recording": {
+    "playing": "Recording playing",
+    "open": "Open the recording: {{title}}",
+    "play": "Play the recording: {{title}}",
+    "pause": "Pause the recording: {{title}}",
+    "stop": "Stop the recording"
   }
 }

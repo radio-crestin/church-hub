@@ -33,6 +33,8 @@ mod planar;
 pub mod practice;
 pub mod realtime;
 pub mod resampler;
+#[cfg(target_os = "linux")]
+mod source_watch;
 pub mod stats;
 pub mod stream;
 pub mod syncer;

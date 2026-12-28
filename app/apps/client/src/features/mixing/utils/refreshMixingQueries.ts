@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { readAgain } from './readAgain'
 import { refreshDiffs } from './refreshDiffs'
 import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
@@ -13,6 +14,7 @@ import {
   MIXERS_QUERY_KEY,
   MIXING_QUERY_KEY,
   MONITOR_QUERY_KEY,
+  RECORDING_WAVEFORM_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
   SOLO_LOOP_QUERY_KEY,
 } from '../constants'
@@ -35,7 +37,7 @@ export function refreshMixingQueries(
   { what, targets }: MixingChanged,
 ) {
   const refresh = (queryKey: readonly unknown[]) =>
-    void queryClient.invalidateQueries({ queryKey })
+    readAgain(queryClient, queryKey)
   switch (what) {
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
@@ -99,6 +101,12 @@ export function refreshMixingQueries(
       refresh(agentQueryKey('pages', 'page_list'))
       for (const id of targets ?? [])
         refresh(agentQueryKey('pages', 'page', id))
+      return
+    case 'playback':
+      return refresh(agentQueryKey('recordings', 'playback_status'))
+    case 'waveform':
+      for (const id of targets ?? [])
+        refresh([...RECORDING_WAVEFORM_QUERY_KEY, id])
       return
     default:
       // An area's own ping re-reads only that area; anything else (the

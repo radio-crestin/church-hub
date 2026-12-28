@@ -214,7 +214,8 @@ test.describe('Mixing: Monitor audio finds its mixer', () => {
     await expect(empty.getByRole('button')).toHaveCount(0)
     expect((await status(request)).state).toBe('disconnected')
 
-    // The Mixer page asks them which mixer only while there is one to open.
+    // The Mixer page asks them which mixer only while there is one to open; one that is on opens by itself.
+    await runTool(request, 'broadcast_enable', { enabled: false })
     await page.goto('/mixing?view=mixer')
     const gate = page.getByTestId('mixing-no-console')
     await expect(gate.getByTestId('mixing-no-console-virtual')).toBeVisible()

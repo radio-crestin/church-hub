@@ -1,10 +1,10 @@
-import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
-import { dirname, extname, isAbsolute } from 'node:path'
+import { extname, isAbsolute } from 'node:path'
 
 import { requireShellRunner } from './access/requireShellRunner'
 import type { TerminalCaller } from './access/TerminalCaller'
 import { TerminalError } from './TerminalError'
+import { openInFileManager } from '../../../utils/openInFileManager'
 
 /** Files opened in their app; anything else (a program, an unknown type) is shown in its folder. */
 const VIEWABLE = new Set([
@@ -51,27 +51,6 @@ const BUNDLES = new Set([
   'workflow',
 ])
 
-function run(command: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    execFile(command, args, { timeout: 10_000, windowsHide: true }, (error) => {
-      // Explorer exits with 1 even when it opened the path.
-      if (error && process.platform !== 'win32') reject(error)
-      else resolve()
-    })
-  })
-}
-
-function opener(path: string, reveal: boolean): [string, string[]] {
-  if (process.platform === 'darwin') {
-    return ['open', reveal ? ['-R', path] : [path]]
-  }
-  if (process.platform === 'win32') {
-    return ['explorer', reveal ? [`/select,${path}`] : [path]]
-  }
-  // Linux file managers have no common "select this file": open its folder.
-  return ['xdg-open', [reveal ? dirname(path) : path]]
-}
-
 /**
  * A path a terminal printed, on this computer (AI Mixing's open_path): a
  * folder or a viewable file opens; anything else (a program, an app or
@@ -95,7 +74,6 @@ export async function openPath(
   const open = stats.isDirectory()
     ? !BUNDLES.has(extension)
     : VIEWABLE.has(extension) && !executable
-  const [command, args] = opener(path, !open)
-  await run(command, args)
+  await openInFileManager(path, { select: !open })
   return open ? 'opened' : 'revealed'
 }

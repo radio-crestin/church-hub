@@ -231,3 +231,7 @@ export type MixingEvent =
   | { type: 'signal' }
   /** Recordings changed: one started, stopped, was renamed, imported or deleted, a note, a playback or a pending routing restore. */
   | { type: 'recordings' }
+  /** What plays through the console changed: it started, paused, played on, ended or stopped (every page's side menu shows it). */
+  | { type: 'playback' }
+  /** More of a recording's waveform was read, or all of it: the recordings' ids. */
+  | { type: 'waveform'; targets: string[] }

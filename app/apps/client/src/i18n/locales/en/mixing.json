@@ -1366,7 +1366,8 @@
       "interruptedWhy": "Interrupted. {{why}}",
       "dropped": "{{lost}} lost",
       "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording",
-      "incomplete": "Incomplete"
+      "incomplete": "Incomplete",
+      "noSound": "No sound"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1382,7 +1383,9 @@
       "delete": "Delete",
       "cancelImport": "Cancel import",
       "listen": "Listen",
-      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop"
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop",
+      "playing": "Playing",
+      "paused": "Paused"
     },
     "delete": {
       "title": "Delete this recording?",
@@ -1399,9 +1402,9 @@
       "play": "Play",
       "pause": "Pause",
       "stop": "Stop",
-      "loop": "Loop",
-      "loopHint": "Drag along the band above the times to choose a loop",
-      "loopBand": "Drag to choose the loop; click to clear it",
+      "loop": "Repeat the section",
+      "loopHint": "Drag here to select a section",
+      "loopBand": "Drag to select the section that repeats; click to clear it",
       "ruler": "Playhead: click or drag to move it",
       "channel": "Ch {{number}}",
       "channelOf": "Channel {{name}} plays into",
@@ -1410,18 +1413,29 @@
       "notFinished": "It can be played once it is finished.",
       "playKey": "Play (Space)",
       "pauseKey": "Pause (Space)",
-      "loopSet": "Set a loop of 10 s at the playhead",
+      "loopSet": "Select a section from the playhead and repeat it",
+      "loopClear": "Clear the section",
       "loopEdge": {
-        "start": "Loop start",
-        "end": "Loop end"
-      }
+        "start": "Section start",
+        "end": "Section end"
+      },
+      "zoomIn": "Zoom in",
+      "zoomInHint": "Zoom in (Ctrl + scroll or Ctrl +)",
+      "zoomOut": "Zoom out",
+      "zoomOutHint": "Zoom out (Ctrl + scroll or Ctrl −; Ctrl 0 shows it all)",
+      "toPlayhead": "Back to the playhead"
     },
     "notes": {
       "title": "Notes",
-      "empty": "No notes yet.",
       "add": "Add a note",
+      "addEither": "Add a note or a marker",
       "addButton": "Add",
       "addPlaceholder": "Add a note at this moment",
+      "menu": "At {{time}}",
+      "addAt": "Add a note at {{time}}",
+      "addOnTrack": "Add a note about {{name}}",
+      "markerAt": "Add a marker at {{time}}",
+      "write": "Write the note",
       "edit": "Edit note",
       "delete": "Delete note",
       "goTo": "Go to {{time}}",
@@ -1433,7 +1447,11 @@
         "agent": "AI agent",
         "auto": "Automatic"
       },
-      "goToNote": "Go to the note: {{note}}"
+      "one": "Note: {{note}}",
+      "several_one": "{{count}} note from {{time}}",
+      "several_other": "{{count}} notes from {{time}}",
+      "more_one": "And {{count}} more: click to see them all",
+      "more_other": "And {{count}} more: click to see them all"
     },
     "import": {
       "open": "Import",
@@ -1475,7 +1493,7 @@
         "here": "Already here",
         "importing": "Importing",
         "running": "Still recording",
-        "silent": "No sound left"
+        "silent": "No sound"
       },
       "space": "{{size}} needed, {{free}} free",
       "noSpace": "{{size}} needed, only {{free}} free. Choose fewer.",
@@ -1485,7 +1503,9 @@
       "importing_one": "Importing from AI Mixing: {{done}} of {{count}} recording",
       "importing_other": "Importing from AI Mixing: {{done}} of {{count}} recordings",
       "waiting": "Waiting. {{why}} It goes on by itself.",
-      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again."
+      "cancelMessage": "The recordings already imported stay. The rest are taken out, and you can import them again.",
+      "leftOut_one": "{{count}} recording has no sound to bring. The list says why.",
+      "leftOut_other": "{{count}} recordings have no sound to bring. The list says why."
     },
     "settings": {
       "title": "Recording settings",
@@ -1508,25 +1528,27 @@
     },
     "info": {
       "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
-      "loopBand": "Loop band: drag over the part to repeat; click to clear it",
+      "loopBand": "Section: drag here, or with the mouse over the tracks, across the part to repeat; drag its ends to move them",
+      "noteMenu": "right-click to add a note or a marker",
       "mute": "Mute {{name}}: silence this track in the playback",
       "solo": "Solo {{name}}: hear only the soloed tracks",
       "channel": "The console channel {{name}} plays into",
       "stop": "Stop the playback",
-      "loop": "Loop is on: the chosen part repeats; click to turn it off",
-      "note": "Note: {{note}}. Click to go to it",
-      "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
+      "marker": "Puts a marker where the playhead is; click its dot to write on it. Right-click the timeline to put one anywhere",
+      "loop": "The section repeats; click to play on past it",
+      "loopOff": "The section is kept, not repeated; click to repeat it",
+      "loopEdge": "Section end: drag it, or move it with the arrow keys by 1 s, with Shift 10 s; Delete clears the section"
     },
     "align": {
       "open": "Line up two mics",
       "title": "Line up two mics",
-      "hint": "Two mics on one source (kick in and out, snare top and bottom): loop a part where only that source plays.",
+      "hint": "Two mics on one source (kick in and out, snare top and bottom): select a section where only that source plays.",
       "trackA": "Mic A",
       "trackB": "Mic B",
       "measure": "Measure",
       "measuring": "Measuring…",
-      "overLoop": "Over the loop",
-      "overPlayhead": "Over 5 s from the playhead (or loop a part)",
+      "overLoop": "Over the section",
+      "overPlayhead": "Over 5 s from the playhead (or select a section)",
       "measured": "measured {{from}}–{{to}}",
       "later": "{{late}} arrives {{ms, number}} ms after {{early}} (about {{cm}} cm)",
       "together": "They arrive together",
@@ -1539,7 +1561,17 @@
       "applied": "Applied as one change.",
       "undo": "Undo"
     },
-    "listenName": "Listen: {{label}}"
+    "listenName": "Listen: {{label}}",
+    "lane": {
+      "unreadable": "Its sound file is missing or can't be read",
+      "silent": "No sound on this track",
+      "quiet": "Very quiet: −{{db}} dB at its loudest"
+    },
+    "waveform": {
+      "reading_one": "Reading the sound to draw it: {{done}} of {{count}} track",
+      "reading_other": "Reading the sound to draw it: {{done}} of {{count}} tracks. A long service takes a few minutes, the first time only.",
+      "failed": "The sound couldn't be read to draw it: {{why}}"
+    }
   },
   "hostFx": {
     "title": "Host FX",
@@ -2353,11 +2385,16 @@
         "notEmpty": "The virtual mixer has channels already, so nothing was copied over them."
       }
     },
+    "recordingFolder": {
+      "missing": "This recording's folder isn't on the computer running Church Hub anymore: {{folder}}",
+      "failed": "The folder {{folder}} couldn't be opened: {{why}}"
+    },
     "aiMixingRecordings": {
       "missing": {
         "details": "Its details file was missing or damaged, so its tracks are named after their files.",
         "sound": "No sound was found for: {{tracks}}.",
-        "notes": "Some of its notes couldn't be read."
+        "notes": "Some of its notes couldn't be read.",
+        "room": "Some of its sound is missing here, and there isn't enough free space on this computer to copy it again."
       },
       "interrupted": "AI Mixing stopped before the end. The sound up to that moment is here.",
       "interruptedWhy": "It was cut short in AI Mixing: {{why}}",
@@ -2367,7 +2404,13 @@
         "aiMixing": "AI Mixing is recording, so the import waits until it ends."
       },
       "noSpace": "There isn't enough free space on this computer. Choose fewer recordings.",
-      "gone": "Some of these recordings aren't there anymore. Go back and choose again."
+      "gone": "Some of these recordings aren't there anymore. Go back and choose again.",
+      "noSound": {
+        "files": "Its sound files are missing or can't be read.",
+        "silent": "AI Mixing recorded only silence on every track.",
+        "unreadable": "Its folder can't be read: {{why}}"
+      },
+      "silentHere": "There is no sound in this recording: AI Mixing recorded only silence on every track, so there is nothing to bring back."
     },
     "obsSound": {
       "live": "A service is live. Try again after it ends.",
@@ -3148,7 +3191,7 @@
       "group": "Group",
       "fx": "Effect",
       "channel": "Input, heard alone",
-      "off": "It is off, so there is nothing to hear yet.",
+      "off": "It isn't playing, so there is nothing to hear yet.",
       "open": "Open it"
     }
   },
@@ -3993,6 +4036,7 @@
     "strip": {
       "source": "USB {{input}}",
       "sourceField": "Sound from",
+      "notPluggedIn": "Not plugged in: {{name}}",
       "sourceChanged": "{{name}} takes {{input}}",
       "followField": "On air",
       "follow": {
@@ -4147,6 +4191,8 @@
       "mixFailed": "The mix stopped by itself. Church Hub starts it again.",
       "processExited": "The mix stopped by itself. Church Hub starts it again."
     },
+    "inputLost": "No sound comes from {{name}}. The mix starts again once it is back.",
+    "otherSocket": "If it is in another socket now, choose it again in the channel’s settings.",
     "lostCard_one": "No sound comes from {{name}}: {{channels}} is silent until it is back.",
     "lostCard_other": "No sound comes from {{name}}: {{channels}} are silent until it is back.",
     "theConsole": "the console"
