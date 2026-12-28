@@ -60,7 +60,12 @@ interface Created {
 
 interface Mix {
   config: {
-    channels: { name: string; device?: { id: string }; source: number }[]
+    channels: {
+      name: string
+      device?: { id: string }
+      source: number
+      strip: { faderDb: number }
+    }[]
     output: { target: string; port: number }
   }
   live: { enabled: boolean }
@@ -238,10 +243,7 @@ test.describe('Mixing: virtual mixers', () => {
     request,
   }) => {
     const channels = async (mixer: string) =>
-      (await mixOf(request, mixer)).config.channels as {
-        name: string
-        strip: { faderDb: number }
-      }[]
+      (await mixOf(request, mixer)).config.channels
     const names = async (mixer: string) =>
       (await channels(mixer)).map(({ name }) => name).sort()
     const { id: mixer } = await runTool<Created>(request, 'mixer_create', {
