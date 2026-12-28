@@ -14,6 +14,8 @@ pub mod editor;
 pub mod fdpoll;
 pub mod lifetime;
 pub mod mainloop;
+mod mac_bundle;
+mod mac_cpu;
 pub mod rt;
 pub mod run;
 pub mod stdout;

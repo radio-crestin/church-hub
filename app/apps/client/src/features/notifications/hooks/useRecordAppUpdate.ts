@@ -21,11 +21,12 @@ export function useRecordAppUpdate(): void {
   const mayRecord = hasPermission(NOTIFICATION_PERMISSION['app-update'])
   const { updateInfo } = useAppUpdate()
   const version = updateInfo?.hasUpdate ? updateInfo.latestVersion : null
+  const movesToAppleSilicon = !!updateInfo?.movesToAppleSilicon
 
   useEffect(() => {
     if (!version || !isTauri() || !mayRecord) return
-    void recordAppUpdate(version).then(() =>
+    void recordAppUpdate(version, movesToAppleSilicon).then(() =>
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY }),
     )
-  }, [version, queryClient, mayRecord])
+  }, [version, movesToAppleSilicon, queryClient, mayRecord])
 }
