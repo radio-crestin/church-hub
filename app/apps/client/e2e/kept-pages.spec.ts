@@ -594,6 +594,52 @@ test.describe('on a computer', () => {
     await expect(dialog).toBeHidden()
   })
 
+  test('a pop-up takes the cursor as it opens, and not again when its page is back', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/schedules', {
+      data: {
+        title: `${TITLE} by itself`,
+        automation: { autoplaySeconds: 10, autoplayByText: false },
+      },
+    })
+    const id: number = (await created.json()).data.id
+    await request.post(`/api/schedules/${id}/items`, {
+      data: { songId: songIds[0] },
+    })
+    try {
+      await page.goto('/gallery')
+      await openPath(page, `/schedules/${id}`)
+      await page.getByTestId('schedule-item-advance').click()
+      const seconds = page.getByTestId('schedule-item-advance-input')
+      await expect(seconds).toBeFocused()
+      await page.keyboard.type('7')
+      await expect(seconds).toHaveValue('107')
+
+      await page.goBack()
+      await expect(page).toHaveURL(/gallery/)
+      await expect(seconds).toHaveCount(0)
+      const focused = await page.evaluateHandle(() => {
+        const taken: string[] = []
+        document.addEventListener('focusin', (event) =>
+          taken.push((event.target as Element).outerHTML),
+        )
+        return taken
+      })
+      await page.goForward()
+      await expect(seconds).toHaveValue('107')
+      // It answers Escape once its page runs again.
+      await expect(async () => {
+        await page.keyboard.press('Escape')
+        await expect(seconds).toHaveCount(0, { timeout: 500 })
+      }).toPass()
+      expect(await focused.jsonValue()).toEqual([])
+    } finally {
+      await request.delete(`/api/schedules/${id}`)
+    }
+  })
+
   test('a website page is as it was left, and plays nothing meanwhile', async ({
     page,
   }) => {

@@ -179,7 +179,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/client\/src\/features\/kept-pages\//,
     specs:
-      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation)\./,
+      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation|context-menus)\./,
     smoke: true,
   },
   {
