@@ -101,12 +101,16 @@ const REFUSALS: Record<StartRefusal, string> = {
 
 /**
  * The stream Church Hub started, as the pages were last told; null: none.
- * A page opened during a relay or camera stream gets it: nothing else (no
- * OBS, maybe no YouTube) would tell it the stream is live. An OBS → YouTube
- * stream keeps its own signals (OBS's streaming state, YouTube's broadcast).
+ * A page opened while it runs gets it: nothing else would tell it so (a relay
+ * or camera stream may have no OBS nor YouTube, and YouTube calls a broadcast
+ * live only some time after OBS began to send).
  */
 let liveStatus: Parameters<typeof broadcastLivestreamStatus>[0] | null = null
-setLivestreamStatusProvider(() => (isStreamEngineRunning() ? liveStatus : null))
+setLivestreamStatusProvider(() =>
+  isStreamEngineRunning() || obsConnection.getStreamingStatus().isStreaming
+    ? liveStatus
+    : null,
+)
 
 function setLiveStatus(
   status: Parameters<typeof broadcastLivestreamStatus>[0],

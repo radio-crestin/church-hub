@@ -7,8 +7,8 @@ import { BroadcastInfo } from './BroadcastInfo'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { LivestreamPhoneMenu } from './guide/LivestreamPhoneMenu'
 import { SceneGrid } from './SceneGrid'
-import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
+import { StreamControls } from './stream-button/StreamControls'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
 import { HlsLivePanel, WatchPageCard } from '../hls'
 import { useStreamSourceConfig } from '../hooks'
@@ -27,20 +27,21 @@ export function LiveStreamPage() {
     <div className="flex flex-col gap-4 h-full lg:overflow-hidden">
       <PageHeader
         title={t('title')}
-        actions={
-          <>
-            <StreamControls />
-            {isPhone ? <LivestreamPhoneMenu /> : <LivestreamGuideButton />}
-          </>
-        }
+        actions={isPhone ? <LivestreamPhoneMenu /> : <LivestreamGuideButton />}
       />
 
       {canViewSettings && <LivestreamSettingsLinks />}
 
-      <StreamSourceStatus />
+      {/* The button on the right; beside it, what the livestream does. */}
+      <div className="flex shrink-0 flex-col gap-4 lg:flex-row-reverse lg:items-start">
+        <StreamControls />
+        <div className="flex min-w-0 flex-col gap-2 empty:hidden lg:flex-1">
+          <StreamSourceStatus />
+          <BroadcastInfo />
+        </div>
+      </div>
 
       <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
-        <BroadcastInfo />
         <HlsLivePanel />
 
         {showScenes && <SceneGrid />}
