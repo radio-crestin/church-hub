@@ -25,7 +25,7 @@ export interface PlaybackState {
   /** The recording playing, or null for a single file. */
   recordingId: string | null
   title: string
-  /** `ended`: it ran out, paused at its end with the channels still on USB, until stopped or played again. */
+  /** `ended`: it ran out, or the audio process went away; it is being stopped (its channels put back). */
   status: 'playing' | 'paused' | 'ended' | 'stopped'
   positionMs: number
   durationMs: number

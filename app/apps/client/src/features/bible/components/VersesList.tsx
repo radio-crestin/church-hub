@@ -224,7 +224,13 @@ export function VersesList({
   // retrying for ~5s to survive the case where the new chapter's verses arrive
   // after the first attempt (chapter cross can re-mount the highlighted button
   // multiple times as the infinite-scroll window updates).
+  const placedTargetRef = useRef<string | null>(null)
   useLayoutEffect(() => {
+    // The page kept while hidden is back: its list stays where it was left.
+    const target = `${scrollTargetIndex}|${versesKey}|${currentChapterKey}`
+    if (hasPlacedListRef.current && placedTargetRef.current === target) return
+    placedTargetRef.current = target
+
     // A genuinely new target (verse selected, chapter crossed, verses arrived)
     // means the auto-scroll owns the scroll position again, even if the user
     // had scrolled away from the previous target.

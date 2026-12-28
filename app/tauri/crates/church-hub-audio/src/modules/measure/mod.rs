@@ -47,10 +47,25 @@ struct SweepArgs {
 
 struct Running {
     device: String,
-    node: NodeId,
+    /// The sweep's, or the mic's and the sweep's apart.
+    nodes: Vec<NodeId>,
     done: Arc<AtomicBool>,
     /// Why the sweep was stopped before its end, for its worker to answer.
     stopped: Arc<OnceLock<&'static str>>,
+}
+
+impl Running {
+    /// Takes the sweep off the card. A node whose stream was lost went with it.
+    fn leave(&self, ctx: &mut Ctx) {
+        for node in &self.nodes {
+            if !ctx.engine.runs(&self.device, *node) {
+                continue;
+            }
+            if let Err(error) = ctx.engine.remove_node(&self.device, *node) {
+                crate::log!(Warning, "measure: {error}");
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -71,12 +86,15 @@ impl Module for Measure {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, _reason: &str, _ctx: &mut Ctx) {
-        // The node went with the stream: only the worker is left to stop.
-        if let Some(running) = self.running.take_if(|r| r.device == device) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
+        let lost = |r: &mut Running| {
+            r.device == device && !r.nodes.iter().all(|node| ctx.engine.runs(device, *node))
+        };
+        if let Some(running) = self.running.take_if(lost) {
             let _ = running
                 .stopped
                 .set("The sound card's stream was lost during the sweep");
+            running.leave(ctx);
         }
     }
 
@@ -88,11 +106,9 @@ impl Module for Measure {
 impl Measure {
     /// Takes a finished sweep's node off its stream, so the next sweep can start.
     fn remove_finished(&mut self, ctx: &mut Ctx) {
-        let Some(running) = self.running.take_if(|r| r.done.load(Ordering::SeqCst)) else {
-            return;
-        };
-        if let Err(error) = ctx.engine.remove_node(&running.device, running.node) {
-            crate::log!(Warning, "measure: {error}");
+        let done = |r: &mut Running| r.done.load(Ordering::SeqCst);
+        if let Some(running) = self.running.take_if(done) {
+            running.leave(ctx);
         }
     }
 
@@ -103,29 +119,58 @@ impl Measure {
             return false;
         };
         let _ = running.stopped.set("The sweep was stopped");
-        if let Err(error) = ctx.engine.remove_node(&running.device, running.node) {
-            crate::log!(Warning, "measure: {error}");
-        }
+        running.leave(ctx);
         true
     }
 
-    /// The output or input asked for, when the device's stream has no such channel (the practice card isn't
-    /// listed, so its channels are known only once its stream runs).
-    fn outside(&self, ctx: &Ctx, a: &SweepArgs) -> Option<Failure> {
-        let info = &ctx.engine.stream(&a.device)?.info;
-        if a.output > usize::from(info.output_channels) {
-            return Some(Failure::bad_request(format!(
-                "{} has outputs 1-{}",
-                info.device_name, info.output_channels
-            )));
+    /// The output or input asked for, when the streams the sweep plays on have no such channel (the practice card
+    /// isn't listed, so its channels are known only once they run).
+    fn outside(ctx: &Ctx, a: &SweepArgs, nodes: &[NodeId]) -> Option<Failure> {
+        let streams = || {
+            let of = |node: &NodeId| ctx.engine.stream_of(&a.device, *node);
+            nodes.iter().filter_map(of).map(|stream| &stream.info)
+        };
+        let name = &streams().next()?.device_name;
+        let outputs = streams().map(|i| i.output_channels).max()?;
+        let inputs = streams().map(|i| i.input_channels).max()?;
+        let refused = if a.output > usize::from(outputs) {
+            format!("{name} has outputs 1-{outputs}")
+        } else if a.input > usize::from(inputs) {
+            format!("{name} has inputs 1-{inputs}")
+        } else {
+            return None;
+        };
+        Some(Failure::bad_request(refused))
+    }
+
+    /// Runs the sweep and its mic on `device`: in one node, or, while a mix or a recording has the card open for one
+    /// side of it only, each on the stream that has its side, so that what runs goes on untouched.
+    fn play(
+        ctx: &mut Ctx,
+        device: &str,
+        options: &StreamOptions,
+        tap: Tap,
+        feed: Feed,
+    ) -> Result<Vec<NodeId>, String> {
+        let engine = &mut *ctx.engine;
+        if engine.info(device).is_none() || engine.stream(device, options).is_some() {
+            let node = engine.add_node(device, options, Box::new(SweepNode { tap, feed }))?;
+            return Ok(vec![node]);
         }
-        if a.input > usize::from(info.input_channels) {
-            return Some(Failure::bad_request(format!(
-                "{} has inputs 1-{}",
-                info.device_name, info.input_channels
-            )));
+        let side = |input| StreamOptions {
+            input,
+            output: !input,
+            ..options.clone()
+        };
+        let (mic, sweep) = sweep_node::apart(tap, feed);
+        let sweep = engine.add_node(device, &side(false), Box::new(sweep))?;
+        match engine.add_node(device, &side(true), Box::new(mic)) {
+            Ok(mic) => Ok(vec![sweep, mic]),
+            Err(e) => {
+                let _ = engine.remove_node(device, sweep);
+                Err(e)
+            }
         }
-        None
     }
 
     fn sweep(&mut self, a: SweepArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
@@ -137,8 +182,8 @@ impl Measure {
         if a.output == 0 || a.input == 0 {
             return Err(Failure::bad_request("Inputs and outputs count from 1"));
         }
-        let sample_rate = match ctx.engine.stream(&a.device) {
-            Some(stream) => stream.info.sample_rate,
+        let sample_rate = match ctx.engine.rate(&a.device) {
+            Some(rate) => rate,
             None => a
                 .sample_rate
                 .or_else(|| find_device_info(&a.device).and_then(|d| d.default_sample_rate))
@@ -162,24 +207,21 @@ impl Measure {
             output: true,
             ..StreamOptions::default()
         };
-        let node = ctx
-            .engine
-            .add_node(&a.device, &options, Box::new(SweepNode { tap, feed }))
-            .map_err(Failure::failed)?;
-        if let Some(refused) = self.outside(ctx, &a) {
-            ctx.engine
-                .remove_node(&a.device, node)
-                .map_err(Failure::failed)?;
-            return Err(refused);
-        }
+        let nodes = Self::play(ctx, &a.device, &options, tap, feed).map_err(Failure::failed)?;
+        let refused = Self::outside(ctx, &a, &nodes);
         let done = Arc::new(AtomicBool::new(false));
         let stopped = Arc::new(OnceLock::new());
-        self.running = Some(Running {
+        let running = Running {
             device: a.device.clone(),
-            node,
+            nodes,
             done: done.clone(),
             stopped: stopped.clone(),
-        });
+        };
+        if let Some(refused) = refused {
+            running.leave(ctx);
+            return Err(refused);
+        }
+        self.running = Some(running);
         let seconds = frames as f64 / f64::from(sample_rate);
         let timeout = a
             .timeout_ms

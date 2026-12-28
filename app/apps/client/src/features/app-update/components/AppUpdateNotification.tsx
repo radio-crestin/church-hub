@@ -30,8 +30,13 @@ export function AppUpdateNotification({
   const { t } = useTranslation(['sidebar', 'settings'])
   const navigate = useNavigate()
   const { state, progress, startDownload, install } = useUpdateDownload()
-  const { version } = notification.data as { version: string }
-  const isInstallable = state.version === version
+  const { version, movesToAppleSilicon = false } = notification.data as {
+    version: string
+    movesToAppleSilicon?: boolean
+  }
+  const isInstallable =
+    state.version === version &&
+    state.movesToAppleSilicon === movesToAppleSilicon
   const isReady = isInstallable && state.phase === 'ready'
 
   const description = () => {
@@ -41,6 +46,7 @@ export function AppUpdateNotification({
         `settings:sections.updates.available.errors.${state.errorCode ?? 'unknown'}`,
       )
     }
+    if (movesToAppleSilicon) return t('version.appleSiliconDescription')
     return t('version.updateDescription')
   }
 
@@ -103,7 +109,9 @@ export function AppUpdateNotification({
       title={
         isReady
           ? t('version.readyToInstall', { version })
-          : t('version.updateAvailable', { version })
+          : movesToAppleSilicon
+            ? t('version.appleSilicon')
+            : t('version.updateAvailable', { version })
       }
       description={description()}
       createdAt={notification.createdAt}

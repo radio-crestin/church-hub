@@ -1,8 +1,9 @@
 //! The null device: no sound card, a clock thread that runs the callback every period with silent input and
 //! discards the output. For machines without an interface and tests; the practice card (practice.rs) is the same
-//! clock with a band on its inputs.
+//! clock with a band on its inputs, and so are the test cards (test_cards.rs), each with a clock of its own.
 
 use crate::driver::Driver;
+use crate::planar::Planar;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -12,23 +13,28 @@ pub const NULL_DEVICE_ID: &str = "null";
 pub const NULL_CHANNELS: u16 = 32;
 pub const NULL_SAMPLE_RATE: u32 = 48_000;
 
+/// What the inputs hear: fills this many frames of them from this stream position on, on the clock thread.
+pub(crate) type Sound = Box<dyn FnMut(&mut Planar, u64, usize) + Send>;
+
 /// The clock thread; stopped and joined when dropped.
 pub(crate) struct NullRunner {
-    stop: Arc<AtomicBool>,
+    /// Ends the clock when set, as a device that goes away.
+    pub stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl NullRunner {
-    /// `band`: the practice card's inputs instead of silence.
+    /// `speed`: how fast it runs against this computer's clock (1: on it).
     pub fn start(
         mut driver: Driver,
         frames: usize,
         sample_rate: u32,
-        band: bool,
+        speed: f64,
+        mut sound: Sound,
     ) -> Result<Self, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
-        let period = Duration::from_secs_f64(frames as f64 / sample_rate as f64);
+        let period = Duration::from_secs_f64(frames as f64 / (sample_rate as f64 * speed));
         let thread = std::thread::Builder::new()
             .name("audio-null".into())
             .spawn(move || {
@@ -38,16 +44,7 @@ impl NullRunner {
                 let mut position = 0u64;
                 while !stopping.load(Ordering::Relaxed) {
                     let started = Instant::now();
-                    if band {
-                        for c in 0..driver.input.channels {
-                            for (f, s) in driver.input.channel_mut(c, frames).iter_mut().enumerate()
-                            {
-                                *s = crate::practice::sample(c, position + f as u64, sample_rate);
-                            }
-                        }
-                    } else {
-                        driver.input.clear(frames);
-                    }
+                    sound(&mut driver.input, position, frames);
                     driver.process(frames);
                     position += frames as u64;
                     driver.finish(frames, started);

@@ -1,8 +1,8 @@
 import { Loader2, Pause, Play, Undo2, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useToast } from '~/ui/toast'
 import { MidiSyncNowNext, type SyncVerse } from './MidiSyncNowNext'
 import { MidiSyncTimeline } from './MidiSyncTimeline'
@@ -103,7 +103,7 @@ export function VerseSyncDialog({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return createPortal(
+  return createPagePortal(
     <dialog
       ref={dialogRef}
       className="fixed inset-0 m-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col bg-panel p-0 shadow-popover backdrop:bg-black/50 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100%-2rem)] sm:max-w-xl sm:rounded-xl sm:border sm:border-line"

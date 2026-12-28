@@ -25,7 +25,10 @@ export function LivestreamSettingsLinks() {
   const isShown = !isPhone || isOpen
 
   return (
-    <nav aria-label={t('settingsPages.navLabel')} className="shrink-0">
+    <nav
+      aria-label={t('settingsPages.navLabel')}
+      className="@container shrink-0"
+    >
       {isPhone && (
         <button
           type="button"
@@ -57,8 +60,12 @@ export function LivestreamSettingsLinks() {
         </button>
       )}
       {isShown && (
-        // At most three in a row; the last row's share its whole width.
-        <div className="mt-2 flex flex-wrap gap-2 *:min-w-60 *:grow *:basis-[30%] lg:mt-0">
+        // All in one row where they fit, the last one (HLS) the narrowest;
+        // else at most three, the last row's sharing its whole width.
+        <div
+          data-testid="stream-settings-links"
+          className="mt-2 flex flex-wrap gap-2 *:min-w-60 *:grow *:basis-[30%] lg:mt-0 @5xl:flex-nowrap @5xl:*:min-w-0 @5xl:*:basis-0 @5xl:*:last:grow-[0.85]"
+        >
           {SUBPAGES.map((subpage) => (
             <SettingsLinkButton key={subpage.id} subpage={subpage} />
           ))}

@@ -5,6 +5,7 @@ import i18n from '~/i18n/config'
 import { signedInUserHas } from '~/provider/signedInUser'
 import { hlsConfigQuery } from '../hls/hooks/useHlsConfig'
 import { hlsStatusQuery } from '../hls/hooks/useHlsStatus'
+import { broadcastMessageQuery } from '../hooks/useBroadcastMessage'
 import { obsStatusQuery } from '../hooks/useOBSConnection'
 import { obsScenesQuery } from '../hooks/useOBSScenes'
 import { streamEngineStatusQuery } from '../hooks/useStreamEngineStatus'
@@ -31,6 +32,7 @@ export function warmLivestreamPage(): Promise<void> {
     cacheQuery(streamSourceConfigQuery()),
     cacheQuery(streamEngineStatusQuery()),
     ...setup,
+    cacheQuery(broadcastMessageQuery(null)),
     cacheQuery(obsStatusQuery()),
     cacheQuery(youTubeAuthQuery()),
     cacheQuery(hlsConfigQuery()),

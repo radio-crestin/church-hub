@@ -14,11 +14,13 @@ import { answerMixingRouting } from './mixing-routing'
 import { answerMixingScenes } from './mixing-scenes'
 import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
+import { callerOf } from './mixingCaller'
 import { errorStatus } from './mixingErrorStatus'
 import {
   type CheckPermission,
   checkRoutePermission,
 } from '../middleware/route-permissions'
+import type { RequestContext } from '../middleware/types'
 import {
   applyTracked,
   discoverConsoles,
@@ -33,11 +35,14 @@ import {
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
+import type { ToolCaller } from '../service/mixing/mcp/types'
+import { trackConsoles } from '../service/mixing/mixers/changes/trackConsoles'
 import {
   connectMixer,
   disconnectMixer,
   listParameters,
 } from '../service/mixing/tools'
+import { mixerWriter } from '../service/mixing/tools/mixers/mixerWriter'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -69,9 +74,10 @@ async function readJson(req: Request): Promise<unknown> {
 async function answer(
   req: Request,
   url: URL,
-  userId: number | null,
+  caller: ToolCaller,
   checkPermission: CheckPermission,
 ): Promise<Response | null> {
+  const { userId } = caller
   const route = `${req.method} ${url.pathname}`
   switch (route) {
     case 'GET /api/mixing/status':
@@ -122,17 +128,19 @@ async function answer(
       const address = parseConsoleAddress(body)
       const name = (body as { name?: unknown }).name
       return Response.json({
-        data: await connectMixer({
-          ...address,
-          name: typeof name === 'string' ? name : undefined,
-        }),
+        data: await trackConsoles(mixerWriter(caller), () =>
+          connectMixer({
+            ...address,
+            name: typeof name === 'string' ? name : undefined,
+          }),
+        ),
       })
     }
     case 'POST /api/mixing/disconnect':
       return Response.json({ data: await disconnectMixer() })
     default:
       return (
-        (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        (await answerMixingConsoles(req, url, () => readJson(req), caller)) ??
         (await answerMixingConsoleSnapshots(
           req,
           url,
@@ -140,12 +148,17 @@ async function answer(
           userId,
         )) ??
         (await answerMixingScenes(req, url, userId, checkPermission)) ??
-        (await answerMixingMixers(req, url, userId)) ??
+        (await answerMixingMixers(req, url, caller)) ??
         (await answerMixingLocators(req, url)) ??
         (await answerMixingMoments(req, url, userId, checkPermission)) ??
         (await answerMixingWatch(req, url)) ??
         (await answerMixingRouting(req, url)) ??
-        (await answerMixingMeters(req, url, () => readJson(req))) ??
+        (await answerMixingMeters(
+          req,
+          url,
+          () => readJson(req),
+          checkPermission,
+        )) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(
           req,
@@ -154,7 +167,7 @@ async function answer(
           userId,
           checkPermission,
         )) ??
-        (await answerMixingChanges(req, url, userId, checkPermission)) ??
+        (await answerMixingChanges(req, url, caller, checkPermission)) ??
         (await answerMixingRecordingTest(req, url)) ??
         answerMixingMeasureTest(req, url, userId)
       )
@@ -167,7 +180,7 @@ export async function handleMixingRoutes(
   url: URL,
   handleCors: HandleCors,
   checkPermission: CheckPermission,
-  userId: number | null,
+  context: RequestContext | null,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/mixing/')) return null
   const refused = checkRoutePermission(
@@ -178,7 +191,8 @@ export async function handleMixingRoutes(
   )
   if (refused) return refused
   try {
-    const response = await answer(req, url, userId, checkPermission)
+    const caller = callerOf(req, context, false)
+    const response = await answer(req, url, caller, checkPermission)
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

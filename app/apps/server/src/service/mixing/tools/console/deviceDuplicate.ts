@@ -2,7 +2,9 @@ import { z } from 'zod'
 
 import { findSavedConsole } from '../../consoles/findSavedConsole'
 import { defineTool } from '../../mcp/defineTool'
+import { trackConsoles } from '../../mixers/changes/trackConsoles'
 import { duplicateConsole } from '../duplicateConsole'
+import { mixerWriter } from '../mixers/mixerWriter'
 
 export const deviceDuplicateTool = defineTool({
   name: 'device_duplicate',
@@ -13,9 +15,11 @@ export const deviceDuplicateTool = defineTool({
     name: z.string().optional().describe('Defaults to "<name> (copy)"'),
   }),
   permission: 'mixing.setup',
-  run: ({ deviceId, name }) =>
-    duplicateConsole(
-      deviceId,
-      name ?? `${findSavedConsole(deviceId).name} (copy)`,
+  run: ({ deviceId, name }, caller) =>
+    trackConsoles(mixerWriter(caller), () =>
+      duplicateConsole(
+        deviceId,
+        name ?? `${findSavedConsole(deviceId).name} (copy)`,
+      ),
     ),
 })

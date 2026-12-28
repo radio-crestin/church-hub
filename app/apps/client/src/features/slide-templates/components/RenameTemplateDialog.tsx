@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 
 interface RenameTemplateDialogProps {
@@ -23,11 +24,14 @@ export function RenameTemplateDialog({
     const dialog = dialogRef.current
     if (!dialog) return
     if (name !== null) {
-      setValue(name)
       if (!dialog.open) dialog.showModal()
     } else if (dialog.open) {
       dialog.close()
     }
+  }, [name])
+
+  useEffectOnChange(() => {
+    if (name !== null) setValue(name)
   }, [name])
 
   const trimmed = value.trim()

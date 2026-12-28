@@ -151,11 +151,18 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
-  // What a crash leaves to put back: kept at boot, forgotten on a normal quit.
+  // The way back to the song shown last, in the control room and in Songs.
   {
     files:
-      /^app\/apps\/(client\/src\/features|server\/src\/(service|routes))\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/apps\/server\/src\/db\/closeDatabaseForExit|^app\/tauri\/src\/server\.rs/,
-    specs: /^(interrupted-slide|sidecar-exits-with-shell)\./,
+      /^app\/apps\/client\/src\/(features\/songs\/(components|hooks)\/(use)?LastSong|routes\/songs\/|features\/presentation\/components\/ControlRoom\.)/,
+    specs: /^(last-song-button|reopen-last-page)\./,
+    addsToNames: true,
+  },
+  // What a crash leaves behind: kept at boot, forgotten on a normal quit.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/interrupted-slide|^app\/apps\/server\/src\/utils\/exitWithParent|^app\/apps\/server\/src\/db\/closeDatabaseForExit|^app\/tauri\/src\/server\.rs/,
+    specs: /^(after-a-crash|sidecar-exits-with-shell)\./,
     addsToNames: true,
   },
   {
@@ -168,12 +175,25 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
     specs: /mixing-obs-/,
   },
+  // Connecting to OBS, with the settings Church Hub changes in OBS itself.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
+    specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
+  },
   // What a stream writes into the YouTube video's description.
   {
     files:
       /^app\/apps\/server\/src\/(service\/livestream\/youtube\/|service\/bible\/findPassageByText|db\/migrations\/add-youtube-broadcast-settings)|^app\/apps\/client\/src\/features\/livestream\/components\/youtube-settings\//,
     specs: /^youtube-description/,
     addsToNames: true,
+  },
+  // Every page is kept by it when the user leaves, and shown again as it was.
+  {
+    files: /^app\/apps\/client\/src\/features\/kept-pages\//,
+    specs:
+      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation|context-menus)\./,
+    smoke: true,
   },
   {
     files:

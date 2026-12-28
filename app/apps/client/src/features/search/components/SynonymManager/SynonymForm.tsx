@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { SynonymGroup } from '~/service/synonyms'
 
 interface SynonymFormProps {
@@ -36,7 +37,7 @@ export function SynonymForm({
     }
   }, [isOpen])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setPrimary(synonym?.primary ?? '')
     setSynonymsText(synonym?.synonyms.join(', ') ?? '')
   }, [synonym])

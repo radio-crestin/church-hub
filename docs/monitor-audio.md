@@ -19,8 +19,8 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
 
 ## Using it
 
-1. **Open it.** Mixing › **Monitor audio** (the sound-wave button in the control bar; on a phone, in the Mixer's ⋯ menu). It opens over
-   the Mixer, as a sheet on a phone, and closing it stops the sound. `/mixing/monitor` opens it on any device signed in
+1. **Open it.** Mixing › **Monitor audio** (in the control bar's **More** menu, ⋯ on a phone). It opens over the Mixer, as a
+   sheet on a phone, and closing it stops the sound. `/mixing/monitor` opens it on any device signed in
    to Church Hub (it needs `mixing.view`).
 2. **The mixer.** With none chosen, the page looks for one: the only one that answers is connected by itself, several
    are picked there, and none gives a button to where a mixer is added. It never picks the practice mixer, and someone
@@ -35,6 +35,10 @@ you work on any part of it: putting a mix on USB, the stream, the listener's pla
    6 dB, a red clip light held until tapped), the volume, and the delay and dropouts of the jitter buffer. The phone's
    screen stays on while it plays. **What's soloed** plays the console's solo loop, when one is set in Mixing's
    settings.
+5. **Church Hub's virtual mixer** is there too, with a console or without one: the whole mix, one group or effect, or
+   one input alone. It is heard while the mixer is on, whether or not its sound goes anywhere, and plays on when the
+   console is changed or disconnected. One input is heard before its fader and mute, off the air too, so it needs
+   `mixing.control`.
 
 The computer whose sound card carries the console's USB is found by itself (the first card that looks like a
 Behringer/Midas interface; the practice mixer's own card while it is connected).
@@ -50,7 +54,7 @@ muted browser tab can't be told from here, so the page says to check it.
 | --- | --- |
 | Codec | Opus, 48 kHz, 10 ms frames (480 samples), `APPLICATION_AUDIO`, `SIGNAL_MUSIC`, complexity 8 |
 | Bitrate | 160 kbps stereo, 96 kbps mono (16-256 kbps accepted by `monitor.start`) |
-| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|broadcast\|bus-N` (WebSocket; `broadcast` is Church Hub's own virtual mixer, while it runs): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
+| Socket | `GET /api/mixing/monitor/stream?mix=main\|solo\|broadcast\|bus-N` (WebSocket; `broadcast` is the virtual mixer that plays, while it runs, and `broadcast:<group\|fx\|channel>:<name>` one part of it): first a JSON `start {mixKey, label, sampleRate, channels, frame}`, then one binary Opus packet per 10 ms; a JSON `error {message}` before it closes on a failure |
 | Back-pressure | a listener more than 64 KB behind is skipped until it catches up, so one slow phone never holds up the others |
 | Jitter buffer | 2 s ring; target 60 ms (105 ms on a page that isn't secure), +20 ms per dropout up to 300 ms; when it fills past twice the target + 40 ms it skips back to the target |
 

@@ -4,6 +4,7 @@ import { check, type Update } from '@tauri-apps/plugin-updater'
 import { compareVersions, readHubReleases } from '~/features/release-notes'
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
+import { isMoveToAppleSilicon } from '../utils/isMoveToAppleSilicon'
 
 const logger = createLogger('app-update')
 
@@ -18,6 +19,11 @@ export interface UpdateInfo {
    * in the desktop app: a browser tab can read about a release, not apply it.
    */
   installable: boolean
+  /**
+   * True when this is the Intel version on an Apple silicon Mac and the
+   * update is the Apple silicon build of the version it already runs.
+   */
+  movesToAppleSilicon: boolean
 }
 
 export interface UpdateCheck {
@@ -48,6 +54,7 @@ function upToDate(currentVersion: string): UpdateInfo {
     releaseNotes: '',
     publishedAt: '',
     installable: false,
+    movesToAppleSilicon: false,
   }
 }
 
@@ -78,6 +85,7 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
       releaseNotes: update.body ?? '',
       publishedAt,
       installable: true,
+      movesToAppleSilicon: isMoveToAppleSilicon(update),
     },
     update,
   }
@@ -101,6 +109,7 @@ async function checkWithHub(currentVersion: string): Promise<UpdateInfo> {
     releaseNotes: release.notes,
     publishedAt: release.publishedAt,
     installable: false,
+    movesToAppleSilicon: false,
   }
 }
 

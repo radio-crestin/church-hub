@@ -3,13 +3,17 @@
 //! to the control side to drop there, so the audio thread never frees memory.
 
 use crate::block::Block;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Something that runs on the audio thread every block. It must not allocate, lock or block.
 pub trait Node: Send {
     fn process(&mut self, block: &mut Block);
 }
 
+/// No two nodes of the process share one, so an id says too whether its stream was opened again since.
 pub type NodeId = u64;
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 /// The most nodes one stream runs at once.
 pub const MAX_NODES: usize = 64;
@@ -30,7 +34,6 @@ pub struct Graph {
 pub struct GraphHandle {
     commands: rtrb::Producer<Command>,
     retired: rtrb::Consumer<Box<dyn Node>>,
-    next_id: NodeId,
     live: usize,
 }
 
@@ -48,7 +51,6 @@ impl Graph {
             GraphHandle {
                 commands,
                 retired: retired_reader,
-                next_id: 1,
                 live: 0,
             },
         )
@@ -81,11 +83,10 @@ impl GraphHandle {
         if self.live >= MAX_NODES {
             return Err(format!("A stream runs at most {MAX_NODES} nodes"));
         }
-        let id = self.next_id;
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         self.commands
             .push(Command::Add(id, node))
             .map_err(|_| "The audio thread is not taking changes".to_string())?;
-        self.next_id += 1;
         self.live += 1;
         Ok(id)
     }

@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { SongCategory } from '../../types'
 
 interface CategoryFormProps {
@@ -34,7 +35,7 @@ export function CategoryForm({
     }
   }, [isOpen])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     setName(category?.name ?? '')
     setValue(category?.priority ?? 1)
   }, [category])

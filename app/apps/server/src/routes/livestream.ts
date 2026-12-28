@@ -14,8 +14,16 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { generateBroadcastMessage } from '../service/livestream/message'
 import {
+  DEFAULT_MESSAGE_TEMPLATE,
+  generateBroadcastMessage,
+  getMessageTemplate,
+  MESSAGE_TEMPLATE_MAX,
+  MESSAGE_TEMPLATE_SETTING,
+  saveMessageTemplate,
+} from '../service/livestream/message'
+import {
+  connectObs,
   createScene,
   deleteScene,
   getAllSceneShortcuts,
@@ -64,6 +72,7 @@ import {
   broadcastLivestreamStatus,
   broadcastOBSConnectionStatus,
   broadcastOBSCurrentScene,
+  broadcastSettingsUpdated,
   broadcastYouTubeAuthStatus,
 } from '../websocket'
 
@@ -588,15 +597,14 @@ export async function handleLivestreamRoutes(
   // POST /api/livestream/obs/connect
   if (req.method === 'POST' && url.pathname === '/api/livestream/obs/connect') {
     try {
-      const config = await getOBSConfig()
-      // Enable auto-reconnect to maintain permanent connection
-      obsConnection.enableAutoReconnect(true)
-      await obsConnection.connect(config.host, config.port, config.password)
+      const needs = await connectObs({
+        maySetUp: holdsPermission(context, 'settings.edit'),
+      })
       const status = obsConnection.getConnectionStatus()
       broadcastOBSConnectionStatus(status)
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: status }), {
+        new Response(JSON.stringify({ data: { ...status, needs } }), {
           headers: { 'Content-Type': 'application/json' },
         }),
       )
@@ -1045,6 +1053,40 @@ export async function handleLivestreamRoutes(
         headers: { 'Content-Type': 'application/json' },
       }),
     )
+  }
+
+  // GET, PUT /api/livestream/message/template
+  if (url.pathname === '/api/livestream/message/template') {
+    const answer = (template: string) =>
+      handleCors(
+        req,
+        Response.json({
+          data: { template, defaultTemplate: DEFAULT_MESSAGE_TEMPLATE },
+        }),
+      )
+    if (req.method === 'GET') return answer(getMessageTemplate())
+    if (req.method === 'PUT') {
+      const body = (await req.json().catch(() => null)) as {
+        template?: unknown
+      } | null
+      const template = body?.template
+      if (
+        typeof template !== 'string' ||
+        template.length > MESSAGE_TEMPLATE_MAX
+      ) {
+        return handleCors(
+          req,
+          Response.json(
+            { error: `template: a text of at most ${MESSAGE_TEMPLATE_MAX}` },
+            { status: 400 },
+          ),
+        )
+      }
+      const saved = saveMessageTemplate(template)
+      // Every open page shows and copies the new message.
+      broadcastSettingsUpdated('app_settings', MESSAGE_TEMPLATE_SETTING)
+      return answer(saved)
+    }
   }
 
   // No matching route

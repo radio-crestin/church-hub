@@ -4,6 +4,7 @@
 
 use super::config::{BroadcastConfig, Follow, Mode};
 use super::graph::InsertHandle;
+use super::layout::Layout;
 use super::node::Node;
 use super::profile::{self, By};
 use super::run::commands::Command;
@@ -18,11 +19,14 @@ use std::time::Instant;
 pub struct Model {
     pub config: BroadcastConfig,
     pub inserts: Vec<InsertHandle>,
+    /// The cards the running graph takes its inputs from, and those of the graph being built, if one is.
+    pub layout: Layout,
+    pub building: Option<Layout>,
     /// Samples from a card input to the mix's output; the output thread reads it to line the backup up.
     pub latency: Arc<AtomicUsize>,
     /// Each channel on air or not, as last sent to the mix thread.
     pub opens: Vec<bool>,
-    /// The console's state per card input (1-based): open (unmuted) or not; missing: unknown, taken as open.
+    /// The console's state per input of its card (1-based): open (unmuted) or not; missing: unknown, taken as open.
     pub console: BTreeMap<u16, bool>,
     pub scene: Option<String>,
     pub manual: Option<String>,
@@ -30,7 +34,7 @@ pub struct Model {
     pub mode_since: Instant,
     /// The profile in force and why (what `switch` laid over the inserts).
     pub active: Option<(String, By)>,
-    /// The recording playing into the mix, by name: it decides the channels' opening while it plays.
+    /// The recording playing into the mix, by name: it decides the opening of the console card's channels meanwhile.
     pub playing: Option<String>,
     /// What the monitor point solos (never saved), and whether after the fader.
     pub solo: Vec<Node>,
@@ -54,14 +58,26 @@ impl Model {
         let follow = match channel.follow {
             Follow::AlwaysOn => true,
             Follow::AlwaysOff => false,
-            Follow::Console => self.console.get(&channel.source).copied().unwrap_or(true),
+            Follow::Console => self.console_open(c).unwrap_or(true),
         };
         follow && profile::allows(self.active_profile(), &channel.name)
     }
 
+    /// Whether the console has channel `c` open; none while it hasn't said, or for a card it knows nothing of.
     pub fn console_open(&self, c: usize) -> Option<bool> {
-        let channel = self.config.channels.get(c)?;
+        let channel = self.config.channels.get(c).filter(|c| c.card == 0)?;
         self.console.get(&channel.source).copied()
+    }
+
+    /// The cards of the last setup asked for, running or about to.
+    pub fn newest_layout(&self) -> &Layout {
+        self.building.as_ref().unwrap_or(&self.layout)
+    }
+
+    /// Whether the graph that runs, or the one being built, takes inputs from this extra card.
+    pub fn takes_card(&self, key: u64) -> bool {
+        let layouts = [Some(&self.layout), self.building.as_ref()];
+        layouts.iter().flatten().any(|l| l.card(key).is_some())
     }
 
     pub fn active_profile(&self) -> Option<&super::config::Profile> {
@@ -71,12 +87,12 @@ impl Model {
 
     /// Sends the channels whose on-air state changed (all of them with `all`).
     pub fn sync_opens(&mut self, all: bool) {
-        if self.playing.is_some() {
-            return;
-        }
         let channels = self.config.channels.len();
         self.opens.resize(channels, false);
         for c in 0..channels {
+            if self.playing.is_some() && self.config.channels[c].card == 0 {
+                continue;
+            }
             let open = self.should_open(c);
             if all || open != self.opens[c] {
                 self.opens[c] = open;

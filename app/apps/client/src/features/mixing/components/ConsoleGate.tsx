@@ -1,4 +1,4 @@
-import { Cable, SlidersHorizontal, Unplug, WifiOff } from 'lucide-react'
+import { Cable, SlidersHorizontal, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,9 @@ import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useMixers } from '../mixers/hooks/useMixers'
+import { NewVirtualMixerButton } from '../mixers/virtual/components/NewVirtualMixerButton'
+import { VirtualMixerList } from '../mixers/virtual/components/VirtualMixerList'
 import type { MixState } from '../types'
 
 interface ConsoleGateProps {
@@ -16,14 +19,18 @@ interface ConsoleGateProps {
 
 /**
  * Shows the console's strips once it answers, or what to do when it doesn't:
- * connect one, wait while it connects, or check it while it isn't answering
+ * open a virtual mixer, make one or connect a console, wait while it connects, or check it while it isn't answering
  * (the last strips stay, frozen).
  */
 export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
   const { status, isLoading, mix, isConnected, canControl, canSetup } =
     useMixingConsole()
+  const { data: mixers } = useMixers()
   const state = status?.state ?? 'disconnected'
+  // The list below has only virtual mixers, and adding one takes the right to set up.
+  const hasNoChoice =
+    !canSetup && mixers?.every((mixer) => mixer.kind !== 'virtual')
 
   if (isLoading || (isConnected && !mix)) {
     return (
@@ -49,21 +56,30 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   if (state === 'disconnected' || !mix) {
     return (
       <EmptyState
-        icon={Unplug}
-        title={t('empty.disconnectedTitle')}
+        icon={SlidersHorizontal}
+        title={t(
+          hasNoChoice ? 'empty.noMixerTitle' : 'empty.disconnectedTitle',
+        )}
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         panel
         testId="mixing-no-console"
         action={
-          canSetup && (
-            <Button
-              size="sm"
-              onClick={onOpenSetup}
-              data-testid="mixing-open-setup"
-            >
-              {t('empty.openSetup')}
-            </Button>
-          )
+          <div className="mt-2 flex w-full flex-col items-center gap-4">
+            <VirtualMixerList />
+            {canSetup && (
+              <span className="flex flex-wrap justify-center gap-2">
+                <NewVirtualMixerButton size="sm" />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onOpenSetup}
+                  data-testid="mixing-open-setup"
+                >
+                  {t('empty.openSetup')}
+                </Button>
+              </span>
+            )}
+          </div>
         }
       />
     )

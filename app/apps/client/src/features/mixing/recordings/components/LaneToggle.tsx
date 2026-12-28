@@ -1,9 +1,7 @@
-import { useInfo } from '../../hooks/useInfoLine'
-
 interface LaneToggleProps {
   letter: string
   label: string
-  /** What it does, on the info line. */
+  /** What it does, in the tooltip. */
   info: string
   pressed: boolean
   onToggle: () => void
@@ -19,15 +17,13 @@ export function LaneToggle({
   onToggle,
   testId,
 }: LaneToggleProps) {
-  const infoProps = useInfo(info)
   return (
     <button
       type="button"
       aria-label={label}
-      data-tooltip={label}
       aria-pressed={pressed}
       data-testid={testId}
-      {...infoProps}
+      data-tooltip={info}
       onClick={onToggle}
       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:w-11 ${
         pressed

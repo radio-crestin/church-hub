@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -85,12 +86,12 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(main).toContainText('Not on USB')
   })
 
-  test('opens over the Mixer from its control bar, and closes with the X, Escape, Back or a click outside', async ({
+  test('opens over the Mixer from its More menu, and closes with the X, Escape, Back or a click outside', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=console')
-    const opener = page.getByTestId('mixing-open-monitor')
+    const opener = page.getByTestId('mixing-actions-menu')
     const modal = page.getByRole('dialog', { name: 'Monitor audio' })
     const closings = {
       'the X': () => modal.getByRole('button', { name: 'Close' }).click(),
@@ -100,7 +101,15 @@ test.describe('Mixing: the Monitor audio page', () => {
     }
     for (const [name, close] of Object.entries(closings)) {
       await test.step(name, async () => {
-        await opener.click()
+        // By keyboard: only then does the menu give the focus back to its button.
+        await opener.press('Enter')
+        const item = page.getByTestId('mixing-open-monitor')
+        await expect(item).toBeVisible()
+        await expect(async () => {
+          await page.keyboard.press('ArrowDown')
+          await expect(item).toBeFocused({ timeout: 100 })
+        }).toPass({ intervals: [0] })
+        await page.keyboard.press('Enter')
         await expect(modal.getByTestId('monitor-mix-main')).toBeVisible()
         await expect(page).toHaveURL(/view=console&monitor=true/)
         await close()
@@ -109,6 +118,9 @@ test.describe('Mixing: the Monitor audio page', () => {
         await expect(opener).toBeFocused()
       })
     }
+
+    await selectAction(page, 'mixing-actions-menu', 'mixing-open-monitor')
+    await expect(modal).toBeVisible()
   })
 
   test('a refusal is seen over the modal, not behind it', async ({ page }) => {

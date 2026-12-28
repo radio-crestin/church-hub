@@ -26,6 +26,7 @@ import { FeedbackTool } from '../../features/feedback'
 import { useKioskSettings } from '../../features/kiosk'
 import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
 import { MixingSidebarSubmenu } from '../../features/mixing/components/nav/MixingSidebarSubmenu'
+import { SidebarRecording } from '../../features/mixing/recordings/components/SidebarRecording'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
@@ -126,9 +127,10 @@ export function Sidebar({
     </>
   )
 
-  // Close mobile menu on route change
+  // Close mobile menu on route change. Only an open one: the layout doesn't
+  // draw at a page change, and React keeps every call until it does.
   useEffect(() => {
-    setIsMobileMenuOpen(false)
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false)
   }, [pathname])
 
   // Prevent body scroll when mobile menu is open
@@ -334,6 +336,12 @@ export function Sidebar({
             )}
           </div>
         </nav>
+
+        {/* The recording playing through the mixer, its own section */}
+        <SidebarRecording
+          isCollapsed={isCollapsed}
+          onNavigate={() => setIsMobileMenuOpen(false)}
+        />
 
         {/* The music on the church computer, its own section, while a
             track is loaded */}

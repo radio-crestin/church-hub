@@ -17,6 +17,14 @@ export interface MonitorMix {
   held: boolean
 }
 
+/** The virtual mixer that plays, and the parts of it that can be heard alone. */
+export interface MonitorVirtual {
+  id: string
+  name: string | null
+  running: boolean
+  parts: { mixKey: string; kind: 'group' | 'fx' | 'channel'; name: string }[]
+}
+
 /** The solo loop as a mix: whatever the console solos. */
 export interface MonitorSoloMix {
   mixKey: 'solo'
@@ -28,13 +36,16 @@ export interface MonitorSoloMix {
 }
 
 export interface MonitorStatus {
-  consoleId: string
+  /** null: no console is chosen. */
+  consoleId: string | null
   routings: {
     mixKey: string
     label: string
     usbChannels: number[]
     state: 'ok' | 'lost' | 'unknown'
   }[]
+  /** null: this computer has no virtual mixer. */
+  virtual: MonitorVirtual | null
   /** Only while the console is connected. */
   mixes?: MonitorMix[]
   solo?: MonitorSoloMix

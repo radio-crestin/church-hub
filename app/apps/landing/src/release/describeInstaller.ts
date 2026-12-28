@@ -16,6 +16,10 @@ export function installerShortLabel(text: InstallerText, platform: Platform) {
   return fill(text.cta.downloadFor, { system: text.systems[platform].name })
 }
 
+/** " · test version" after a version published for testing. */
+const testMark = (text: InstallerText, installer: Download) =>
+  installer.prerelease ? ` · ${text.cta.testVersion}` : ''
+
 /** "Version 0.1.102 · 59 MB · .dmg". */
 export function installerMeta(
   text: InstallerText,
@@ -27,16 +31,21 @@ export function installerMeta(
     version: installer.version,
     format: text.systems[platform].format,
   }
-  return installer.size
+  const meta = installer.size
     ? fill(text.cta.metaSized, {
         ...values,
         size: formatSize(installer.size, lang),
       })
     : fill(text.cta.meta, values)
+  return meta + testMark(text, installer)
 }
 
 /** "v0.1.102 · 59 MB": a row of the download list. */
-export function installerVersion(installer: Download, lang: string) {
+export function installerVersion(
+  text: InstallerText,
+  installer: Download,
+  lang: string,
+) {
   const size = installer.size ? ` · ${formatSize(installer.size, lang)}` : ''
-  return `v${installer.version}${size}`
+  return `v${installer.version}${size}${testMark(text, installer)}`
 }

@@ -182,7 +182,8 @@ test.describe('Added websites in the phone app', () => {
         await expect(
           app.getByTestId('custom-page-phone-browser'),
         ).toContainText(`${name} opens in your browser`)
-        await expect(frame).toHaveCount(0)
+        // The Calendar, left open before, stays loaded behind this page.
+        await expect(frame.filter({ visible: true })).toHaveCount(0)
         await openInBrowser.click()
         await expect.poll(() => opened.splice(0)).toEqual([url])
       })

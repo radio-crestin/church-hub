@@ -4,6 +4,7 @@ import type { SettingsStatus } from '~/features/settings/registry'
 import { useOBSConnection } from './useOBSConnection'
 import { useOBSScenes } from './useOBSScenes'
 import { useObsRelaySetup } from './useObsRelaySetup'
+import { useStreamEngineStatus } from './useStreamEngineStatus'
 import { useStreamSourceConfig } from './useStreamSourceConfig'
 import { useYouTubeAuth } from './useYouTubeAuth'
 
@@ -31,11 +32,9 @@ export function useYouTubeSettingsStatus(): SettingsStatus {
 
 export function useOBSSettingsStatus(): SettingsStatus {
   const { t } = useTranslation('livestream')
-  const { isConnected, isConnecting } = useOBSConnection()
+  const { isConnected } = useOBSConnection()
   if (isConnected)
     return { tone: 'ok', label: t('settingsPages.status.connected') }
-  if (isConnecting)
-    return { tone: 'busy', label: t('settingsPages.status.connecting') }
   return { tone: 'off', label: t('settingsPages.status.notConnected') }
 }
 
@@ -48,15 +47,15 @@ export function useScenesSettingsStatus(): SettingsStatus {
   }
 }
 
-/** The source picked; OBS → Church Hub is green once OBS streams there. */
+/** The source picked; OBS → Church Hub is green once OBS streams there, a ring while something is wrong with it. */
 export function useStreamSourceSettingsStatus(): SettingsStatus {
   const { t } = useTranslation('livestream')
   const { config } = useStreamSourceConfig()
   const relay = config?.source === 'obs-relay'
   const { setup } = useObsRelaySetup(relay)
+  const engine = useStreamEngineStatus()
   if (!config) return { tone: 'off', label: '' }
-  return {
-    tone: relay && !setup?.usesChurchHub ? 'off' : 'ok',
-    label: t(`sourceSettings.source.${config.source}.title`),
-  }
+  const label = t(`sourceSettings.source.${config.source}.title`)
+  if (engine?.problem || engine?.error) return { tone: 'error', label }
+  return { tone: relay && !setup?.usesChurchHub ? 'off' : 'ok', label }
 }

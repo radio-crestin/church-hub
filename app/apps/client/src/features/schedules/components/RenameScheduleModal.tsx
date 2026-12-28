@@ -2,6 +2,7 @@ import { Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import { useUpsertSchedule } from '../hooks'
 import type { Schedule } from '../types'
@@ -29,10 +30,13 @@ export function RenameScheduleModal({
       dialogRef.current?.close()
       return
     }
-    setTitle(schedule.title)
     dialogRef.current?.showModal()
     // Focus input after modal opens, with the old name selected to type over
     setTimeout(() => inputRef.current?.select(), 100)
+  }, [schedule])
+
+  useEffectOnChange(() => {
+    if (schedule) setTitle(schedule.title)
   }, [schedule])
 
   useEffect(() => {

@@ -8,8 +8,8 @@ export const LIVE_STATE_MAX_AGE_MS = 3 * 60 * 60 * 1000
  * backend holds instead of its own (nothing, at start): what a phone or
  * browser presented while the PC was off, within a service's time. What the
  * PC itself was showing when it stopped (`interruptedAt`: since when) never
- * goes back on the projector by itself: the operator is offered it
- * (service/interrupted-slide).
+ * goes back on the projector by itself: the operator goes on from where they
+ * choose (service/interrupted-slide).
  */
 export function shouldAdoptLive(
   snapshot: LiveSnapshot,

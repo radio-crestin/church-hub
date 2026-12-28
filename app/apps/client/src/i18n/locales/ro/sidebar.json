@@ -44,7 +44,9 @@
     "download": "Descarcă actualizarea",
     "downloading": "Se descarcă {{progress}}%…",
     "installing": "Se instalează…",
-    "updateDescription": "Descarcă actualizarea. Aplicația va reporni la instalare."
+    "updateDescription": "Descarcă actualizarea. Aplicația va reporni la instalare.",
+    "appleSilicon": "Instalează Church Hub pentru Apple silicon",
+    "appleSiliconDescription": "Această copie este făcută pentru Mac-urile cu Intel, iar macOS 28 nu o va mai deschide pe acest Mac. Datele tale se păstrează."
   },
   "notifications": {
     "title": "Notificări",
@@ -150,5 +152,12 @@
     "rooms": "Săli",
     "settings": "Setări",
     "agents": "Agenți"
+  },
+  "recording": {
+    "playing": "Înregistrarea care se redă",
+    "open": "Deschide înregistrarea: {{title}}",
+    "play": "Redă înregistrarea: {{title}}",
+    "pause": "Pune pauză la înregistrare: {{title}}",
+    "stop": "Oprește redarea înregistrării"
   }
 }

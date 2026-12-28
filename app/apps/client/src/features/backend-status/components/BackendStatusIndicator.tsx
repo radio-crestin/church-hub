@@ -1,7 +1,7 @@
 import { CloudOff } from 'lucide-react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { useAnchoredPopover } from '~/ui/popover'
 import { BackendStatusDetails } from './BackendStatusDetails'
 import { useBackendStatus } from '../hooks/useBackendStatus'
@@ -65,7 +65,7 @@ export function BackendStatusIndicator({
         )}
       </button>
       {anchor &&
-        createPortal(
+        createPagePortal(
           <div
             ref={panelRef}
             role="dialog"

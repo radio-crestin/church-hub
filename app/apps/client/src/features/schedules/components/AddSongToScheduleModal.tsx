@@ -2,6 +2,7 @@ import { CalendarDays, Check, Loader2, Plus, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { ClearSearchButton } from '~/ui/search'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
@@ -65,7 +66,7 @@ export function AddSongToScheduleModal({
 
   // Every open starts from a clean slate — a stale tick from a previous song
   // would silently add it to the wrong program.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (!isOpen) return
     setSearchQuery('')
     setSelectedIds([])
@@ -290,6 +291,7 @@ export function AddSongToScheduleModal({
             <input
               ref={searchInputRef}
               type="text"
+              inputMode="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('modal.searchSchedules')}

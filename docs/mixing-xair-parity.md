@@ -63,8 +63,8 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | DCA fader, mute | `/dca/N/fader,on` | Edits | Mixer |
 | DCA name, colour | `/dca/N/config/name,color` | Edits | Mixer (DCA strip's edit button), Detail › Setup |
 | DCA level | `/meters/8` | Shown | Mixer (DCA meters) |
-| DCA spill (show only a DCA's strips) | X AIR Edit's view | Edits | Mixer, the DCA buttons |
-| Mute group masters | `/config/mute/1..4` | Edits, with each group's strips | Mixer (mute-group buttons) |
+| DCA spill (show only a DCA's strips) | X AIR Edit's view | Edits | Mixer › Groups, Channels on the DCA's strip |
+| Mute group masters | `/config/mute/1..4` | Edits, with each group's strips | Mixer › Groups |
 
 ## Effects `/fx/1..4`
 

@@ -6,6 +6,10 @@
     "versesTab": "Versuri",
     "versionsTab": "Versiuni"
   },
+  "lastSong": {
+    "name": "Ultima cântare",
+    "open": "Deschide ultima cântare afișată: {{title}}"
+  },
   "actions": {
     "create": "Adaugă cântare",
     "discover": "Descoperă",

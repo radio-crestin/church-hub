@@ -24,6 +24,25 @@ export interface SourceRecording {
   bytes: number
   /** What it lacks, said to the person. */
   missing: PlanText[]
+  /** Why there is nothing to hear in it: its files are gone or can't be read, or every track is silent. Null: there is. */
+  noSound: PlanText | null
+}
+
+/** What was found before in a recording of `sourceKey`: whether there is any sound in it. */
+export type HeardBefore = Record<string, boolean>
+
+/** A recording already brought, to check (findRepairs): AI Mixing's folder it came from, and its files here. */
+export interface ToCheck {
+  id: string
+  from: string
+  tracks: { index: number; path: string }[]
+}
+
+/** What it needs: the tracks to copy again, and whether it is silent all through. */
+export interface RepairPlan {
+  id: string
+  silent: boolean
+  copies: { index: number; to: string; from: { path: string; wav: WavInfo } }[]
 }
 
 /** Whether a recording can be brought: it can, it is here (or on its way), AI Mixing still writes it, it has no sound. */

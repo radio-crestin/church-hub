@@ -1,7 +1,6 @@
 //! What the microphone hears, as the translation engines take it: 16 kHz, mono, 16-bit, in pieces of 40 ms.
 
-use crate::modules::sinc_resampler::SincResampler;
-use audio_io::TapReader;
+use audio_io::{SincResampler, TapReader};
 
 pub const HEARD_RATE: u32 = 16_000;
 pub const PIECE_FRAMES: usize = HEARD_RATE as usize / 25;
@@ -18,7 +17,7 @@ impl Ear {
     pub fn new(tap: TapReader, card_rate: u32) -> Self {
         Self {
             tap,
-            resampler: SincResampler::new(card_rate.into(), HEARD_RATE.into()),
+            resampler: SincResampler::new(2, card_rate.into(), HEARD_RATE.into()),
             card: Vec::new(),
             heard: Vec::new(),
         }

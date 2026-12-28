@@ -14,7 +14,7 @@ Each camera reaches OBS late by its own amount (USB webcam ~100 ms, capture card
 ## 1. OBS
 
 1. `obs_status`. Church Hub reaches OBS through the Live Stream's one connection (Settings › Livestream › OBS): never ask for a second one.
-2. Not connected: `obs_connect` with no arguments connects with the saved settings. If that fails, ask the person to open OBS and enable **Tools → WebSocket Server Settings → Enable WebSocket server** (port 4455; **Show Connect Info** has the password), then `obs_connect` with host, port and password (it saves them in Livestream's settings; needs `settings.edit`). Never repeat the password back.
+2. Not connected: `obs_connect` with no arguments. An OBS on this computer needs nothing typed: Church Hub switches its connection on by itself, and the error says what the person does (close OBS, then open it); do that and call it again. Only for an OBS on another computer, ask the person to enable **Tools → WebSocket Server Settings → Enable WebSocket server** there (port 4455; **Show Connect Info** has the password), then `obs_connect` with host, port and password (it saves them in Livestream's settings; needs `settings.edit`). Never repeat the password back.
 3. `soundSync` says whether the sound OBS plays is lined up; `again` why it must be measured (again). Between tests Church Hub keeps it lined up by itself. `obs_sound` says whose sound OBS plays (Church Hub's mix or straight from the console); `obs_sound_set` changes it, only when the person asks.
 4. OBS must run on this computer: the test clip is read from where OBS saves it.
 

@@ -9,6 +9,7 @@ use super::strip::fader_gain;
 use church_hub_hostfx::dsp::{coefficient, DelayLine};
 
 pub struct Bus {
+    pub name: String,
     pub chain: Chain,
     /// After the fader, before the Output probe: the master's safety limiter.
     pub tail: Option<Chain>,
@@ -27,6 +28,7 @@ impl Bus {
         let fader = fader_gain(config.fader_db);
         let max = (super::strip::MAX_DELAY_SECONDS * sample_rate) as usize + 1;
         Ok(Self {
+            name: config.name.clone(),
             chain,
             tail: None,
             fader,

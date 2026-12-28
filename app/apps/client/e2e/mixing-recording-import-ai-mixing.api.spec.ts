@@ -1,22 +1,28 @@
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
+  truncateSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import {
+  AI_MIXING_IN_HOME,
   AI_MIXING_RECORDINGS,
   folderPrint,
   makeAiMixingRecording,
   removeAiMixingRecordings,
   tone,
 } from './helpers/ai-mixing-recordings'
+import { ExtraServer } from './helpers/extra-server'
 import { startFakeObsSync } from './helpers/fake-obs-sync'
 import { createUser, loginToken } from './helpers/mixing-user'
 import { withDatabase } from './helpers/plain-secrets'
@@ -47,6 +53,7 @@ interface Scan {
     bytes: number
     state: string
     missing: Said[]
+    noSound: Said | null
     interrupted: boolean
   }[]
   freeBytes: number
@@ -71,8 +78,18 @@ interface Recording {
     pausedForMs: number | null
   }[]
   channelNames: Record<string, string>
-  imported: { format: string; progress: number; missing?: Said[] } | null
+  imported: {
+    format: string
+    progress: number
+    missing?: Said[]
+    silent?: boolean
+  } | null
   error: Said | null
+}
+
+interface Waveform {
+  tracks: Record<number, number[]>
+  reading: boolean
 }
 
 interface List {
@@ -100,11 +117,11 @@ const scan = (request: APIRequestContext, folder?: string) =>
   tool<Scan>(request, 'recording_import_ai_mixing_scan', { folder })
 
 const bring = (request: APIRequestContext, ids: string[] | 'all', more = {}) =>
-  tool<{ recordings: Recording[]; alreadyHere: string[] }>(
-    request,
-    'recording_import_ai_mixing',
-    { ids, ...more },
-  )
+  tool<{
+    recordings: Recording[]
+    alreadyHere: string[]
+    noSound: { id: string; why: Said }[]
+  }>(request, 'recording_import_ai_mixing', { ids, ...more })
 
 const list = (request: APIRequestContext) =>
   tool<List>(request, 'recording_list')
@@ -141,7 +158,9 @@ const REHEARSAL = '2026-10-16T17-05-10_x32'
 const kick = { index: 1, name: 'Kick', channel: 1, data: tone(60, 2) }
 const vocal = { index: 9, name: 'Lead Vox', channel: 13, data: tone(440, 2) }
 /** Long enough that the import is still at it when the next call comes. */
-const long = { ...kick, data: Buffer.alloc(0), silence: 900_000_000 }
+const long = { ...kick, data: tone(60, 0.1), silence: 900_000_000 }
+/** AI Mixing recorded this one with nothing coming in. */
+const silence = Buffer.alloc(48_000 * 3 * 2)
 
 const sunday = () =>
   makeAiMixingRecording(AI_MIXING_RECORDINGS, {
@@ -216,6 +235,7 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
         state: 'new',
         missing: [],
         interrupted: false,
+        noSound: null,
       },
       expect.objectContaining({ id: REHEARSAL, tracks: 1, state: 'new' }),
     ])
@@ -537,6 +557,126 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
     expect(await recording(request, 'huge')).toBeUndefined()
   })
 
+  test('one with nothing to hear says why before the import and never comes', async ({
+    request,
+  }) => {
+    makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: 'silent',
+      name: 'Nothing came in',
+      createdAt: '2026-10-03T08:00:00.000Z',
+      tracks: [
+        { ...kick, data: silence },
+        { ...vocal, data: silence },
+      ],
+    })
+    makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: 'late',
+      name: 'One word near the end',
+      createdAt: '2026-10-02T08:00:00.000Z',
+      tracks: [
+        { ...kick, data: silence },
+        { ...vocal, data: Buffer.concat([silence, silence, tone(440, 0.05)]) },
+      ],
+    })
+    makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: 'gone',
+      name: 'Its files are gone',
+      createdAt: '2026-10-01T08:00:00.000Z',
+      tracks: [{ ...kick, lost: true }],
+    })
+    const before = folderPrint(AI_MIXING_RECORDINGS)
+    const found = await scan(request)
+    expect(
+      found.recordings.map((r) => [r.id, r.state, r.noSound?.key ?? null]),
+    ).toEqual([
+      ['silent', 'silent', 'aiMixingRecordings.noSound.silent'],
+      ['late', 'new', null],
+      ['gone', 'silent', 'aiMixingRecordings.noSound.files'],
+    ])
+    const brought = await bring(request, 'all')
+    expect(brought.recordings.map((r) => r.id)).toEqual(['late'])
+    expect(brought.noSound.map(({ id, why }) => [id, why.key])).toEqual([
+      ['silent', 'aiMixingRecordings.noSound.silent'],
+      ['gone', 'aiMixingRecordings.noSound.files'],
+    ])
+    await importOver(request)
+    expect(await recording(request, 'silent')).toBeUndefined()
+    expect(await recording(request, 'gone')).toBeUndefined()
+    expect(folderPrint(AI_MIXING_RECORDINGS)).toEqual(before)
+  })
+
+  test("one whose folder can't be opened is listed, saying so, with its date", async ({
+    request,
+  }) => {
+    test.skip(
+      process.platform === 'win32',
+      'Windows has no permissions a folder of its own can lose this way',
+    )
+    const locked = '2026-10-05T08-00-00_x32'
+    const folder = makeAiMixingRecording(AI_MIXING_RECORDINGS, {
+      id: locked,
+      name: 'Locked away',
+      createdAt: '2026-10-05T08:00:00.000Z',
+      tracks: [kick],
+    })
+    chmodSync(folder, 0)
+    try {
+      const found = (await scan(request)).recordings.find(
+        (r) => r.id === locked,
+      )
+      expect(found).toMatchObject({
+        createdAt: '2026-10-05T08:00:00.000Z',
+        state: 'silent',
+        noSound: { key: 'aiMixingRecordings.noSound.unreadable' },
+      })
+      const brought = await bring(request, [locked])
+      expect(brought.recordings).toEqual([])
+      expect(brought.noSound.map(({ id }) => id)).toEqual([locked])
+    } finally {
+      chmodSync(folder, 0o755)
+    }
+  })
+
+  test('its waveform comes as it is read, and a track whose file is gone is read again once it is back', async ({
+    request,
+  }) => {
+    sunday()
+    await bring(request, 'all')
+    await importOver(request)
+    const file = (
+      await tool<{ tracks: { index: number; file: string }[] }>(
+        request,
+        'recording_files',
+        { recordingId: SUNDAY },
+      )
+    ).tracks.find((track) => track.index === vocal.index)?.file as string
+    renameSync(file, `${file}.away`)
+    const read = async () => {
+      let waveform: Waveform | undefined
+      await expect
+        .poll(
+          async () => {
+            waveform = await tool<Waveform>(request, 'recording_waveform', {
+              recordingId: SUNDAY,
+            })
+            return waveform.reading
+          },
+          { intervals: [100] },
+        )
+        .toBe(false)
+      return (waveform as Waveform).tracks
+    }
+    const without = await read()
+    expect(Math.max(...(without[kick.index] ?? []))).toBeCloseTo(0.3, 2)
+    expect(without[vocal.index]).toEqual([])
+    renameSync(`${file}.away`, file)
+    await expect
+      .poll(async () => (await read())[vocal.index]?.length, {
+        timeout: 15_000,
+      })
+      .toBe(2000)
+  })
+
   test('only one who may control the mixer brings them', async ({
     request,
     baseURL,
@@ -562,5 +702,186 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
       )
       expect(res.status, name).toBe(403)
     }
+  })
+})
+
+test.describe('Mixing: recordings brought from AI Mixing before their sound was checked', () => {
+  const server = new ExtraServer()
+  const home = join(server.dataDir, 'home')
+  const theirs = join(home, AI_MIXING_IN_HOME)
+  const start = () => server.start({ CHURCH_HUB_USER_HOME: home })
+  test.afterAll(() => server.dispose())
+
+  test("are repaired in place as Church Hub starts, once AI Mixing's folder is there, and a silent one says so", async () => {
+    const from = { createdAt: '2026-10-18T07:30:00.000Z' }
+    const make = (id: string, more: object = {}) =>
+      makeAiMixingRecording(theirs, {
+        id,
+        name: id,
+        ...from,
+        tracks: [kick, vocal],
+        ...more,
+      })
+    const ids = ['blocked', 'whole', 'broken', 'silent', 'removed']
+    for (const id of ids) make(id)
+    // The newest is looked at first.
+    make('blocked', { createdAt: '2026-10-19T07:30:00.000Z' })
+    await start()
+    let api = await server.adminRequest()
+    await bring(api, 'all')
+    await importOver(api)
+    await tool(api, 'recording_update', {
+      recordingId: 'broken',
+      name: 'Harvest service',
+    })
+    const files = new Map<string, string[]>()
+    for (const id of ids) {
+      const { tracks } = await tool<{ tracks: { file: string }[] }>(
+        api,
+        'recording_files',
+        { recordingId: id },
+      )
+      files.set(
+        id,
+        tracks.map((track) => track.file),
+      )
+      // Its waveform is kept from before.
+      await tool(api, 'recording_peaks', { recordingId: id })
+    }
+    const file = (id: string, i: number) => files.get(id)?.[i] as string
+    await api.dispose()
+    await server.stop()
+
+    // As an older version left them: never checked, one with a track gone and one cut short, one with only silence.
+    withDatabase(server.databasePath, (db) => {
+      db.prepare(
+        `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent')`,
+      ).run()
+    })
+    // One whose sound the system refuses to read doesn't keep the others from their repair.
+    rmSync(file('blocked', 0))
+    mkdirSync(file('blocked', 0))
+    rmSync(file('broken', 1))
+    truncateSync(file('broken', 0), 5000)
+    make('silent', {
+      tracks: [
+        { ...kick, data: silence },
+        { ...vocal, data: silence },
+      ],
+    })
+    for (const i of [0, 1]) {
+      const wav = readFileSync(file('silent', i))
+      writeFileSync(file('silent', i), wav.fill(0, 80))
+    }
+    // AI Mixing's folder is away (an unplugged disk): a track gone here and one of only zeros wait for it.
+    const away = `${server.dataDir}/away`
+    renameSync(join(theirs, 'removed'), away)
+    rmSync(file('removed', 1))
+    const zeros = readFileSync(file('removed', 0)).fill(0, 80)
+    writeFileSync(file('removed', 0), zeros)
+    const before = folderPrint(theirs)
+    const whole = folderPrint(dirname(file('whole', 0)))
+
+    await start()
+    api = await server.adminRequest()
+    await expect
+      .poll(
+        async () =>
+          Object.fromEntries(
+            (await list(api)).recordings.map((r) => [
+              r.id,
+              r.imported?.silent ?? 'unchecked',
+            ]),
+          ),
+        { timeout: 30_000 },
+      )
+      .toEqual({
+        blocked: 'unchecked',
+        whole: false,
+        broken: false,
+        silent: true,
+        removed: 'unchecked',
+      })
+    const { recordings } = await list(api)
+    expect(recordings).toHaveLength(ids.length)
+    expect(recordings.find((r) => r.id === 'broken')).toMatchObject({
+      name: 'Harvest service',
+      status: 'done',
+      durationMs: 2000,
+    })
+    const sound = await samples(api, 'broken')
+    expect(sound.get(kick.index)?.equals(kick.data)).toBe(true)
+    expect(sound.get(vocal.index)?.equals(vocal.data)).toBe(true)
+    const peaks = await tool<Record<number, number[]>>(api, 'recording_peaks', {
+      recordingId: 'broken',
+    })
+    expect(Math.max(...(peaks[vocal.index] ?? []))).toBeCloseTo(0.3, 2)
+    expect(folderPrint(dirname(file('whole', 0)))).toEqual(whole)
+    expect(folderPrint(theirs), "AI Mixing's files").toEqual(before)
+    await api.dispose()
+    await server.stop()
+
+    // Back again, it is repaired; one whole here in size but with nothing in it too.
+    renameSync(away, join(theirs, 'removed'))
+    withDatabase(server.databasePath, (db) => {
+      db.prepare(
+        `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent') WHERE id = 'whole'`,
+      ).run()
+    })
+    for (const i of [0, 1]) {
+      const wav = readFileSync(file('whole', i))
+      writeFileSync(file('whole', i), wav.fill(0, 80))
+    }
+    await start()
+    api = await server.adminRequest()
+    await expect
+      .poll(
+        async () =>
+          (await list(api)).recordings
+            .filter((r) => r.imported?.silent === false)
+            .map((r) => r.id)
+            .sort(),
+        { timeout: 30_000 },
+      )
+      .toEqual(['broken', 'removed', 'whole'])
+    for (const id of ['removed', 'whole']) {
+      const again = await samples(api, id)
+      expect(again.get(kick.index)?.equals(kick.data), id).toBe(true)
+      expect(again.get(vocal.index)?.equals(vocal.data), id).toBe(true)
+    }
+    await api.dispose()
+  })
+
+  test('are left as they are, saying so, when the disk has no room', async () => {
+    // The file takes no space itself, where the disk can keep one bigger than what is free.
+    test.skip(process.platform === 'win32', 'NTFS sets the whole size aside')
+    let api = await server.adminRequest()
+    const { freeBytes } = await scan(api)
+    await api.dispose()
+    await server.stop()
+    withDatabase(server.databasePath, (db) => {
+      db.prepare(
+        `UPDATE mixing_recordings SET imported = json_remove(imported, '$.silent') WHERE id = 'whole'`,
+      ).run()
+    })
+    makeAiMixingRecording(theirs, {
+      id: 'whole',
+      name: 'whole',
+      createdAt: '2026-10-18T07:30:00.000Z',
+      tracks: [{ ...kick, silence: freeBytes + 3 * 1024 ** 3 }, vocal],
+    })
+    await start()
+    api = await server.adminRequest()
+    await expect
+      .poll(
+        async () =>
+          (await list(api)).recordings.find((r) => r.id === 'whole')?.imported
+            ?.missing,
+        { timeout: 30_000 },
+      )
+      .toEqual([{ key: 'aiMixingRecordings.missing.room' }])
+    const sound = await samples(api, 'whole')
+    expect(sound.get(kick.index)?.equals(kick.data)).toBe(true)
+    await api.dispose()
   })
 })

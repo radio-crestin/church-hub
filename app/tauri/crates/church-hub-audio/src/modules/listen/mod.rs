@@ -71,7 +71,7 @@ impl Listen {
             ..Default::default()
         };
         // The stream may already run (a recording on the same card): its rate is the one that counts.
-        let rate_now = ctx.engine.stream(&a.device_id).map(|s| s.info.sample_rate);
+        let rate_now = ctx.engine.rate(&a.device_id);
         let rate = rate_now.or(a.sample_rate).unwrap_or(48_000);
         let indexes: Vec<usize> = a.channels.iter().map(|c| c - 1).collect();
         let (tap, mut reader) = Tap::new(indexes, TapSource::Input, rate as usize * RING_SECONDS);
@@ -79,7 +79,8 @@ impl Listen {
             .engine
             .add_node(&a.device_id, &options, Box::new(tap))
             .map_err(Failure::failed)?;
-        let stream = ctx.engine.stream(&a.device_id).expect("opened by add_node");
+        let stream = ctx.engine.stream_of(&a.device_id, node);
+        let stream = stream.expect("opened by add_node");
         let sample_rate = stream.info.sample_rate;
         let inputs = stream.info.input_channels as usize;
         if let Some(beyond) = a.channels.iter().find(|c| **c > inputs) {
@@ -174,8 +175,9 @@ impl Module for Listen {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, _reason: &str, _ctx: &mut Ctx) {
-        for run in self.running.values().filter(|r| r.device == device) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
+        let its = self.running.values().filter(|r| r.device == device);
+        for run in its.filter(|r| !ctx.engine.runs(device, r.node)) {
             run.stop.store(true, Ordering::Relaxed);
         }
     }

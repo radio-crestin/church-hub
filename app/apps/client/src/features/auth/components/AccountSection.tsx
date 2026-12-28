@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Check, LogOut, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useAskToLeaveText } from '~/features/app-runtime/hooks/useAskToLeaveText'
 import { performLogout } from '~/features/users/service'
 import { PERMISSION_GROUPS, type PermissionGroup } from '~/features/users/types'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -31,6 +32,7 @@ export function AccountSection() {
   const { t } = useTranslation(['users', 'settings'])
   const { userName, permissions, isApp, isAdmin, refresh } = usePermissions()
   const queryClient = useQueryClient()
+  const { askToLeaveText, question } = useAskToLeaveText()
 
   const hasFullAccess = isApp || isAdmin
   const displayName = userName ?? t('profile.user')
@@ -46,6 +48,7 @@ export function AccountSection() {
 
   return (
     <div className="space-y-5">
+      {question}
       {/* Header: avatar, name, role and a log out action. */}
       <div className="flex items-center gap-4">
         <UserAvatar name={displayName} isSuperAdmin={isApp} size="lg" />
@@ -59,7 +62,7 @@ export function AccountSection() {
         </div>
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => askToLeaveText(handleLogout)}
           aria-label={t('logout')}
           className="inline-flex h-8 touch:h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-danger transition-colors hover:bg-hover"
         >
