@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import {
   type APIRequestContext,
+  type BrowserContextOptions,
   expect,
   type Locator,
   type Page,
@@ -32,7 +33,11 @@ const JOHN_3_16 = {
   chapter: 3,
   currentVerseIndex: 15,
 }
-const SONG = { title: 'E2E Crash Song', slides: ['First', 'Second', 'Third'] }
+const SONG = {
+  // Longer than the room for it in the sidebar and on a phone.
+  title: 'E2E Crash Song with a rather long title of its own',
+  slides: ['First', 'Second', 'Third'],
+}
 const PROGRAM = 'E2E Crash Program'
 
 test.describe
@@ -118,8 +123,9 @@ test.describe
       await openApp(page)
       const offered = page.getByTestId('interrupted-slide')
       await expect(page.getByTestId('interrupted-slide-name')).toHaveText(
-        `${SONG.title}, slide 2 of 3`,
+        SONG.title,
       )
+      await expect(offered).toContainText('slide 2 of 3')
       await expect(page.getByTestId('interrupted-slide-picture')).toContainText(
         'Second',
       )
@@ -148,24 +154,28 @@ test.describe
     }) => {
       await showSong(1)
       await crash()
-      // Signed in, and already asked about usage data, whose question would
-      // cover the page's corner.
-      const context = await browser.newContext({
-        storageState: await api.storageState(),
-      })
-      const page = await context.newPage()
+      /** A window signed in, and already asked about usage data (its question would cover the page's corner). */
+      const openWindow = async (options: BrowserContextOptions) => {
+        const storageState = await api.storageState()
+        const context = await browser.newContext({ storageState, ...options })
+        return context.newPage()
+      }
+      let page = await openWindow({ viewport: { width: 1440, height: 900 } })
       const song = `/songs/${songId}`
       const program = `/schedules/${programId}`
-      const offered = page
-        .getByTestId('interrupted-slide')
-        .filter({ visible: true })
-      const preview = page.getByTestId('live-preview')
-      const phoneTabs = page.getByTestId('mobile-tab-bar')
-      const pageArea = page.locator('[data-page-area]')
+      const offer = () =>
+        page.getByTestId('interrupted-slide').filter({ visible: true })
+      const preview = () => page.getByTestId('live-preview')
+      const sidebar = () => page.getByTestId('main-sidebar')
+      const pageArea = () => page.locator('[data-page-area]')
       const box = async (of: Locator) => (await of.boundingBox())!
 
-      /** The one offer lies wholly in `place`, and its button can be pressed. */
+      /**
+       * The one offer lies wholly in `place`, says which slide it is without
+       * cutting it off, and its button can be pressed, clear of the cross.
+       */
       async function expectIn(place: Locator) {
+        const offered = offer()
         await expect(async () => {
           await expect(offered).toHaveCount(1)
           const inner = await box(offered)
@@ -179,24 +189,48 @@ test.describe
             outer.y + outer.height,
           )
         }).toPass()
-        await offered
-          .getByTestId('interrupted-slide-resume')
-          .click({ trial: true })
+        const cutOff = await offered
+          .getByText('slide 2 of 3')
+          .evaluate((which) => which.scrollWidth - which.clientWidth)
+        expect(cutOff).toBeLessThanOrEqual(0)
+        const resume = offered.getByTestId('interrupted-slide-resume')
+        await resume.click({ trial: true })
+        const button = await box(resume)
+        const cross = await box(
+          offered.getByTestId('interrupted-slide-dismiss'),
+        )
+        const isClear =
+          cross.y + cross.height <= button.y ||
+          cross.y >= button.y + button.height ||
+          cross.x >= button.x + button.width
+        expect(isClear, 'the cross lies over the button').toBe(true)
       }
 
-      for (const [width, height] of [
-        [1440, 900],
-        [1100, 720],
-        [820, 1180],
+      for (const { width, height, isTablet } of [
+        { width: 1024, height: 768, isTablet: true },
+        { width: 820, height: 1180, isTablet: true },
+        { width: 1100, height: 720 },
+        { width: 1440, height: 900 },
       ]) {
         await test.step(`a ${width} px window`, async () => {
-          await page.setViewportSize({ width, height })
+          await page.context().close()
+          page = await openWindow({
+            viewport: { width, height },
+            hasTouch: isTablet,
+          })
           for (const path of ['/present', song, program]) {
             await openApp(page, path)
-            await expectIn(preview)
+            await expectIn(preview())
           }
           await openApp(page)
-          await expectIn(page.getByTestId('main-sidebar'))
+          await expectIn(sidebar())
+          const toggle = page.getByTestId('sidebar-collapse-toggle')
+          await toggle.click()
+          await expect
+            .poll(async () => (await box(sidebar())).width)
+            .toBeLessThan(100)
+          await expectIn(sidebar())
+          await toggle.click()
         })
       }
 
@@ -206,20 +240,23 @@ test.describe
             .locator(`[data-testid=main-sidebar] a[href^="${to}"]`)
             .click()
           await expect(page).toHaveURL(new RegExp(to))
-          await expectIn(
-            to === '/present' ? preview : page.getByTestId('main-sidebar'),
-          )
+          await expectIn(to === '/present' ? preview() : sidebar())
         }
       })
 
       await test.step('a phone: above the tabs', async () => {
-        await page.setViewportSize({ width: 390, height: 844 })
+        await page.context().close()
+        page = await openWindow({
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+        })
         for (const path of ['/present', song, program, '/settings']) {
           await openApp(page, path)
           await expectIn(page.locator('main'))
-          const { y, height } = await box(offered)
-          expect(y + height).toBeLessThanOrEqual((await box(phoneTabs)).y)
-          expect((await box(pageArea)).y).toBeLessThan(y)
+          const { y, height } = await box(offer())
+          const tabs = await box(page.getByTestId('mobile-tab-bar'))
+          expect(y + height).toBeLessThanOrEqual(tabs.y)
+          expect((await box(pageArea())).y).toBeLessThan(y)
         }
       })
 
@@ -232,14 +269,57 @@ test.describe
           await showSong(1)
           await crash()
           await openApp(page)
-          await expect(offered).toHaveCount(1)
-          const { x, y } = await box(pageArea)
-          await offered.getByTestId('interrupted-slide-dismiss').click()
-          await expect(offered).toHaveCount(0)
-          expect(await box(pageArea)).toMatchObject({ x, y })
+          await expect(offer()).toHaveCount(1)
+          const { x, y } = await box(pageArea())
+          await offer().getByTestId('interrupted-slide-dismiss').click()
+          await expect(offer()).toHaveCount(0)
+          expect(await box(pageArea())).toMatchObject({ x, y })
         }
       })
-      await context.close()
+      await page.context().close()
+    })
+
+    test('a hasty second press on it does nothing: the same slide stays up', async ({
+      page,
+    }) => {
+      for (const [width, path] of [
+        [390, '/present'],
+        [1280, '/settings'],
+      ] as const) {
+        await test.step(`${path}, ${width} px wide`, async () => {
+          await page.setViewportSize({ width, height: 800 })
+          await showSong(1)
+          await crash()
+          await openApp(page, path)
+          // The second press comes as soon as something else is there.
+          await page
+            .getByTestId('interrupted-slide-resume')
+            .filter({ visible: true })
+            .evaluate((button: HTMLElement) => {
+              const { x, y, width, height } = button.getBoundingClientRect()
+              const press = () =>
+                document
+                  .elementFromPoint(x + width / 2, y + height / 2)
+                  ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+              press()
+              return new Promise<void>((resolve) => {
+                const onceGone = () => {
+                  if (button.isConnected) return requestAnimationFrame(onceGone)
+                  press()
+                  resolve()
+                }
+                onceGone()
+              })
+            })
+          await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+          await page.keyboard.press('ArrowRight')
+          await expect
+            .poll(async () => (await live()).temporaryContent?.data)
+            .toMatchObject({ currentSlideIndex: 2 })
+          // What the sidebar has there once the offer is gone.
+          await expect(page.getByTestId('feedback-canvas')).toHaveCount(0)
+        })
+      }
     })
 
     test('a page whose preview is hidden still has the offer, once', async ({

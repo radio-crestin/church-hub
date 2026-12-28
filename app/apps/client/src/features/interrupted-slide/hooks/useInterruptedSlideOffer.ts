@@ -1,8 +1,10 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDismissInterruptedSlide } from './useDismissInterruptedSlide'
 import { useResumeInterruptedSlide } from './useResumeInterruptedSlide'
 import type { InterruptedSlide } from '../types'
+import { ignorePresses } from '../utils/ignorePresses'
 import { interruptedSlideName } from '../utils/interruptedSlideName'
 
 /** The slide's name and the two answers to it, wherever the offer is drawn. */
@@ -15,10 +17,19 @@ export function useInterruptedSlideOffer(slide: InterruptedSlide) {
   ])
   const resume = useResumeInterruptedSlide(slide)
   const dismiss = useDismissInterruptedSlide()
+  const answered = useRef(false)
+  const answer = (mutation: typeof resume | typeof dismiss) => {
+    answered.current = true
+    ignorePresses()
+    mutation.mutate()
+  }
+  // Again as the offer leaves, however slowly the server answered: something
+  // else stands under the finger from then on.
+  useLayoutEffect(() => () => void (answered.current && ignorePresses()), [])
   return {
-    name: interruptedSlideName(slide.content, t),
-    putBack: () => resume.mutate(),
-    dismiss: () => dismiss.mutate(),
+    ...interruptedSlideName(slide, t),
+    putBack: () => answer(resume),
+    dismiss: () => answer(dismiss),
     isBusy: resume.isPending || dismiss.isPending,
   }
 }

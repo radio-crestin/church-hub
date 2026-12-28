@@ -35,10 +35,13 @@ function StripOffer({ slide }: { slide: InterruptedSlide }) {
         </p>
         <p
           data-testid="interrupted-slide-name"
-          className="line-clamp-2 text-sm leading-tight font-medium text-fg"
+          className="truncate text-sm leading-tight font-medium text-fg"
         >
-          {offer.name}
+          {offer.title}
         </p>
+        {offer.place && (
+          <p className="truncate text-xs text-fg-label">{offer.place}</p>
+        )}
       </div>
       <PutBackButton offer={offer} short className="h-11 shrink-0" />
       <DismissOfferButton offer={offer} className="-mr-3 h-11 w-11 shrink-0" />
