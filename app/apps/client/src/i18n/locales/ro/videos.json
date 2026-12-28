@@ -96,10 +96,9 @@
     "requestStorage": "Cere spațiu",
     "source": "OBS trebuie să transmită prin Church Hub.",
     "sourceLink": "Configurează OBS",
-    "listed": "Încă nu există pagină de vizionare: oricine poate vedea lista fișierelor din spațiul tău de stocare, așa că adresa unui video ar duce la toate celelalte. Oprește acolo listarea publică și păstrează citirea publică. Adresa apare apoi aici singură.",
+    "listed": "În așteptare: oricine poate vedea lista fișierelor tale. Oprește listarea publică și păstrează citirea publică.",
     "listedLink": "Deschide setările de stocare",
-    "cloudNeeded": "Are nevoie de Church Hub Cloud.",
-    "listedShort": "În așteptare: oricine poate vedea lista fișierelor tale."
+    "cloudNeeded": "Are nevoie de Church Hub Cloud."
   },
   "storageRequest": {
     "title": "Cere spațiu pentru videouri",

@@ -89,7 +89,7 @@ export function StreamControls() {
   }
 
   return (
-    <div className="shrink-0 @2xl:w-64">
+    <div className="shrink-0 @2xl:w-60">
       <button
         type="button"
         onClick={handleClick}

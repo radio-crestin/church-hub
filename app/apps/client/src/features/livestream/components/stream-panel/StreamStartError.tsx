@@ -1,6 +1,8 @@
 import type { TFunction } from 'i18next'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { RowIconButton } from './RowIconButton'
 import { SOURCE_ROW_CONTENT, SOURCE_ROW_HEIGHT } from './sourceRowContent'
 import { Button } from '../../../../ui/button/Button'
 import { useStreaming } from '../../hooks'
@@ -52,14 +54,17 @@ export function StreamStartError({
       className={`${SOURCE_ROW_CONTENT} ${SOURCE_ROW_HEIGHT.both}`}
       data-testid="stream-start-error"
     >
-      <p role="alert" className="min-w-0 flex-1 basis-64 font-medium text-fg">
+      <p
+        role="alert"
+        className="min-w-0 flex-1 font-medium text-fg @max-xl:basis-[calc(100%-3.5rem)]"
+      >
         {refused
           ? t(refused)
           : problem
             ? streamProblemMessage(problem, t)
             : streamStartError(error, t)}
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 @max-xl:order-last @max-xl:basis-full">
         {!refused && (
           <Button variant="outline" size="sm" onClick={retry}>
             {t('errors.retry')}
@@ -68,10 +73,12 @@ export function StreamStartError({
         {(refused || problem) && (
           <OpenStreamSourceButton label={t('stream.refused.open')} />
         )}
-        <Button variant="ghost" size="sm" onClick={clearStreamStartProgress}>
-          {t('errors.dismiss')}
-        </Button>
       </div>
+      <RowIconButton
+        icon={X}
+        label={t('errors.dismiss')}
+        onClick={clearStreamStartProgress}
+      />
     </div>
   )
 }

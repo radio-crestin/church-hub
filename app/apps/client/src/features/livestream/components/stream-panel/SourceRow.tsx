@@ -1,3 +1,4 @@
+import { SOURCE_ROW } from './rowHeights'
 import { StreamSourceStatus } from './StreamSourceStatus'
 import { StreamStartError } from './StreamStartError'
 import { useStreaming } from '../../hooks'
@@ -6,7 +7,7 @@ import { useStreaming } from '../../hooks'
 export function SourceRow() {
   const { streamStartProgress } = useStreaming()
   return (
-    <div className="relative h-14 @xl:h-12">
+    <div className={`relative ${SOURCE_ROW}`}>
       {streamStartProgress?.step === 'error' ? (
         <StreamStartError progress={streamStartProgress} />
       ) : (

@@ -46,24 +46,26 @@ export function LiveWatchPageRow({ status }: { status: HlsUploadStatus }) {
       name={
         watchUrl || watchProblem ? t('videos:watch.title') : t('hls.hlsLabel')
       }
-      tooltip={watchProblem ? t('videos:watch.listed') : details}
+      tooltip={watchProblem ? undefined : details}
+      isProblem={tone === 'error' || !!watchProblem}
       testId="hls-live-status"
       aside={link()}
     >
+      {/* First: longer words never push it out of reach. */}
+      {hlsUrl && (watchUrl || watchProblem) && (
+        <>
+          <CopyHlsLink url={hlsUrl} />
+          {' · '}
+        </>
+      )}
       {watchProblem === 'lists_files' ? (
         <span data-testid="watch-listed-storage" className="text-warning">
-          {t('videos:watch.listedShort')}
+          {t('videos:watch.listed')}
         </span>
       ) : (
         <>
           <InlineDot tone={tone} />
           {words}
-        </>
-      )}
-      {hlsUrl && (watchUrl || watchProblem) && (
-        <>
-          {' · '}
-          <CopyHlsLink url={hlsUrl} />
         </>
       )}
     </StreamPanelRow>

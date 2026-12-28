@@ -96,10 +96,9 @@
     "requestStorage": "Request storage",
     "source": "It needs OBS to send through Church Hub.",
     "sourceLink": "Set up OBS",
-    "listed": "No watch page yet: anyone can list the files in your storage, so one video’s address would lead to all the others. Turn off public listing there and keep public reads. The address then appears here by itself.",
+    "listed": "On hold: anyone can list your storage’s files. Turn off public listing there and keep public reads.",
     "listedLink": "Open the storage settings",
-    "cloudNeeded": "It needs Church Hub Cloud.",
-    "listedShort": "On hold: anyone can list your storage’s files."
+    "cloudNeeded": "It needs Church Hub Cloud."
   },
   "storageRequest": {
     "title": "Request video storage",

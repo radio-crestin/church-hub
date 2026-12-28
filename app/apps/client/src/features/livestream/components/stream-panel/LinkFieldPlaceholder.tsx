@@ -12,6 +12,7 @@ export function LinkFieldPlaceholder({
 }) {
   return (
     <p
+      data-link
       data-testid={isComing ? 'link-loading' : 'link-none'}
       className={`${LINK_FIELD} text-fg-label`}
     >

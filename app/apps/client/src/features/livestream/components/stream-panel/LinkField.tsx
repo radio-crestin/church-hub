@@ -39,6 +39,7 @@ export function LinkField({
     <button
       type="button"
       data-testid={`${testId}-copy`}
+      data-link
       aria-describedby={describedBy}
       data-tooltip-side="top"
       data-tooltip={copied ? t('broadcast.copied') : (tooltip ?? copyLabel)}
