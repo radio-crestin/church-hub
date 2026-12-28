@@ -729,6 +729,17 @@ test('a note is a dot on the timeline: pointed at it says the note, pressed it c
   await addNote(request, 'Sermon starts', LONG_MS * 0.6)
   await addNote(request, 'Mic swapped', LONG_MS * 0.6 + 1000, 2)
   await page.setViewportSize({ width: 1440, height: 900 })
+  // While it is read, a message over the lanes comes and goes, and they move under the mouse.
+  await expect
+    .poll(
+      async () =>
+        (
+          await tool<{ reading: boolean }>(request, 'recording_waveform', {
+            recordingId: LONG,
+          })
+        ).reading,
+    )
+    .toBe(false)
   await openRecording(page, LONG)
   const player = page.getByTestId('mixing-recordings-player')
   const tooltip = page.getByRole('tooltip')
