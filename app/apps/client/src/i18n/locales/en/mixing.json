@@ -3203,7 +3203,7 @@
       "group": "Group",
       "fx": "Effect",
       "channel": "Input, heard alone",
-      "off": "It is off, so there is nothing to hear yet.",
+      "off": "It isn't playing, so there is nothing to hear yet.",
       "open": "Open it"
     }
   },

@@ -3271,7 +3271,7 @@
       "group": "Grup",
       "fx": "Efect",
       "channel": "Intrare, ascultată singură",
-      "off": "E oprit, deci nu se aude nimic încă.",
+      "off": "Nu redă sunet acum, deci nu se aude nimic încă.",
       "open": "Deschide-l"
     }
   },
