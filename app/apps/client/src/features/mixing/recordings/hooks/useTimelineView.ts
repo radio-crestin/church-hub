@@ -99,8 +99,14 @@ export function useTimelineView({
     setZoom(to)
   }
 
+  /** The width last laid out. */
+  const laidOut = useRef<number | null>(null)
+
   // Before the browser paints the new width, so the anchored moment never jumps.
+  // A page that only comes back is where it was left, still following the playhead.
   useLayoutEffect(() => {
+    if (laidOut.current === width) return
+    laidOut.current = width
     const { ms, x } = anchor.current
     scrollTo((ms / durationMs) * width - x)
     setAway(!inView(playheadX(performance.now())))
@@ -113,7 +119,9 @@ export function useTimelineView({
   })
 
   const onScroll = () => {
-    if (scroller.current?.scrollLeft === scrolledTo.current) return
+    // Told as its page is put back, before it runs again: nothing to take in.
+    if (!scroller.current) return
+    if (scroller.current.scrollLeft === scrolledTo.current) return
     settle()
     setAway(!inView(playheadX(performance.now())))
   }
