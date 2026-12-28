@@ -50,7 +50,7 @@ export function ConversationPane({
   const [files, setFiles] = useState<string[]>([])
   const list = useRef<HTMLDivElement>(null)
   const following = useRef(true)
-  const canInput = state.canInput && state.running
+  const canInput = state.canInput === true && state.running
 
   const attach = useCallback(
     (paths: string[]) => setFiles((current) => [...current, ...paths]),
@@ -180,6 +180,7 @@ export function ConversationPane({
           onStop={() => send({ t: 'stop' })}
           busy={state.busy}
           canInput={canInput}
+          watching={state.canInput === false}
           uploading={dropped.uploading > 0}
         />
       )}
