@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
-import { InterruptedSlideBar } from '~/features/interrupted-slide'
+import { InterruptedSlideStrip } from '~/features/interrupted-slide'
 import { MusicBar } from '~/features/music'
 import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { NotificationCorner } from '~/features/notifications/components/NotificationCorner'
@@ -99,7 +99,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div
-      className="app-shell flex overflow-hidden bg-app"
+      className="group/app app-shell flex overflow-hidden bg-app"
       data-app-pending={pagesLoading || undefined}
     >
       <WebviewRouteManager />
@@ -122,7 +122,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
         >
           <PhoneDemoBar />
-          <InterruptedSlideBar />
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
               full p-6 up top reads as dead space before the page title.
@@ -162,6 +161,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             phone layout, and so its bar, up to `lg`; the tab bar gives way to
             the sidebar from `md`. */}
         <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel [:root[data-keyboard-open]_&]:hidden">
+          {isPhone && <InterruptedSlideStrip />}
           <div ref={setPhoneBottomBarSlot} />
           {isPhone && (
             <div className="group-has-[[data-replaces-tab-bar]]:hidden">

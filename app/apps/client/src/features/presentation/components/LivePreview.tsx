@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { InterruptedSlideInPreview } from '~/features/interrupted-slide/components/InterruptedSlideInPreview'
 import { useLiveReturns } from '~/features/kept-pages/hooks/useLiveReturns'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PreviewNotes } from './PreviewNotes'
@@ -326,6 +327,7 @@ function LivePicture({
           backgroundHidden={hideBackground}
           ownChords={showsOwnChords}
         />
+        {!previewContent && <InterruptedSlideInPreview />}
       </div>
     </div>
   )

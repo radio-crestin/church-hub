@@ -1,15 +1,18 @@
 import { useMemo } from 'react'
 
-import { usePreviewScreen } from '~/features/presentation'
 import { ScreenThumbnail } from '~/features/presentation/components/ScreenThumbnail'
+import { usePreviewScreen } from '~/features/presentation/hooks/usePreviewScreen'
 import type { PresentationState } from '~/features/presentation/types'
 import type { InterruptedSlide } from '../types'
 
 /** The slide as the screen showed it; nothing plays or goes up from here. */
 export function InterruptedSlidePicture({
   slide,
+  className,
 }: {
   slide: InterruptedSlide
+  /** Its width; it is 16:9. */
+  className: string
 }) {
   const { previewScreen, canView } = usePreviewScreen()
   const state = useMemo<PresentationState>(
@@ -30,7 +33,7 @@ export function InterruptedSlidePicture({
     <span
       aria-hidden
       data-testid="interrupted-slide-picture"
-      className="pointer-events-none flex aspect-video w-24 shrink-0 sm:w-32 overflow-hidden rounded-md bg-black"
+      className={`pointer-events-none flex aspect-video shrink-0 overflow-hidden rounded-md bg-black ${className}`}
     >
       {previewScreen && (
         <ScreenThumbnail screenId={previewScreen.id} state={state} />
