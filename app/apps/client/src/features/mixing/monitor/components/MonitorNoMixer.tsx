@@ -45,7 +45,7 @@ export function MonitorNoMixer({
     return (
       <EmptyState
         icon={Unplug}
-        title={t('empty.disconnectedTitle')}
+        title={t('empty.noMixerTitle')}
         hint={t('empty.askToConnect')}
         testId="monitor-no-mixer"
       />
