@@ -78,8 +78,8 @@ interface WorkspaceProps {
    */
   previewPanelId?: string
   /**
-   * The panel that is always open: panels with an `edgeTab` have it on the
-   * edge of the workspace on their side of this one.
+   * The panel that is always open: the `edgeTab`s of the panels beside it are
+   * at the top of the workspace's right edge, of those under it at its foot.
    */
   centerPanelId?: string
   /**
@@ -370,7 +370,7 @@ export function Workspace({
     </Group>
   )
 
-  const edges =
+  const edge =
     centerPanelId && !editing
       ? edgeTabPanels(
           layout,
@@ -401,15 +401,10 @@ export function Workspace({
           />
           {group}
         </div>
-      ) : edges ? (
+      ) : edge ? (
         <div className={`flex min-h-0 min-w-0 ${className}`}>
-          <WorkspaceEdgeTabs
-            side="left"
-            panels={edges.left}
-            footPanels={edges.below}
-          />
           {group}
-          <WorkspaceEdgeTabs side="right" panels={edges.right} />
+          <WorkspaceEdgeTabs {...edge} />
         </div>
       ) : (
         group
