@@ -12,6 +12,7 @@ import {
   applyLivestreamMessage,
   isLivestreamMessage,
 } from '~/features/livestream/socket/applyLivestreamMessage'
+import { readMessageAgain } from '~/features/livestream/socket/readMessageAgain'
 import { receiveMeterFrame } from '~/features/mixing/meters/service/meterStore'
 import { receiveRecordingLive } from '~/features/mixing/recordings/service/recordingLiveStore'
 import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
@@ -29,6 +30,7 @@ import type { ServerMessage, ServerMessageData } from './serverMessages'
 import { updateSocketInfo } from './socketStore'
 import { USAGE_DATA_SETTING } from '../../../../../server/src/service/analytics/usageDataSetting'
 import { COUNTDOWN_SETTING } from '../../../../../server/src/service/countdown/countdownSetting'
+import { MESSAGE_TEMPLATE_SETTING } from '../../../../../server/src/service/livestream/message/messageTemplateSetting'
 import { SHOW_SUNG_MARKS_SETTING } from '../../../../../server/src/service/schedules/sungMarksSetting'
 import { updateStateIfNewer } from '../hooks/usePresentationControls'
 import { screensQueryKey } from '../hooks/useScreens'
@@ -285,6 +287,7 @@ function applySettingUpdated(queryClient: QueryClient, key: string): void {
     // Presentations with a countdown have it as a step only while it is on.
     void queryClient.invalidateQueries({ queryKey: ['schedule'] })
   }
+  if (key === MESSAGE_TEMPLATE_SETTING) readMessageAgain(queryClient)
   if (key === 'global_keyboard_shortcuts') {
     void queryClient.invalidateQueries({
       queryKey: ['app_settings', 'global_keyboard_shortcuts'],

@@ -3,7 +3,6 @@ import { type ReactNode, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
-import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import {
   useUntouchedColumnMigration,
   Workspace,
@@ -28,7 +27,6 @@ import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
 import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { MixingPhoneHeader } from './workspace/MixingPhoneHeader'
-import { PANE_KEYS } from './workspace/paneKeys'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
@@ -39,6 +37,7 @@ import { MixingPanesProvider, useMixingPanes } from '../hooks/useMixingPanes'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
+import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
@@ -54,7 +53,10 @@ import { UnsentMessagesContext } from '../terminals/context/UnsentMessagesContex
 import { useUnsentMessages } from '../terminals/hooks/useUnsentMessages'
 import type { MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
+import { mixerGroups } from '../utils/mixerGroups'
+import { stripTabSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
+import { openStripTab, tabGroups } from '../utils/stripTabs'
 import { stripTarget } from '../utils/stripTarget'
 import { targetLabel } from '../utils/targetLabel'
 
@@ -120,8 +122,10 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
   return shares.map((share) => `${(share / total) * 100}%`)
 }
 
-/** The panes that act on the selected strip: closed, they give Settings their edge, its lists need the width. */
+/** The panes the bar doesn't name: in Settings those that act on a strip, as there is none; on a virtual mixer Detail, its desk has its own. */
+const NONE: ReadonlySet<MixingPane> = new Set()
 const STRIP_PANES: ReadonlySet<MixingPane> = new Set(['browser', 'detail'])
+const DETAIL_PANE: ReadonlySet<MixingPane> = new Set(['detail'])
 
 /**
  * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
@@ -186,7 +190,8 @@ function MixingWorkspace({
   const { mixer: openMixer } = useOpenMixer()
   const showsVirtual = view === 'mixer' && openMixer?.kind === 'virtual'
   const showsDesk = view === 'mixer' && !showsVirtual
-  const hasNoStrip = view === 'settings'
+  const hiddenPanes =
+    view === 'settings' ? STRIP_PANES : showsVirtual ? DETAIL_PANE : NONE
   // Copy and Paste act on the selected strip: where strips are chosen, or Detail shows one.
   const showsStrips = showsDesk || (isWide && layout.detail && !showsVirtual)
   // The control bar's places for the view's own controls (ControlBarPortal)
@@ -213,10 +218,16 @@ function MixingWorkspace({
     [onNavigate, setTab],
   )
 
+  const [stripTab] = usePersistedStore(stripTabSetting)
   const moveSelection = useCallback(
     (step: number) => {
       if (!mix) return
-      const strips = allStrips(mix)
+      // On the console's desk, along the strips its tab shows.
+      const groups = mixerGroups(mix)
+      const shown = tabGroups(groups, openStripTab(groups, stripTab))
+      const strips = showsDesk
+        ? [...shown.flatMap((group) => group.strips), mix.main]
+        : allStrips(mix)
       const index = strips.findIndex(
         (strip) => mixTargetKey(stripTarget(strip)) === selectedKey,
       )
@@ -224,7 +235,7 @@ function MixingWorkspace({
         strips[Math.min(strips.length - 1, Math.max(0, index + step))]
       if (next) select(stripTarget(next))
     },
-    [mix, selectedKey, select],
+    [mix, selectedKey, select, showsDesk, stripTab],
   )
 
   useWorkspaceShortcuts({
@@ -248,18 +259,6 @@ function MixingWorkspace({
     title,
     defaultSize,
     available: open[id],
-    edgeTab:
-      layout[id] || (hasNoStrip && !open[id] && STRIP_PANES.has(id))
-        ? null
-        : {
-            tooltip: t('bar.pane', {
-              pane: t(`panes.${id}`),
-              key: formatShortcutForDisplay(
-                `CommandOrControl+Alt+${PANE_KEYS[id].toUpperCase()}`,
-              ),
-            }),
-            onOpen: () => toggle(id, true),
-          },
     render: () => (
       <WorkspacePane
         pane={id}
@@ -348,17 +347,17 @@ function MixingWorkspace({
           ) : (
             !sectionHasHeader && (
               <MixingPhoneHeader
-                showsDesk={showsDesk}
                 showsStrips={showsStrips}
+                toolsRef={barToolsRef}
               />
             )
           )}
           <ControlBar
             view={view}
             onView={onView}
-            showsDesk={showsDesk}
             showsStrips={showsStrips}
             isWide={isWide}
+            hiddenPanes={hiddenPanes}
             showViews={showViews}
             tabsRef={barTabsRef}
             toolsRef={barToolsRef}
@@ -375,7 +374,6 @@ function MixingWorkspace({
             <Workspace
               id="mixing"
               panels={panels}
-              centerPanelId="view"
               defaultLayout={MIXING_LAYOUT}
               defaultColumnSizes={columnSizes}
               stacked={!isWide}

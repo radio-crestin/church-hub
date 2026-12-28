@@ -214,6 +214,8 @@ export interface RenderState {
 export interface BroadcastStatus {
   enabled: boolean
   running: boolean
+  /** Switched on, and not playing yet: its sound cards are being opened. */
+  starting: boolean
   problem: string | null
   deviceId: string | null
   sampleRate: number

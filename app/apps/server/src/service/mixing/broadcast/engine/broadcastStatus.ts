@@ -13,6 +13,7 @@ type EngineStatus = Record<string, unknown> & { output?: unknown }
 /** Another virtual mixer plays: nothing of this one runs. */
 const NOT_PLAYING: BroadcastRun = {
   running: false,
+  starting: false,
   deviceId: null,
   consoleDeviceId: null,
   problem: null,
@@ -52,6 +53,7 @@ export async function broadcastStatus(
     latencyMs: 0,
     ...engine,
     running: run.running,
+    starting: run.starting,
     enabled: live.enabled,
     problem: run.problem,
     deviceId: run.deviceId,

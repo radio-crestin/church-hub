@@ -1,16 +1,13 @@
 import { Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useAgentIsMixing } from '../../hooks/useAgentIsMixing'
-
 interface AgentActivityProps {
   onOpen: () => void
 }
 
-/** "AI is mixing", grey and still, while an agent has made changes in the last two minutes; opens the agent pane. */
+/** "AI is mixing", grey and still, shown while an agent has made changes in the last two minutes (useAgentIsMixing); opens the agent pane. */
 export function AgentActivity({ onOpen }: AgentActivityProps) {
   const { t } = useTranslation('mixing')
-  if (!useAgentIsMixing()) return null
 
   return (
     <button

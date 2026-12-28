@@ -1,15 +1,8 @@
-import {
-  History,
-  ListFilter,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  VolumeX,
-} from 'lucide-react'
+import { History, PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
 
 import type { MixingPane } from '../../types'
 
-/** The panes that can be shown or hidden, in the order the bar lists them. */
+/** The panes that can be shown or hidden, in the order the bar names them. */
 export const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
 
 export const PANE_ICONS = {
@@ -18,5 +11,3 @@ export const PANE_ICONS = {
   changes: History,
   agent: PanelRight,
 }
-
-export const SECTION_ICONS = { muteGroups: VolumeX, spill: ListFilter }

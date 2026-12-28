@@ -93,22 +93,21 @@
     "copyToClipboard": "Copy message",
     "copied": "Copied",
     "openOnYouTube": "Open on YouTube",
-    "linkNotReady": "not ready yet",
+    "linkNotReady": "Link not ready yet",
     "openStudio": "Open YouTube Studio",
-    "link": "Livestream link",
-    "linkAfterStart": "It shows here after you start.",
+    "linkAfterStart": "The link shows here after you start.",
     "linkComing": "Getting the link…",
     "noLink": "No YouTube link",
     "youtube": {
       "idle": "No livestream right now",
-      "notConnected": "YouTube isn’t connected. Connect it to get a link.",
-      "webOnly": "This livestream isn’t on YouTube.",
-      "waiting": "YouTube is preparing the video…",
-      "needsGoLive": "YouTube is receiving the video. Click “Go live” in YouTube Studio to start.",
-      "live": "Live on YouTube",
-      "noSignal": "YouTube isn’t receiving the video. Check the source and the internet connection.",
-      "ended": "YouTube ended this livestream. Stop it here too, then start a new one.",
-      "unknown": "Couldn’t check the livestream on YouTube. Trying again…"
+      "notConnected": "Not connected. Connect it to get a link.",
+      "webOnly": "This livestream isn’t on it.",
+      "waiting": "Preparing the video…",
+      "needsGoLive": "Click “Go live” in YouTube Studio.",
+      "live": "Live",
+      "noSignal": "No video arriving. Check the source and the internet.",
+      "ended": "Ended by YouTube. Stop it here too, then start again.",
+      "unknown": "Couldn’t check. Trying again…"
     }
   },
   "scenes": {
@@ -608,7 +607,11 @@
       "uploaded_other": "{{count}} segments uploaded",
       "behind": "{{seconds}} s behind",
       "upToDate": "Up to date",
-      "lastError": "Last error: {{error}}"
+      "lastError": "Last error: {{error}}",
+      "copyLink": "Copy HLS link",
+      "failing": "The upload has a problem.",
+      "details": "Details",
+      "noPage": "No watch page yet"
     }
   },
   "youtubeConnection": {
@@ -623,5 +626,28 @@
     "stop": "stop the livestream before changing the source",
     "failed": "no confirmation from the church computer",
     "invalid": "check the source settings"
+  },
+  "player": {
+    "label": "Link to share",
+    "hls": "HLS player",
+    "hasProblem": "It has a problem",
+    "onlyHls": "This livestream has no watch page. Its HLS link is for a video player.",
+    "notOnHls": "This livestream isn’t on the HLS player."
+  },
+  "message": {
+    "label": "Message to share",
+    "edit": "Edit message",
+    "title": "Message to share",
+    "hint": "Church Hub fills in the day, the date and the link for each livestream. You copy the message; it’s never sent by itself.",
+    "text": "Your message",
+    "places": {
+      "day": "Add day",
+      "date": "Add date",
+      "link": "Add link"
+    },
+    "useDefault": "Use default",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveFailed": "Couldn’t save the message ({{error}}). Try again."
   }
 }

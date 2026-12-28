@@ -6,11 +6,9 @@ import { PageHeader } from '~/ui/page'
 import { LivestreamGuideButton } from './guide/LivestreamGuideButton'
 import { LivestreamPhoneMenu } from './guide/LivestreamPhoneMenu'
 import { SceneGrid } from './SceneGrid'
-import { StreamStatusStrip } from './StreamStatusStrip'
 import { StreamControls } from './stream-button/StreamControls'
+import { StreamPanel } from './stream-panel/StreamPanel'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
-import { YouTubeSection } from './youtube-video/YouTubeSection'
-import { HlsLivePanel, WatchPageCard } from '../hls'
 import { useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
@@ -34,18 +32,18 @@ export function LiveStreamPage() {
 
       {/* Each part has its place and its height, whatever the livestream does:
           nothing under them moves. */}
-      <div className="flex shrink-0 flex-col gap-4 lg:grid lg:grid-cols-2">
-        <StreamControls />
-        <YouTubeSection />
+      <div className="@container shrink-0">
+        <div className="flex flex-col gap-4 @2xl:flex-row-reverse">
+          <StreamControls />
+          <StreamPanel />
+        </div>
       </div>
-      <StreamStatusStrip />
 
-      <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
-        {showScenes && <SceneGrid />}
-        {/* Last: they come and go, and must not push the scenes down. */}
-        <HlsLivePanel />
-        <WatchPageCard />
-      </div>
+      {showScenes && (
+        <div className="flex-1 *:shrink-0 lg:overflow-auto">
+          <SceneGrid />
+        </div>
+      )}
     </div>
   )
 }

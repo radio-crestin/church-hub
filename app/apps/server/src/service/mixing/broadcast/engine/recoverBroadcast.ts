@@ -26,7 +26,7 @@ async function retry(): Promise<void> {
   try {
     // An input that was unplugged may be back.
     if (hasOwnInput(config)) await listAudioDevices(true)
-    await startBroadcast()
+    await startBroadcast({ again: true })
     backAt = Date.now()
     mixingLogger.info('Broadcast mix: running again', { try: tries })
   } catch (error) {
