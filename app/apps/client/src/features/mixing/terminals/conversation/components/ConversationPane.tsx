@@ -1,12 +1,7 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Composer } from './Composer'
 import { ConversationItemView } from './ConversationItemView'
 import { TerminalExitBar } from '../../components/TerminalExitBar'
@@ -62,7 +57,7 @@ export function ConversationPane({
     if (element && following.current) element.scrollTop = element.scrollHeight
   }, [state.items])
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     following.current = true
   }, [terminal.id])
 

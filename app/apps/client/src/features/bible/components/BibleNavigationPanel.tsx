@@ -237,7 +237,7 @@ export function BibleNavigationPanel({
   // Select its text too: when the box already has the focus (right after a
   // search + Enter), focus() changes nothing, onFocus never runs, and the next
   // reference typed would be glued to the previous one.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (focusTrigger && focusTrigger > 0) {
       // Small delay to ensure window is fully focused and state updates have settled
       const timeoutId = setTimeout(() => {
@@ -748,7 +748,7 @@ function SearchResults({
   const resultMenu = useContextMenu('verse-context-menu')
 
   // Scroll focused result into view
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (focusedIndex >= 0 && focusedRef.current) {
       smoothScrollIntoView(focusedRef.current, 'nearest')
     }

@@ -286,7 +286,7 @@ export function SongStageEditor({
   // scroll, the active slide goes to the top, so the operator sees what is
   // coming next — a column that only ever showed the active slide at its
   // bottom edge told them nothing about the verse after it.
-  useEffect(() => {
+  useEffectOnChange(() => {
     const container = filmstripScrollRef.current
     if (!container || activeIndex < 0) return
     const active = container.querySelector<HTMLElement>(

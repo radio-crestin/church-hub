@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
@@ -30,7 +30,7 @@ export function useSearchKeyboardNavigation({
   }, [itemCount])
 
   // Scroll selected item into view
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (selectedIndex >= 0) {
       const element = itemRefs.current.get(selectedIndex)
       if (element) smoothScrollIntoView(element, 'nearest')

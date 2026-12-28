@@ -198,7 +198,7 @@ export function SongTextEditor({
   // While typing, the caret's line stays in sight above the sticky toolbar
   // (and the phone's keyboard under it).
   const rootRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (document.activeElement !== textareaRef.current) return
     rootRef.current
       ?.querySelector('[data-caret]')

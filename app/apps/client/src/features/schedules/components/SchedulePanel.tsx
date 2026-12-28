@@ -34,6 +34,7 @@ import { useTranslation } from 'react-i18next'
 
 import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
@@ -209,7 +210,7 @@ export function SchedulePanel({
   useEffect(() => keepSelectedProgram(selectedUuid), [selectedUuid])
 
   // Focus the search field the moment its drawer opens.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isSearchOpen) searchInputRef.current?.focus()
   }, [isSearchOpen])
 
