@@ -14,7 +14,7 @@ import type {
   Follow,
 } from '../types'
 import { sameNode } from '../utils/sameNode'
-import { sourceText } from '../utils/sourceText'
+import { stripSourceText } from '../utils/stripSourceText'
 
 interface BroadcastDeskProps {
   config: BroadcastConfig
@@ -85,7 +85,7 @@ export function BroadcastDesk({
             key={channel.name}
             index={index}
             channel={channel}
-            detail={sourceText(channel, config.channels, t)}
+            detail={stripSourceText(channel, config.channels, t)}
             live={status?.channels?.[index]}
             selected={sameNode(selected, { kind: 'channel', index })}
             soloed={soloed.has(channel.name)}

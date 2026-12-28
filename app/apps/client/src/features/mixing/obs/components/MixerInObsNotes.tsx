@@ -38,7 +38,7 @@ export function MixerInObsNotes({
           <p>{t('virtual.obs.waiting', { name })}</p>
           {canSetup && (
             <Button
-              variant="secondary"
+              variant="raised"
               size="sm"
               disabled={busy}
               onClick={onKeep}

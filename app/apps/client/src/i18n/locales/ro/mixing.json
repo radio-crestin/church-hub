@@ -4321,6 +4321,7 @@
       "count_few": "{{count}} intrări",
       "count_other": "{{count}} de intrări",
       "leftRight": "2 intrări, stânga și dreapta",
+      "nth": "Intrarea {{number}}",
       "some_one": "{{chosen}} din {{count}} intrare",
       "some_few": "{{chosen}} din {{count}} intrări",
       "some_other": "{{chosen}} din {{count}} de intrări",

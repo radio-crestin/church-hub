@@ -4233,6 +4233,7 @@
       "count_one": "{{count}} input",
       "count_other": "{{count}} inputs",
       "leftRight": "2 inputs, left and right",
+      "nth": "Input {{number}}",
       "some_one": "{{chosen}} of {{count}} input",
       "some_other": "{{chosen}} of {{count}} inputs",
       "taken": "Already in this mixer",
