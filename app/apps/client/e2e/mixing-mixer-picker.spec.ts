@@ -308,20 +308,24 @@ test.describe('Mixing: the mixer picker', () => {
       await expect(search).toBeInViewport({ ratio: 1 })
 
       // Scrolled away since, the page stays there when it is left and opened again.
+      const heightOf = async () => (await search.boundingBox())?.y ?? 0
+      const opened = await heightOf()
       await page
         .getByTestId('mixing-setup-devices')
         .evaluate((el) => el.scrollIntoView())
-      await expect(search).not.toBeInViewport()
+      await expect.poll(heightOf).toBeGreaterThan(opened + 200)
+      const left = await heightOf()
       await page.evaluate(() => history.pushState({}, '', '/songs'))
       await expect(page.getByTestId('mixing-page')).toHaveCount(0)
       await page.goBack()
-      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      await expect(search).toBeAttached()
       // Time is what is tested: nothing scrolls it once it is back.
       await page.waitForTimeout(500)
-      await expect(search).not.toBeInViewport()
+      expect(await heightOf()).toBeCloseTo(left, 0)
 
       // The next Add mixer goes there again.
       await (await openPicker(page)).getByTestId('mixing-add-mixer').click()
+      await expect.poll(heightOf).toBeLessThan(left - 200)
       await expect(search).toBeInViewport({ ratio: 1 })
     })
 
