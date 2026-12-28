@@ -173,9 +173,6 @@ export type MixingView =
   | 'settings'
   | 'agents'
 
-/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
-export type StreamPlace = 'broadcast'
-
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSectionKeys'
 

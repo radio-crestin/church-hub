@@ -10,6 +10,7 @@ import {
   renameMixerConfiguration,
   saveMixerConfiguration,
 } from '../service/mixerConfigurations'
+import { configurationName } from '../utils/configurationName'
 
 /**
  * Saving, switching, renaming and deleting a mixer's configurations. A
@@ -35,7 +36,7 @@ export function useMixerConfigurationActions() {
   const apply = useMixingMutation(
     async ({ mixerId, configId }: { mixerId: string; configId: number }) => {
       const result = await applyMixerConfiguration(mixerId, configId, false)
-      const name = result.configuration.name
+      const name = configurationName(result.configuration, t)
       const toast = restoreToast(
         result,
         {

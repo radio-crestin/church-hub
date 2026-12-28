@@ -1,28 +1,21 @@
-import { useNavigate } from '@tanstack/react-router'
-import { AudioLines } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { AgentActivity } from './AgentActivity'
-import { BarIconButton } from './BarIconButton'
-import { BarSectionToggles } from './BarSectionToggles'
-import { EditLayoutButton } from './EditLayoutButton'
-import { PaneToggles } from './PaneToggles'
-import { UndoRedoButtons } from './UndoRedoButtons'
+import { MixingMenu } from './MixingMenu'
 import { ViewSwitcher } from './ViewSwitcher'
-import type { PaneLayout } from '../../hooks/usePaneLayout'
-import type { useUndoRedo } from '../../hooks/useUndoRedo'
+import { useMixingPanes } from '../../hooks/useMixingPanes'
+import { ConfigurationPicker } from '../../mixers/components/ConfigurationPicker'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
-import type { MixingPane, MixingView, SetupSection } from '../../types'
+import type { MixingView } from '../../types'
+import { StripClipboardButtons } from '../detail/copy-strip/StripClipboardButtons'
 
 interface ControlBarProps {
   view: MixingView
   onView: (view: MixingView) => void
-  layout: PaneLayout
-  onTogglePane: (pane: MixingPane, open?: boolean) => void
-  onOpenSetup: (section: SetupSection) => void
-  history: ReturnType<typeof useUndoRedo>
-  /** A wide screen: the panes are laid out with Edit layout; narrower, they are tabs. */
+  /** The console's desk is shown. */
+  showsDesk: boolean
+  /** The console's strips can be selected: Copy and Paste are there. */
+  showsStrips: boolean
+  /** A wide screen: the panes sit around the view; narrower, they are tabs. */
   isWide: boolean
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
@@ -31,28 +24,43 @@ interface ControlBarProps {
   toolsRef: (slot: HTMLElement | null) => void
 }
 
-/** Over the panes, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, agent activity, Monitor audio, what to show or hide, Edit layout (wide), undo and redo. On a phone only the views and the view's own tabs and tools: the page's top bar has the rest (MixingPhoneHeader). */
+/**
+ * Over the panes, always in view: the mixer shown and its configuration, the
+ * views (where the sidebar doesn't list them), the view's own tabs and tools,
+ * Copy and Paste, the agent at work and one menu with the rest. Every one says
+ * its name. On a phone the mixer and the menu are in the page's top bar
+ * (MixingPhoneHeader).
+ */
 export function ControlBar({
   view,
   onView,
-  layout,
-  onTogglePane,
-  onOpenSetup,
-  history,
+  showsDesk,
+  showsStrips,
   isWide,
   showViews,
   tabsRef,
   toolsRef,
 }: ControlBarProps) {
-  const { t } = useTranslation('mixing')
-  const navigate = useNavigate()
   const isPhone = useIsPhone()
+  const { toggle } = useMixingPanes()
   return (
     <div
       data-testid="mixing-control-bar"
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
-      {!isPhone && <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />}
+      <div className="flex min-w-0 items-center gap-1 max-md:w-full">
+        {!isPhone && (
+          <>
+            <MixerPicker />
+            {/* Last with no mixer, which has no configurations to part from it. */}
+            <span
+              aria-hidden="true"
+              className="mx-1 h-5 w-px bg-line last:hidden"
+            />
+          </>
+        )}
+        <ConfigurationPicker />
+      </div>
       {showViews && <ViewSwitcher value={view} onChange={onView} />}
       <div
         ref={tabsRef}
@@ -64,39 +72,17 @@ export function ControlBar({
         <div
           ref={toolsRef}
           data-testid="mixing-control-bar-tools"
-          className="peer flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden max-md:w-full"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden max-md:w-full"
         />
         {!isPhone && (
           <>
-            <span
-              aria-hidden="true"
-              className="mx-1 h-5 w-px bg-line peer-empty:hidden"
+            {showsStrips && <StripClipboardButtons />}
+            <AgentActivity onOpen={() => toggle('agent', true)} />
+            <MixingMenu
+              showsDesk={showsDesk}
+              showsStrips={showsStrips}
+              isWide={isWide}
             />
-            <AgentActivity onOpen={() => onTogglePane('agent', true)} />
-            <BarIconButton
-              label={t('monitor.open')}
-              onClick={() => void navigate({ to: '/mixing/monitor' })}
-              testId="mixing-open-monitor"
-            >
-              <AudioLines
-                aria-hidden="true"
-                strokeWidth={1.5}
-                className="h-4 w-4"
-              />
-            </BarIconButton>
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-            <div
-              role="group"
-              aria-label={t('bar.sections')}
-              data-testid="mixing-section-toggles"
-              className="flex shrink-0 items-center gap-0.5"
-            >
-              {view === 'mixer' && <BarSectionToggles />}
-              <PaneToggles layout={layout} onToggle={onTogglePane} />
-            </div>
-            {isWide && <EditLayoutButton />}
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-            <UndoRedoButtons history={history} />
           </>
         )}
       </div>
