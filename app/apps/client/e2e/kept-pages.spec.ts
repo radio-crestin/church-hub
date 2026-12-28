@@ -510,7 +510,11 @@ test.describe('on a computer', () => {
       await expect(page.getByRole('dialog')).toContainText('Unsaved changes')
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden()
-      await page.keyboard.press('Escape')
+      // The menu under it listens again a moment later.
+      await expect(async () => {
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toBeHidden({ timeout: 500 })
+      }).toPass()
 
       await link(page, 'settings').click()
       await expect(address).toHaveValue(typed)
@@ -519,7 +523,8 @@ test.describe('on a computer', () => {
       await expect(save).toBeDisabled()
       await expect(address).toHaveValue(typed)
       await leave()
-      expect(await asksOnClosing()).toBe(false)
+      // Until the server has it, it isn't saved.
+      await expect.poll(asksOnClosing).toBe(false)
 
       // Sent as a setting of its own, JSON inside JSON.
       await openPath(page, '/settings/songs/song-search')
@@ -531,7 +536,7 @@ test.describe('on a computer', () => {
       await saveModel.click()
       await expect(saveModel).toHaveCount(0)
       await leave()
-      expect(await asksOnClosing()).toBe(false)
+      await expect.poll(asksOnClosing).toBe(false)
 
       // Tried, not saved.
       await openPath(page, '/settings/livestream/hls')
@@ -1011,6 +1016,37 @@ test.describe('on a phone', () => {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
+  })
+
+  test('a page back has one top bar, its own, from its first frame', async ({
+    page,
+  }) => {
+    await page.goto('/songs')
+    const bar = page.getByTestId('page-header')
+    await expect(bar).toContainText('Songs')
+    await openPath(page, '/gallery')
+    await expect(bar).toContainText('Gallery')
+    // Every frame until long after the page runs again.
+    const bars = await page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const seen = new Set<string>()
+          history.pushState({}, '', '/songs')
+          const until = performance.now() + 700
+          const look = () => {
+            const shown = document.querySelectorAll('[data-testid=page-header]')
+            seen.add(
+              [...shown]
+                .map((el) => el.querySelector('h1')?.textContent ?? 'no title')
+                .join(' and '),
+            )
+            if (performance.now() < until) requestAnimationFrame(look)
+            else resolve([...seen])
+          }
+          requestAnimationFrame(look)
+        }),
+    )
+    expect(bars.filter((title) => title !== 'Gallery')).toEqual(['Songs'])
   })
 
   test('a page scrolled past its tabs stays there', async ({
