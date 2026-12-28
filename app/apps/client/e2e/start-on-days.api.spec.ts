@@ -96,11 +96,13 @@ test('a presentation starts by itself on its days, and right away on a computer 
     api = await server.adminRequest()
   }
 
-  await test.step('after a crash nothing starts by itself: its slide is offered', async () => {
+  await test.step('after a crash nothing starts by itself', async () => {
     await restart(() => server.crash())
     await expect
       .poll(() => server.log)
-      .toContain(`Presentation ${first} not started: a slide waits to go back`)
+      .toContain(
+        `Presentation ${first} not started: a crash interrupted a service`,
+      )
     expect(server.log).not.toContain('started by its day and time')
     expect(await running(api)).toBeUndefined()
   })

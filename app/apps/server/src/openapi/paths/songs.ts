@@ -50,6 +50,41 @@ export const songsPaths = {
       },
     },
   },
+  '/api/songs/last-shown': {
+    get: {
+      tags: ['Songs'],
+      summary: 'The song shown last on the screens',
+      description:
+        'The song shown last, by id and title, from any category (a hidden one too) and whether or not its count was reset since; null when no song ever was. Needs `songs.view`.',
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+      responses: {
+        '200': {
+          description: 'The song shown last, or null',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['data'],
+                properties: {
+                  data: {
+                    type: 'object',
+                    nullable: true,
+                    required: ['id', 'title'],
+                    properties: {
+                      id: { type: 'integer' },
+                      title: { type: 'string' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
   '/api/songs/alternate-titles': {
     post: {
       tags: ['Songs'],
