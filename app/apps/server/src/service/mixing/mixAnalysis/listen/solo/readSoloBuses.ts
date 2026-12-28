@@ -6,6 +6,7 @@ import { isMuted } from './refuseSoloInUse'
 import type { SoloWay } from './soloRoute'
 import { getMixingStatus } from '../../../console/consoleConnection'
 import { currentListen } from '../../../listen/currentListen'
+import { phonesInUse } from '../../../listen/phonesInUse'
 import { readSoloState } from '../../../listen/readSoloState'
 import { soloedIn } from '../../../listen/soloedIn'
 import { soloModelOf } from '../../../listen/soloModelOf'
@@ -68,7 +69,7 @@ export async function readSoloBuses() {
         ),
       ],
     },
-    askFirst: live || soloed.length > 0 || listening !== null,
+    askFirst: listening !== null || phonesInUse(state, kind).length > 0,
     serviceLive: live,
     /** Mix buses named as one to listen on: audio_listen {bus} hears them without soloing anything. */
     namedSoloBuses: outputs

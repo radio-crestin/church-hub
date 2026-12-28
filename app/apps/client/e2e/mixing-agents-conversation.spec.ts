@@ -522,7 +522,8 @@ test.describe('Mixing › Agents: a conversation', () => {
           ),
       )
     await startAgent(page, 'claude-code')
-    await startAgent(page, 'codex')
+    await page.getByTestId('mixing-terminal-new').click()
+    await page.getByTestId('mixing-terminal-new-codex').click()
     await expect(chats).toHaveCount(2)
     await chats.first().click()
     await input.fill('not sent yet')

@@ -515,6 +515,64 @@ test.describe('Mixing agents: listening to one channel or speaker (practice mixe
     }
   })
 
+  test('an agent asks before a solo while someone hears the solo in Monitor audio, and not once they left', async ({
+    request,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000)
+    const agent = await asAgent(request)
+    const { consoles } = (
+      await (await request.get('/api/mixing/consoles')).json()
+    ).data as { consoles: { id: string; active: boolean }[] }
+    const deviceId = consoles.find((c) => c.active)?.id
+    const soloLoop = { channels: [31, 32] }
+    const card = '/config/routing/CARD/25-32'
+    const routed = await read(request, [card])
+    await tool(request, 'device_update', { deviceId, soloLoop })
+    // The headphones' cable comes back on inputs 31 and 32, which the card sends on.
+    await set(request, { [card]: 'AN25-32', '/-stat/solosw/02': false })
+    const askFirst = async () =>
+      (await tool<{ askFirst: boolean }>(agent, 'solo_buses')).askFirst
+    const { cookies } = await request.storageState()
+    const cookie = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+    let phones: WebSocket | undefined
+    try {
+      expect(await askFirst()).toBe(false)
+      phones = new WebSocket(
+        `${baseURL?.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=solo`,
+        { headers: { cookie } } as never,
+      )
+      const said: string[] = []
+      phones.onmessage = ({ data }) => {
+        if (typeof data === 'string') said.push(data)
+      }
+      await expect.poll(() => said.join()).toContain('"type":"start"')
+
+      const before = await read(request, SOLOS)
+      for (const [name, input] of ONTO_THE_PHONES) {
+        const res = await call(agent, name, input)
+        const why = await res.text()
+        expect(res.status(), `${name}: ${why}`).toBe(409)
+        expect(why, name).toContain('listens to the solo in Monitor audio')
+      }
+      expect(await askFirst()).toBe(true)
+      expect(await read(request, SOLOS)).toEqual(before)
+      const agreed = { strip: 'ch/05', personAgreed: true }
+      await tool(agent, 'mixing_listen', agreed)
+      await tool(agent, 'mixing_listen', { stop: true })
+
+      phones.close()
+      await expect.poll(askFirst).toBe(false)
+      await tool(agent, 'mixing_listen', { strip: 'ch/05' })
+      await tool(agent, 'mixing_listen', { stop: true })
+    } finally {
+      phones?.close()
+      await tool(request, 'device_update', { deviceId, soloLoop: null })
+      await set(request, { ...routed, '/-stat/solosw/02': true })
+      await agent.dispose()
+    }
+  })
+
   test('a person who listens to something else meanwhile keeps it, and the agent is given nothing in its place', async ({
     request,
   }) => {
