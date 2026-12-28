@@ -11,6 +11,8 @@ use crate::duplex::{
 };
 use crate::null::{NullRunner, Sound, NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
 use crate::practice::PRACTICE_DEVICE_ID;
+#[cfg(target_os = "linux")]
+use crate::source_watch::{watch_source, SourceWatch};
 use crate::stats::StreamStats;
 use crate::test_cards::{self, TestCard};
 use cpal::traits::StreamTrait;
@@ -95,7 +97,11 @@ pub struct Stream {
 }
 
 enum Running {
-    Cpal(#[allow(dead_code)] Vec<cpal::Stream>),
+    Cpal {
+        _streams: Vec<cpal::Stream>,
+        #[cfg(target_os = "linux")]
+        _source: Option<SourceWatch>,
+    },
     Null(#[allow(dead_code)] NullRunner),
 }
 
@@ -313,6 +319,12 @@ fn open_card(
         callback,
         stats.clone(),
     );
+    #[cfg(target_os = "linux")]
+    let source = card
+        .served_source()
+        .filter(|_| input.is_some())
+        .map(|name| watch_source(&name, stats.clone()))
+        .transpose()?;
     let (streams, block, format) = match (input, output) {
         (Some((device, config, format)), None) => {
             let block = fixed(&config);
@@ -373,7 +385,11 @@ fn open_card(
             output_channels: out_channels.min(crate::MAX_CHANNELS as u16),
         },
         stats,
-        _running: Running::Cpal(streams),
+        _running: Running::Cpal {
+            _streams: streams,
+            #[cfg(target_os = "linux")]
+            _source: source,
+        },
     })
 }
 

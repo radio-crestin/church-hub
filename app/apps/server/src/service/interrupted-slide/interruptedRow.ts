@@ -9,13 +9,13 @@ import {
 } from '../presentation/state/storedRow'
 
 /**
- * The slide that waits to be put back, or null. Like what the screens show,
- * it lives in memory, and the database keeps it for the next start: the first
- * slide after a crash ends the offer, and waits for no save.
+ * The slide a service was interrupted at, or null: until something is shown
+ * again, nothing goes on the screens by itself. Like what the screens show, it
+ * lives in memory, and the database keeps it for the next start.
  */
 let interrupted: PresentationRow | null = null
 
-/** The row's slide, unless it is older than a service or can't be put back. */
+/** The row's slide, unless it is older than a service or ended with the app. */
 function slideOf(row: PresentationRow | null): InterruptedState | null {
   if (!row || Date.now() - row.updatedAt > LIVE_STATE_MAX_AGE_MS) return null
   const state = toPresentationState(row)
@@ -28,7 +28,7 @@ function slideOf(row: PresentationRow | null): InterruptedState | null {
 /**
  * As the server starts, before the screens are cleared: what they still show
  * was never closed, so it is kept. With nothing on them, a slide kept by the
- * start before, which nobody answered, goes on waiting. It is saved together
+ * start before, with nothing shown since, goes on waiting. It is saved together
  * with the cleared screens: a crash in between finds them as they were.
  */
 export function keepInterruptedSlide(): void {

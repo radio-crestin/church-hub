@@ -25,6 +25,8 @@ serde_json = "1"
 # Linux's sound server (PipeWire answers as PulseAudio too), spoken to directly: no library to link or ship.
 [target.'cfg(target_os = "linux")'.dependencies]
 cpal = { version = "0.18", features = ["pulseaudio"] }
+# The same one cpal speaks to it through: source_watch.rs hears from it that a microphone is gone, which cpal doesn't say.
+pulseaudio = "0.3"
 
 [dev-dependencies]
 assert_no_alloc = "1"

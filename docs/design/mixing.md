@@ -54,7 +54,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | View | Like Ableton's | Holds |
 |---|---|---|
 | Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. Mixing opens on it (`/mixing`, user's choice 2026-12-19). |
-| Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
+| Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. A note or a marker is only a dot on the timeline: its tooltip says it, a press opens it to change or delete it, and dots too close together are one. No list of them takes room under the tracks. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
 | Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), with the preacher's channel in one row among them, **Playbooks** and **This device** (its strip size and the panes each view opens with). Stage inputs, performers and backups come later. |

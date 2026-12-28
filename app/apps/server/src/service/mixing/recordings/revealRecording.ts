@@ -1,29 +1,28 @@
-import { execFile } from 'node:child_process'
-
 import { getRecording } from './getRecording'
-import { recordingDir } from './recordingPaths'
+import { recordingFolder } from './recordingFolder'
+import { openInFileManager } from '../../../utils/openInFileManager'
+import { toErrorMessage } from '../../../utils/toErrorMessage'
+import { MixingConflictError } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
+import { text } from '../planText/planText'
 
-/** Opens the recording's folder in Finder, Explorer or the file manager on the computer running Church Hub. */
-export async function revealRecording(id: string): Promise<string> {
-  const dir = recordingDir(getRecording(id).id)
-  const [command, args] =
-    process.platform === 'darwin'
-      ? ['open', [dir]]
-      : process.platform === 'win32'
-        ? ['explorer', [dir]]
-        : ['xdg-open', [dir]]
-  await new Promise<void>((resolve, reject) => {
-    execFile(command, args, { timeout: 10_000, windowsHide: true }, (error) => {
-      // Explorer exits with 1 even when it opened the folder.
-      if (error && process.platform !== 'win32') {
-        mixingLogger.warn('Could not open a recording folder', {
-          dir,
-          error: error.message,
-        })
-        reject(new Error(`Could not open ${dir}: ${error.message}`))
-      } else resolve()
-    })
-  })
-  return dir
+/**
+ * Opens the folder with the recording's sound in Finder, Explorer or the file manager on the computer running Church
+ * Hub; `open: false` only says where it is.
+ */
+export async function revealRecording(id: string, open: boolean) {
+  const place = recordingFolder(getRecording(id))
+  if (!open) return place
+  try {
+    await openInFileManager(place.folder)
+  } catch (error) {
+    const { folder } = place
+    const why = toErrorMessage(error)
+    mixingLogger.warn("Could not open a recording's folder", { folder, why })
+    throw new MixingConflictError(
+      `Could not open ${folder}: ${why}`,
+      text('recordingFolder.failed', { folder, why }),
+    )
+  }
+  return place
 }

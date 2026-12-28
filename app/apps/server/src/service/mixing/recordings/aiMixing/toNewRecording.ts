@@ -77,6 +77,7 @@ export function toNewRecording(source: SourceRecording): Recording {
       copied: true,
       progress: 0,
       missing: source.missing,
+      silent: false,
     },
     listen: manifest.listen
       ? {

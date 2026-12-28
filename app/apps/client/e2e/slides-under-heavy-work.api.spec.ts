@@ -404,7 +404,7 @@ test('dozens of searches and pages asked for in one moment hold no slide', async
   })
 })
 
-test('a crash under every heavy job offers the slide that was on the screens; a close offers none', async () => {
+test('a crash under every heavy job leaves the slide that was on the screens saved; a close leaves none', async () => {
   const showSlide = async (slideIndex: number) =>
     (
       await answerOf<{ updatedAt: number }>(
@@ -418,10 +418,6 @@ test('a crash under every heavy job offers the slide that was on the screens; a 
       server.databasePath,
       'SELECT temporary_content AS content, updated_at AS updatedAt FROM presentation_state WHERE id = ?',
       id,
-    )
-  const offer = async () =>
-    answerOf<{ shownAt: number } | null>(
-      await api.get('/api/presentation/interrupted'),
     )
   /**
    * Slides change while every job works, each once the one before is saved;
@@ -459,7 +455,6 @@ test('a crash under every heavy job offers the slide that was on the screens; a 
   await test.step('a crash', async () => {
     const { shownAt, last } = await endAmidJobs('Crash', () => server.crash())
     await server.start(env())
-    expect([shownAt, last]).toContain((await offer())?.shownAt)
     // The screens' own row is empty, and the slide is in the one beside it.
     await expect.poll(() => savedRow(1)?.content).toBeNull()
     expect([shownAt, last]).toContain(savedRow(2)?.updatedAt)
@@ -470,6 +465,6 @@ test('a crash under every heavy job offers the slide that was on the screens; a 
     expect(savedRow(1)?.content).toBeNull()
     expect(savedRow(2)).toBeUndefined()
     await server.start(env())
-    expect(await offer()).toBeNull()
+    expect(savedRow(2)).toBeUndefined()
   })
 })

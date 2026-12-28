@@ -715,16 +715,6 @@
     "readingRef": "Romans 8:28",
     "reading": "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them."
   },
-  "interrupted": {
-    "label": "The slide from before Church Hub stopped",
-    "place": "slide {{current}} of {{total}}",
-    "shownAt": "On screen from {{time}}, until Church Hub stopped",
-    "wasOnScreen": "Was on screen",
-    "putBack": "Put back on screen",
-    "putBackShort": "Put back",
-    "putBackNamed": "Put back on screen: {{slide}}",
-    "dismiss": "Dismiss"
-  },
   "openOnScreen": {
     "label": "Open what’s on screen: {{item}}"
   },

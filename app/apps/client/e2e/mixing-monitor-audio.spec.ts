@@ -101,7 +101,15 @@ test.describe('Mixing: the Monitor audio page', () => {
     }
     for (const [name, close] of Object.entries(closings)) {
       await test.step(name, async () => {
-        await selectAction(page, 'mixing-actions-menu', 'mixing-open-monitor')
+        // By keyboard: only then does the menu give the focus back to its button.
+        await opener.press('Enter')
+        const item = page.getByTestId('mixing-open-monitor')
+        await expect(item).toBeVisible()
+        await expect(async () => {
+          await page.keyboard.press('ArrowDown')
+          await expect(item).toBeFocused({ timeout: 100 })
+        }).toPass({ intervals: [0] })
+        await page.keyboard.press('Enter')
         await expect(modal.getByTestId('monitor-mix-main')).toBeVisible()
         await expect(page).toHaveURL(/view=console&monitor=true/)
         await close()
@@ -110,6 +118,9 @@ test.describe('Mixing: the Monitor audio page', () => {
         await expect(opener).toBeFocused()
       })
     }
+
+    await selectAction(page, 'mixing-actions-menu', 'mixing-open-monitor')
+    await expect(modal).toBeVisible()
   })
 
   test('a refusal is seen over the modal, not behind it', async ({ page }) => {

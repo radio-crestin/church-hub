@@ -1,26 +1,8 @@
+import { stuckCover } from '~/ui/scroll/stuckCover'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 
 /** Room left between the field and what sticks above it. */
 const GAP_PX = 8
-
-/**
- * How far down from the scrolling area's top what sticks there reaches once
- * stuck: the page header and a phone's pinned panels (`data-sticky-header`).
- */
-function stuckCover(area: HTMLElement, field: HTMLElement): number {
-  let cover = 0
-  for (const stuck of area.querySelectorAll<HTMLElement>(
-    'header, [data-sticky-header]',
-  )) {
-    const style = getComputedStyle(stuck)
-    if (style.position !== 'sticky' || stuck.contains(field)) continue
-    cover = Math.max(
-      cover,
-      (Number.parseFloat(style.top) || 0) + stuck.offsetHeight,
-    )
-  }
-  return cover
-}
 
 /** How far the area must scroll to show the field as `toTop` asks. */
 function scrollNeeded(area: HTMLElement, field: HTMLElement, toTop: boolean) {
@@ -45,6 +27,8 @@ export function revealSearchField(field: HTMLElement) {
   if (!area) return
   const toTop = isTouchScreen()
   const reveal = (framesLeft: number) => {
+    // Its page was left meanwhile: the area shows another one now.
+    if (!area.contains(field)) return
     area.scrollTop += scrollNeeded(area, field, toTop)
     if (framesLeft > 0) requestAnimationFrame(() => reveal(framesLeft - 1))
   }

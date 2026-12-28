@@ -1,3 +1,9 @@
+import type {
+  HeardBefore,
+  RepairPlan,
+  SourceRecording,
+  ToCheck,
+} from '../aiMixing/types'
 import type { Alignment } from '../align/types'
 import type { RecordingTrack } from '../types'
 
@@ -91,6 +97,15 @@ export interface TrackFile {
   path: string
 }
 
+/** Each track's peaks (0..1), by track number: none for a file that is missing or damaged. */
+export type Peaks = Record<number, number[]>
+
+/** One track's peaks, told as soon as it is read. */
+export interface TrackPeaks {
+  index: number
+  peaks: number[]
+}
+
 /** What the analysis helper is asked (analysisJob). */
 export type AnalysisTask =
   | {
@@ -101,6 +116,8 @@ export type AnalysisTask =
       points: number
     }
   | { kind: 'peaks'; tracks: TrackFile[]; bins: number }
+  | { kind: 'sources'; folder: string | undefined; heard: HeardBefore }
+  | { kind: 'repairs'; recording: ToCheck }
   | { kind: 'spectrogram'; path: string; fromMs: number; toMs?: number }
   | {
       kind: 'align'
@@ -142,7 +159,11 @@ export type AnalysisResult<T extends AnalysisTask = AnalysisTask> = T extends {
 }
   ? AnalyzedTracks
   : T extends { kind: 'peaks' }
-    ? Record<number, number[]>
-    : T extends { kind: 'align' }
-      ? Alignment | { refused: string }
-      : SpectrogramPicture
+    ? Peaks
+    : T extends { kind: 'sources' }
+      ? SourceRecording[]
+      : T extends { kind: 'repairs' }
+        ? RepairPlan | null
+        : T extends { kind: 'align' }
+          ? Alignment | { refused: string }
+          : SpectrogramPicture
