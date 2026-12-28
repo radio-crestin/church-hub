@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, writeFileSync } from 'node:fs'
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
@@ -114,5 +115,69 @@ test('a Python whose numpy and numba do not go together is put right at the next
     expect(runLibrosa(python)).toContain('(1,')
   } finally {
     await api.dispose()
+  }
+})
+
+/** The app's own library list and the versions it allows. */
+const SHIPPED = fileURLToPath(new URL('../../server/python', import.meta.url))
+/** Of v0.1.119's list of libraries. */
+const HASH_BEFORE = '99c727cc3a212ef3'
+
+test('a Python that works is left alone without permission, and stays ready when the update first starts offline', async () => {
+  test.setTimeout(600_000)
+  const computer = new ExtraServer(601)
+  try {
+    // Nobody has allowed installs yet on this computer.
+    await computer.start({ CHURCH_HUB_UV: 'false' })
+    await computer.stop()
+
+    const root = join(computer.dataDir, 'mixing', 'python')
+    const python = join(root, 'venv', 'bin', 'python')
+    const state = join(root, 'state.json')
+    const { core, extras } = JSON.parse(
+      readFileSync(join(SHIPPED, 'libraries.json'), 'utf8'),
+    ) as Record<'core' | 'extras', { name: string }[]>
+    uv('venv', '--python', '3.12', join(root, 'venv'))
+    uv(
+      ...['pip', 'install', '--only-binary', ':all:', '--python', python],
+      ...['--constraint', join(SHIPPED, 'constraints.txt')],
+      ...[...core, ...extras].map((l) => l.name),
+    )
+    const saved = JSON.stringify({
+      status: 'ready',
+      python,
+      versions: {},
+      failed: [],
+      listHash: HASH_BEFORE,
+      updatedAt: new Date().toISOString(),
+    })
+    writeFileSync(state, saved)
+
+    // No internet: whatever leaves this computer meets a closed port, and uv has nothing cached.
+    const proxy = 'http://127.0.0.1:9'
+    const offline = {
+      CHURCH_HUB_UV: 'uv',
+      ...{ HTTP_PROXY: proxy, HTTPS_PROXY: proxy, ALL_PROXY: proxy },
+      NO_PROXY: 'localhost,127.0.0.1',
+    }
+    await computer.start(offline)
+    const api = await computer.adminRequest()
+    // An install writes its state as soon as the server starts it, before this answer.
+    expect((await tool<PythonEnv>(api, 'python_env')).status).toBe('ready')
+    expect(readFileSync(state, 'utf8')).toBe(saved)
+
+    await tool(api, 'app_python_settings', { allowed: true })
+    await expect
+      .poll(async () => (await tool<PythonEnv>(api, 'python_env')).status, {
+        timeout: 120_000,
+      })
+      .not.toBe('installing')
+    await api.dispose()
+    const after = JSON.parse(readFileSync(state, 'utf8'))
+    expect(after.listHash, 'the update checked it').not.toBe(HASH_BEFORE)
+    expect(after.status, after.error).toBe('ready')
+    expect(runLibrosa(python)).toContain('(1,')
+  } finally {
+    await computer.dispose()
   }
 })
