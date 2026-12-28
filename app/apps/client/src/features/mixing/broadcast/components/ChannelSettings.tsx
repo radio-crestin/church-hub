@@ -8,8 +8,10 @@ import { NumberField } from './NumberField'
 import { SourceField } from './SourceField'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
+import { useBroadcastStatus } from '../hooks/useBroadcast'
 import { useBroadcastAction } from '../hooks/useBroadcastAction'
 import type { BroadcastConfig, Follow, Strip } from '../types'
+import { isInputLost } from '../utils/isInputLost'
 import { sourceText } from '../utils/sourceText'
 
 const OWN_FOLLOWS: Follow[] = ['alwaysOn', 'alwaysOff']
@@ -43,6 +45,7 @@ export function ChannelSettings({
 }: ChannelSettingsProps) {
   const { t } = useTranslation('mixing')
   const { canControl } = useMixingConsole()
+  const { data: status } = useBroadcastStatus()
   const set = useBroadcastAction<ChannelChange>('broadcast_channel_set')
   const apply = useBroadcastAction<{ config: BroadcastConfig; label: string }>(
     'broadcast_apply',
@@ -112,6 +115,7 @@ export function ChannelSettings({
         <SourceField
           channel={channel}
           channels={config.channels}
+          isLost={channel.device !== undefined && isInputLost(status, index)}
           disabled={disabled}
           onChange={setSource}
         />

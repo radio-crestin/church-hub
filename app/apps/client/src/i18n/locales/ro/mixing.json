@@ -4159,6 +4159,7 @@
     "strip": {
       "source": "USB {{input}}",
       "sourceField": "Sunetul de la",
+      "notPluggedIn": "Nu e conectat: {{name}}",
       "sourceChanged": "{{name}} ia sunetul de la {{input}}",
       "followField": "În emisie",
       "follow": {
@@ -4313,6 +4314,8 @@
       "mixFailed": "Mixul s-a oprit singur. Church Hub îl pornește din nou.",
       "processExited": "Mixul s-a oprit singur. Church Hub îl pornește din nou."
     },
+    "inputLost": "Nu vine sunet de la {{name}}. Mixul pornește din nou când revine.",
+    "otherSocket": "Dacă acum e în altă mufă, alege din nou intrarea în setările canalului.",
     "lostCard_one": "Nu vine sunet de la {{name}}: {{channels}} nu se aude până revine.",
     "lostCard_few": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",
     "lostCard_other": "Nu vine sunet de la {{name}}: {{channels}} nu se aud până revine.",

@@ -229,7 +229,7 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
     plugSoundCards([MICROPHONE, { ...LINE_IN, unplugged: true }])
     await expect(lost).toHaveText(
-      'No sound comes from Line in: Line in R is silent until it is back.',
+      'No sound comes from Line in: Line in R is silent until it is back. If it is in another socket now, choose it again in the channel’s settings.',
       { timeout: 20_000 },
     )
     await expect(desk.getByTestId('broadcast-stopped')).toBeHidden()
@@ -246,6 +246,48 @@ test.describe('Mixing: a virtual mixer made in the app', () => {
 
     plugSoundCards([MICROPHONE, LINE_IN])
     await expect(lost).toHaveCount(0, { timeout: 20_000 })
+  })
+
+  test('a microphone put in another socket is said to be gone, and chosen again by name', async ({
+    page,
+    request,
+  }) => {
+    const [played] = await others(request)
+    const { id } = await runTool<{ id: string }>(request, 'mixer_create', {
+      name: 'Pulpit',
+      inputs: [{ device: 'test:mic' }],
+    })
+    try {
+      await runTool(request, 'broadcast_enable', { mixer: id, enabled: true })
+      await page.goto(`/mixing?view=mixer&mixer=${id}`)
+      const desk = page.getByTestId('broadcast-view')
+      const stopped = desk.getByTestId('broadcast-stopped')
+      await expect(desk.getByTestId('broadcast-strip-0')).toBeVisible()
+      await expect(stopped).toBeHidden()
+
+      // Its id is another one there, as another microphone of that model would have.
+      plugSoundCards([{ ...MICROPHONE, id: 'mic-moved' }, LINE_IN])
+      await expect(stopped).toHaveText(
+        'No sound comes from USB microphone. The mix starts again once it is back. If it is in another socket now, choose it again in the channel’s settings.',
+        { timeout: 30_000 },
+      )
+      await desk.getByTestId('broadcast-strip-0-select').click()
+      await desk.getByTestId('broadcast-channel-settings').click()
+      const source = page.getByTestId('broadcast-setting-source')
+      await expect(source.locator('option:checked')).toHaveText(
+        'Not plugged in: USB microphone',
+      )
+      await source.selectOption({ label: 'USB microphone' })
+      await expect(stopped).toBeHidden({ timeout: 45_000 })
+    } finally {
+      await runTool(request, 'device_remove', { deviceId: id })
+      plugSoundCards([MICROPHONE, LINE_IN])
+      await runTool(request, 'mixer_inputs', { refresh: true })
+      await runTool(request, 'broadcast_enable', {
+        mixer: played?.id,
+        enabled: true,
+      })
+    }
   })
 
   test('with no console chosen, it is heard in Monitor audio', async ({

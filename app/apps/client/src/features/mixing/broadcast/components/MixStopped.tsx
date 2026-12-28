@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import type { BroadcastSaved, BroadcastStatus } from '../types'
+import { onlyInput } from '../utils/onlyInput'
 import { stoppedText } from '../utils/stoppedText'
 
 interface MixStoppedProps {
@@ -16,8 +17,11 @@ export function MixStopped({ saved, status, mixerId }: MixStoppedProps) {
   const { t } = useTranslation('mixing')
   const { data: mixers = [] } = useMixers()
   const other = mixers.find((m) => m.virtual?.enabled && m.id !== mixerId)
+  const lost = status?.problem === 'streamLost' ? onlyInput(saved) : null
   const text = saved?.live.enabled
-    ? stoppedText(status, t)
+    ? lost
+      ? `${t('broadcast.inputLost', { name: lost.name })} ${t('broadcast.otherSocket')}`
+      : stoppedText(status, t)
     : other
       ? t('virtual.desk.otherPlays', { name: mixerName(other, t) })
       : t('virtual.desk.off')
