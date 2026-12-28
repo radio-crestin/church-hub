@@ -4248,7 +4248,7 @@
       "inputs": "Add channels from the sound inputs of this computer or the mixer",
       "output": "Where this mixer's sound goes",
       "profiles": "Which channels are on air in each part of the service",
-      "settings": "This mixer's name and inputs, and removing it"
+      "settings": "This mixer's name, and removing it, in Settings"
     },
     "new": {
       "title": "New virtual mixer",

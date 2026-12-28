@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,9 +7,10 @@ import { BroadcastSwitch } from './BroadcastSwitch'
 import { BarButton } from '../../components/workspace/BarButton'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 
-export type VirtualMixerDialog = 'inputs' | 'output' | 'profiles' | 'settings'
+export type VirtualMixerDialog = 'inputs' | 'output' | 'profiles'
 
 interface VirtualMixerControlsProps {
+  mixerId: string | undefined
   name: string | undefined
   onOpen: (dialog: VirtualMixerDialog) => void
   /** What is on air (OnAirControls), shown while the mixer plays. */
@@ -16,14 +18,16 @@ interface VirtualMixerControlsProps {
   playsNow: boolean
 }
 
-/** A virtual mixer's own controls, in the control bar beside its name: on or off, and what it is made of. On a phone the row scrolls sideways. */
+/** A virtual mixer's own controls, in the control bar beside its name: on or off, what it is made of, and the way to its page in Settings. On a phone the row scrolls sideways. */
 export function VirtualMixerControls({
+  mixerId,
   name,
   onOpen,
   onAir,
   playsNow,
 }: VirtualMixerControlsProps) {
   const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
   const { canControl } = useMixingConsole()
   return (
     <div
@@ -60,13 +64,20 @@ export function VirtualMixerControls({
       >
         {t('broadcast.profiles.title')}
       </BarButton>
-      <BarButton
-        tooltip={t('virtual.controls.settings')}
-        onClick={() => onOpen('settings')}
-        testId="virtual-mixer-open-settings"
-      >
-        {t('virtual.settings.title')}
-      </BarButton>
+      {mixerId && (
+        <BarButton
+          tooltip={t('virtual.controls.settings')}
+          onClick={() =>
+            void navigate({
+              to: '/settings/mixing/devices/$mixerId',
+              params: { mixerId },
+            })
+          }
+          testId="virtual-mixer-open-settings"
+        >
+          {t('virtual.settings.title')}
+        </BarButton>
+      )}
       {onAir && (
         // Its room is kept while the mixer is off: the switch stays under the pointer that pressed it.
         <div className={`flex items-center ${playsNow ? '' : 'invisible'}`}>

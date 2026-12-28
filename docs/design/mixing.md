@@ -36,7 +36,7 @@ The control bar is the top row, always visible, and holds what would else take a
 - **The view switcher:** a segmented control, where there is no sidebar beside the page.
 - **The view's own tabs and buttons:**
   - On a console's desk, which strips it shows: **Channels**, **Groups** (the mute groups, then the DCAs), **Outputs** (buses, matrices), **Effects** (FX returns and sends) or **All**, with Main always beside them. The device remembers the tab; All until someone chooses. Only in All do the groups fold.
-  - On a virtual mixer's desk, its on/off switch, Add input, Output, Profiles and Mixer settings, then, while it plays, Mix or Backup and the profile that is on (on a phone those two are on the desk).
+  - On a virtual mixer's desk, its on/off switch, Add input, Output, Profiles and Mixer settings (its page in Settings › Mixing), then, while it plays, Mix or Backup and the profile that is on (on a phone those two are on the desk).
   - In Agents, the open terminals (below), which take the room the rest of the bar leaves.
 - **Undo and Redo:** at hand whichever panes are open.
 - **Copy and Paste:** the selected channel's settings, onto another of its kind.
@@ -70,7 +70,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 
 ### Panes
-A pane opens and closes with its name in the control bar, closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. In Settings the bar doesn't name the browser and Detail: they act on a strip, and there is none to choose. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
+A pane opens and closes with its name in the control bar, closes with the × on itself too, and the shortcuts do both (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). Closed, it leaves nothing beside or under the view, which goes to the window's edges. On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the More menu moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs, and a hidden pane has no tab.
 - **Browser (right, over Changes):**
   - It lists snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.

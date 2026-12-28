@@ -22,7 +22,6 @@ import { ControlBarPortal } from '../../components/workspace/ControlBarPortal'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { useMixers } from '../../mixers/hooks/useMixers'
 import { AddInputsDialog } from '../../mixers/virtual/components/AddInputsDialog'
-import { VirtualMixerSettingsDialog } from '../../mixers/virtual/components/VirtualMixerSettingsDialog'
 import { VirtualMixerContext } from '../../mixers/virtual/context/VirtualMixerContext'
 import { mixerName } from '../../mixers/virtual/utils/mixerName'
 import { MixerInObs } from '../../obs/components/MixerInObs'
@@ -35,7 +34,7 @@ const BROADCAST = ['broadcast'] as const
 
 /**
  * A virtual mixer's desk (Mixer, on a virtual mixer): where it is heard and how loud, the strips, and the selected strip's chain of effects
- * below. Its switch, what is on air, and its inputs, output, profiles and own settings in dialogs, are in the control bar. Its meters stream only while it
+ * below. Its switch, what is on air, its inputs, output and profiles in dialogs, and the way to its settings are in the control bar. Its meters stream only while it
  * runs and the page is seen.
  */
 export function BroadcastView() {
@@ -68,6 +67,7 @@ export function BroadcastView() {
       <h1 className="sr-only">{name}</h1>
       <ControlBarPortal place="tabs">
         <VirtualMixerControls
+          mixerId={mixer?.id}
           name={name}
           onOpen={setDialog}
           onAir={!isPhone && onAir}
@@ -120,13 +120,6 @@ export function BroadcastView() {
         <AddInputsDialog
           channels={config.channels}
           onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === 'settings' && mixer && (
-        <VirtualMixerSettingsDialog
-          mixer={mixer}
-          onClose={() => setDialog(null)}
-          onRemoved={() => setDialog(null)}
         />
       )}
       {dialog === 'output' && config && (

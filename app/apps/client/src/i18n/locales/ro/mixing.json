@@ -4340,7 +4340,7 @@
       "inputs": "Adaugă canale din intrările de sunet ale acestui calculator sau din mixer",
       "output": "Unde merge sunetul acestui mixer",
       "profiles": "Ce canale sunt în emisie în fiecare parte a slujbei",
-      "settings": "Numele și intrările acestui mixer și eliminarea lui"
+      "settings": "Numele acestui mixer și eliminarea lui, în Setări"
     },
     "new": {
       "title": "Mixer virtual nou",
