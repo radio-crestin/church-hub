@@ -110,7 +110,7 @@
     "sending": "Sending…",
     "failed": "Couldn’t send the request. {{error}}",
     "sent": "Storage requested on {{day}}. We’ll write to {{contact}}.",
-    "done": "Your storage is ready. Enter the details we sent to {{contact}} in HLS & S3."
+    "done": "Storage ready: enter in HLS & S3 the details sent to {{contact}}."
   },
   "notice": {
     "videoGone": {

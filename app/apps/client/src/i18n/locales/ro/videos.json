@@ -110,7 +110,7 @@
     "sending": "Se trimite…",
     "failed": "Nu s-a putut trimite cererea. {{error}}",
     "sent": "Ai cerut spațiu pe {{day}}. Îți scriem la {{contact}}.",
-    "done": "Spațiul e pregătit. Introdu în HLS și S3 datele pe care le-am trimis la {{contact}}."
+    "done": "Spațiul e gata: introdu în HLS și S3 datele trimise la {{contact}}."
   },
   "notice": {
     "videoGone": {
