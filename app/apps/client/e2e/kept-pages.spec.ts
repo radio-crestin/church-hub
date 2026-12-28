@@ -617,6 +617,147 @@ test.describe('on a computer', () => {
     await expect(heading).toHaveText(`${songTitle(40)} once more`)
   })
 
+  test('the live picture is never an old one on return', async ({
+    page,
+    request,
+  }) => {
+    const slide = (n: number) => `${songTitle(1)} ${n}`
+    const present = async (slideIndex: number) => {
+      const shown = await request.post('/api/presentation/temporary-song', {
+        data: { songId: songIds[0], slideIndex },
+      })
+      expect(shown.ok()).toBe(true)
+    }
+    const preview = page.getByTestId('live-preview')
+    await present(0)
+    await page.goto('/songs')
+    await link(page, 'present').click()
+    await expect(preview).toContainText(slide(1))
+    await link(page, 'gallery').click()
+    await expect(preview).toHaveCount(0)
+    await present(1)
+
+    // Every frame from the click until the slide that is live now shows.
+    const pictures = await page.evaluate(
+      ([now]) =>
+        new Promise<string[]>((resolve) => {
+          const seen: string[] = []
+          const look = () => {
+            const picture = document.querySelector<HTMLElement>(
+              '[data-testid="live-preview"]',
+            )
+            const text = picture?.checkVisibility() && picture.textContent
+            if (text) seen.push(text)
+            if (text && text.includes(now)) resolve(seen)
+            else requestAnimationFrame(look)
+          }
+          requestAnimationFrame(look)
+          document
+            .querySelector<HTMLElement>('[data-testid="sidebar-link-present"]')!
+            .click()
+        }),
+      [slide(2)] as const,
+    )
+    expect(pictures.filter((text) => text.includes(slide(1)))).toEqual([])
+    await request.post('/api/presentation/clear-temporary')
+  })
+
+  test('answering an agent from another page opens its own chat', async ({
+    page,
+  }) => {
+    const agent = (id: string, label: string, waiting: object | null) => ({
+      id,
+      agent: 'claude',
+      label,
+      sessionDir: `/tmp/${id}`,
+      createdAt: stamp,
+      cols: 80,
+      rows: 24,
+      running: true,
+      exitCode: null,
+      error: null,
+      viewers: 0,
+      mode: 'conversation',
+      busy: false,
+      waiting,
+      review: false,
+    })
+    const question = {
+      requestId: 'e2e-kept',
+      kind: 'question',
+      text: 'Is the console on?',
+      context: null,
+    }
+    // Real agents cost money: the server's list of them is written here.
+    await page.route('**/api/mixing/terminals', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            terminals: [
+              agent('e2e-first', 'First agent', null),
+              agent('e2e-second', 'Second agent', question),
+            ],
+            canRun: true,
+            otherDevices: false,
+            canChangeSettings: true,
+          },
+        },
+      }),
+    )
+    const chat = (name: string) =>
+      page.getByTestId('mixing-terminal-sessions').getByRole('tab', { name })
+    await page.goto('/mixing?view=agents')
+    await chat('First agent').click()
+    await expect(chat('First agent')).toHaveAttribute('aria-selected', 'true')
+    await link(page, 'songs').click()
+    await expect(page).toHaveURL(/\/songs/)
+    await page.getByTestId('mixing-agent-waiting-answer').click()
+    await expect(page).toHaveURL(/view=agents/)
+    await expect(chat('Second agent')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('a list opened or folded in Settings is as it was left', async ({
+    page,
+  }) => {
+    const arrow = (id: string) =>
+      page.getByTestId(`settings-subpages-toggle-${id}`)
+    await page.goto('/settings/songs/get-songs')
+    await arrow('songs').click()
+    await arrow('bible').click()
+    await expect(arrow('songs')).toHaveAttribute('aria-expanded', 'false')
+    await expect(arrow('bible')).toHaveAttribute('aria-expanded', 'true')
+
+    await link(page, 'gallery').click()
+    await expect(arrow('bible')).toHaveCount(0)
+    await link(page, 'settings').click()
+    await expect(page).toHaveURL(/get-songs/)
+    // Once the page runs again, not only in its first paint.
+    await page.evaluate(
+      () => new Promise((done) => requestIdleCallback(() => done(null))),
+    )
+    await expect(arrow('songs')).toHaveAttribute('aria-expanded', 'false')
+    await expect(arrow('bible')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('words typed right before Back are still in the song text', async ({
+    page,
+  }) => {
+    await page.goto('/gallery')
+    await openPath(page, `/songs/${songIds[2]}?edit=text`)
+    const text = page.getByRole('textbox', { name: 'Song text' })
+    await text.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    // Typed and left in one go, before the editor reads the text.
+    await text.evaluate((area: HTMLTextAreaElement) => {
+      area.value += ' last words'
+      area.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      history.back()
+    })
+    await expect(page).toHaveURL(/gallery/)
+    await page.goForward()
+    await expect(text).toHaveValue(/last words$/)
+  })
+
   test('a hidden page asks for nothing and answers no key', async ({
     page,
     request,
