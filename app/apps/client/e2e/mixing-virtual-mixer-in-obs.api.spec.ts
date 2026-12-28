@@ -352,7 +352,8 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
             'device_remove',
             { deviceId: small },
           )
-          expect(heardNow()).toEqual([MIC, MIXER])
+          // The console's sound, alone: neither silent nor heard twice.
+          await expect.poll(heardNow).toEqual([MIXER])
           const undone = await request.post(
             `/api/mixing/changes/groups/${groupId}/undo`,
           )
@@ -360,26 +361,20 @@ test.describe('Mixing: any virtual mixer in OBS, in one step', () => {
         },
       ],
     ]
-    try {
-      for (const [how, leave] of leaves) {
-        await Promise.all([use(request, small), mix.play(request)])
-        await leave()
-        await mix.stop(request)
-        await Promise.all([use(request, small), mix.play(request)])
-        for (const scene of ['Intro', 'Live']) {
-          obs.show(scene)
-          expect(heardNow(), `${how}, then ${scene}`).toEqual([MIX])
-        }
-      }
-    } finally {
-      obs.show('Live')
-      await runTool(request, 'obs_sound_put_back')
+    await Promise.all([use(request, small), mix.play(request)])
+    for (const [how, leave] of leaves) {
+      await leave()
       await mix.stop(request)
-      await runTool(request, 'broadcast_enable', {
-        mixer: small,
-        enabled: false,
-      })
+      await Promise.all([use(request, small), mix.play(request)])
+      for (const scene of ['Intro', 'Live']) {
+        obs.show(scene)
+        expect(heardNow(), `${how}, then ${scene}`).toEqual([MIX])
+      }
     }
+    await runTool(request, 'obs_sound_put_back')
+    expect(heardNow()).toEqual([MIC, MIXER])
+    await mix.stop(request)
+    await runTool(request, 'broadcast_enable', { mixer: small, enabled: false })
   })
 
   test('a mixer that played here before OBS got one plays on here once OBS is put back', async ({

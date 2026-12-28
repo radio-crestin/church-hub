@@ -198,13 +198,35 @@ test.describe('Mixing: virtual mixers', () => {
       )
       ;({ id: mixer } = await runTool<Created>(request, 'mixer_create', {
         name: 'Twins',
-        inputs: [{ device: 'test:right' }],
+        inputs: [{ device: 'test:left' }, { device: 'test:right' }],
       }))
       const at = await goesOut(request, mixer)
       await runTool(request, 'broadcast_enable', { mixer, enabled: true })
-      const heard = await hearMix(at, [500, 700])
-      expect(heard[700]?.left).toBeGreaterThan(-25)
-      expect(heard[500]?.left).toBeLessThan(-60)
+      const level = async (hz: number) =>
+        (await hearMix(at, [hz]))[hz]?.left ?? 0
+      await expect.poll(() => level(700)).toBeGreaterThan(-25)
+      const alone = await level(500)
+      expect(alone).toBeGreaterThan(-25)
+
+      // One unplugged is silent, and the other isn't heard in its place, whatever is changed on the mixer meanwhile.
+      plugSoundCards([
+        { ...twin, id: 'left', hz: 500 },
+        { ...twin, id: 'right', hz: 700, unplugged: true },
+        LINE_IN,
+      ])
+      await expect.poll(() => level(700)).toBeLessThan(-60)
+      await runTool(request, 'broadcast_channel_add', {
+        mixer,
+        inputs: [{ device: 'test:line' }],
+      })
+      await expect.poll(() => level(300)).toBeGreaterThan(-30)
+      expect(Math.abs((await level(500)) - alone)).toBeLessThan(2)
+      const { cards } = await runTool<{
+        cards: { deviceId: string; state: string }[]
+      }>(request, 'broadcast_status', { mixer })
+      expect(cards).toContainEqual(
+        expect.objectContaining({ deviceId: 'test:right', state: 'lost' }),
+      )
     } finally {
       if (mixer) await runTool(request, 'device_remove', { deviceId: mixer })
       plugSoundCards([MICROPHONE, LINE_IN])
