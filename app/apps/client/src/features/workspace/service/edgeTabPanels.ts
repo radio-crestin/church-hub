@@ -1,33 +1,26 @@
 import type { WorkspaceLayout, WorkspacePanel } from '../types'
 
-/** Where a closed panel's tab sits: on a side of the workspace, or at the foot of its left side. Never under it: the panels keep the whole height. */
-export type WorkspaceEdge = 'left' | 'right' | 'below'
+/** The closed panels with a tab on the workspace's right edge. */
+export interface EdgeTabPanels {
+  /** From the top: the panels beside the center one, in their arrangement's order. */
+  top: WorkspacePanel[]
+  /** At the foot: the panels that sit under the center one. Never under the panels: they keep the whole height. */
+  foot: WorkspacePanel[]
+}
 
-/**
- * The panels with a tab on each edge (`edgeTab`), by where they sit in the
- * arrangement around `centerId`, the panel that is always open: its own
- * column's below, the columns' before it on the left, after it on
- * the right.
- */
+/** The panels with an `edgeTab`, by where they sit in the arrangement around `centerId`, the panel that is always open. */
 export function edgeTabPanels(
   layout: WorkspaceLayout,
   panels: ReadonlyMap<string, WorkspacePanel>,
   centerId: string,
-): Record<WorkspaceEdge, WorkspacePanel[]> {
-  const edges: Record<WorkspaceEdge, WorkspacePanel[]> = {
-    left: [],
-    right: [],
-    below: [],
-  }
-  const center = layout.columns.findIndex((column) =>
-    column.panelIds.includes(centerId),
-  )
-  layout.columns.forEach((column, index) => {
-    const edge = index === center ? 'below' : index < center ? 'left' : 'right'
-    for (const id of column.panelIds) {
+): EdgeTabPanels {
+  const edge: EdgeTabPanels = { top: [], foot: [] }
+  for (const { panelIds } of layout.columns) {
+    const place = panelIds.includes(centerId) ? edge.foot : edge.top
+    for (const id of panelIds) {
       const panel = panels.get(id)
-      if (panel?.edgeTab) edges[edge].push(panel)
+      if (panel?.edgeTab) place.push(panel)
     }
-  })
-  return edges
+  }
+  return edge
 }

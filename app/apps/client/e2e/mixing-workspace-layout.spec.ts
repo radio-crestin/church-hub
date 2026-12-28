@@ -264,17 +264,72 @@ test.describe('Mixing: the panes as a workspace', () => {
       .toBe(true)
     await page.getByTestId('workspace-done-editing').click()
 
-    // Two columns, two widths: the browser keeps its narrow share and the
-    // view's column takes the rest, out to the page's edge.
+    // Two columns, two widths: the browser stays in the side column, as wide as
+    // it was, and the view's column takes the rest; both reach the page's edge.
     const browser = await boxOf(page, 'mixing-pane-browser')
     const changes = await boxOf(page, 'mixing-pane-changes')
     const view = await boxOf(page, 'mixing-view-panel-console')
     expect(changes.y).toBeGreaterThan(view.y)
     const bar = await boxOf(page, 'mixing-actions-menu')
     const share = browser.width / (browser.width + changes.width)
-    expect(share).toBeGreaterThan(0.18)
-    expect(share).toBeLessThan(0.34)
-    expect(changes.x + changes.width).toBeGreaterThan(bar.x)
+    expect(share).toBeGreaterThan(0.25)
+    expect(share).toBeLessThan(0.4)
+    expect(browser.x).toBeGreaterThanOrEqual(changes.x + changes.width)
+    expect(browser.x + browser.width).toBeGreaterThan(bar.x)
+  })
+
+  test('an arrangement made while the Browser had its column on the left keeps every move, and a Browser nobody moved opens on the right', async ({
+    page,
+  }) => {
+    const openWith = async (columns: { id: string; panelIds: string[] }[]) => {
+      await page.goto('/mixing?view=mixer')
+      await page.evaluate(
+        ([key, value]) => window.localStorage.setItem(key, value),
+        [LAYOUT_KEY, JSON.stringify({ columns })],
+      )
+      await page.reload()
+      await setMixingPane(page, 'browser', true)
+      return {
+        browser: await boxOf(page, 'mixing-pane-browser'),
+        view: await boxOf(page, 'mixing-view-panel-mixer'),
+        changes: await boxOf(page, 'mixing-pane-changes'),
+      }
+    }
+    const untouched = { id: 'col-browser', panelIds: ['browser'] }
+    const view = { id: 'col-view', panelIds: ['view', 'detail'] }
+
+    // Only other panels were moved: they stay, wherever they were put.
+    for (const moved of [
+      [view, { id: 'col-side', panelIds: ['agent', 'changes'] }],
+      [
+        { id: 'col-view', panelIds: ['view', 'detail', 'changes'] },
+        { id: 'col-side', panelIds: ['agent'] },
+      ],
+      [
+        { id: 'col-4', panelIds: ['changes'] },
+        view,
+        { id: 'col-side', panelIds: ['agent'] },
+      ],
+      [{ id: 'col-view', panelIds: ['view', 'changes', 'agent', 'detail'] }],
+    ]) {
+      const { browser, view: channels } = await openWith([untouched, ...moved])
+      expect(browser.x).toBeGreaterThanOrEqual(channels.x + channels.width)
+      const others = ((await arrangement(page)) ?? [])
+        .map((column) => column.filter((id) => id !== 'browser'))
+        .filter((column) => column.length > 0)
+      expect(others).toEqual(moved.map((column) => column.panelIds))
+    }
+
+    // Changes was put with the Browser on the left: both stay there.
+    const chosen = await openWith([
+      { id: 'col-browser', panelIds: ['browser', 'changes'] },
+      view,
+      { id: 'col-side', panelIds: ['agent'] },
+    ])
+    expect(chosen.browser.x + chosen.browser.width).toBeLessThanOrEqual(
+      chosen.view.x,
+    )
+    expect(chosen.changes.x).toBeLessThan(chosen.view.x)
   })
 
   test('Settings › Mixing › Layout sets which views open with Changes', async ({
@@ -398,11 +453,21 @@ test.describe('Mixing: the panes as a workspace', () => {
         await expect(page.locator('[data-testid^="mixing-pane-"]')).toHaveCount(
           0,
         )
+        // Their names are all on the right edge; the channels start where the page does.
+        const channels = await boxOf(page, 'mixing-desk')
         for (const pane of panes) {
-          await expect(
-            page.getByTestId(`workspace-edge-tab-${pane}`),
-          ).toBeVisible()
+          const name = await boxOf(page, `workspace-edge-tab-${pane}`)
+          expect(name.x).toBeGreaterThanOrEqual(channels.x + channels.width)
         }
+        const bar = await boxOf(page, 'mixing-control-bar')
+        expect(channels.x).toBeLessThan(bar.x + 8)
+        // One opened from there opens there.
+        await setMixingPane(page, 'browser', true)
+        const [view, browser] = [
+          await boxOf(page, 'mixing-view-panel-mixer'),
+          await boxOf(page, 'mixing-pane-browser'),
+        ]
+        expect(browser.x).toBeGreaterThanOrEqual(view.x + view.width)
       }
       const since = await lastChangeId(request)
       const mute = page.getByTestId('mixing-strip-ch/03-mute')

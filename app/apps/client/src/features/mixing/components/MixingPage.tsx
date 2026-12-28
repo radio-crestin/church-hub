@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useSlot } from '~/features/kept-pages/hooks/useSlot'
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
 import {
+  useUntouchedColumnMigration,
   Workspace,
   type WorkspaceColumn,
   type WorkspaceLayout,
@@ -69,16 +70,20 @@ interface MixingPageProps {
 const WIDE = '(min-width: 1024px)'
 
 /**
- * Where the panes sit until the operator moves them (Edit layout): the
- * browser on the left, the view with Detail under it, Changes and the agent
- * on the right.
+ * Where the panes sit until the operator moves them (Edit layout): Detail
+ * under the view; the browser, Changes and the agent on its right.
  */
 const MIXING_LAYOUT: WorkspaceLayout = {
   columns: [
-    { id: 'col-browser', panelIds: ['browser'] },
     { id: 'col-view', panelIds: ['view', 'detail'] },
-    { id: 'col-side', panelIds: ['changes', 'agent'] },
+    { id: 'col-side', panelIds: ['browser', 'changes', 'agent'] },
   ],
+}
+
+/** The browser's own column on the left, up to v0.1.119. */
+const FORMER_BROWSER_COLUMN: WorkspaceColumn = {
+  id: 'col-browser',
+  panelIds: ['browser'],
 }
 
 /** Detail opens this tall under the view; the page's minimum height below counts it. */
@@ -94,9 +99,9 @@ const PANEL_SHARES: Record<string, number> = {
 }
 
 /**
- * The columns' widths as they are arranged now, with the panes open now: a
- * closed browser gives its share to the others, and Changes moved into the
- * view's column adds none.
+ * The columns' widths as they are arranged now. A column keeps its width
+ * whichever of its panes are open, and Changes moved into the view's column
+ * adds none.
  */
 function columnSizes(columns: WorkspaceColumn[]): string[] {
   const shares = columns.map((column) =>
@@ -146,6 +151,7 @@ function MixingWorkspace({
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
+  useUntouchedColumnMigration('mixing', FORMER_BROWSER_COLUMN, 'view')
   // The sidebar lists the views beside the page; without it, the control bar does.
   const showViews = !useSidebarShown()
   const {

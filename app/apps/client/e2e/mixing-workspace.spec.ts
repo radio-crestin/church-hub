@@ -180,7 +180,8 @@ test.describe('Mixing workspace', () => {
     // No strip to choose here: only the panes that need none are on the edge.
     await expect(page.getByTestId('workspace-edge-tab-agent')).toBeVisible()
     await expect(page.getByTestId('workspace-edge-tab-changes')).toBeVisible()
-    await expect(page.getByTestId('workspace-edge-left')).toHaveCount(0)
+    await expect(page.getByTestId('workspace-edge-tab-browser')).toHaveCount(0)
+    await expect(page.getByTestId('workspace-edge-tab-detail')).toHaveCount(0)
 
     // The preacher's channel is one row among the mixer's own settings.
     await expect(
