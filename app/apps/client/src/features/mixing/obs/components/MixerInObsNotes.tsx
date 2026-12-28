@@ -32,13 +32,13 @@ export function MixerInObsNotes({
     <div className="space-y-2 text-sm text-fg-body empty:hidden">
       {waitingMixer === mixer.id && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-field px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2"
           data-testid="mixer-in-obs-waiting"
         >
           <p>{t('virtual.obs.waiting', { name })}</p>
           {canSetup && (
             <Button
-              variant="raised"
+              variant="secondary"
               size="sm"
               disabled={busy}
               onClick={onKeep}
