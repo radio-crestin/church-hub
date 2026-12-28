@@ -158,6 +158,98 @@ test.describe('Settings › Mixing', () => {
     )
   })
 
+  // In the words people come with, not only the pages' own names.
+  for (const { language, mixing, finds } of [
+    {
+      language: 'en',
+      mixing: 'Sound › Mixing',
+      finds: {
+        Devices: [
+          'mixer name',
+          'rename mixer',
+          'remove mixer',
+          'delete mixer',
+          'mixer settings',
+          'headphones',
+          'ip address',
+        ],
+        'Effects on this computer': ['plugin'],
+        'People and bands': ['who sings'],
+        Equipment: ['microphone'],
+      },
+    },
+    {
+      language: 'ro',
+      mixing: 'Sunet › Mixer',
+      finds: {
+        Dispozitive: [
+          'redenumește mixer',
+          'scoate mixerul',
+          'șterge mixer',
+          'căști',
+          'adresa ip',
+          'caută mixer',
+        ],
+        Înregistrări: ['înregistrare'],
+        'Oameni și formații': ['formație', 'cine cântă'],
+        Echipament: ['microfon'],
+      },
+    },
+  ] as const) {
+    test(`the search finds its pages by plain words, in ${language}`, async ({
+      page,
+    }) => {
+      await setAppLanguage(page, language)
+      await page.goto('/settings')
+      const search = page.getByTestId('settings-search')
+      const results = page.getByTestId('settings-search-results')
+      for (const [name, queries] of Object.entries(finds)) {
+        for (const words of queries) {
+          await search.fill(words)
+          await expect(results, words).toContainText(`${mixing} › ${name}`)
+        }
+      }
+    })
+  }
+
+  test('plug-ins are allowed and turned off again on the effects page', async ({
+    page,
+  }) => {
+    await page.goto('/settings/mixing/effects')
+    const allow = page.getByRole('switch', {
+      name: 'Allow plug-ins on this computer',
+    })
+    await expect(allow).not.toBeChecked()
+    await allow.click()
+    await expect(allow).toBeChecked()
+    await expect(page.getByTestId('hostfx-manage-plugins')).toBeVisible()
+    await allow.click()
+    await expect(allow).not.toBeChecked()
+    await expect(page.getByTestId('hostfx-manage-plugins')).toHaveCount(0)
+  })
+
+  test('the search waits for the texts it looks in, and never shows their code names', async ({
+    page,
+  }) => {
+    let answer = () => {}
+    const isTyped = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    // Mixing's texts are a file of their own, loaded when first needed.
+    await page.route(/\/assets\/mixing-[^/]+\.js/, async (route) => {
+      const file = await route.fetch()
+      if ((await file.text()).includes('Add a mixer')) await isTyped
+      await route.fulfill({ response: file })
+    })
+    await page.goto('/settings')
+    await page.getByTestId('settings-search').fill('add a mixer')
+    const results = page.getByTestId('settings-search-results')
+    await expect(results).toHaveCount(0)
+    answer()
+    await expect(results).toContainText('Sound › Mixing › Devices')
+    await expect(results).not.toContainText(/[a-z]\.[a-z]/)
+  })
+
   test('the layout is kept on this device and the Mixer view follows it', async ({
     page,
     request,

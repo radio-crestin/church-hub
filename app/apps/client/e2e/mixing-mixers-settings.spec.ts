@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
 import { startFakeX32 } from './helpers/fake-x32'
 import { runTool } from './helpers/mixing-tool'
@@ -259,6 +260,17 @@ test('a demo is marked, leaves the real mixer in use, connects and is removed', 
   const row = page.getByTestId(`mixer-row-${demo?.id}`)
   await expect(row.getByTestId('mixer-demo-badge')).toBeVisible()
 
+  // Chosen over the real one, it says so, and one tap goes back.
+  const real = saved.find((m) => m.active)
+  await row.getByRole('button', { name: 'Connect' }).click()
+  await expect(row).toContainText('Connected')
+  await expect(
+    page.getByText(`Demo mixer is in use now instead of ${real?.name}.`),
+  ).toBeVisible()
+  await page.getByRole('button', { name: `Back to ${real?.name}` }).click()
+  await expect(page.getByTestId(`mixer-row-${real?.id}`)).toContainText(
+    'Connected',
+  )
   await row.getByRole('button', { name: 'Connect' }).click()
   await expect(row).toContainText('Connected')
   await row.getByRole('link').click()
@@ -269,6 +281,9 @@ test('a demo is marked, leaves the real mixer in use, connects and is removed', 
     page.getByRole('heading', { name: 'Rehearsal', level: 1 }),
   ).toBeVisible()
 
+  await expect(page.getByTestId('mixer-remove')).toContainText(
+    'You can add a demo mixer again at any time.',
+  )
   await page.getByTestId('mixer-remove-button').click()
   // The list is read again before the rest of the page: held here, so the
   // way back can't lean on which answer comes first.
@@ -371,6 +386,39 @@ test('a virtual mixer is made from the Add window, listed beside the real one, o
   await expect(row).toHaveCount(0)
   expect(await madeVirtual(request)).toEqual([])
   expect((await savedMixers(request)).find((m) => m.active)?.id).toBe(real?.id)
+})
+
+test('a virtual mixer renamed and left at once: back on its page, everything works again', async ({
+  page,
+  request,
+}) => {
+  const { id } = await runTool<{ id: string }>(request, 'mixer_create', {
+    name: 'Small hall',
+  })
+  await page.goto(`${LIST}/${id}`)
+  const name = page.getByTestId('virtual-mixer-name')
+  await expect(name).toHaveValue('Small hall')
+
+  // The save is answered only once the page is left.
+  let answer = () => {}
+  const isLeft = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/api/mixing/tools/device_update', async (route) => {
+    await isLeft
+    await route.continue()
+  })
+  await name.fill('Youth hall')
+  await page.getByTestId('virtual-mixer-open').click()
+  const desk = page.getByTestId('broadcast-view')
+  await expect(desk).toBeVisible()
+  answer()
+  await expect(desk).toContainText('Youth hall')
+
+  await selectAction(page, 'mixing-actions-menu', 'virtual-mixer-open-settings')
+  await expect(name).toHaveValue('Youth hall')
+  await expect(name).toBeEnabled()
+  await expect(page.getByTestId('virtual-mixer-remove')).toBeEnabled()
 })
 
 test('from the mixer selector, Add mixer makes a virtual one too and opens its desk, on a phone', async ({
