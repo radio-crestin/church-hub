@@ -5,7 +5,7 @@ import { findOrFetchUv } from './findOrFetchUv'
 import { installedVersions } from './installedVersions'
 import { installLock } from './installLock'
 import { linkPythonPackage } from './linkPythonPackage'
-import { pipInstallArgs } from './pipInstallArgs'
+import { pipInstall } from './pipInstall'
 import { readAddedPackages } from './readAddedPackages'
 import { readPythonState } from './readPythonState'
 import { runStep } from './runStep'
@@ -23,7 +23,9 @@ const PURELIB = "import sysconfig; print(sysconfig.get_paths()['purelib'])"
  * Sets the env up with uv: a CPython venv, the core libraries (all or
  * nothing), then each extra and each library agents added (one failing
  * doesn't stop the rest), and the church_hub package on its path. Its
- * progress and outcome go to state.json, its steps to install.log.
+ * progress and outcome go to state.json, its steps to install.log. An update
+ * that can't finish (no internet) leaves a Python that was ready as it was:
+ * its list's hash stays the old one, so the next start tries again.
  */
 export async function installPythonEnv(
   list: LibraryList,
@@ -33,6 +35,8 @@ export async function installPythonEnv(
   mkdirSync(p.root, { recursive: true })
   if (!installLock.take(p.lock)) return readPythonState()
   const started = readPythonState()
+  const worked =
+    started.status === 'ready' && !!started.python && existsSync(started.python)
   const progress = (patch: Partial<PythonState>) =>
     writePythonState({
       ...started,
@@ -58,21 +62,14 @@ export async function installPythonEnv(
     if (!existsSync(python))
       await runStep(uv, ['venv', p.venv, '--python', list.python], log)
     progress({ status: 'installing', python })
-    await runStep(
-      uv,
-      pipInstallArgs(
-        python,
-        list.core.map((l) => l.name),
-      ),
-      log,
-    )
+    await pipInstall(uv, python, [], log)
     const failed: string[] = []
     const more = [
       ...list.extras.map((l) => l.name),
       ...readAddedPackages().map((a) => a.spec),
     ]
     for (const spec of more) {
-      await runStep(uv, pipInstallArgs(python, [spec]), log).catch((error) => {
+      await pipInstall(uv, python, [spec], log).catch((error) => {
         failed.push(spec)
         mixingLogger.warn('A Python library did not install', {
           library: spec,
@@ -98,10 +95,10 @@ export async function installPythonEnv(
     const message = error instanceof Error ? error.message : String(error)
     mixingLogger.warn('Python setup for agents failed', { error: message })
     const failedState: PythonState = {
-      ...readPythonState(),
-      status: 'failed',
+      ...(worked
+        ? started
+        : { ...readPythonState(), status: 'failed', listHash: hash }),
       error: message,
-      listHash: hash,
       updatedAt: new Date().toISOString(),
     }
     writePythonState(failedState)
