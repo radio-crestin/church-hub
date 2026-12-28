@@ -356,10 +356,14 @@ for (const [device, viewport] of [
       'fails',
       {
         watchUrl: 'https://churchhub.example.org/live/AbC123dEf456',
+        watchProblem: null,
         lastError: 'Unable to connect. Is the computer able to access the url?',
       },
     ],
-    ['has no watch page', { watchProblem: 'lists_files' }],
+    [
+      'has no watch page',
+      { watchUrl: null, watchProblem: 'lists_files', lastError: null },
+    ],
   ] as const) {
     test(`the HLS link can be copied while the upload ${trouble} (${device})`, async ({
       page,
@@ -373,14 +377,11 @@ for (const [device, viewport] of [
               state: 'live',
               folder: 'e2e',
               hlsUrl: 'https://cdn.example.org/master.m3u8',
-              watchUrl: null,
-              watchProblem: null,
               eventsUrl: null,
               hasVideo: true,
               segmentsUploaded: 4,
               segmentsWaiting: 0,
               behindSeconds: 0,
-              lastError: null,
               updatedAt: Date.now(),
               ...status,
             },
