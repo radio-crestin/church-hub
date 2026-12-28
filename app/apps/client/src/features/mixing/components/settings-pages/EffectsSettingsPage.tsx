@@ -4,9 +4,10 @@ import { SettingsSubpage } from '~/features/settings'
 import { HostFxOverview } from '../../hostfx/components/HostFxOverview'
 import { InterfaceSettings } from '../../hostfx/components/InterfaceSettings'
 import { PluginSettings } from '../../hostfx/components/PluginSettings'
+import { VoiceIsolatorSettings } from '../../hostfx/components/VoiceIsolatorSettings'
 import { useHostFxSettings } from '../../hostfx/hooks/useHostFxSettings'
 
-/** Settings › Mixing › Effects on this computer: every one there is, the sound card they play through and, for an administrator who allowed them, the plug-ins. */
+/** Settings › Mixing › Effects on this computer: every one there is, the sound card they play through, the files one of them needs and, for an administrator, the plug-ins. */
 export function EffectsSettingsPage() {
   const { t } = useTranslation('mixing')
   const { data: settings } = useHostFxSettings()
@@ -17,7 +18,10 @@ export function EffectsSettingsPage() {
     >
       <HostFxOverview />
       <InterfaceSettings />
-      {settings?.canAllow && settings.pluginsAllowed && <PluginSettings />}
+      <VoiceIsolatorSettings />
+      {settings?.canAllow && (
+        <PluginSettings allowed={settings.pluginsAllowed} />
+      )}
     </SettingsSubpage>
   )
 }

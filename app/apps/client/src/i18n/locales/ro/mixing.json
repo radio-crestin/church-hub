@@ -121,8 +121,6 @@
       "none": "Niciun canal",
       "on": "Grupuri de mute pornite: {{numbers}}"
     },
-    "clearSolo": "Oprește solo",
-    "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
     "dca": {
       "edit": "Editează {{name}}",
       "title": "{{name}} pe consolă",
@@ -1149,7 +1147,7 @@
     "open": "Toate setările de mixaj",
     "strips": {
       "title": "Canale",
-      "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
+      "description": "Cât arată fiecare canal în Mixer, deasupra faderului. Pe telefon canalele sunt mereu compacte."
     }
   },
   "signal": {
@@ -1230,7 +1228,7 @@
     }
   },
   "lineCheck": {
-    "title": "Verificarea microfoanelor cu telefonul",
+    "title": "Verifică cablurile cu telefonul",
     "description": "Cineva trece pe la fiecare microfon cu un telefon care redă un semnal de test. Church Hub ascultă fiecare microfon și îi spune pe telefon cum se aude.",
     "new": "Verificare nouă",
     "none": "Nu rulează nicio verificare.",
@@ -1904,10 +1902,11 @@
       "download": "Descarcă fișierele (233 MB)",
       "askAdmin": "Un administrator le descarcă o singură dată.",
       "unavailable": "Izolatorul de voce nu poate rula pe acest calculator (ONNX Runtime nu are o versiune pentru el).",
-      "failed": "Descărcarea nu a reușit: {{error}}"
+      "failed": "Descărcarea nu a reușit: {{error}}",
+      "title": "Izolatorul de voce"
     },
     "engineSays": {
-      "noDeviceChosen": "Nu e aleasă nicio interfață audio pentru Host FX.",
+      "noDeviceChosen": "Nu e aleasă nicio placă de sunet pentru efectele de pe acest calculator.",
       "noDevice": "Interfața audio {{device}} nu e conectată.",
       "deviceStopped": "Interfața audio s-a oprit; se așteaptă să revină.",
       "tooFewChannels": "Slotul folosește USB {{usb}}, dar interfața audio are {{ins}} intrări și {{outs}} ieșiri.",
@@ -1998,7 +1997,7 @@
         "plugged": "ce e conectat la ea"
       },
       "theBus": "busul",
-      "slot": "slotul de efecte „{{name}}”",
+      "slot": "efectele „{{name}}”",
       "usbCarried": "USB {{usb}} ducea {{carries}}",
       "usbCarriedWhy": "USB {{usb}} ducea {{carries}} ({{why}})",
       "linked": "{{strip}} ({{links}})",
@@ -2228,8 +2227,8 @@
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixer › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
-      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină.",
-      "pluginPlaying": "{{name}} rulează acum într-un lanț Host FX: scoate-l întâi din lanț.",
+      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Efectele de pe acest calculator le lasă cum sunt până se termină.",
+      "pluginPlaying": "{{name}} rulează acum într-un lanț de efecte de pe acest calculator: scoate-l întâi din lanț.",
       "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
       "listening": "O captură pentru analiza mixului schimbă rutarea câteva secunde. Încearcă din nou după ce se termină.",
       "recordingTaps": "„{{name}}” se înregistrează: o captură dintr-un punct al canalului ar schimba ce se înregistrează. Capturează canalele așa cum sunt rutate acum sau după înregistrare."
@@ -2381,7 +2380,7 @@
       "heldLeft_other": "{{count}} de setări rămân cum sunt: are nevoie de ele {{holder}}.",
       "hostFxChannels": "Can. {{first}}–{{second}}",
       "hostFxOn": "{{name}}, cu returul pe {{back}}",
-      "hostFxAdds": "Pe calculator (Host FX): {{effects}}. Când aplici configurarea, se adaugă; când o anulezi, se scot. Calculatorul trebuie să rămână legat la USB-ul mixerului toată slujba.",
+      "hostFxAdds": "Pe calculator: {{effects}}. Când aplici configurarea, se adaugă; când o anulezi, se scot. Calculatorul trebuie să rămână legat la USB-ul mixerului toată slujba.",
       "hostFxNoReturn": "Nu e nicio pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
       "hostFxNoReturnXair": "Nu e niciun retur FX, retur aux sau pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
       "hostFxExists": "Calculatorul rulează deja {{slot}} acolo unde configurarea ar pune {{name}}: rămâne cum e.",
@@ -2487,7 +2486,7 @@
     },
     "aiMixing": {
       "left": {
-        "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixajul transmisiunii folosește doar efectele Church Hub.",
+        "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixul transmisiunii folosește doar efectele Church Hub.",
         "effect": "Efectul „{{effect}}” de pe {{at}}. Church Hub nu îl are.",
         "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui s-au copiat.",
         "params": "Aceste valori ale efectului {{effect}} de pe {{at}}: {{params}}.",
@@ -2497,10 +2496,10 @@
         "profileDelay": "În profilul „{{profile}}”, o valoare de pe {{at}} care ar decala sunetul.",
         "card": "Placa de sunet „{{card}}” nu e pe acest calculator. Se folosește placa USB a consolei.",
         "noCardFile": "Setările plăcii de sunet. AI Mixing nu salvase niciuna, așa că se folosește placa USB a consolei.",
-        "hostFx_one": "{{count}} lanț Host FX pentru consolă. Nu face parte din mixerul virtual.",
-        "hostFx_few": "{{count}} lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
-        "hostFx_other": "{{count}} de lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
-        "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
+        "hostFx_one": "{{count}} lanț de efecte de pe acest calculator, pentru consolă. Nu face parte din mixerul virtual.",
+        "hostFx_few": "{{count}} lanțuri de efecte de pe acest calculator, pentru consolă. Nu fac parte din mixerul virtual.",
+        "hostFx_other": "{{count}} de lanțuri de efecte de pe acest calculator, pentru consolă. Nu fac parte din mixerul virtual.",
+        "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Setări › Mixer › Efecte pe acest calculator; până atunci sunetul trece prin el neschimbat.",
         "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
       },
@@ -3404,15 +3403,6 @@
       "message": "Sala {{room}} se șterge cu pozele, măsurătorile și memoria ei.",
       "confirm": "Șterge"
     },
-    "tabs": {
-      "label": "Sală",
-      "plan": "Plan",
-      "view3d": "3D",
-      "pictures": "Poze",
-      "acoustics": "Acustică",
-      "measurement": "Măsurare",
-      "ringout": "Microfonie"
-    },
     "plan": {
       "label": "Planul sălii {{room}}",
       "speaker": "Boxa {{name}}",
@@ -3555,7 +3545,7 @@
         "delay": "întârziere {{ms}} ms",
         "polarity": "polaritate inversată"
       },
-      "noMeasurement": "Încă nu există nicio măsurătoare. Măsoară sala în fila Măsurare și rezultatele apar aici.",
+      "noMeasurement": "Încă nu există nicio măsurătoare. Fă una în Măsurare nouă și rezultatele apar aici.",
       "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
       "noBands": "Nicio egalizare sugerată pentru această boxă.",
       "moreModes_one": "Încă unul pe grafic.",
@@ -3629,9 +3619,9 @@
       },
       "history": {
         "title": "Măsurători",
-        "hint": "Fiecare se deschide în Acustică, cu corecțiile ei.",
+        "hint": "Fiecare se deschide în Rezultate, cu corecțiile ei.",
         "empty": "Încă nu există măsurători în această sală.",
-        "open": "Deschide în Acustică"
+        "open": "Deschide rezultatele"
       },
       "kinds": {
         "sweep": "Baleiaj",
@@ -3764,6 +3754,20 @@
         "undone": "Anulată",
         "interrupted": "Întreruptă"
       }
+    },
+    "tabs": {
+      "label": "Ce faci în sală",
+      "plan": "Plan",
+      "measure": "Măsoară",
+      "ringout": "Oprește microfonia",
+      "cables": "Verifică cablurile"
+    },
+    "parts": {
+      "floor": "De sus",
+      "view3d": "3D",
+      "pictures": "Poze",
+      "measurement": "Măsurare nouă",
+      "acoustics": "Rezultate"
     }
   },
   "routingFx": {
@@ -4123,7 +4127,7 @@
     "applyVirtual": "Aplică în mixerul virtual",
     "sections": {
       "hostFx": "Efecte pe acest calculator",
-      "broadcast": "Mixul pentru transmisiune"
+      "broadcast": "Mixul transmisiunii"
     },
     "switched_one": "Trecut pe {{name}}: {{count}} schimbare.",
     "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
@@ -4171,7 +4175,7 @@
     "streamMix": "Mixul transmisiunii"
   },
   "broadcast": {
-    "title": "Mixajul transmisiunii",
+    "title": "Mixul transmisiunii",
     "desk": "Pupitrul transmisiunii",
     "noChannels": "Încă nu intră niciun sunet: adaugă-le pe cele ale calculatorului.",
     "noChannelsConsole": "Încă nu intră niciun sunet. Cu „Adaugă o intrare” le iei de pe acest calculator sau, prin USB, de pe consolă.",
@@ -4264,7 +4268,7 @@
     },
     "output": {
       "title": "Ieșire",
-      "description": "Unde merge mixajul transmisiunii, trimis doar pe acest calculator.",
+      "description": "Unde merge mixul transmisiunii, trimis doar pe acest calculator.",
       "targetField": "Trimite la",
       "target": {
         "obs": "OBS (Media Source)",

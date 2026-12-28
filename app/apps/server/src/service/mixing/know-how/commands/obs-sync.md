@@ -9,7 +9,7 @@ Follow Church Hub's mixing instructions: session, method, safety, values.
 
 Setup: $ARGUMENTS
 
-Each camera reaches OBS late by its own amount (USB webcam ~100 ms, capture card 50–150 ms, NDI or a phone 150–400 ms); the console's audio over USB usually arrives sooner. The test measures each camera against the console's audio as OBS records them; then OBS delays the audio to the slowest camera, and each faster camera gets a Render Delay to match it. The person sees the same thing in Mixing › Stream › Cameras.
+Each camera reaches OBS late by its own amount (USB webcam ~100 ms, capture card 50–150 ms, NDI or a phone 150–400 ms); the console's audio over USB usually arrives sooner. The test measures each camera against the console's audio as OBS records them; then OBS delays the audio to the slowest camera, and each faster camera gets a Render Delay to match it. The person sees the same thing in Settings › Livestream › Cameras.
 
 ## 1. OBS
 
@@ -30,7 +30,7 @@ From `obs_status`, read where each input is used: `usedInScenes` (visible there)
 1. `obs_sync_start` (with `scene` to measure one scene's cameras, or `cameras`, `audioInput`). OBS now shows the test scene; the other audio inputs are muted. Church Hub's scene follow and automation leave it alone.
 2. Tell the person how to give the signal, and wait until they are ready:
    - **A phone** (best): open `page.network[0]` on a phone on the same network, volume up (iPhone: ringer on), hold it where every camera sees it, **right next to a mic that feeds the stream**, tap Start.
-   - **This computer**: Mixing › Stream › Cameras → **Flash on this screen**, its speaker next to a mic, or its sound output going into the console.
+   - **This computer**: Settings › Livestream › Cameras → **Flash on this screen**, its speaker next to a mic, or its sound output going into the console.
    - A mic more than a few cm from the speaker: pass `micDistanceM` (2.9 ms per metre).
 3. `obs_sync_status` with `waitSeconds: 60` until `measured` or `failed` (3 s countdown, 8 flashes and beeps, then the measuring: about 15 s; 16 flashes, about 30 s, when both Church Hub's mix and the console's own input are in OBS, so each gets its offset). A test nobody starts is cancelled after 5 minutes; `obs_sync_cancel` stops one and puts OBS back.
 

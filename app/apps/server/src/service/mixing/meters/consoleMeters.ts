@@ -27,7 +27,7 @@ interface Attached {
   rtaSource: string | null
 }
 
-/** The console's other meters (/meters/2, 3, 5, 7, 8 on an X Air): what Routing & FX › Meters draws. */
+/** The console's other meters (/meters/2, 3, 5, 7, 8 on an X Air): what Mixer › More › All meters draws. */
 const CONSOLE_CATEGORIES: ReadonlySet<string> = new Set([
   'console_in',
   'console_fx',

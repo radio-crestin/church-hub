@@ -57,7 +57,7 @@ function requireApplied(setupId: string) {
  * of its parameters moved since, it loaded no X Air effect and no Host FX
  * slot or monitor holds one now, else the values it kept written back,
  * except what those hold (in one change group of its own, undoable from
- * Mixing › Changes); only once the console took all of it do the stage's
+ * Mixer › Changes); only once the console took all of it do the stage's
  * mics go back to their channels and the performers part is taken back.
  * When the console refuses a write, the setup stays applied (undo it again)
  * and MixingConflictError says what was left.

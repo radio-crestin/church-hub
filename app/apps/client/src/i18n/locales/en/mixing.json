@@ -120,8 +120,6 @@
       "none": "No channels",
       "on": "Mute groups on: {{numbers}}"
     },
-    "clearSolo": "Clear solo",
-    "clearSoloInfo": "Turns off every solo on the console",
     "dca": {
       "edit": "Edit {{name}}",
       "title": "{{name}} on the console",
@@ -1133,7 +1131,7 @@
     "open": "All mixing settings",
     "strips": {
       "title": "Strips",
-      "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
+      "description": "How much each strip shows over the faders in Mixer. A phone always shows compact strips."
     }
   },
   "signal": {
@@ -1212,7 +1210,7 @@
     }
   },
   "lineCheck": {
-    "title": "Phone line check",
+    "title": "Check cables with a phone",
     "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
     "new": "New line check",
     "none": "No line check is running.",
@@ -1857,10 +1855,11 @@
       "download": "Download its files (233 MB)",
       "askAdmin": "An administrator downloads them once.",
       "unavailable": "The voice isolator can't run on this computer (ONNX Runtime has no build for it).",
-      "failed": "The download failed: {{error}}"
+      "failed": "The download failed: {{error}}",
+      "title": "Voice isolator"
     },
     "engineSays": {
-      "noDeviceChosen": "No audio interface is chosen for Host FX.",
+      "noDeviceChosen": "No sound card is chosen for the effects on this computer.",
       "noDevice": "The audio interface {{device}} isn't plugged in.",
       "deviceStopped": "The audio interface stopped; waiting for it to come back.",
       "tooFewChannels": "The slot uses USB {{usb}}, but the audio interface has {{ins}} inputs and {{outs}} outputs.",
@@ -1951,7 +1950,7 @@
         "plugged": "whatever is plugged into it"
       },
       "theBus": "the bus",
-      "slot": "Host FX slot \"{{name}}\"",
+      "slot": "Effects \"{{name}}\"",
       "usbCarried": "USB {{usb}} carried {{carries}}",
       "usbCarriedWhy": "USB {{usb}} carried {{carries}} ({{why}})",
       "linked": "{{strip}} ({{links}})",
@@ -2173,9 +2172,9 @@
       "recording": "\"{{name}}\" is recording. Stop it first.",
       "playback": "\"{{name}}\" is playing. Stop it first.",
       "routingHeld": "Playback can't start: {{list}}.",
-      "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first.",
-      "recordingHolds": "Not now: {{holder}} uses {{list}}. Host FX leaves them as they are until it ends.",
-      "pluginPlaying": "{{name}} plays in a Host FX chain now: take it out of the chain first.",
+      "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixer › Recordings first.",
+      "recordingHolds": "Not now: {{holder}} uses {{list}}. The effects on this computer leave them as they are until it ends.",
+      "pluginPlaying": "{{name}} plays in an effects chain on this computer now: take it out of the chain first.",
       "measurement": "A measurement is running in {{room}}. Wait for it to finish first.",
       "listening": "A capture for the mix analysis is changing the routing for a few seconds. Try again when it ends.",
       "recordingTaps": "\"{{name}}\" is recording: a capture at a tap point would change what it records. Capture the channels as they are routed now, or after the recording."
@@ -2323,7 +2322,7 @@
       "heldLeft_other": "{{count}} settings stay as they are: {{holder}} needs them.",
       "hostFxChannels": "Ch {{first}}–{{second}}",
       "hostFxOn": "{{name}}, back on {{back}}",
-      "hostFxAdds": "On the computer (Host FX): {{effects}}. Applying the setup adds them and undoing it removes them; the computer has to stay on the console’s USB for the whole service.",
+      "hostFxAdds": "On the computer: {{effects}}. Applying the setup adds them and undoing it removes them; the computer has to stay on the console’s USB for the whole service.",
       "hostFxNoReturn": "No pair of free channels for the computer’s {{name}}: it stays on the console’s FX{{slot}}.",
       "hostFxNoReturnXair": "No free FX return, aux return or pair of channels for the computer’s {{name}}: it stays on the console’s FX{{slot}}.",
       "hostFxExists": "The computer already runs {{slot}} where the setup would put its {{name}}: it stays as it is.",
@@ -2427,7 +2426,7 @@
     },
     "aiMixing": {
       "left": {
-        "plugin": "An installed {{format}} plug-in on {{at}} (effect {{place}} in its chain). The broadcast mix runs only Church Hub's own effects.",
+        "plugin": "An installed {{format}} plug-in on {{at}} (effect {{place}} in its chain). The stream's mix runs only Church Hub's own effects.",
         "effect": "The effect \"{{effect}}\" on {{at}}. Church Hub doesn't have it.",
         "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values were copied.",
         "params": "These values of {{effect}} on {{at}}: {{params}}.",
@@ -2437,9 +2436,9 @@
         "profileDelay": "In the profile \"{{profile}}\", a value on {{at}} that would shift the sound in time.",
         "card": "The sound card \"{{card}}\" isn't on this computer. The console's own USB card is used.",
         "noCardFile": "The sound card settings. AI Mixing hadn't saved any, so the console's own USB card is used.",
-        "hostFx_one": "{{count}} Host FX chain for the console. It isn't part of the virtual mixer.",
-        "hostFx_other": "{{count}} Host FX chains for the console. They aren't part of the virtual mixer.",
-        "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
+        "hostFx_one": "{{count}} chain of effects on this computer for the console. It isn't part of the virtual mixer.",
+        "hostFx_other": "{{count}} chains of effects on this computer for the console. They aren't part of the virtual mixer.",
+        "isolator": "The voice isolator needs its files here. Download them in Settings › Mixing › Effects on this computer; until then the sound passes through it unchanged.",
         "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
         "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
       },
@@ -2572,7 +2571,7 @@
     "external": "Use an agent from outside the app",
     "otherDevices": {
       "label": "Terminals from other devices",
-      "hint": "Phones and other computers can watch the terminals in Mixing › Agents, and an administrator can start them and type in them. Off, only this computer can.",
+      "hint": "Phones and other computers can watch the terminals in Mixer › Agents, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Settings › Mixing › AI agents."
     },
@@ -3330,15 +3329,6 @@
       "message": "{{room}} is deleted with its pictures, measurements and memory.",
       "confirm": "Delete"
     },
-    "tabs": {
-      "label": "Room",
-      "plan": "Plan",
-      "view3d": "3D",
-      "pictures": "Pictures",
-      "acoustics": "Acoustics",
-      "measurement": "Measurement",
-      "ringout": "Ring-out"
-    },
     "plan": {
       "label": "Plan of {{room}}",
       "speaker": "Speaker {{name}}",
@@ -3480,7 +3470,7 @@
         "delay": "delay {{ms}} ms",
         "polarity": "polarity inverted"
       },
-      "noMeasurement": "No measurement yet. Measure the room in the Measurement tab and the results show here.",
+      "noMeasurement": "No measurement yet. Take one in New measurement, and the results show here.",
       "notAnalysed": "This measurement hasn't been analysed yet.",
       "noBands": "No EQ suggested for this speaker.",
       "moreModes_one": "1 more on the chart.",
@@ -3551,9 +3541,9 @@
       },
       "history": {
         "title": "Measurements",
-        "hint": "Each one opens in Acoustics, with its corrections.",
+        "hint": "Each one opens in Results, with its corrections.",
         "empty": "No measurements in this room yet.",
-        "open": "Open in Acoustics"
+        "open": "Open the results"
       },
       "kinds": {
         "sweep": "Sweep",
@@ -3682,6 +3672,20 @@
         "undone": "Undone",
         "interrupted": "Cut short"
       }
+    },
+    "tabs": {
+      "label": "What to do in the room",
+      "plan": "Plan",
+      "measure": "Measure",
+      "ringout": "Stop feedback",
+      "cables": "Check cables"
+    },
+    "parts": {
+      "floor": "From above",
+      "view3d": "3D",
+      "pictures": "Pictures",
+      "measurement": "New measurement",
+      "acoustics": "Results"
     }
   },
   "routingFx": {
@@ -4034,8 +4038,8 @@
     "applyConsole": "Apply on the console",
     "applyVirtual": "Apply in the virtual mixer",
     "sections": {
-      "hostFx": "Host FX",
-      "broadcast": "Broadcast mix"
+      "hostFx": "Effects on this computer",
+      "broadcast": "The stream's mix"
     },
     "switched_one": "Switched to {{name}}: {{count}} change.",
     "switched_other": "Switched to {{name}}: {{count}} changes.",
@@ -4082,7 +4086,7 @@
     "streamMix": "The stream's mix"
   },
   "broadcast": {
-    "title": "Broadcast mix",
+    "title": "The stream's mix",
     "desk": "Broadcast desk",
     "noChannels": "No sounds yet: add this computer's.",
     "noChannelsConsole": "No sounds yet. Add input takes them from this computer or, over USB, from the console.",
@@ -4174,7 +4178,7 @@
     },
     "output": {
       "title": "Output",
-      "description": "Where the broadcast mix goes, sent on this computer only.",
+      "description": "Where the stream's mix goes, sent on this computer only.",
       "targetField": "Send to",
       "target": {
         "obs": "OBS (Media Source)",

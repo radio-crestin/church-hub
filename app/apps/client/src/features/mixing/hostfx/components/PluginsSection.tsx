@@ -1,14 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { useToast } from '~/ui/toast'
 import { BrowserAction } from './BrowserAction'
 import { EffectBrowserItem } from './EffectBrowserItem'
-import { InstallPluginButton } from './InstallPluginButton'
-import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
 import type { InstalledPlugin } from '../types'
-import { hostFxErrorText } from '../utils/hostFxErrorText'
 
 interface PluginsSectionProps {
   plugins: InstalledPlugin[]
@@ -19,8 +15,9 @@ interface PluginsSectionProps {
 }
 
 /**
- * The browser's VST3 and CLAP effects found on this computer. Only an
- * administrator allows them and scans for them: they are other companies' code.
+ * The VST3 and CLAP effects found on this computer, in "Add an effect". An
+ * administrator allows, installs and scans for them in Settings › Mixing ›
+ * Effects on this computer (PluginActions).
  */
 export function PluginsSection({
   plugins,
@@ -30,9 +27,6 @@ export function PluginsSection({
 }: PluginsSectionProps) {
   const { t } = useTranslation('mixing')
   const { data: settings } = useHostFxSettings()
-  const allow = useHostFxAction<object>('host_fx_settings')
-  const { showToast } = useToast()
-  const scan = useHostFxAction<object>('host_fx_plugins')
   const navigate = useNavigate()
 
   return (
@@ -60,52 +54,13 @@ export function PluginsSection({
           {note ?? t('hostFx.browser.noPlugins')}
         </p>
       )}
-      {settings?.canAllow && !settings.pluginsAllowed && (
+      {settings?.canAllow && (
         <BrowserAction
-          disabled={allow.isPending}
-          onClick={() =>
-            allow.mutate(
-              { pluginsAllowed: true },
-              {
-                onError: (error) =>
-                  showToast(hostFxErrorText(error, t), 'error'),
-              },
-            )
-          }
-          data-testid="hostfx-allow-plugins"
+          onClick={() => void navigate({ to: '/settings/mixing/effects' })}
+          data-testid="hostfx-manage-plugins-open"
         >
-          {t('hostFx.browser.allow')}
+          {t('hostFx.plugins.manageOpen')}
         </BrowserAction>
-      )}
-      {settings?.canAllow && settings.pluginsAllowed && (
-        <>
-          <InstallPluginButton />
-          <BrowserAction
-            disabled={scan.isPending}
-            onClick={() =>
-              scan.mutate(
-                { rescan: true },
-                {
-                  onSuccess: () =>
-                    showToast(t('hostFx.browser.scanned'), 'success'),
-                  onError: (error) =>
-                    showToast(hostFxErrorText(error, t), 'error'),
-                },
-              )
-            }
-            data-testid="hostfx-scan-plugins"
-          >
-            {scan.isPending
-              ? t('hostFx.browser.scanning')
-              : t('hostFx.browser.scan')}
-          </BrowserAction>
-          <BrowserAction
-            onClick={() => void navigate({ to: '/settings/mixing/effects' })}
-            data-testid="hostfx-manage-plugins-open"
-          >
-            {t('hostFx.plugins.manageOpen')}
-          </BrowserAction>
-        </>
       )}
     </div>
   )

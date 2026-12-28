@@ -37,7 +37,7 @@ function socketAddress(port: PhysicalPort): string | null {
  * What a change to the connected X Air's routing would take from Church Hub:
  * the USB sends and routing that monitors, Host FX and the solo loop hold,
  * the routing a recording or the playback changed and will put back, and
- * the outs the rooms' speakers are plugged into. Read when Routing & FX
+ * the outs the rooms' speakers are plugged into. Read when Mixer
  * opens; an X32 has none of these addresses.
  */
 export async function routingUsers(): Promise<RoutingUser[]> {

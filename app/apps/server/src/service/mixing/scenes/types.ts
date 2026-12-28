@@ -9,7 +9,7 @@ import type { MixParamValue, MixValue } from '../types'
 export type SceneKind = 'snapshot' | 'backup' | 'configuration' | 'default'
 
 /**
- * How it was made: by hand (`manual`), Capture in the Changes view (`capture`),
+ * How it was made: by hand (`manual`), Capture in Changes (`capture`),
  * on connecting the console (`connect`), from a file (`import`).
  */
 export type SceneOrigin = 'manual' | 'capture' | 'connect' | 'import'
