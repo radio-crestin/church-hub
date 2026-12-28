@@ -415,7 +415,7 @@
         "useTitle": "Folosești {{name}} în OBS?",
         "useMessage": "Church Hub îl configurează în OBS în locul tău. Sunetul de dinainte rămâne ținut minte: „Pune OBS la loc” îl aduce înapoi.",
         "use": "Folosește în OBS",
-        "addsMixer": "{{name}} se adaugă în fiecare scenă.",
+        "addsMixer": "Sunetul lui se adaugă în fiecare scenă, cu numele „Church Hub · Broadcast mix”.",
         "replaces": "{{name}} se aude în OBS în locul lui {{other}}.",
         "later": "Slujba e în direct. OBS se schimbă la vreun minut după ce se termină."
       },

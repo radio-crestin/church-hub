@@ -414,7 +414,7 @@
         "useTitle": "Use {{name}} in OBS?",
         "useMessage": "Church Hub sets it up in OBS for you. OBS’s earlier sound is remembered: “Put OBS back” brings it back.",
         "use": "Use in OBS",
-        "addsMixer": "{{name}} is added to every scene.",
+        "addsMixer": "Its sound is added to every scene, as “Church Hub · Broadcast mix”.",
         "replaces": "{{name}} is heard in OBS in place of {{other}}.",
         "later": "A service is live. OBS changes about a minute after it ends."
       },
