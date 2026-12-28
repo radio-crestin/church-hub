@@ -155,6 +155,8 @@ export interface CardStatus {
 export interface BroadcastStatus {
   enabled: boolean
   running: boolean
+  /** Switched on, and not playing yet: its sound cards are being opened. */
+  starting: boolean
   /** Why it stopped by itself, while it is started again. */
   problem: 'streamLost' | 'mixFailed' | 'processExited' | null
   cards?: CardStatus[]

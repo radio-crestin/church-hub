@@ -4129,6 +4129,7 @@
       "running_one": "Pornit · {{count}} canal · {{latency}} ms",
       "running_few": "Pornit · {{count}} canale · {{latency}} ms",
       "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
+      "starting": "Pornește…",
       "stopped": "Pornit, dar îi lipsește intrarea de sunet. Se aude din nou când aceasta revine."
     },
     "onAir": {

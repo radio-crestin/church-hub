@@ -4041,6 +4041,7 @@
       "open": "Open the desk",
       "running_one": "Running · {{count}} channel · {{latency}} ms",
       "running_other": "Running · {{count}} channels · {{latency}} ms",
+      "starting": "Starting…",
       "stopped": "On, but its sound input isn’t here. It starts by itself once it is."
     },
     "onAir": {

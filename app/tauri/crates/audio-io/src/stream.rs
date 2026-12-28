@@ -231,6 +231,7 @@ fn open_test_card(
     if options.output {
         return Err(format!("The device can't play at {} Hz", card.rate));
     }
+    card.wait_to_open();
     let made_up = MadeUp {
         host: "Test",
         sample_rate: card.rate,

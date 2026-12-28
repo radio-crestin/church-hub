@@ -77,7 +77,7 @@ export function BroadcastView() {
       {/* Before OBS: it never gets an empty mix where AI Mixing's setup can come over first. */}
       <AiMixingSetup />
       {mixer && <MixerInObs mixer={mixer} status={status.data} />}
-      {!running && mixer && (
+      {!running && mixer && saved.data && status.data && (
         <MixStopped
           saved={saved.data}
           status={status.data}
