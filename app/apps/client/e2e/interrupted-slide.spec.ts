@@ -327,23 +327,26 @@ test.describe
             .filter({ visible: true })
           // The start-up screen is gone from over it.
           await resume.click({ trial: true })
-          // The second press comes as soon as something else is there.
-          await resume.evaluate((button: HTMLElement) => {
-            const { x, y, width, height } = button.getBoundingClientRect()
-            const press = () =>
-              document
-                .elementFromPoint(x + width / 2, y + height / 2)
-                ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-            press()
-            return new Promise<void>((resolve) => {
-              const onceGone = () => {
-                if (button.isConnected) return requestAnimationFrame(onceGone)
+          // Again on every frame, whatever has come under the finger, until
+          // 300 ms after the offer left: a second press may land at any of them.
+          await resume.evaluate(
+            (button) =>
+              new Promise<void>((resolve) => {
+                const { x, y, width, height } = button.getBoundingClientRect()
+                const at = [x + width / 2, y + height / 2] as const
+                let goneAt = Number.POSITIVE_INFINITY
+                const press = () => {
+                  if (!button.isConnected)
+                    goneAt = Math.min(goneAt, performance.now())
+                  if (performance.now() - goneAt > 300) return resolve()
+                  document
+                    .elementFromPoint(...at)
+                    ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+                  requestAnimationFrame(press)
+                }
                 press()
-                resolve()
-              }
-              onceGone()
-            })
-          })
+              }),
+          )
           await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
           await page.keyboard.press('ArrowRight')
           await expect
