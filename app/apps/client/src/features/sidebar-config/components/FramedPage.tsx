@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { PHONE_BAR_LABEL } from '~/ui/layout/phone-bar-label'
 import { PageHeader } from '~/ui/page'
 import type { CustomPageMenuItem } from '../types'
+import { FRAME_ALLOW } from '../utils/frameAllow'
 import { frameSandbox } from '../utils/frameSandbox'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
 
@@ -37,7 +38,7 @@ export function FramedPage({ page, openLabel, onOpen }: FramedPageProps) {
         // its own; the app's dark theme behind it would hide its text.
         className="min-h-0 w-full flex-1 rounded-xl border border-line bg-[Canvas] [color-scheme:light]"
         sandbox={frameSandbox(page.url)}
-        allow="clipboard-write; clipboard-read; fullscreen"
+        allow={FRAME_ALLOW}
       />
     </div>
   )

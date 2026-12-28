@@ -1,5 +1,5 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
 import {
@@ -8,6 +8,7 @@ import {
   type SongsLastVisited,
 } from '~/features/navigation'
 import { cacheQuery } from '~/features/navigation/service/cacheQuery'
+import { openAsLeft } from '~/features/navigation/service/openAsLeft'
 import { useLibraryLoadingKnown } from '~/features/sync'
 import { songQuery } from './useSong'
 
@@ -30,9 +31,9 @@ const isSongsPath = (pathname: string) =>
 
 /**
  * What pressing Songs in the navigation (sidebar, phone tab, its shortcut)
- * does. From another page it reopens the song last open on Songs, never the
- * one on the screen, with the search it was opened from behind it: Back goes
- * there. On Songs itself it goes back to the list, which is then
+ * does. From another page it opens Songs as it was left (openAsLeft), else the
+ * song last open there, never the one on the screen, with the search it was
+ * opened from behind it: Back goes there. On Songs itself it goes back to the list, which is then
  * the page Songs reopens.
  *
  * The returned function says whether it took the navigation over, so the
@@ -40,6 +41,7 @@ const isSongsPath = (pathname: string) =>
  */
 export function useOpenSongsSection() {
   const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const libraryLoading = useLibraryLoadingKnown()
 
@@ -54,6 +56,7 @@ export function useOpenSongsSection() {
         navigate({ to: '/songs' })
         return
       }
+      if (openAsLeft(router, '/songs')) return
       const search = { q: searchQuery || undefined, aiSearchId }
       navigate({
         to: '/songs/$songId',
@@ -62,7 +65,7 @@ export function useOpenSongsSection() {
         state: { searchBehind: { to: '/songs', search } },
       })
     },
-    [libraryLoading, navigate, queryClient],
+    [libraryLoading, navigate, queryClient, router],
   )
 
   return useCallback(
@@ -72,10 +75,10 @@ export function useOpenSongsSection() {
         return false
       }
       const lastVisited = getSongsLastVisited()
-      if (!lastVisited?.songId) return false
+      if (!lastVisited?.songId) return openAsLeft(router, '/songs')
       void reopenSong(lastVisited.songId, lastVisited)
       return true
     },
-    [reopenSong],
+    [reopenSong, router],
   )
 }

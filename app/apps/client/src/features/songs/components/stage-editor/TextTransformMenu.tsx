@@ -1,7 +1,7 @@
 import { CaseLower, CaseSensitive, CaseUpper, Type } from 'lucide-react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { portalTargetFor } from '~/utils/portalTargetFor'
 import type { TextTransform } from './transformSlideText'
 import { useToolbarMenu } from './useToolbarMenu'
@@ -50,7 +50,7 @@ export function TextTransformMenu({
       </button>
 
       {at &&
-        createPortal(
+        createPagePortal(
           <ul
             ref={panelRef}
             data-testid="slide-style-transform-list"

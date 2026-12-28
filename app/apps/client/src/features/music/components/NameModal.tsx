@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Input } from '~/ui/input'
 import { ConfirmModal } from '~/ui/modal'
 
@@ -27,7 +28,7 @@ export function NameModal({
 }: NameModalProps) {
   const [name, setName] = useState(initialName)
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) setName(initialName)
   }, [isOpen, initialName])
 

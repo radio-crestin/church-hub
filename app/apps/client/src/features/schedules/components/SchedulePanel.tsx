@@ -34,6 +34,7 @@ import { useTranslation } from 'react-i18next'
 
 import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import { usePermissions } from '~/provider/permissions-provider'
 import {
@@ -71,12 +72,12 @@ import {
   useScheduleFlatNavigation,
   useScheduleKeyLineEditor,
   useSchedules,
+  useSelectedScheduleId,
 } from '../hooks'
 import { useLoadProgramIntoBookmarks } from '../hooks/useLoadProgramIntoBookmarks'
 import { playMusicItem } from '../media-items/service/scheduleItemsApi'
 import {
   keepSelectedProgram,
-  readSelectedScheduleId,
   writeSelectedScheduleId,
 } from '../service/selectedSchedule'
 import type { Schedule, ScheduleItem } from '../types'
@@ -154,9 +155,8 @@ export function SchedulePanel({
   const runSchedule = useRunSchedule()
   const [isCreatingSchedule, setIsCreatingSchedule] = useState(false)
   const { data: schedules = [], isLoading: schedulesLoading } = useSchedules()
-  const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(
-    readSelectedScheduleId,
-  )
+  // One selection for every page: another page's panel may have picked it.
+  const selectedScheduleId = useSelectedScheduleId()
   const [searchQuery, setSearchQuery] = useState('')
   // The search box is a drawer behind the header's magnifier: the panel is
   // narrow and the program list is what the operator came for.
@@ -197,25 +197,20 @@ export function SchedulePanel({
     if (schedules.length === 0) {
       // The last program is gone (or there never was one) — drop the
       // remembered id so the header stops offering actions on it.
-      if (selectedScheduleId !== null) setSelectedScheduleId(null)
+      if (selectedScheduleId !== null) writeSelectedScheduleId(null)
       return
     }
     const stillExists = schedules.some((s) => s.id === selectedScheduleId)
     if (!stillExists) {
-      setSelectedScheduleId(schedules[0]?.id ?? null)
+      writeSelectedScheduleId(schedules[0]?.id ?? null)
     }
   }, [schedules, schedulesLoading, selectedScheduleId])
 
-  useEffect(() => {
-    // Persisted through the shared store so the page around this panel — whose
-    // next/prev has to know which program is live — hears about it at once.
-    writeSelectedScheduleId(selectedScheduleId)
-  }, [selectedScheduleId])
   const selectedUuid = schedules.find((s) => s.id === selectedScheduleId)?.uuid
   useEffect(() => keepSelectedProgram(selectedUuid), [selectedUuid])
 
   // Focus the search field the moment its drawer opens.
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isSearchOpen) searchInputRef.current?.focus()
   }, [isSearchOpen])
 
@@ -453,7 +448,7 @@ export function SchedulePanel({
       onSuccess: () => {
         setPendingDelete(false)
         // Fall back to whatever program is left; the effect above re-picks one.
-        setSelectedScheduleId(null)
+        writeSelectedScheduleId(null)
         showToast(t('messages.deleted'), 'success')
       },
       onError: () => showToast(t('messages.error'), 'error'),
@@ -842,7 +837,7 @@ export function SchedulePanel({
             <SchedulePanelPicker
               options={scheduleOptions}
               value={selectedScheduleId}
-              onChange={setSelectedScheduleId}
+              onChange={writeSelectedScheduleId}
               onNewProgram={
                 canCreateProgram ? () => setIsCreatingSchedule(true) : undefined
               }
@@ -953,7 +948,7 @@ export function SchedulePanel({
       <CreateScheduleModal
         isOpen={isCreatingSchedule}
         onClose={() => setIsCreatingSchedule(false)}
-        onCreated={setSelectedScheduleId}
+        onCreated={writeSelectedScheduleId}
       />
 
       {/* The add and edit dialogs live here, not beside the header's "+":

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useUpsertSong } from '~/features/songs/hooks'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { ParsedPptx } from '../utils/parsePptx'
 
 function deriveTitleFromFilename(filename: string | null): string {
@@ -38,12 +39,14 @@ export function PptxImportDialog({
 
     if (isOpen) {
       dialog.showModal()
-      setTitle(
-        deriveTitleFromFilename(sourceFilename) || parsedPptx?.title || '',
-      )
     } else {
       dialog.close()
     }
+  }, [isOpen])
+
+  useEffectOnChange(() => {
+    if (!isOpen) return
+    setTitle(deriveTitleFromFilename(sourceFilename) || parsedPptx?.title || '')
   }, [isOpen, parsedPptx, sourceFilename])
 
   const handleImportAsSong = async () => {

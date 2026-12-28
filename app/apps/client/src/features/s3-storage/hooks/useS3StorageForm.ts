@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import type { S3Storage, S3StorageInput } from '../types'
 
 const trimEndpoint = (endpoint: string) => endpoint.trim().replace(/\/+$/, '')
@@ -34,7 +35,7 @@ export function useS3StorageForm(
     publicBaseUrl: '',
   })
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (storage) setForm({ ...storage, secretAccessKey: '' })
   }, [storage])
 

@@ -1,6 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
 import { useListScrollElement } from '~/ui/scroll/useListScrollElement'
 import { AlphabetIndex } from './AlphabetIndex'
@@ -79,7 +80,7 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
   // Bring the keyboard-selected song into view even when its row is unmounted
   // (virtualized lists drop offscreen rows, so the card's scrollIntoView alone
   // cannot reach it).
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (selectedIndex < 0) return
     const rowIndex = songRowIndexByFlatIndex.get(selectedIndex)
     if (rowIndex != null) smoothScrollToIndex(virtualizer, rowIndex)

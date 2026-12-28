@@ -5,11 +5,13 @@ import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
 import { sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
+import { LIVESTREAM_VIEWERS } from '../routes/livestream-permissions'
 import type { BackendStatus } from '../service/backend-status'
 import type { BackupJob } from '../service/backup/progress/types'
 import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import type { CaptureProblem } from '../service/livestream/stream-engine/types'
+import type { YouTubeVideoStatus } from '../service/livestream/youtube/video-state/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
@@ -413,12 +415,20 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   const livestreamStatus = getLivestreamStatusCallback?.()
   if (livestreamStatus) {
-    sendToClient(
+    sendWhereHeld(
       ws,
       JSON.stringify({
         type: 'livestream_status',
         payload: livestreamStatus,
       } satisfies LivestreamStatusMessage),
+      LIVESTREAM_VIEWERS,
+    )
+  }
+  if (youtubeVideoStatus) {
+    sendWhereHeld(
+      ws,
+      youtubeVideoStatusMessage(youtubeVideoStatus),
+      LIVESTREAM_VIEWERS,
     )
   }
 
@@ -1282,12 +1292,7 @@ export function broadcastBackupJob(job: BackupJob) {
   }
 }
 
-/**
- * Broadcasts livestream status to all connected clients
- */
-/**
- * Broadcasts livestream status to all connected clients
- */
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how it does. */
 export function broadcastLivestreamStatus(
   status: LivestreamStatusMessage['payload'],
 ) {
@@ -1298,13 +1303,8 @@ export function broadcastLivestreamStatus(
 
   wsLogger.debug(`Broadcasting livestream status to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 
@@ -1333,9 +1333,7 @@ export function broadcastYouTubeAuthStatus(
   }
 }
 
-/**
- * Broadcasts stream start progress to all connected clients
- */
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how its start goes. */
 export function broadcastStreamStartProgress(
   status: StreamStartProgressMessage['payload'],
 ) {
@@ -1348,13 +1346,8 @@ export function broadcastStreamStartProgress(
     `Broadcasting stream start progress (${status.step}) to ${clients.size} clients`,
   )
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 
@@ -1380,6 +1373,30 @@ export function broadcastHlsStatus(status: HlsUploadStatus) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
     }
+  }
+}
+
+export type YouTubeVideoStatusMessage = {
+  type: 'youtube_video_status'
+  payload: YouTubeVideoStatus
+}
+
+/** The last status sent, for a page opened mid-stream. */
+let youtubeVideoStatus: YouTubeVideoStatus | null = null
+
+function youtubeVideoStatusMessage(payload: YouTubeVideoStatus) {
+  return JSON.stringify({
+    type: 'youtube_video_status',
+    payload,
+  } satisfies YouTubeVideoStatusMessage)
+}
+
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how its video does on YouTube. */
+export function broadcastYouTubeVideoStatus(status: YouTubeVideoStatus) {
+  youtubeVideoStatus = status
+  const message = youtubeVideoStatusMessage(status)
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 

@@ -1,8 +1,9 @@
 import { Cable } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { ConfirmModal } from '~/ui/modal'
@@ -35,7 +36,10 @@ export function RelaySourceSection({
   const [port, setPort] = useState(String(config.ingestPort))
   const [portError, setPortError] = useState<string | null>(null)
   const [askNewKey, setAskNewKey] = useState(false)
-  useEffect(() => setPort(String(config.ingestPort)), [config.ingestPort])
+  useEffectOnChange(
+    () => setPort(String(config.ingestPort)),
+    [config.ingestPort],
+  )
 
   const savePort = () => {
     const value = wholeNumberIn(port, 1024, 65535)

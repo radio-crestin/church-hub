@@ -50,8 +50,6 @@
   },
   "stream": {
     "startStream": "Start livestream",
-    "start": "Start",
-    "stop": "Stop",
     "stopStream": "Stop livestream",
     "isLive": "Live",
     "notStreaming": "Not live",
@@ -81,16 +79,20 @@
     }
   },
   "broadcast": {
-    "currentBroadcast": "Current livestream",
-    "noBroadcast": "No active livestream",
     "loading": "Loading livestream details…",
-    "copyMessage": "Copy message",
-    "messageCopied": "Message copied",
     "copyToClipboard": "Copy message",
     "copied": "Copied",
-    "openInYouTube": "Open in YouTube",
-    "watchLive": "Watch live",
-    "openStudio": "Open YouTube Studio"
+    "openOnYouTube": "Open on YouTube",
+    "linkNotReady": "This link isn’t ready yet. Viewers can watch once the livestream is live.",
+    "openStudio": "Open YouTube Studio",
+    "youtube": {
+      "waiting": "YouTube is preparing the video…",
+      "needsGoLive": "YouTube is receiving the video. Click “Go live” in YouTube Studio to start.",
+      "live": "Live on YouTube",
+      "noSignal": "YouTube isn’t receiving the video. Check the source and the internet connection.",
+      "ended": "YouTube ended this livestream. Stop it here too, then start a new one.",
+      "unknown": "Couldn’t check the livestream on YouTube. Trying again…"
+    }
   },
   "scenes": {
     "title": "Scenes",

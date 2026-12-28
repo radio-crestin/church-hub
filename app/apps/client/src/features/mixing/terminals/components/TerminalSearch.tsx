@@ -31,6 +31,7 @@ export function TerminalSearch({ search, onClose }: TerminalSearchProps) {
     >
       <input
         autoFocus
+        inputMode="search"
         value={text}
         aria-label={t('terminals.search.label')}
         placeholder={t('terminals.search.placeholder')}

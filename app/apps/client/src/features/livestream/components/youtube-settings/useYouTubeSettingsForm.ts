@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useYouTubeConfig } from '../../hooks'
 import { getBroadcastTemplate, type YouTubeConfigUpdate } from '../../service'
@@ -41,9 +41,17 @@ export function useYouTubeSettingsForm() {
   const [draft, setDraft] = useState<YouTubeSettingsDraft>()
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false)
 
+  // Saved elsewhere meanwhile, the form follows, unless it was being edited.
+  const loaded = useRef<YouTubeSettingsDraft>(undefined)
   useEffect(() => {
-    if (config && !draft) setDraft(toDraft(config))
-  }, [config, draft])
+    if (!config) return
+    const before = JSON.stringify(loaded.current)
+    const saved = toDraft(config)
+    loaded.current = saved
+    setDraft((current) =>
+      !current || JSON.stringify(current) === before ? saved : current,
+    )
+  }, [config])
 
   const set: SetSetting = (key, value) =>
     setDraft((current) => current && { ...current, [key]: value })
