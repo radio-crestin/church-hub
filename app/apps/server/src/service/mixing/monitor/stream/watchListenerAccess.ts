@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from 'bun'
 
+import { listenPermission } from './listenPermission'
 import type { MonitorEnd } from './types'
 import type { WebSocketData } from '../../../../websocket'
 import { socketHolds } from '../../../../websocket/socketAuth'
@@ -15,15 +16,17 @@ const REFUSED: MonitorEnd = {
 
 /**
  * Listening can go on for hours, so a listener's account is looked up while
- * it does: signed out, turned off or without mixing.view, it is told and cut
- * off. Only who signed in with a token has one to look up. Returns the stop.
+ * it does: signed out, turned off or without the permission its mix needs, it
+ * is told and cut off. Only who signed in with a token has one to look up. Returns the stop.
  */
 export function watchListenerAccess(
   ws: ServerWebSocket<WebSocketData>,
+  mixKey: string,
 ): () => void {
   if (!ws.data.tokens?.length) return () => {}
+  const needed = [listenPermission(mixKey)]
   const timer = setInterval(() => {
-    socketHolds(ws.data, ['mixing.view']).then(
+    socketHolds(ws.data, needed).then(
       (held) => {
         if (held) return
         clearInterval(timer)

@@ -1,7 +1,7 @@
 import { endMonitorStream } from './endMonitorStream'
-import { BROADCAST_MIX } from './monitorSource'
 import { monitorStreams } from './monitorStreams'
 import { onMixingEvent } from '../../mixingEvents'
+import { isVirtualMix } from '../virtual/isVirtualMix'
 
 let watching = false
 
@@ -17,7 +17,7 @@ export function watchConsoleChange(): void {
   onMixingEvent((event) => {
     if (event.type !== 'status' || event.status.state !== 'disconnected') return
     for (const mixKey of [...monitorStreams.keys()]) {
-      if (mixKey === BROADCAST_MIX) continue
+      if (isVirtualMix(mixKey)) continue
       endMonitorStream(mixKey, {
         code: 'consoleChanged',
         message: 'The console was changed or disconnected.',

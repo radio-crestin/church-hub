@@ -62,13 +62,17 @@ export function AboutSection() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-fg">
-                    {t('sections.about.updateAvailable')}
+                    {updateInfo.movesToAppleSilicon
+                      ? t('sections.updates.appleSilicon.title')
+                      : t('sections.about.updateAvailable')}
                   </p>
                   <p className="text-xl font-semibold tabular-nums text-fg mt-1">
                     v{updateInfo.latestVersion}
                   </p>
                   <p className="text-xs text-fg-hint mt-2">
-                    {t('sections.about.updateDescription')}
+                    {updateInfo.movesToAppleSilicon
+                      ? t('sections.updates.appleSilicon.description')
+                      : t('sections.about.updateDescription')}
                   </p>
                 </div>
                 {/* The whole flow — notes, download, install — lives on the

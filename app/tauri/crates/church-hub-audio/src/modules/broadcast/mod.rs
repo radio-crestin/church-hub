@@ -1,22 +1,25 @@
-//! `broadcast.*`: the livestream's own mix (CH-299), made from the console's card inputs on this computer,
-//! independent of the hall's mix. The server owns the setup and sends it whole (`start`, `apply`); the engine
+//! `broadcast.*`: the livestream's own mix (CH-299), made from the console's card inputs on this computer, and those
+//! of other cards beside it, independent of the hall's mix. The server owns the setup and sends it whole (`start`, `apply`); the engine
 //! keeps nothing across restarts.
 //!
 //! The audio callback only copies the card's inputs into a tap (a recording's routing and timing are untouched:
 //! it joins the stream that runs, or opens it as a recording would). The mix runs on its own thread in 10 ms
 //! blocks (`run`), the loudness on another (`measure`), and the output to OBS or the relay on a third (`output`).
+//! The card `start` names is the master: it paces the mix, which stops with it. The extra cards (`cards`) come and go.
 //! docs/audio-process.md lists the actions and events; docs/broadcast-mix.md explains the feature.
 
 mod args;
 mod build;
+mod cards;
 mod config;
 mod detect;
 mod diff;
 mod graph;
+mod layout;
 mod measure;
 mod model;
 pub mod monitor_source;
-mod node;
+pub mod node;
 mod offline;
 mod output;
 mod profile;
@@ -27,12 +30,15 @@ use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use args::*;
 use audio_io::{NodeId, StreamOptions, Tap, TapSource};
+use cards::Cards;
 use config::BroadcastConfig;
 use graph::probe::Probe;
 use graph::Graph;
+use layout::Layout;
 use model::Model;
 use node::{Node, ProbePoint, Stage};
 use run::commands::{Command, Garbage};
+use run::inputs::Inputs;
 use run::mix_thread::{self, MixThread, BLOCK};
 use run::shared::Shared;
 use serde_json::{json, Value};
@@ -53,6 +59,9 @@ struct Running {
     tap: NodeId,
     rate: u32,
     inputs: usize,
+    /// The tap's columns: the master's part of every block.
+    width: usize,
+    cards: Cards,
     shared: Arc<Shared>,
     model: Arc<Mutex<Model>>,
     garbage: Receiver<Garbage>,
@@ -83,8 +92,11 @@ impl Broadcast {
             a.ort_lib_path.clone(),
         );
         if self.running.is_some() {
-            return self.apply(ApplyArgs { config: a.config }, ctx);
+            let (config, cards) = (a.config, a.cards);
+            return self.apply(ApplyArgs { config, cards }, ctx);
         }
+        let extra = a.cards.unwrap_or_default();
+        cards::check(&a.config, Some(&a.device_id), &extra).map_err(Failure::bad_request)?;
         let options = StreamOptions {
             sample_rate: a.sample_rate,
             input: true,
@@ -95,15 +107,17 @@ impl Broadcast {
             ..Default::default()
         };
         // The tap takes every input; its ring holds a second of them (the mix thread reads it every few ms).
-        let open_now = ctx.engine.stream(&a.device_id).map(|s| s.info.clone());
-        let (rate_guess, width) = match &open_now {
+        let open_now = ctx.engine.stream(&a.device_id, &options);
+        let (rate_guess, width) = match open_now.map(|s| &s.info) {
             Some(info) => (info.sample_rate, info.input_channels as usize),
             // Not open yet: the listed card's inputs, or (the practice card, not listed) as many as a console's
             // card has; inputs past the card's own read as silence, and opening fails on an unknown device.
             None => {
                 let info = audio_io::find_device_info(&a.device_id);
-                let rate = a
-                    .sample_rate
+                let rate = ctx
+                    .engine
+                    .rate(&a.device_id)
+                    .or(a.sample_rate)
                     .or(info.as_ref().and_then(|i| i.default_sample_rate))
                     .unwrap_or(48_000);
                 (
@@ -113,7 +127,7 @@ impl Broadcast {
             }
         };
         let width = width.max(1);
-        let (tap, reader) = Tap::new(
+        let (tap, mut reader) = Tap::new(
             (0..width).collect(),
             TapSource::Input,
             rate_guess.max(48_000) as usize,
@@ -124,33 +138,35 @@ impl Broadcast {
             .map_err(Failure::failed)?;
         let info = ctx
             .engine
-            .stream(&a.device_id)
+            .stream_of(&a.device_id, node)
             .expect("opened by add_node")
             .info
             .clone();
         let rate = info.sample_rate;
         let inputs = width.min(info.input_channels as usize);
-        let beyond = a
-            .config
-            .channels
-            .iter()
-            .find(|c| c.source as usize > inputs);
-        let built = match beyond {
-            Some(c) => Err(format!(
-                "{} has {inputs} inputs: \"{}\" takes input {}",
-                a.device_id, c.name, c.source
-            )),
-            None => Graph::build(&a.config, rate as f32, BLOCK),
+        let (commands, receive) = mpsc::channel();
+        let mut cards = Cards::new(a.device_id.clone(), rate, commands.clone());
+        let layout = Layout::new(&a.config, width, &cards.take_on(&extra, ctx));
+        let refused = beyond(&a.config, inputs)
+            .map(|e| format!("{} {e}", a.device_id))
+            .or_else(|| cards.refuse(&a.config, &layout));
+        let built = match refused {
+            Some(e) => Err(e),
+            None => Graph::build(&a.config, &layout, rate as f32, BLOCK),
         };
         let mut graph = match built {
             Ok(graph) => Box::new(graph),
             Err(e) => {
+                cards.close(ctx);
                 let _ = ctx.engine.remove_node(&a.device_id, node);
                 return Err(Failure::failed(e));
             }
         };
+        if !extra.is_empty() {
+            // What came while the extra cards opened is old by now.
+            reader.read_into(&mut Vec::new());
+        }
         let shared = Arc::new(Shared::default());
-        let (commands, receive) = mpsc::channel();
         let (garbage_out, garbage) = mpsc::channel();
         let (probe, loudness) = Probe::new(
             LOUDNESS_PROBE,
@@ -165,6 +181,8 @@ impl Broadcast {
         let mut model = Model {
             config: a.config,
             inserts: graph.inserts(),
+            layout: layout.clone(),
+            building: None,
             latency: Arc::new(AtomicUsize::new(graph.latency())),
             opens: Vec::new(),
             console: BTreeMap::new(),
@@ -191,7 +209,7 @@ impl Broadcast {
             mix_thread::spawn(MixThread {
                 graph,
                 reader,
-                inputs: width,
+                inputs: Inputs::new(layout),
                 commands: receive,
                 garbage: garbage_out,
                 shared: shared.clone(),
@@ -200,6 +218,7 @@ impl Broadcast {
         });
         if let Err(e) = started {
             shared.stop.store(true, Ordering::Relaxed);
+            cards.close(ctx);
             let _ = ctx.engine.remove_node(&a.device_id, node);
             return Err(Failure::failed(e));
         }
@@ -209,6 +228,8 @@ impl Broadcast {
             tap: node,
             rate,
             inputs,
+            width,
+            cards,
             shared,
             model: Arc::new(Mutex::new(model)),
             garbage,
@@ -226,25 +247,29 @@ impl Broadcast {
         );
         let run = self.running.as_ref().expect("just started");
         monitor_source::publish(monitor_source::Source {
-            commands: run.model.lock().expect("model lock").commands.clone(),
+            model: run.model.clone(),
             shared: run.shared.clone(),
             rate,
         });
         self.start_output(ctx);
-        self.start_detection(ctx);
+        self.start_detection();
+        if !extra.is_empty() {
+            self.say_cards(true, ctx);
+        }
         Ok(json!({ "sampleRate": rate, "inputs": inputs, "latencyMs": latency_ms }))
     }
 
     fn stop(&mut self, ctx: &mut Ctx, problem: Option<&str>) {
         self.stop_output(ctx);
-        self.stop_detection(ctx);
-        let Some(run) = self.running.take() else {
+        self.stop_detection();
+        let Some(mut run) = self.running.take() else {
             return;
         };
         run.shared.stop.store(true, Ordering::Relaxed);
         monitor_source::withdraw(&run.shared);
         // The stream may be gone already (stream_lost): the node went with it.
         let _ = ctx.engine.remove_node(&run.device, run.tap);
+        run.cards.close(ctx);
         let model = run.model.lock().expect("model lock");
         model.event(
             "stop",
@@ -262,36 +287,54 @@ impl Broadcast {
             .ok_or_else(|| Failure::failed("The broadcast mix isn't running"))
     }
 
+    /// The cards' state, to whoever watches: when any changed, or `always`.
+    fn say_cards(&mut self, always: bool, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_mut() else {
+            return;
+        };
+        let model = run.model.lock().expect("model lock");
+        if run.cards.say_news(&model) || always {
+            let rows = run.cards.rows(&model, ctx.engine, run.inputs);
+            ctx.out.event("broadcast.state", json!({ "cards": rows }));
+        }
+    }
+
     fn apply(&mut self, a: ApplyArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
         a.config.validate().map_err(Failure::bad_request)?;
         let run = self.running()?;
-        if let Some(c) = a
-            .config
-            .channels
-            .iter()
-            .find(|c| c.source as usize > run.inputs)
-        {
-            return Err(Failure::failed(format!(
-                "The card has {} inputs: \"{}\" takes input {}",
-                run.inputs, c.name, c.source
-            )));
+        if let Some(cards) = &a.cards {
+            cards::check(&a.config, Some(&run.device), cards).map_err(Failure::bad_request)?;
         }
+        if let Some(e) = beyond(&a.config, run.inputs) {
+            return Err(Failure::failed(format!("The card {e}")));
+        }
+        let keys = match &a.cards {
+            Some(cards) => run.cards.take_on(cards, ctx),
+            None => run.model.lock().expect("model lock").newest_layout().keys(),
+        };
+        cards::within(&a.config, keys.len()).map_err(Failure::bad_request)?;
+        let layout = Layout::new(&a.config, run.width, &keys);
         let mut model = run.model.lock().expect("model lock");
+        if let Some(e) = run.cards.refuse(&a.config, &layout) {
+            run.cards.tidy(ctx, &model);
+            return Err(Failure::failed(e));
+        }
         let output = (&a.config.output, a.config.target_lufs);
         let output_changed = output != (&model.config.output, model.config.target_lufs);
         let next_output = (a.config.output.clone(), a.config.target_lufs);
         let detect_changed = a.config.detect != model.config.detect
             || listened(&a.config) != listened(&model.config);
         let next_detect = detect_changed.then(|| a.config.clone());
-        if diff::structural(&model.config, &a.config) {
+        if diff::structural(&model.config, &a.config) || layout != model.layout {
             drop(model);
             let responder = ctx.defer(Duration::from_secs(30));
-            build::spawn(run.model.clone(), a.config, run.rate, BLOCK, responder);
+            let model = run.model.clone();
+            build::spawn(model, a.config, layout, run.rate, BLOCK, responder);
             if output_changed {
                 self.restart_output(ctx, next_output);
             }
             if let Some(next) = next_detect {
-                self.restart_detection(ctx, &next);
+                self.restart_detection(&next);
             }
             return Ok(Value::Null);
         }
@@ -304,7 +347,7 @@ impl Broadcast {
             self.restart_output(ctx, next_output);
         }
         if let Some(next) = next_detect {
-            self.restart_detection(ctx, &next);
+            self.restart_detection(&next);
         }
         Ok(json!({ "latencyMs": latency_ms, "rebuilt": false }))
     }
@@ -370,22 +413,22 @@ impl Broadcast {
         self.start_output(ctx);
     }
 
-    fn start_detection(&mut self, ctx: &mut Ctx) {
+    fn start_detection(&mut self) {
         let Some(run) = self.running.as_ref() else {
             return;
         };
         let config = run.model.lock().expect("model lock").config.clone();
-        self.start_detection_on(ctx, &config);
+        self.start_detection_on(&config);
     }
 
     /// Listens on `config`'s role microphones (the model may not hold it yet: a rebuild is still running).
-    fn start_detection_on(&mut self, ctx: &mut Ctx, config: &BroadcastConfig) {
+    fn start_detection_on(&mut self, config: &BroadcastConfig) {
         let Some(run) = self.running.as_mut() else {
             return;
         };
+        let commands = run.model.lock().expect("model lock").commands.clone();
         let started = detect::Detection::start(
-            ctx,
-            &run.device,
+            commands,
             run.rate,
             config,
             run.quiet.clone(),
@@ -401,19 +444,19 @@ impl Broadcast {
         }
     }
 
-    fn stop_detection(&mut self, ctx: &mut Ctx) {
+    fn stop_detection(&mut self) {
         let Some(run) = self.running.as_mut() else {
             return;
         };
         if let Some(detection) = run.detection.take() {
-            detection.stop(ctx);
+            detection.stop();
         }
     }
 
     /// A new detection setup or new role microphones: listening starts again, keeping the quiet levels.
-    fn restart_detection(&mut self, ctx: &mut Ctx, next: &BroadcastConfig) {
-        self.stop_detection(ctx);
-        self.start_detection_on(ctx, next);
+    fn restart_detection(&mut self, next: &BroadcastConfig) {
+        self.stop_detection();
+        self.start_detection_on(next);
     }
 
     fn on_air(&mut self, a: OnAirArgs) -> Result<Value, Failure> {
@@ -499,9 +542,8 @@ impl Broadcast {
     fn play(&mut self, a: PlayArgs) -> Result<Value, Failure> {
         let run = self.running()?;
         let mut model = run.model.lock().expect("model lock");
-        let playback =
-            offline::playback::Playback::start(a.job, model.config.channels.len(), run.rate)
-                .map_err(Failure::failed)?;
+        let playback = offline::playback::Playback::start(a.job, &model.config.channels, run.rate)
+            .map_err(Failure::failed)?;
         let (name, seconds) = (
             playback.name.clone(),
             playback.length as f64 / run.rate as f64,
@@ -538,8 +580,11 @@ impl Module for Broadcast {
             "apply" => self.apply(args(raw)?, ctx),
             // The same checks as apply, while the mix is stopped too: the server saves only a setup that would run.
             "validate" => {
-                let ApplyArgs { config } = args(raw)?;
+                let ApplyArgs { config, cards } = args(raw)?;
                 config.validate().map_err(Failure::bad_request)?;
+                if let Some(cards) = cards {
+                    cards::check(&config, None, &cards).map_err(Failure::bad_request)?;
+                }
                 Ok(json!({}))
             }
             "console" => self.console(args(raw)?),
@@ -582,15 +627,12 @@ impl Module for Broadcast {
                         .detection
                         .as_ref()
                         .map(|d| d.status.lock().expect("detect status").clone());
-                    status::live(
-                        &r.model.lock().expect("model lock"),
-                        &r.shared,
-                        &r.device,
-                        r.rate,
-                        r.started,
-                        output,
-                        heard,
-                    )
+                    let model = r.model.lock().expect("model lock");
+                    let mut status = status::live(
+                        &model, &r.shared, &r.device, r.rate, r.started, output, heard,
+                    );
+                    status["cards"] = r.cards.rows(&model, ctx.engine, r.inputs);
+                    status
                 }))
             }
             "meters" => {
@@ -607,7 +649,9 @@ impl Module for Broadcast {
             "diagnose" => {
                 let DiagnoseArgs { channel } = args(raw)?;
                 let run = self.running()?;
-                status::diagnose(&run.model.lock().expect("model lock"), &run.shared, channel)
+                let model = run.model.lock().expect("model lock");
+                let input = |c: &config::ChannelConfig| run.cards.input_of(&model, c);
+                status::diagnose(&model, &run.shared, channel, input)
             }
             "resetLoudness" => {
                 let run = self.running()?;
@@ -658,14 +702,19 @@ impl Module for Broadcast {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
-        if self.running.as_ref().is_some_and(|r| r.device == device) {
-            self.stop(ctx, Some("streamLost"));
+    fn stream_lost(&mut self, device: &str, reason: &str, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_mut() else {
+            return;
+        };
+        if run.device == device && !ctx.engine.runs(device, run.tap) {
+            return self.stop(ctx, Some("streamLost"));
         }
+        run.cards.stream_lost(device, reason, ctx.engine);
+        self.say_cards(false, ctx);
     }
 
     fn tick(&mut self, ctx: &mut Ctx) {
-        let Some(run) = self.running.as_ref() else {
+        let Some(run) = self.running.as_mut() else {
             return;
         };
         // What the mix thread let go of is freed here, off its thread.
@@ -679,8 +728,11 @@ impl Module for Broadcast {
             }
         }
         if run.shared.stop.load(Ordering::Relaxed) {
-            self.stop(ctx, Some("mixFailed"));
+            return self.stop(ctx, Some("mixFailed"));
         }
+        run.cards.poll(ctx);
+        let gone = run.cards.tidy(ctx, &run.model.lock().expect("model lock"));
+        self.say_cards(gone, ctx);
     }
 
     fn busy(&self) -> bool {
@@ -688,15 +740,25 @@ impl Module for Broadcast {
     }
 }
 
-/// The channels the detection listens to, by name and input: a change to them restarts it.
-fn listened(config: &BroadcastConfig) -> Vec<(&str, u16)> {
+/// The first channel that takes an input past the master card's `inputs`, in words.
+fn beyond(config: &BroadcastConfig, inputs: usize) -> Option<String> {
+    let on_it = config.channels.iter().filter(|c| c.card == 0);
+    let c = on_it.into_iter().find(|c| usize::from(c.source) > inputs)?;
+    Some(format!(
+        "has {inputs} inputs: \"{}\" takes input {}",
+        c.name, c.source
+    ))
+}
+
+/// The channels the detection listens to, by name, card and input: a change to them restarts it.
+fn listened(config: &BroadcastConfig) -> Vec<(&str, u8, u16)> {
     let d = &config.detect;
     let roles: Vec<&String> = d.speech.iter().chain(&d.team).chain(&d.room).collect();
     config
         .channels
         .iter()
         .filter(|c| roles.contains(&&c.name))
-        .map(|c| (c.name.as_str(), c.source))
+        .map(|c| (c.name.as_str(), c.card, c.source))
         .collect()
 }
 

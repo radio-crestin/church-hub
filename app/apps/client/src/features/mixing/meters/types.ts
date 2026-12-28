@@ -1,12 +1,19 @@
 /**
  * A meter set a page watches: the strips' levels and gain reduction, the
  * analyser, Host FX's slots (`hostfx:<slot>:in`, `:out`, gain reduction by
- * `hostfx:<slot>:<effect>`), the broadcast mix's, or the console's other
+ * `hostfx:<slot>:<effect>`), the broadcast mix's, this computer's sound inputs'
+ * (`input:<device>`, `input:<device>:<n>`), or the console's other
  * meters (X Air: its sockets, USB, effects, outputs, automix and DCAs), which
  * arrive as levels of their own labels (`in/01`, `out/aux/1`, `dca/1`) and
  * are read like a strip's.
  */
-export type MeterSet = 'levels' | 'rta' | 'hostfx' | 'broadcast' | 'console'
+export type MeterSet =
+  | 'levels'
+  | 'rta'
+  | 'hostfx'
+  | 'broadcast'
+  | 'inputs'
+  | 'console'
 
 /** A strip's level in dBFS: one number, or left and right (the main LR). */
 export type StripLevel = number | [number, number]

@@ -2,6 +2,8 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { InterruptedSlideInPreview } from '~/features/interrupted-slide/components/InterruptedSlideInPreview'
+import { useLiveReturns } from '~/features/kept-pages/hooks/useLiveReturns'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PreviewNotes } from './PreviewNotes'
 import { TextMotionContext } from './rendering/TextMotionContext'
@@ -72,7 +74,11 @@ interface LivePreviewProps {
  * The preview screen's picture as it is on the projector now, only smaller;
  * what it draws differently on purpose is noted on it (PreviewNotes).
  */
-export function LivePreview({
+export function LivePreview(props: LivePreviewProps) {
+  return <LivePicture key={useLiveReturns()} {...props} />
+}
+
+function LivePicture({
   previewContent = null,
   hideBackground = false,
   hideClock = false,
@@ -321,6 +327,7 @@ export function LivePreview({
           backgroundHidden={hideBackground}
           ownChords={showsOwnChords}
         />
+        {!previewContent && <InterruptedSlideInPreview />}
       </div>
     </div>
   )

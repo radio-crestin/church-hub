@@ -7,8 +7,8 @@ mod clock_lock;
 pub mod line;
 
 use super::feed_shared::{FeedShared, FeedState};
-use crate::modules::sinc_resampler::SincResampler;
 use crate::out::Out;
+use audio_io::SincResampler;
 use line::Line;
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::Ordering;
@@ -59,7 +59,7 @@ pub fn spawn(port: u16, rate: u32, out: Out) -> Result<WavFeed, String> {
         shared,
         line,
         rate: f64::from(rate),
-        resampler: SincResampler::new(f64::from(rate), FEED_RATE),
+        resampler: SincResampler::new(2, f64::from(rate), FEED_RATE),
         made: Vec::with_capacity(4_096),
     })
 }

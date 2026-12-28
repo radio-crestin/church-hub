@@ -1,9 +1,10 @@
 import { Loader2, Server, Wifi, WifiOff } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
 import { joinedDevice } from '~/features/phone-join/service/joinedDevice'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { getStoredApiUrl, setApiUrl } from '~/service/api-url'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
@@ -32,7 +33,7 @@ export function ApiUrlSettings() {
     reset,
   } = useConnectionTest()
 
-  useEffect(() => {
+  useEffectOnChange(() => {
     const storedUrl = getStoredApiUrl()
     if (storedUrl && !joinedDevice(storedUrl)) {
       setUrl(storedUrl)

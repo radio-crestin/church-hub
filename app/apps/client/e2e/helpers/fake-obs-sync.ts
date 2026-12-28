@@ -180,6 +180,11 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     sourceName,
     enabled: true,
   })
+  /**
+   * Inputs removed that OBS still holds: it takes one out of the scene on screen at once, out of another only as that one
+   * is shown, and until none has it any more it is known by its name but goes into no scene (OBS 30 and 32).
+   */
+  const removed = new Set<string>()
   const scenes = new Map<string, FakeSceneItem[]>([
     [
       'Live',
@@ -372,6 +377,30 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     return file
   }
 
+  /** As in OBS: a removed input is listed a moment longer, though OBS no longer knows it. */
+  const LEAVES_MS = 200
+  const leaving: { input: FakeInput; at: number }[] = []
+  /** The scene on screen drops the inputs removed; one that no scene has any more is gone. */
+  function letGo(): void {
+    const items = scenes.get(program)
+    if (items) {
+      scenes.set(
+        program,
+        items.filter(({ sourceName }) => !removed.has(sourceName)),
+      )
+    }
+    const held = new Set(
+      [...scenes.values()].flat().map(({ sourceName }) => sourceName),
+    )
+    for (const name of [...removed].filter((gone) => !held.has(gone))) {
+      removed.delete(name)
+      const gone = inputs.find((i) => i.inputName === name)
+      if (!gone) continue
+      inputs.splice(inputs.indexOf(gone), 1)
+      leaving.push({ input: gone, at: Date.now() })
+    }
+  }
+
   let saved = structuredClone(inputs)
   /** As OBS does: when a scene, a source or their order changes, not when a sound or a filter does. */
   const SAVES = new Set([
@@ -418,6 +447,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       case 'SetCurrentProgramScene':
         scene(data.sceneName)
         program = String(data.sceneName)
+        letGo()
         emit('CurrentProgramSceneChanged', { sceneName: program })
         return {}
       case 'CreateScene':
@@ -448,9 +478,19 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         )
       case 'CreateSceneItem': {
         input({ inputName: data.sourceName })
+        if (removed.has(String(data.sourceName)))
+          throw new ObsError(700, 'Failed to create the scene item.')
         const created = item(String(data.sourceName))
         scene(data.sceneName).push(created)
         return { sceneItemId: created.sceneItemId }
+      }
+      case 'RemoveSceneItem': {
+        const items = scene(data.sceneName)
+        const at = items.findIndex((i) => i.sceneItemId === data.sceneItemId)
+        if (at < 0) throw new ObsError(600, 'No scene item was found.')
+        items.splice(at, 1)
+        letGo()
+        return {}
       }
       case 'SetSceneItemTransform':
         return {}
@@ -499,26 +539,30 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         input(data)
         return { propertyItems: devices }
       case 'RemoveInput': {
-        inputs.splice(inputs.indexOf(input(data)), 1)
-        for (const [name, items] of scenes) {
-          scenes.set(
-            name,
-            items.filter((i) => i.sourceName !== data.inputName),
-          )
-        }
+        removed.add(input(data).inputName)
+        letGo()
         return {}
       }
       case 'GetMediaInputStatus':
         input(data)
         return { mediaCursor: mediaCursor() }
-      case 'GetInputList':
+      case 'GetInputList': {
+        const now = Date.now()
+        const listed = [
+          ...inputs,
+          ...leaving
+            .filter(({ at }) => now - at < LEAVES_MS)
+            .map(({ input: gone }) => gone)
+            .filter((g) => !inputs.some((i) => i.inputName === g.inputName)),
+        ]
         return {
-          inputs: inputs.map((i) => ({
+          inputs: listed.map((i) => ({
             inputName: i.inputName,
             inputKind: i.inputKind,
             unversionedInputKind: i.inputKind.replace(/_v\d+$/, ''),
           })),
         }
+      }
       case 'GetInputSettings':
         return {
           inputSettings: input(data).settings,
@@ -711,6 +755,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     program: () => program,
     show: (scene) => {
       program = scene
+      letGo()
       noteHeard()
     },
     setStreaming: (active) => {

@@ -1,11 +1,11 @@
-import { useNavigate } from '@tanstack/react-router'
-import { Cable, Search, SlidersHorizontal, Unplug } from 'lucide-react'
+import { Cable, Search, Unplug } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
-import { mixerSettingsLink } from '../../utils/mixerSettingsLink'
+import { MonitorMixerRow } from './MonitorMixerRow'
+import { useAddMixer } from '../../mixers/hooks/useAddMixer'
 import { useConnectFoundMixer } from '../hooks/useConnectFoundMixer'
 import { useFindMixers } from '../hooks/useFindMixers'
 
@@ -27,7 +27,7 @@ export function MonitorNoMixer({
   chosenIsSilent?: boolean
 }) {
   const { t } = useTranslation('mixing')
-  const navigate = useNavigate()
+  const addMixer = useAddMixer()
   const { data, isFetching, isError, refetch } = useFindMixers(canSetup)
   const { mutate: connect, isPending } = useConnectFoundMixer()
   const connectedByItself = useRef(false)
@@ -69,29 +69,11 @@ export function MonitorNoMixer({
         <ul className="mt-2 flex flex-col">
           {data.mixers.map((mixer) => (
             <li key={`${mixer.host}:${mixer.port}`}>
-              <button
-                type="button"
-                onClick={() => connect(mixer)}
-                aria-label={t('mixers.connectLabel', { name: mixer.title })}
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-              >
-                <SlidersHorizontal
-                  aria-hidden="true"
-                  strokeWidth={1.5}
-                  className="h-4 w-4 shrink-0 text-fg-hint"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-fg">
-                    {mixer.title}
-                  </span>
-                  <span className="block truncate text-xs tabular-nums text-fg-hint">
-                    {mixer.host}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-fg-label">
-                  {t('mixers.connect')}
-                </span>
-              </button>
+              <MonitorMixerRow
+                name={mixer.title}
+                address={mixer.host}
+                onConnect={() => connect(mixer)}
+              />
             </li>
           ))}
         </ul>
@@ -100,11 +82,7 @@ export function MonitorNoMixer({
   }
   const actions = (
     <div className="mt-2 flex flex-wrap justify-center gap-2">
-      <Button
-        size="sm"
-        onClick={() => navigate(mixerSettingsLink)}
-        data-testid="monitor-add-mixer"
-      >
+      <Button size="sm" onClick={addMixer} data-testid="monitor-add-mixer">
         {t('monitor.mixer.add')}
       </Button>
       <Button

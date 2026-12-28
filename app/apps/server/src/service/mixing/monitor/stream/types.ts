@@ -37,6 +37,7 @@ export type MonitorEndCode =
   | 'noMix'
   | 'notOnUsb'
   | 'mixOff'
+  | 'noPart'
   | 'noAudioDevice'
   /** The mix is on a USB channel past those the computer's card has (Windows' own driver has 8). */
   | 'channelNotOnCard'

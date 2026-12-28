@@ -285,6 +285,11 @@ load doesn't grow with the viewers (`src/routes/sharedScreens.ts`).
 - **Behind a proxy** the event streams must not be buffered or cut early: the routes send
   `X-Accel-Buffering: no`; give the ingress a read timeout well over 15 s (e.g.
   `proxy-read-timeout: 3600`).
+  A size or buffering limit on a proxy holds a whole answer back until it ends, so a
+  stream's page gets nothing at all: exempt each new stream's path there **before its
+  release**. Today's four: `/shared-screens/<channel>/events`, `/videos/<id>/events`,
+  `/video-page/events` and `/live/churches/<id>/stream` (each under the public base's path,
+  `/api` on the hub).
 - `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE`: viewer streams per IP and writes per channel
   (default 1200: a whole congregation shares the church's address). 500 viewers per channel at most.
 

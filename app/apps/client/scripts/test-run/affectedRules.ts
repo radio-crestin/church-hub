@@ -168,12 +168,25 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
     specs: /mixing-obs-/,
   },
+  // Connecting to OBS, with the settings Church Hub changes in OBS itself.
+  {
+    files:
+      /^app\/apps\/server\/src\/service\/livestream\/obs\/(connectObs|this-computer\/)/,
+    specs: /obs-connects-by-itself|livestream-permission|mixing-obs-/,
+  },
   // What a stream writes into the YouTube video's description.
   {
     files:
       /^app\/apps\/server\/src\/(service\/livestream\/youtube\/|service\/bible\/findPassageByText|db\/migrations\/add-youtube-broadcast-settings)|^app\/apps\/client\/src\/features\/livestream\/components\/youtube-settings\//,
     specs: /^youtube-description/,
     addsToNames: true,
+  },
+  // Every page is kept by it when the user leaves, and shown again as it was.
+  {
+    files: /^app\/apps\/client\/src\/features\/kept-pages\//,
+    specs:
+      /^(kept-pages|instant-pages|back-to-search|reopen-last-page|song-editor|phone-tabs-menu|shortcut-scopes|sidebar-navigation|context-menus)\./,
+    smoke: true,
   },
   {
     files:

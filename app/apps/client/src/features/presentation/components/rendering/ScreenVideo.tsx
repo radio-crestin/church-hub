@@ -51,7 +51,10 @@ export function ScreenVideo({
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video || !src) return
+    if (!video || !src || video.ended) return
+    // On a page left and come back to, it was paused meanwhile.
+    const time = video.paused ? catchUpTime(video, startedAt, loop) : null
+    if (time !== null) video.currentTime = time
     video.muted = !withSound
     video.play().catch((error: unknown) => {
       // A browser may refuse sound without a click first: play it muted.

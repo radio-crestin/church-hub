@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { ObsNeedsNotice } from '~/features/livestream/components/ObsNeedsNotice'
+import { useConnectObs } from '~/features/livestream/hooks'
 import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button/Button'
-import { useObsSyncAction } from '../hooks/useObsSyncAction'
 import type { ObsStatus } from '../types'
 
 /** OBS isn't connected: Livestream's connection, with a way to connect it or to its settings. */
@@ -14,7 +15,7 @@ export function ObsConnectPrompt({
 }) {
   const { t } = useTranslation('mixing')
   const { hasPermission } = usePermissions()
-  const connect = useObsSyncAction('obs_connect')
+  const { connect, isConnecting, needs, hasFailed } = useConnectObs()
   return (
     <div
       data-testid="obs-sync-not-connected"
@@ -34,19 +35,15 @@ export function ObsConnectPrompt({
         </Link>
         {hasPermission('mixing.setup') && (
           <Button
-            onClick={() => connect.mutate({})}
-            disabled={connect.isPending}
+            onClick={connect}
+            disabled={isConnecting}
             className="h-11 sm:h-9"
           >
             {t('cameras.connect')}
           </Button>
         )}
       </div>
-      {connect.error && (
-        <p role="alert" className="w-full text-sm text-fg-body">
-          {connect.error.message}
-        </p>
-      )}
+      <ObsNeedsNotice needs={needs} hasFailed={hasFailed} />
     </div>
   )
 }

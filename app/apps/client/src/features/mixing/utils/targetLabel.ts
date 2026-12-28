@@ -47,7 +47,10 @@ export function targetLabel(
     case 'console':
       return t('mixing:strip.console')
     case 'broadcast':
-      return target.node === 'mix' ? t('mixing:broadcast.title') : target.label
+      return target.node === 'mix' && !target.mixer
+        ? t('mixing:broadcast.title')
+        : target.label
+    case 'mixer':
     case 'hostfx':
       return target.label
     default:

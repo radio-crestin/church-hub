@@ -141,8 +141,8 @@ function watchNextPage({
   const INDICATORS =
     '.animate-spin, .animate-pulse, [aria-busy="true"], [role="progressbar"]'
   const main = () => document.querySelector('main')
-  const leftPage =
-    document.querySelector('[data-page-area]')?.firstElementChild ?? null
+  // Its own box, taken out of the document while the page is kept hidden.
+  const leftPage = document.querySelector('[data-page-area] > * > *')
   const left = leftPage?.textContent?.slice(0, 60) ?? ''
   const seen = new Set(main()?.querySelectorAll(INDICATORS) ?? [])
   const probe = {
@@ -464,17 +464,16 @@ test.describe('Main pages show their content in their first frame', () => {
     await page.getByTestId('mobile-tab-songs').click()
     await expect(page).toHaveURL(songsCheck().url)
     await songList.asked
+    const listIn = page.waitForResponse(/\/api\/songs\?/)
     songList.answer()
-    // The songs page goes into the history behind the song. It is ready
-    // first, and the router turns to the song, which is still on its way.
-    await page.waitForFunction(() => {
-      const { matches } = (
-        window as unknown as {
-          __TSR_ROUTER__: { state: { matches: { routeId: string }[] } }
-        }
-      ).__TSR_ROUTER__.state
-      return matches.at(-1)?.routeId === '/songs/$songId/'
-    })
+    // The songs page goes into the history behind the song. When it is ready
+    // first, the router turns to the song, which is still on its way: once all
+    // that is done, the page before still shows.
+    await (await listIn).finished()
+    await page.evaluate(
+      () => new Promise((done) => requestIdleCallback(() => done(null))),
+    )
+    await expect(page.getByTestId('control-room-queue')).toBeVisible()
     await expect(content).toHaveCount(0)
     similar.answer()
     // Nothing but its answers was missing, and no loading time is kept to.

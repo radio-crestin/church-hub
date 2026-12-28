@@ -5,11 +5,13 @@ import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
 import { sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
+import { LIVESTREAM_VIEWERS } from '../routes/livestream-permissions'
 import type { BackendStatus } from '../service/backend-status'
 import type { BackupJob } from '../service/backup/progress/types'
 import { getInterruptedSlide } from '../service/interrupted-slide/getInterruptedSlide'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
-import type { StreamProblem } from '../service/livestream/stream-engine/types'
+import type { CaptureProblem } from '../service/livestream/stream-engine/types'
+import type { YouTubeVideoStatus } from '../service/livestream/youtube/video-state/types'
 import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
@@ -18,7 +20,10 @@ import {
 import { syncHostFxMeters } from '../service/mixing/hostfx/meters/syncHostFxMeters'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
 import { isMeterStrip } from '../service/mixing/meters/meterStrip'
-import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
+import {
+  type MeterRight,
+  redeemMeterTicket,
+} from '../service/mixing/meters/meterTickets'
 import {
   clearMeterWatch,
   isWatchingMeters,
@@ -29,6 +34,7 @@ import type {
   MeterSet,
   RtaFrame,
 } from '../service/mixing/meters/types'
+import { syncInputMeters } from '../service/mixing/mixers/inputs/meters/syncInputMeters'
 import {
   closeMonitorSocket,
   openMonitorSocket,
@@ -183,7 +189,7 @@ interface ClientConnection {
   /** It has the Changes view open (`mixing_watch`): the console's own moves are logged while one does. */
   timeline?: boolean
   /** Showed a meter ticket (issued behind `mixing.view`): it may watch meters. */
-  meters?: boolean
+  meters?: MeterRight
 }
 const clients = new Map<string, ClientConnection>()
 countTimelinesWith(
@@ -413,12 +419,20 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   const livestreamStatus = getLivestreamStatusCallback?.()
   if (livestreamStatus) {
-    sendToClient(
+    sendWhereHeld(
       ws,
       JSON.stringify({
         type: 'livestream_status',
         payload: livestreamStatus,
       } satisfies LivestreamStatusMessage),
+      LIVESTREAM_VIEWERS,
+    )
+  }
+  if (youtubeVideoStatus) {
+    sendWhereHeld(
+      ws,
+      youtubeVideoStatusMessage(youtubeVideoStatus),
+      LIVESTREAM_VIEWERS,
     )
   }
 
@@ -599,6 +613,8 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
     clearMeterWatch(clientId)
     void syncConsoleMeters()
     void syncHostFxMeters()
+    void syncBroadcastMeters()
+    void syncInputMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -1123,7 +1139,7 @@ export type StreamStartProgressMessage = {
     /** A refused start: what the pages explain and offer to fix. */
     errorCode?: 'obs-not-on-church-hub' | 'obs-still-on-church-hub'
     /** A start that failed: what is wrong, as the pages explain it. */
-    problem?: StreamProblem
+    problem?: CaptureProblem
     updatedAt: number
   }
 }
@@ -1282,12 +1298,7 @@ export function broadcastBackupJob(job: BackupJob) {
   }
 }
 
-/**
- * Broadcasts livestream status to all connected clients
- */
-/**
- * Broadcasts livestream status to all connected clients
- */
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how it does. */
 export function broadcastLivestreamStatus(
   status: LivestreamStatusMessage['payload'],
 ) {
@@ -1298,13 +1309,8 @@ export function broadcastLivestreamStatus(
 
   wsLogger.debug(`Broadcasting livestream status to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 
@@ -1333,9 +1339,7 @@ export function broadcastYouTubeAuthStatus(
   }
 }
 
-/**
- * Broadcasts stream start progress to all connected clients
- */
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how its start goes. */
 export function broadcastStreamStartProgress(
   status: StreamStartProgressMessage['payload'],
 ) {
@@ -1348,13 +1352,8 @@ export function broadcastStreamStartProgress(
     `Broadcasting stream start progress (${status.step}) to ${clients.size} clients`,
   )
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 
@@ -1380,6 +1379,30 @@ export function broadcastHlsStatus(status: HlsUploadStatus) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
     }
+  }
+}
+
+export type YouTubeVideoStatusMessage = {
+  type: 'youtube_video_status'
+  payload: YouTubeVideoStatus
+}
+
+/** The last status sent, for a page opened mid-stream. */
+let youtubeVideoStatus: YouTubeVideoStatus | null = null
+
+function youtubeVideoStatusMessage(payload: YouTubeVideoStatus) {
+  return JSON.stringify({
+    type: 'youtube_video_status',
+    payload,
+  } satisfies YouTubeVideoStatusMessage)
+}
+
+/** Tells who may follow the livestream (LIVESTREAM_VIEWERS) how its video does on YouTube. */
+export function broadcastYouTubeVideoStatus(status: YouTubeVideoStatus) {
+  youtubeVideoStatus = status
+  const message = youtubeVideoStatusMessage(status)
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, LIVESTREAM_VIEWERS)
   }
 }
 
@@ -2006,6 +2029,7 @@ const METER_SETS: MeterSet[] = [
   'rta',
   'hostfx',
   'broadcast',
+  'inputs',
   'console',
 ]
 
@@ -2024,7 +2048,7 @@ function watchMeters(
     rtaSource?: unknown
     ticket?: unknown
   }
-  if (!client.meters && redeemMeterTicket(ticket)) client.meters = true
+  client.meters ??= redeemMeterTicket(ticket) ?? undefined
   const wanted = Array.isArray(sets)
     ? METER_SETS.filter((set) => sets.includes(set))
     : []
@@ -2033,10 +2057,15 @@ function watchMeters(
     return
   }
   const source = isMeterStrip(rtaSource) ? rtaSource : null
-  setMeterWatch(clientId, wanted, source)
+  // A viewer never opens this computer's microphones.
+  const allowed = client.meters?.hearsInputs
+    ? wanted
+    : wanted.filter((set) => set !== 'inputs')
+  setMeterWatch(clientId, allowed, source)
   void syncConsoleMeters()
   void syncHostFxMeters()
   void syncBroadcastMeters()
+  void syncInputMeters()
 }
 
 export type MixingMetersMessage =
@@ -2046,7 +2075,7 @@ export type MixingMetersMessage =
 /** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels' | 'hostfx' | 'broadcast' | 'console'; frame: LevelsFrame }
+    | { set: Exclude<MeterSet, 'rta'>; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
   // The console's other meters are a levels frame of their own labels: the page's meter store takes both.

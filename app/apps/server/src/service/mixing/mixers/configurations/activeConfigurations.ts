@@ -13,16 +13,17 @@ export function listActiveConfigurations(): Record<
   return value ? (JSON.parse(value) as Record<string, ActiveConfiguration>) : {}
 }
 
-/** Puts a mixer on a configuration from now (null: on none), and tells the Mixing pages. */
+/** Puts a mixer on a configuration from now (null: on none), `unwritten` values of it still to write, and tells the Mixing pages. */
 export function upsertActiveConfiguration(
   mixerId: string,
   configId: number | null,
+  unwritten = 0,
 ): void {
   const { [mixerId]: _, ...rest } = listActiveConfigurations()
   const next =
     configId === null
       ? rest
-      : { ...rest, [mixerId]: { configId, appliedAt: Date.now() } }
+      : { ...rest, [mixerId]: { configId, appliedAt: Date.now(), unwritten } }
   const result = upsertSetting('app_settings', {
     key: KEY,
     value: JSON.stringify(next),

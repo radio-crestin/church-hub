@@ -1,4 +1,5 @@
 import { liveSounds } from './liveSounds'
+import { mixPlace } from './routes/mixInObs'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import type { ObsBefore } from './types'
@@ -7,6 +8,7 @@ import {
   OBS_FEED_NAMES,
   OBS_STRAIGHT,
 } from '../../broadcast/output/obsFeedNames'
+import { playingMixerId } from '../../mixers/virtual/playingMixerId'
 import { readInventory } from '../inventory/readInventory'
 import type { ObsRequester } from '../obsRequester'
 import { syncState } from '../run/syncState'
@@ -20,6 +22,8 @@ export async function rememberBefore(obs: ObsRequester): Promise<void> {
   const before: ObsBefore = saved.before ?? {
     at: Date.now(),
     source: saved.source,
+    mixer: playingMixerId(),
+    mix: mixPlace(playingMixerId()),
     sounds: [],
     cameras: [],
     held: structuredClone(syncState().sounds ?? []),

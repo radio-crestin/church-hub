@@ -2,6 +2,7 @@ import { Globe, Loader2, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { IconPicker } from './IconPicker'
 import type {
   CustomPageInput,
@@ -46,7 +47,7 @@ export function CustomPageFormModal({
   const isEditing = !!editingPage
 
   // Reset form when modal opens/closes or editing page changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     if (isOpen) {
       if (editingPage) {
         setTitle(editingPage.title)

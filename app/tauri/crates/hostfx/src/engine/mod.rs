@@ -206,7 +206,7 @@ impl Engine {
                 return;
             }
         };
-        let info = &streams.stream(&device).expect("the stream a node was just added to").info;
+        let info = &streams.stream_of(&device, node).expect("the stream a node was just added to").info;
         let mut handle = handle;
         handle.sample_rate = info.sample_rate as f32;
         self.attached = Some(Attached {
@@ -240,10 +240,11 @@ impl Engine {
         self.ping_stalled(true);
     }
 
-    /// The daemon's stream on `device` died (unplugged, or its rate changed): the processor went with it. The
-    /// engine joins the device again on a later tick.
-    pub fn stream_lost(&mut self, device: &str, reason: &str) {
-        if self.attached.as_ref().is_some_and(|a| a.device == device) {
+    /// A stream of the daemon's on `device` died (unplugged, or its rate changed), and the processor with it if it
+    /// ran there. The engine joins the device again on a later tick.
+    pub fn stream_lost(&mut self, streams: &dyn Streams, device: &str, reason: &str) {
+        let lost = |a: &Attached| a.device == device && streams.stream_of(device, a.node).is_none();
+        if self.attached.as_ref().is_some_and(lost) {
             self.attached = None;
             for slot in self.slots.iter_mut() {
                 slot.running = false;

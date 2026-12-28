@@ -3,6 +3,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
+import { usePlayingMixerId } from '../../mixers/virtual/hooks/usePlayingMixerId'
+import { useVirtualMixerName } from '../../mixers/virtual/hooks/useVirtualMixerName'
 import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
 import { useSilentMix } from '../hooks/useSilentMix'
 import type { MonitorStats } from '../types'
@@ -24,6 +26,7 @@ const CODES = new Set([
   'noAudioDevice',
   'channelNotOnCard',
   'cardNotOpened',
+  'noPart',
   'audioProcess',
   'usbLost',
   'released',
@@ -55,8 +58,11 @@ export function MonitorNowPlaying({
   useEffect(() => subscribeStats(setStats), [subscribeStats])
   const silent = useSilentMix(player)
   const playing = state.kind === 'playing' ? state : null
+  const virtualName = useVirtualMixerName(usePlayingMixerId())
   const name =
-    playing?.mixKey === 'broadcast' ? t('monitor.virtualMixer') : playing?.label
+    playing?.mixKey === 'broadcast'
+      ? (virtualName ?? t('monitor.virtualMixer'))
+      : playing?.label
   const notHeard =
     state.kind === 'error' ||
     (player.listening !== null && suspended) ||

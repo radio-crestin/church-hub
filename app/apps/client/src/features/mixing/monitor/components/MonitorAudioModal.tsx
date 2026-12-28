@@ -7,6 +7,7 @@ import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorNoMixer } from './MonitorNoMixer'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
+import { MonitorVirtualMixer } from './MonitorVirtualMixer'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { HostFxDialog } from '../../hostfx/components/HostFxDialog'
 import { MixingRequestError } from '../../service/MixingRequestError'
@@ -26,12 +27,14 @@ const NOTICE =
 
 /**
  * Monitor audio, a modal over the Mixer page (a bottom sheet on a phone): a
- * mix from the console heard live on this phone or computer, in headphones,
- * until it is closed; while one plays, a tap outside doesn't close it. The
- * solo first (what the console solos, through its solo loop), then Main L/R
- * and the buses; a mix not on USB can be routed there by whoever may change
- * the console. With no mixer connected, or the chosen one silent, it looks
- * for one (MonitorNoMixer).
+ * mix heard live on this phone or computer, in headphones, until it is
+ * closed; while one plays, a tap outside doesn't close it. The console's
+ * mixes: the solo first (what the console solos, through its solo loop), then
+ * Main L/R and the buses; one not on USB can be routed there by whoever may
+ * change the console. With no mixer connected, or the chosen one silent, it
+ * looks for one (MonitorNoMixer). The virtual mixer, whole or one part of it,
+ * comes after them, its inputs making a long list; first when it plays and
+ * there is no console.
  */
 export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('mixing')
@@ -43,15 +46,18 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
   const listening = player.listening
   const errorStatus =
     error instanceof MixingRequestError ? error.status : undefined
-  // 409: the server has no mixer chosen. While it is read again, the answer may be the one from before a connect.
+  // While the mixes are read again, no console may be the answer from before a connect.
   const noMixer =
-    status?.state === 'disconnected' || (errorStatus === 409 && !isFetching)
+    status?.state === 'disconnected' ||
+    (data?.consoleId === null && !isFetching)
   const mixer = noMixer ? null : status?.console
   // Once a mixer was here, disconnecting it is someone's choice: it isn't connected back by itself.
   const [hadMixer, setHadMixer] = useState(false)
   if (mixer && !hadMixer) setHadMixer(true)
   const mixes = noMixer ? undefined : data?.mixes
+  const playsVirtual = data?.virtual?.running ?? false
   const canHear =
+    playsVirtual ||
     mixes?.some((mix) => mix.usbChannels.length > 0) ||
     (data?.solo && !data.solo.problem)
   const idleText = canHear
@@ -96,6 +102,17 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
     )
   }
 
+  const virtualMixer = data?.virtual && (
+    <MonitorVirtualMixer
+      mixer={data.virtual}
+      listening={listening}
+      listenersOf={listenersOf}
+      onToggle={toggle}
+      canControl={canControl}
+    />
+  )
+  const virtualFirst = !mixer && playsVirtual
+
   return (
     <HostFxDialog
       title={t('monitor.title')}
@@ -107,11 +124,13 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-4">
         {/* What plays, its volume and Stop stay in reach while the mixes scroll under them; on a phone held sideways
             they scroll too, or they'd cover every mix. */}
-        {(mixes || player.state.kind !== 'idle') && (
+        {(mixes || playsVirtual || player.state.kind !== 'idle') && (
           <div className="-top-4 z-10 -mx-5 -my-4 bg-panel px-5 py-4 [@media(min-height:35rem)]:sticky">
             <MonitorNowPlaying player={player} idleText={idleText} />
           </div>
         )}
+
+        {virtualFirst && virtualMixer}
 
         {errorStatus === 403 ? (
           <p role="alert" className={NOTICE}>
@@ -119,7 +138,7 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
           </p>
         ) : noMixer ? (
           <MonitorNoMixer canSetup={canSetup} connectsByItself={!hadMixer} />
-        ) : error && errorStatus !== 409 ? (
+        ) : error ? (
           <div role="alert" className={`${NOTICE} flex items-center gap-3`}>
             <p className="min-w-0 flex-1">{t('monitor.unreachable')}</p>
             <Button variant="secondary" size="sm" onClick={() => refetch()}>
@@ -200,6 +219,8 @@ export function MonitorAudioModal({ onClose }: { onClose: () => void }) {
             </ul>
           </section>
         )}
+
+        {!virtualFirst && virtualMixer}
       </div>
     </HostFxDialog>
   )

@@ -29,9 +29,8 @@ function DownloadRow({ platform }: { platform: Platform }) {
             <>
               <span aria-hidden="true"> · </span>
               <span className="tabular-nums" data-download-version>
-                {installerVersion(installer, locale)}
+                {installerVersion(strings, installer, locale)}
               </span>
-              {installer.prerelease && ` · ${download.testVersion}`}
             </>
           )}
         </p>

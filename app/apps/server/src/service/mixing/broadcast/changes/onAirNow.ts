@@ -1,11 +1,11 @@
 import { serviceLiveNow } from '../../measure/live/serviceLiveNow'
 import { broadcastRun } from '../engine/broadcastRun'
-import type { BroadcastSaved } from '../types'
+import { readBroadcast } from '../store/readBroadcast'
 
-/** The broadcast mix is on air: a service is live, or the mix runs and goes out somewhere. */
-export function onAirNow(saved: BroadcastSaved): boolean {
+/** The virtual mixer that plays is on air: a service is live, or its mix runs and goes out somewhere. */
+export function onAirNow(): boolean {
   return (
     serviceLiveNow() ||
-    (broadcastRun().running && saved.config.output.target !== 'none')
+    (broadcastRun().running && readBroadcast().config.output.target !== 'none')
   )
 }

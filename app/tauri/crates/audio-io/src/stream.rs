@@ -9,9 +9,10 @@ use crate::duplex::{
     build_bridge_output, build_input_only, build_output_only, build_ring_input, Bridge,
     MAX_CUSHION_BLOCKS,
 };
-use crate::null::{NullRunner, NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
+use crate::null::{NullRunner, Sound, NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
 use crate::practice::PRACTICE_DEVICE_ID;
 use crate::stats::StreamStats;
+use crate::test_cards::{self, TestCard};
 use cpal::traits::StreamTrait;
 use cpal::SampleFormat;
 use serde::{Deserialize, Serialize};
@@ -129,8 +130,33 @@ pub fn open_stream(
         return Err("A stream needs input, output or both".into());
     }
     let buffer = options.buffer_frames.clamp(BUFFER_RANGE.0, BUFFER_RANGE.1);
-    if device_id == NULL_DEVICE_ID || device_id == PRACTICE_DEVICE_ID {
-        return open_null(options, buffer, callback, device_id == PRACTICE_DEVICE_ID);
+    let sample_rate = options.sample_rate.unwrap_or(NULL_SAMPLE_RATE);
+    if device_id == NULL_DEVICE_ID {
+        let null = MadeUp {
+            name: crate::devices::null_device().name,
+            host: "Null",
+            sample_rate,
+            inputs: NULL_CHANNELS,
+            outputs: NULL_CHANNELS,
+            speed: 1.0,
+            sound: Box::new(|input, _, frames| input.clear(frames)),
+        };
+        return open_made_up(device_id, null, options, buffer, callback);
+    }
+    if device_id == PRACTICE_DEVICE_ID {
+        let practice = MadeUp {
+            name: "Practice mixer USB".into(),
+            host: "Null",
+            sample_rate,
+            inputs: NULL_CHANNELS,
+            outputs: NULL_CHANNELS,
+            speed: 1.0,
+            sound: crate::practice::band(sample_rate),
+        };
+        return open_made_up(device_id, practice, options, buffer, callback);
+    }
+    if let Some(card) = test_cards::find(device_id) {
+        return open_test_card(device_id, card?, options, buffer, callback);
     }
     let card = find_card(device_id).ok_or_else(|| format!("No audio device {device_id}"))?;
     // Not while a listing loads another ASIO driver: the one this needs couldn't load.
@@ -138,15 +164,28 @@ pub fn open_stream(
     open_card(&card, options, buffer, callback).map_err(|e| asio_hint(card.host.name(), e))
 }
 
-fn open_null(
+/// A card there is no hardware for, run by a clock thread.
+struct MadeUp {
+    name: String,
+    host: &'static str,
+    sample_rate: u32,
+    inputs: u16,
+    outputs: u16,
+    /// How fast its clock runs against this computer's.
+    speed: f64,
+    sound: Sound,
+}
+
+fn open_made_up(
+    device_id: &str,
+    card: MadeUp,
     options: &StreamOptions,
     buffer: u32,
     callback: Callback,
-    band: bool,
 ) -> Result<Stream, String> {
-    let sample_rate = options.sample_rate.unwrap_or(NULL_SAMPLE_RATE);
-    let input_channels = if options.input { NULL_CHANNELS } else { 0 };
-    let output_channels = if options.output { NULL_CHANNELS } else { 0 };
+    let sample_rate = card.sample_rate;
+    let input_channels = if options.input { card.inputs } else { 0 };
+    let output_channels = if options.output { card.outputs } else { 0 };
     let stats = Arc::new(StreamStats::new());
     let driver = Driver::new(
         input_channels as usize,
@@ -155,17 +194,12 @@ fn open_null(
         callback,
         stats.clone(),
     );
-    let runner = NullRunner::start(driver, buffer as usize, sample_rate, band)?;
-    let (device_id, device_name) = if band {
-        (PRACTICE_DEVICE_ID, "Practice mixer USB".to_string())
-    } else {
-        (NULL_DEVICE_ID, crate::devices::null_device().name)
-    };
+    let runner = NullRunner::start(driver, buffer as usize, sample_rate, card.speed, card.sound)?;
     Ok(Stream {
         info: StreamInfo {
             device_id: device_id.into(),
-            device_name,
-            host: "Null".into(),
+            device_name: card.name,
+            host: card.host.into(),
             sample_rate,
             sample_format: "f32".into(),
             buffer_frames: buffer,
@@ -175,6 +209,37 @@ fn open_null(
         stats,
         _running: Running::Null(runner),
     })
+}
+
+/// A test card opens as hardware would: at its own rate only, and with no outputs to play on.
+fn open_test_card(
+    device_id: &str,
+    card: TestCard,
+    options: &StreamOptions,
+    buffer: u32,
+    callback: Callback,
+) -> Result<Stream, String> {
+    if let Some(rate) = options.sample_rate.filter(|rate| *rate != card.rate) {
+        return Err(format!("The device can't record at {rate} Hz"));
+    }
+    if options.output {
+        return Err(format!("The device can't play at {} Hz", card.rate));
+    }
+    let made_up = MadeUp {
+        host: "Test",
+        sample_rate: card.rate,
+        inputs: card.inputs,
+        outputs: 0,
+        speed: card.speed(),
+        sound: card.sound(),
+        name: card.name,
+    };
+    let stream = open_made_up(device_id, made_up, options, buffer, callback)?;
+    let Running::Null(clock) = &stream._running else {
+        unreachable!("a clock thread runs it")
+    };
+    test_cards::watch_plug(device_id, clock.stop.clone(), stream.stats.clone())?;
+    Ok(stream)
 }
 
 /// The config one direction uses: the asked-for rate, then the most channels, then the best format

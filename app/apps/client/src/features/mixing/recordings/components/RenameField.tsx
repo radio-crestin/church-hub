@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 
 interface RenameFieldProps {
   name: string
@@ -12,7 +14,7 @@ export function RenameField({ name, onSave, onCancel }: RenameFieldProps) {
   const { t } = useTranslation('mixing')
   const [value, setValue] = useState(name)
   const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => ref.current?.select(), [])
+  useEffectOnChange(() => ref.current?.select(), [])
   const save = () => {
     const clean = value.trim()
     if (clean && clean !== name) onSave(clean)

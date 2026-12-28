@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 
+import { createPagePortal } from '~/features/kept-pages/service/createPagePortal'
 import { ContextMenuPanel } from './ContextMenuPanel'
 import type { ContextMenuItem, MenuPoint } from './contextMenuTypes'
 import { placeMenuAtPoint, placeSubmenu } from './placeMenu'
@@ -283,5 +283,5 @@ export function ContextMenu({
     )
   })
 
-  return createPortal(panels, document.body)
+  return createPagePortal(panels, document.body)
 }

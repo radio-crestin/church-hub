@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { BrowserCustomPage } from './BrowserCustomPage'
 import { PhoneCustomPage } from './PhoneCustomPage'
 import { useSidebarConfig } from '../hooks/useSidebarConfig'
@@ -12,6 +13,7 @@ import {
   showCustomPageWebview,
 } from '../service/webviewManager'
 import type { CustomPageMenuItem } from '../types'
+import { FRAME_ALLOW } from '../utils/frameAllow'
 import { frameSandbox } from '../utils/frameSandbox'
 import { hasPageWebviews } from '../utils/hasPageWebviews'
 import { isHiddenOnPhone } from '../utils/isHiddenOnPhone'
@@ -55,7 +57,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
   const shouldUseIframe = !hasWebviews || page?.useIframeEmbedding
 
   // Reset loading state when pageId changes
-  useEffect(() => {
+  useEffectOnChange(() => {
     setIsWebviewLoading(true)
     setWebviewError(null)
   }, [pageId])
@@ -146,7 +148,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
           title={page.title}
           className="flex-1 w-full border-0"
           sandbox={frameSandbox(page.url)}
-          allow="clipboard-write; clipboard-read; fullscreen"
+          allow={FRAME_ALLOW}
         />
       </div>
     )

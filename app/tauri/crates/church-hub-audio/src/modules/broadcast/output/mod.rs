@@ -129,7 +129,7 @@ impl Output {
             width,
             mix,
             leg: backup_leg::BackupLeg::new(backup_inputs, s.target_lufs, s.rate as f32, BLOCK)?,
-            switch: switch::Switch::new(s.rate as f32, s.hand),
+            switch: switch::Switch::new(s.rate as f32, s.hand, backup_inputs > 0),
             feed,
             shared: shared.clone(),
             latency: s.latency.clone(),

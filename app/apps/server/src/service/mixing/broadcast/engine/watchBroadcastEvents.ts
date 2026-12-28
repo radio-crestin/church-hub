@@ -1,4 +1,4 @@
-import { broadcastRun, setBroadcastRun } from './broadcastRun'
+import { broadcastRun, broadcastStopped } from './broadcastRun'
 import { recoverBroadcast } from './recoverBroadcast'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 import { mixingLogger } from '../../logger'
@@ -16,7 +16,7 @@ import type { BroadcastEvent, FeedStatus } from '../types'
 function stoppedByItself(problem: string): void {
   if (!broadcastRun().running) return
   mixingLogger.warn('Broadcast mix: stopped by itself', { problem })
-  setBroadcastRun({ running: false, deviceId: null, problem })
+  broadcastStopped(problem)
   feedsGone()
   emitMixingEvent({ type: 'broadcast' })
   recoverBroadcast()
@@ -44,7 +44,9 @@ export function watchBroadcastEvents(): void {
         if (event.running === false)
           stoppedByItself(String(event.problem ?? 'stopped'))
         if (event.feed) feedChanged(event.feed as FeedStatus)
-        if ('leg' in event || 'profile' in event || 'content' in event) {
+        if (
+          ['leg', 'profile', 'content', 'cards'].some((part) => part in event)
+        ) {
           emitMixingEvent({ type: 'broadcast' })
         }
         return

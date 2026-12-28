@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -19,6 +19,7 @@ import {
   ServiceUnreachableText,
 } from '~/features/backend-status'
 import { NotSavedInCloudNote } from '~/features/secret-store'
+import { useEffectOnChange } from '~/hooks/useEffectOnChange'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { BackupContentsModal } from './BackupContentsModal'
@@ -53,7 +54,7 @@ export function BackupManager() {
   )
 
   // Keep the retention input in sync when the saved value loads/changes.
-  useEffect(() => {
+  useEffectOnChange(() => {
     setRetentionDraft(String(backup.maxBackups))
   }, [backup.maxBackups])
 

@@ -29,7 +29,7 @@ function sinkOf(ws: Socket): MonitorSink {
 export function openMonitorSocket(ws: Socket): void {
   const monitor = ws.data.monitor
   if (!monitor) return
-  accessWatches.set(ws, watchListenerAccess(ws))
+  accessWatches.set(ws, watchListenerAccess(ws, monitor.mixKey))
   void joinMonitorStream(sinkOf(ws), monitor.mixKey)
 }
 

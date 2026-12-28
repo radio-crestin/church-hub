@@ -1,6 +1,8 @@
 import { AudioLines, Cable } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { usePlayingMixerId } from '~/features/mixing/mixers/virtual/hooks/usePlayingMixerId'
+import { useVirtualMixerName } from '~/features/mixing/mixers/virtual/hooks/useVirtualMixerName'
 import { RadioCard } from '~/ui/radio-card'
 import type { ObsSound, ObsSoundSource } from '../../../hooks/useObsSound'
 
@@ -24,6 +26,8 @@ export function ObsSoundChoices({
   onChoose,
 }: ObsSoundChoicesProps) {
   const { t } = useTranslation('livestream')
+  // With several virtual mixers, the choice says which one.
+  const mixerName = useVirtualMixerName(usePlayingMixerId())
   return (
     <div
       role="radiogroup"
@@ -34,7 +38,10 @@ export function ObsSoundChoices({
         <RadioCard
           key={choice}
           icon={icon}
-          title={t(`obsSettings.sound.${choice}.title`)}
+          title={
+            (choice === 'church-hub' && mixerName) ||
+            t(`obsSettings.sound.${choice}.title`)
+          }
           caption={t(`obsSettings.sound.${choice}.caption`)}
           selected={source === choice}
           busy={switchingTo === choice}

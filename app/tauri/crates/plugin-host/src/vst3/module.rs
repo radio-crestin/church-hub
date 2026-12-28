@@ -39,6 +39,10 @@ fn open(path: &Path) -> Result<GetFactory, String> {
         fn CFRelease(object: CFRef);
     }
     const UTF8: u32 = 0x0800_0100;
+    // Which file is the binary can be unclear: then macOS decides, below.
+    if let Ok(binary) = crate::mac_bundle::binary(path) {
+        crate::mac_cpu::check(&binary)?;
+    }
     let bytes = path.as_os_str().as_encoded_bytes();
     unsafe {
         let url = CFURLCreateFromFileSystemRepresentation(std::ptr::null(), bytes.as_ptr(), bytes.len() as isize, 1);
@@ -51,7 +55,7 @@ fn open(path: &Path) -> Result<GetFactory, String> {
             return Err("not a bundle".into());
         }
         if CFBundleLoadExecutable(bundle) == 0 {
-            return Err("its binary wouldn't load (wrong architecture, or damaged)".into());
+            return Err("its binary wouldn't load (damaged, or made for another system)".into());
         }
         let function = |name: &str| {
             let name = CString::new(name).expect("no nul");
