@@ -451,6 +451,38 @@ button {
   }
 }
 
+/* The livestream's button (StreamStateIcon.tsx): waves go out from its dot
+   while it is live. Only transform and opacity move; under reduced motion the
+   two rings stand still. */
+@keyframes stream-wave {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+.stream-wave {
+  animation: stream-wave 2s ease-out infinite;
+}
+
+.stream-wave-late {
+  animation-delay: 0.35s;
+  animation-fill-mode: backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-wave {
+    animation: none;
+  }
+}
+
 /* Music: the bars beside the track that is playing (PlayingBars.tsx). Only
    transform moves; under reduced motion the bars stand still. */
 @keyframes playing-bar {

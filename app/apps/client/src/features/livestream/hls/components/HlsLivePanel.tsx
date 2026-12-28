@@ -43,10 +43,10 @@ function LiveUpload({ status }: { status: HlsUploadStatus }) {
   return (
     <div
       data-testid="hls-live-status"
-      className="space-y-2 rounded-xl border border-line bg-panel p-4"
+      className="space-y-1.5 rounded-xl border border-line bg-panel px-3 py-2.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-fg">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 className="text-sm font-semibold text-fg">
           {status.watchUrl || status.watchProblem
             ? t('videos:watch.title')
             : t('hls.title')}

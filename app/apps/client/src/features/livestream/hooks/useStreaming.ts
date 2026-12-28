@@ -1,5 +1,6 @@
 import {
   queryOptions,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -12,10 +13,14 @@ import { createLogger } from '~/utils/logger'
 import { useLivestreamSocketState } from './useLivestreamSocketState'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
 import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
-import type { BroadcastInfo } from '../types'
+import type { BroadcastInfo, YouTubeVideoStatus } from '../types'
 import { canReadStreamSetup } from '../utils/canReadStreamSetup'
+import { youTubeVideoUrl } from '../utils/youTubeVideoUrl'
 
 const logger = createLogger('app:livestream')
+
+/** A stop under way, whichever of the page's parts asked for it. */
+const STOP_KEY = ['livestream', 'stop']
 
 export const activeBroadcastQuery = () =>
   queryOptions({
@@ -34,15 +39,19 @@ export const activeBroadcastQuery = () =>
 export function useStreaming() {
   const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
-  const { streamStartProgress, livestreamStatus } = useLivestreamSocketState()
+  const { streamStartProgress, livestreamStatus, youtubeVideoStatus } =
+    useLivestreamSocketState()
   const socketConnected = useSocketConnected()
 
   const broadcastQuery = useQuery({
     ...activeBroadcastQuery(),
-    // The server pushes the stream it runs (livestream_status): the broadcast
-    // is read again while one is on, or while that push can't arrive.
-    refetchInterval: (query) =>
-      query.state.data || !socketConnected ? 30 * 1000 : false,
+    // The server pushes the stream it runs (livestream_status) and how its
+    // video does (youtube_video_status): the broadcast is read again only
+    // while one it doesn't run is on, or while those can't arrive.
+    refetchInterval: (query) => {
+      if (!socketConnected) return 30 * 1000
+      return query.state.data && !livestreamStatus?.isLive ? 30 * 1000 : false
+    },
     enabled: canReadStreamSetup(canViewSettings),
   })
 
@@ -59,6 +68,7 @@ export function useStreaming() {
   })
 
   const stopMutation = useMutation({
+    mutationKey: STOP_KEY,
     mutationFn: async () => {
       logger.info('Stopping stream')
       const result = await stopStream()
@@ -70,6 +80,8 @@ export function useStreaming() {
     },
   })
 
+  const isStopping = useIsMutating({ mutationKey: STOP_KEY }) > 0
+
   // Use WebSocket livestream status if available, otherwise fall back to query
   const isLive =
     livestreamStatus !== null
@@ -80,13 +92,15 @@ export function useStreaming() {
   // (sent directly by the server with the correct broadcast data) over the
   // YouTube API query which can return stale/wrong broadcasts.
   const activeBroadcast = useMemo((): BroadcastInfo | null | undefined => {
-    if (livestreamStatus?.isLive && livestreamStatus.broadcastId) {
+    if (livestreamStatus?.isLive) {
+      // On the web only: a broadcast YouTube has is not this stream's.
+      if (!livestreamStatus.broadcastId) return null
       return {
         broadcastId: livestreamStatus.broadcastId,
         title: livestreamStatus.title || '',
         url:
           livestreamStatus.broadcastUrl ||
-          `https://youtu.be/${livestreamStatus.broadcastId}`,
+          youTubeVideoUrl(livestreamStatus.broadcastId),
         status: 'live',
         scheduledStartTime: new Date(
           livestreamStatus.startedAt || Date.now(),
@@ -99,8 +113,23 @@ export function useStreaming() {
     return broadcastQuery.data
   }, [livestreamStatus, broadcastQuery.data])
 
+  // Another stream's status says nothing of this one. Without one, a stream
+  // Church Hub runs waits for YouTube's word; one it doesn't run is live
+  // because YouTube's own list says so.
+  const videoStatus = ((): YouTubeVideoStatus | null => {
+    if (!isLive || !activeBroadcast) return null
+    const { broadcastId } = activeBroadcast
+    if (youtubeVideoStatus?.broadcastId === broadcastId)
+      return youtubeVideoStatus
+    return livestreamStatus?.isLive
+      ? { broadcastId, state: 'waiting', watchable: false }
+      : { broadcastId, state: 'live', watchable: true }
+  })()
+
   return {
     activeBroadcast,
+    /** How the video does on YouTube; null: no stream there. */
+    videoStatus,
     isLoadingBroadcast: broadcastQuery.isLoading,
     isLive,
     start: startMutation.mutate,
@@ -108,7 +137,7 @@ export function useStreaming() {
     isStarting: startMutation.isPending,
     stop: stopMutation.mutate,
     stopAsync: stopMutation.mutateAsync,
-    isStopping: stopMutation.isPending,
+    isStopping,
     lastStartedBroadcast: startMutation.data?.broadcast,
     streamStartProgress,
     clearStreamStartProgress,
