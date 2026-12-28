@@ -3,9 +3,10 @@ import { z } from 'zod'
 import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
 import { channelPartChanges } from '../../broadcast/changes/channelPartChanges'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { nodeOf } from '../../broadcast/config/nodeOf'
 import { withoutChannel } from '../../broadcast/config/withoutChannel'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
@@ -23,21 +24,22 @@ export const broadcastChannelRemoveTool = defineTool({
     channel: z.string().min(1).describe('The channel by name'),
   }),
   permission: 'mixing.control',
-  run: async ({ mixer, channel }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const { node, name } = nodeOf(config, channel)
-    if (node !== 'channel') {
-      throw new MixingInputError(`"${channel}" is not a channel`)
-    }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes: channelPartChanges(
-        broadcastTarget(mixerId),
-        config,
-        withoutChannel(config, name),
-      ),
-    })
-    return { ...writeResult(result), removed: name }
-  },
+  run: ({ mixer, channel }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const { node, name } = nodeOf(config, channel)
+      if (node !== 'channel') {
+        throw new MixingInputError(`"${channel}" is not a channel`)
+      }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes: channelPartChanges(
+          broadcastTarget(mixerId),
+          config,
+          withoutChannel(config, name),
+        ),
+      })
+      return { ...writeResult(result), removed: name }
+    }),
 })

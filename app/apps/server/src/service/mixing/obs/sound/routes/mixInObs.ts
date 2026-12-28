@@ -1,5 +1,6 @@
-import { applyBroadcastTracked } from '../../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../../broadcast/changes/inBroadcastTurn'
 import type {
   BroadcastValue,
   BroadcastWriter,
@@ -46,17 +47,19 @@ function changesTo({ mixerId, enabled, target }: MixPlace): BroadcastValue[] {
 }
 
 /** Puts virtual mixers so, together and in the group `groupId`: one undo in Changes. */
-export async function placeMixes(
+export function placeMixes(
   places: MixPlace[],
   writer: BroadcastWriter,
   groupId: string,
 ): Promise<void> {
-  const changes = places.flatMap(changesTo)
-  if (changes.length === 0) return
-  await applyBroadcastTracked({
-    ...writer,
-    groupId,
-    switchesObs: true,
-    changes,
+  return inBroadcastTurn(async () => {
+    const changes = places.flatMap(changesTo)
+    if (changes.length === 0) return
+    await applyBroadcastNow({
+      ...writer,
+      groupId,
+      switchesObs: true,
+      changes,
+    })
   })
 }

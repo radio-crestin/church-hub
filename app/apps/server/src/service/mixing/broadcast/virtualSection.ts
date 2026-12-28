@@ -1,5 +1,6 @@
-import { applyBroadcastTracked } from './changes/applyBroadcastTracked'
+import { applyBroadcastNow } from './changes/applyBroadcastTracked'
 import { broadcastTarget } from './changes/broadcastTarget'
+import { inBroadcastTurn } from './changes/inBroadcastTurn'
 import { readBroadcast } from './store/readBroadcast'
 import type { BroadcastConfig } from './types'
 import type { VirtualSection } from '../mixers/virtual/virtualSections'
@@ -19,17 +20,18 @@ function captureSetup(mixerId: string): SavedSetup {
 export const broadcastSection: VirtualSection = {
   key: 'broadcast',
   capture: captureSetup,
-  apply: async (mixerId, saved, log) => {
-    if (!saved || typeof saved !== 'object') return 0
-    if (JSON.stringify(saved) === JSON.stringify(captureSetup(mixerId)))
-      return 0
-    const { output } = readBroadcast(mixerId).config
-    const value = JSON.stringify({ ...(saved as SavedSetup), output })
-    const result = await applyBroadcastTracked({
-      ...log.writer,
-      groupId: log.groupId,
-      changes: [{ target: broadcastTarget(mixerId), param: 'config', value }],
-    })
-    return result.applied.length
-  },
+  apply: (mixerId, saved, log) =>
+    inBroadcastTurn(async () => {
+      if (!saved || typeof saved !== 'object') return 0
+      if (JSON.stringify(saved) === JSON.stringify(captureSetup(mixerId)))
+        return 0
+      const { output } = readBroadcast(mixerId).config
+      const value = JSON.stringify({ ...(saved as SavedSetup), output })
+      const result = await applyBroadcastNow({
+        ...log.writer,
+        groupId: log.groupId,
+        changes: [{ target: broadcastTarget(mixerId), param: 'config', value }],
+      })
+      return result.applied.length
+    }),
 }

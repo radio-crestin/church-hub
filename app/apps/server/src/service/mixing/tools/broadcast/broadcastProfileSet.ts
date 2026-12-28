@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { broadcastStatus } from '../../broadcast/engine/broadcastStatus'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { MixingInputError } from '../../console/mixingErrors'
@@ -26,29 +27,30 @@ export const broadcastProfileSetTool = defineTool({
       .describe('A profile by name; null or "auto": automatic'),
   }),
   permission: 'mixing.control',
-  run: async ({ mixer, profile }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const name = profile && profile !== 'auto' ? profile : 'auto'
-    const { profiles } = readBroadcast(mixerId).config
-    if (name !== 'auto' && !profiles.some((p) => p.name === name)) {
-      throw new MixingInputError(
-        `No profile "${name}" (there are: ${profiles.map((p) => p.name).join(', ') || 'none'})`,
-      )
-    }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes: [
-        {
-          target: broadcastTarget(mixerId),
-          param: 'manualProfile',
-          value: name,
-        },
-      ],
-    })
-    const status = await broadcastStatus(mixerId)
-    return {
-      ...writeResult(result),
-      profile: status.profile ?? { manual: name === 'auto' ? null : name },
-    }
-  },
+  run: ({ mixer, profile }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const name = profile && profile !== 'auto' ? profile : 'auto'
+      const { profiles } = readBroadcast(mixerId).config
+      if (name !== 'auto' && !profiles.some((p) => p.name === name)) {
+        throw new MixingInputError(
+          `No profile "${name}" (there are: ${profiles.map((p) => p.name).join(', ') || 'none'})`,
+        )
+      }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes: [
+          {
+            target: broadcastTarget(mixerId),
+            param: 'manualProfile',
+            value: name,
+          },
+        ],
+      })
+      const status = await broadcastStatus(mixerId)
+      return {
+        ...writeResult(result),
+        profile: status.profile ?? { manual: name === 'auto' ? null : name },
+      }
+    }),
 })

@@ -3,9 +3,10 @@ import { z } from 'zod'
 import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
 import { channelPartChanges } from '../../broadcast/changes/channelPartChanges'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { nodeNames, nodeOf } from '../../broadcast/config/nodeOf'
 import { renamedChannel } from '../../broadcast/config/renamedChannel'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
@@ -24,27 +25,28 @@ export const broadcastChannelRenameTool = defineTool({
     name: z.string().trim().min(1).max(60),
   }),
   permission: 'mixing.control',
-  run: async ({ mixer, channel, name: to }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const { node, name } = nodeOf(config, channel)
-    if (node !== 'channel') {
-      throw new MixingInputError(`"${channel}" is not a channel`)
-    }
-    const taken = nodeNames(config).find(
-      (other) => other !== name && other.toLowerCase() === to.toLowerCase(),
-    )
-    if (taken !== undefined) {
-      throw new MixingInputError(`This mixer already has "${taken}"`)
-    }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes: channelPartChanges(
-        broadcastTarget(mixerId),
-        config,
-        renamedChannel(config, name, to),
-      ),
-    })
-    return { ...writeResult(result), renamed: { from: name, to } }
-  },
+  run: ({ mixer, channel, name: to }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const { node, name } = nodeOf(config, channel)
+      if (node !== 'channel') {
+        throw new MixingInputError(`"${channel}" is not a channel`)
+      }
+      const taken = nodeNames(config).find(
+        (other) => other !== name && other.toLowerCase() === to.toLowerCase(),
+      )
+      if (taken !== undefined) {
+        throw new MixingInputError(`This mixer already has "${taken}"`)
+      }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes: channelPartChanges(
+          broadcastTarget(mixerId),
+          config,
+          renamedChannel(config, name, to),
+        ),
+      })
+      return { ...writeResult(result), renamed: { from: name, to } }
+    }),
 })

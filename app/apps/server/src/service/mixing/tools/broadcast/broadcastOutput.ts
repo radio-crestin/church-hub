@@ -4,8 +4,9 @@ import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { outputShape } from './schemas'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { broadcastStatus } from '../../broadcast/engine/broadcastStatus'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { defineTool } from '../../mcp/defineTool'
@@ -30,33 +31,34 @@ export const broadcastOutputTool = defineTool({
     backup: outputShape.shape.backup.optional(),
   }),
   permission: 'mixing.view',
-  run: async (input, caller) => {
-    const mixerId = virtualMixerId(input.mixer)
-    const given = Object.fromEntries(
-      Object.entries(input).filter(([, v]) => v !== undefined),
-    )
-    if (Object.keys(given).length === 0) {
+  run: (input, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(input.mixer)
+      const given = Object.fromEntries(
+        Object.entries(input).filter(([, v]) => v !== undefined),
+      )
+      if (Object.keys(given).length === 0) {
+        return {
+          output: readBroadcast(mixerId).config.output,
+          status: (await broadcastStatus(mixerId)).output,
+        }
+      }
+      requirePermission(caller, 'mixing.setup', 'Changing the broadcast output')
+      const output = { ...readBroadcast(mixerId).config.output, ...given }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes: [
+          {
+            target: broadcastTarget(mixerId),
+            param: 'output',
+            value: JSON.stringify(output),
+          },
+        ],
+      })
       return {
+        ...writeResult(result),
         output: readBroadcast(mixerId).config.output,
         status: (await broadcastStatus(mixerId)).output,
       }
-    }
-    requirePermission(caller, 'mixing.setup', 'Changing the broadcast output')
-    const output = { ...readBroadcast(mixerId).config.output, ...given }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes: [
-        {
-          target: broadcastTarget(mixerId),
-          param: 'output',
-          value: JSON.stringify(output),
-        },
-      ],
-    })
-    return {
-      ...writeResult(result),
-      output: readBroadcast(mixerId).config.output,
-      status: (await broadcastStatus(mixerId)).output,
-    }
-  },
+    }),
 })

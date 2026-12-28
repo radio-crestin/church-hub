@@ -4,8 +4,9 @@ import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { atArg, insertArg } from './schemas'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import { insertOf } from '../../broadcast/config/insertOf'
 import { nodeOf, partOf } from '../../broadcast/config/nodeOf'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
@@ -19,26 +20,27 @@ export const broadcastInsertRemoveTool = defineTool({
     'that set it go on without it. On air, only a person changes a chain.',
   input: z.object({ mixer: mixerArg, at: atArg, insert: insertArg }),
   permission: 'mixing.control',
-  run: async ({ mixer, at, insert }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const node = nodeOf(config, at)
-    const { index } = insertOf(config, node, insert)
-    const next = partOf(config, node).inserts.filter((_, i) => i !== index)
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, `Removed ${insert}`),
-      changes: [
-        {
-          target: broadcastTarget(mixerId, node),
-          param: 'inserts',
-          value: JSON.stringify(next),
-        },
-      ],
-    })
-    return {
-      ...writeResult(result),
-      removed: insert,
-      chain: partOf(readBroadcast(mixerId).config, node).inserts,
-    }
-  },
+  run: ({ mixer, at, insert }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const node = nodeOf(config, at)
+      const { index } = insertOf(config, node, insert)
+      const next = partOf(config, node).inserts.filter((_, i) => i !== index)
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, `Removed ${insert}`),
+        changes: [
+          {
+            target: broadcastTarget(mixerId, node),
+            param: 'inserts',
+            value: JSON.stringify(next),
+          },
+        ],
+      })
+      return {
+        ...writeResult(result),
+        removed: insert,
+        chain: partOf(readBroadcast(mixerId).config, node).inserts,
+      }
+    }),
 })

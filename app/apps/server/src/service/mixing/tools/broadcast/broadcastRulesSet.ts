@@ -4,8 +4,9 @@ import { broadcastWriter } from './broadcastWriter'
 import { mixerArg } from './mixerArg'
 import { detectShape, rulesShape } from './schemas'
 import { writeResult } from './writeResult'
-import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { applyBroadcastNow } from '../../broadcast/changes/applyBroadcastTracked'
 import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import { inBroadcastTurn } from '../../broadcast/changes/inBroadcastTurn'
 import type { BroadcastValue } from '../../broadcast/changes/types'
 import { readBroadcast } from '../../broadcast/store/readBroadcast'
 import { defineTool } from '../../mcp/defineTool'
@@ -24,30 +25,31 @@ export const broadcastRulesSetTool = defineTool({
     detect: detectShape.partial().optional(),
   }),
   permission: 'mixing.control',
-  run: async ({ mixer, scenes, modes, detect }, caller) => {
-    const mixerId = virtualMixerId(mixer)
-    const { config } = readBroadcast(mixerId)
-    const target = broadcastTarget(mixerId)
-    const changes: BroadcastValue[] = []
-    if (scenes || modes) {
-      const rules = {
-        scenes: scenes ?? config.rules.scenes,
-        modes: modes ?? config.rules.modes,
+  run: ({ mixer, scenes, modes, detect }, caller) =>
+    inBroadcastTurn(async () => {
+      const mixerId = virtualMixerId(mixer)
+      const { config } = readBroadcast(mixerId)
+      const target = broadcastTarget(mixerId)
+      const changes: BroadcastValue[] = []
+      if (scenes || modes) {
+        const rules = {
+          scenes: scenes ?? config.rules.scenes,
+          modes: modes ?? config.rules.modes,
+        }
+        changes.push({ target, param: 'rules', value: JSON.stringify(rules) })
       }
-      changes.push({ target, param: 'rules', value: JSON.stringify(rules) })
-    }
-    if (detect) {
-      changes.push({
-        target,
-        param: 'detect',
-        value: JSON.stringify({ ...config.detect, ...detect }),
+      if (detect) {
+        changes.push({
+          target,
+          param: 'detect',
+          value: JSON.stringify({ ...config.detect, ...detect }),
+        })
+      }
+      const result = await applyBroadcastNow({
+        ...broadcastWriter(caller, null),
+        changes,
       })
-    }
-    const result = await applyBroadcastTracked({
-      ...broadcastWriter(caller, null),
-      changes,
-    })
-    const now = readBroadcast(mixerId).config
-    return { ...writeResult(result), rules: now.rules, detect: now.detect }
-  },
+      const now = readBroadcast(mixerId).config
+      return { ...writeResult(result), rules: now.rules, detect: now.detect }
+    }),
 })
